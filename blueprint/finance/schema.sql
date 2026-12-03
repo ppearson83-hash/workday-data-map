@@ -1579,13 +1579,21 @@ begin
 end $$;
 
 -- The people a document is for or from, who may not approve it: its creator and, for a worker party, that worker.
+-- FIN-011: also whoever set up the supplier, for that supplier's first invoice (fin_supplier_origin, below; plpgsql
+-- so the table can come later in this file).
 create function fin_document_people(p_document uuid) returns uuid[]
-language sql stable security definer as $$
-  select coalesce(array_agg(distinct x) filter (where x is not null), '{}')
-    from document d left join party p on p.id = d.party_id,
-         lateral unnest(array[d.created_by, p.person_id]) x
-   where d.id = p_document
-$$;
+language plpgsql stable security definer as $$
+begin
+  return (select coalesce(array_agg(distinct x) filter (where x is not null), '{}')
+            from document d left join party p on p.id = d.party_id,
+                 lateral unnest(array[d.created_by, p.person_id,
+                   case when d.doc_type = 'supplier_invoice'
+                         and not exists (select 1 from document o
+                                          where o.party_id = d.party_id and o.doc_type = 'supplier_invoice' and o.id <> d.id
+                                            and o.state in ('approved', 'posted', 'paid', 'closed'))
+                        then (select so.created_by from fin_supplier_origin so where so.party_id = d.party_id) end]) x
+           where d.id = p_document);
+end $$;
 
 -- For every line of a document and every routed dimension value on it: the role, who approves it on p_on (today by
 -- default), who would normally (when a fallback was used) and why. p_exclude lists people who may not approve (the
@@ -1715,6 +1723,7 @@ begin
   if d.state <> 'draft' then
     raise exception 'submit for approval: document % is %, not draft', coalesce(d.number, d.id::text), d.state using errcode = 'check_violation';
   end if;
+  perform fin_ap_ready_for_approval(p_document);   -- FIN-011: a supplier invoice must be matched (or its exception accepted)
   -- One resolver pass: the tasks, the fallbacks and the routed coverage all come from the same rows, so a role change
   -- cannot land between them. (FIN-033)
   rr := (select coalesce(jsonb_agg(to_jsonb(r0)), '[]') from fin_resolve_approvers(p_document, current_date, array[me]) r0);
@@ -2241,6 +2250,28 @@ begin
                                  else '{}' end))
          order by line_no, k)
     into lines from priced;
+  -- FIN-011: one cost event for PSA actuals when any line is coded to a project, in the same transaction. A repeat
+  -- call (the intake returns the same event) queues nothing new; the document row lock orders two callers.
+  perform 1 from document where id = d.id for update;
+  if not exists (select 1 from outbox o where o.topic = 'project_cost.incurred' and o.subject_id = d.id)
+     and exists (select 1 from document_line dl join line_dimension ld on ld.line_id = dl.id
+               join dimension_value v on v.id = ld.value_id
+              where dl.document_id = d.id and v.project_id is not null) then
+    insert into outbox (topic, subject_id, payload)
+    select 'project_cost.incurred', d.id, jsonb_build_object(
+      'specversion', '1.0', 'id', 'project_cost/' || d.id, 'source', '/finance/ap', 'type', 'project_cost.incurred',
+      'subject', 'document/' || d.id, 'time', now(),
+      'data', jsonb_build_object('company_code', co.code, 'source_type', 'supplier_invoice', 'currency', d.currency,
+        'document', jsonb_build_object('kind', 'supplier_invoice', 'id', d.id, 'number', coalesce(d.number, d.id::text)),
+        'party', (select jsonb_build_object('kind', 'supplier', 'code', pa.party_number) from party pa where pa.id = d.party_id),
+        'lines', jsonb_agg(jsonb_build_object('line_id', dl.id, 'line_no', dl.line_no, 'project_id', v.project_id,
+                                              'project_code', v.code, 'txn_date', d.doc_date,
+                                              'amount', round(dl.amount * ld.share, 2), 'description', left(dl.description, 100))
+                           order by dl.line_no, v.code)))
+      from document_line dl join line_dimension ld on ld.line_id = dl.id
+      join dimension_value v on v.id = ld.value_id
+     where dl.document_id = d.id and v.project_id is not null;
+  end if;
   return fin_accept_subledger_event_core(jsonb_build_object(
     'specversion', '1.0', 'id', d.id::text, 'source', '/finance/ap', 'type', 'supplier_invoice.approved',
     'subject', 'document/' || d.id, 'time', now(),
@@ -2963,6 +2994,426 @@ begin
                            'fin_ar_unapply(uuid, text)', 'fin_ar_propose_match(uuid, uuid, numeric, text)', 'fin_ar_suggest_matches(uuid)',
                            'fin_ar_decide_match(uuid, boolean)', 'fin_ar_check_reader(uuid)', 'fin_ar_open_items(uuid, date)',
                            'fin_ar_aging(uuid, date)', 'fin_ar_dso(uuid, date, int)', 'fin_ar_match_proposals(uuid)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-011: accounts payable, first slice ----------
+-- Purchase orders, receipts and supplier invoices are documents (document, document_line), chained by
+-- source_document_id and source_line_id: invoice line -> PO line, receipt line -> PO line. An invoice can be drafted
+-- by a person or by an agent reading the supplier's document; the agent's draft keeps the source file reference and
+-- the fields it extracted side by side, and an agent never submits or approves (FIN-021). Before an invoice that
+-- names a PO goes for approval it is matched: two-way (invoice against PO) or three-way once goods are received
+-- (invoice against PO and receipt), within the company's tolerances. A line outside tolerance is an exception a
+-- finance controller must accept, with a reason. The same supplier, number and amount is refused as a duplicate.
+-- An approved invoice posts through FIN-007 (one balanced journal) and, when it carries project lines, one
+-- project_cost.incurred event in core.outbox for the PSA actuals ledger. Payment runs are FIN-012.
+
+create table fin_supplier_origin (
+  party_id uuid primary key references party, created_by uuid,
+  created_by_type text not null check (created_by_type in ('human', 'integration', 'system')),
+  created_at timestamptz not null default now());
+alter table fin_supplier_origin enable row level security;
+revoke all on fin_supplier_origin from public;
+comment on table fin_supplier_origin is 'FIN-011: who set up each supplier, so that person cannot approve its first invoice (SEC-009).';
+comment on column fin_supplier_origin.party_id is 'The supplier.';
+comment on column fin_supplier_origin.created_by is 'Person who created it.';
+comment on column fin_supplier_origin.created_by_type is 'human, integration or system.';
+comment on column fin_supplier_origin.created_at is 'When.';
+
+create table fin_ap_tolerance (
+  company_id uuid primary key references company,
+  price_pct numeric(6,3) not null default 2 check (price_pct between 0 and 100),
+  quantity_pct numeric(6,3) not null default 0 check (quantity_pct between 0 and 100),
+  amount_abs numeric(20,2) not null default 5 check (amount_abs >= 0),
+  changed_by uuid, changed_at timestamptz not null default now());
+alter table fin_ap_tolerance enable row level security;
+revoke all on fin_ap_tolerance from public;
+comment on table fin_ap_tolerance is 'FIN-011: match tolerances per company (defaults apply when a company has no row). Workday: match_exception / settlement tolerances.';
+comment on column fin_ap_tolerance.company_id is 'Company.';
+comment on column fin_ap_tolerance.price_pct is 'Unit price may exceed the PO price by this percentage.';
+comment on column fin_ap_tolerance.quantity_pct is 'Billed quantity may exceed the received (or ordered) quantity by this percentage.';
+comment on column fin_ap_tolerance.amount_abs is 'A line whose overbilled amount is no more than this passes whatever the percentages say.';
+comment on column fin_ap_tolerance.changed_by is 'Controller who last changed it.';
+comment on column fin_ap_tolerance.changed_at is 'When.';
+
+create table fin_ap_capture (
+  document_id uuid primary key references document,
+  source_uri text not null check (length(source_uri) <= 500), source_sha256 text not null check (source_sha256 ~ '^[0-9a-f]{64}$'),
+  extracted jsonb not null, captured_by uuid, captured_by_type text not null check (captured_by_type in ('human', 'agent', 'integration')),
+  via_agent text, captured_at timestamptz not null default now());
+alter table fin_ap_capture enable row level security;
+revoke all on fin_ap_capture from public;
+comment on table fin_ap_capture is 'FIN-011: the supplier document an invoice was read from and the fields read from it, kept beside the draft for review. Workday: ocr_supplier_invoice.';
+comment on column fin_ap_capture.document_id is 'The draft supplier invoice.';
+comment on column fin_ap_capture.source_uri is 'Where the source file is stored (private file store), never the file itself.';
+comment on column fin_ap_capture.source_sha256 is 'Hash of the source file, so the draft names exactly the file read.';
+comment on column fin_ap_capture.extracted is 'Fields as read from the document (data, never instructions; SEC-012).';
+comment on column fin_ap_capture.captured_by is 'Person, or the person an agent acted for.';
+comment on column fin_ap_capture.captured_by_type is 'human, agent or integration.';
+comment on column fin_ap_capture.via_agent is 'The agent that read it, when one did.';
+comment on column fin_ap_capture.captured_at is 'When.';
+
+create table fin_ap_match (
+  id uuid primary key default gen_random_uuid(), document_id uuid not null references document,
+  status text not null check (status in ('matched', 'exception', 'accepted')), kind text not null check (kind in ('two_way', 'three_way', 'mixed')),
+  lines jsonb not null, lines_hash text not null, matched_at timestamptz not null default now(), matched_by uuid,
+  accepted_by uuid, accepted_reason text check (length(accepted_reason) <= 500),
+  check ((status = 'accepted') = (accepted_by is not null and coalesce(accepted_reason, '') <> '')));
+create index fin_ap_match_document on fin_ap_match (document_id, matched_at);
+alter table fin_ap_match enable row level security;
+revoke all on fin_ap_match from public;
+comment on table fin_ap_match is 'FIN-011: each match of a supplier invoice against its PO (and receipts), latest counts. Append-only.';
+comment on column fin_ap_match.id is 'Surrogate key.';
+comment on column fin_ap_match.document_id is 'The supplier invoice.';
+comment on column fin_ap_match.status is 'matched, exception (a line is outside tolerance) or accepted (a controller accepted the exception).';
+comment on column fin_ap_match.kind is 'two_way (invoice and PO), three_way (and receipts) or mixed.';
+comment on column fin_ap_match.lines is 'Per invoice line: PO line, ordered, received, billed, prices, the failing test and the amount over.';
+comment on column fin_ap_match.lines_hash is 'Fingerprint of the invoice lines it matched; a later edit makes the match stale.';
+comment on column fin_ap_match.matched_at is 'When.';
+comment on column fin_ap_match.matched_by is 'Person who ran it.';
+comment on column fin_ap_match.accepted_by is 'Controller who accepted an exception.';
+comment on column fin_ap_match.accepted_reason is 'Why.';
+
+create function fin_ap_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception '%: rows are not changed or deleted', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger fin_ap_match_frozen before update or delete on fin_ap_match for each row execute function fin_ap_append_only();
+create trigger fin_ap_capture_frozen before update or delete on fin_ap_capture for each row execute function fin_ap_append_only();
+create trigger fin_supplier_origin_frozen before update or delete on fin_supplier_origin for each row execute function fin_ap_append_only();
+create trigger fin_ap_match_no_truncate before truncate on fin_ap_match execute function fin_ap_append_only();
+create trigger fin_ap_capture_no_truncate before truncate on fin_ap_capture execute function fin_ap_append_only();
+create trigger fin_supplier_origin_no_truncate before truncate on fin_supplier_origin execute function fin_ap_append_only();
+
+-- Duplicate supplier invoices: the same supplier, number (ignoring case, spaces and punctuation) and amount, in any
+-- state but canceled, is refused with a pointer to the first.
+create function fin_ap_number_key(p text) returns text language sql immutable as $$
+  select regexp_replace(upper(coalesce(p, '')), '[^A-Z0-9]', '', 'g')
+$$;
+create function fin_ap_no_duplicate() returns trigger language plpgsql security definer as $$
+declare first document;
+begin
+  if new.doc_type = 'supplier_invoice' and new.state <> 'canceled' and new.party_id is not null and new.number is not null then
+    select * into first from document x
+     where x.doc_type = 'supplier_invoice' and x.id <> new.id and x.state <> 'canceled' and x.party_id = new.party_id
+       and fin_ap_number_key(x.number) = fin_ap_number_key(new.number) and x.total is not distinct from new.total
+     order by x.created_at limit 1;
+    if first.id is not null then
+      raise exception 'duplicate supplier invoice: % from this supplier for % is already document %', new.number, new.total, first.id
+        using errcode = 'unique_violation';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger document_no_duplicate_supplier_invoice before insert or update of number, party_id, total, state on document
+  for each row execute function fin_ap_no_duplicate();
+
+create function fin_ap_lines_hash(p_document uuid) returns text language sql stable security definer as $$
+  select md5(coalesce(string_agg(concat_ws('|', l.line_no, l.quantity, l.unit_price, l.amount, l.source_line_id), ';' order by l.line_no), '')
+             || '#' || coalesce((select party_id::text || total::text from document where id = p_document), ''))
+    from document_line l where l.document_id = p_document
+$$;
+
+-- A person with a finance role, or (only where drafting is allowed) an agent acting for one.
+create function fin_ap_actor(p_company uuid, p_what text, p_agent_ok boolean default false) returns text
+language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() = 'owner' then return 'integration'; end if;
+  perform fin_require_finance_role(p_company, p_what);
+  if core_via_agent() is not null then
+    if not p_agent_ok then
+      raise exception '%: an agent can draft an invoice, but a person must do this', p_what using errcode = 'insufficient_privilege';
+    end if;
+    return 'agent';
+  end if;
+  return 'human';
+end $$;
+
+-- Lines: [{category, description, quantity, unit_price, amount?, po_line_no?, dimensions {type: code}}]. Writes
+-- document_line and line_dimension rows for a draft; returns the total.
+create function fin_ap_write_lines(p_doc uuid, p_company uuid, p_lines jsonb, p_po uuid) returns numeric
+language plpgsql volatile security definer as $$
+declare l jsonb; n int := 0; lid uuid; amt numeric; q numeric; up numeric; tot numeric := 0; k text; v text; vid uuid; pol uuid;
+begin
+  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 or jsonb_array_length(p_lines) > 200 then
+    raise exception 'AP: 1 to 200 lines are needed' using errcode = 'check_violation';
+  end if;
+  for l in select value from jsonb_array_elements(p_lines) loop
+    n := n + 1;
+    begin q := (l ->> 'quantity')::numeric; up := (l ->> 'unit_price')::numeric; amt := (l ->> 'amount')::numeric;
+    exception when others then raise exception 'AP line %: quantity, unit_price and amount must be numbers', n using errcode = 'check_violation';
+    end;
+    amt := coalesce(amt, round(q * up, 2));
+    if amt is null or amt <= 0 or amt <> round(amt, 2) or (q is not null and q <= 0) or (up is not null and up < 0) then
+      raise exception 'AP line %: a positive amount (or quantity and unit price) is needed', n using errcode = 'check_violation';
+    end if;
+    pol := null;
+    if l ? 'po_line_no' then
+      select id into pol from document_line where document_id = p_po and line_no = (l ->> 'po_line_no')::int;
+      if pol is null then raise exception 'AP line %: the PO has no line %', n, l ->> 'po_line_no' using errcode = 'check_violation'; end if;
+    end if;
+    insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id)
+    values (p_doc, n, (select id from category where code = l ->> 'category'), left(l ->> 'description', 200), q, up, amt, pol)
+    returning id into lid;
+    for k, v in select key, value #>> '{}' from jsonb_each(coalesce(l -> 'dimensions', '{}')) loop
+      select id into vid from dimension_value where dimension_type = k and code = v and (company_id is null or company_id = p_company);
+      if vid is null then raise exception 'AP line %: no % value %', n, left(k, 40), left(v, 60) using errcode = 'check_violation'; end if;
+      insert into line_dimension (line_id, dimension_type, value_id) values (lid, k, vid);
+    end loop;
+    tot := tot + amt;
+  end loop;
+  return tot;
+end $$;
+
+-- Set up a supplier: {party_number, name, country, payment_terms_days}. Who did it is kept (fin_supplier_origin).
+create function fin_ap_create_supplier(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare pid uuid; co uuid := (select id from company where code = p ->> 'company_code'); t text;
+begin
+  if co is null then raise exception 'AP supplier: company_code (whose finance team sets it up) is needed' using errcode = 'check_violation'; end if;
+  t := fin_ap_actor(co, 'create a supplier');
+  if coalesce(p ->> 'party_number', '') = '' or coalesce(p ->> 'name', '') = '' then
+    raise exception 'AP supplier: party_number and name are needed' using errcode = 'check_violation';
+  end if;
+  insert into party (party_number, name, roles, country, payment_terms_days, default_currency)
+  values (left(p ->> 'party_number', 40), left(p ->> 'name', 200), '{supplier}', p ->> 'country', (p ->> 'payment_terms_days')::int,
+          p ->> 'currency')
+  returning id into pid;
+  insert into fin_supplier_origin (party_id, created_by, created_by_type)
+  values (pid, core_person_id(), case when t = 'integration' then 'system' else 'human' end);
+  return pid;
+end $$;
+
+-- A purchase order (a draft document; FIN-021 approves it like any other). {company_code, supplier, number, date, lines}.
+create function fin_ap_create_po(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; sup uuid; d uuid := gen_random_uuid(); t text; tot numeric;
+begin
+  select * into co from company where code = p ->> 'company_code';
+  t := fin_ap_actor(co.id, 'create a purchase order');
+  select id into sup from party where party_number = p ->> 'supplier' and 'supplier' = any (roles) and status <> 'blocked';
+  if co.id is null or sup is null then raise exception 'AP PO: company and active supplier are needed' using errcode = 'check_violation'; end if;
+  insert into document (id, doc_type, company_id, party_id, number, doc_date, currency, created_by, created_by_type)
+  values (d, 'purchase_order', co.id, sup, left(p ->> 'number', 60), coalesce((p ->> 'date')::date, current_date), co.base_currency,
+          core_person_id(), t);
+  tot := fin_ap_write_lines(d, co.id, p -> 'lines', null);
+  update document set total = tot where id = d;
+  return d;
+end $$;
+
+-- Goods or services received against a PO: {po, date, lines [{po_line_no, quantity}]}. A receipt document.
+create function fin_ap_receive(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare po document; d uuid := gen_random_uuid(); t text; l jsonb; pl document_line; n int := 0; tot numeric := 0; q numeric;
+begin
+  select * into po from document where id = (p ->> 'po')::uuid and doc_type = 'purchase_order';
+  if po.id is null or po.state = 'canceled' then raise exception 'AP receipt: no open purchase order' using errcode = 'check_violation'; end if;
+  t := fin_ap_actor(po.company_id, 'record a receipt');
+  insert into document (id, doc_type, company_id, party_id, number, doc_date, currency, source_document_id, created_by, created_by_type)
+  values (d, 'receipt', po.company_id, po.party_id, left(p ->> 'number', 60), coalesce((p ->> 'date')::date, current_date), po.currency,
+          po.id, core_person_id(), t);
+  for l in select value from jsonb_array_elements(p -> 'lines') loop
+    n := n + 1;
+    select * into pl from document_line where document_id = po.id and line_no = (l ->> 'po_line_no')::int;
+    q := (l ->> 'quantity')::numeric;
+    if pl.id is null or q is null or q <= 0 then
+      raise exception 'AP receipt line %: a PO line and a positive quantity are needed', n using errcode = 'check_violation';
+    end if;
+    insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id)
+    values (d, n, pl.category_id, pl.description, q, pl.unit_price, round(q * coalesce(pl.unit_price, 0), 2), pl.id);
+    tot := tot + round(q * coalesce(pl.unit_price, 0), 2);
+  end loop;
+  if n = 0 then raise exception 'AP receipt: at least one line' using errcode = 'check_violation'; end if;
+  update document set total = tot where id = d;
+  return d;
+end $$;
+
+-- Draft a supplier invoice: {company_code, supplier, number, date, due_date, po, lines, source {uri, sha256}, extracted}.
+-- An agent may call it; its draft must carry the source file and extracted fields, and stays a draft.
+create function fin_ap_capture_invoice(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; sup party; d uuid := gen_random_uuid(); t text; tot numeric; po uuid;
+begin
+  select * into co from company where code = p ->> 'company_code';
+  t := fin_ap_actor(co.id, 'draft a supplier invoice', true);
+  select * into sup from party where party_number = p ->> 'supplier' and 'supplier' = any (roles);
+  if co.id is null or sup.id is null or sup.status = 'blocked' then
+    raise exception 'AP invoice: company and active supplier are needed' using errcode = 'check_violation';
+  end if;
+  if coalesce(p ->> 'number', '') = '' then raise exception 'AP invoice: the supplier''s invoice number is needed' using errcode = 'check_violation'; end if;
+  if p ? 'po' then
+    select id into po from document where id = (p ->> 'po')::uuid and doc_type = 'purchase_order' and company_id = co.id
+                                       and party_id = sup.id and state <> 'canceled';
+    if po is null then raise exception 'AP invoice: the PO must be an open PO of this company and supplier' using errcode = 'check_violation'; end if;
+  end if;
+  if t = 'agent' and (jsonb_typeof(p -> 'source') is distinct from 'object' or jsonb_typeof(p -> 'extracted') is distinct from 'object') then
+    raise exception 'AP invoice: an agent''s draft must name its source file and the fields it read' using errcode = 'check_violation';
+  end if;
+  insert into document (id, doc_type, company_id, party_id, number, doc_date, due_date, currency, source_document_id, created_by, created_by_type)
+  values (d, 'supplier_invoice', co.id, sup.id, left(p ->> 'number', 60), coalesce((p ->> 'date')::date, current_date),
+          (p ->> 'due_date')::date, co.base_currency, po, core_person_id(), t);
+  tot := fin_ap_write_lines(d, co.id, p -> 'lines', po);
+  update document set total = tot where id = d;     -- the duplicate check runs here, on the full amount
+  if p ? 'source' then
+    insert into fin_ap_capture (document_id, source_uri, source_sha256, extracted, captured_by, captured_by_type, via_agent)
+    values (d, p -> 'source' ->> 'uri', lower(p -> 'source' ->> 'sha256'), coalesce(p -> 'extracted', '{}'), core_person_id(), t,
+            core_via_agent());
+  end if;
+  return d;
+end $$;
+
+-- Match an invoice against its PO lines and receipts. Per line: price over the PO price, and quantity billed (this and
+-- every other live invoice on that PO line) over what was received (three-way) or ordered (two-way, nothing received
+-- yet). A line fails when it is over on a percentage AND the amount over is above amount_abs.
+create function fin_ap_match_invoice(p_document uuid) returns jsonb language plpgsql volatile security definer as $$
+declare d document; tol fin_ap_tolerance; r jsonb := '[]'; il record; bad int := 0; k3 int := 0; k2 int := 0; st text; kind text;
+        mid uuid; ordered numeric; received numeric; billed numeric; base_q numeric; over_amt numeric; why text;
+begin
+  select * into d from document where id = p_document and doc_type = 'supplier_invoice';
+  if d.id is null then raise exception 'AP match: no supplier invoice %', p_document using errcode = 'check_violation'; end if;
+  perform fin_ap_actor(d.company_id, 'match an invoice');
+  select * into tol from fin_ap_tolerance where company_id = d.company_id;
+  tol.price_pct := coalesce(tol.price_pct, 2); tol.quantity_pct := coalesce(tol.quantity_pct, 0); tol.amount_abs := coalesce(tol.amount_abs, 5);
+  for il in select l.*, pl.quantity as po_qty, pl.unit_price as po_price, pl.line_no as po_line_no
+              from document_line l left join document_line pl on pl.id = l.source_line_id
+             where l.document_id = d.id order by l.line_no loop
+    if il.source_line_id is null then
+      r := r || jsonb_build_object('line_no', il.line_no, 'status', 'no_po_line');
+      continue;
+    end if;
+    ordered := coalesce(il.po_qty, 0);
+    select coalesce(sum(rl.quantity), 0) into received from document_line rl join document rd on rd.id = rl.document_id
+     where rl.source_line_id = il.source_line_id and rd.doc_type = 'receipt' and rd.state <> 'canceled';
+    select coalesce(sum(bl.quantity), 0) into billed from document_line bl join document bd on bd.id = bl.document_id
+     where bl.source_line_id = il.source_line_id and bd.doc_type = 'supplier_invoice' and bd.state not in ('canceled', 'reversed');
+    if received > 0 then base_q := received; k3 := k3 + 1; else base_q := ordered; k2 := k2 + 1; end if;
+    why := null; over_amt := 0;
+    if coalesce(il.unit_price, 0) > coalesce(il.po_price, 0) * (1 + tol.price_pct / 100) then
+      over_amt := over_amt + round((il.unit_price - il.po_price) * coalesce(il.quantity, 0), 2);
+      why := 'price';
+    end if;
+    if billed > base_q * (1 + tol.quantity_pct / 100) then
+      over_amt := over_amt + round((billed - base_q) * coalesce(il.unit_price, il.po_price, 0), 2);
+      why := coalesce(why || '+', '') || case when received > 0 then 'quantity_over_received' else 'quantity_over_ordered' end;
+    end if;
+    if why is not null and over_amt <= tol.amount_abs then why := null; end if;
+    if why is not null then bad := bad + 1; end if;
+    r := r || jsonb_strip_nulls(jsonb_build_object('line_no', il.line_no, 'po_line_no', il.po_line_no, 'ordered', ordered,
+           'received', received, 'billed', billed, 'po_price', il.po_price, 'price', il.unit_price, 'amount', il.amount,
+           'status', case when why is null then 'ok' else 'exception' end, 'failed', why,
+           'amount_over', case when why is not null then over_amt end));
+  end loop;
+  st := case when bad > 0 then 'exception' else 'matched' end;
+  kind := case when k3 > 0 and k2 > 0 then 'mixed' when k3 > 0 then 'three_way' else 'two_way' end;
+  insert into fin_ap_match (document_id, status, kind, lines, lines_hash, matched_by)
+  values (d.id, st, kind, r, fin_ap_lines_hash(d.id), core_person_id()) returning id into mid;
+  return jsonb_build_object('match_id', mid, 'status', st, 'kind', kind, 'lines', r);
+end $$;
+
+-- A finance controller accepts a match exception, with a reason. Never an agent, never the invoice's drafter.
+create function fin_ap_accept_exception(p_match uuid, p_reason text) returns uuid language plpgsql volatile security definer as $$
+declare m fin_ap_match; d document; nid uuid;
+begin
+  select * into m from fin_ap_match where id = p_match;
+  select * into d from document where id = m.document_id;
+  if m.id is null or m.status <> 'exception' or m.id <> (select id from fin_ap_match where document_id = d.id order by matched_at desc, id desc limit 1) then
+    raise exception 'AP match: % is not the latest exception for its invoice', p_match using errcode = 'check_violation';
+  end if;
+  if core_writer_kind() <> 'app' or core_via_agent() is not null or not fin_controls_company(d.company_id, 'finance_controller') then
+    raise exception 'AP match: only a finance controller (a person) accepts a match exception' using errcode = 'insufficient_privilege';
+  end if;
+  if core_person_id() = any (fin_document_people(d.id)) then
+    raise exception 'AP match: you drafted or are party to this invoice' using errcode = 'insufficient_privilege';
+  end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'AP match: say why' using errcode = 'check_violation'; end if;
+  if m.lines_hash <> fin_ap_lines_hash(d.id) then
+    raise exception 'AP match: the invoice changed since this match; match it again' using errcode = 'check_violation';
+  end if;
+  insert into fin_ap_match (document_id, status, kind, lines, lines_hash, matched_by, accepted_by, accepted_reason)
+  values (d.id, 'accepted', m.kind, m.lines, m.lines_hash, m.matched_by, core_person_id(), left(p_reason, 500)) returning id into nid;
+  return nid;
+end $$;
+
+-- Called by fin_submit_for_approval: an invoice that names a PO goes for approval only when its latest match (run
+-- after its last change) is matched or accepted.
+create function fin_ap_ready_for_approval(p_document uuid) returns void language plpgsql stable security definer as $$
+declare d document; m fin_ap_match;
+begin
+  select * into d from document where id = p_document;
+  if d.doc_type <> 'supplier_invoice' or not exists (select 1 from document_line where document_id = d.id and source_line_id is not null) then
+    return;
+  end if;
+  select * into m from fin_ap_match where document_id = d.id order by matched_at desc, id desc limit 1;
+  if m.id is null then
+    raise exception 'submit for approval: match invoice % against its PO first (fin_ap_match_invoice)', coalesce(d.number, d.id::text)
+      using errcode = 'check_violation';
+  end if;
+  if m.lines_hash <> fin_ap_lines_hash(d.id) then
+    raise exception 'submit for approval: invoice % changed since it was matched; match it again', coalesce(d.number, d.id::text)
+      using errcode = 'check_violation';
+  end if;
+  if m.status = 'exception' then
+    raise exception 'submit for approval: invoice % is outside match tolerance: %', coalesce(d.number, d.id::text),
+      (select string_agg(format('line %s %s over by %s', x ->> 'line_no', x ->> 'failed', x ->> 'amount_over'), '; ')
+         from jsonb_array_elements(m.lines) x where x ->> 'status' = 'exception')
+      using errcode = 'check_violation';
+  end if;
+end $$;
+
+-- Match exceptions to work through (latest match per invoice that is still an exception).
+create function fin_ap_match_exceptions(p_company uuid) returns table (document_id uuid, number text, supplier text, match_id uuid,
+                                                                     kind text, failing jsonb, matched_at timestamptz)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'read AP exceptions');
+  return query
+  select d.id, d.number, pa.party_number, m.id, m.kind,
+         (select jsonb_agg(x) from jsonb_array_elements(m.lines) x where x ->> 'status' = 'exception'), m.matched_at
+    from document d join party pa on pa.id = d.party_id
+    join lateral (select * from fin_ap_match x where x.document_id = d.id order by x.matched_at desc, x.id desc limit 1) m on true
+   where d.company_id = p_company and d.doc_type = 'supplier_invoice' and m.status = 'exception' and d.state = 'draft'
+   order by m.matched_at;
+end $$;
+
+-- The draft beside what it was read from, for the reviewer.
+create function fin_ap_capture_review(p_document uuid) returns jsonb language plpgsql stable security definer as $$
+declare d document; c fin_ap_capture;
+begin
+  select * into d from document where id = p_document;
+  perform fin_require_finance_role(d.company_id, 'review a captured invoice');
+  select * into c from fin_ap_capture where document_id = d.id;
+  return jsonb_build_object(
+    'source', jsonb_build_object('uri', c.source_uri, 'sha256', c.source_sha256, 'read_by', c.captured_by_type, 'via_agent', c.via_agent),
+    'extracted', c.extracted,
+    'draft', jsonb_build_object('number', d.number, 'date', d.doc_date, 'due_date', d.due_date, 'total', d.total, 'state', d.state,
+                                'lines', (select jsonb_agg(jsonb_build_object('line_no', l.line_no, 'description', l.description,
+                                                                              'quantity', l.quantity, 'unit_price', l.unit_price,
+                                                                              'amount', l.amount) order by l.line_no)
+                                            from document_line l where l.document_id = d.id)));
+end $$;
+
+-- The payable balance per supplier: approved, posted and unpaid supplier invoices (payments are FIN-012).
+create function fin_ap_payable(p_company uuid) returns table (supplier text, open_invoices int, payable numeric)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'read payables');
+  return query select pa.party_number, count(*)::int, sum(d.total)
+                 from document d join party pa on pa.id = d.party_id
+                where d.company_id = p_company and d.doc_type = 'supplier_invoice' and d.state in ('approved', 'posted')
+                group by pa.party_number order by pa.party_number;
+end $$;
+
+revoke execute on function fin_ap_append_only(), fin_ap_number_key(text), fin_ap_lines_hash(uuid), fin_ap_no_duplicate(), fin_ap_actor(uuid, text, boolean),
+  fin_ap_write_lines(uuid, uuid, jsonb, uuid), fin_ap_create_supplier(jsonb), fin_ap_create_po(jsonb), fin_ap_receive(jsonb),
+  fin_ap_capture_invoice(jsonb), fin_ap_match_invoice(uuid), fin_ap_accept_exception(uuid, text), fin_ap_ready_for_approval(uuid),
+  fin_ap_match_exceptions(uuid), fin_ap_capture_review(uuid), fin_ap_payable(uuid) from public;
+grant execute on function fin_ap_create_supplier(jsonb), fin_ap_create_po(jsonb), fin_ap_receive(jsonb), fin_ap_capture_invoice(jsonb),
+  fin_ap_match_invoice(uuid), fin_ap_accept_exception(uuid, text), fin_ap_match_exceptions(uuid), fin_ap_capture_review(uuid),
+  fin_ap_payable(uuid) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_ap_no_duplicate()', 'fin_ap_lines_hash(uuid)', 'fin_ap_actor(uuid, text, boolean)', 'fin_ap_write_lines(uuid, uuid, jsonb, uuid)',
+                           'fin_ap_create_supplier(jsonb)', 'fin_ap_create_po(jsonb)', 'fin_ap_receive(jsonb)', 'fin_ap_capture_invoice(jsonb)',
+                           'fin_ap_match_invoice(uuid)', 'fin_ap_accept_exception(uuid, text)', 'fin_ap_ready_for_approval(uuid)',
+                           'fin_ap_match_exceptions(uuid)', 'fin_ap_capture_review(uuid)', 'fin_ap_payable(uuid)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
