@@ -10,21 +10,32 @@
 --
 -- After:
 -- * A login that owns the core (it holds the role that owns event_log, as core_writer_kind decides 'owner') or is a
---   superuser or bypasses row security is never an agent. Every other member of core_agent, NOINHERIT included,
---   still is.
+--   superuser is never an agent, and on PostgreSQL 16 an admin-option-only membership does not make one. Every
+--   other member of core_agent, NOINHERIT and BYPASSRLS included, still is.
 -- * me_overview in an agent session leaves out pay_account, pay_account_changes and bank_change_request and says
 --   why (bank: 'walled from agent sessions (SEC-010)'). The person reading their own page sees all of it, as before.
 
+-- Which memberships make an agent: on PostgreSQL 16 and later, one that carries INHERIT or SET (a NOINHERIT login
+-- still has SET), not an admin-option-only one; PostgreSQL 15 has neither option and grants no automatic admin, so
+-- MEMBER there. BYPASSRLS is no exception: after SET ROLE core_app row security runs as core_app, so the login's
+-- BYPASSRLS protects nothing and an exception would only open the wall (core review of #402).
+do $do$
+declare member_test text := case when current_setting('server_version_num')::int >= 160000
+  then $t$(pg_catalog.pg_has_role(session_user, 'core_agent', 'USAGE') or pg_catalog.pg_has_role(session_user, 'core_agent', 'SET'))$t$
+  else $t$pg_catalog.pg_has_role(session_user, 'core_agent', 'MEMBER')$t$ end;
+begin
+  execute format($f$
 create or replace function core_via_agent() returns text language sql stable as $$
   select coalesce(
     nullif(coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'via_agent',
                     nullif(current_setting('request.jwt.claim.via_agent', true), '')), ''),
-    case when pg_catalog.pg_has_role(session_user, 'core_agent', 'MEMBER')
-              and not coalesce((select r.rolsuper or r.rolbypassrls from pg_catalog.pg_roles r where r.rolname = session_user), false)
+    case when %s
+              and not coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = session_user), false)
               and not pg_catalog.pg_has_role(session_user, (select c.relowner from pg_catalog.pg_class c
                                                             where c.oid = 'event_log'::regclass), 'USAGE')
          then 'core_agent:' || session_user end)
-$$;
+$$$f$, member_test);
+end $do$;
 comment on function core_via_agent() is
   'The agent acting for the signed-in person: the via_agent claim of the verified token, else core_agent:<login> when the login is a member of core_agent and does not own the core (SEC-010, 0052); null when the person acts directly. SEC-028.';
 

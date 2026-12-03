@@ -51,7 +51,12 @@ def test_an_embedding_input_naming_a_walled_column_table_or_store_is_refused(tmp
     clean.mkdir()
     (clean / 'a.md').write_text('# Notes\n')
     (d / 'b.json').write_text(json.dumps([{'iban': 'x'}]))
-    bad_paths = [str(d), str(d / '*.json'), str(tmp_path / 'later.json')]
+    link = tmp_path / 'linked'
+    link.symlink_to(d, target_is_directory=True)                   # a link to a folder is followed
+    nest = tmp_path / 'nest'
+    nest.mkdir()
+    (nest / 'inner').symlink_to(d, target_is_directory=True)        # and so is a link inside one
+    bad_paths = [str(d), str(d / '*.json'), str(tmp_path / 'later.json'), str(link), str(nest)]
     assert [i for i, _ in walled.check(bad_paths + [str(clean)])] == bad_paths
 
 
