@@ -1667,3 +1667,20 @@ psa,budget_version,effective_from,internal,"Budget versions of a project: amount
 psa,budget_version,reason,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_by,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_at,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+core,person_pronouns,person_id,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,pronouns,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,prefer_not_to_say,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,shown_to_colleagues,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,declared_by,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,declared_via_agent,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,declared_at,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns,event_id,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,id,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,person_id,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,row_key,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,data,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,change,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,event_id,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,reverses_event_id,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,valid_during,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql
+core,person_pronouns_history,recorded_during,special_category,Every version of person_pronouns (HR-025).,blueprint/core/migrations/0051_self_described_gender.sql

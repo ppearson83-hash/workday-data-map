@@ -777,7 +777,7 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
 AUDITOR_HISTORY = {'person_contact_history', 'person_relationship_history'}
 AUDITOR_VIEW_HISTORY = {'person_history'}  # through v_person_history_audit, without auth_user_id
 HR_ONLY_HISTORY = {'person_bank_account_history', 'person_identity_history', 'person_statutory_history',
-                   'person_special_category_history'}
+                   'person_special_category_history', 'person_pronouns_history'}
 
 
 def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_gained(world):
