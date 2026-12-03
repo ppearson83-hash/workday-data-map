@@ -50,6 +50,8 @@ staging run (Parquet + manifest)
   (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
   UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
   Until FAB-007 the model has no readers, so the list holds only the admin and the app.
+  The check runs on every semantic model in the workspace. Sharing the Workforce report also grants Read on its
+  model, so report shares show up in that list too.
 - **Who holds what** (from the allow-list, counts only): Admin, 1 named admin; Member, the deploy app "Workday Fabric
   Deploy" (Member because only Admin or Member may manage OneLake security); Viewer, none.
 - **Portal-only settings** (no API to set or read them; re-check after any change to the endpoint):
