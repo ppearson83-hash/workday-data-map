@@ -11,13 +11,11 @@ name: evals
 # dated sample of the map questions, the live-tool pack and the plain-English SQL box, sized for the free allowance;
 # its scores are reported, not gating, because they measure the free model rather than a change.
 on:
+  workflow_call:   # from ci.yml, the pull request gate
   schedule:
     - cron: '23 5 * * *'
   push:
     branches: [main]
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
-  pull_request:
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
   workflow_dispatch:
     inputs:
       endpoint:

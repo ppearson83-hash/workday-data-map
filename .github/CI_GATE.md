@@ -50,10 +50,32 @@ branches are `main` only. Pull request workflows never reference it, and every w
 
 ## Branch protection
 
-**Update 2026-12-02:** the repository is now public, so branch protection and rulesets are available on GitHub Free.
-It is not switched on yet. If it is, require only checks that run on every pull request (`pipeline / supply-chain`
-would be skipped for backlog-only changes under AI-031's path filters, and a required check that never runs blocks
-the merge), or require the `backlog-light / check` and `pipeline` checks through a ruleset that allows skipped checks.
+**2026-12-03: one required check, auto-merge.** Every pull request runs `.github/workflows/ci.yml`, whatever it
+changes. Its job `plan` reads `.github/ci/suites.json` and starts only the suites (the workflows below, as reusable
+workflows) whose paths changed; its job `checks` runs on every pull request (unique migration numbers; shared or
+generated files must come with the latest main); its last job **`ci-gate`** passes only when `plan` and `checks`
+passed and every suite passed or was skipped by `plan`. A ruleset on `main` requires `ci-gate` and the commit status
+`fresh` (below), not strict
+(a pull request does not have to catch up with main unless `checks` says so), so:
+
+- A thread turns on auto-merge after its fresh review (and Security's READY where Security reviews) with
+  `gh api -X PUT repos/ppearson83-hash/workday-data-map/pulls/<n>/ccr/auto_merge -f merge_method=squash`;
+  GitHub merges the moment `ci-gate` is green. Never before the review: green alone is not a review.
+- A pull request that changes `data/`, migrations, a `schema.sql`, a `migration_map.csv`, a lock file, the
+  pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain the latest main when the gate
+  runs, so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
+  `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main moves past it, so a pull
+  request that was green before another one merged cannot auto-merge stale. Behind main: merge main in (for
+  `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
+- If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
+  workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
+  a gate on the commit.
+- On `main` nothing is filtered: the deploy gate runs pipeline, engine, blueprint-schemas and e2e, and act,
+  psa-act, evals, fabric, leave and backlog-light run on every push (migrate keeps its path filter, because its
+  push trigger also hands request files over on branches).
+- Adding a suite: give the workflow `on: workflow_call`, add its paths to `suites.json` and a job and output to
+  `ci.yml` (the gate fails a suite that `plan` did not name).
+
 The history below is kept for the record.
 
 ### Before 2026-12-02: not available on the private plan
@@ -79,7 +101,8 @@ sooner and merges wait less.
 
 | Workflow | Runs on | Why |
 |---|---|---|
-| `pipeline.yml` | pull requests, except changes only to `backlog/` (other than `backlog/health/` and `backlog/tools/`), `BACKLOG.md`, `backlog.json` or `docs/`; and inside the deploy gate | Supply chain, secret scan, rebuild and drift checks cover almost every folder, so it filters out only what nothing reads |
+| `ci.yml` | every pull request | Plans the suites below by path (`.github/ci/suites.json`), runs the cheap checks, and reports `ci-gate`, the one required check |
+| `pipeline.yml` | pull requests (through `ci.yml`), except changes only to `backlog/` (other than `backlog/health/` and `backlog/tools/`), `BACKLOG.md`, `backlog.json` or `docs/`; and inside the deploy gate | Supply chain, secret scan, rebuild and drift checks cover almost every folder, so it filters out only what nothing reads |
 | `e2e.yml` | same filter as `pipeline.yml`; inside the deploy gate; daily against production | The site can change from any folder that feeds `data/` or the Worker |
 | `engine.yml` | pull requests touching `engine/`, `data/`, `mcp/data/`; inside the deploy gate | Engine outputs depend only on these |
 | `blueprint-schemas.yml` | pull requests touching `blueprint/`; inside the deploy gate | Schemas depend only on `blueprint/` |

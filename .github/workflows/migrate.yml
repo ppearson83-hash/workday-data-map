@@ -5,9 +5,8 @@ name: migrate
 # runs branch code, so it never holds a secret. Request files are the audit trail: who asked for which command, with
 # which arguments, in which commit.
 on:
+  workflow_call:   # from ci.yml, the pull request gate
   push:
-    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
-  pull_request:
     paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json', 'blueprint/finance/schema.sql', 'blueprint/hr/schema.sql', 'blueprint/core/migrations/**', 'security/sensitivity/register.csv']
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
