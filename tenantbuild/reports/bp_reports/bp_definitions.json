@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "business_process_definition.workday_id",
+   "path": "Business Process Definition",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "business_process_type",
    "field": "Business Process Type",
    "catalog": "business_process_definition.business_process_type",

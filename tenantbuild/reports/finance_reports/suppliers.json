@@ -10,13 +10,22 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "procurement_supplier.workday_id",
+   "path": "Supplier",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "supplier_id",
    "field": "Supplier ID",
    "catalog": "procurement_supplier.supplier_id",
    "path": "Supplier",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Process: Purchase Order - Reporting"
+   "domain": "Reports: Supplier"
   },
   {
    "xml_alias": "supplier_category",

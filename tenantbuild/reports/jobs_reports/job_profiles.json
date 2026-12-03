@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "job_profile.workday_id",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "job_profile_name",
    "field": "Job Profile Name",
    "catalog": "job_profile.job_profile_name",

@@ -22,7 +22,7 @@ row, and refuses an output path inside the repository.
 import gzip, json, os, re
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = os.path.dirname(HERE)
+REPO = os.path.realpath(os.path.dirname(HERE))
 REPORTS = os.path.join(HERE, "reports")
 OWNER = "{{tenant:report_owner}}"
 NAME = re.compile(r"TB_[A-Za-z0-9_]{1,80}")
@@ -129,7 +129,8 @@ def _rows(run_dir, rec):
 
 
 def verify(pack, run_dir):
-    """Row count, and the columns the report did not return, per report in a capture run. No row leaves here."""
+    """Row count per report in a capture run, and any column no row carried (RaaS leaves blank values out, so that is
+    for a person to look at, not a failure). No row value leaves here."""
     manifest = json.load(open(os.path.join(run_dir, "manifest.json")))
     by_name = {r["name"]: r for r in manifest.get("items", [])}
     out = {"pack": pack, "reports": [], "ok": True}
@@ -143,9 +144,10 @@ def verify(pack, run_dir):
         else:
             rows = _rows(run_dir, rec)
             seen = set().union(*(r.keys() for r in rows)) if rows else set()
-            missing = [c["xml_alias"] for c in d["columns"] if c["xml_alias"] not in seen] if rows else []
-            row.update(status="ok" if rows and not missing else "empty" if not rows else "missing_columns",
-                       row_count=len(rows), missing_columns=missing)
+            # RaaS JSON leaves out a value that is blank, so a column absent from every row may just be empty: it is
+            # listed for the person to look at, and only an empty report fails the check.
+            row.update(status="ok" if rows else "empty", row_count=len(rows),
+                       columns_not_seen=[c["xml_alias"] for c in d["columns"] if c["xml_alias"] not in seen] if rows else [])
         out["ok"] = out["ok"] and row["status"] == "ok"
         out["reports"].append(row)
     return out

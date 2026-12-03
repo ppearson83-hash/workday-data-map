@@ -10,13 +10,22 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "security_group.workday_id",
+   "path": "Security Group",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "reference_id",
    "field": "Reference ID",
    "catalog": "security_group.reference_id",
    "path": "Security Group",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "context_type",
@@ -25,7 +34,7 @@
    "path": "Security Group",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "assignable_role",
@@ -43,7 +52,7 @@
    "path": "Security Group",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "inactive",
@@ -52,7 +61,7 @@
    "path": "Security Group",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Beacon Service"
+   "domain": "Security Configuration"
   }
  ],
  "proves": [

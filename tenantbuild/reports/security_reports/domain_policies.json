@@ -10,13 +10,22 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "domain.workday_id",
+   "path": "Domain",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "functional_areas",
    "field": "Functional Areas",
    "catalog": "domain.functional_areas",
    "path": "Domain",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "policy_is_active",
@@ -25,7 +34,7 @@
    "path": "Domain",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "view_only_security_groups",
@@ -34,7 +43,7 @@
    "path": "Domain",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "modify_security_groups",
@@ -43,7 +52,7 @@
    "path": "Domain",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "get_only_security_groups",
@@ -52,7 +61,7 @@
    "path": "Domain",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   },
   {
    "xml_alias": "put_security_groups",
@@ -61,7 +70,7 @@
    "path": "Domain",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Security Activation"
+   "domain": "Security Configuration"
   }
  ],
  "proves": [

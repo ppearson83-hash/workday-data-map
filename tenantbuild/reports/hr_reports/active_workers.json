@@ -10,13 +10,22 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "worker.workday_id",
+   "path": "Employee",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "employee_id",
    "field": "Employee ID",
    "catalog": "worker.employee_id",
    "path": "Employee",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Benefits Development"
+   "domain": "Worker Data: Worker ID"
   },
   {
    "xml_alias": "hire_date",
@@ -25,7 +34,7 @@
    "path": "Employee",
    "reference_field": false,
    "calculated_field": null,
-   "domain": "Affordable Care Act (ACA) Administration - USA"
+   "domain": "Worker Data: Current Staffing Information"
   },
   {
    "xml_alias": "job_profile",
@@ -34,7 +43,7 @@
    "path": "Employee",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "Audits: Workday Support"
+   "domain": "Worker Data: Current Job Profile Information"
   },
   {
    "xml_alias": "position",
@@ -43,7 +52,7 @@
    "path": "Employee",
    "reference_field": true,
    "calculated_field": null,
-   "domain": "hiredscore Service"
+   "domain": "Worker Data: All Positions"
   },
   {
    "xml_alias": "supervisory_organization",

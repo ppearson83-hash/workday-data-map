@@ -12,7 +12,7 @@ usage: bulk.py <request.json> <out_dir>
 request: {"items": [{"name", "catalog": true} | {"name", "describe": [aliases]} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
                      {"name", "report": "owner/Report_Name", "params"?: {}}]}
 """
-import base64, datetime, gzip, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, gzip, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 PAGE = 10000
 
@@ -36,8 +36,9 @@ def report_path(path, s):
         if not s.get("report_owner"):
             raise RuntimeError("the request names {{tenant:report_owner}} but WORKDAY_REPORT_OWNER is not set")
         path = path.replace("{{tenant:report_owner}}", s["report_owner"])
-    if "{{" in path or path.count("/") != 1:
-        raise RuntimeError("a report item must be owner/Report_Name with no other placeholder")
+    parts = path.split("/")
+    if len(parts) != 2 or not all(re.fullmatch(r"[A-Za-z0-9_.@-]{1,120}", p) and p.strip(".") for p in parts):
+        raise RuntimeError("a report item must be owner/Report_Name (letters, digits and _ . @ -), with no other placeholder")
     return path
 
 

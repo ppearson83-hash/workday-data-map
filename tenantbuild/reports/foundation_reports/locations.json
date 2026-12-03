@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "location.workday_id",
+   "path": "Location",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "location_name",
    "field": "Location Name",
    "catalog": "location.location_name",

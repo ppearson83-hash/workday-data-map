@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "spend_category.workday_id",
+   "path": "Spend Category",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "spend_category_name",
    "field": "Spend Category Name",
    "catalog": "spend_category.spend_category_name",

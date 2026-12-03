@@ -132,7 +132,7 @@
   "bp_reports": {"name": "Business process reports", "reports": ["Business process definitions and steps"], "definitions": ["reports/bp_reports/bp_definitions.json"]},
   "hr_reports": {"name": "HR reports", "reports": ["Active workers", "Headcount by organisation"], "definitions": ["reports/hr_reports/active_workers.json", "reports/hr_reports/headcount_by_org.json"]},
   "comp_reports": {"name": "Compensation reports", "reports": ["Grades and pay ranges on job profiles"], "definitions": ["reports/comp_reports/job_profile_grades.json"]},
-  "absence_reports": {"name": "Absence reports", "reports": ["Time off balances"], "definitions": ["reports/absence_reports/time_off_balances.json"]},
+  "absence_reports": {"name": "Absence reports", "reports": ["Time off plans by worker"], "definitions": ["reports/absence_reports/time_off_plans_by_worker.json"]},
   "finance_reports": {"name": "Finance reports", "reports": ["Spend categories", "Suppliers"], "definitions": ["reports/finance_reports/spend_categories.json", "reports/finance_reports/suppliers.json"]},
   "psa_reports": {"name": "Project reports", "reports": ["Projects and tasks"], "definitions": ["reports/psa_reports/project_tasks.json"]}
  }

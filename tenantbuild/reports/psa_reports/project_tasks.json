@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "project_task.workday_id",
+   "path": "Project Task",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "project_task_name",
    "field": "Project Task Name",
    "catalog": "project_task.project_task_name",
@@ -47,8 +56,7 @@
   }
  ],
  "proves": [
-  "psa.project_tasks",
-  "psa.projects"
+  "psa.project_tasks"
  ],
  "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_PSA_Project_Tasks?format=json"
 }

@@ -160,9 +160,15 @@ python3 -m tb.cli verify-reports foundation_reports <capture run dir> <private s
 
 The capture request names the owner as `{{tenant:report_owner}}`; `capture/bulk.py` fills it from the
 `WORKDAY_REPORT_OWNER` key of the `MIGRATE_SETTINGS` secret, so no user name sits in the
-repository, and refuses the item when the setting is missing. `verify-reports` records, per report, its status
-(`ok`, `empty`, `missing_columns`, `error`, `not_run`), row count and any XML alias the report did not return. It
-writes counts and column names only, never a row, and refuses an output path inside the repository.
+repository, and refuses the item when the setting is missing or the path is anything but `owner/Report_Name`.
+`verify-reports` records, per report, its status (`ok`, `empty`, `error`, `not_run`), row count and the XML aliases no
+row carried (RaaS leaves blank values out, so those are for a person to look at, not a failure). It writes counts and
+column names only, never a row, and refuses an output path inside the repository.
+
+Every report starts with Workday ID, so each object it returns is named. The domain on each column is the one the
+checklist asks the integration user to hold, so it is the narrow reporting domain (Public Reporting Items, a Worker
+Data domain, Security Configuration and so on), never a vendor service, development or payroll domain that happens to
+cover the same field; the test checks that.
 
 ## Offline
 

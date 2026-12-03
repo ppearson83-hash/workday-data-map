@@ -10,6 +10,15 @@
  "prompts": [],
  "columns": [
   {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "supervisory_organization.workday_id",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
    "xml_alias": "employee_count",
    "field": "Employee Count",
    "catalog": "supervisory_organization.employee_count",
