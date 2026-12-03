@@ -60,18 +60,26 @@ export async function run(command, args, env = process.env) {
 }
 
 // GitHub Actions logs are public, so when MIGRATE_SEAL_DIR is set (it is there) the full result goes to a file in
-// that folder for sealing and only a scrubbed copy is printed: statuses, codes, dates, flags and whole-number
-// counts. Names, ids, amounts, field lists and error text never reach the log. Run locally, the result prints in full.
+// that folder for sealing and only a scrubbed copy is printed: statuses, codes, dates, flags and the size band of
+// each count (SEC-048: an exact row count gives away things like headcount, so 66 prints as "10-99" and only zero
+// prints as itself). Names, ids, amounts, field lists and error text never reach the log. The exact counts are in
+// the sealed result (tools/fetch_run.sh). Run locally, the result prints in full.
 const HIDDEN_KEY = /debit|credit|total|amount|balance|error|fields|name|detail|sample|descriptor|alias|prompts|^id$/i;
 const SAFE_TEXT = /^([a-z][a-z0-9_]{0,40}|\d{4}-\d{2}(-\d{2})?)$/;
+export function band(n) {
+  if (n === 0) return 0;
+  const digits = Math.min(String(Math.abs(n)).length, 7), low = 10 ** (digits - 1);
+  return digits === 7 ? '1000000+' : `${low}-${low * 10 - 1}`;
+}
 export function publicCopy(v, top = true) {
-  if (Array.isArray(v)) return v.every(x => x && typeof x === 'object') ? { rows: v.length } : v.map(x => publicCopy(x, false)).filter(x => x !== undefined);
+  if (Array.isArray(v)) return v.every(x => x && typeof x === 'object') ? { rows: band(v.length) } : v.map(x => publicCopy(x, false)).filter(x => x !== undefined);
   if (v && typeof v === 'object') {
     const out = {};
     for (const [k, x] of Object.entries(v)) { if (HIDDEN_KEY.test(k)) continue; const y = publicCopy(x, false); if (y !== undefined) out[SAFE_TEXT.test(k) || /^[A-Za-z_]{1,40}$/.test(k) ? k : `key_${Object.keys(out).length + 1}`] = y; }
     return out;
   }
-  if (typeof v === 'boolean' || v === null || Number.isInteger(v)) return v;
+  if (Number.isInteger(v)) return band(v);
+  if (typeof v === 'boolean' || v === null) return v;
   if (typeof v === 'string' && SAFE_TEXT.test(v)) return v;
   return top ? {} : undefined;
 }

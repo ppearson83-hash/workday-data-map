@@ -395,7 +395,7 @@ test('in Actions the full result is sealed and only statuses, codes, dates and c
   const r = { status: 'ok', mode: 'dry_run', accounts: [{ name: 'Cash', number: '1000' }], periods: [{ period: '2021-10', lines: 12, debit: 1234.5, status: 'pass' }],
     open_total: 99, to_create: { accounts: 3 }, package: { import_status: 'Completed', import_error: 'Customer ACME missing' }, note: 'ACME Ltd', 'ACME Ltd': 1 };
   const shown = emit(r, { MIGRATE_SEAL_DIR: dir });
-  assert.deepEqual(shown, { status: 'ok', mode: 'dry_run', accounts: { rows: 1 }, periods: { rows: 1 }, to_create: { accounts: 3 }, package: {}, key_7: 1, sealed: true });
+  assert.deepEqual(shown, { status: 'ok', mode: 'dry_run', accounts: { rows: '1-9' }, periods: { rows: '1-9' }, to_create: { accounts: '1-9' }, package: {}, key_7: '1-9', sealed: true });
   assert.ok(!JSON.stringify(shown).includes('ACME') && !JSON.stringify(shown).includes('1234'));
   assert.deepEqual(JSON.parse(rf(`${dir}/result.json`, 'utf8')), r);
   assert.equal(emit(r, {}), r);
@@ -943,5 +943,16 @@ test('approval processes: each in-scope process ends as a workflow plan or a can
   // The public copy of the report names no process, group or step.
   const pub = JSON.stringify(publicCopy(report));
   for (const v of ['Bill', 'Cost Lead', 'Finance Head', 'Ledger', 'purchase invoice', 'Workflow User Group']) assert.equal(pub.includes(v), false, v);
-  assert.deepEqual(JSON.parse(pub).counts.workflows, 4);
+  assert.deepEqual(JSON.parse(pub).counts.workflows, '1-9');
+});
+
+test('the public copy of a result never prints an exact count (SEC-048)', async () => {
+  const { publicCopy, band } = await import('../cli.mjs');
+  assert.deepEqual([0, 1, 9, 10, 66, 99, 100, 4321, 999999, 1000000, 123456789, -66].map(band), [0, '1-9', '1-9', '10-99', '10-99', '10-99', '100-999', '1000-9999', '100000-999999', '1000000+', '1000000+', '10-99']);
+  const pub = publicCopy({ status: 'ok', steps: [{ entity: 'employee', loaded: 66, rejected: 0, rows: [{ a: 1 }, { a: 2 }, { a: 3 }], sizes: [66, 0, 1250] }], counts: { nested: { people: 66 } }, ok: true });
+  assert.deepEqual(pub, { status: 'ok', steps: { rows: '1-9' }, counts: { nested: { people: '10-99' } }, ok: true });
+  assert.deepEqual(publicCopy({ sizes: [66, 0, 1250] }), { sizes: ['10-99', 0, '1000-9999'] });
+  // No whole number other than zero survives anywhere in a public copy.
+  const walk = x => (x && typeof x === 'object' ? Object.values(x).every(walk) : !(Number.isInteger(x) && x !== 0));
+  assert.equal(walk(publicCopy({ a: 5, b: [7, { c: 8 }], d: { e: [{ f: 9 }], g: 12 } })), true);
 });
