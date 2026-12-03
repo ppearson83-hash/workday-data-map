@@ -42,19 +42,25 @@ export async function dispatchDue(env, tick, fetchImpl = fetch) {
   }
   const out = [];
   for (const j of due) {
-    const res = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${j.workflow}/dispatches`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'workday-data-map-cron',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ ref: 'main', ...(j.inputs ? { inputs: j.inputs } : {}) }),
-    });
-    out.push({ workflow: j.workflow, status: res.status });
+    // One failure (network error, expired token) must not stop the other jobs due in this tick.
+    try {
+      const res = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${j.workflow}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'workday-data-map-cron',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ref: 'main', ...(j.inputs ? { inputs: j.inputs } : {}) }),
+      });
+      out.push({ workflow: j.workflow, status: res.status });
+    } catch (e) {
+      out.push({ workflow: j.workflow, error: String(e && e.message) });
+    }
   }
-  console.log(JSON.stringify({ cron: 'dispatched', runs: out })); // workflow names and HTTP status only, never the token
+  const failed = out.some((r) => r.status !== 204);
+  (failed ? console.error : console.log)(JSON.stringify({ cron: failed ? 'dispatch_failed' : 'dispatched', runs: out })); // names and status only, never the token
   return out;
 }

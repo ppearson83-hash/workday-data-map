@@ -52,3 +52,12 @@ test('evals is dispatched with daily=true (AI-043)', async () => {
   await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T05:30:00Z'), async (url, init) => { seen.push(JSON.parse(init.body)); return { status: 204 }; });
   assert.deepEqual(seen, [{ ref: 'main' }, { ref: 'main', inputs: { daily: 'true' } }]);
 });
+
+test('a failed dispatch does not stop the others in the tick', async () => {
+  let n = 0;
+  const out = await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T05:30:00Z'), async () => {
+    if (n++ === 0) throw new Error('connection reset');
+    return { status: 204 };
+  });
+  assert.deepEqual(out, [{ workflow: 'tenant-daily.yml', error: 'connection reset' }, { workflow: 'evals.yml', status: 204 }]);
+});
