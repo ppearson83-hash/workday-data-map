@@ -1786,3 +1786,5 @@ core,may_read,txid,internal,"SEC-008 logger cache: who the current statement's c
 core,may_read,statement_at,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
 core,may_read,reads_all,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
 core,may_read,ids,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,reader,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,via_agent,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql

@@ -252,3 +252,18 @@ def test_retention_purge_removes_only_old_unqueried_rows(db):
     assert int(db.val('select count(*) from read_log')) == total - 1
     assert db.sql("set core.read_log_purge = 'on'; delete from read_log;", check=False).returncode != 0
     assert db.session(SEC, 'select read_log_purge();').returncode != 0
+
+
+def test_switching_claims_inside_one_statement_does_not_borrow_the_cache(db):
+    hra = db.val(f"select auth_user_id from person where id = '{pid(HRA)}'")
+    plain = db.val(f"select auth_user_id from person where id = '{pid(PLAIN)}'")
+    r = db.sql(f"""begin; set local session authorization {APP}; set local role core_app;
+      do $$ begin
+        perform set_config('request.jwt.claims', '{{"sub": "{hra}", "purpose": "p"}}', true);
+        if not core_log.core_note_read('{pid(OTHER)}', 'compensation') then raise exception 'hr_admin refused'; end if;
+        perform set_config('request.jwt.claims', '{{"sub": "{plain}", "purpose": "p"}}', true);
+        if core_log.core_note_read('{pid(OTHER)}', 'compensation') then raise exception 'cache borrowed'; end if;
+      end $$;
+      commit;""", check=False)
+    assert r.returncode == 0, r.stderr
+    assert logged(db, PLAIN, OTHER, 'compensation') == 0

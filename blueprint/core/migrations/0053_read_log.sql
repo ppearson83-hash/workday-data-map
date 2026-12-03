@@ -51,7 +51,7 @@ create table read_log (
   statement_at timestamptz not null default statement_timestamp(),
   flags text[] not null default '{}',
   check (class in ('compensation', 'bank', 'gov_id', 'special_category')));
-create unique index read_log_once on read_log (txid, statement_at, subject_person_id, class);
+create unique index read_log_once on read_log (txid, statement_at, subject_person_id, class, reader_person_id);
 create index read_log_subject on read_log (subject_person_id, at);
 create index read_log_reader on read_log (reader_person_id, at);
 comment on table read_log is 'SEC-008: who read which person''s compensation, bank, ID or special-category data, once per statement, with agent, purpose and channel. Append-only, kept two years (owner: Security). Sensitivity class: internal.';
@@ -131,6 +131,8 @@ create unlogged table core_log.may_read (
   kind text not null check (kind in ('p', 'e')),
   txid bigint not null,
   statement_at timestamptz not null,
+  reader uuid not null,
+  via_agent text,
   reads_all boolean not null,
   ids uuid[] not null,
   primary key (backend, class, kind));
@@ -140,6 +142,8 @@ comment on column core_log.may_read.class is 'The class checked.';
 comment on column core_log.may_read.kind is 'p: people; e: employments.';
 comment on column core_log.may_read.txid is 'The transaction the entry is for.';
 comment on column core_log.may_read.statement_at is 'The statement the entry is for.';
+comment on column core_log.may_read.reader is 'The signed-in person it was worked out for.';
+comment on column core_log.may_read.via_agent is 'The agent session it was worked out for, if any.';
 comment on column core_log.may_read.reads_all is 'The caller reads everyone for this class.';
 comment on column core_log.may_read.ids is 'Otherwise, the people or employments the caller reads.';
 comment on table core_log.may_read is 'SEC-008: per backend and class, the people (p) or employments (e) the current statement''s caller may read, so the logger checks access once per statement. Owner only. Sensitivity class: internal.';
@@ -163,7 +167,7 @@ begin
   end if;
   -- Already logged for this statement: the common case when a policy runs for many rows of one person.
   perform 1 from read_log l where l.txid = txid_current() and l.statement_at = statement_timestamp()
-                               and l.subject_person_id = p_subject and l.class = p_class;
+                               and l.subject_person_id = p_subject and l.class = p_class and l.reader_person_id = me;
   if found then
     return true;
   end if;
@@ -174,22 +178,24 @@ begin
   -- A caller who may not read it logs nothing (a forged call) and sees nothing. Who the caller reaches is worked out
   -- once per statement and class (AI-045's set form), kept in core_log.may_read for this backend, not per row.
   k := case when p_employment is null then 'p' else 'e' end;
+  agent := core_via_agent();
   select m.reads_all, m.ids into ra, ids from core_log.may_read m
    where m.backend = pg_backend_pid() and m.class = p_class and m.kind = k
-     and m.txid = txid_current() and m.statement_at = statement_timestamp();
+     and m.txid = txid_current() and m.statement_at = statement_timestamp()
+     and m.reader = me and m.via_agent is not distinct from agent;
   if not found then
     ra := core_reads_all(p_class);
     ids := case when ra then '{}'::uuid[] when k = 'p' then array(select core_readable_people(p_class))
                 else array(select core_readable_employments(p_class)) end;
-    insert into core_log.may_read (backend, class, kind, txid, statement_at, reads_all, ids)
-    values (pg_backend_pid(), p_class, k, txid_current(), statement_timestamp(), ra, ids)
+    insert into core_log.may_read (backend, class, kind, txid, statement_at, reader, via_agent, reads_all, ids)
+    values (pg_backend_pid(), p_class, k, txid_current(), statement_timestamp(), me, agent, ra, ids)
     on conflict (backend, class, kind) do update
-      set txid = excluded.txid, statement_at = excluded.statement_at, reads_all = excluded.reads_all, ids = excluded.ids;
+      set txid = excluded.txid, statement_at = excluded.statement_at, reader = excluded.reader,
+          via_agent = excluded.via_agent, reads_all = excluded.reads_all, ids = excluded.ids;
   end if;
   if not (ra or coalesce(case k when 'p' then p_subject else p_employment end = any (ids), false)) then
     return false;
   end if;
-  agent := core_via_agent();
   if nullif(btrim(c ->> 'purpose'), '') is null then f := f || 'no_purpose'::text; end if;
   if agent is not null and nullif(btrim(c ->> 'task'), '') is null then f := f || 'agent_without_task'::text; end if;
   insert into read_log (reader_person_id, via_agent, subject_person_id, class, purpose, channel, task, flags)
