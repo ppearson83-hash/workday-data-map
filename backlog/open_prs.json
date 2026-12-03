@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
  },
  {
-  "number": 366,
-  "title": "INT-037..041: backlog rows for prebuilt connectors (Salesforce first)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/366"
- },
- {
   "number": 368,
   "title": "Fabric deploy: publish the Workforce report, check shares on every model",
   "state": "Draft",
@@ -58,5 +52,11 @@
   "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
+ },
+ {
+  "number": 371,
+  "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
  }
 ]
