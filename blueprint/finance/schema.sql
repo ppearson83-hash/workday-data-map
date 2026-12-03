@@ -204,7 +204,7 @@ create table document_line (
   id uuid primary key default gen_random_uuid(), document_id uuid not null references document on delete cascade,
   line_no int not null, category_id uuid references category, description text, quantity numeric(20,6), unit_price numeric(20,6),
   amount numeric(20,4) not null,
-  tax_code text,  -- out of scope for version 1: FIN-020 replaces it with tax_code_id references a dated tax_code table
+  tax_code text,  -- FIN-020: a fin_tax_code; its foreign key is added below with that table and rates are dated in fin_tax_rate
   ledger_account_id uuid references ledger_account,
   source_line_id uuid references document_line,  -- 3-way match: invoice line -> receipt line -> PO line
   unique (document_id, line_no));
@@ -1996,7 +1996,7 @@ create table fin_posting_rule (
   version int not null check (version > 0),
   event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment')
                                    and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
-  basis text not null check (basis in ('line', 'total')),
+  basis text not null check (basis in ('line', 'total', 'tax')),   -- tax (FIN-020): a line's tax_amount
   condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
   side text not null check (side in ('debit', 'credit')),
   account_code text not null,
@@ -2082,8 +2082,8 @@ begin
     raise exception 'posting rule %: % is not a posting ledger account', new.rule_code, left(new.account_code, 40)
       using errcode = 'check_violation';
   end if;
-  if new.basis = 'total' and cardinality(new.dimensions) > 0 then
-    raise exception 'posting rule %: a total entry carries no line dimensions', new.rule_code using errcode = 'check_violation';
+  if new.basis in ('total', 'tax') and cardinality(new.dimensions) > 0 then
+    raise exception 'posting rule %: a total or tax entry carries no line dimensions', new.rule_code using errcode = 'check_violation';
   end if;
   new.changed_at := now();
   return new;
@@ -2132,6 +2132,7 @@ end $$;
 -- Producers are services (owner sessions); a person's or an agent's session cannot inject events.
 create function fin_accept_subledger_event_core(ce jsonb) returns uuid language plpgsql volatile security definer as $$
 declare d jsonb := ce -> 'data'; co company; ad date; id_ uuid; l jsonb; n int := 0; tot numeric := 0; a numeric; k text; vcode text;
+        tx numeric; txs numeric := 0; nr numeric; orig fin_subledger_event; prj uuid;
 begin
   if ce ->> 'specversion' is distinct from '1.0' or coalesce(ce ->> 'id', '') = '' or coalesce(ce ->> 'source', '') = ''
      or coalesce(ce ->> 'type', '') !~ '^[a-z_]+\.[a-z_]+$' or jsonb_typeof(d) is distinct from 'object'
@@ -2174,8 +2175,30 @@ begin
       raise exception 'sub-ledger event % line %: amount must be positive with at most 2 decimals', ce ->> 'id', n using errcode = 'check_violation';
     end if;
     tot := tot + a;
-    -- Every dimension names a value Finance knows for this company (or a value shared by all companies).
+    -- FIN-020: optional tax on the line: a known tax code, tax_amount (what posts to the tax account) and, on Finance's
+    -- own supplier lines, tax_nonrecoverable (already in amount). The rate is checked when the event posts.
+    if l ? 'tax_code' or l ? 'tax_amount' then
+      begin tx := coalesce((l ->> 'tax_amount')::numeric, 0); nr := coalesce((l ->> 'tax_nonrecoverable')::numeric, 0);
+      exception when others then tx := null; end;
+      if tx is null or tx < 0 or nr < 0 or tx <> round(tx, 2) or nr <> round(nr, 2) or tx >= 1e12
+         or not exists (select 1 from fin_tax_code c where c.code = l ->> 'tax_code') then
+        raise exception 'sub-ledger event % line %: a known tax_code and a tax_amount of 0 or more with at most 2 decimals are needed',
+          ce ->> 'id', n using errcode = 'check_violation';
+      end if;
+      txs := txs + tx;
+    end if;
+    -- Every dimension names a value Finance knows for this company (or a value shared by all companies). A PSA project
+    -- code Finance has no value for yet is added from PSA's project table when there is one (PSA-005).
     for k, vcode in select key, value #>> '{}' from jsonb_each(coalesce(l -> 'dimensions', '{}')) loop
+      if k = 'project' and to_regclass('project') is not null
+         and not exists (select 1 from dimension_value v where v.dimension_type = 'project' and v.code = vcode
+                            and (v.company_id is null or v.company_id = co.id)) then
+        execute 'select id from project where code = $1 and company_id = $2' into prj using vcode, co.id;
+        if prj is not null then
+          insert into dimension_value (dimension_type, code, name, project_id, company_id, valid_from)
+          values ('project', left(vcode, 60), left(vcode, 200), prj, co.id, '2000-01-01');
+        end if;
+      end if;
       if not exists (select 1 from dimension_value v where v.dimension_type = k and v.code = vcode
                         and (v.company_id is null or v.company_id = co.id)
                         and v.valid_from <= ad and (v.valid_to is null or v.valid_to >= ad)) then
@@ -2191,8 +2214,26 @@ begin
   if d ? 'total' and (d ->> 'total')::numeric <> tot then
     raise exception 'sub-ledger event %: total % is not the sum of its lines (%)', ce ->> 'id', d ->> 'total', tot using errcode = 'check_violation';
   end if;
+  if (d ? 'tax_total' and (d ->> 'tax_total')::numeric <> txs) or (d ? 'gross_total' and (d ->> 'gross_total')::numeric <> tot + txs) then
+    raise exception 'sub-ledger event %: tax_total and gross_total must be the sums of the lines (% tax, % gross)', ce ->> 'id', txs, tot + txs
+      using errcode = 'check_violation';
+  end if;
+  -- FIN-020: a void names the accepted invoice it reverses (document.reverses) and reverses all of it.
+  if ce ->> 'type' = 'customer_invoice.voided' then
+    select * into orig from fin_subledger_event x
+     where x.company_id = co.id and x.event_type = 'customer_invoice.approved'
+       and x.data -> 'document' ->> 'id' = lower(d -> 'document' ->> 'reverses');
+    if orig.id is null or (orig.data ->> 'total')::numeric <> tot + txs
+       or exists (select 1 from fin_subledger_event x where x.company_id = co.id and x.event_type = 'customer_invoice.voided'
+                     and x.data -> 'document' ->> 'reverses' = orig.data -> 'document' ->> 'id') then
+      raise exception 'sub-ledger event %: a void must reverse the whole of one accepted invoice, once', ce ->> 'id' using errcode = 'check_violation';
+    end if;
+    d := jsonb_set(d, '{document,reverses}', to_jsonb(orig.data -> 'document' ->> 'id'));
+  end if;
+  -- total is what the customer or supplier owes (lines plus tax); net_total and tax_total split it.
   insert into fin_subledger_event (source, ce_id, event_type, company_id, accounting_date, data)
-  values (ce ->> 'source', ce ->> 'id', ce ->> 'type', co.id, ad, d || jsonb_build_object('total', tot))
+  values (ce ->> 'source', ce ->> 'id', ce ->> 'type', co.id, ad,
+          d || jsonb_build_object('total', tot + txs, 'net_total', tot, 'tax_total', txs))
   returning id into id_;
   return id_;
 end $$;
@@ -2228,7 +2269,7 @@ begin
       using errcode = 'check_violation';
   end if;
   with parts as (
-    select dl.line_no, dl.description, c.code as category, dl.amount, s.dimension_type as split_type, s.value_id as split_value,
+    select dl.line_no, dl.description, c.code as category, dl.amount, dl.tax_code, s.dimension_type as split_type, s.value_id as split_value,
            coalesce(s.share, 1) as share,
            row_number() over (partition by dl.id order by s.value_id) as k, count(*) over (partition by dl.id) as nk
       from document_line dl left join category c on c.id = dl.category_id
@@ -2238,18 +2279,22 @@ begin
     select p.*, case when k < nk then round(amount * share, 2)
                      else amount - coalesce(sum(round(amount * share, 2)) over (partition by line_no order by k
                                                      rows between unbounded preceding and 1 preceding), 0) end as part
-      from parts p)
+      from parts p),
+  -- FIN-020: tax per part at the code's rate on the invoice date; the non-recoverable share is added to the cost.
+  taxed as (select q.*, case when q.tax_code is not null then fin_tax_on(q.tax_code, q.part, d.doc_date) end as t from priced q)
   select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
-           'amount', part, 'category', category, 'description', left(description, 100),
+           'amount', part + coalesce((t ->> 'nonrecoverable')::numeric, 0), 'category', category, 'description', left(description, 100),
+           'net_amount', case when t is not null then part end, 'tax_code', tax_code, 'tax_rate', t -> 'rate',
+           'tax_amount', t -> 'recoverable', 'tax_nonrecoverable', t -> 'nonrecoverable',
            'dimensions', (select coalesce(jsonb_object_agg(ld.dimension_type, v.code), '{}')
                             from document_line dl join line_dimension ld on ld.line_id = dl.id
                             join dimension_value v on v.id = ld.value_id
-                           where dl.document_id = d.id and dl.line_no = priced.line_no and ld.share = 1)
+                           where dl.document_id = d.id and dl.line_no = taxed.line_no and ld.share = 1)
                          || case when split_type is not null
                                  then jsonb_build_object(split_type, (select code from dimension_value where id = split_value))
                                  else '{}' end))
          order by line_no, k)
-    into lines from priced;
+    into lines from taxed;
   -- FIN-011: one cost event for PSA actuals when any line is coded to a project, in the same transaction. A repeat
   -- call (the intake returns the same event) queues nothing new; the document row lock orders two callers.
   perform 1 from document where id = d.id for update;
@@ -2286,12 +2331,37 @@ end $$;
 create function fin_subledger_plan(p_event fin_subledger_event, p_rules jsonb) returns jsonb language plpgsql stable as $$
 declare
   d jsonb := p_event.data; head jsonb := (p_event.data - 'lines'); l jsonb; r jsonb; n int := 0;
-  out_lines jsonb := '[]'; used jsonb := '[]'; errs text[] := '{}'; src text;
+  out_lines jsonb := '[]'; used jsonb := '[]'; errs text[] := '{}'; src text; rate numeric;
 begin
   src := split_part(p_event.event_type, '.', 1);
   if src = 'customer_payment' then src := 'settlement'; end if;   -- FIN-010: a customer receipt is a settlement journal
   for l in select value from jsonb_array_elements(d -> 'lines') loop
     n := n + 1;
+    -- FIN-020: tax checked against the code's rate on the accounting date, then posted by a 'tax' rule.
+    if l ? 'tax_code' then
+      rate := fin_tax_rate_on(l ->> 'tax_code', p_event.accounting_date);
+      if rate is null then
+        errs := errs || format('line %s: tax code %s has no rate on %s', n, l ->> 'tax_code', p_event.accounting_date);
+      elsif round(coalesce((l ->> 'net_amount')::numeric, (l ->> 'amount')::numeric) * rate / 100, 2)
+            <> coalesce((l ->> 'tax_amount')::numeric, 0) + coalesce((l ->> 'tax_nonrecoverable')::numeric, 0) then
+        errs := errs || format('line %s: tax %s under %s is not %s%% of the net amount on %s', n,
+                               coalesce((l ->> 'tax_amount')::numeric, 0) + coalesce((l ->> 'tax_nonrecoverable')::numeric, 0),
+                               l ->> 'tax_code', trim_scale(rate), p_event.accounting_date);
+      end if;
+      if coalesce((l ->> 'tax_amount')::numeric, 0) > 0 then
+        select x into r from jsonb_array_elements(p_rules) x
+         where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'tax' and l @> (x -> 'condition')
+         order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
+        if r is null then
+          errs := errs || format('line %s: no tax posting rule for %s with tax code %s', n, p_event.event_type, l ->> 'tax_code');
+        else
+          used := used || jsonb_build_object('rule_code', r ->> 'rule_code', 'version', (r ->> 'version')::int);
+          out_lines := out_lines || jsonb_build_object('account', r ->> 'account_code',
+            r ->> 'side', l -> 'tax_amount', 'description', left('Tax ' || (l ->> 'tax_code') || ' line ' || n, 100));
+        end if;
+      end if;
+    end if;
+    r := null;
     select x into r from jsonb_array_elements(p_rules) x
      where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'line' and l @> (x -> 'condition')
      order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
@@ -2322,7 +2392,7 @@ begin
       'debit', case when r ->> 'side' = 'debit' then d -> 'total' end,
       'credit', case when r ->> 'side' = 'credit' then d -> 'total' end,
       'description', left(coalesce(d ->> 'memo', p_event.event_type), 100),
-      'party', d -> 'party'));
+      'party', case when d ? 'party' then jsonb_build_object('kind', d -> 'party' -> 'kind', 'code', d -> 'party' -> 'code') end));
   end if;
   return jsonb_build_object(
     'errors', to_jsonb(errs),
@@ -2351,6 +2421,11 @@ begin
   end if;
   if core_via_agent() is not null and not p_dry_run then
     raise exception 'post sub-ledger events: an agent can dry-run, but a person posts' using errcode = 'insufficient_privilege';
+  end if;
+  -- FIN-020: PSA's approved and voided invoices waiting in core.outbox are handed to the intake (not in a dry run).
+  if not p_dry_run then
+    r := fin_relay_psa_invoices();
+    exc := exc || coalesce(r -> 'refused', '[]');
   end if;
   -- Finance's own producer: approved supplier invoices with no event yet become events (not in a dry run).
   -- One document it cannot turn into an event is reported and skipped; it writes no journal, so a subtransaction is safe.
@@ -2761,7 +2836,7 @@ begin
   select * into pay from fin_ar_payment where id = p_payment for update;
   select * into inv from fin_subledger_event where id = p_invoice for update;
   select * into pe from fin_subledger_event where id = pay.event_id;
-  if pay.id is null or inv.id is null or inv.event_type not like 'customer_invoice.%' or inv.company_id <> pay.company_id
+  if pay.id is null or inv.id is null or inv.event_type <> 'customer_invoice.approved' or inv.company_id <> pay.company_id
      or inv.data -> 'party' ->> 'code' is distinct from pay.customer_code then
     raise exception 'AR apply: the invoice must be a customer invoice of the same company and customer as the payment'
       using errcode = 'check_violation';
@@ -2772,7 +2847,7 @@ begin
   if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) then
     raise exception 'AR apply: the amount must be positive with at most 2 decimals' using errcode = 'check_violation';
   end if;
-  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id);
+  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id) - fin_ar_voided(inv.id);
   open_pay := pay.amount - fin_ar_applied(pay.id, null);
   if p_amount > open_inv or p_amount > open_pay then
     raise exception 'AR apply: % is more than the invoice''s open % or the payment''s unapplied %', p_amount, open_inv, open_pay
@@ -2827,7 +2902,7 @@ begin
        or not (fin_controls_company(pay.company_id, 'finance_accountant') or fin_controls_company(pay.company_id, 'finance_controller'))) then
     raise exception 'AR proposal: needs finance_accountant or finance_controller in the company' using errcode = 'insufficient_privilege';
   end if;
-  if inv.id is null or inv.event_type not like 'customer_invoice.%' or inv.company_id <> pay.company_id
+  if inv.id is null or inv.event_type <> 'customer_invoice.approved' or inv.company_id <> pay.company_id
      or inv.data -> 'party' ->> 'code' is distinct from pay.customer_code then
     raise exception 'AR proposal: the invoice must be a customer invoice of the same company and customer' using errcode = 'check_violation';
   end if;
@@ -2836,7 +2911,7 @@ begin
     raise exception 'AR proposal: the evidence must be text quoted from the payment''s remittance that names the invoice number'
       using errcode = 'check_violation';
   end if;
-  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id);
+  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id) - fin_ar_voided(inv.id);
   open_pay := pay.amount - fin_ar_applied(pay.id, null);
   if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) or p_amount > open_inv or p_amount > open_pay then
     raise exception 'AR proposal: the amount must be positive and within the open invoice and unapplied payment' using errcode = 'check_violation';
@@ -2859,9 +2934,9 @@ begin
   left_ := pay.amount - fin_ar_applied(pay.id, null)
            - coalesce((select sum(amount) from fin_ar_match_proposal where payment_id = pay.id and status = 'proposed'), 0);
   for inv in select e.id, e.data -> 'document' ->> 'number' as num,
-                    (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id) as open_amt
+                    (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id) - fin_ar_voided(e.id) as open_amt
                from fin_subledger_event e
-              where e.company_id = pay.company_id and e.event_type like 'customer_invoice.%' and e.status = 'posted'
+              where e.company_id = pay.company_id and e.event_type = 'customer_invoice.approved' and e.status = 'posted'
                 and e.data -> 'party' ->> 'code' = pay.customer_code
                 and not exists (select 1 from fin_ar_match_proposal m where m.payment_id = pay.id and m.invoice_event_id = e.id
                                    and m.status = 'proposed')
@@ -2913,10 +2988,10 @@ begin
   return query
   select 'invoice', e.id, e.data -> 'party' ->> 'code', e.data -> 'document' ->> 'number', e.accounting_date,
          e.accounting_date + coalesce(pa.payment_terms_days, 30), (e.data ->> 'total')::numeric,
-         (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id, p_as_of),
+         (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id, p_as_of) - fin_ar_voided(e.id, p_as_of),
          greatest(p_as_of - (e.accounting_date + coalesce(pa.payment_terms_days, 30)), 0)
     from fin_subledger_event e left join party pa on pa.party_number = e.data -> 'party' ->> 'code'
-   where e.company_id = p_company and e.event_type like 'customer_invoice.%' and e.status = 'posted' and e.accounting_date <= p_as_of
+   where e.company_id = p_company and e.event_type = 'customer_invoice.approved' and e.status = 'posted' and e.accounting_date <= p_as_of
   union all
   select 'payment', p.id, p.customer_code, coalesce(p.reference, e.data -> 'document' ->> 'number'), p.received_on, p.received_on,
          -p.amount, -(p.amount - fin_ar_applied(p.id, null, p_as_of)), 0
@@ -2946,15 +3021,16 @@ create function fin_ar_dso(p_company uuid, p_as_of date default current_date, p_
 returns table (dso numeric, receivables numeric, credit_sales numeric, days int, definition text, query text)
 language plpgsql stable security definer as $$
 declare q text := 'receivables = sum(open_amount) from fin_ar_open_items(company, as_of); '
-                  'credit_sales = sum(data->>''total'') of posted customer_invoice events with as_of - days < accounting_date <= as_of; '
+                  'credit_sales = sum(data->>''total'') of posted customer_invoice.approved events less .voided ones with as_of - days < accounting_date <= as_of; '
                   'dso = round(receivables / credit_sales * days, 1), null when credit_sales = 0';
         r numeric; s numeric;
 begin
   perform fin_ar_check_reader(p_company);
   if p_days is null or p_days < 1 or p_days > 366 then raise exception 'AR DSO: days must be 1 to 366' using errcode = 'check_violation'; end if;
   select coalesce(sum(o.open_amount), 0) into r from fin_ar_open_items(p_company, p_as_of) o;
-  select coalesce(sum((e.data ->> 'total')::numeric), 0) into s from fin_subledger_event e
-   where e.company_id = p_company and e.event_type like 'customer_invoice.%' and e.status = 'posted'
+  select coalesce(sum((e.data ->> 'total')::numeric * case e.event_type when 'customer_invoice.voided' then -1 else 1 end), 0)
+    into s from fin_subledger_event e
+   where e.company_id = p_company and e.event_type in ('customer_invoice.approved', 'customer_invoice.voided') and e.status = 'posted'
      and e.accounting_date > p_as_of - p_days and e.accounting_date <= p_as_of;
   return query select case when s = 0 then null else round(r / s * p_days, 1) end, r, s, p_days,
     'Days sales outstanding: receivables still open at the date (invoices less unapplied cash), divided by customer invoices '
@@ -3133,7 +3209,7 @@ begin
   return 'human';
 end $$;
 
--- Lines: [{category, description, quantity, unit_price, amount?, po_line_no?, dimensions {type: code}}]. Writes
+-- Lines: [{category, description, quantity, unit_price, amount?, po_line_no?, tax_code?, dimensions {type: code}}]. Writes
 -- document_line and line_dimension rows for a draft; returns the total.
 create function fin_ap_write_lines(p_doc uuid, p_company uuid, p_lines jsonb, p_po uuid) returns numeric
 language plpgsql volatile security definer as $$
@@ -3165,8 +3241,12 @@ begin
           using errcode = 'check_violation';
       end if;
     end if;
-    insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id)
-    values (p_doc, n, (select id from category where code = l ->> 'category'), left(l ->> 'description', 200), q, up, amt, pol)
+    if l ? 'tax_code' and not exists (select 1 from fin_tax_code where code = l ->> 'tax_code') then
+      raise exception 'AP line %: no tax code %', n, left(l ->> 'tax_code', 20) using errcode = 'check_violation';   -- FIN-020
+    end if;
+    insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id, tax_code)
+    values (p_doc, n, (select id from category where code = l ->> 'category'), left(l ->> 'description', 200), q, up, amt, pol,
+            l ->> 'tax_code')
     returning id into lid;
     for k, v in select key, value #>> '{}' from jsonb_each(coalesce(l -> 'dimensions', '{}')) loop
       select id into vid from dimension_value where dimension_type = k and code = v and (company_id is null or company_id = p_company);
@@ -3419,7 +3499,10 @@ create function fin_ap_payable(p_company uuid) returns table (supplier text, ope
 language plpgsql stable security definer as $$
 begin
   perform fin_require_finance_role(p_company, 'read payables');
-  return query select pa.party_number, count(*)::int, sum(d.total)
+  return query select pa.party_number, count(*)::int,
+                      sum(coalesce((select (e.data ->> 'total')::numeric from fin_subledger_event e      -- with tax once it has an event
+                                     where e.company_id = d.company_id and e.event_type = 'supplier_invoice.approved'
+                                       and e.data -> 'document' ->> 'id' = d.id::text), d.total))
                  from document d join party pa on pa.id = d.party_id
                 where d.company_id = p_company and d.doc_type = 'supplier_invoice' and d.state in ('approved', 'posted')
                 group by pa.party_number order by pa.party_number;
@@ -3439,6 +3522,230 @@ begin
                            'fin_ap_create_supplier(jsonb)', 'fin_ap_create_po(jsonb)', 'fin_ap_receive(jsonb)', 'fin_ap_capture_invoice(jsonb)',
                            'fin_ap_match_invoice(uuid)', 'fin_ap_accept_exception(uuid, text)', 'fin_ap_ready_for_approval(uuid)',
                            'fin_ap_match_exceptions(uuid)', 'fin_ap_capture_review(uuid)', 'fin_ap_payable(uuid)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-020: indirect tax, first slice (UK VAT) ----------
+-- Tax codes with dated rates; tax on supplier invoice lines (Finance's own, with the non-recoverable part added to the
+-- line's cost) and on customer invoice lines (PSA-005 sends them); tax lines posted to tax control accounts by posting
+-- rules held as data (basis 'tax'); PSA's approved and voided invoices relayed from core.outbox; and a VAT return for
+-- one jurisdiction that ties to the tax control accounts and drills to invoice lines. Scope: blueprint/finance/tax_scope.md.
+
+create table fin_tax_code (
+  code text primary key check (code ~ '^[A-Z0-9_-]{1,20}$'),
+  jurisdiction char(2) not null check (jurisdiction ~ '^[A-Z]{2}$'),
+  name text not null check (length(name) <= 100),
+  treatment text not null check (treatment in ('standard', 'reduced', 'zero', 'exempt', 'outside_scope')),
+  recoverable_pct numeric(5,2) not null default 100 check (recoverable_pct between 0 and 100),
+  created_at timestamptz not null default now());
+alter table fin_tax_code enable row level security;
+revoke all on fin_tax_code from public;
+comment on table fin_tax_code is 'FIN-020: an indirect tax code (UK VAT first). Its rates are dated in fin_tax_rate. New: the catalog tax tables are id-only stubs; shaped from the Financial_Management tax operations (Put_Tax_Code, Put_Tax_Rate, Put_Tax_Recoverability).';
+comment on column fin_tax_code.code is 'The code on invoice lines (document_line.tax_code, and PSA''s invoice_line.tax_code).';
+comment on column fin_tax_code.jurisdiction is 'Country whose return it belongs to (ISO 3166 alpha-2).';
+comment on column fin_tax_code.name is 'Name shown on invoices.';
+comment on column fin_tax_code.treatment is 'standard, reduced, zero, exempt or outside_scope (outside the return).';
+comment on column fin_tax_code.recoverable_pct is 'Share of tax on purchases that can be reclaimed; the rest is added to the cost line.';
+comment on column fin_tax_code.created_at is 'When.';
+
+create table fin_tax_rate (
+  code text not null references fin_tax_code,
+  valid_from date not null,
+  rate_pct numeric(6,3) not null check (rate_pct between 0 and 100),
+  changed_by uuid, changed_at timestamptz not null default now(), reason text check (length(reason) <= 500),
+  primary key (code, valid_from));
+alter table fin_tax_rate enable row level security;
+revoke all on fin_tax_rate from public;
+comment on table fin_tax_rate is 'FIN-020: a tax code''s rate from a date until the next row (append-only). Workday: tax_rate and its effective dates (stub in the catalog).';
+comment on column fin_tax_rate.code is 'Tax code.';
+comment on column fin_tax_rate.valid_from is 'First invoice date the rate applies to.';
+comment on column fin_tax_rate.rate_pct is 'Rate in percent of the tax-exclusive amount.';
+comment on column fin_tax_rate.changed_by is 'Controller who added it.';
+comment on column fin_tax_rate.changed_at is 'When.';
+comment on column fin_tax_rate.reason is 'Why (for example the budget that changed it).';
+
+-- PSA invoice events that Finance's relay could not accept: the outbox row and why. Kept so the relay does not retry a
+-- payload that cannot change, and so a person sees it.
+create table fin_relay_refusal (
+  outbox_id bigint primary key, topic text not null, company_code text, document_number text,
+  error text not null, refused_at timestamptz not null default now());
+alter table fin_relay_refusal enable row level security;
+revoke all on fin_relay_refusal from public;
+comment on table fin_relay_refusal is 'FIN-020: PSA invoice events from core.outbox that the Finance intake refused, with the reason. New, no Workday source.';
+comment on column fin_relay_refusal.outbox_id is 'The core.outbox row.';
+comment on column fin_relay_refusal.topic is 'Its topic (customer_invoice.approved or .voided).';
+comment on column fin_relay_refusal.company_code is 'Company named in the payload.';
+comment on column fin_relay_refusal.document_number is 'Invoice number in the payload.';
+comment on column fin_relay_refusal.error is 'Why the intake refused it.';
+comment on column fin_relay_refusal.refused_at is 'When.';
+
+alter table document_line add constraint document_line_tax_code_fk foreign key (tax_code) references fin_tax_code;
+
+create trigger fin_tax_rate_frozen before update or delete on fin_tax_rate for each row execute function fin_ap_append_only();
+create trigger fin_tax_rate_no_truncate before truncate on fin_tax_rate execute function fin_ap_append_only();
+create trigger fin_tax_code_frozen before delete on fin_tax_code for each row execute function fin_ap_append_only();
+create trigger fin_relay_refusal_frozen before update or delete on fin_relay_refusal for each row execute function fin_ap_append_only();
+
+-- The rate of a code on a date (null when the code is unknown or has no rate yet).
+create function fin_tax_rate_on(p_code text, p_on date) returns numeric language sql stable security definer as $$
+  select r.rate_pct from fin_tax_rate r where r.code = p_code and r.valid_from <= p_on order by r.valid_from desc limit 1
+$$;
+
+-- A controller for all companies adds a rate from a date. Invoices dated from then use it; earlier ones keep theirs.
+-- Only future dates or dates after every posted use of the code, so a posted invoice is never re-rated.
+create function fin_tax_set_rate(p_code text, p_rate numeric, p_from date, p_reason text) returns void
+language plpgsql volatile security definer as $$
+begin
+  if core_writer_kind() <> 'owner' and (core_via_agent() is not null or not exists (
+       select 1 from core_my_roles() r where r.role_code = 'finance_controller' and r.scope = 'all')) then
+    raise exception 'tax rates: needs finance_controller for all companies (a person)' using errcode = 'insufficient_privilege';
+  end if;
+  if not exists (select 1 from fin_tax_code where code = p_code) then
+    raise exception 'tax rates: no tax code %', left(p_code, 20) using errcode = 'check_violation';
+  end if;
+  if p_from is null or p_rate is null or coalesce(trim(p_reason), '') = '' then
+    raise exception 'tax rates: a rate, a start date and a reason are needed' using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from fin_subledger_event e, jsonb_array_elements(e.data -> 'lines') l
+              where l ->> 'tax_code' = p_code and e.accounting_date >= p_from and e.status = 'posted') then
+    raise exception 'tax rates: invoices on or after % already posted with %; start the new rate later', p_from, p_code
+      using errcode = 'check_violation';
+  end if;
+  insert into fin_tax_rate (code, valid_from, rate_pct, changed_by, reason) values (p_code, p_from, p_rate, core_person_id(), left(p_reason, 500));
+end $$;
+
+-- Tax on an amount under a code on a date: {rate, tax, recoverable, nonrecoverable}. Errors when the code or its rate
+-- is missing.
+create function fin_tax_on(p_code text, p_amount numeric, p_on date) returns jsonb language plpgsql stable security definer as $$
+declare c fin_tax_code; r numeric; t numeric; rec numeric;
+begin
+  select * into c from fin_tax_code where code = p_code;
+  r := fin_tax_rate_on(p_code, p_on);
+  if c.code is null or r is null then
+    raise exception 'tax: no rate for tax code % on %', left(p_code, 20), p_on using errcode = 'check_violation';
+  end if;
+  t := round(p_amount * r / 100, 2);
+  rec := round(t * c.recoverable_pct / 100, 2);
+  return jsonb_build_object('rate', r, 'tax', t, 'recoverable', rec, 'nonrecoverable', t - rec);
+end $$;
+
+-- The relay: PSA writes customer_invoice.approved and .voided envelopes to core.outbox (PSA-005); the poster hands each
+-- one not yet accepted to the intake, in outbox order. A payload the intake refuses is recorded in fin_relay_refusal
+-- and not retried. It reads the outbox only; it never marks rows processed, so other consumers are unaffected.
+create function fin_relay_psa_invoices(p_limit int default 500) returns jsonb language plpgsql volatile security definer as $$
+declare o record; n int := 0; refused jsonb := '[]';
+begin
+  for o in select x.id, x.topic, x.payload from outbox x
+            where x.topic in ('customer_invoice.approved', 'customer_invoice.voided')
+              and not exists (select 1 from fin_relay_refusal f where f.outbox_id = x.id)
+              and not exists (select 1 from fin_subledger_event e where e.source = x.payload ->> 'source' and e.ce_id = x.payload ->> 'id')
+            order by x.id limit greatest(least(p_limit, 2000), 1) loop
+    begin
+      if o.payload ->> 'type' is distinct from o.topic then
+        raise exception 'relay: the envelope type % does not match the topic', left(o.payload ->> 'type', 60) using errcode = 'check_violation';
+      end if;
+      perform fin_accept_subledger_event_core(o.payload);   -- no journal is written here, so a subtransaction is safe
+      n := n + 1;
+    exception when others then
+      insert into fin_relay_refusal (outbox_id, topic, company_code, document_number, error)
+      values (o.id, o.topic, left(o.payload -> 'data' ->> 'company_code', 40), left(o.payload -> 'data' -> 'document' ->> 'number', 60),
+              left(sqlerrm, 500));
+      refused := refused || jsonb_build_object('outbox_id', o.id, 'error', left(sqlerrm, 500));
+    end;
+  end loop;
+  return jsonb_build_object('accepted', n, 'refused', refused);
+end $$;
+
+-- Refused relay rows for the companies the caller has a finance role in.
+create function fin_relay_refusals() returns setof fin_relay_refusal language plpgsql stable security definer as $$
+begin
+  return query select f.* from fin_relay_refusal f join company c on c.code = f.company_code
+                where core_writer_kind() = 'owner' or fin_controls_company(c.id, 'finance_accountant')
+                   or fin_controls_company(c.id, 'finance_controller')
+                order by f.outbox_id;
+end $$;
+
+-- One row per taxed event line in a company and date range, with its return boxes. Sign: a voided invoice counts
+-- negative. Only posted events, so the return moves with the ledger.
+create function fin_tax_lines(p_company uuid, p_from date, p_to date)
+returns table (event_id uuid, event_type text, accounting_date date, document_number text, party text, line_no int,
+               tax_code text, rate_pct numeric, net numeric, tax numeric, nonrecoverable numeric, output_or_input text)
+language sql stable security definer as $$
+  select e.id, e.event_type, e.accounting_date, e.data -> 'document' ->> 'number', e.data -> 'party' ->> 'code', l.n::int,
+         l.v ->> 'tax_code', (l.v ->> 'tax_rate')::numeric,
+         sg * coalesce((l.v ->> 'net_amount')::numeric, (l.v ->> 'amount')::numeric),
+         sg * coalesce((l.v ->> 'tax_amount')::numeric, 0), sg * coalesce((l.v ->> 'tax_nonrecoverable')::numeric, 0),
+         case when e.event_type like 'customer_invoice.%' then 'output' else 'input' end
+    from fin_subledger_event e
+    cross join lateral (select case when e.event_type = 'customer_invoice.voided' then -1 else 1 end as sg) s
+    cross join lateral jsonb_array_elements(e.data -> 'lines') with ordinality l(v, n)
+   where e.company_id = p_company and e.status = 'posted' and e.accounting_date between p_from and p_to
+     and e.event_type in ('customer_invoice.approved', 'customer_invoice.voided', 'supplier_invoice.approved')
+     and l.v ? 'tax_code'
+     and exists (select 1 from fin_tax_code c where c.code = l.v ->> 'tax_code' and c.treatment <> 'outside_scope')
+$$;
+
+-- The UK VAT return (boxes 1 to 7; boxes 2, 8 and 9 are 0 in this slice) for a company and date range, beside the
+-- movements on the tax control accounts (the accounts the current 'tax' posting rules post to). ties is true when
+-- box 1 equals the output account movement and box 4 the input account movement.
+create function fin_tax_return(p_company uuid, p_from date, p_to date) returns jsonb language plpgsql stable security definer as $$
+declare b1 numeric; b4 numeric; b6 numeric; b7 numeric; outm numeric; inm numeric; outacc text[]; inacc text[];
+begin
+  perform fin_require_finance_role(p_company, 'read the tax return');
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'tax return: a from and to date are needed' using errcode = 'check_violation'; end if;
+  select coalesce(sum(tax) filter (where output_or_input = 'output'), 0), coalesce(sum(tax) filter (where output_or_input = 'input'), 0),
+         coalesce(sum(net) filter (where output_or_input = 'output'), 0), coalesce(sum(net) filter (where output_or_input = 'input'), 0)
+    into b1, b4, b6, b7 from fin_tax_lines(p_company, p_from, p_to);
+  outacc := (select array_agg(distinct account_code) from fin_current_posting_rules() where basis = 'tax' and event_type like 'customer_invoice.%');
+  inacc := (select array_agg(distinct account_code) from fin_current_posting_rules() where basis = 'tax' and event_type like 'supplier_invoice.%');
+  select coalesce(sum(jl.credit - jl.debit) filter (where la.code = any (outacc)), 0),
+         coalesce(sum(jl.debit - jl.credit) filter (where la.code = any (inacc)), 0)
+    into outm, inm
+    from journal j join journal_line jl on jl.journal_id = j.id join ledger_account la on la.id = jl.ledger_account_id
+   where j.company_id = p_company and j.accounting_date between p_from and p_to;
+  return jsonb_build_object(
+    'jurisdiction', 'GB', 'from', p_from, 'to', p_to,
+    'boxes', jsonb_build_object('1', b1, '2', 0, '3', b1, '4', b4, '5', b1 - b4, '6', round(b6), '7', round(b7), '8', 0, '9', 0),
+    'control', jsonb_build_object('output_accounts', to_jsonb(coalesce(outacc, '{}')), 'output_movement', outm,
+                                  'input_accounts', to_jsonb(coalesce(inacc, '{}')), 'input_movement', inm),
+    'ties', b1 = outm and b4 = inm,
+    'definition', 'Box 1 output tax and box 6 net sales from posted customer invoices (voids negative); box 4 reclaimable input tax and box 7 net purchases from posted supplier invoices; box 3 = 1 + 2, box 5 = 3 - 4. Control movements are credits less debits (output) and debits less credits (input) on the accounts the current tax posting rules use, over every journal in the range.');
+end $$;
+
+-- The lines behind one box (1, 4, 6 or 7).
+create function fin_tax_return_lines(p_company uuid, p_from date, p_to date, p_box int)
+returns table (event_id uuid, document_number text, party text, line_no int, tax_code text, rate_pct numeric, net numeric, tax numeric)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'read the tax return');
+  if p_box not in (1, 4, 6, 7) then raise exception 'tax return: boxes 1, 4, 6 and 7 have lines' using errcode = 'check_violation'; end if;
+  return query select t.event_id, t.document_number, t.party, t.line_no, t.tax_code, t.rate_pct, t.net, t.tax
+                 from fin_tax_lines(p_company, p_from, p_to) t
+                where t.output_or_input = case when p_box in (1, 6) then 'output' else 'input' end
+                order by t.accounting_date, t.document_number, t.line_no;
+end $$;
+
+-- A posted customer invoice's voided amount (FIN-020): the total of posted customer_invoice.voided events naming it.
+create function fin_ar_voided(p_invoice uuid, p_as_of date default null) returns numeric language sql stable security definer as $$
+  select coalesce(sum((v.data ->> 'total')::numeric), 0)
+    from fin_subledger_event i join fin_subledger_event v
+      on v.company_id = i.company_id and v.event_type = 'customer_invoice.voided' and v.status = 'posted'
+     and v.data -> 'document' ->> 'reverses' = i.data -> 'document' ->> 'id'
+   where i.id = p_invoice and (p_as_of is null or v.accounting_date <= p_as_of)
+$$;
+
+revoke execute on function fin_tax_rate_on(text, date), fin_tax_set_rate(text, numeric, date, text), fin_tax_on(text, numeric, date),
+  fin_relay_psa_invoices(int), fin_relay_refusals(), fin_tax_lines(uuid, date, date), fin_tax_return(uuid, date, date),
+  fin_tax_return_lines(uuid, date, date, int), fin_ar_voided(uuid, date) from public;
+grant execute on function fin_tax_set_rate(text, numeric, date, text), fin_relay_refusals(), fin_tax_return(uuid, date, date),
+  fin_tax_return_lines(uuid, date, date, int) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_tax_rate_on(text, date)', 'fin_tax_set_rate(text, numeric, date, text)', 'fin_tax_on(text, numeric, date)',
+                           'fin_relay_psa_invoices(int)', 'fin_relay_refusals()', 'fin_tax_lines(uuid, date, date)',
+                           'fin_tax_return(uuid, date, date)', 'fin_tax_return_lines(uuid, date, date, int)', 'fin_ar_voided(uuid, date)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
