@@ -88,10 +88,7 @@ const CSS = `
 `;
 function setup() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  const nav = $('#nav'); const btn = document.createElement('button');
-  btn.dataset.v = 'flows'; btn.textContent = 'Process map';
-  const after = nav.querySelector('[data-v="processes"]');
-  after ? after.after(btn) : nav.appendChild(btn);
+  // MAP-036: the process map is folded under Processes (no tab of its own); Processes links to it.
   const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-flows';
   sec.innerHTML = `<div class="pm-top"><div class="pm-crumbs" id="pm-crumbs"></div>
     <input class="pm-search" id="pm-q" list="pm-dl" placeholder="Jump to a business process…" aria-label="Find a business process"><datalist id="pm-dl"></datalist></div>
@@ -125,7 +122,7 @@ async function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h.startsWith('flows')) return;
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-flows'));
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === 'flows'));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === 'processes'));
   try { await load(); } catch (e) { $('#pm-body').innerHTML = `<p class="pm-sub">Couldn't load the process model (${esc(e.message)}). Reload the page to try again.</p>`; return; }
   const arg = h.split('/')[1] || '';
   const [kind, id, step] = arg.split(':');

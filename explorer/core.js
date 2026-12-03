@@ -2,7 +2,7 @@
 // explorer/views.js lists them (one line each). The core owns the DuckDB connection, the query helper, the table
 // renderer, the provenance badges and URL hash routing (#<view>/<arg>), so a new view never edits this file.
 
-import { SECTIONS, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
+import { SECTIONS, FOLDED, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
 
 export const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 export const AREA_BLURB = {
@@ -65,7 +65,8 @@ const VIEWS = new Map();
 export function registerView(view) {
   if (!view?.id || VIEWS.has(view.id)) throw new Error(`view ${view?.id} is missing an id or registered twice`);
   VIEWS.set(view.id, view);
-  if (view.label && !document.querySelector(`#nav button[data-v="${view.id}"]`)) {
+  // MAP-036: a folded page (FOLDED in charts.mjs) has no button of its own; its parent view links to it.
+  if (view.label && !FOLDED[view.id] && !document.querySelector(`#nav button[data-v="${view.id}"]`)) {
     const b = document.createElement('button');
     b.dataset.v = view.id; b.textContent = view.label;
     $('#nav').insertBefore(b, $('#nav [data-theme-toggle]'));
@@ -88,7 +89,8 @@ export async function initViews() {
 
 export function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-'+v));
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const tab = FOLDED[v] || v;  // MAP-036: a folded page lights its parent's tab
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
   syncSections(v);
 }
 
