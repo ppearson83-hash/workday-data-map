@@ -1461,3 +1461,35 @@ core,catalog_column_class,table_name,public,"Schema metadata, no personal data."
 core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_posting_rule,rule_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,version,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,event_type,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,basis,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,condition,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,side,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,account_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,dimensions,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,priority,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,active,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_by,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_at,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,reason,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,at,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,person_id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,via_agent,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,attempted,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_subledger_event,id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,source,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,ce_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,event_type,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,company_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,accounting_date,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,data,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,received_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status_reason,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,rules_used,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,journal_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,outbox_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,posted_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
