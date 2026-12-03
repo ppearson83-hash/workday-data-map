@@ -163,8 +163,8 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 1 | ASM-027 Finish the event checks and count business days | P2 | picked | yes |
+| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | picked | yes |
 
 ## Integration engine
 

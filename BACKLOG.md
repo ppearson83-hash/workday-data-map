@@ -5395,7 +5395,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-028 Show scenarios and rerun differences as charts with insights
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.
 
@@ -5462,7 +5462,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-027 Finish the event checks and count business days
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.
 
