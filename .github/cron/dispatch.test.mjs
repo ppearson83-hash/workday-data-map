@@ -15,8 +15,9 @@ test('each job fires exactly once a day (or once a week) across all ticks', () =
   }
 });
 
-test('the 05:30 tick dispatches the 05:17 and 05:23 jobs', () => {
-  assert.deepEqual(dueJobs(at('2026-12-08T05:30:00Z')).map((j) => j.workflow), ['tenant-daily.yml', 'evals.yml']);
+test('the 05:30 tick dispatches the 05:17 job; evals runs at 00:23, just after the AI allowance resets (AI-044)', () => {
+  assert.deepEqual(dueJobs(at('2026-12-08T05:30:00Z')).map((j) => j.workflow), ['tenant-daily.yml']);
+  assert.deepEqual(dueJobs(at('2026-12-08T00:30:00Z')).map((j) => j.workflow), ['evals.yml']);
 });
 
 test('times match the cron lines in the workflows', () => {
@@ -49,15 +50,16 @@ test('dispatches on main with the token, and reports only status', async () => {
 
 test('evals is dispatched with daily=true (AI-043)', async () => {
   const seen = [];
-  await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T05:30:00Z'), async (url, init) => { seen.push(JSON.parse(init.body)); return { status: 204 }; });
-  assert.deepEqual(seen, [{ ref: 'main' }, { ref: 'main', inputs: { daily: 'true' } }]);
+  await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T00:30:00Z'), async (url, init) => { seen.push(JSON.parse(init.body)); return { status: 204 }; });
+  assert.deepEqual(seen, [{ ref: 'main', inputs: { daily: 'true' } }]);
 });
 
 test('a failed dispatch does not stop the others in the tick', async () => {
   let n = 0;
+  const two = [{ workflow: 'a.yml', hour: 5, minute: 17 }, { workflow: 'b.yml', hour: 5, minute: 23 }];
   const out = await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T05:30:00Z'), async () => {
     if (n++ === 0) throw new Error('connection reset');
     return { status: 204 };
-  });
-  assert.deepEqual(out, [{ workflow: 'tenant-daily.yml', error: 'connection reset' }, { workflow: 'evals.yml', status: 204 }]);
+  }, two);
+  assert.deepEqual(out, [{ workflow: 'a.yml', error: 'connection reset' }, { workflow: 'b.yml', status: 204 }]);
 });
