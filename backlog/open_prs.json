@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
  },
  {
-  "number": 398,
-  "title": "HR-014: model a reorganisation as a future-dated scenario before committing it (core 0049)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/398"
- },
- {
   "number": 399,
   "title": "AI-045: row-secured reads work out access once per statement (core 0050)",
   "state": "Draft",
