@@ -71,8 +71,10 @@ export function band(n) {
   const digits = Math.min(String(Math.abs(n)).length, 7), low = 10 ** (digits - 1);
   return digits === 7 ? '1000000+' : `${low}-${low * 10 - 1}`;
 }
+// A list that is printed item by item would give its length away, so only its distinct values print, in a fixed order.
+const distinct = list => [...new Set(list.map(x => JSON.stringify(x)))].sort().map(x => JSON.parse(x));
 export function publicCopy(v, top = true) {
-  if (Array.isArray(v)) return v.every(x => x && typeof x === 'object') ? { rows: band(v.length) } : v.map(x => publicCopy(x, false)).filter(x => x !== undefined);
+  if (Array.isArray(v)) return v.every(x => x && typeof x === 'object') ? { rows: band(v.length) } : distinct(v.map(x => publicCopy(x, false)).filter(x => x !== undefined));
   if (v && typeof v === 'object') {
     const out = {};
     for (const [k, x] of Object.entries(v)) { if (HIDDEN_KEY.test(k)) continue; const y = publicCopy(x, false); if (y !== undefined) out[SAFE_TEXT.test(k) || /^[A-Za-z_]{1,40}$/.test(k) ? k : `key_${Object.keys(out).length + 1}`] = y; }

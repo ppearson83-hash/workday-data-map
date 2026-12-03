@@ -951,7 +951,11 @@ test('the public copy of a result never prints an exact count (SEC-048)', async 
   assert.deepEqual([0, 1, 9, 10, 66, 99, 100, 4321, 999999, 1000000, 123456789, -66].map(band), [0, '1-9', '1-9', '10-99', '10-99', '10-99', '100-999', '1000-9999', '100000-999999', '1000000+', '1000000+', '10-99']);
   const pub = publicCopy({ status: 'ok', steps: [{ entity: 'employee', loaded: 66, rejected: 0, rows: [{ a: 1 }, { a: 2 }, { a: 3 }], sizes: [66, 0, 1250] }], counts: { nested: { people: 66 } }, ok: true });
   assert.deepEqual(pub, { status: 'ok', steps: { rows: '1-9' }, counts: { nested: { people: '10-99' } }, ok: true });
-  assert.deepEqual(publicCopy({ sizes: [66, 0, 1250] }), { sizes: ['10-99', 0, '1000-9999'] });
+  assert.deepEqual(publicCopy({ sizes: [66, 0, 1250, 70] }), { sizes: ['10-99', '1000-9999', 0] });
+  // A list printed item by item would give its length away: lists of different lengths with the same values print the same.
+  const flags = n => publicCopy({ rows: Array.from({ length: n }, (_, i) => (i % 2 ? 'fail' : 'pass')), mixed: Array.from({ length: n }, (_, i) => (i % 2 ? { n: i + 1 } : true)) });
+  assert.deepEqual(flags(4), flags(8));
+  assert.deepEqual(flags(4), { rows: ['fail', 'pass'], mixed: [true, { n: '1-9' }] });
   // No whole number other than zero survives anywhere in a public copy.
   const walk = x => (x && typeof x === 'object' ? Object.values(x).every(walk) : !(Number.isInteger(x) && x !== 0));
   assert.equal(walk(publicCopy({ a: 5, b: [7, { c: 8 }], d: { e: [{ f: 9 }], g: 12 } })), true);
