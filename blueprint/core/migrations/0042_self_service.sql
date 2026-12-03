@@ -14,7 +14,9 @@
 -- * me_change_contact and me_change_preferred_name preview a field-by-field diff by default, and on submit call the
 --   HR-024 setters (person_set_contact, person_set_names). That writes one person_detail event with the employee as
 --   the actor, plus a history version. An agent may preview only. Contact changes are draft_only, and personal
---   information is human_only (security/autonomy).
+--   information is human_only (security/autonomy). Submitting a contact change also needs a fresh sign-in, and
+--   person_set_contact now sends a notice to the old personal email or phone when either changes, so a swap made
+--   with someone else's session reaches the real person.
 -- * A person's own bank account changes only through the self-service flow:
 --   1. me_bank_change previews the change by default: the effective date, the first pay period it applies to
 --      (core_pay_period_from), and the old and new account, masked.
@@ -23,14 +25,19 @@
 --      Submitting stores a bank_change_request awaiting confirmation. It queues a one-time code to a second channel,
 --      the person's phone or personal email (the first not changed in the last 7 days), and a notice to every
 --      contact detail the person had in the last 30 days, the replaced ones too. Only the code's hash is kept; it
---      expires after 30 minutes, and 5 wrong tries lock the request.
+--      expires after 30 minutes. Per person and rolling day there are at most 3 requests and 5 wrong codes across
+--      them, so a new request never buys new guesses.
 --   3. me_bank_change_confirm with the code applies the change. The account before it is closed the day before
 --      (its range ends; it is never overwritten), the person_detail event names the employee, and a second notice
 --      goes to the same contacts. me_bank_change_cancel withdraws a request.
 --   person_set_bank_account now refuses the signed-in person's own account and names the self-service page.
 --   For anyone else's account (the HR administrator) it works as before, and also queues the notice. An agent session
 --   is refused at every step and told where the person does it.
--- * Codes and notices go to the outbox. core_app cannot read the outbox (0008, row security with no policy), so a
+-- * person_cancel_bank_change, like the set, refuses the caller's own account (HR cancels it).
+-- * me_overview lists only processes the person is involved in (core_bp_involved), and an emergency contact's phone
+--   only where the reader may see that person's contact details.
+-- * Codes and notices go to the outbox. A restrictive policy stops core_app and service sessions inserting notify.*
+--   rows, so only these functions queue messages to people. core_app cannot read the outbox (0008, row security with no policy), so a
 --   session never sees a code. The sender delivers them; this blueprint has no sender yet.
 -- * Pay periods are calendar months until a pay calendar exists. The first period is the one that holds the effective
 --   date. If payroll_export shows that period was already sent to payroll, it is the next period not yet sent.
@@ -113,6 +120,10 @@ begin
   return n;
 end $$;
 
+-- Messages to people (codes and notices) are queued only by these security definer functions: a signed-in session or
+-- a service account cannot insert a notify.* row, so the outbox cannot be used to send someone a message.
+create policy outbox_no_notify on outbox as restrictive for insert to core_app, core_service with check (topic !~ '^notify\.');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Bank changes. The checks every bank command makes, now naming the page an agent or the person is sent to.
 create or replace function core_bank_writer(p_person uuid, p_from date, p_what text) returns void language plpgsql stable
@@ -162,6 +173,32 @@ begin
   end if;
   return core_bank_apply(p_person, p_iban, p_sort_code, p_account_no, p_from, 'person_set_bank_account');
 end $$;
+-- 0040's cancel, for an HR administrator on someone else's account: a person's own planned change (perhaps one they
+-- did not make) is taken back by HR, after they call; it is not one click away for whoever holds their session.
+create or replace function person_cancel_bank_change(p_person uuid, p_from date default current_date)
+returns int language plpgsql volatile security definer as $$
+declare n int; prev uuid; first_removed date;
+begin
+  perform core_bank_writer(p_person, p_from, 'person_cancel_bank_change');
+  if p_person = core_person_id() then
+    raise exception 'person_cancel_bank_change: a change to your own pay account is cancelled by HR; call them (a change still waiting for its code is cancelled on /me/bank)'
+      using errcode = 'insufficient_privilege';
+  end if;
+  select min(lower(valid_during)) into first_removed from person_bank_account
+  where person_id = p_person and lower(valid_during) >= p_from;
+  delete from person_bank_account where person_id = p_person and lower(valid_during) >= p_from;
+  get diagnostics n = row_count;
+  if n = 0 then
+    raise exception 'person_cancel_bank_change: no account starts on % or later', p_from using errcode = 'invalid_parameter_value';
+  end if;
+  select id into prev from person_bank_account where person_id = p_person and upper(valid_during) = first_removed
+  order by lower(valid_during) desc limit 1;
+  if prev is not null then
+    update person_bank_account set valid_during = daterange(lower(valid_during), null) where id = prev;
+  end if;
+  return n;
+end $$;
+
 comment on function person_set_bank_account(uuid, text, text, text, date) is
   'SEC-030/HR-011: set another person''s pay account from a date (an HR administrator). Needs the bank write grant; refuses agent sessions (SEC-002) and the person''s own account (me_bank_change). Writes a person_detail event, a history version and a notice to the person''s recent contacts.';
 
@@ -222,6 +259,11 @@ begin
   return me;
 end $$;
 
+-- Wrong codes the person entered in the last day, across all their requests.
+create function core_bank_wrong_codes(p_person uuid) returns int language sql stable security definer as $$
+  select coalesce(sum(attempts), 0)::int from bank_change_request where person_id = p_person and created_at > now() - interval '1 day'
+$$;
+
 -- Close requests whose code has run out, so a new one can be made.
 create function core_bank_requests_expire(p_person uuid) returns void language sql volatile security definer as $$
   update bank_change_request set status = 'expired', closed_at = now()
@@ -269,6 +311,16 @@ begin
     raise exception 'me_bank_change: sign in again to change your pay account (a sign-in in the last 10 minutes is needed)'
       using errcode = 'insufficient_privilege';
   end if;
+  -- Per person, per rolling day: at most 3 requests and 5 wrong codes across all of them, so a new request never
+  -- buys new guesses and nobody's contacts are flooded with notices.
+  if (select count(*) from bank_change_request where person_id = me and created_at > now() - interval '1 day') >= 3 then
+    raise exception 'me_bank_change: three changes were asked for in the last day; try again tomorrow or ask HR'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if core_bank_wrong_codes(me) >= 5 then
+    raise exception 'me_bank_change: too many wrong codes in the last day; try again tomorrow or ask HR'
+      using errcode = 'insufficient_privilege';
+  end if;
   if ch.channel is null then
     raise exception 'me_bank_change: we have no phone or personal email unchanged for 7 days to send your code to; ask HR to change your pay account'
       using errcode = 'invalid_parameter_value';
@@ -297,25 +349,27 @@ comment on function me_bank_change(text, text, text, date, boolean) is 'HR-011: 
 
 create function me_bank_change_confirm(p_request uuid, p_code text) returns jsonb
 language plpgsql volatile security definer as $$
-declare me uuid := core_me('me_bank_change_confirm', false); r bank_change_request; ev bigint;
+declare me uuid := core_me('me_bank_change_confirm', false); r bank_change_request; ev bigint; wrong int;
 begin
   perform core_bank_requests_expire(me);
   select * into r from bank_change_request where id = p_request and person_id = me for update;
   if not found then
-    raise exception 'me_bank_change_confirm: no such request' using errcode = 'no_data_found';
+    return jsonb_build_object('ok', false, 'request_id', p_request, 'status', 'not_found', 'reason', 'No such change.');
   end if;
+  -- Every outcome but success is returned, not raised, so the expiry, the counted try or the lock is kept.
   if r.status <> 'awaiting_code' then
-    raise exception 'me_bank_change_confirm: this request is % ; ask for the change again', r.status using errcode = 'invalid_parameter_value';
+    return jsonb_build_object('ok', false, 'request_id', r.id, 'status', r.status,
+      'reason', 'This change is ' || replace(r.status, '_', ' ') || '; ask for it again.');
   end if;
   if r.code_hash <> encode(sha256(convert_to(r.id::text || ':' || coalesce(btrim(p_code), ''), 'UTF8')), 'hex') then
-    -- Returned, not raised, so the try is counted.
+    wrong := core_bank_wrong_codes(me) + 1;              -- counted per person, across requests
     update bank_change_request set attempts = attempts + 1,
-           status = case when attempts + 1 >= 5 then 'locked' else status end,
-           closed_at = case when attempts + 1 >= 5 then now() end
+           status = case when wrong >= 5 then 'locked' else status end,
+           closed_at = case when wrong >= 5 then now() end
     where id = r.id;
     return jsonb_build_object('ok', false, 'request_id', r.id,
-      'status', case when r.attempts + 1 >= 5 then 'locked' else 'awaiting_code' end, 'tries_left', greatest(0, 4 - r.attempts),
-      'reason', case when r.attempts + 1 >= 5 then 'Too many wrong codes. The request is locked; ask for the change again.'
+      'status', case when wrong >= 5 then 'locked' else 'awaiting_code' end, 'tries_left', greatest(0, 5 - wrong),
+      'reason', case when wrong >= 5 then 'Too many wrong codes. The change is locked; try again tomorrow or ask HR.'
                      else 'That code is not right.' end);
   end if;
   if r.effective_from < current_date then
@@ -343,6 +397,30 @@ end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Contact details and preferred name.
+-- 0022's person_set_contact, now telling the old personal email and phone when either is changed or removed, so a
+-- contact swap made with someone else's session reaches the real person before any bank code could.
+create or replace function person_set_contact(p_person uuid, p_home_address jsonb, p_personal_email text, p_phone text)
+returns bigint language plpgsql volatile security definer as $$
+declare old person_contact; ev bigint;
+begin
+  perform core_detail_writer(p_person, 'contact', 'person_set_contact');
+  select * into old from person_contact where person_id = p_person;
+  update person_contact set home_address = p_home_address, personal_email = p_personal_email, phone = p_phone
+  where person_id = p_person;
+  if not found then
+    insert into person_contact (person_id, home_address, personal_email, phone)
+    values (p_person, p_home_address, p_personal_email, p_phone);
+  end if;
+  ev := (select event_id from person_contact where person_id = p_person);
+  insert into outbox (topic, subject_id, payload)
+  select 'notify.contact_change.notice', p_person,
+         jsonb_build_object('channel', x.channel, 'to', x.old_value, 'event_id', ev, 'field', x.channel,
+                            'text', 'Your ' || replace(x.channel, '_', ' ') || ' on record was changed. If this was not you, contact HR now.')
+  from (values ('personal_email', old.personal_email, p_personal_email), ('phone', old.phone, p_phone)) x (channel, old_value, new_value)
+  where nullif(x.old_value, '') is not null and x.old_value is distinct from x.new_value;
+  return ev;
+end $$;
+
 create function me_change_contact(p_home_address jsonb default null, p_personal_email text default null,
                                   p_phone text default null, p_dry_run boolean default true)
 returns jsonb language plpgsql volatile security definer as $$
@@ -367,6 +445,11 @@ begin
   end if;
   if core_via_agent() is not null then
     raise exception 'me_change_contact: hr/change_contact_information is draft_only; an agent may preview, and the person submits it themselves (/me)'
+      using errcode = 'insufficient_privilege';
+  end if;
+  -- The phone and email receive bank codes and notices, so changing them needs the same fresh sign-in.
+  if not core_auth_fresh() then
+    raise exception 'me_change_contact: sign in again to change your contact details (a sign-in in the last 10 minutes is needed)'
       using errcode = 'insufficient_privilege';
   end if;
   ev := person_set_contact(me, a, e, ph);
@@ -421,7 +504,8 @@ begin
              where w.person_id = p.id and w.status in ('active', 'on_leave')),
     'contact', (select jsonb_build_object('home_address', c.home_address, 'personal_email', c.personal_email, 'phone', c.phone)
                 from person_contact c where c.person_id = p.id),
-    'emergency_contacts', (select coalesce(jsonb_agg(jsonb_build_object('name', rp.preferred_name, 'phone', rc.phone)
+    'emergency_contacts', (select coalesce(jsonb_agg(jsonb_build_object('name', rp.preferred_name,
+                                                     'phone', case when core_can_read(rp.id, 'contact') then rc.phone end)
                                                      order by rp.preferred_name), '[]')
                            from person_relationship r join person rp on rp.id = r.related_person_id
                            left join person_contact rc on rc.person_id = rp.id
@@ -449,7 +533,7 @@ begin
                       left join lateral (select * from bp_task t where t.bp_instance_id = i.id and t.status = 'open'
                                          order by t.created_at limit 1) t on true
                       left join person ap on ap.id = t.assignee_person_id
-                      where i.status in ('draft', 'in_progress')
+                      where i.status in ('draft', 'in_progress') and core_bp_involved(i.id)
                         and (i.initiator_person_id = p.id
                              or (i.subject_type = 'person' and i.subject_id = p.id)
                              or (i.subject_type = 'employment' and i.subject_id in (select id from employment where person_id = p.id)))),
@@ -462,7 +546,8 @@ do $$ declare f text; begin
   foreach f in array array['core_pay_period_from(date)', 'core_recent_contacts(uuid)', 'core_contact_changed_since(uuid, text, timestamptz)',
                            'core_bank_notice(uuid, text, jsonb)', 'core_bank_writer(uuid, date, text)',
                            'core_bank_apply(uuid, text, text, text, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
-                           'core_me(text, boolean)', 'core_bank_requests_expire(uuid)',
+                           'core_me(text, boolean)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
+                           'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)',
                            'me_bank_change(text, text, text, date, boolean)', 'me_bank_change_confirm(uuid, text)',
                            'me_bank_change_cancel(uuid)', 'me_change_contact(jsonb, text, text, boolean)',
                            'me_change_preferred_name(text, boolean)', 'me_overview(uuid)'] loop

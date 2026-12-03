@@ -68,6 +68,7 @@ test('an employee sees their own page, changes their phone and their pay account
   await page.getByLabel('Phone').fill('+44 7700 111045');
   await page.getByRole('button', { name: 'Check the change' }).click();
   await expect(page.getByTestId('contact-preview')).toContainText('+44 7700 900045');
+  await page.getByLabel('Sign in again: your work email').fill(EMAIL);   // the phone receives codes, so a fresh sign-in
   await page.getByRole('button', { name: 'Save this change' }).click();
   await expect(page.getByRole('status')).toHaveText('Contact details saved.');
   await expect(page.getByTestId('phone')).toHaveText('+44 7700 111045');

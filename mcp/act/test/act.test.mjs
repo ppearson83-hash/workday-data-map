@@ -148,7 +148,7 @@ test('tokens expire, rules have a kill switch, requestHuman is for the requester
 
     assert.equal((await s.dryRun(me, { command: 'hr/nope', input: {} })).error.code, 'UNKNOWN_COMMAND');
     // HR-011: bank details are the person's own, on the self-service page; the refusal says where.
-    for (const command of ['hr/change_bank_details', 'hr/maintain_payment_elections']) {
+    for (const command of ['hr/change_bank_details', 'hr/maintain_payment_elections', 'finance/payment_election_enrollment_event']) {
       const r = await s.dryRun(me, { command, input: {} });
       assert.equal(r.error.code, 'SELF_SERVICE_ONLY');
       assert.match(r.error.message, /\/me\/bank/);

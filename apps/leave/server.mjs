@@ -127,7 +127,8 @@ function mePage(me, o, flash, preview) {
   const diff = preview ? `<div class="card" data-testid="contact-preview"><h2>Check the change</h2><ul class="diff">${preview.changes.map((d) =>
     `<li><b>${txt(d.field.replace('_', ' '))}</b>: ${txt(typeof d.before === 'object' && d.before ? Object.values(d.before).join(', ') : d.before) || '<span class="mut">empty</span>'} &rarr; ${txt(typeof d.after === 'object' && d.after ? Object.values(d.after).join(', ') : d.after) || '<span class="mut">empty</span>'}</li>`).join('')}</ul>
     <form method="post" action="/me/contact"><input type="hidden" name="personal_email" value="${txt(preview.form.personal_email)}"><input type="hidden" name="phone" value="${txt(preview.form.phone)}">
-    <input type="hidden" name="confirm" value="1"><button type="submit">Save this change</button> <a href="/me">Start again</a></form></div>` : '';
+    <input type="hidden" name="confirm" value="1">${preview.fresh ? '' : '<label for="reauth-email">Sign in again: your work email</label><input id="reauth-email" name="email" type="email" autocomplete="username" required>'}
+    <button type="submit">Save this change</button> <a href="/me">Start again</a></form></div>` : '';
   return page('Me', me, `<h1>${txt(o.preferred_name)}</h1>${flash || ''}
 <section class="card" aria-label="Jobs"><h2>My job</h2>${jobs ? `<ul class="list">${jobs}</ul>` : '<p class="mut">No current job.</p>'}</section>
 <section class="card" aria-label="Open requests"><h2>My open requests</h2>${reqs ? `<ul class="list">${reqs}</ul>` : '<p class="mut">Nothing waiting.</p>'}</section>
@@ -363,10 +364,15 @@ async function handle(req, res) {
   if (p === '/me/contact' && req.method === 'POST') {
     const f = await readBody(req);
     const form = { personal_email: f.personal_email ?? '', phone: f.phone ?? '' };
+    let claims = reauthClaims;
+    if (f.confirm && f.email) {                  // signing in again on the confirm step (same check as /me/bank/reauth)
+      const who = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [f.email]).then((x) => x.rows));
+      if (who.length === 1 && who[0].person_id === personId) claims = { auth_time: Math.floor(Date.now() / 1000) };
+    }
     try {
-      const r = await asPerson(personId, (c) => c.query('select me_change_contact(null, $1, $2, $3) as r', [form.personal_email, form.phone, !f.confirm]).then((x) => x.rows[0].r));
+      const r = await asPerson(personId, (c) => c.query('select me_change_contact(null, $1, $2, $3) as r', [form.personal_email, form.phone, !f.confirm]).then((x) => x.rows[0].r), claims);
       if (r.nothing_to_change) return redirect(res, '/me?ok=' + encodeURIComponent('Nothing to change.'));
-      if (r.dry_run) { const [me, o] = await meData(); return send(res, 200, mePage(me, o, '', { ...r, form })); }
+      if (r.dry_run) { const [me, o] = await meData(); return send(res, 200, mePage(me, o, '', { ...r, form, fresh: !!claims.auth_time })); }
       return redirect(res, '/me?ok=' + encodeURIComponent('Contact details saved.'));
     } catch (e) {
       const um = userError(e); if (!um) throw e;

@@ -89,15 +89,21 @@ def test_a_contact_change_previews_a_diff_and_writes_one_event_as_me(t):
     p = t.js(ME, "select me_change_contact(null, null, '+44 7700 111222');")
     assert p['dry_run'] and p['changes'] == [{'field': 'phone', 'before': '+44 7700 900042', 'after': '+44 7700 111222'}]
     assert t.val(f"select phone from person_contact where person_id = '{pid(ME)}'") == '+44 7700 900042'
+    # Saving needs a fresh sign-in: the phone and email receive bank codes.
+    r = t.as_(ME, "select me_change_contact(null, null, '+44 7700 111222', false);")
+    assert r.returncode and 'sign in again' in r.stderr
     before = int(t.val("select count(*) from event_log"))
-    out = t.js(ME, "select me_change_contact(null, null, '+44 7700 111222', false);")
+    out = t.js(ME, "select me_change_contact(null, null, '+44 7700 111222', false);", auth_age=30)
     assert int(t.val("select count(*) from event_log")) == before + 1
+    # The old phone is told (a swap made with someone else's session reaches the real person); the new one is not.
+    assert t.val(f"""select string_agg(payload ->> 'to', ',') from outbox where topic = 'notify.contact_change.notice'
+                     and payload ->> 'event_id' = '{out['event_id']}'""") == '+44 7700 900042'
     assert t.val(f"select subject_type || '|' || actor_person_id || '|' || coalesce(via_agent, '-') from event_log where id = {out['event_id']}") \
         == f'person_detail|{pid(ME)}|-'
     assert t.val(f"select count(*) from person_contact_history where person_id = '{pid(ME)}'") != '0'
     # An agent previews only; bad values are refused before anything is written.
     assert t.js(ME, "select me_change_contact(null, 'new@home.example');", agent=AGENT)['dry_run']
-    r = t.as_(ME, "select me_change_contact(null, 'new@home.example', null, false);", agent=AGENT)
+    r = t.as_(ME, "select me_change_contact(null, 'new@home.example', null, false);", agent=AGENT, auth_age=5)
     assert r.returncode and 'draft_only' in r.stderr
     r = t.as_(ME, "select me_change_contact(null, 'not-an-email');")
     assert r.returncode and 'not an email address' in r.stderr
@@ -163,37 +169,74 @@ def test_a_fresh_request_waits_for_the_code_and_tells_the_old_contacts(t):
     assert t.val(f"select actor_person_id || '|' || subject_type from event_log where id = {ok['event_id']}") == f'{pid(OTHER)}|person_detail'
     assert t.val(f"select count(*) from outbox where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ok['event_id']}'") == '2'
     # A used request cannot be confirmed again.
-    r = t.as_(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
-    assert r.returncode and 'confirmed' in r.stderr
+    again = t.js(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
+    assert not again['ok'] and again['status'] == 'confirmed'
 
 
 def test_the_code_goes_only_to_a_channel_unchanged_for_seven_days(t):
     # A phone set by the person today (as someone with their session would) cannot receive the code: the email does.
-    assert t.as_(HRA, "select me_change_contact(null, null, '+44 7700 555555', false);").returncode == 0
+    assert t.as_(HRA, "select me_change_contact(null, null, '+44 7700 555555', false);", auth_age=5).returncode == 0
     p = t.js(HRA, f"select me_bank_change('{IBAN}', null, null, current_date + 3);")
     assert p['code_channel'] == 'personal_email'
-    assert t.as_(HRA, "select me_change_contact(null, 'swapped@home.example', null, false);").returncode == 0
+    assert t.as_(HRA, "select me_change_contact(null, 'swapped@home.example', null, false);", auth_age=5).returncode == 0
     r = t.request(HRA, auth_age=5)
     assert r.returncode and 'no phone or personal email unchanged for 7 days' in r.stderr
 
 
-def test_five_wrong_codes_lock_the_request_and_a_cancel_withdraws_one(t):
+def test_five_wrong_codes_a_day_lock_the_person_out_however_many_requests(t):
     out = json.loads(t.request(ME, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
     code = t.val(f"select payload ->> 'code' from outbox where topic = 'notify.bank_change.code' and event_id = {out['event_id']}")
     wrong = f'{(int(code) + 7) % 1000000:06d}'
-    for i in range(5):
-        res = t.js(ME, f"select me_bank_change_confirm('{out['request_id']}', '{wrong}');")
-    assert res['status'] == 'locked'
-    r = t.as_(ME, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
-    assert r.returncode and 'locked' in r.stderr
+    for _ in range(3):
+        assert t.js(ME, f"select me_bank_change_confirm('{out['request_id']}', '{wrong}');")['status'] == 'awaiting_code'
+    # A new request does not buy new guesses: the count is per person.
     out = json.loads(t.request(ME, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
-    assert t.js(ME, f"select me_bank_change_cancel('{out['request_id']}');")['status'] == 'cancelled'
-    assert t.val(f"select count(*) from bank_change_request where person_id = '{pid(ME)}' and status = 'awaiting_code'") == '0'
+    code = t.val(f"select payload ->> 'code' from outbox where topic = 'notify.bank_change.code' and event_id = {out['event_id']}")
+    wrong = f'{(int(code) + 7) % 1000000:06d}'
+    assert t.js(ME, f"select me_bank_change_confirm('{out['request_id']}', '{wrong}');")['tries_left'] == 1
+    res = t.js(ME, f"select me_bank_change_confirm('{out['request_id']}', '{wrong}');")
+    assert res['status'] == 'locked' and res['tries_left'] == 0
+    # The right code no longer works, the lock is kept (returned, not raised), and no new request today.
+    res = t.js(ME, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
+    assert not res['ok'] and res['status'] == 'locked'
+    assert t.val(f"select status from bank_change_request where id = '{out['request_id']}'") == 'locked'
+    r = t.request(ME, frm=10, auth_age=5)
+    assert r.returncode and 'too many wrong codes' in r.stderr
+
+
+def test_three_requests_a_day_at_most_and_a_cancel_withdraws_one(t):
+    n = 44
+    out = json.loads(t.request(n, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
+    assert t.js(n, f"select me_bank_change_cancel('{out['request_id']}');")['status'] == 'cancelled'
+    assert t.val(f"select count(*) from bank_change_request where person_id = '{pid(n)}' and status = 'awaiting_code'") == '0'
+    for _ in range(2):
+        out = json.loads(t.request(n, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
+    r = t.request(n, frm=10, auth_age=5)
+    assert r.returncode and 'three changes' in r.stderr
     # Another person's request is not theirs to confirm or cancel.
-    out = json.loads(t.request(ME, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
-    for q in (f"select me_bank_change_confirm('{out['request_id']}', '000000');", f"select me_bank_change_cancel('{out['request_id']}');"):
-        r = t.as_(OTHER, q)
-        assert r.returncode and 'no ' in r.stderr, q
+    assert t.js(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '000000');")['status'] == 'not_found'
+    r = t.as_(OTHER, f"select me_bank_change_cancel('{out['request_id']}');")
+    assert r.returncode and 'no request' in r.stderr
+    assert t.val(f"select status from bank_change_request where id = '{out['request_id']}'") == 'awaiting_code'
+
+
+def test_a_session_cannot_queue_messages_to_people(t):
+    for topic in ('notify.bank_change.code', 'notify.anything'):
+        r = t.as_(ME, f"insert into outbox (topic, subject_id, payload) values ('{topic}', '{pid(ME)}', '{{\"to\": \"x@evil.example\"}}');")
+        assert r.returncode and 'row-level security' in r.stderr, topic
+
+
+def test_open_requests_show_only_processes_i_am_part_of(t):
+    # A process about my employment that someone else started and I take no step in (an HR partner's job change)
+    # is not on my page.
+    emp = t.val(f"select id from employment where person_id = '{pid(ME)}' order by is_primary desc limit 1")
+    bp = t.val("select bp_type || ':' || version from bp_definition order by bp_type limit 1").split(':')
+    inst = t.val(f"""insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input)
+                     values ('{bp[0]}', {bp[1]}, 'employment', '{emp}', '{pid(HRA)}', '{{}}') returning id""")
+    t.sql(f"insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id) values ('{inst}', 'approve', 'approval', '{pid(HRA)}')")
+    assert inst not in json.dumps(t.js(ME, 'select me_overview();')['open_requests'])
+    # The initiator sees it.
+    assert inst in json.dumps(t.js(HRA, 'select me_overview();')['open_requests'])
 
 
 def test_an_agent_cannot_change_bank_details_and_is_sent_to_the_page(t):
@@ -206,6 +249,9 @@ def test_an_agent_cannot_change_bank_details_and_is_sent_to_the_page(t):
 
 
 def test_an_hr_admin_change_for_someone_else_still_works_and_notifies_them(t):
+    # HR cancels a person's own planned change; the person cannot, and is told who does.
+    r = t.as_(OTHER, f"select person_cancel_bank_change('{pid(OTHER)}', current_date + 3);")
+    assert r.returncode and 'cancelled by HR' in r.stderr
     r = t.as_(HRA, f"select person_set_bank_account('{pid(ME)}', 'GB00HRSET', null, null, current_date + 60);")
     assert r.returncode == 0, r.stderr
     ev = r.stdout.strip().splitlines()[-1]
