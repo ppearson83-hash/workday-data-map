@@ -70,8 +70,8 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch | P1 | in_progress | yes |
-| 2 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | in_progress | yes |
-| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 2 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 3 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | yes |
 | 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014, MAP-016 |
 | 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012, INT-017, SEC-010, SEC-008 |
@@ -79,8 +79,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 8 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012, SEC-010, SEC-008 |
 | 9 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
 | 10 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 11 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-019 |
-| 12 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
+| 11 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
 
 ## Finance app
 
@@ -205,8 +204,8 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
-| 2 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
-| 3 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | picked | yes |
+| 2 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | in_progress | yes |
+| 3 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
 
 ## Module usage and API forecast
 

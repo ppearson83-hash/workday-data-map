@@ -4332,7 +4332,7 @@ Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. 
 
 ### HR-019 Run the people-side check rules as live warnings in every dry run
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The assessment will find managers of one, units with no manager, pay outside range and incomplete job profiles after the fact, while the target system's dry run could stop them being created. ASM-002 and HR-002 are about to be built with separate rule formats. Needs the ASM-002 check engine and shared rule format, ASM-007 versioned thresholds with source tags and SEC-005 RLS on the rows a warning reads; HR-017 is needed for JA-01. The warnings are tested on the awkward cases seeded by HR-023.
 
@@ -7936,7 +7936,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-001. Evidence: engine/ (
 
 ### TB-010 Before and after: capture the tenant before a package, score it after, and diff the two
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** A build is only trusted if you can see what changed and that health did not fall.
 

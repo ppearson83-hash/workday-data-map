@@ -254,7 +254,7 @@
     "TB-004"
    ],
    "evidence": "health/capture.py score; capture/",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "TB-011",
