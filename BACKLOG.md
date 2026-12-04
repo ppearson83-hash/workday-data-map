@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-369 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+370 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4227,6 +4227,22 @@ P1 · value 5 · effort S · bug · status done
 - [ ] The AI-013 test is extended to run through approval
 
 Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
+### HR-031 A load login cannot undo HR events by inserting rescind or correction rows
+
+P1 · value 5 · effort S · bug · status proposed
+
+**Problem.** A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.
+
+**Outcome.** Only rescinds and corrections made through hr_rescind or hr_correct undo an event; a loader cannot fake one.
+
+**Acceptance criteria**
+
+- [ ] Either the loader event_log insert refuses *.rescinded and *.corrected types, or hr_fix_target and hr_events_in_effect trust only rows written under the hr_staffing_writing marker
+- [ ] A test shows a load login inserting such a row leaves the target event in effect
+- [ ] Security reviews the chosen fix
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-028. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 
