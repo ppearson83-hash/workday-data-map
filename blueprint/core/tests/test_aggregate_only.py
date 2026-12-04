@@ -126,13 +126,51 @@ def test_two_dimensions_suppress_every_row_and_column(db):
 
 
 def test_average_pay_hides_small_cells_and_mixed_currencies(db):
-    rows = agg(db, ANALYST, 'average_base_pay', ['company'], {'job_profile': 'ANL'})
-    cells = [r for r in rows if r[0] != '(total)']
-    assert cells and all(r[4] == 'f' and float(r[3]) > 0 for r in cells)   # each company pays in one currency
+    rows = agg(db, ANALYST, 'average_base_pay', ['company'])
+    cells = [r for r in rows if r[0] != '(total)' and r[4] == 'f' and r[3]]
+    assert cells and all(float(r[3]) > 0 and float(r[3]) % 1000 == 0 for r in cells)   # one currency each, to the thousand
     t = total(rows)
     assert t[3] == ''                             # the companies pay in different currencies: no average across them
     hidden = [r for r in agg(db, ANALYST, 'average_base_pay', ['job_profile']) if r[4] == 't']
     assert hidden and all(r[3] == '' for r in hidden)
+    # A reader who sees every row gets the exact figure.
+    assert any(float(r[3]) % 1000 for r in agg(db, HRA, 'average_base_pay', ['company']) if r[3])
+
+
+def test_pay_is_suppressed_on_the_people_with_pay(db):
+    # people counts those with base pay, and a cell with five people but fewer than five salaries is hidden.
+    truth = {a: (int(n), int(p)) for a, n, p in (line.split('|') for line in db.val(
+        """select o.code, count(*), count(h.annual_base_pay) from rpt_headcount_on(current_date, now()) h
+           join org_unit o on o.id = h.location_id where h.is_primary group by 1""").splitlines())}
+    rows = [r for r in agg(db, ANALYST, 'average_base_pay', ['location']) if r[0] != '(total)']
+    for r in rows:
+        if r[4] == 'f':
+            assert int(r[2]) == truth[r[0]][1] and (truth[r[0]][1] == 0 or truth[r[0]][1] >= 5), r
+        else:
+            assert r[2] == ''
+    assert all(r[4] == 't' for r in rows if 1 <= truth[r[0]][1] < 5)
+
+
+def test_a_suppressed_reader_cannot_fetch_a_complement(db):
+    # Core review of #423: average pay by pay_grade for one company, then the complement grade alone through a filter,
+    # then the company total, gave the one G5 person's pay by subtraction. Filters, and value metrics by two
+    # dimensions, are refused to a suppressed reader, so the first and second calls never run.
+    for n, claims in ((ANALYST, {}), (HRA, {'via_agent': 'people-bot', 'task': 't9'})):
+        db.refused(n, """select * from rpt_aggregate('average_base_pay', array['pay_grade'], '{"company":"DEMO-US"}');""",
+                   'filters need a reader who sees every row', **claims)
+        db.refused(n, """select * from rpt_aggregate('average_base_pay', '{}', '{"company":"DEMO-US","pay_grade":"G4"}');""",
+                   'filters need a reader who sees every row', **claims)
+        db.refused(n, """select * from rpt_aggregate('headcount', '{}', '{"job_profile":"DIR"}');""",
+                   'filters need a reader who sees every row', **claims)
+        db.refused(n, "select * from rpt_aggregate('average_base_pay', array['pay_grade', 'company']);",
+                   'takes one dimension', **claims)
+    # The one-table version of the attack: total minus what is shown is what is hidden, at least five people's worth.
+    rows = agg(db, ANALYST, 'average_base_pay', ['pay_grade'])
+    hidden = [r for r in rows if r[4] == 't']
+    shown = [r for r in rows if r[4] == 'f' and r[0] != '(total)']
+    assert hidden and int(total(rows)[2]) - sum(int(r[2]) for r in shown) >= 5
+    # A reader who sees every row keeps filters and exact figures.
+    assert agg(db, HRA, 'average_base_pay', ['pay_grade'], {'company': 'DEMO-US'})
 
 
 def test_a_reader_who_sees_every_row_is_not_suppressed(db):
@@ -151,7 +189,7 @@ def test_a_plain_employee_reaches_only_themselves(db):
     rows = agg(db, PLAIN, 'headcount')
     assert total(rows)[2] == '1' and total(rows)[4] == 'f'
     # An analyst who also reads their own row still gets everyone else's figures suppressed where small.
-    assert total(agg(db, ANALYST, 'headcount', filters={'job_profile': 'CEO'}))[4] == 't'
+    assert any(r[0] == 'CEO' and r[4] == 't' for r in agg(db, ANALYST, 'headcount', ['job_profile']))
 
 
 def test_the_input_is_closed(db):
@@ -160,6 +198,8 @@ def test_the_input_is_closed(db):
     db.refused(ANALYST, "select * from rpt_aggregate('headcount', array['person_id']);", 'up to two')
     db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{\"worker_number\": \"W-1\"}');", 'filters are')
     db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{\"company\": 1}');", 'filters are')
+    db.refused(ANALYST, "set local timezone = 'Pacific/Kiritimati'; select * from rpt_aggregate('headcount', '{}', '{}', (now() at time zone 'UTC')::date + 1);",
+               'today (UTC)')
     db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{}', date '2026-01-15');", 'last day of a past month')
     db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{}', current_date + 31);", 'last day of a past month')
     agg(db, ANALYST, 'headcount', as_of='2026-01-31')
@@ -191,3 +231,45 @@ def test_a_caller_temp_table_or_function_changes_nothing(db):
       create function pg_temp.core_reads_all(text, boolean default false) returns boolean language sql as 'select true';
       select * from rpt_aggregate('headcount', array['job_profile']);""")
     assert any(r[4] == 't' for r in rows)
+
+
+def test_the_budget_holds_across_time_zones_and_concurrent_calls(db):
+    who = pid(ANALYST)
+    db.sql(f"""insert into aggregate_log (reader_person_id, metric, dimensions, filters, as_of, population, cells, hidden, suppressed)
+               select '{who}', 'fte', '{{}}', '{{}}', current_date, 0, 0, 0, true
+                 from generate_series(1, core_aggregate_budget() - 3
+                                         - (select count(*) from aggregate_log where reader_person_id = '{who}'
+                                                                                and day = core_aggregate_today()))""")
+    procs = [subprocess.Popen(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db.name, '-f', '-'], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(6)]
+    auth = db.val(f"select auth_user_id from person where id = '{who}'")
+    for p in procs:
+        p.stdin.write(f"""begin; set local session authorization {APP}; set local role core_app;
+          set local request.jwt.claims = '{json.dumps({'sub': auth})}';
+          select pg_sleep(0.2); select count(*) from rpt_aggregate('headcount'); commit;""")
+        p.stdin.close()
+    ok = sum(p.wait() == 0 for p in procs)
+    assert ok == 3
+    assert int(db.val(f"select count(*) from aggregate_log where reader_person_id = '{who}' and day = core_aggregate_today()")) == int(db.val("select core_aggregate_budget()"))
+    # Another time zone is not another day.
+    for tz in ('Pacific/Kiritimati', 'Pacific/Pago_Pago'):
+        db.refused(ANALYST, f"set local timezone = '{tz}'; select * from rpt_aggregate('headcount');", 'daily budget')
+
+
+def test_the_log_is_purged_after_two_years_and_only_then(db):
+    db.sql(f"""alter table aggregate_log disable trigger aggregate_log_append_only;
+               insert into aggregate_log (at, day, reader_person_id, metric, dimensions, filters, as_of, population, cells, hidden, suppressed)
+               values (now() - interval '3 years', current_date - 1100, '{pid(PLAIN)}', 'fte', '{{}}', '{{}}', current_date - 1100, 0, 0, 0, true);
+               alter table aggregate_log enable trigger aggregate_log_append_only;""")
+    r = db.sql(f"delete from aggregate_log where reader_person_id = '{pid(PLAIN)}' and at < now() - interval '2 years'", check=False)
+    assert r.returncode != 0 and 'append-only' in r.stderr
+    assert int(db.val('select aggregate_log_purge()')) >= 1
+    assert db.val(f"select count(*) from aggregate_log where at < now() - interval '2 years'") == '0'
+    assert int(db.val(f"select count(*) from aggregate_log where reader_person_id = '{pid(PLAIN)}'")) >= 1   # recent rows stay
+    assert db.val("select has_function_privilege('core_app', 'aggregate_log_purge()', 'execute')") == 'f'
+
+
+def test_explain_access_says_aggregate_only(db):
+    r = db.rows(ANALYST, f"select explain_access('{pid(HRA)}', 'compensation.annual_base_pay') ->> 'reason';")
+    assert r == [['aggregate only (rpt_aggregate)']]
+    assert db.rows(PLAIN, f"select explain_access('{pid(HRA)}', 'compensation.annual_base_pay') ->> 'reason';") == [['no grant']]
