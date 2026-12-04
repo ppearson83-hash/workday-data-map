@@ -1924,7 +1924,7 @@ Personas: caio, cio, ceo, ciso. From wishes: CAIO-09, CIO-14, CEO-01. Depends on
 
 ### AI-013 Route tasks to model tiers by configuration, with a no-model path for every process
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Using one top-tier model for everything makes a small organisation's bill unpredictable and ties the product to one provider. The KBs promise optional and swappable model calls but define no mechanism.
 
