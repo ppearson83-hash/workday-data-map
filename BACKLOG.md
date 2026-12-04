@@ -7522,7 +7522,7 @@ Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Asked fo
 
 ### INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.
 
