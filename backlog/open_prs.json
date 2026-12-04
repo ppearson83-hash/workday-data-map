@@ -18,15 +18,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  },
  {
-  "number": 435,
-  "title": "AI-009 slice 2: AI-008 text-to-SQL cases through the question tool",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/435"
- },
- {
   "number": 437,
   "title": "INT-038: Salesforce load request file (audit trail)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/437"
+ },
+ {
+  "number": 438,
+  "title": "MAP-016: dependency-ordered extraction plan from the public map",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/438"
+ },
+ {
+  "number": 439,
+  "title": "Fabric probe: show which SQL error stopped it (FAB-009)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/439"
  }
 ]
