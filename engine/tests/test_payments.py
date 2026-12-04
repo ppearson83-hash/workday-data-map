@@ -16,7 +16,8 @@ NAME = 'payment_pain001'
 PAIN = '{urn:iso:std:iso:20022:tech:xsd:pain.001.001.09}'
 XSD = 'iso20022/pain.001.001.09.xsd'
 # The schema is fetched, not committed (its terms don't plainly allow redistribution); CI fetches it first.
-needs_schema = pytest.mark.skipif(not os.path.isfile(os.path.join(HERE, 'schemas', XSD)),
+# In CI an absent schema fails the tests instead (a broken fetch must not turn green).
+needs_schema = pytest.mark.skipif(not os.path.isfile(os.path.join(HERE, 'schemas', XSD)) and not os.environ.get('CI'),
                                   reason='pain.001 schema not fetched: run python3 engine/schemas/iso20022/fetch.py')
 
 
@@ -92,6 +93,10 @@ def test_a_spec_whose_schema_is_not_under_engine_schemas_is_refused():
 def test_a_schema_that_is_absent_is_skipped_and_one_that_differs_from_its_pin_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(validate, '_pinned', lambda: {'iso20022/absent.xsd': '0' * 64, XSD: '0' * 64})
     assert validate.xml_schema('iso20022/absent.xsd') is None
+    s = dict(spec(), format=dict(spec()['format'], xsd='iso20022/absent.xsd'))
+    rep = validate.validate(s, _good())   # checked without its schema: passes on the spec's checks, and says so
+    assert rep['status'] == 'pass' and rep['notes'] == [
+        'schema iso20022/absent.xsd not fetched: schema checks skipped (run engine/schemas/iso20022/fetch.py)']
     with pytest.raises(ValueError, match='no pinned sha256'):
         validate.xml_schema('iso20022/unpinned.xsd')
     if os.path.isfile(os.path.join(HERE, 'schemas', XSD)):

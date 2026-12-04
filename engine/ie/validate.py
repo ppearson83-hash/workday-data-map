@@ -347,6 +347,11 @@ def xml_value(spec, el, path):
     return (hits[0].text or '') if hits else '', len(hits)
 
 
+def with_notes(rep, notes):
+    """A report with a notes list when something was not checked (it does not fail the file, but it says so)."""
+    return {**rep, 'notes': notes} if notes else rep
+
+
 def validate_xml(spec, text):
     fmt = spec['format']
     try:
@@ -354,20 +359,22 @@ def validate_xml(spec, text):
         doc = etree.fromstring(text.encode('utf-8') if isinstance(text, str) else text, parser)
     except etree.XMLSyntaxError as e:
         return report('xml', 0, [{'row': 0, 'field': '*', 'error': f'not well-formed XML: {e}'}])
-    issues = []
+    issues, notes = [], []
     if fmt.get('xsd'):   # the published schema first: element order, lengths, patterns and code lists
         xsd = xml_schema(fmt['xsd'])
-        if xsd is not None and not xsd.validate(doc):
+        if xsd is None:   # visible, so a file checked without its schema never reads as fully validated
+            notes.append(f"schema {fmt['xsd']} not fetched: schema checks skipped (run engine/schemas/iso20022/fetch.py)")
+        elif not xsd.validate(doc):
             issues += [{'row': 0, 'field': '*', 'error': f'schema {fmt["xsd"]} line {e.line}: {e.message}'} for e in xsd.error_log]
     path = fmt.get('root', 'records').split('/')
     tag = lambda k: runtime.xml_tag(spec, k)
     if doc.tag != tag(path[0]):
-        return report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'root element {doc.tag!r}, spec says {tag(path[0])!r}'}])
+        return with_notes(report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'root element {doc.tag!r}, spec says {tag(path[0])!r}'}]), notes)
     cur = doc
     for k in path[1:]:
         nxt = cur.find(tag(k))
         if nxt is None:
-            return report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'no {k} element under {etree.QName(cur).localname}'}])
+            return with_notes(report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'no {k} element under {etree.QName(cur).localname}'}]), notes)
         cur = nxt
     heads, det, tails = runtime.layout(spec)
     el_of = lambda rec: rec.get('xml_element') or rec['id']
@@ -417,7 +424,7 @@ def validate_xml(spec, text):
         known = {el_of(x) for x in once} | {el_of(det)}
         issues.extend({'row': 0, 'field': etree.QName(c).localname, 'error': 'element not in spec'}
                       for c in cur if isinstance(c.tag, str) and etree.QName(c).localname not in known)
-    return report('xml', len(recs), issues)
+    return with_notes(report('xml', len(recs), issues), notes)
 
 
 VALIDATORS = {'csv': validate_csv, 'fixed': validate_fixed, 'json': validate_json, 'xml': validate_xml}
