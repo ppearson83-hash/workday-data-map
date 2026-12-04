@@ -133,8 +133,8 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | picked | yes |
+| 1 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | in_progress | yes |
+| 2 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
 | 3 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
 | 4 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 | 5 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |

@@ -7178,7 +7178,7 @@ Personas: chro, cfo, ciso, employee. From wishes: CHRO-21, CFO-21. Depends on: I
 
 ### INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice. This covers files, not ledger balances; the balance reconciliation for a ledger migration is INT-024.
 

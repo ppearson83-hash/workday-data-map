@@ -2968,7 +2968,7 @@
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
