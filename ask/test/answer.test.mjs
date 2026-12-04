@@ -139,6 +139,8 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'select (array[4242])[1].lo_create as x from rpt_metric limit 1': /square brackets|calls lo_create/,
     'select (array[4242])[1] as x from rpt_metric': /square brackets/,
     'select x[1] from rpt_metric': /square brackets/,
+    'select s.array[1] as x from (select array[1,2] as array, count(*) as n from rpt_headcount) s': /square brackets/,
+    'select s.array\n[2] from (select array[1,2] as arr from rpt_headcount) s': /square brackets/,
     "select 'x' .ts_stat from rpt_headcount": /calls ts_stat/,
     'select 4242 . lo_create from rpt_headcount': /calls lo_create/,
     'select h.status . -- c\n lo_create from rpt_headcount h': /calls lo_create/,
@@ -246,4 +248,11 @@ test('SEC-050: rpt_aggregate answers totals beyond the visible rows, and an agen
   // the agent prompt points at rpt_aggregate and lists no view with a row per person
   const p = promptFor('q', { ...(await describe(db, ['rpt_open_positions', 'rpt_metric'])), aggregate: true, agent: true });
   assert.match(p.system, /agent session: never read rows about people/); assert.doesNotMatch(p.system, /^rpt_headcount:/m);
+});
+
+test('a question with a NUL or an emoji at the 200th character still runs (the claims stay valid JSON)', async () => {
+  for (const question of ['nul \u0000 here', 'x'.repeat(199) + '\u{1F600}']) {
+    const r = await answer(db, { person_id: MANAGER, question, sql: 'select count(*) as n from rpt_headcount' });
+    assert.equal(r.status, 'answered', JSON.stringify(question));
+  }
 });
