@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
  },
  {
-  "number": 443,
-  "title": "INT-023: one staged Workday extract for the Business Central and blueprint loaders",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/443"
- },
- {
   "number": 445,
   "title": "Fabric probe: retry a server-side SQL disconnect after the load (FAB-009)",
   "state": "Ready for review",
