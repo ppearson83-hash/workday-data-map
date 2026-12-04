@@ -191,16 +191,17 @@ def collect(db):
     return collisions, columns, tables
 
 
+# core_log is the core's own schema for the SEC-008 read loggers (core 0053): kept out of the API, made by the core only.
 Q_STRAY = f"""
 select n.nspname as schema, c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema','pg_toast')
+where n.nspname not in {SCHEMAS[:-1]},'core_log','extensions','pg_catalog','information_schema','pg_toast')
   and n.nspname not like 'pg_temp%' and n.nspname not like 'pg_toast%' and {NOT_EXT.format(oid='c.oid')}
 union all
 select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema') and {NOT_EXT.format(oid='p.oid')}
+where n.nspname not in {SCHEMAS[:-1]},'core_log','extensions','pg_catalog','information_schema') and {NOT_EXT.format(oid='p.oid')}
 union all
 select n.nspname, t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
-where n.nspname not in {SCHEMAS[:-1]},'extensions','pg_catalog','information_schema','pg_toast')
+where n.nspname not in {SCHEMAS[:-1]},'core_log','extensions','pg_catalog','information_schema','pg_toast')
   and n.nspname not like 'pg_t%' and t.typrelid = 0 and t.typelem = 0 and {NOT_EXT.format(oid='t.oid')}
 order by 1, 2"""
 

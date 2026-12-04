@@ -1788,6 +1788,33 @@ psa,time_pull_back,decided_by,internal,"Who pulled rule-approved time back for a
 psa,time_pull_back,decided_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,decision_comment,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,created_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
+core,read_log,id,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,at,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,reader_person_id,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,via_agent,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,subject_person_id,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,class,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,purpose,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,channel,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,task,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,txid,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,statement_at,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_log,flags,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
+core,read_query,id,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,read_query,read_log_id,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,read_query,person_id,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,read_query,note,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,read_query,asked_at,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,read_query,event_id,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,may_read,backend,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,class,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,kind,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,txid,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,statement_at,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,reads_all,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,ids,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,reader,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,via_agent,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
 finance,fin_payroll_import,id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
 finance,fin_payroll_import,company_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
 finance,fin_payroll_import,period_start,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
