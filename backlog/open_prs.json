@@ -1,11 +1,5 @@
 [
  {
-  "number": 400,
-  "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
- },
- {
   "number": 411,
   "title": "PSA-009: estimate at completion, what-if and drift alerts",
   "state": "Draft",
@@ -14,7 +8,7 @@
  {
   "number": 412,
   "title": "FIN-016: closed-period seal and tamper check, opening balances, cutover reconciliation, auditor pack",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/412"
  },
  {
@@ -22,5 +16,11 @@
   "title": "HR-030: act's hire submits through the core hire contract",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/414"
+ },
+ {
+  "number": 416,
+  "title": "Schema check: only the core may add objects to core_log",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/416"
  }
 ]
