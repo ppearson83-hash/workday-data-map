@@ -116,6 +116,7 @@ PUBLISHED = {
     'api_fields': (),                             # operation -> request/response fields (MAP-019)
     'security_crosswalk': (),                     # security domain -> sensitivity class -> target roles (MAP-012)
     'migration_coverage': (),                     # target column -> feed type, operation field or catalog column (MAP-009)
+    'extraction_plan': (),                        # migration table -> read-only operation, in foreign-key order (MAP-016)
 }
 
 

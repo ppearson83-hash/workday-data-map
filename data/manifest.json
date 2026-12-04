@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "006fa897a2f81fe9a9b48d8baa15e03274fcec93a8001be9103b630ee5f7e9c4",
+    "code_sha256": "cd72a62c0d75d3200d0a2b87aa64a9741c590e4a6320958c9651ffc4c8b19a40",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -106,6 +106,8 @@
       "pipeline/checks.py",
       "pipeline/api_fields.py",
       "pipeline/migration_coverage.py",
+      "pipeline/extraction_plan.py",
+      "pipeline/extraction_prefer.json",
       "blueprint/finance/migration_map.csv",
       "blueprint/hr/migration_map.csv",
       "pipeline/security_crosswalk.py",
@@ -194,6 +196,14 @@
     "domains.arrow": {
       "rows": 10436,
       "sha256": "1591b2a9400d3f1c34161d262d6da664fc1946434fd8e4dbae25cc454e4cc43b"
+    },
+    "extraction_plan.parquet": {
+      "rows": 141,
+      "sha256": "975788fa5c2348d131eb97a2c6d8690adf3080480c208897f82466c442e807b3"
+    },
+    "extraction_plan.arrow": {
+      "rows": 141,
+      "sha256": "efe8b7ef506a786b74b860352a2d094901f4cf7b81adb8e4414a98b71458f12b"
     },
     "health_checks.parquet": {
       "rows": 144,
