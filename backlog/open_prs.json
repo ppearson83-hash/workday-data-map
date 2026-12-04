@@ -34,5 +34,11 @@
   "title": "PSA-008: revenue recognition with a contract asset and liability roll-forward",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/427"
+ },
+ {
+  "number": 428,
+  "title": "HR-012: off-cycle pay changes and one-time payments (core 0058)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  }
 ]
