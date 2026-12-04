@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
  },
  {
-  "number": 426,
-  "title": "INT-017: money files tie to source totals, one file per period, bank and NI masked",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/426"
- },
- {
   "number": 427,
   "title": "PSA-008: revenue recognition with a contract asset and liability roll-forward",
   "state": "Ready for review",
