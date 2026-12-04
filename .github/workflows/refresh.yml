@@ -11,7 +11,8 @@ name: refresh
 #   refresh  - NO SECRETS. Main's refresh_merge.sh against a checkout of the pull request: merge the main commit pick
 #              saw, take main's copy of conflicting generated files, rebuild, and hand the commits over as a bundle.
 #   push     - main's code only, in the environment `automerge`: the bundle must sit on the pull request's head and
-#              on that main commit, and differ from a plain merge of the two only in generated files; then it is
+#              on that main commit, and differ from a plain merge of the two only in generated files and in
+#              shared registers merged row by row exactly as main's merge_registers.py does (CI-006); then it is
 #              pushed with AUTOMERGE_TOKEN, CI runs on it, and auto-merge (automerge.yml) lands it when green.
 #   report   - a conflict outside generated files, a failed rebuild or a rejected bundle: the pull request leaves
 #              the queue with a comment. A branch that moved meanwhile stays queued and is picked again.
@@ -175,7 +176,12 @@ jobs:
           [ "$rc" -le 1 ] || reject "merge-tree failed ($rc)"
           plain=$(head -1 "$RUNNER_TEMP/plain")
           [[ "$plain" =~ ^[0-9a-f]{40}$ ]] || reject "merge-tree gave no tree"
-          git diff --name-only --no-renames "$plain" refreshed > "$RUNNER_TEMP/changed"
+          # A shared register (CI-006) passes only if it is exactly main's row-by-row merge of the two.
+          set -o pipefail
+          base=$(git merge-base "$MAIN_SHA" "$HEAD_SHA") || reject "no merge base"
+          git diff --name-only --no-renames "$plain" refreshed \
+            | python3 ../tools/.github/scripts/merge_registers.py unexplained "$base" "$HEAD_SHA" "$MAIN_SHA" refreshed \
+            > "$RUNNER_TEMP/changed" || reject "the register check failed"
           extra=$(python3 ../tools/.github/scripts/ci_plan.py outside-generated < "$RUNNER_TEMP/changed") \
             || reject "the refreshed branch changes more than generated files beyond merging main: $(echo $extra)"
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
