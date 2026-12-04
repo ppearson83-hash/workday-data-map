@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/411"
  },
  {
-  "number": 412,
-  "title": "FIN-016: closed-period seal and tamper check, opening balances, cutover reconciliation, auditor pack",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/412"
- },
- {
   "number": 414,
   "title": "HR-030: act's hire submits through the core hire contract",
   "state": "Ready for review",
