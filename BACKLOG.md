@@ -3430,7 +3430,7 @@ Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found b
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Writes are logged but browsing is not. Staff will not trust an AI-native HR system unless they can see who, or which agent, read their pay, bank, ID and special-category data and why.
 
