@@ -64,10 +64,10 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
 | 2 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 3 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014, MAP-016 |
-| 4 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 5 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012, INT-017 |
-| 6 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on FIN-014 |
+| 3 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | yes |
+| 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014, MAP-016 |
+| 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012, INT-017 |
 | 7 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
 | 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
 | 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
@@ -78,10 +78,9 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | in_progress | yes |
-| 2 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
-| 3 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011, INT-017 |
-| 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, PSA-012 |
+| 1 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
+| 2 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011, INT-017 |
+| 3 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
 
