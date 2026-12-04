@@ -69,6 +69,11 @@
       "tools/openapi-lint/**",
       "blueprint/finance/cost_model/**",
       "ai/**",
+      "ask/**",
+      "blueprint/demo/**",
+      "blueprint/psa/migrations/**",
+      "blueprint/psa/seed/**",
+      "nl2sql/guard.mjs",
       ".github/workflows/act.yml"
     ],
     "psa-act": [
