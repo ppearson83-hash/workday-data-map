@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+from collections import Counter
 import os
 import subprocess
 import sys
@@ -87,14 +88,17 @@ def merge_keyed(base, ours, theirs, what):
 # --- CSV ---------------------------------------------------------------------------------------------------
 
 def csv_rows(text):
-    lines = text.splitlines(keepends=True)
+    lines = [line for line in text.split("\n")]
+    lines = [line + "\n" for line in lines[:-1]] + ([lines[-1]] if lines[-1] else [])
     if not lines:
         return "", []
+    records = list(csv.reader(io.StringIO(text, newline="")))
+    if len(records) != len(lines):
+        raise Conflict("register.csv: a record spans lines")
     header, rows = lines[0], []
-    for line in lines[1:]:
-        fields = next(csv.reader(io.StringIO(line)), [])
+    for line, fields in zip(lines[1:], records[1:]):
         if not fields:
-            continue
+            raise Conflict("register.csv: empty line")
         rows.append((tuple(fields[:3]), line if line.endswith("\n") else line + "\n", tuple(fields)))
     return header, rows
 
@@ -155,6 +159,11 @@ def items(s, a):
     return out
 
 
+def canon(v):
+    """Comparison form: JSON text, so 1, 1.0, true and null never compare equal to each other."""
+    return json.dumps(v, sort_keys=True)
+
+
 def token(v):
     if isinstance(v, dict) and "id" in v:
         return json.dumps({"id": v["id"]})
@@ -197,14 +206,20 @@ def merge_value(b, bi, o, oi, t, ti, what):
     """Merged text of one value. b/o/t are whole texts, bi/oi/ti the value's start (bi None: absent in base)."""
     oe, te = _end(o, oi), _end(t, ti)
     ov, tv = json.loads(o[oi:oe]), json.loads(t[ti:te])
-    bv = json.loads(b[bi:_end(b, bi)]) if bi is not None else None
-    if ov == tv or bv == tv:
+    oc, tc = canon(ov), canon(tv)
+    if oc == tc:
         return o[oi:oe]
-    if bv == ov:
+    if bi is None:
+        raise Conflict(f"{what}: added on both sides with different content")
+    bv = json.loads(b[bi:_end(b, bi)])
+    bc = canon(bv)
+    if bc == tc:
+        return o[oi:oe]
+    if bc == oc:
         return t[ti:te]
-    if isinstance(ov, dict) and isinstance(tv, dict) and (bv is None or isinstance(bv, dict)):
+    if isinstance(ov, dict) and isinstance(tv, dict) and isinstance(bv, dict):
         return merge_object(b, bi, o, oi, t, ti, what)
-    if isinstance(ov, list) and isinstance(tv, list) and (bv is None or isinstance(bv, list)):
+    if isinstance(ov, list) and isinstance(tv, list) and isinstance(bv, list):
         return merge_array(b, bi, o, oi, t, ti, what)
     raise Conflict(f"{what}: changed differently on both sides")
 
@@ -250,11 +265,19 @@ def merge_array(b, bi, o, oi, t, ti, what):
         if len(ids) != len(set(ids)):
             raise Conflict(f"{what}: duplicate id on {name}")
     merged = merge_lines([k for k, _, _ in br], [k for k, _, _ in orows], [k for k, _, _ in trows], what)
+    # Each item must appear as often as a clean three-way merge of its counts says: this refuses an item both
+    # sides added in different places, and one side deleted while the other moved or changed it.
+    cb, co, ct, cm = (Counter(x) for x in ([k for k, _, _ in br], [k for k, _, _ in orows],
+                                            [k for k, _, _ in trows], merged))
+    for k in set(cb) | set(co) | set(ct):
+        want = ct[k] if co[k] == cb[k] else co[k] if ct[k] == cb[k] or co[k] == ct[k] else None
+        if want is None or cm[k] != want:
+            raise Conflict(f"{what}: {k} added, moved or removed on both sides")
     bmap, omap, tmap = ({k: a for k, a, _ in r} for r in (br, orows, trows))
     kept = set(merged)
     for k, a, v in br:  # an item one side removed must be unchanged on the other
         for rows, s in ((omap, o), (tmap, t)):
-            if k not in kept and k in rows and json.loads(s[rows[k]:_end(s, rows[k])]) != v:
+            if k not in kept and k in rows and canon(json.loads(s[rows[k]:_end(s, rows[k])])) != canon(v):
                 raise Conflict(f"{what}: {k} removed on one side and changed on the other")
     texts = []
     for k in merged:
@@ -288,14 +311,28 @@ def merge_json(base, ours, theirs):
 MERGERS = {"csv": merge_csv, "json": merge_json}
 
 
+def raw(spec):
+    """Exact bytes of a blob (b"" if absent). Never newline-translated."""
+    r = subprocess.run(["git", "cat-file", "blob", spec], capture_output=True)
+    return r.stdout if r.returncode == 0 else b""
+
+
+def text(data):
+    return data.decode("utf-8")  # strict; str keeps \r as it is
+
+
 def stage(n, path):
-    r = subprocess.run(["git", "show", f":{n}:{path}"], capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else ""
+    return text(raw(f":{n}:{path}"))
 
 
 def blob(rev, path):
-    r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else ""
+    return text(raw(f"{rev}:{path}"))
+
+
+def plain_file(rev, path):
+    """True when path in rev is an ordinary, non-executable file."""
+    r = subprocess.run(["git", "ls-tree", rev, "--", path], capture_output=True, text=True, check=True)
+    return r.stdout.split(" ", 2)[:2] == ["100644", "blob"]
 
 
 def unexplained(base, ours, theirs, result, paths):
@@ -304,7 +341,8 @@ def unexplained(base, ours, theirs, result, paths):
         kind = REGISTERS.get(path)
         if kind:
             try:
-                if MERGERS[kind](blob(base, path), blob(ours, path), blob(theirs, path)) == blob(result, path):
+                merged = MERGERS[kind](blob(base, path), blob(ours, path), blob(theirs, path))
+                if plain_file(result, path) and merged.encode("utf-8") == raw(f"{result}:{path}"):
                     continue
             except (Conflict, ValueError, IndexError):
                 pass
@@ -331,13 +369,13 @@ def main(argv):
             failed = True
             continue
         try:
-            text = MERGERS[kind](stage(1, path), stage(2, path), stage(3, path))
+            merged = MERGERS[kind](stage(1, path), stage(2, path), stage(3, path))
         except (Conflict, ValueError, IndexError) as exc:
             print(f"{path}: needs a person ({exc})", file=sys.stderr)
             failed = True
             continue
-        with open(path, "w", newline="") as fh:
-            fh.write(text)
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            fh.write(merged)
         subprocess.run(["git", "add", "--", path], check=True)
         print(f"{path}: merged row by row")
     return 1 if failed else 0
