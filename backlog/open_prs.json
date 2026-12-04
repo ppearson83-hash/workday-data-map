@@ -32,7 +32,7 @@
  {
   "number": 427,
   "title": "PSA-008: revenue recognition with a contract asset and liability roll-forward",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/427"
  },
  {
@@ -40,5 +40,23 @@
   "title": "HR-012: off-cycle pay changes and one-time payments (core 0058)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
+ },
+ {
+  "number": 429,
+  "title": "Core 0055: an auditor login is never the owner",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/429"
+ },
+ {
+  "number": 430,
+  "title": "CI-006: merge the shared registers row by row in the refresh bot",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/430"
+ },
+ {
+  "number": 431,
+  "title": "AI-009 slice 1: answer people questions over the HR rpt views as the asking person",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/431"
  }
 ]
