@@ -18,22 +18,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/421"
  },
  {
-  "number": 422,
-  "title": "Retire Vercel: remove vercel.json and api/",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/422"
- },
- {
   "number": 423,
   "title": "SEC-050: aggregate-only grant and rpt_aggregate, totals without rows (core 0057)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
- },
- {
-  "number": 425,
-  "title": "Fabric: send the item type to the admin item access API (FAB-009 fix)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/425"
  },
  {
   "number": 426,
