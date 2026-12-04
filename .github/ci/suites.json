@@ -74,6 +74,7 @@
       "blueprint/psa/migrations/**",
       "blueprint/psa/seed/**",
       "nl2sql/guard.mjs",
+      "evals/sql/**",
       ".github/workflows/act.yml"
     ],
     "psa-act": [

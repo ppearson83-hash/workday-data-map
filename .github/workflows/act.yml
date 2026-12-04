@@ -44,6 +44,9 @@ jobs:
       - name: People questions over the HR rpt views, as the asking person in the demo company (AI-009)
         if: always()
         run: node --test ask/test/answer.test.mjs
+      - name: The AI-008 text-to-SQL cases through the question tool, with their reference SQL (AI-009)
+        if: always()
+        run: node --test ask/test/eval.test.mjs
       - name: OpenAPI 3.1 lint, event catalogue and cursor replay (AI-005)
         if: always()
         run: |
