@@ -80,7 +80,7 @@ test('the Salesforce pack maps only staged columns and is a complete five-call a
   assert.throws(() => sfConfig({ ...env, SF_LOGIN_URL: 'http://plain' }), e => e.code === 'salesforce_not_configured');
 });
 
-test('the Salesforce people scope passes the sensitivity register and is not signed off', async () => {
+test('the Salesforce people scope passes the sensitivity register, and its own sign-off matches it', async () => {
   const { loadConfig } = await import('../src/run.js');
   const { STAGER_READS } = await import('../src/stage.js');
   const pack = loadSalesforcePack(), cfg = loadConfig();
@@ -88,8 +88,10 @@ test('the Salesforce people scope passes the sensitivity register and is not sig
   const view = { entities: [{ ...emp, fields: [], staging_fields: pack.entities.find(e => e.id === 'employee').staging_fields }] };
   assert.deepEqual(scopeProblems(view, pack.people_scope, loadRegister(), STAGER_READS), []);
   assert.equal(pack.people_scope.target, 'salesforce');
-  // Shipped unsigned: the customer's HR owner signs it for their own org. The BC sign-off id does not match it.
-  assert.equal(signedOff(pack.people_scope), false);
+  // The project owner signed it for the demo org (2026-12-04); a customer's HR owner signs their own. Unsigned is refused.
+  if (pack.people_scope.sign_off) assert.equal(signedOff(pack.people_scope), true);
+  assert.equal(signedOff({ ...pack.people_scope, sign_off: null }), false);
+  // The BC sign-off id does not match it.
   assert.notEqual(scopeHash(pack.people_scope), cfg.people_scope.sign_off.scope);
 });
 
@@ -181,7 +183,7 @@ test('masters runs Workday rows through staging into Salesforce, with the same p
   const fake = fakeSalesforce();
   const target = salesforce(new SalesforceClient(sfConfig(env), { fetch: fake.fetch, readOnly: false }), pack);
   // Shipped unsigned: a dry run shows the plan, a real load stops before any worker reaches Salesforce.
-  const cfg = { ...base, people_scope: pack.people_scope, entities: ents };
+  const cfg = { ...base, people_scope: { ...pack.people_scope, sign_off: null }, entities: ents };
   const dry = await masters({ bc: null, wd: {} }, cfg, { via: 'staging', stage, target });
   assert.deepEqual([dry.status, dry.steps.map(s => [s.entity, s.counts.create])], ['ok', [['customer', 1], ['employee', 2]]]);
   const unsigned = await masters({ bc: null, wd: {} }, cfg, { via: 'staging', stage, target, apply: true });
@@ -190,7 +192,7 @@ test('masters runs Workday rows through staging into Salesforce, with the same p
   const bcScope = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope }, { via: 'staging', stage, target, apply: true });
   assert.equal(bcScope.reason, 'people_scope_names_another_target');
   // Signed for Salesforce: the workers load and read back.
-  const signed = { ...pack.people_scope }; signed.sign_off = { by: 'Test owner', date: '2026-01-01', record: 'test', scope: scopeHash(signed) };
+  const signed = { ...pack.people_scope, sign_off: null }; signed.sign_off = { by: 'Test owner', date: '2026-01-01', record: 'test', scope: scopeHash(signed) };
   const done = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: signed }, { via: 'staging', stage, target, apply: true });
   assert.deepEqual([done.status, done.steps.map(s => [s.entity, s.applied.create, s.reconcile.status])], ['ok', [['customer', 0, 'pass'], ['employee', 2, 'pass']]]);
   assert.deepEqual(fake.db.Contact.map(r => [r.Workday_Worker_Number__c, r.Workday_Active__c]), [['21001', true], ['21002', false]]);

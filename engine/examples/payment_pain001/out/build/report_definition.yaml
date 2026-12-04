@@ -1,0 +1,19 @@
+report_name: INT_SUPPLIER_PAYMENT_PAIN001_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: null
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- Payments in the payment run named by payment_run_id, in the state the run held when it was approved
+- One credit transfer per payment; a payment already paid by another run is not in this run (Finance holds that)
+- All payments in one file are in the debtor account's currency
+prompts:
+- created_at
+- debtor_bic
+- debtor_iban
+- debtor_name
+- execution_date
+- payment_run_id
+columns: []
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_SUPPLIER_PAYMENT_PAIN001_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_SUPPLIER_PAYMENT_PAIN001_Outbound

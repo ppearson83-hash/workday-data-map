@@ -1,0 +1,82 @@
+{
+  "spec_id": "supplier-payment-pain001",
+  "recipient": "Supplier payment file (ISO 20022 pain.001 credit transfer)",
+  "purpose": "Pay the suppliers in an approved payment run. Finance approves a payment run (the preparer and the releaser are different people and the run is locked once released, FIN-012); this file asks the paying bank to make one credit transfer per payment. It is generated only: nothing here connects to a bank or moves money (SEC-002). A person uploads the file through the bank's own channel, under the bank's own approval rules.",
+  "purpose_plain": "Pay the suppliers in an approved payment run. Finance approves a payment run (the preparer and the releaser are different people and the run is locked once released, FIN-012); this file asks the paying bank to make one credit transfer per payment. It is generated only: nothing here connects to a bank or moves money (SEC-002). A person uploads the file through the bank's own channel, under the bank's own approval rules.",
+  "frequency": "per released payment run",
+  "delivery": "portal_upload",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "credit_transfer",
+      "field_id": "end_to_end_id",
+      "name": "EndToEndId",
+      "label": "End to end id",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "amount",
+      "name": "InstdAmt",
+      "label": "Instd amt",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "currency",
+      "name": "Ccy",
+      "label": "Pay currency",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "creditor_name",
+      "name": "Cdtr",
+      "label": "Cdtr",
+      "class": "contact",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "creditor_iban",
+      "name": "CdtrAcct",
+      "label": "IBAN",
+      "class": "bank",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "remittance",
+      "name": "Ustrd",
+      "label": "Ustrd",
+      "class": "internal",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The supplier matches the payment to its invoices by these references"
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "credit_transfer",
+      "field_id": "creditor_bic",
+      "name": "CdtrAgt",
+      "label": "BIC or SWIFT code",
+      "required": "O",
+      "why": "agreed blank"
+    }
+  ],
+  "map_version": "map-5158ae5021"
+}

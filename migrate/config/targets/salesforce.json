@@ -224,6 +224,11 @@
         }
       }
     },
-    "sign_off": null
+    "sign_off": {
+      "by": "Project owner, acting as HR owner for the demo tenant",
+      "date": "2026-12-04",
+      "scope": "80624b1db3bcde58",
+      "record": "Decision card in the project thread, 2026-12-04 17:11 UTC: Sign off and load (66 workers and 13 customers into the Salesforce Developer Edition org)."
+    }
   }
 }

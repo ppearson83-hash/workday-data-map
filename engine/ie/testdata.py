@@ -19,6 +19,7 @@ STREET = ["1 High Street", "Flat 2, 10 Mill Lane", 'The "Old" Rectory', "45 Stat
 TOWN = ["Leeds", "Belfast", "Cardiff", "Glasgow", "Bristol"]
 MIDDLE = ["Jane"]
 FICTIONAL_NAMES = frozenset(FIRST + MIDDLE + LAST)   # SEC-022: the only person names our generated files may hold
+SUPPLIER = ["Northwind Office Supplies Ltd", "O'Neill & Sons Haulage", "Café Zoë SARL", "Example Facilities GmbH"]
 POST = ["LS1 4AP", "BT1 5GS", "CF10 1EP", "G1 1XQ", "BS1 4DJ"]
 
 
@@ -48,6 +49,14 @@ def guess(row, i, rnd, f=None):
     if 'last_name' in c or 'surname' in c: return LAST[i % len(LAST)]
     if 'title' in c and 'job' not in c: return ['Mr', 'Ms', 'Dr', 'Mx'][i % 4]
     # INT-011: plainly synthetic bank details (sort codes 00-99-xx are not issued to any bank; masked in committed output)
+    ik = row['alias'].lower() if row['source'].get('kind') == 'input' else ''   # FIN-012: a key of the payment run hand-off
+    # FIN-012: IBANs with check digits 00 (never valid: real check digits run 02 to 98) and a ZZZZ bank code; masked
+    if 'iban' in c + ik: return f"GB00ZZZZ{99990000 + i * 101:08d}{'' if i % 2 else '00'}"
+    if 'bic' in c + ik: return 'ZZZZGB00' if i % 3 else 'ZZZZGB00XXX'
+    if 'end_to_end' in ik: return f"PRUN-SYN-{1 + i:04d}"
+    if 'currency' in ik: return 'EUR'
+    if 'creditor_name' in ik: return SUPPLIER[i % len(SUPPLIER)]
+    if 'remittance' in ik: return f"INV-{4100 + i}" + ('; ' + '; '.join(f"INV-{5000 + k}" for k in range(30)) if i == 4 else '')
     if 'sort_code' in c: return f"00-99-{10 + i:02d}"
     if 'account_number' in c: return f"9999{1000 + i:04d}"
     if 'account_name' in c: return f"{FIRST[i % len(FIRST)]} {LAST[i % len(LAST)]}"
@@ -79,7 +88,7 @@ def guess(row, i, rnd, f=None):
 def generate(mapping, n=6, seed=7, spec=None):
     rnd = random.Random(seed)
     fs = {(r['id'], f['id']): f for r in (spec or {}).get('records', []) for f in r['fields']}
-    rows = [r for r in mapping['fields'] if r['source']['kind'] == 'workday']
+    rows = [r for r in mapping['fields'] if r['source']['kind'] in ('workday', 'input')]
     entries = []
     for i in range(n):
         e = {}

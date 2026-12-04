@@ -1,5 +1,5 @@
 """Check a produced supplier file against the spec itself (not against our mapping)."""
-import copy, csv, io, json, re
+import copy, csv, hashlib, io, json, os, re
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import runtime
@@ -302,6 +302,56 @@ def xml_record(spec):
     return rec.get('xml_element') or rec['id']
 
 
+SCHEMAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'schemas')
+
+
+def _pinned():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('iso20022_fetch', os.path.join(SCHEMAS, 'iso20022', 'fetch.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {f'iso20022/{k}': v[1] for k, v in mod.SCHEMAS.items()}
+
+
+def xml_schema(name):
+    """A published schema named by format.xsd, under engine/schemas/ (FIN-012: ISO 20022 pain.001). It is not
+    committed (its terms don't plainly allow redistribution): engine/schemas/iso20022/fetch.py downloads it and this
+    checks its pinned sha256. None when it has not been fetched; the spec's own checks still run. Read with no network
+    and no entity expansion; a schema that imports from the web fails here rather than fetching."""
+    path = os.path.normpath(os.path.join(SCHEMAS, name))
+    if not path.startswith(SCHEMAS + os.sep):
+        raise ValueError(f'format.xsd {name!r} is not a file under engine/schemas/')
+    want = _pinned().get(name)
+    if want is None:
+        raise ValueError(f'format.xsd {name!r} has no pinned sha256 in engine/schemas/iso20022/fetch.py')
+    if not os.path.isfile(path):
+        return None
+    data = open(path, 'rb').read()
+    if hashlib.sha256(data).hexdigest() != want:
+        raise ValueError(f'format.xsd {name!r} does not match its pinned sha256: fetch it again')
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
+    return etree.XMLSchema(etree.fromstring(data, parser, base_url=path))
+
+
+def xml_value(spec, el, path):
+    """(value, element count) at path under el; a last step '@Ccy' reads that attribute of the element before it."""
+    keys = path.split('/')
+    attr = keys.pop()[1:] if keys[-1].startswith('@') else None
+    hits = [el]
+    for k in keys:
+        hits = [c for h in hits for c in h.findall(runtime.xml_tag(spec, k))]
+    if attr is not None:
+        return (hits[0].get(attr) or '') if hits else '', len(hits)
+    if len(hits) == 1 and len(hits[0]):
+        return None, 1
+    return (hits[0].text or '') if hits else '', len(hits)
+
+
+def with_notes(rep, notes):
+    """A report with a notes list when something was not checked (it does not fail the file, but it says so)."""
+    return {**rep, 'notes': notes} if notes else rep
+
+
 def validate_xml(spec, text):
     fmt = spec['format']
     try:
@@ -309,31 +359,72 @@ def validate_xml(spec, text):
         doc = etree.fromstring(text.encode('utf-8') if isinstance(text, str) else text, parser)
     except etree.XMLSyntaxError as e:
         return report('xml', 0, [{'row': 0, 'field': '*', 'error': f'not well-formed XML: {e}'}])
-    root, rec_el = fmt.get('root', 'records'), xml_record(spec)
-    issues = []
-    if etree.QName(doc).localname != root:
-        issues.append({'row': 0, 'field': '*', 'error': f'root element {etree.QName(doc).localname!r}, spec says {root!r}'})
-    recs = [e for e in doc if isinstance(e.tag, str)]
+    issues, notes = [], []
+    if fmt.get('xsd'):   # the published schema first: element order, lengths, patterns and code lists
+        xsd = xml_schema(fmt['xsd'])
+        if xsd is None:   # visible, so a file checked without its schema never reads as fully validated
+            notes.append(f"schema {fmt['xsd']} not fetched: schema checks skipped (run engine/schemas/iso20022/fetch.py)")
+        elif not xsd.validate(doc):
+            issues += [{'row': 0, 'field': '*', 'error': f'schema {fmt["xsd"]} line {e.line}: {e.message}'} for e in xsd.error_log]
+    path = fmt.get('root', 'records').split('/')
+    tag = lambda k: runtime.xml_tag(spec, k)
+    if doc.tag != tag(path[0]):
+        return with_notes(report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'root element {doc.tag!r}, spec says {tag(path[0])!r}'}]), notes)
+    cur = doc
+    for k in path[1:]:
+        nxt = cur.find(tag(k))
+        if nxt is None:
+            return with_notes(report('xml', 0, issues + [{'row': 0, 'field': '*', 'error': f'no {k} element under {etree.QName(cur).localname}'}]), notes)
+        cur = nxt
+    heads, det, tails = runtime.layout(spec)
+    el_of = lambda rec: rec.get('xml_element') or rec['id']
+    once, placed = heads + tails, {}
+    for rec in once:   # each once-record is written exactly once, inside its parent (or the root)
+        parent = placed.get(rec.get('xml_parent'), cur) if rec.get('xml_parent') else cur
+        hits = parent.findall(tag(el_of(rec)))
+        if len(hits) != 1:
+            issues.append({'row': 0, 'field': '*', 'error': f'{len(hits)} {el_of(rec)} elements, spec says one'})
+        if hits:
+            placed[el_of(rec)] = hits[0]
+    parent = placed.get(det.get('xml_parent')) if det.get('xml_parent') else cur
+    recs = [] if parent is None else parent.findall(tag(el_of(det)))
     fields = spec_fields(spec)
-    paths = {f.get('xml_path') or f['name'] for f in fields}
-    tops = {p.split('/')[0] for p in paths}
-    for i, r in enumerate(recs, 1):
-        if etree.QName(r).localname != rec_el:
-            issues.append({'row': i, 'field': '*', 'error': f'element {etree.QName(r).localname!r}, spec says {rec_el!r}'})
-            continue
-        for f in fields:
-            hits = r.findall(f.get('xml_path') or f['name'])
-            if len(hits) > 1:
-                issues.append({'row': i, 'field': f['name'], 'error': f'{len(hits)} elements, spec allows one'})
-            el = hits[0] if hits else None
-            if el is not None and len(el):
-                issues.append({'row': i, 'field': f['name'], 'error': 'has child elements, spec says a value'})
+
+    def check(rec, el, row, contains=()):
+        vals = {}
+        for f in sorted(rec['fields'], key=lambda f: f.get('seq') or 0):
+            v, n = xml_value(spec, el, f.get('xml_path') or f['name'])
+            if n > 1:
+                issues.append({'row': row, 'field': f['name'], 'error': f'{n} elements, spec allows one'})
+            if v is None:
+                issues.append({'row': row, 'field': f['name'], 'error': 'has child elements, spec says a value'})
                 continue
-            for e in check_value(f, '' if el is None else (el.text or '')):
-                issues.append({'row': i, 'field': f['name'], 'error': e})
-        issues += [{'row': i, 'field': etree.QName(c).localname, 'error': 'field not in spec'}
-                   for c in r if isinstance(c.tag, str) and etree.QName(c).localname not in tops]
-    return report('xml', len(recs), issues)
+            vals[f['id']] = v
+            issues.extend({'row': row, 'field': f['name'], 'error': e} for e in check_value(f, v))
+        tops = {(f.get('xml_path') or f['name']).split('/')[0] for f in rec['fields']} | set(contains)
+        issues.extend({'row': row, 'field': etree.QName(c).localname, 'error': 'field not in spec'}
+                      for c in el if isinstance(c.tag, str) and etree.QName(c).localname not in tops)
+        return vals
+    details = []
+    for i, r in enumerate(recs, 1):
+        v = check(det, r, i)
+        details.append([v.get(f['id'], '') for f in fields])
+    for rec in once:
+        el = placed.get(el_of(rec))
+        if el is None:
+            continue
+        inside = [el_of(x) for x in [det] + once if x.get('xml_parent') == el_of(rec)]
+        for f in rec['fields']:
+            if f.get('aggregate'):
+                v = xml_value(spec, el, f.get('xml_path') or f['name'])[0]
+                if v:
+                    issues += check_aggregate(f, v, fields, details, 0)
+        check(rec, el, 0, inside)
+    if not det.get('xml_parent'):
+        known = {el_of(x) for x in once} | {el_of(det)}
+        issues.extend({'row': 0, 'field': etree.QName(c).localname, 'error': 'element not in spec'}
+                      for c in cur if isinstance(c.tag, str) and etree.QName(c).localname not in known)
+    return with_notes(report('xml', len(recs), issues), notes)
 
 
 VALIDATORS = {'csv': validate_csv, 'fixed': validate_fixed, 'json': validate_json, 'xml': validate_xml}

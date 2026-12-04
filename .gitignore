@@ -30,3 +30,4 @@ engine/knowledge/wsdl/
 
 # INT-019: staging runs from engine example builds (person_id columns, row counts); test/test_report.json records their sha256
 engine/examples/*/out/staging/
+engine/schemas/iso20022/*.xsd

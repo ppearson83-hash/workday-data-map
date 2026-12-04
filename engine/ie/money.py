@@ -102,8 +102,8 @@ def extract_figures(spec, mapping, entries):
     totals = {}
     for a in spec['money']['amounts']:
         r = rows[a]
-        if r['source']['kind'] != 'workday':
-            totals[a] = None   # not read from Workday: the source total has to come from the control file
+        if r['source']['kind'] not in runtime.INPUT_KINDS:
+            totals[a] = None   # not read from the extract: the source total has to come from the control file
             continue
         t = Decimal(0)
         for e in entries:
@@ -269,7 +269,7 @@ def sensitive_values(mapping, entries, params):
         if r.get('class') not in MASKED_CLASSES:
             continue
         for e in entries or [{}]:
-            raw = runtime.raw(e, r['alias']) if r['source']['kind'] == 'workday' else ''
+            raw = runtime.raw(e, r['alias']) if r['source']['kind'] in runtime.INPUT_KINDS else ''
             for v in (raw, runtime.field_value(r, e, params)):
                 if len(v.strip()) >= 4:   # shorter values would mask unrelated text; real bank and id values are longer
                     vals.add(v)

@@ -1,0 +1,32 @@
+{
+  "control_source": "payment_run",
+  "difference": {
+    "lines": 0,
+    "totals": {
+      "amount": "0.00"
+    }
+  },
+  "file": {
+    "lines": 6,
+    "totals": {
+      "amount": "8593.50"
+    }
+  },
+  "mapping_sha256": "96775f74dd9f0a3bd4b9d2f9db970a5efa43c62c2c47ca7542475598f317637c",
+  "period": {
+    "payment_run_id": "PRUN-SYN-2026-11-001"
+  },
+  "reasons": [],
+  "run_id": "supplier-payment-pain001-test",
+  "source": {
+    "lines": 6,
+    "ref": "synthetic extract out/test/raas_sample.json",
+    "source": "payment_run",
+    "totals": {
+      "amount": "8593.50"
+    }
+  },
+  "spec_id": "supplier-payment-pain001",
+  "status": "released",
+  "synthetic": true
+}

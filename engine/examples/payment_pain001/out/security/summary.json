@@ -1,0 +1,192 @@
+{
+  "integration": "INT_SUPPLIER_PAYMENT_PAIN001_Outbound",
+  "spec": "supplier-payment-pain001",
+  "direction": "outbound",
+  "recipient": "Supplier payment file (ISO 20022 pain.001 credit transfer)",
+  "issg_name": "ISSG_INT_SUPPLIER_PAYMENT_PAIN001_Outbound",
+  "group": {
+    "type": "constrained",
+    "scope": "Companies whose payment runs this file pays"
+  },
+  "domains": [],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "PmtMtd"
+    ],
+    "internal": [
+      "Ccy",
+      "CreDtTm",
+      "CtrlSum",
+      "Dbtr",
+      "EndToEndId",
+      "InitgPty",
+      "InstdAmt",
+      "MsgId",
+      "NbOfTxs",
+      "PmtInfId",
+      "ReqdExctnDt",
+      "Ustrd"
+    ],
+    "contact": [
+      "Cdtr"
+    ],
+    "bank": [
+      "CdtrAcct",
+      "DbtrAcct",
+      "DbtrAgt"
+    ]
+  },
+  "highest_class": "bank",
+  "fields": [
+    {
+      "record": "group_header",
+      "field_id": "message_id",
+      "name": "MsgId",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "group_header",
+      "field_id": "created_at",
+      "name": "CreDtTm",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "group_header",
+      "field_id": "number_of_transactions",
+      "name": "NbOfTxs",
+      "source": "aggregate",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "group_header",
+      "field_id": "control_sum",
+      "name": "CtrlSum",
+      "source": "aggregate",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "group_header",
+      "field_id": "initiating_party",
+      "name": "InitgPty",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "payment_information_id",
+      "name": "PmtInfId",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "payment_method",
+      "name": "PmtMtd",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "execution_date",
+      "name": "ReqdExctnDt",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "debtor_name",
+      "name": "Dbtr",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "debtor_iban",
+      "name": "DbtrAcct",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "payment_information",
+      "field_id": "debtor_bic",
+      "name": "DbtrAgt",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "end_to_end_id",
+      "name": "EndToEndId",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "amount",
+      "name": "InstdAmt",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "currency",
+      "name": "Ccy",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "creditor_name",
+      "name": "Cdtr",
+      "source": "input",
+      "domain": null,
+      "class": "contact"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "creditor_iban",
+      "name": "CdtrAcct",
+      "source": "input",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "credit_transfer",
+      "field_id": "remittance",
+      "name": "Ustrd",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    }
+  ],
+  "transport": {
+    "method": "portal_upload",
+    "encryption": "pgp",
+    "key_owner": "Treasury lead (holds the bank's public key for file upload; rotates on the bank's notice)"
+  },
+  "exceptions": [],
+  "owners": {
+    "integration_owner": "Finance systems lead",
+    "data_owner": "Financial controller"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}
