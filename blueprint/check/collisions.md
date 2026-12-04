@@ -83,7 +83,7 @@ The core person_bank_account (moved from HR by SEC-030) is a person's pay accoun
 
 - core `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during, event_id
 - hr: no table
-- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at
+- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at, bic
 - psa: no table
 
 ### Cost center

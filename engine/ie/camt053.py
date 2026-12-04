@@ -9,7 +9,7 @@ Refusal messages name the statement and entry positions, never amounts or accoun
 
 The output is what the Finance module stores (its schema owns the tables and the import):
 
-    {"statements": [{"id", "account_iban", "currency", "created_at",
+    {"statements": [{"id", "account_iban", "currency", "created_at", "file_sha256",
                      "opening": {"amount", "date"}, "closing": {"amount", "date"},
                      "lines": [{"seq", "booked_on", "amount", "currency", "reference", "end_to_end_id",
                                 "counterparty", "remittance", "raw"}]}]}
@@ -17,14 +17,15 @@ The output is what the Finance module stores (its schema owns the tables and the
 Amounts are exact decimals written as text, signed: a credit is positive, a debit negative, and a balance is
 negative when the bank marks it DBIT (overdrawn). reference is the bank's own reference for the entry (AcctSvcrRef,
 else NtryRef); end_to_end_id is the id our pain.001 file gave the payment, when the bank returns it, which is what
-reconciliation matches on. raw keeps the whole entry as the bank sent it (the XML text).
+reconciliation matches on. raw keeps the whole entry as the bank sent it (the XML text). file_sha256 is the SHA-256 of
+the file's bytes as read (64 lowercase hex), the same on every statement of the file; the Finance import stores it.
 
     python3 -m ie camt053 <statement.xml> [-o <out.json outside any git checkout>]
 
 Exit 3 when the file is refused, with the reasons on stderr. No camt.053 schema is held in this repository, so the
 checks below are made in code; the bank's file is read with no network and no entity expansion.
 """
-import json, re, sys
+import hashlib, json, re, sys
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from .money import CTX
@@ -200,6 +201,9 @@ def read(text):
         problems += p
     if problems:
         raise StatementRefused('statement file refused whole, nothing imported:\n- ' + '\n- '.join(problems))
+    sha = hashlib.sha256(text if isinstance(text, bytes) else text.encode('utf-8')).hexdigest()
+    for st in out:
+        st['file_sha256'] = sha
     return {'statements': out}
 
 
