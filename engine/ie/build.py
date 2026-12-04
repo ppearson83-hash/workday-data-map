@@ -206,7 +206,7 @@ def run(folder, n_rows=6, register=None):
                                                       indent=2, ensure_ascii=False) + '\n')
     if spec.get('money'):   # INT-017: the synthetic run's record, tied to the extract; the evidence the finance owner signs
         rec = money.test_record(spec, mapping, entries, params, signoff_mod.mapping_sha256(mapping, spec))
-        w('test/run_record.json', json.dumps(rec, indent=2, sort_keys=True) + '\n')
+        wt('test/run_record.json', json.dumps(rec, indent=2, sort_keys=True) + '\n')   # a period can name a bank account
         test['money'] = {'run_record': 'test/run_record.json', 'status': rec['status'], 'reasons': rec['reasons']}
     test['masked'] = {'classes': list(money.MASKED_CLASSES), 'values': len(secret)}
     test['signoff'] = signoff_mod.status(mapping, signed, spec, folder)        # INT-015: the test run itself is exempt and says so

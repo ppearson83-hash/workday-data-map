@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound">
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******10</wd:destination_sort_code>
+    <wd:destination_account>******00</wd:destination_account>
+    <wd:amount>1968.65</wd:amount>
+    <wd:destination_name>Aisha O'Neill</wd:destination_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******11</wd:destination_sort_code>
+    <wd:destination_account>******01</wd:destination_account>
+    <wd:amount>1397.80</wd:amount>
+    <wd:destination_name>Tom Patel</wd:destination_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******12</wd:destination_sort_code>
+    <wd:destination_account>******02</wd:destination_account>
+    <wd:amount>3048.08</wd:amount>
+    <wd:destination_name>Siobhán Smith-Jones</wd:destination_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******13</wd:destination_sort_code>
+    <wd:destination_account>******03</wd:destination_account>
+    <wd:amount>1139.04</wd:amount>
+    <wd:destination_name>Raj Nowak</wd:destination_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******14</wd:destination_sort_code>
+    <wd:destination_account>******04</wd:destination_account>
+    <wd:amount>2668.41</wd:amount>
+    <wd:destination_name>Emma MacDonald</wd:destination_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:destination_sort_code>******15</wd:destination_sort_code>
+    <wd:destination_account>******05</wd:destination_account>
+    <wd:amount>1234.5</wd:amount>
+    <wd:destination_name>Kwame Okafor</wd:destination_name>
+  </wd:Report_Entry>
+</wd:Report_Data>

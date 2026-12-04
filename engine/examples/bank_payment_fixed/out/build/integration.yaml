@@ -1,0 +1,34 @@
+integration: INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound
+spec: payroll-bank-credit-fixed-1
+pattern: eib_outbound
+add_ons:
+- document_transformation
+source:
+  raas_report: INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound
+  format: json
+launch_parameters:
+- file_serial
+- originating_account
+- originating_sort_code
+- originator_name
+- payment_date
+- payment_reference
+output:
+  format:
+    type: fixed
+    encoding: ascii
+    line_ending: crlf
+  file_name_pattern: PAYCREDIT_{payment_date}_{seq}.txt
+transport:
+  method: sftp
+  frequency: per pay date
+  file_name_pattern: PAYCREDIT_{payment_date}_{seq}.txt
+security:
+  issg: ISSG_INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound
+  group: constrained
+  domains:
+  - Public Reporting Items
+  - 'View: Payee Bank Account for Settlement'
+  summary: security/summary.json
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)

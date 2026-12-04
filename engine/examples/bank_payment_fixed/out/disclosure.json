@@ -1,0 +1,78 @@
+{
+  "spec_id": "payroll-bank-credit-fixed-1",
+  "recipient": "Payroll bank credit file (UK, fixed width)",
+  "purpose": "Pay each worker's net pay into their bank account. The payroll team sends one fixed-width file per pay date to the bank or Bacs bureau: a header naming the paying account and date, one 100-character credit record per worker in the UK Standard 18 detail layout, and a trailer with the record count and the credit total in pence. The file must tie to the approved payment run before it is released (INT-017), and it is the bank file FIN-012 and FIN-013 adopt instead of writing a second file layer.",
+  "purpose_plain": "Pay each worker's net pay into their bank account. The payroll team sends one fixed-width file per pay date to the bank or Bacs bureau: a header naming the paying account and date, one 100-character credit record per worker in the UK Standard 18 detail layout, and a trailer with the record count and the credit total in pence. The file must tie to the approved payment run before it is released (INT-017), and it is the bank file FIN-012 and FIN-013 adopt instead of writing a second file layer.",
+  "frequency": "per pay date",
+  "delivery": "sftp",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "credit",
+      "field_id": "destination_sort_code",
+      "name": "DestinationSortCode",
+      "label": "Bank sort code or routing number",
+      "class": "bank",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit",
+      "field_id": "destination_account",
+      "name": "DestinationAccount",
+      "label": "Bank account number",
+      "class": "bank",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit",
+      "field_id": "amount",
+      "name": "Amount",
+      "label": "Net pay for period",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "credit",
+      "field_id": "destination_name",
+      "name": "DestinationName",
+      "label": "Bank account holder name",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "header",
+      "field_id": "header_filler",
+      "name": "HeaderFiller",
+      "label": "Header filler",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "credit",
+      "field_id": "free_format",
+      "name": "FreeFormat",
+      "label": "Free format",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "trailer",
+      "field_id": "trailer_filler",
+      "name": "TrailerFiller",
+      "label": "Trailer filler",
+      "required": "O",
+      "why": "agreed blank"
+    }
+  ],
+  "map_version": "map-5158ae5021"
+}
