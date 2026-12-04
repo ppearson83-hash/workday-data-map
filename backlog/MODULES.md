@@ -67,7 +67,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014, MAP-016 |
 | 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012, INT-017 |
+| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
 | 7 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
 | 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
 | 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
@@ -79,7 +79,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
-| 2 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011, INT-017 |
+| 2 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011 |
 | 3 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
@@ -133,13 +133,12 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | in_progress | yes |
-| 2 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 3 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | in_progress | waits on INT-017 |
-| 4 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
-| 5 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 6 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
-| 7 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | proposed | waits on INT-037, INT-025 |
+| 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
+| 2 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | in_progress | yes |
+| 3 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
+| 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 6 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | proposed | waits on INT-037, INT-025 |
 
 ## Dynamics migration
 
