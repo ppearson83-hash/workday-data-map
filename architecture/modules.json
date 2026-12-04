@@ -38,7 +38,7 @@
     {
       "id": "nl2sql", "layer": "surfaces", "section": "platform", "open": [{"label": "Ask in plain English", "href": "#sql"}], "name": "Plain-English SQL", "backlog": "ai-platform", "item": "AI-032",
       "summary": "The SQL tab's \"Ask in plain English\" box. A model writes one read-only query from the question and the list of views; the browser checks it again and runs it locally.",
-      "does": ["Only the schema and the question go to the model, never data rows", "Rate limited per address and overall", "Scored by a live eval of example questions", "Shares the free daily Workers AI allowance with the evals (AI-044, AiBudget Durable Object): each has a daily share, so neither can use it all"],
+      "does": ["Only the schema and the question go to the model, never data rows", "Rate limited per address and overall", "Scored by a live eval of example questions", "Shares the free daily Workers AI allowance with the evals (AI-044, AiBudget Durable Object): each has a daily share, so neither can use it all", "Keeps 2,000 of the evals share for the nightly scored run, counts each call under the GitHub event that started it, and shows today's counts at /api/ai-budget (AI-043)"],
       "paths": ["nl2sql", "evals/nl2sql"],
       "ai": ["nl2sql-workers-ai", "nl2sql-claude"],
       "docs": "nl2sql/server.mjs"
