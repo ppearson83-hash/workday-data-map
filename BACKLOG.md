@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-372 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+373 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5588,6 +5588,23 @@ P2 · value 3 · effort M · build · status done
 - [ ] A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006
 
 Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Evidence: blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02
+
+### FIN-035 Per-company close controls: second controller and no skipping checked tasks
+
+P3 · value 5 · effort S · feature · status proposed
+
+**Problem.** FIN-009's close lets one non-drafting controller close, and a checked task can be marked not applicable. Some companies will want stricter control. Raised as an optional low finding in Security's review of #455.
+
+**Outcome.** A company can require a second controller to close and can refuse not-applicable on checked tasks.
+
+**Acceptance criteria**
+
+- [ ] A per-company setting requires two different controllers to close a period
+- [ ] A per-company setting refuses not-applicable on tasks that carry a check
+- [ ] Defaults leave FIN-009 behaviour unchanged
+- [ ] Tests cover both settings on and off
+
+Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: FIN-009. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 

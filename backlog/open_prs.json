@@ -16,11 +16,5 @@
   "title": "INT-026: cutover list of in-flight approvals per manager",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
- },
- {
-  "number": 455,
-  "title": "FIN-009: close checklist and agent-drafted close pack",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/455"
  }
 ]
