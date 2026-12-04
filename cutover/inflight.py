@@ -21,7 +21,8 @@ Input (the open-items extract; the Workday side is one source in migrate/src/wor
        "status": "in_progress|approved|completed|denied|cancelled|rescinded", "decided_on": "YYYY-MM-DD" or null,
        "awaiting": "<manager's Workday worker id>",                       (approvals)
        "delegator": "<id>", "delegate": "<id>", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD",   (delegations)
-       "subject": "<document or worker Workday id>", "initiated_on": "YYYY-MM-DD"}]}
+       "subject": "<document or employment Workday id>", "requester": "<person who raised it>",
+       "request": {...the proposed job change, as core 0026 takes it...}, "initiated_on": "YYYY-MM-DD"}]}
 
 Output in <out>, which for tenant data must be the private store (staging/location.py, ASM-005):
     report.json       extracted count, listed count (they must be equal), outcomes by kind
@@ -103,6 +104,8 @@ def outcome(item, cutover, target):
             return 're_raise', 'the delegation does not name two different people'
         if ends is None:
             return 're_raise', 'the delegation has no end date; the approvals inbox takes dated delegations only'
+        if (_day(item.get('from')) or cutover) > ends:
+            return 're_raise', 'the delegation starts after it ends'
         if target == 'business_central':
             return 're_raise', 'Business Central approval substitutes are set up by a person'
         return 'carried', 'continues as a dated delegation in the approvals inbox'
@@ -111,6 +114,8 @@ def outcome(item, cutover, target):
         return 'closed', 'decided in Workday before cutover'
     if target == 'business_central':
         return 're_raise', 'Business Central has no API that starts an approval workflow'
+    if kind == 'job_change' and not isinstance(item.get('request'), dict):
+        return 're_raise', 'the extract does not carry the proposed change, so approving it could apply nothing'
     return 'carried', f'continues as {PROCESS[kind][0]} awaiting the same manager'
 
 
@@ -131,13 +136,15 @@ def plan(doc, cutover, target):
         seen.add(wid)
         if it.get('status') not in OPEN | DECIDED:
             raise Refused(f'item {i}: status must be one of {", ".join(sorted(OPEN | DECIDED))}')
-        it = {**it, **{f: _who(it, f, i) for f in ('awaiting', 'delegator', 'delegate')}}
+        it = {**it, **{f: _who(it, f, i) for f in ('awaiting', 'delegator', 'delegate', 'requester', 'subject')}}
         what, why = outcome(it, cutover, target)
         who = owner(it)
         line = {'workday_id': wid, 'kind': it['kind'], 'outcome': what, 'reason': why,
-                'workday_status': it.get('status'), 'initiated_on': it.get('initiated_on'), 'subject': it.get('subject')}
+                'workday_status': it.get('status'), 'initiated_on': it.get('initiated_on'), 'subject': it['subject']}
         if it['kind'] == 'delegation':
-            line.update({'delegator': it['delegator'], 'delegate': it['delegate'], 'from': it.get('from'), 'to': it.get('to')})
+            start, ends = _day(it.get('from')) or cutover, _day(it.get('to'))
+            line.update({'delegator': it['delegator'], 'delegate': it['delegate'], 'from': it.get('from'), 'to': it.get('to'),
+                         'in_force_at_cutover': what != 'closed' and ends is not None and start <= cutover <= ends})
         else:
             line['awaiting'] = it['awaiting']
         lists.setdefault(who, []).append(line)
@@ -153,16 +160,23 @@ def plan(doc, cutover, target):
             else:
                 bp_type, version, step, role, owning, subject_type = PROCESS[it['kind']]
                 inst = _id('bp_instance', wid)
+                if bp_type == 'change_job':
+                    # As core 0026 starts it: the employment is the subject, the proposed change is input.request.
+                    subj_type, subj, inp = 'employment', it['subject'], {'request': it['request']}
+                else:
+                    # As finance starts it (FIN-021): the requester is the subject, so the inbox stops them approving
+                    # their own document; input.document_id is filled by the loader from document_workday_id.
+                    subj_type, subj, inp = ('person' if it['requester'] else None), it['requester'], {'document_workday_id': it['subject']}
                 landing['bp_instance'].append({'id': inst, 'bp_type': bp_type, 'bp_version': version, 'status': 'in_progress',
-                                               'subject_type': subject_type, 'subject_workday_id': it.get('subject'), 'workday_id': wid,
-                                               'input': {'workday_id': wid, 'workday_kind': it['kind']}, 'effective_date': cutover.isoformat()})
+                                               'subject_type': subj_type, 'subject_workday_id': subj, 'initiator_workday_id': it['requester'],
+                                               'workday_id': wid, 'workday_kind': it['kind'], 'input': inp, 'effective_date': cutover.isoformat()})
                 landing['bp_task'].append({'id': _id('bp_task', wid), 'bp_instance_id': inst, 'step_key': step, 'step_type': 'approval',
                                            'assignee_role': role, 'owning_role': owning, 'waiting_on': 'approver',
                                            'status': 'open', 'assignee_workday_id': it['awaiting']})
                 if bp_type == 'fin_document_approval':
                     # Only this row lets the process move its document (finance FIN-021). The document must be loaded
                     # first; the loader re-raises the item when it is not.
-                    landing['fin_document_approval'].append({'bp_instance_id': inst, 'document_workday_id': it.get('subject')})
+                    landing['fin_document_approval'].append({'bp_instance_id': inst, 'document_workday_id': it['subject']})
     listed = sum(len(v) for v in lists.values())
     report = {'cutover': cutover.isoformat(), 'target': target, 'source': doc.get('source'), 'extracted': len(items),
               'listed': listed, 'balanced': listed == len(items), 'managers': len([k for k in lists if k != UNASSIGNED]),
@@ -179,7 +193,7 @@ def manager_list(lists, viewer):
     own = [x for x in lists.get(viewer, []) if viewer in (x.get('awaiting'), x.get('delegator'))]
     given_to_me = [x for who, items in lists.items() if who != viewer for x in items
                    if x['kind'] == 'delegation' and x.get('delegate') == viewer]
-    covering = {x['delegator'] for x in given_to_me if x['outcome'] != 'closed'}
+    covering = {x['delegator'] for x in given_to_me if x.get('in_force_at_cutover')}
     for_them = [x for who in sorted(covering) for x in lists.get(who, [])
                 if x['kind'] != 'delegation' and x.get('awaiting') == who and x['outcome'] != 'closed']
     return own + given_to_me + for_them
