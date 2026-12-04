@@ -20,7 +20,7 @@
  {
   "number": 423,
   "title": "SEC-050: aggregate-only grant and rpt_aggregate, totals without rows (core 0057)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
  },
  {
@@ -42,15 +42,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/430"
  },
  {
-  "number": 434,
-  "title": "Fabric probe: wait out the SQL endpoint metadata sync (FAB-009 fix)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/434"
- },
- {
   "number": 435,
   "title": "AI-009 slice 2: AI-008 text-to-SQL cases through the question tool",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/435"
+ },
+ {
+  "number": 436,
+  "title": "FIN-012: ISO 20022 pain.001 supplier payment file and camt.053 statement import",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/436"
  }
 ]
