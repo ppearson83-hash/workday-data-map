@@ -1915,3 +1915,21 @@ psa,contract_version,replaced_by_amendment,internal,"Earlier versions of a custo
 psa,contract_version,reason,internal,"Earlier versions of a customer contract (lines, rates, dates): business terms, no pay or personal data.",blueprint/psa/schema.sql
 psa,contract_version,amended_by,internal,"Earlier versions of a customer contract (lines, rates, dates): business terms, no pay or personal data.",blueprint/psa/schema.sql
 psa,contract_version,created_at,internal,"Earlier versions of a customer contract (lines, rates, dates): business terms, no pay or personal data.",blueprint/psa/schema.sql
+finance,fin_budget_version,budget_id,internal,"FIN-014 budget versions: who recorded a budget and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_budget_version,version,internal,"FIN-014 budget versions: who recorded a budget and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_budget_version,recorded_at,internal,"FIN-014 budget versions: who recorded a budget and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_budget_version,recorded_by,internal,"FIN-014 budget versions: who recorded a budget and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_budget_version,reason,internal,"FIN-014 budget versions: who recorded a budget and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,budget_id,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,version,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,position_id,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,fiscal_period_id,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,cost_center_id,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,fte,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_position_budget,amount,internal,"FIN-014 position budget: planned cost per position and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,budget_id,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,version,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,ledger_account_id,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,fiscal_period_id,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,cost_center_id,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_operating_budget,amount,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql

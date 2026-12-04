@@ -221,10 +221,9 @@ def main(argv=None):
     ap.add_argument('--kb', help='knowledge-base copies to report on (not published)')
     ap.add_argument('--clearances', default=os.path.join(ROOT, 'pipeline', 'publish_clearances.json'))
     a = ap.parse_args(argv)
-    # public/ plus everything the /mcp function bundles (vercel.json includeFiles)
-    # public/ (required) plus everything the functions bundle (mcp/ and api/, see vercel.json includeFiles)
+    # public/ (required) plus the code the Worker bundles that can carry text (mcp/)
     targets = a.targets or [os.path.join(ROOT, 'public'), os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'),
-                            os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'mcp', 'live.js'), os.path.join(ROOT, 'api')]
+                            os.path.join(ROOT, 'mcp', 'server.js'), os.path.join(ROOT, 'mcp', 'live.js')]
     # the private /health function bundle: code and the trimmed catalogue (catalogue.mjs, the module the function
     # imports, and catalogue.json it is generated from). health/packs/index.mjs (generated from health/packs/*.json) is
     # bundled too but holds tenant-observed ids until packs get a per-tenant mapping file (tenant-health follow-up);

@@ -303,24 +303,6 @@ test('xmlToJson handles namespaces, attributes, repeats and entities', () => {
   assert.deepEqual(j, { R: { X: [{ '@k': '1', '#text': 't < u' }, 'v'], ID: { WID: '9' }, E: '' } });
 });
 
-test('Vercel handler works over real HTTP, including the rewrite path fallback', async () => {
-  Object.assign(process.env, ENV);
-  const { default: handler } = await import('../../api/live.js');
-  const srv = http.createServer(handler);
-  await new Promise(r => srv.listen(0, r));
-  const base = `http://127.0.0.1:${srv.address().port}`;
-  try {
-    const md = await fetch(`${base}/.well-known/oauth-protected-resource/live/mcp`);
-    assert.equal((await md.json()).resource, 'https://map.test/live/mcp');
-    const r = await fetch(`${base}/api/live?route=mcp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' });
-    assert.equal(r.status, 401);
-    const reg = await fetch(`${base}/oauth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: [CB] }) });
-    assert.equal(reg.status, 201);
-    const rv = await fetch(`${base}/oauth/revoke`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'token=not-a-token' });
-    assert.equal(rv.status, 200, 'RFC 7009: an unknown token is answered 200');
-  } finally { srv.close(); for (const k of Object.keys(ENV)) delete process.env[k]; }
-});
-
 // ---------------------------------------------------------------- writes (SEC-024, AI-024)
 const captureLogs = async (fn) => {
   const logs = []; const orig = console.log; console.log = (x) => logs.push(x);

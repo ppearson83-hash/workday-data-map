@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // SEC-003: build the public site folder from the allow-list in pipeline/publish.json.
-// Vercel runs this as its buildCommand and serves only the output folder (vercel.json outputDirectory).
+// The Cloudflare Worker serves only the output folder as static assets (wrangler.jsonc assets.directory).
 // Usage: node pipeline/publish.mjs [--root <repo dir>]
 // Prints every file that will be served, then exits non-zero if:
-//   - vercel.json does not serve exactly the output folder through this script,
+//   - wrangler.jsonc does not serve exactly the output folder, or its Worker entry is not the allow-listed one,
 //   - a published directory (e.g. data/) holds a file the allow-list does not name,
-//   - api/ holds a function, or vercel.json configures one, that the allow-list does not name.
-// No dependencies: runs on Vercel's build image and in CI.
+//   - vercel.json, .vercelignore or api/ comes back (Vercel was retired 2026-12-04; nothing else may deploy code).
+// No dependencies: runs in Cloudflare's build and in CI.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,13 +16,12 @@ const rootArg = args.includes('--root') ? args[args.indexOf('--root') + 1] : nul
 if (args.includes('--root') && !rootArg) { console.error('usage: node pipeline/publish.mjs [--root <repo dir>]'); process.exit(2); }
 const root = path.resolve(rootArg || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'pipeline/publish.json'), 'utf8'));
-const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const errors = [];
 const glob = (p) => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]') + '$');
 
-if (vercel.outputDirectory !== cfg.output) errors.push(`vercel.json outputDirectory is ${JSON.stringify(vercel.outputDirectory)}, expected "${cfg.output}"`);
-if (!/pipeline\/publish\.mjs/.test(vercel.buildCommand || '')) errors.push('vercel.json buildCommand must run pipeline/publish.mjs');
-if (fs.existsSync(path.join(root, '.vercelignore'))) errors.push('.vercelignore exists; the allow-list in pipeline/publish.json is the only publish boundary');
+// Vercel was retired on 2026-12-04 (docs/HOSTING.md): its config or a serverless api/ folder must not come back.
+for (const f of ['vercel.json', '.vercelignore', 'api'])
+  if (fs.existsSync(path.join(root, f))) errors.push(`${f} exists; the site is served by the Cloudflare Worker only (docs/HOSTING.md)`);
 
 if (!/^[a-z][a-z0-9_-]*$/.test(cfg.output) || ['data', 'api', 'pipeline', 'mcp'].includes(cfg.output)) {
   console.error(`publish.json output must be a plain new folder name, got ${JSON.stringify(cfg.output)}`); process.exit(2);
@@ -76,23 +75,8 @@ if (fs.existsSync(wranglerFile)) {
   if (hdr) { fs.writeFileSync(path.join(out, '_headers'), hdr + '\n'); served.push('_headers (Cloudflare header rules, not served)'); }
 }
 
-const fnAllowed = Object.keys(cfg.functions);
-const fnFiles = fs.existsSync(path.join(root, 'api')) ? fs.readdirSync(path.join(root, 'api')).filter((f) => !f.startsWith('.')).map((f) => `api/${f}`) : [];
-for (const f of fnFiles) if (!fnAllowed.includes(f)) errors.push(`${f} would be deployed as a serverless function but is not in the allow-list`);
-for (const f of Object.keys(vercel.functions || {})) if (!fnAllowed.includes(f)) errors.push(`vercel.json configures function ${f} that is not in the allow-list`);
-for (const [f, c] of Object.entries(vercel.functions || {})) {
-  const want = cfg.functions[f]?.includeFiles;
-  if (fnAllowed.includes(f) && (c.includeFiles || null) !== (want || null))
-    errors.push(`vercel.json bundles ${JSON.stringify(c.includeFiles)} into ${f}; the allow-list says ${JSON.stringify(want)}`);
-}
-
 console.log(`Static files served from ${cfg.output}/ (${served.length}):`);
 for (const f of served) console.log(`  /${f}`);
-console.log('Serverless functions:');
-for (const f of fnFiles.filter((f) => fnAllowed.includes(f))) {
-  const inc = (vercel.functions || {})[f]?.includeFiles;
-  console.log(`  ${f}${inc ? `  (bundles ${inc})` : ''}`);
-}
 if (errors.length) {
   console.error(`\nPublish boundary check FAILED (${errors.length}):`);
   for (const e of errors) console.error(`  - ${e}`);
