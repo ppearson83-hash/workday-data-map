@@ -20,6 +20,7 @@ from test_core import CORE, run
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 TAG = uuid.uuid4().hex[:8]
 APP, AGENT, AGENT_NI = f'sec010_app_{TAG}', f'sec010_agent_{TAG}', f'sec010_agentni_{TAG}'
+OWNERISH, BYPASS, ADMINONLY = f'sec010_owner_{TAG}', f'sec010_bypass_{TAG}', f'sec010_adminonly_{TAG}'
 CANARY = {'special_category': 'SEC010-CANARY-ETHNICITY', 'gov_id': 'QQ010010C', 'bank': 'GB82WEST12345698765432'}
 WALLED = {'special_category': ['person_special_category', 'person_special_category_history'],
           'gov_id': ['person_identity', 'person_identity_history'],
@@ -76,7 +77,14 @@ def db():
         d.sql(f"""update person set auth_user_id = gen_random_uuid() where auth_user_id is null;
           create role {APP} login; grant core_app to {APP};
           create role {AGENT} login; grant core_agent to {AGENT};
-          create role {AGENT_NI} login noinherit; grant core_agent to {AGENT_NI};""")
+          create role {AGENT_NI} login noinherit; grant core_agent to {AGENT_NI};
+          create role {OWNERISH} login; grant core_agent to {OWNERISH};
+          do $g$ begin execute format('grant %I to {OWNERISH}', (select pg_get_userbyid(relowner) from pg_class
+                                                             where oid = 'event_log'::regclass)); end $g$;
+          create role {BYPASS} login bypassrls; grant core_agent to {BYPASS};
+          create role {ADMINONLY} login; grant core_app to {ADMINONLY};""")
+        if int(d.val('show server_version_num')) >= 160000:      # membership options exist from PostgreSQL 16
+            d.sql(f'grant core_agent to {ADMINONLY} with admin option, inherit false, set false;')
         # Person 42 declares their own special category and ID, and HR sets a bank account for them, each through the
         # command a person uses, as the person (no agent).
         me = 42
@@ -84,7 +92,7 @@ def db():
         yield d
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {d.name} with (force)', check=False)
-        for r in (APP, AGENT, AGENT_NI):
+        for r in (APP, AGENT, AGENT_NI, OWNERISH, BYPASS, ADMINONLY):
             run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {r}', check=False)
 
 
@@ -140,6 +148,24 @@ def test_a_core_agent_login_stays_walled_whatever_its_claims_say(db):
     assert db.ok(me, 'select core_agent_session();') == 'f'
     # The owner (a superuser here) is never walled by membership.
     assert db.val('select core_agent_session();') == 'f'
+    # Nor is a login that holds the role owning the core, or (PostgreSQL 16) one that is only an admin-option member
+    # of core_agent, as a CREATEROLE owner is of every role it creates (0052). A BYPASSRLS agent login stays an agent:
+    # after SET ROLE core_app row security runs as core_app, so its BYPASSRLS would only open the wall.
+    def is_agent(login):
+        r = db.sql(f"begin; set local session authorization {login}; select core_via_agent() is not null; commit;", check=False)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip().splitlines()[-1].strip() == 't'
+    assert not is_agent(OWNERISH) and not is_agent(ADMINONLY)
+    assert is_agent(BYPASS)
+    r = db.session(me, f"select core_agent_session(), (select count(*) from person_special_category where person_id = '{pid(me)}');", login=BYPASS)
+    assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == 't|0', r
+    r = db.session(me, f"select person_set_special_category('{pid(me)}', 'ethnicity', to_jsonb('x'::text), false, 'equality_monitoring');", login=BYPASS)
+    assert r.returncode != 0, r.stdout
+    # The person's own page leaves the bank keys out for an agent, and keeps them for the person (0052).
+    q = "select (me_overview() ? 'pay_account')::text || '|' || coalesce(me_overview() ->> 'bank', '-');"
+    assert db.ok(me, q, login=AGENT) == 'false|walled from agent sessions (SEC-010)'
+    assert db.ok(me, q, agent='sec010-agent') == 'false|walled from agent sessions (SEC-010)'
+    assert db.ok(me, q) == 'true|-'
 
 
 def test_the_wall_reaches_the_definer_functions_and_history(db):
@@ -302,7 +328,8 @@ def test_a_report_dimension_must_be_one_of_the_list(db):
 # the wall (core_can, core_can_read, core_agent_session, or a command that checks write access through them), or be
 # listed here with the reason it gives an agent nothing it should not have.
 REVIEWED = {
-    'me_overview': 'shows the bank account masked (core_mask_account: no digits at all to an agent) and no special-category or ID value',
+    'person_detail_history': 'returns core_person_detail_history_unlogged (not granted), which checks core_can for each table, and logs ID and pronoun reads (SEC-008, 0053)',
+    'me_overview': 'leaves the pay account, its changes and a waiting bank change out for an agent session (0052), and holds no special-category or ID value',
     'me_bank_change': 'refuses agent sessions (SEC-002, HR-011) before anything else',
     'me_bank_change_confirm': 'refuses agent sessions (SEC-002, HR-011) before anything else',
     'me_bank_change_cancel': 'refuses agent sessions (SEC-002, HR-011) before anything else',

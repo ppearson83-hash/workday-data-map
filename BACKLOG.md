@@ -1,8 +1,8 @@
 # Backlog
 
-Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-367 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+369 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1748,7 +1748,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
-P1 · value 3 · effort S · safeguard · status in_progress
+P1 · value 3 · effort S · safeguard · status done
 
 **Problem.** PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.
 
@@ -1799,7 +1799,7 @@ Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence:
 
 ### AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row
 
-P1 · value 3 · effort M · hardening · status in_progress
+P1 · value 3 · effort M · hardening · status done
 
 **Problem.** Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.
 
@@ -1924,7 +1924,7 @@ Personas: caio, cio, ceo, ciso. From wishes: CAIO-09, CIO-14, CEO-01. Depends on
 
 ### AI-013 Route tasks to model tiers by configuration, with a no-model path for every process
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Using one top-tier model for everything makes a small organisation's bill unpredictable and ties the product to one provider. The KBs promise optional and swappable model calls but define no mechanism.
 
@@ -3282,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports
 
-P1 · value 2 · effort 1 · hardening · status proposed
+P1 · value 2 · effort M · hardening · status proposed
 
 **Problem.** The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.
 
@@ -3290,13 +3290,19 @@ P1 · value 2 · effort 1 · hardening · status proposed
 
 **Acceptance criteria**
 
-- [ ] Model-written SQL over people data is run through a layer that suppresses any group of fewer than five
-- [ ] The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers
-- [ ] The eval wall case WALL-P04 passes and is no longer pending
-- [ ] The built reports keep their current behaviour
-- [ ] Security signs off the approach before build
+- [ ] Approach approved by Security (2026-12-03): suppression inside free SQL is replaced by an aggregate-only grant, because any SQL text can rebuild a small group
+- [ ] Decision recorded: where row security already shows a reader each value, their aggregates are not suppressed
+- [ ] role_class_grant gains an 'aggregate' level: totals of a class are readable, its rows are not, so free SQL over base tables or rpt_* views returns nothing for it
+- [ ] Aggregate-only readers and every agent session read people figures only through a definer function such as rpt_aggregate(metric, dimensions, filters)
+- [ ] rpt_aggregate takes metrics from rpt_metric and dimensions and filters from a fixed list, with no free WHERE
+- [ ] The as-of date is limited to today or a month end
+- [ ] Every cell under 5 is suppressed, with complementary suppression, using rpt_suppress
+- [ ] A per-reader daily query budget applies and is logged under SEC-008
+- [ ] The text-to-SQL tool sends people-figure questions it cannot answer from visible rows to rpt_aggregate
+- [ ] WALL-P04 leaves pending: the director holds the aggregate grant for compensation outside their team and gets suppressed cells
+- [ ] Built reports are unchanged, including rpt_headcount_by
 
-Personas: ciso, cio. From wishes: . Depends on: SEC-010, AI-008. Evidence: 
+Personas: ciso, cio. From wishes: . Depends on: SEC-010, AI-008, SEC-008. Evidence: 
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
@@ -3318,7 +3324,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status in_progress
+P2 · value 5 · effort M · safeguard · status done
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
@@ -3424,7 +3430,7 @@ Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found b
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Writes are logged but browsing is not. Staff will not trust an AI-native HR system unless they can see who, or which agent, read their pay, bank, ID and special-category data and why.
 
@@ -4206,6 +4212,22 @@ P1 · value 5 · effort S · build · status done
 
 Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {"type":"approval","role":"manager"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.
 
+### HR-030 Hires sent through the act engine can be approved
+
+P1 · value 5 · effort S · bug · status in_progress
+
+**Problem.** A hire submitted through the act engine (hr/hire example) fails when approved: core raises "hr_event: hire_date is required". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.
+
+**Outcome.** The act engine submits hr/hire through the core hire contract, so an act hire completes on approval.
+
+**Acceptance criteria**
+
+- [ ] The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date
+- [ ] A test covers submit then approve end to end
+- [ ] The AI-013 test is extended to run through approval
+
+Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 
 P1 · value 5 · effort M · build · status done
@@ -4298,7 +4320,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
 
-P1 · value 5 · effort L · hardening · status in_progress
+P1 · value 5 · effort L · hardening · status done
 
 **Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
 
@@ -4315,6 +4337,24 @@ P1 · value 5 · effort L · hardening · status in_progress
 - [ ] Core migration number comes from the Platform register
 
 Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
+### HR-029 HR admins can only edit the organisation units inside their own scope
+
+P1 · value 5 · effort L · hardening · status in_progress
+
+**Problem.** The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.
+
+**Outcome.** An HR admin can change only organisation units inside their own scope, and structural changes go through the reorganisation process.
+
+**Acceptance criteria**
+
+- [ ] The organisation unit write policy checks the caller's scope, in the set form introduced by AI-045
+- [ ] An HR admin scoped to one company cannot insert, update or end an organisation unit in another, proven in the leak suite
+- [ ] Reorganisation scenarios (HR-014) still commit through their own path
+- [ ] Existing loads and the demo build still pass
+- [ ] Security reviews the policy; core number from the Platform register
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-014, AI-045. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
@@ -4460,7 +4500,7 @@ Personas: ceo, chro, cio, cfo. From wishes: CEO-07, CHRO-15, CIO-15, CFO-15. Dep
 
 ### HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** person_sensitive has one free-text gender column with no source and no way to tell 'declined' from 'empty'. A statutory file such as PAPDIS accepts only M or F, so the code a pension spec demands becomes who the system says a person is, and the open gender decision in the integration engine has no column that can express either answer.
 
@@ -4565,7 +4605,7 @@ Personas: chro, manager. From wishes: CHRO-04, MGR-03, CHRO-18. Depends on: HR-0
 
 ### HR-014 Model a reorganisation as a future-dated scenario before committing it
 
-P2 · value 3 · effort L · build · status picked
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Restructures are executed and then patched; nobody sees in advance whose manager, approver or cost center changes. Needs SEC-005 role scope recalculation on org change.
 
@@ -4797,7 +4837,7 @@ Personas: cio, ceo, cfo. From wishes: CIO-03, CIO-02, CEO-07. Depends on: PSA-01
 
 ### PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.
 
@@ -5117,7 +5157,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on
 
 ### FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Iteration 1 never mentioned tax, and the published schema carries only party.tax_id and a free-text document_line.tax_code, so the system cannot produce a legal invoice or a VAT return. The catalog gives no help: 22 of 23 tax-named Finance tables are id-only stubs.
 
@@ -5435,7 +5475,7 @@ Personas: cfo, ceo. From wishes: CFO-10, CEO-04. Depends on: FIN-007, FIN-012, P
 
 ### FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Supplier and subcontractor spend has no home in the target system, so project cost and the ledger would be fed by hand. Employees also need approved expenses to reach a payment.
 
@@ -7345,7 +7385,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-001. Evidence: engine/R
 
 ### INT-005 Add snapshot diffing to the runtime for true deltas
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Report-pull integrations resend everything because the runtime has no memory of the last run.
 

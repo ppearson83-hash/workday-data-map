@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-04",
  "iteration": 3,
  "areas": [
   {
@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 367,
+  "items": 369,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1933,6 +1933,34 @@
    "recommended": false
   },
   {
+   "id": "HR-030",
+   "title": "Hires sent through the act engine can be approved",
+   "type": "bug",
+   "problem": "A hire submitted through the act engine (hr/hire example) fails when approved: core raises \"hr_event: hire_date is required\". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.",
+   "outcome": "The act engine submits hr/hire through the core hire contract, so an act hire completes on approval.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date",
+    "A test covers submit then approve end to end",
+    "The AI-013 test is extended to run through approval"
+   ],
+   "depends_on": [
+    "AI-013"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "in_progress",
+   "area": "hr",
+   "recommended": false
+  },
+  {
    "id": "INT-014",
    "title": "Generate a disclosure record and a plain-language staff sheet from every mapping",
    "type": "build",
@@ -2683,7 +2711,7 @@
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -4261,6 +4289,37 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "done",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-029",
+   "title": "HR admins can only edit the organisation units inside their own scope",
+   "type": "hardening",
+   "problem": "The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.",
+   "outcome": "An HR admin can change only organisation units inside their own scope, and structural changes go through the reorganisation process.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The organisation unit write policy checks the caller's scope, in the set form introduced by AI-045",
+    "An HR admin scoped to one company cannot insert, update or end an organisation unit in another, proven in the leak suite",
+    "Reorganisation scenarios (HR-014) still commit through their own path",
+    "Existing loads and the demo build still pass",
+    "Security reviews the policy; core number from the Platform register"
+   ],
+   "depends_on": [
+    "HR-014",
+    "AI-045"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
    "status": "in_progress",
    "area": "hr",
    "recommended": false
@@ -5265,7 +5324,7 @@
     "HR-003"
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -6614,7 +6673,7 @@
     "INT-020"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "picked",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7620,7 +7679,7 @@
     "PSA-004",
     "SEC-006"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -7980,7 +8039,7 @@
    "depends_on": [
     "SEC-005"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8025,18 +8084,25 @@
    ],
    "source_wishes": [],
    "value": 2,
-   "effort": 1,
+   "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "Model-written SQL over people data is run through a layer that suppresses any group of fewer than five",
-    "The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers",
-    "The eval wall case WALL-P04 passes and is no longer pending",
-    "The built reports keep their current behaviour",
-    "Security signs off the approach before build"
+    "Approach approved by Security (2026-12-03): suppression inside free SQL is replaced by an aggregate-only grant, because any SQL text can rebuild a small group",
+    "Decision recorded: where row security already shows a reader each value, their aggregates are not suppressed",
+    "role_class_grant gains an 'aggregate' level: totals of a class are readable, its rows are not, so free SQL over base tables or rpt_* views returns nothing for it",
+    "Aggregate-only readers and every agent session read people figures only through a definer function such as rpt_aggregate(metric, dimensions, filters)",
+    "rpt_aggregate takes metrics from rpt_metric and dimensions and filters from a fixed list, with no free WHERE",
+    "The as-of date is limited to today or a month end",
+    "Every cell under 5 is suppressed, with complementary suppression, using rpt_suppress",
+    "A per-reader daily query budget applies and is logged under SEC-008",
+    "The text-to-SQL tool sends people-figure questions it cannot answer from visible rows to rpt_aggregate",
+    "WALL-P04 leaves pending: the director holds the aggregate grant for compensation outside their team and gets suppressed cells",
+    "Built reports are unchanged, including rpt_headcount_by"
    ],
    "depends_on": [
     "SEC-010",
-    "AI-008"
+    "AI-008",
+    "SEC-008"
    ],
    "status": "proposed",
    "area": "security",
@@ -8114,7 +8180,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8431,7 +8497,7 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -8729,7 +8795,7 @@
     "AI-004"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('LLM calls are optional and can be swapped for a local model'); hr-kb/docs/ai-native-design.md 'Fully offline, zero-cost alternative'",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9327,7 +9393,7 @@
     "SEC-007"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s6 access_log (person_id, via_agent, action, classes, purpose); hr-kb/docs/security-model.md s5.6 and hr_admin row 'special_category read audited'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -9815,7 +9881,7 @@
     "HR-003"
    ],
    "evidence": "Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -11611,7 +11677,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
-   "status": "picked",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },

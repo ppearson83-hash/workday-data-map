@@ -6,39 +6,45 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 381,
-  "title": "INT-005: true deltas in the engine host (snapshot diffing)",
+  "number": 400,
+  "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
-  "number": 388,
-  "title": "HR-028: least-privilege login for HR loads (core 0047)",
+  "number": 401,
+  "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/388"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
  },
  {
-  "number": 389,
-  "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
+  "number": 402,
+  "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/389"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/402"
  },
  {
-  "number": 390,
-  "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
+  "number": 403,
+  "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/403"
  },
  {
-  "number": 395,
-  "title": "CI-003: label bot without pull_request_target",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/395"
- },
- {
-  "number": 396,
-  "title": "SEC-010: wall AI off from special-category, bank and ID data; suppress small cells",
+  "number": 404,
+  "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/396"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
+ },
+ {
+  "number": 405,
+  "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
+ },
+ {
+  "number": 406,
+  "title": "SEC-049: API roles cannot create temporary objects",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/406"
  }
 ]
