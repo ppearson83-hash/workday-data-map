@@ -177,3 +177,40 @@ def test_sql_queries_use_the_endpoint_names(monkeypatch):
     monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Rec((0, 0), False)))
     probe.probe_sql('h', 't', TABLES)
     assert 'SELECT TOP 1 * FROM [dbo].[gold_headcount]' in seen and 'SELECT TOP 1 * FROM [dbo].[core_person]' in seen
+
+
+BUSY = 'Snapshot isolation transaction failed in database (3961) because the object accessed has been modified by a DDL'
+
+
+def test_sql_retries_while_metadata_syncs(monkeypatch):
+    # first connection hits the post-load metadata sync, the second sees nothing: passes after one retry
+    curs = [Cur((0, 0), False), Cur((0, 0), False)]
+
+    def busy(q):
+        raise RuntimeError(BUSY)
+    curs[0].execute = busy
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
+    assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
+    assert not curs
+
+
+def test_sql_never_settles_fails_closed(monkeypatch):
+    def connect(h, t):
+        c = Cur((0, 0), False)
+        c.execute = lambda q: (_ for _ in ()).throw(RuntimeError(BUSY))
+        return Conn(c)
+    monkeypatch.setattr(probe, 'sql_connect', connect)
+    with pytest.raises(SystemExit, match='never finished syncing'):
+        probe.probe_sql('h', 't', TABLES, tries=3, wait_s=0)
+
+
+def test_metadata_busy_on_a_select_is_retried_not_counted(monkeypatch):
+    class BusySelect(Cur):
+        def execute(self, q):
+            if q.startswith('SELECT TOP'):
+                raise RuntimeError(BUSY)
+            super().execute(q)
+    curs = [BusySelect((0, 0), False), Cur((0, 0), False)]
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
+    assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
+    assert not curs
