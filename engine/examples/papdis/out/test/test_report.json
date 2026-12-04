@@ -21,9 +21,21 @@
       }
     ]
   },
+  "money": {
+    "run_record": "test/run_record.json",
+    "status": "released",
+    "reasons": []
+  },
+  "masked": {
+    "classes": [
+      "bank",
+      "gov_id"
+    ],
+    "values": 0
+  },
   "signoff": {
     "status": "unsigned",
-    "mapping_sha256": "5dfd2ec61a8de7c7ac267d86612a20a82bd9f06b65849f6721b83cd8ef9c7828",
+    "mapping_sha256": "deb3a80fe38db5846275f61cc342c5182c3a5d6054cc4ff08ec38a6c4944663d",
     "required_roles": [
       "hr_owner",
       "finance_owner"
