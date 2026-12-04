@@ -78,8 +78,8 @@ def test_a_second_run_of_the_period_is_refused_with_the_first_run_id_until_a_nam
     assert _run(d, args, '--reissue-by', 'Example Payroll Manager') == 3                 # no reason
     assert 'must name a person and a reason' in capsys.readouterr().err
     assert _run(d, args, '--reissue-by', 'Example Payroll Manager', '--reissue-reason', 'provider rejected the upload') == 0
-    rec = json.load(open(os.path.join(d, 'runs', 'papdis-1.1', 'papdis-1.1-00004.json')))
-    assert rec['status'] == 'released' and rec['reissue'] == {'by': 'Example Payroll Manager', 'reason': 'provider rejected the upload',
+    rec = next(r for r in money.ledger(os.path.join(d, 'runs'), 'papdis-1.1')[1] if r['run_id'] == 'papdis-1.1-00004')
+    assert rec['status'] == 'released' and os.path.exists(os.path.join(d, 'runs', 'papdis-1.1', 'papdis-1.1-00004.released')) and rec['reissue'] == {'by': 'Example Payroll Manager', 'reason': 'provider rejected the upload',
                                                               'replaces': 'papdis-1.1-00001'}
     # another period is free
     prm = yaml.safe_load(open(args[5]))
@@ -126,3 +126,66 @@ def test_bank_and_government_id_values_are_masked_keeping_length():
     text = money.mask_text('Ann,12345678,QQ123456C\nBo,,QQ12\n', vals)
     assert text == 'Ann,******78,*******6C\nBo,,**12\n'
     assert len(money.mask('12345678')) == 8 and money.mask('ab') == '**'
+
+
+def test_the_period_is_the_same_however_its_parameters_are_written():
+    import datetime
+    spec = papdis_spec()
+    base = {'employer_id': 'EMP1', 'scheme_group': 'MAIN', 'pay_period_end': '2026-11-30'}
+    same = [dict(base, employer_id=' EMP1 '), dict(base, pay_period_end=datetime.date(2026, 11, 30)),
+            dict(base, pay_period_end='2026-11-30T00:00:00Z'), dict(base, pay_period_end=datetime.datetime(2026, 11, 30))]
+    assert all(money.period_of(spec, p) == money.period_of(spec, base) for p in same)
+    with pytest.raises(money.MoneyRefused, match='must be text'):
+        money.period_of(spec, dict(base, employer_id=83))            # YAML 0123 without quotes
+    with pytest.raises(money.MoneyRefused, match='time of day'):
+        money.period_of(spec, dict(base, pay_period_end=datetime.datetime(2026, 11, 30, 9)))
+
+
+def test_a_runs_folder_inside_a_git_checkout_is_refused(tmp_path):
+    with pytest.raises(money.MoneyRefused, match='inside a git checkout'):
+        money.runs_folder(os.path.join(HERE, 'runs'))
+    assert money.runs_folder(str(tmp_path)) == str(tmp_path)
+
+
+def test_a_control_total_that_is_not_a_finite_amount_is_refused(tmp_path):
+    spec = papdis_spec()
+    for bad in ('NaN', 'sNaN', 'Infinity', '-inf', ' ', '1,000.00'):
+        p = tmp_path / 'c.json'
+        p.write_text(json.dumps({'source': 'pay_results', 'ref': 'r', 'lines': 1,
+                                 'totals': {a: bad for a in spec['money']['amounts']}}))
+        with pytest.raises(money.MoneyRefused, match='finite decimal'):
+            money.read_control(str(p), spec)
+    assert money.compare({'lines': 2, 'totals': {'a': '1E+28'}}, {'lines': 2, 'totals': {'a': str(money.CTX.add(money.Decimal('1E+28'), money.Decimal('0.01')))}})['totals']['a'] == '0.01'
+
+
+def test_a_fixed_width_amount_longer_than_its_field_is_not_counted_as_written():
+    spec = {'spec_id': 'x', 'format': {'type': 'fixed'}, 'money': {'amounts': ['amt']},
+            'records': [{'id': 'd', 'occurs': 'per_worker', 'fields': [{'id': 'amt', 'position': {'length': 7}, 'pad': 'zero'}]}]}
+    mapping = {'fields': [{'record': 'd', 'field_id': 'amt', 'seq': 1, 'alias': 'amt', 'source': {'kind': 'workday'}, 'transform': []}]}
+    fig, bad = money.file_figures(spec, mapping, [{'amt': '12345.67'}, {'amt': '1.00'}], {})
+    assert bad == [{'field': 'amt', 'entry': 1}] and fig['totals'] == {'amt': '1.00'}
+
+
+def test_the_sign_off_refuses_a_run_record_from_another_mapping(tmp_path):
+    d, _ = _signed(tmp_path)
+    mapping = yaml.safe_load(open(os.path.join(d, 'out', 'mapping.yaml')))
+    spec = yaml.safe_load(open(os.path.join(d, 'spec.yaml')))
+    p = os.path.join(d, 'out', 'test', 'run_record.json')
+    json.dump(dict(json.load(open(p)), mapping_sha256='0' * 64), open(p, 'w'))
+    doc = signoff.request(d)
+    doc['signed'] = [{'role': s['role'], 'name': s['role'] + ' person', 'at': '2026-12-04'} for s in doc['signed']]
+    assert any('from another mapping' in x for x in signoff.check(mapping, doc, spec, d))
+
+
+def test_a_synthetic_run_never_blocks_the_real_period(tmp_path):
+    spec = papdis_spec()
+    prm = {'employer_id': 'E', 'scheme_group': 'G', 'pay_period_end': '2026-11-30'}
+    src = {'source': 'pay_results', 'ref': 'r', 'lines': 0, 'totals': {a: '0' for a in spec['money']['amounts']}}
+    mapping = yaml.safe_load(open(os.path.join(HERE, 'examples', 'papdis', 'out', 'mapping.yaml')))
+    syn = money.release(spec, mapping, [], prm, src, str(tmp_path), synthetic=True)
+    assert syn['status'] == 'cleared'
+    money.released(str(tmp_path), syn, 'test')
+    real = money.release(spec, mapping, [], prm, src, str(tmp_path))
+    assert real['status'] == 'cleared'
+    # cleared but never written or delivered: a plain retry is allowed
+    assert money.release(spec, mapping, [], prm, src, str(tmp_path))['status'] == 'cleared'

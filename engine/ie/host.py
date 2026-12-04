@@ -253,11 +253,14 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
             except money.MoneyRefused as e:
                 raise RunError('refused', str(e), EXIT_REFUSED)
             entry['money'] = {'run_id': rec['run_id'], 'status': rec['status'], 'reissue': bool(rec.get('reissue'))}
-            if rec['status'] != 'released':
+            if rec['status'] != 'cleared':
                 raise RunError('refused', f"money run {rec['run_id']} refused ({len(rec['reasons'])} reasons in its run record): not delivered", EXIT_INVALID)
         name = file_name(integ, spec, params or {}, now, seq)
         entry['file_name'] = name if synthetic else None   # a real name can carry an employer id
         entry['delivered_by'] = deliver(target, name, body, env)
+        if spec.get('money'):   # a failed delivery leaves the run cleared, not released, so a plain retry is allowed
+            money.released(runs, rec, f"host:{entry['target']}")
+            entry['money']['status'] = 'released'
         if snap_path:
             delta.save(snap_path, new_snap)   # only after the supplier has the file, so a failed delivery is resent
         entry['status'] = 'ok'

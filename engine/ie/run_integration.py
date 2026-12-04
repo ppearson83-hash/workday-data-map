@@ -54,14 +54,16 @@ def main(argv=None):
         except money.MoneyRefused as e:
             print(f'{name}: run refused: {e}', file=sys.stderr)
             return 3
-        if rec['status'] != 'released':
+        if rec['status'] != 'cleared':
             print(f"{name}: run {rec['run_id']} refused, no file written:\n- " + '\n- '.join(rec['reasons']), file=sys.stderr)
             return 3
-        print(f"{name}: run {rec['run_id']} released, figures tie to {rec['source']['ref']}", file=sys.stderr)
+        print(f"{name}: run {rec['run_id']} cleared, figures tie to {rec['source']['ref']}", file=sys.stderr)
     if a.output:
         open(a.output, 'w', newline='').write(text)
     else:
         sys.stdout.write(text)
+    if spec.get('money'):   # only now has the period been produced
+        money.released(a.runs, rec, 'run_integration')
     return 0
 
 

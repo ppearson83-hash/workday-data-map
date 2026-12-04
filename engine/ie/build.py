@@ -212,7 +212,7 @@ def run(folder, n_rows=6, register=None):
     test['signoff'] = signoff_mod.status(mapping, signed, spec, folder)        # INT-015: the test run itself is exempt and says so
     test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)
-    w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
+    wt('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))   # validation issues quote values
 
     # ---- documents
     disc = disclosure.record(spec, mapping, decisions, concepts)      # INT-014
@@ -223,7 +223,7 @@ def run(folder, n_rows=6, register=None):
                decisions=decisions, pin=pin, register=sorted({d['id']: d for d in links.values()}.values(), key=lambda d: d['id']),
                register_fields={d['id']: [r['name'] for r in mapping['fields'] if r.get('decision') == d['id']] for d in links.values()}, has_xslt=bool(xsl), ext=ext,
                fields={(r['id'], f['id']): f for r in spec['records'] for f in r['fields']})
-    w('FDD.md', env.get_template('fdd.md.j2').render(**ctx))
-    w('TDD.md', env.get_template('tdd.md.j2').render(**ctx))
+    wt('FDD.md', env.get_template('fdd.md.j2').render(**ctx))
+    wt('TDD.md', env.get_template('tdd.md.j2').render(**ctx))
     return {'summary': summ, 'pattern': pat['primary'], 'add_ons': pat['add_ons'], 'test': {k: v for k, v in test.items() if k != 'validation'},
             'validation_issues': len(test['validation']['issues']), 'catalog_check': missing, 'map_version': pin['map_version'], 'out': out}

@@ -51,7 +51,10 @@ that name one period. `ie.run_integration` and `ie.host` then need `--control co
 records, `lines`, and a total per amount field) and `--runs <folder>` (outside any git checkout). Each run writes a run record with the
 source figures, the file's figures and the difference. A run that differs by any amount, even a penny, is refused and no
 file is written or delivered; a period that already has a released run is refused with that run's id unless the run
-is a re-issue with `--reissue-by` and `--reissue-reason`, which the record keeps. The build's synthetic run record,
+is a re-issue with `--reissue-by` and `--reissue-reason`, which the record keeps. A run counts as released only once its file
+is written or delivered (a `<run_id>.released` marker beside the record), so a failed delivery can simply be retried;
+the runs folder is refused inside a git checkout, period parameters are compared trimmed with dates as `YYYY-MM-DD`,
+and synthetic runs never block a real period. The build's synthetic run record,
 `out/test/run_record.json`, ties the file to the amounts in the extract before any transform, and the finance owner's
 sign-off names it (INT-015): rebuild with a different result and they sign again. Bank and government id values
 (sensitivity classes `bank`, `gov_id`) are masked in every committed test file, keeping their length so fixed-width

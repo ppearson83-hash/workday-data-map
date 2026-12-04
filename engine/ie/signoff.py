@@ -96,6 +96,8 @@ def check(mapping, signoff, spec=None, folder=None):
         h, rec = run_record(folder) if folder else (None, None)
         if h is None:
             probs.append('money file: no out/test/run_record.json to sign (rebuild), or the integration folder was not given')
+        elif rec.get('mapping_sha256') != now:
+            probs.append('money file: the test run record is from another mapping: rebuild, then sign again')
         elif rec.get('status') != 'released':
             probs.append('money file: the test run record does not tie to its source: ' + '; '.join(rec.get('reasons') or []))
         elif (signoff.get('evidence') or {}).get('run_record_sha256') != h:

@@ -126,14 +126,15 @@ def test_sftp_delivery_end_to_end_with_the_key_in_memory(tmp_path):
         env = {'INT_SFTP_KEY': (tmp_path / 'client').read_text(), 'INT_SFTP_KNOWN_HOSTS': known}
         (tmp_path / 'client').unlink()   # the run must work from the variable alone
         code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'sftp://{user}@127.0.0.1:{port}{tmp_path}/srv/drop',
-                           str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True, env=env)
+                           str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True, env=env,
+                           **money_kw(tmp_path))
         assert code == 0 and e['delivered_by'] == 'sftp', e
         assert os.listdir(tmp_path / 'srv' / 'drop') == [e['file_name']]
         # a different host key is refused, never trusted on first use
         other = known.rsplit(' ', 1)[0] + ' AAAAC3NzaC1lZDI1NTE5AAAAIFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake'
         code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'sftp://{user}@127.0.0.1:{port}{tmp_path}/srv/drop2',
                            str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True,
-                           env={**env, 'INT_SFTP_KNOWN_HOSTS': other})
+                           env={**env, 'INT_SFTP_KNOWN_HOSTS': other}, **money_kw(tmp_path, runs='r2'))
         assert code == host.EXIT_DELIVERY and e['status'] == 'delivery_failed'
     finally:
         subprocess.run(['kill', (tmp_path / 'srv' / 'sshd.pid').read_text().strip()])

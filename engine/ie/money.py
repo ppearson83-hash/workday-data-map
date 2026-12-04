@@ -16,9 +16,12 @@ refused with that run's id, unless the run is a re-issue naming a person and a r
 Run records hold totals, so they live in a runs folder outside any git checkout (the same rule as delta state), except
 the build's synthetic test record, out/test/run_record.json, which is the evidence the finance owner signs (INT-015).
 """
-import hashlib, json, os, re
+import datetime, decimal, hashlib, json, os, re
 from decimal import Decimal, InvalidOperation
-from . import runtime
+from . import delta, runtime
+
+# sums never round: 60 digits holds any payroll total with its pence
+CTX = decimal.Context(prec=60, traps=[decimal.InvalidOperation, decimal.Inexact, decimal.Overflow])
 
 CONTROL_SOURCES = ('pay_results', 'payment_run', 'ledger_control')
 MASKED_CLASSES = ('bank', 'gov_id')
@@ -57,9 +60,10 @@ def validate_spec(spec):
 
 def _num(v):
     try:
-        return Decimal(v) if v != '' else Decimal(0)
+        n = Decimal(v) if v != '' else Decimal(0)
     except InvalidOperation:
         return None
+    return n if n.is_finite() else None   # NaN and Infinity are not amounts
 
 
 def _detail_rows(spec, mapping):
@@ -68,17 +72,21 @@ def _detail_rows(spec, mapping):
 
 
 def file_figures(spec, mapping, entries, params):
-    """Record count and a total per amount field, from the values as the runtime writes them into the file."""
+    """Record count and a total per amount field, from the values as the runtime writes them into the file. In a
+    fixed-width file a value longer than its field would be cut, so it counts as bad: the file would not say it."""
     rows = _detail_rows(spec, mapping)
+    _, det, _ = runtime.layout(spec)
+    width = {f['id']: (f.get('position') or {}).get('length') for f in det['fields']} if spec['format']['type'] == 'fixed' else {}
     totals, bad = {}, []
     for a in spec['money']['amounts']:
         t = Decimal(0)
         for i, e in enumerate(entries):
-            n = _num(runtime.field_value(rows[a], e, params))
-            if n is None:
+            v = runtime.field_value(rows[a], e, params)
+            n = _num(v)
+            if n is None or (width.get(a) and len(v) > width[a]):
                 bad.append({'field': a, 'entry': i + 1})
             else:
-                t += n
+                t = CTX.add(t, n)
         totals[a] = str(t)
     return {'lines': len(entries), 'totals': totals}, bad
 
@@ -93,7 +101,10 @@ def extract_figures(spec, mapping, entries):
         if r['source']['kind'] != 'workday':
             totals[a] = None   # not read from Workday: the source total has to come from the control file
             continue
-        totals[a] = str(sum((_num(runtime.raw(e, r['alias'])) or Decimal(0)) for e in entries))
+        t = Decimal(0)
+        for e in entries:
+            t = CTX.add(t, _num(runtime.raw(e, r['alias'])) or Decimal(0))
+        totals[a] = str(t)
     return {'lines': len(entries), 'totals': totals}
 
 
@@ -111,8 +122,8 @@ def read_control(path, spec):
     if not isinstance(tot, dict) or set(tot) != set(want['amounts']):
         raise MoneyRefused('control file totals must name exactly the spec\'s money.amounts: ' + ', '.join(want['amounts']))
     for k, v in tot.items():
-        if not isinstance(v, str) or _num(v) is None or v == '':
-            raise MoneyRefused(f'control file total for {k} must be a decimal written as text, e.g. "1234.56"')
+        if not isinstance(v, str) or v.strip() == '' or _num(v) is None:
+            raise MoneyRefused(f'control file total for {k} must be a finite decimal written as text, e.g. "1234.56"')
     return {'source': c['source'], 'ref': str(c['ref']), 'lines': c['lines'], 'totals': dict(tot)}
 
 
@@ -121,7 +132,7 @@ def compare(source, file):
     diff = {'lines': file['lines'] - source['lines'] if source.get('lines') is not None else None, 'totals': {}}
     for k, v in file['totals'].items():
         s = source['totals'].get(k)
-        diff['totals'][k] = None if s is None else str(Decimal(v) - Decimal(s))
+        diff['totals'][k] = None if s is None else str(CTX.subtract(Decimal(v), Decimal(s)))
     return diff
 
 
@@ -129,11 +140,37 @@ def ties(diff):
     return diff['lines'] == 0 and all(v is not None and Decimal(v) == 0 for v in diff['totals'].values())
 
 
+DAY = re.compile(r'(\d{4}-\d{2}-\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?(?:Z|[+-]00:?00)?)?')
+
+
+def _period_value(k, v):
+    """One period part as text that is the same however the parameter was written: trimmed, a date as YYYY-MM-DD."""
+    if isinstance(v, (datetime.date, datetime.datetime)):
+        if isinstance(v, datetime.datetime) and (v.hour, v.minute, v.second, v.microsecond) != (0, 0, 0, 0):
+            raise MoneyRefused(f'period parameter {k} is a time of day, not a period: give the date')
+        return v.strftime('%Y-%m-%d')
+    if not isinstance(v, str):   # e.g. YAML reads 0123 as 83: a code must be quoted to keep its digits
+        raise MoneyRefused(f'period parameter {k} must be text (quote it in the parameters file)')
+    v = v.strip()
+    m = DAY.fullmatch(v)
+    return m.group(1) if m else v
+
+
 def period_of(spec, params):
-    missing = [k for k in spec['money']['period'] if not str(params.get(k, '')).strip()]
+    missing = [k for k in spec['money']['period'] if params.get(k) is None or not str(params.get(k)).strip()]
     if missing:
         raise MoneyRefused('the period is named by launch parameters that were not given: ' + ', '.join(missing))
-    return {k: str(params[k]) for k in spec['money']['period']}
+    return {k: _period_value(k, params[k]) for k in spec['money']['period']}
+
+
+def runs_folder(runs_dir):
+    """Run records hold totals and the period's ids: never inside a git checkout (the same rule as delta state)."""
+    try:
+        delta.state_file(runs_dir, 'x')
+    except delta.DeltaError:
+        raise MoneyRefused('the runs folder is inside a git checkout: run records hold totals, keep them where '
+                           'engine/host/README.md says state lives')
+    return runs_dir
 
 
 def _period_key(spec_id, period):
@@ -141,21 +178,36 @@ def _period_key(spec_id, period):
 
 
 def ledger(runs_dir, spec_id):
-    """Every run record already written for this integration, oldest first."""
+    """Every run record already written for this integration, oldest first. A cleared run counts as released only
+    once its <run_id>.released marker exists, which the caller writes after the file is written or delivered."""
     d = os.path.join(runs_dir, re.sub(r'[^A-Za-z0-9.-]+', '_', spec_id))
     if not os.path.isdir(d):
         return d, []
     recs = [json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith('.json')]
+    for r in recs:
+        if r.get('status') == 'cleared' and os.path.exists(os.path.join(d, f"{r.get('run_id')}.released")):
+            r['status'] = 'released'
     return d, sorted(recs, key=lambda r: r.get('seq', 0))
 
 
+def released(runs_dir, rec, how):
+    """Mark a cleared run as released, after its file was written or delivered. Never twice."""
+    d, _ = ledger(runs_dir, rec['spec_id'])
+    with open(os.path.join(d, f"{rec['run_id']}.released"), 'x') as f:
+        f.write(json.dumps({'run_id': rec['run_id'], 'released_by': how}, sort_keys=True) + '\n')
+    rec['status'] = 'released'
+    return rec
+
+
 def release(spec, mapping, entries, params, source, runs_dir, reissue=None, mapping_sha256=None, synthetic=False):
-    """Check one money run and write its run record. Returns the record; record['status'] is 'released' only when the
-    figures tie and the period is free (or re-issued with a person and reason). The caller writes the file only then."""
+    """Check one money run and write its run record. Returns the record; record['status'] is 'cleared' only when the
+    figures tie and the period is free (or re-issued with a person and reason). The caller writes or delivers the file
+    only then, and calls released() once it has. Synthetic and real runs keep separate periods."""
+    runs_folder(runs_dir)
     period = period_of(spec, params)
     d, past = ledger(runs_dir, spec['spec_id'])
     pkey = _period_key(spec['spec_id'], period)
-    released = [r for r in past if r.get('period_key') == pkey and r.get('status') == 'released']
+    done = [r for r in past if r.get('period_key') == pkey and r.get('status') == 'released' and bool(r.get('synthetic')) == bool(synthetic)]
     fig, bad = file_figures(spec, mapping, entries, params)
     diff = compare(source, fig)
     seq = (past[-1].get('seq', 0) if past else 0) + 1
@@ -167,17 +219,17 @@ def release(spec, mapping, entries, params, source, runs_dir, reissue=None, mapp
     if not ties(diff):
         rec['reasons'].append('the file does not tie to the source: ' + ', '.join(
             ['number of detail records'] * (diff['lines'] != 0) + [k for k, v in diff['totals'].items() if v is None or Decimal(v) != 0]))
-    if released:
-        first = released[0]['run_id']
+    if done:
+        first = done[0]['run_id']
         if not reissue:
             rec['reasons'].append(f'period already produced by run {first}; a re-issue needs a named person and a reason')
         elif not (str(reissue.get('by') or '').strip() and str(reissue.get('reason') or '').strip()):
             rec['reasons'].append(f'period already produced by run {first}; the re-issue must name a person and a reason')
         else:
-            rec['reissue'] = {'by': str(reissue['by']).strip(), 'reason': str(reissue['reason']).strip(), 'replaces': released[-1]['run_id']}
+            rec['reissue'] = {'by': str(reissue['by']).strip(), 'reason': str(reissue['reason']).strip(), 'replaces': done[-1]['run_id']}
     elif reissue:
         rec['reasons'].append('re-issue asked for, but no run has released this period')
-    rec['status'] = 'refused' if rec['reasons'] else 'released'
+    rec['status'] = 'refused' if rec['reasons'] else 'cleared'
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, f"{rec['run_id']}.json"), 'x') as f:   # never overwrite a record
         f.write(json.dumps(rec, indent=2, sort_keys=True) + '\n')
@@ -202,13 +254,14 @@ def mask(v):
 
 
 def sensitive_values(mapping, entries, params):
-    """Every value of a bank or government id field: as read from the extract and as written to the file."""
+    """Every value of a bank or government id field, whatever its source: as read from the extract and as written."""
     vals = set()
     for r in mapping['fields']:
-        if r.get('class') not in MASKED_CLASSES or r['source']['kind'] != 'workday':
+        if r.get('class') not in MASKED_CLASSES:
             continue
-        for e in entries:
-            for v in (runtime.raw(e, r['alias']), runtime.field_value(r, e, params)):
+        for e in entries or [{}]:
+            raw = runtime.raw(e, r['alias']) if r['source']['kind'] == 'workday' else ''
+            for v in (raw, runtime.field_value(r, e, params)):
                 if len(v.strip()) >= 4:   # shorter values would mask unrelated text; real bank and id values are longer
                     vals.add(v)
     return vals
