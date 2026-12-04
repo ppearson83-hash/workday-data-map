@@ -9899,7 +9899,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('An accountant reviews the period close summary the agent prepares'); psa-kb/business_processes/lifecycle.md step 10 period-end processes",
-   "status": "proposed",
+   "status": "picked",
    "area": "finance",
    "recommended": false
   },
