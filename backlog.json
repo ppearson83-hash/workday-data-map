@@ -8302,7 +8302,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
