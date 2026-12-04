@@ -1002,6 +1002,81 @@
       }
     },
     {
+      "type": "pay.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker's pay component changed from a date, with a reason code. The amount is in event_detail (class compensation), never in the payload.",
+      "example": {
+        "fields": [
+          "pay"
+        ],
+        "component": "base",
+        "reason_code": "merit",
+        "review": [
+          "increase_over_limit"
+        ],
+        "warnings": [
+          "HR-002-BACKDATED"
+        ]
+      },
+      "system": "core 0058 hr_pay_apply (hr/request_compensation_change process)",
+      "dataschema": "urn:tenant-atlas:events:pay.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "pay.changed.rescinded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A pay change was rescinded; the pay before it applies again.",
+      "example": {
+        "rescinded_event_type": "pay.changed"
+      },
+      "system": "core 0058 via hr_rescind (HR-004)",
+      "dataschema": "urn:tenant-atlas:events:pay.changed.rescinded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "pay.one_time_payment",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A one-time payment to a worker was approved, with a reason code. The amount is in one_time_payment (class compensation), never in the payload.",
+      "example": {
+        "fields": [
+          "one_time_payment"
+        ],
+        "reason_code": "spot_award",
+        "review": [],
+        "warnings": []
+      },
+      "system": "core 0058 hr_pay_apply (hr/request_one_time_payment process)",
+      "dataschema": "urn:tenant-atlas:events:pay.one_time_payment:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "pay.one_time_payment.rescinded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A one-time payment was withdrawn; its one_time_payment row is closed.",
+      "example": {
+        "rescinded_event_type": "pay.one_time_payment"
+      },
+      "system": "core 0058 via hr_rescind (HR-004)",
+      "dataschema": "urn:tenant-atlas:events:pay.one_time_payment.rescinded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "payroll.bank_change",
       "version": 1,
       "emitted_by": "system",
