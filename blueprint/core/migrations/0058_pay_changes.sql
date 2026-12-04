@@ -144,6 +144,11 @@ begin
     raise exception 'hr_event: no employment % whose pay you may change', inp ->> 'employment_id'
       using errcode = 'insufficient_privilege';
   end if;
+  -- The plan returns the person's current pay (amount, change, grade range): a read of their compensation that the
+  -- SEC-008 log records, as a table read would be. Re-planning at approval (p_check_access false) is not a read.
+  if p_check_access then
+    perform core_log.core_note_read_employment(emp.id, 'compensation');
+  end if;
   d := (inp ->> case p_type when 'request_one_time_payment' then 'payment_date' else 'effective_date' end)::date;
   if d is null then
     raise exception 'hr_event: % is required', case p_type when 'request_one_time_payment' then 'payment_date' else 'effective_date' end

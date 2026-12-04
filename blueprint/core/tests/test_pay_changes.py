@@ -196,3 +196,11 @@ def test_a_one_time_payment_is_checked_against_annual_base_pay(w):
 
 def test_reason_codes_are_readable_by_anyone_signed_in(w):
     assert int(w.ok(43, "select count(*) from pay_change_reason;")) >= 10
+
+
+def test_a_dry_run_reads_pay_and_is_logged(w):
+    count = lambda: int(w.val(f"""select count(*) from read_log where reader_person_id = '{pid(7)}'
+                                  and subject_person_id = '{pid(47)}' and class = 'compensation'"""))
+    before = count()
+    w.event(7, PAY, raise_to(47, 35000))
+    assert count() == before + 1
