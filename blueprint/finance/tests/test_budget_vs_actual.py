@@ -161,3 +161,16 @@ def test_a_filled_positions_budgeted_cost_shows_only_with_the_incumbents_pay_gra
     ctrl = dict(r.split('|') for r in bv.as_person('ctrl', q).stdout.split())
     assert float(ctrl['POS-BV-0']) == 1300
     assert int(bv.run("select count(*) from read_log where class = 'compensation'")) >= before + 9
+
+
+def test_a_reader_who_may_read_every_other_cost_center_still_gets_a_complement_hidden(bv):
+    # acct_us may read the pay of CC300's people (payroll_admin on its org unit) but not CC100's.
+    bv.run(f"""insert into role_assignment (position_id, role_code, scope, org_unit_id)
+                 values ('{pid('acct_us')}', 'payroll_admin', 'org', '{ORG['CC300']}')""")
+    ids = [bv.run(f"select id from employment where worker_number = '{w}'") for w in ('W-BV-0', 'W-BV-7')]
+    can = bv.as_person('acct_us', f"select core_can_employment_read('{ids[0]}', 'compensation') || ',' || "
+                                  f"core_can_employment_read('{ids[1]}', 'compensation')").stdout.strip()
+    assert can == 'true,false'
+    rows = bva(bv, who='acct_us')
+    assert rows['CC100']['cost_suppressed'] and rows['CC300']['cost_suppressed']
+    assert rows['CC300']['actual_people_cost'] is None

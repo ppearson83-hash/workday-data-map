@@ -5074,11 +5074,15 @@ begin
            exists (select 1 from behind where behind.cc is not distinct from c.cc
                      and not (aud or core_can_employment_read(behind.employment_id, 'compensation'))) hidden_pay
       from ccs c),
-  -- SEC-010 small cells with complementary suppression: among the cost centers whose pay the reader may not read in
-  -- full, rpt_suppress hides those under five people (counted and paid there) and then the next smallest, so a
-  -- hidden one cannot be worked out from the company's total payroll expense and the cost centers shown.
-  sup as (select rpt_suppress(coalesce(jsonb_agg(jsonb_build_object('cc', coalesce(r.cc, '~none'), 'n', r.bn)), '[]')) cells
-            from r where r.hidden_pay),
+  -- SEC-010 small cells with complementary suppression: rpt_suppress hides the cost centers under five people
+  -- (counted and paid there) whose pay the reader may not read in full, then the next smallest, so a hidden one
+  -- cannot be worked out from the company's total payroll expense and the cost centers shown.
+  -- Every cost center goes in, so a fully readable one can be the complement: it gets at least the minimum, so it is
+  -- never hidden for itself.
+  sup as (select rpt_suppress(coalesce(jsonb_agg(jsonb_build_object('cc', coalesce(r.cc, '~none'),
+                                                                    'n', case when r.hidden_pay or r.bn = 0 then r.bn
+                                                                              else greatest(r.bn, core_suppression_min()) end)), '[]')) cells
+            from r),
   hid as (select c ->> 'cc' cc from sup cross join jsonb_array_elements(sup.cells) c where (c ->> 'suppressed')::boolean)
   select r.cc, r.bp, r.bf, r.fi, r.op, r.fr, r.h,
          case when s then null else r.bpc end, case when s then null else r.apc end,
