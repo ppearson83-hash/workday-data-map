@@ -100,3 +100,6 @@ fin_tb_seal,*,defaulted,,,,,Written in the new system (FIN-016) when a period cl
 fin_cutover_recon,*,defaulted,,,,,Written in the new system (FIN-016) at cutover from the Workday trial balance report
 fin_cutover_recon_line,*,defaulted,,,,,Written in the new system (FIN-016) at cutover: Workday figure against the new ledger
 fin_cutover_signoff,*,defaulted,,,,,Written in the new system (FIN-016) when a controller accepts a difference or signs off
+fin_budget_version,*,defaulted,,,,,Written in the new system (FIN-014) each time a budget is recorded; a migrated Workday budget is version 1 with no version row
+fin_position_budget,*,defaulted,,,,,Written in the new system (FIN-014); Workday position_budget is a stub with no amounts in the catalog
+fin_operating_budget,*,defaulted,,,,,Written in the new system (FIN-014) from the second budget version on; a migrated Workday budget stays in budget_line
