@@ -38,6 +38,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+          WORKDAY_REPORT_OWNER: ${{ secrets.WORKDAY_REPORT_OWNER }}
         run: python3 .github/scripts/mask_settings.py
       # A push that changed a request without adding a new one hands nothing over: stop quietly.
       - id: dl
@@ -58,6 +59,9 @@ jobs:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+          # TB-009: the user name that owns the TB_* reports, its own secret in tenant-write (a secret can't be read back
+          # to edit the MIGRATE_SETTINGS JSON). It wins over a WORKDAY_REPORT_OWNER key in MIGRATE_SETTINGS.
+          WORKDAY_REPORT_OWNER: ${{ secrets.WORKDAY_REPORT_OWNER }}
           REQ: ${{ steps.req.outputs.file }}
         run: python3 capture/bulk.py "$REQ" out
       # The repository is public: seal before upload so the artifact is useless to anyone without the private key.
