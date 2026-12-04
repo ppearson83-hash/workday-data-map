@@ -126,3 +126,25 @@ def test_the_mask_script_masks_every_part():
     out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
                          env={'MIGRATE_SETTINGS': raw, 'PATH': '/usr/bin:/bin'}, capture_output=True, text=True).stdout
     assert all(line.startswith('::add-mask::') for line in out.splitlines()[:-1]) and out.splitlines()[-1] == 'settings masked'
+
+
+def test_tenant_settings_kept_as_own_secrets_are_masked_too():
+    """Settings kept outside MIGRATE_SETTINGS (mask_settings.EXTRA) are fed to the mask step wherever a step uses them,
+    and their hosts, labels and list items are masked like the ones in the JSON."""
+    spec = importlib.util.spec_from_file_location('mask_settings', ROOT / '.github' / 'scripts' / 'mask_settings.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    for f in sorted((ROOT / '.github' / 'workflows').glob('*.yml')):
+        text = f.read_text()
+        for name in m.EXTRA:
+            if f'secrets.{name}' not in text:
+                continue
+            mask = text.split('mask_settings.py')[0].rsplit('- name:', 1)[-1]
+            assert f'{name}: ${{{{ secrets.{name} }}}}' in mask, f'{f.name}: give {name} to the mask step too'
+    env = {'MIGRATE_SETTINGS': '{"x": "unrelated-value"}', 'PATH': '/usr/bin:/bin',
+           'SF_LOGIN_URL': 'https://acme-dev-ed.develop.my.salesforce.com',
+           'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com'}
+    out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
+                         env=env, capture_output=True, text=True).stdout
+    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com']:
+        assert f'::add-mask::{v}' in out.splitlines(), v
