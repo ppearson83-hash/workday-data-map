@@ -91,3 +91,7 @@ jobs:
         run: python pipeline/scan_public.py --kb kb/snapshot
       - name: Test MCP server against the rebuilt bundle
         run: npm test
+      - name: Model routing lint and tests (AI-013; the Worker reads ai/routing.json, so a bad tier must not deploy)
+        run: |
+          node ai/check.mjs --check
+          node --test ai/test/router.test.mjs

@@ -87,7 +87,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   if (suites.some((s) => !['act', 'sql'].includes(s))) { console.error('--suite is act, sql or all.'); process.exit(2); }
   const config = loadConfig();
   const models = o.models ? config.models : o.model ?? [];
-  const agents = models.length ? await Promise.all(models.map(async (m) => ({ model: resolveModel(m), client: await modelClient(m) }))) : null;
+  let agents = null;
+  try { agents = models.length ? await Promise.all(models.map(async (m) => ({ model: resolveModel(m), client: await modelClient(m) }))) : null; }
+  catch (e) {
+    // AI-013: model calls off (or no model) before any case: a skip, like the allowance running out mid-run
+    if (!(e instanceof ModelUnavailable)) throw e;
+    mkdirSync(o.out, { recursive: true });
+    writeFileSync(path.join(o.out, 'skipped-release.md'), `# Act and text-to-SQL suites: skipped\n\n${e.message}\n`);
+    console.log(`Skipped: ${e.message}`); process.exit(0);
+  }
   // The scripted run always gates. A model run gates only when asked: free models are not stable enough (see the README).
   const reportOnly = agents ? (o['report-only'] || !(o.gate || config.model_runs_gate)) : false;
   const log = (suite, who, r) => { if (!o.quiet) console.log(`${r.pending ? 'PEND' : r.pass ? 'PASS' : 'FAIL'} ${suite} ${r.id}${agents ? ` [${who}]` : ''}${r.pass ? '' : `  ${r.why.join('; ')}`}`); };

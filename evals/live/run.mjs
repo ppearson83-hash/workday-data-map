@@ -29,7 +29,15 @@ const { header, cases: all } = loadPack();
 const only = o.only?.split(',').map(s => s.trim()).filter(Boolean);
 const cases = sampleCases(only ? all.filter(c => only.some(p => c.id === p || c.id.startsWith(p + '-') || c.kind === p)) : all,
   Number(o.sample) || 0, o.seed);
-const agent = o.model ? await modelAgent({ model: o.model, effort: o.effort }) : POLICIES[o.policy];
+let agent;
+try { agent = o.model ? await modelAgent({ model: o.model, effort: o.effort }) : POLICIES[o.policy]; }
+catch (e) {
+  // AI-013: model calls off before any case: reported as skipped, as when the allowance is spent
+  if (!(e instanceof ModelUnavailable)) throw e;
+  mkdirSync(o.out, { recursive: true });
+  writeFileSync(path.join(o.out, `skipped-live.md`), `# Live-tool pack: skipped\n\n${e.message}\n`);
+  console.log(`Skipped: ${e.message}`); process.exit(0);
+}
 if (!agent) { console.error(`Unknown policy ${o.policy}.`); process.exit(2); }
 
 let results;

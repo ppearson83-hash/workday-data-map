@@ -26,6 +26,8 @@ export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
 // Workers AI price per model in neurons per million tokens [input, output], for the evals' allowance share (AI-044).
 export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805], [EVAL_MODELS[1]]: [60_000, 90_909] };
 export const BODY_MAX = 400_000;
+// AI-013: the global model switch (imports are hoisted; kept here, away from the header other changes touch).
+import { modelsOff } from '../../ai/router.mjs';
 const MAX_TOKENS = 2048;
 const ISSUER = 'https://token.actions.githubusercontent.com';
 const JWKS_URL = `${ISSUER}/.well-known/jwks`;
@@ -118,6 +120,9 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   if (method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   if (limited) return reply(429, { error: 'rate_limited' }, { eval_model: 'limited' });
   if (!env.AI) return reply(501, { error: 'not_configured' }, { eval_model: 'off' });
+  // AI-013: model calls off (AI_MODELS=off on the Worker, or ai/routing.json models: off) stop the evals' calls too;
+  // the runner reports the suite as skipped
+  if (modelsOff({ env })) return reply(503, { error: 'model_unavailable', detail: 'model calls are off (AI_MODELS=off or ai/routing.json models: off)' }, { eval_model: 'models_off' });
   const auth = headers.authorization || headers.Authorization || '';
   const m = /^Bearer\s+(\S+)$/.exec(auth);
   if (!m) return reply(401, { error: 'unauthorized' }, { eval_model: 'no_token' });
