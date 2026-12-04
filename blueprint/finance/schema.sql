@@ -5159,8 +5159,9 @@ comment on view v_bank_account_balance is 'Cash position per bank account today 
 --   find the ledger whichever schema it is loaded into (blueprint/check loads the areas side by side).
 -- * fin_load_accounts needs a loader session with an open load batch it owns (core_open_load_batch). Every row it
 --   writes leaves a load_batch_row record (insert, update or ref).
--- * The functions check the login as well: a fin_ledger_loader member whose writer kind is 'loader' (not core_app,
---   a superuser or BYPASSRLS), or the owner. They check every plan row, not only the planner.
+-- * fin_load_accounts checks the login as well: a fin_ledger_loader member whose writer kind is 'loader' (so never
+--   core_app), or one core_writer_kind counts as the owner (the owner, a superuser or BYPASSRLS). accounts.py
+--   refuses the owner kinds for a tenant run. It checks every plan row, not only the planner.
 -- * Scope: a load creates new codes. It renames only an account a load created that still holds its own Workday key.
 --   It may give an existing account its Workday key only when that account's name and type already match and the
 --   account has no Workday key yet; such an account stays the application's, and the load never renames it. It never changes an account type, deletes, or touches any other column,

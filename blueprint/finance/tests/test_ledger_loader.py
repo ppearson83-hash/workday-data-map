@@ -172,3 +172,12 @@ def test_a_large_chart_goes_on_stdin_not_in_one_argument(env):
                         '-U', env['loader'], '-d', env['db']], input=sql, capture_output=True, text=True, env=as_login(env['loader']))
     assert r.returncode == 0, r.stderr[-2000:]
     assert psql(env['db'], "select count(*) from ledger_account where code like 'B%'") == '3000'
+
+
+def test_the_planner_rejects_what_the_function_would_refuse():
+    sys.path.insert(0, str(LOADER.parent))
+    import accounts
+    rows = [{'code': 'L1', 'name': 'fine', 'account_type': 'asset'}, {'code': 'L2', 'name': 'n' * 301, 'account_type': 'asset'},
+            {'code': 'L' * 65, 'name': 'x', 'account_type': 'asset'}]
+    creates, _, _, _, rejected = accounts.plan(rows, [])
+    assert [c['code'] for c in creates] == ['L1'] and rejected == {'code_or_name_too_long': 2}

@@ -15,7 +15,8 @@ shared reconciliation report (staging/reconciliation.py), so their source counts
        the application created it, other name     rejected: the application's account is not the load's to rename
        other account type                         rejected: a ledger never retypes an account under its postings
        the account holds another Workday key, or this key points at another account: rejected
-     as are a repeated code, a blank code or name and a type the ledger does not know.
+     as are a repeated code, a blank code or name, a code over 64 or a name over 300 characters and a type the
+     ledger does not know.
   3. With --apply, opens a load batch and writes the plan through fin_load_accounts() in one transaction; without it
      nothing is written.
 
@@ -87,6 +88,8 @@ def plan(rows, chart):
             reject('no_code_or_name')
         elif code in seen:
             reject('duplicate_code')
+        elif len(code) > 64 or len(name) > 300:              # fin_load_accounts() refuses these too
+            reject('code_or_name_too_long')
         elif typ not in TYPES:
             reject('unknown_account_type')
         elif code in key_at and (known is None or key_at[code] != known[2]):

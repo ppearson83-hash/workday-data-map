@@ -19,7 +19,7 @@ python3 blueprint/finance/load/accounts.py --run <WDMAP_SNAPSHOT_DIR>/staging/<i
 | Holds another Workday key (the ledger renamed its code) | rejected (`account_has_another_workday_key`) |
 | Same code, other account type | rejected (`account_type_differs_from_ledger`): a ledger never retypes an account under its postings |
 | Workday key already pointing at another account | rejected (`workday_key_points_at_another_account`) |
-| Repeated code, blank code or name, unknown type | rejected |
+| Repeated code, blank code or name, code over 64 or name over 300 characters, unknown type | rejected |
 
 Without `--apply` nothing is written. `--apply` needs `--run-by` and opens a load batch (FIN-023) that names who ran it.
 
