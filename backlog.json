@@ -9074,7 +9074,7 @@
     "SEC-005"
    ],
    "evidence": "Catalog table position_budget (3-column stub), budget_amendment; operations financial_management_get_position_budgets, financial_management_import_position_budget; hr-kb/docs/ai-native-design.md (position.status, rpt.headcount)",
-   "status": "proposed",
+   "status": "picked",
    "area": "finance",
    "recommended": false
   },

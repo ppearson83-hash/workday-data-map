@@ -5403,7 +5403,7 @@ Personas: cio, cfo, ciso. From wishes: CIO-11, CFO-06, CISO-15, CFO-21, CFO-17. 
 
 ### FIN-014 Build budgets and position-based headcount budget against actuals
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Headcount plan, filled positions and payroll cost live in three places, so the CEO and CFO get two different answers to 'how many people and what do they cost'.
 
