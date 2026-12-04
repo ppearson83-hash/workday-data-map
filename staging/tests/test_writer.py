@@ -56,8 +56,9 @@ def test_every_area_is_in_the_run(manifest):
     for area, _, t, _ in all_columns():
         owned.setdefault(area, set()).add(t)
     for area, names in owned.items():
-        # core_log.may_read is the read logger's per-statement cache (SEC-008), in its own schema and not data.
-        assert set(manifest['schemas'][area]['tables']) == names - {'core_schema_migration', 'may_read'}, area
+        # core_log.may_read is the read logger's per-statement cache (SEC-008), in its own schema and not data;
+        # aggregate_noise_key (SEC-050) never leaves the database.
+        assert set(manifest['schemas'][area]['tables']) == names - {'core_schema_migration', 'may_read', 'aggregate_noise_key'}, area
     assert manifest['schemas']['finance']['tables']['ledger_account']['rows'] > 0
 
 
