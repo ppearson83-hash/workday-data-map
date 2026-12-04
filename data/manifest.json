@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "fbe27994b0e28526c243661a2fa20db8ef1a4d92710122fb68ed37d132451f43",
+      "sha256": "a16b12aeb8955f9def6c4c1c454765ea86cdcc92ce861e46bfd11cc83acd75cd",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -63,7 +63,7 @@
       "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
-      "sha256": "71f8cb60360d6d3a640108ef58c8f45187c86e9ddca89d6551519a539b4fc1cf",
+      "sha256": "3dbfc51a08c65d67f054a7643c1058e28bd2a1084fd088e30e910fc43d5cff32",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "5d4cae438115aec46dd860a7d328eb5e2b4288bab6bd80a1a1f478293d31849b",
+    "code_sha256": "185a8dd2ce9054ec2238cfdfe4f066c10c729d5c1c87df58d3c97de7160e3e0f",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -214,12 +214,12 @@
       "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
-      "rows": 1430,
-      "sha256": "773645aa1fc490a40b09475bd0ab8a140ec2d6eda8a42f51d582bff4eaf74ecc"
+      "rows": 1437,
+      "sha256": "a2c9c2d5ab920d176aa6b15d24d07350b5f470315945f855deba8205a7de36cb"
     },
     "migration_coverage.arrow": {
-      "rows": 1430,
-      "sha256": "6b1e482e60aa75904b4729030206a8403f61d4f38219e3ffd3818cbeea1c7f7d"
+      "rows": 1437,
+      "sha256": "fb2801e4393d9bfb697810721516e48fe5ed01ba6565cbb78e4ff139a88f72e1"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -329,7 +329,7 @@
       "sha256": "ebb348d42ed63ee8b69f2827829ffe30e0ea6c2ca9517f91cd5e660cdd4f05e8"
     },
     "blueprint/finance.json": {
-      "sha256": "f0ecc067eabb0178dfcabc6f339e83396456fe62858c0bac846445b742d41079"
+      "sha256": "294d89d89d35d410021a21279d2b91ee638c2b2522358e46c0c1efdb68253935"
     },
     "blueprint/hr.json": {
       "sha256": "486e3730d37c5908c4b4b1b4c3f0cbf0117703cc23b92034aeb5039dd8c16c9b"

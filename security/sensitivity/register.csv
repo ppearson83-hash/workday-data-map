@@ -2011,6 +2011,8 @@ finance,fin_payment_run_line,cleared_by,internal,"FIN-012 payment run, statement
 finance,fin_payment_run_line,cleared_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_run_line,clear_reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_run_line,payment_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,paid_iban,bank,Supplier IBAN as approved at release (FIN-012); the payment file pays it.,blueprint/finance/schema.sql
+finance,fin_payment_run_line,paid_bic,bank,Supplier BIC as held at release (FIN-012).,blueprint/finance/schema.sql
 finance,fin_payment_file,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_file,run_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_file,issue,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
@@ -2020,6 +2022,10 @@ finance,fin_payment_file,control_sum,internal,"FIN-012 payment run, statement or
 finance,fin_payment_file,signed_off_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_file,reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_payment_file,issued_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,run_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,read_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,read_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,bank_account_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,statement_ref,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
@@ -2029,6 +2035,7 @@ finance,fin_bank_statement,opening_date,internal,"FIN-012 payment run, statement
 finance,fin_bank_statement,closing_amount,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,closing_date,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,line_count,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,file_sha256,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,imported_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,imported_by_type,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,imported_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql

@@ -107,6 +107,7 @@ fin_payment_policy,*,defaulted,,,,,Set in the new system (FIN-012); Workday's se
 fin_payment_run,*,defaulted,,,,,Recorded in the new system (FIN-012); at cut-over unpaid supplier invoices load as open payables and payment history stays in Workday
 fin_payment_run_line,*,defaulted,,,,,Recorded in the new system (FIN-012) with its run
 fin_payment_file,*,defaulted,,,,,Recorded in the new system (FIN-012) for each file written
+fin_payment_detail_read,*,defaulted,,,,,Logged in the new system (FIN-012) for each read of a released run's bank details
 fin_bank_statement,*,defaulted,,,,,Imported from camt.053 files in the new system (FIN-012); earlier statements stay in Workday
 party_bank_account,bic,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/SWIFT_Bank_Identification_Code,,,Bank details: restricted class (FIN-012)
 bank_account,bic,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Originating_Bank_Data/Bank_Identification_Code,,,The paying bank as Workday's payments name it (FIN-012); confirm against the company bank account setup at cut-over

@@ -121,6 +121,8 @@ def test_the_released_run_meets_the_engine_contract_and_each_file_ties_to_it_wit
     assert [(f['issue'], f['signed_off_by'], f['control_sum']) for f in report['files']] == [(1, pid('ctrl'), 125.5), (2, pid('ctrl'), 125.5)]
     assert report['lines'][0]['account'] == '…0107'            # bank values masked in what people read
     assert 'GB00' not in json.dumps(report)
+    assert [x['read_by'] for x in report['detail_reads']] == [pid('ctrl')]        # each unmasked read is logged
+    refused(pay.run(f"delete from fin_payment_detail_read where run_id = '{run}'", check=False), 'not changed')
     refused(pay.run(f"update fin_payment_file set control_sum = 1 where run_id = '{run}'", check=False), 'not changed')
 
 
@@ -130,7 +132,7 @@ def test_a_statement_is_imported_whole_only_when_it_balances_continues_the_last_
     pay.post()
     e2e = pay.run(f"select end_to_end_id from payment where settlement_run_id = '{run}'")
     st = {'id': 'STMT-1', 'account_iban': IBAN, 'currency': 'USD', 'created_at': '2026-12-04T18:00:00Z',
-          'opening': {'amount': '10000.00', 'date': '2026-12-01'}, 'closing': {'amount': '10290.00', 'date': '2026-12-04'},
+          'file_sha256': SHA, 'opening': {'amount': '10000.00', 'date': '2026-12-01'}, 'closing': {'amount': '10290.00', 'date': '2026-12-04'},
           'lines': [{'seq': 1, 'booked_on': '2026-12-04', 'amount': '-210.00', 'currency': 'USD', 'reference': 'B1',
                      'end_to_end_id': e2e, 'counterparty': 'Example Software Co', 'remittance': 'SI', 'raw': '<Ntry/>'},
                     {'seq': 2, 'booked_on': '2026-12-04', 'amount': '500.00', 'currency': 'USD', 'reference': 'B2',
@@ -144,16 +146,20 @@ def test_a_statement_is_imported_whole_only_when_it_balances_continues_the_last_
     refused(imp({**st, 'closing': {'amount': '10290.01', 'date': '2026-12-04'}}, check=False), 'nothing imported')
     assert pay.run("select count(*) from bank_statement_line") == before
     refused(imp(st, who='buyer', check=False), 'finance_accountant')
+    refused(imp({k: v for k, v in st.items() if k != 'file_sha256'}, check=False), 'file_sha256')
     sid = imp(st)
     refused(imp(st, check=False), 'already imported')
     nxt = {**st, 'id': 'STMT-2', 'opening': {'amount': '10000.00', 'date': '2026-12-04'}, 'closing': {'amount': '10000.00', 'date': '2026-12-04'},
            'lines': []}
     refused(imp(nxt, check=False), 'does not continue the last statement')
-    assert pay.run(f"select line_count || ':' || closing_amount from fin_bank_statement where id = '{sid}'") == '2:10290.00'
+    assert pay.run(f"select line_count || ':' || closing_amount || ':' || file_sha256 from fin_bank_statement where id = '{sid}'") == \
+        f'2:10290.00:{SHA}'
     # Our payment came back with its end-to-end id: the integration proposes the match; nothing is confirmed.
     m = pay.run(f"""select m.matched_by_type || ':' || m.status || ':' || (m.journal_line_id is not null) from reconciliation_match m
                     join bank_statement_line s on s.id = m.statement_line_id where s.statement_id = '{sid}'""")
     assert m == 'integration:proposed:true'
+    assert pay.run(f"""select m.matched_by from reconciliation_match m join bank_statement_line s on s.id = m.statement_line_id
+                       where s.statement_id = '{sid}'""") == pid('acct')        # the importer, who cannot confirm it
     refused(pay.run(f"update bank_statement_line set amount = 1 where statement_id = '{sid}'", check=False), 'not changed')
 
 
@@ -168,6 +174,9 @@ def test_the_reconciliation_explains_the_difference_and_an_agent_match_waits_for
     assert r['difference'] == r['opening_difference'] + r['unmatched_statement_total'] - r['unmatched_ledger_total']
     assert {l['amount'] for l in r['unmatched_statement_lines']} == {-210, 500}     # a proposal is not a match
     assert any(l['proposed'] for l in r['unmatched_statement_lines'] if l['amount'] == -210)
+    assert {l['counterparty'] for l in r['unmatched_statement_lines']} == {'Example Software Co', 'Example Customer LLC'}
+    seen = json.loads(pay.as_person('acct', f"select fin_bank_reconciliation('{BANK}', current_date)", agent='recon-bot').stdout)
+    assert {l['counterparty'] for l in seen['unmatched_statement_lines']} == {None}    # bank class is walled from agents
     # The 500 receipt reaches the ledger through AR (FIN-010), with the statement line as its evidence.
     line500 = pay.run(f"select id from bank_statement_line where statement_id = '{sid}' and amount = 500")
     p = {'company_code': 'DEMO-US', 'customer_code': 'C-0042', 'amount': 500, 'bank_account_id': BANK,
@@ -186,7 +195,8 @@ def test_the_reconciliation_explains_the_difference_and_an_agent_match_waits_for
     refused(pay.as_person('acct', f"select fin_recon_propose('{wrong}', '{jl500}')", check=False), 'ledger account, in its company')
     pay.as_person('ctrl', f"select fin_recon_decide('{mid}', true)")
     integ = pay.run(f"select id from reconciliation_match where statement_line_id = '{wrong}'")
-    pay.as_person('acct', f"select fin_recon_decide('{integ}', true)")
+    refused(pay.as_person('acct', f"select fin_recon_decide('{integ}', true)", check=False), 'proposed a match cannot')   # the importer
+    pay.as_person('ctrl', f"select fin_recon_decide('{integ}', true)")
     refused(pay.as_person('ctrl', f"select fin_recon_decide('{integ}', false)", check=False), 'already confirmed')
     refused(pay.run(f"update reconciliation_match set status = 'rejected' where id = '{mid}'", check=False), 'not changed')
     r = rec()
@@ -225,6 +235,11 @@ def test_a_recent_bank_change_holds_the_payment_until_an_independent_controller_
     out = release(pay, run)
     assert out['payments'] == 1 and out['control_sum'] == 640
     assert pay.run(f"select status || ':' || cleared_by from fin_payment_run_line where id = '{line}'") == f"cleared:{pid('ctrl')}"
+    # The file pays the details as released: a change made after release never reaches it.
+    pay.run(f"update party_bank_account set iban = 'GB00ZZZZ00000000000307' where id = '{SUP_ACCT}'")
+    doc = json.loads(pay.as_person('ctrl', f"select fin_payment_run_file_input('{run}')").stdout)
+    assert doc['payments'][0]['creditor']['iban'] == 'GB00ZZZZ00000000000207'
+    pay.run(f"update party_bank_account set approved_by = '{pid('acct_us')}', approved_at = now() where id = '{SUP_ACCT}'")
     # Details changed after preparation stop the release: prepare again.
     doc2 = invoice(pay, 90)
     pay.as_person('ctrl', "select fin_set_payment_hold_days('DEMO-US', 0)")
@@ -232,3 +247,19 @@ def test_a_recent_bank_change_holds_the_payment_until_an_independent_controller_
     pay.run(f"update party_bank_account set bic = 'ZZZZGB2LXXX' where id = '{SUP_ACCT}'")
     pay.run(f"update party_bank_account set approved_by = '{pid('acct_us')}', approved_at = now() where id = '{SUP_ACCT}'")
     refused(release(pay, run2, check=False), 'changed since the run was prepared')
+    # A supplier blocked after preparation is not paid either.
+    pay.as_person('acct', f"select fin_payment_run_cancel('{run2}', 'details changed')")
+    run3 = prepare(pay, [doc2])
+    assert pay.run(f"select status from fin_payment_run_line where run_id = '{run3}'") == 'included'
+    pay.run(f"update party set status = 'blocked' where id = '{SUPPLIER}'")
+    refused(release(pay, run3, check=False), 'changed since the run was prepared')
+    pay.run(f"update party set status = 'active' where id = '{SUPPLIER}'")
+    pay.as_person('acct', f"select fin_payment_run_cancel('{run3}', 'supplier was blocked')")
+    # With no documents listed, an invoice still in draft (or in another currency) is left out, not a reason to refuse.
+    pay.run(f"""insert into document (doc_type, company_id, party_id, number, doc_date, due_date, currency, total, state, created_by_type)
+               values ('supplier_invoice', '{CO}', '{SUPPLIER}', 'SI-DRAFT-1', current_date, current_date, 'USD', 10, 'draft', 'human')""")
+    p = {'company_code': 'DEMO-US', 'bank_account_id': BANK}
+    run4 = pay.as_person('acct', f"select fin_payment_run_prepare('{json.dumps(p)}'::jsonb || jsonb_build_object('execution_date', current_date))").stdout.strip()
+    assert pay.run(f"""select count(*) from fin_payment_run_line l join document d on d.id = l.document_id
+                       where l.run_id = '{run4}' and d.number = 'SI-DRAFT-1'""") == '0'
+    pay.as_person('acct', f"select fin_payment_run_cancel('{run4}', 'test')")

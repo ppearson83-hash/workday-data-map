@@ -5249,7 +5249,9 @@ create table fin_payment_run_line (
   hold_reason text check (length(hold_reason) <= 300),
   cleared_by uuid, cleared_at timestamptz, clear_reason text check (length(clear_reason) <= 200),
   payment_id uuid references payment,
+  paid_iban text, paid_bic text,
   unique (run_id, document_id),
+  check ((payment_id is null) = (paid_iban is null)),
   check ((status = 'included') = (hold_reason is null)),
   check ((status = 'cleared') = (cleared_at is not null and cleared_by is not null and clear_reason is not null)));
 alter table fin_payment_run_line enable row level security;
@@ -5267,6 +5269,8 @@ comment on column fin_payment_run_line.cleared_by is 'Controller who cleared the
 comment on column fin_payment_run_line.cleared_at is 'When.';
 comment on column fin_payment_run_line.clear_reason is 'How the change was verified (e.g. call-back to a known number).';
 comment on column fin_payment_run_line.payment_id is 'The payment it went out in, once the run is released.';
+comment on column fin_payment_run_line.paid_iban is 'The supplier IBAN as approved at release; the payment file pays this, never details changed later.';
+comment on column fin_payment_run_line.paid_bic is 'The supplier BIC as held at release, when known.';
 
 create table fin_payment_file (
   id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_payment_run,
@@ -5287,11 +5291,22 @@ comment on column fin_payment_file.signed_off_by is 'Controller who signed the f
 comment on column fin_payment_file.reason is 'Why a further file was issued.';
 comment on column fin_payment_file.issued_at is 'When it was recorded.';
 
+create table fin_payment_detail_read (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_payment_run,
+  read_by uuid not null, read_at timestamptz not null default now());
+alter table fin_payment_detail_read enable row level security;
+revoke all on fin_payment_detail_read from public;
+comment on table fin_payment_detail_read is 'FIN-012: each read of a released run''s unmasked bank details (fin_payment_run_file_input): run, who, when. Append-only.';
+comment on column fin_payment_detail_read.id is 'Surrogate key.';
+comment on column fin_payment_detail_read.run_id is 'The run read.';
+comment on column fin_payment_detail_read.read_by is 'Controller who read it.';
+comment on column fin_payment_detail_read.read_at is 'When.';
+
 create table fin_bank_statement (
   id uuid primary key default gen_random_uuid(), bank_account_id uuid not null references bank_account,
   statement_ref text not null check (length(statement_ref) between 1 and 35), bank_created_at timestamptz,
   opening_amount numeric(20,2) not null, opening_date date not null, closing_amount numeric(20,2) not null, closing_date date not null,
-  line_count int not null check (line_count >= 0),
+  line_count int not null check (line_count >= 0), file_sha256 text not null check (file_sha256 ~ '^[0-9a-f]{64}$'),
   imported_by uuid, imported_by_type text not null check (imported_by_type in ('human', 'integration')),
   imported_at timestamptz not null default now(),
   unique (bank_account_id, statement_ref), check (closing_date >= opening_date));
@@ -5307,6 +5322,7 @@ comment on column fin_bank_statement.opening_date is 'Date of the opening balanc
 comment on column fin_bank_statement.closing_amount is 'Closing booked balance; equals opening plus the lines.';
 comment on column fin_bank_statement.closing_date is 'Date of the closing balance.';
 comment on column fin_bank_statement.line_count is 'Number of lines.';
+comment on column fin_bank_statement.file_sha256 is 'SHA-256 of the camt.053 file the statement came from, as received from the bank.';
 comment on column fin_bank_statement.imported_by is 'Person who imported it.';
 comment on column fin_bank_statement.imported_by_type is 'human or integration; never an agent.';
 comment on column fin_bank_statement.imported_at is 'When.';
@@ -5333,8 +5349,8 @@ begin
   end if;
   if tg_op = 'UPDATE' and tg_table_name = 'fin_payment_run_line' then
     select state into st from fin_payment_run where id = old.run_id;
-    if st = 'draft' and (n - '{status,cleared_by,cleared_at,clear_reason,payment_id}'::text[])
-                        = (o - '{status,cleared_by,cleared_at,clear_reason,payment_id}'::text[]) then
+    if st = 'draft' and (n - '{status,cleared_by,cleared_at,clear_reason,payment_id,paid_iban,paid_bic}'::text[])
+                        = (o - '{status,cleared_by,cleared_at,clear_reason,payment_id,paid_iban,paid_bic}'::text[]) then
       return new;
     end if;
   end if;
@@ -5350,12 +5366,14 @@ end $$;
 create trigger fin_payment_run_frozen before update or delete on fin_payment_run for each row execute function fin_payment_guard();
 create trigger fin_payment_run_line_frozen before update or delete on fin_payment_run_line for each row execute function fin_payment_guard();
 create trigger fin_payment_file_frozen before update or delete on fin_payment_file for each row execute function fin_payment_guard();
+create trigger fin_payment_detail_read_frozen before update or delete on fin_payment_detail_read for each row execute function fin_payment_guard();
 create trigger fin_bank_statement_frozen before update or delete on fin_bank_statement for each row execute function fin_payment_guard();
 create trigger bank_statement_line_frozen before update or delete on bank_statement_line for each row execute function fin_payment_guard();
 create trigger reconciliation_match_frozen before update or delete on reconciliation_match for each row execute function fin_payment_guard();
 create trigger fin_payment_run_no_truncate before truncate on fin_payment_run execute function fin_refuse_change();
 create trigger fin_payment_run_line_no_truncate before truncate on fin_payment_run_line execute function fin_refuse_change();
 create trigger fin_payment_file_no_truncate before truncate on fin_payment_file execute function fin_refuse_change();
+create trigger fin_payment_detail_read_no_truncate before truncate on fin_payment_detail_read execute function fin_refuse_change();
 create trigger fin_bank_statement_no_truncate before truncate on fin_bank_statement execute function fin_refuse_change();
 
 -- A signed-in person (never an agent) with a finance role in the company; p_controller asks for finance_controller.
@@ -5427,7 +5445,8 @@ begin
   values (rid, co.id, 'PR-' || upper(left(replace(rid::text, '-', ''), 10)), ba.id, ex, ba.currency, me);
   for d in select * from document x
             where x.company_id = co.id and x.doc_type = 'supplier_invoice'
-              and (ids is null or x.id = any (ids)) and (ids is not null or coalesce(x.due_date, x.doc_date) <= ex)
+              and (ids is null or x.id = any (ids))
+              and (ids is not null or (coalesce(x.due_date, x.doc_date) <= ex and x.state in ('approved', 'posted') and x.currency = ba.currency))
             order by x.number, x.id for update loop
     if d.state not in ('approved', 'posted') or d.currency <> ba.currency then
       raise exception 'payment run: % is not an approved supplier invoice in %', coalesce(d.number, d.id::text), ba.currency
@@ -5530,14 +5549,17 @@ begin
   if coalesce(ba.iban, '') = '' or ba.bic is null then
     raise exception 'payment run: the paying bank account needs an IBAN and a BIC' using errcode = 'check_violation';
   end if;
-  -- Nothing paid may have changed since preparation: bank details, the invoice's open amount, or a payment elsewhere.
+  -- Nothing paid may have changed since preparation: bank details or their approval, the supplier's status, the
+  -- invoice's open amount or state, or a payment elsewhere.
   select string_agg(coalesce(d.number, d.id::text), ', ') into bad
-    from fin_payment_run_line l join document d on d.id = l.document_id
+    from fin_payment_run_line l join document d on d.id = l.document_id join party pa on pa.id = l.party_id
+    left join party_bank_account a on a.id = l.party_bank_account_id
    where l.run_id = r.id and l.status <> 'held'
      and (fin_bank_details_changed_at(l.party_id, l.party_bank_account_id) > r.prepared_at
+          or a.id is null or a.approved_at is null or coalesce(a.iban, '') = '' or pa.status = 'blocked'
           or fin_ap_open_amount(l.document_id) <> l.amount or d.state not in ('approved', 'posted'));
   if bad is not null then
-    raise exception 'payment run: % changed since the run was prepared (bank details, amount or state); cancel and prepare again', bad
+    raise exception 'payment run: % changed since the run was prepared (supplier, bank details, amount or state); cancel and prepare again', bad
       using errcode = 'check_violation';
   end if;
   for g in select l.party_id, l.party_bank_account_id, sum(l.amount) amt, array_agg(l.id order by l.id) ids
@@ -5549,7 +5571,8 @@ begin
             r.number || '-' || lpad(k::text, 4, '0'));
     insert into payment_application (payment_id, document_id, amount)
       select pid, l.document_id, l.amount from fin_payment_run_line l where l.id = any (g.ids);
-    update fin_payment_run_line set payment_id = pid where id = any (g.ids);
+    update fin_payment_run_line l set payment_id = pid, paid_iban = a.iban, paid_bic = a.bic
+      from party_bank_account a where a.id = l.party_bank_account_id and l.id = any (g.ids);
     tot := tot + g.amt;
     select code into la from ledger_account where id = ba.ledger_account_id;
     lines := lines || jsonb_build_object('amount', g.amt, 'bank_ledger', la, 'description', 'Supplier payment ' || r.number || '-' || lpad(k::text, 4, '0'));
@@ -5571,16 +5594,18 @@ begin
 end $$;
 
 -- The released run in the engine's input contract (engine/ie/payment_run.py). Bank details: a controller, signed in,
--- no agent; each read is logged against the run in fin_payment_file's sign-off trail by whoever then records the file.
-create function fin_payment_run_file_input(p_run uuid) returns jsonb language plpgsql stable security definer as $$
-declare r fin_payment_run; ba bank_account; co company;
+-- no agent; every read is logged in fin_payment_detail_read (run, who, when). The supplier details are the ones
+-- snapshotted at release, so a change made after release never reaches the file.
+create function fin_payment_run_file_input(p_run uuid) returns jsonb language plpgsql volatile security definer as $$
+declare r fin_payment_run; ba bank_account; co company; me uuid;
 begin
   select * into r from fin_payment_run where id = p_run;
   if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
-  perform fin_pay_person(r.company_id, 'read a payment run''s bank details', true);
+  me := fin_pay_person(r.company_id, 'read a payment run''s bank details', true);
   if r.state <> 'released' then
     raise exception 'payment run: % is %; only a released run makes a file', r.number, r.state using errcode = 'check_violation';
   end if;
+  insert into fin_payment_detail_read (run_id, read_by) values (r.id, me);
   select * into ba from bank_account where id = r.bank_account_id;
   select * into co from company where id = r.company_id;
   return jsonb_build_object(
@@ -5589,13 +5614,12 @@ begin
     'debtor_account', jsonb_build_object('name', co.name, 'iban', ba.iban, 'bic', ba.bic, 'currency', ba.currency),
     'payments', (select jsonb_agg(jsonb_build_object(
                    'end_to_end_id', p.end_to_end_id, 'amount', to_char(p.amount, 'FM9999999999990.00'), 'currency', p.currency,
-                   'creditor', jsonb_strip_nulls(jsonb_build_object('name', pa.name, 'iban', a.iban, 'bic', a.bic)),
+                   'creditor', jsonb_strip_nulls(jsonb_build_object('name', pa.name, 'iban', l.paid_iban, 'bic', l.paid_bic)),
                    'remittance', (select jsonb_agg(coalesce(d.number, d.id::text) order by d.number)
                                     from payment_application x join document d on d.id = x.document_id where x.payment_id = p.id))
                    order by p.end_to_end_id)
                    from payment p join party pa on pa.id = p.party_id
                    join fin_payment_run_line l on l.payment_id = p.id
-                   join party_bank_account a on a.id = l.party_bank_account_id
                   where p.settlement_run_id = r.id and l.id = (select min(l2.id::text)::uuid from fin_payment_run_line l2 where l2.payment_id = p.id)),
     'count', r.payment_count, 'control_sum', to_char(r.control_sum, 'FM9999999999999990.00'));
 end $$;
@@ -5646,12 +5670,15 @@ begin
     'files', coalesce((select jsonb_agg(jsonb_build_object('issue', f.issue, 'sha256', f.file_sha256, 'payment_count', f.payment_count,
                                                            'control_sum', f.control_sum, 'signed_off_by', f.signed_off_by,
                                                            'reason', f.reason, 'issued_at', f.issued_at) order by f.issue)
-                         from fin_payment_file f where f.run_id = r.id), '[]'));
+                         from fin_payment_file f where f.run_id = r.id), '[]'),
+    'detail_reads', coalesce((select jsonb_agg(jsonb_build_object('read_by', x.read_by, 'read_at', x.read_at) order by x.read_at, x.id)
+                                from fin_payment_detail_read x where x.run_id = r.id), '[]'));
 end $$;
 
 -- Import one statement from `python3 -m ie camt053` (its "statements" entries, one at a time): refused whole unless
 -- opening plus the lines equals closing, the opening continues the account's last statement, and the statement is new.
--- Lines carrying the end-to-end id of one of our payments get a match proposal (by the integration) for a person to confirm.
+-- Lines carrying the end-to-end id of one of our payments get a match proposal (by the integration, recorded against the
+-- importer) for another person to confirm. p.file_sha256 is the SHA-256 of the camt.053 file.
 create function fin_import_bank_statement(p jsonb) returns uuid language plpgsql volatile security definer as $$
 declare ba bank_account; me uuid; sid uuid := gen_random_uuid(); op numeric; cl numeric; od date; cd date; l jsonb; a numeric; s numeric := 0;
         n int := 0; prev fin_bank_statement; lid uuid; pay payment; jl uuid; want text := upper(replace(coalesce(p ->> 'account_iban', ''), ' ', ''));
@@ -5668,6 +5695,9 @@ begin
   if op is null or cl is null or od is null or cd is null or coalesce(p ->> 'id', '') = '' or length(p ->> 'id') > 35
      or jsonb_typeof(p -> 'lines') is distinct from 'array' then
     raise exception 'statement: id, opening and closing {amount, date} and lines are needed' using errcode = 'check_violation';
+  end if;
+  if coalesce(p ->> 'file_sha256', '') !~ '^[0-9a-f]{64}$' then
+    raise exception 'statement: give file_sha256, the SHA-256 of the camt.053 file (64 lowercase hex characters)' using errcode = 'check_violation';
   end if;
   if exists (select 1 from fin_bank_statement where bank_account_id = ba.id and statement_ref = p ->> 'id') then
     raise exception 'statement: % was already imported for this account', left(p ->> 'id', 35) using errcode = 'unique_violation';
@@ -5689,8 +5719,8 @@ begin
       op, od, prev.statement_ref, prev.closing_amount, prev.closing_date using errcode = 'check_violation';
   end if;
   insert into fin_bank_statement (id, bank_account_id, statement_ref, bank_created_at, opening_amount, opening_date, closing_amount,
-                                  closing_date, line_count, imported_by, imported_by_type)
-  values (sid, ba.id, p ->> 'id', (p ->> 'created_at')::timestamptz, op, od, cl, cd, n, me, case when me is null then 'integration' else 'human' end);
+                                  closing_date, line_count, file_sha256, imported_by, imported_by_type)
+  values (sid, ba.id, p ->> 'id', (p ->> 'created_at')::timestamptz, op, od, cl, cd, n, p ->> 'file_sha256', me, case when me is null then 'integration' else 'human' end);
   n := 0;
   for l in select value from jsonb_array_elements(p -> 'lines') loop
     n := n + 1;
@@ -5710,7 +5740,7 @@ begin
            and not exists (select 1 from reconciliation_match m where m.journal_line_id = jl2.id and m.status <> 'rejected')
          order by jl2.id limit 1;
         insert into reconciliation_match (statement_line_id, payment_id, journal_line_id, matched_by, matched_by_type, confidence)
-        values (lid, pay.id, jl, null, 'integration', 1);
+        values (lid, pay.id, jl, me, 'integration', 1);   -- the importer supplied the file, so cannot confirm it
       end if;
     end if;
   end loop;
@@ -5801,7 +5831,7 @@ begin
     'explained', (sb - lb) = (ob - lb0) + us - ul,
     'unmatched_statement_lines', coalesce((
       select jsonb_agg(jsonb_build_object('id', s.id, 'booked_on', s.booked_on, 'amount', s.amount, 'reference', s.reference,
-                                          'counterparty', s.counterparty,
+                                          'counterparty', case when core_via_agent() is null then s.counterparty end,
                                           'proposed', (select jsonb_agg(jsonb_build_object('match', m.id, 'by', m.matched_by_type,
                                                                                            'journal_line', m.journal_line_id))
                                                          from reconciliation_match m where m.statement_line_id = s.id and m.status = 'proposed'))
