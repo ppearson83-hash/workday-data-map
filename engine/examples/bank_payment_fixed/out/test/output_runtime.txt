@@ -1,0 +1,8 @@
+HDR261127****01******01EXAMPLE EMPLOYER L000001                                                     
+****10******00099****01******01    00000196865EXAMPLE EMPLOYER LSALARY NOV        AISHA O'NEILL     
+****11******01099****01******01    00000139780EXAMPLE EMPLOYER LSALARY NOV        TOM PATEL         
+****12******02099****01******01    00000304808EXAMPLE EMPLOYER LSALARY NOV        SIOBHAN SMITH-JONE
+****13******03099****01******01    00000113904EXAMPLE EMPLOYER LSALARY NOV        RAJ NOWAK         
+****14******04099****01******01    00000266841EXAMPLE EMPLOYER LSALARY NOV        EMMA MACDONALD    
+****15******05099****01******01    00000123450EXAMPLE EMPLOYER LSALARY NOV        KWAME OKAFOR      
+TRL00000060000001145648                                                                             

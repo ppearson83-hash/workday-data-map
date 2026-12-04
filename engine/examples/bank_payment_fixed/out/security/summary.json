@@ -1,0 +1,241 @@
+{
+  "integration": "INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound",
+  "spec": "payroll-bank-credit-fixed-1",
+  "direction": "outbound",
+  "recipient": "Payroll bank credit file (UK, fixed width)",
+  "issg_name": "ISSG_INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound",
+  "group": {
+    "type": "constrained",
+    "scope": "Organisations of the pay groups paid by this employer's paying account"
+  },
+  "domains": [
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "DestinationSortCode",
+        "Amount",
+        "DestinationName"
+      ],
+      "class": "bank",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 206.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "View: Payee Bank Account for Settlement",
+      "permission": "Get",
+      "fields": [
+        "DestinationAccount"
+      ],
+      "class": "bank",
+      "class_from": "crosswalk",
+      "exposes_columns": 6,
+      "columns_per_mapped_field": 6.0
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "AccountType",
+      "DestinationName",
+      "RecordType",
+      "TransactionCode"
+    ],
+    "internal": [
+      "CreditCount",
+      "FileSerial",
+      "OriginatorName",
+      "PaymentReference",
+      "ProcessingDate"
+    ],
+    "compensation": [
+      "Amount",
+      "CreditTotal"
+    ],
+    "bank": [
+      "DestinationAccount",
+      "DestinationSortCode",
+      "OriginatingAccount",
+      "OriginatingSortCode"
+    ]
+  },
+  "highest_class": "bank",
+  "fields": [
+    {
+      "record": "header",
+      "field_id": "record_type",
+      "name": "RecordType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "header",
+      "field_id": "processing_date",
+      "name": "ProcessingDate",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "header",
+      "field_id": "originating_sort_code",
+      "name": "OriginatingSortCode",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "header",
+      "field_id": "originating_account",
+      "name": "OriginatingAccount",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "header",
+      "field_id": "originator_name",
+      "name": "OriginatorName",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "header",
+      "field_id": "file_serial",
+      "name": "FileSerial",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit",
+      "field_id": "destination_sort_code",
+      "name": "DestinationSortCode",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "bank"
+    },
+    {
+      "record": "credit",
+      "field_id": "destination_account",
+      "name": "DestinationAccount",
+      "source": "workday",
+      "domain": "View: Payee Bank Account for Settlement",
+      "class": "bank"
+    },
+    {
+      "record": "credit",
+      "field_id": "account_type",
+      "name": "AccountType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "credit",
+      "field_id": "transaction_code",
+      "name": "TransactionCode",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "credit",
+      "field_id": "credit_originating_sort_code",
+      "name": "OriginatingSortCode",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "credit",
+      "field_id": "credit_originating_account",
+      "name": "OriginatingAccount",
+      "source": "parameter",
+      "domain": null,
+      "class": "bank"
+    },
+    {
+      "record": "credit",
+      "field_id": "amount",
+      "name": "Amount",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "compensation"
+    },
+    {
+      "record": "credit",
+      "field_id": "originator_reference_name",
+      "name": "OriginatorName",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit",
+      "field_id": "payment_reference",
+      "name": "PaymentReference",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "credit",
+      "field_id": "destination_name",
+      "name": "DestinationName",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "trailer",
+      "field_id": "trailer_type",
+      "name": "RecordType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "trailer",
+      "field_id": "credit_count",
+      "name": "CreditCount",
+      "source": "aggregate",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "trailer",
+      "field_id": "credit_total",
+      "name": "CreditTotal",
+      "source": "aggregate",
+      "domain": null,
+      "class": "compensation"
+    }
+  ],
+  "transport": {
+    "method": "sftp",
+    "encryption": "pgp",
+    "key_owner": "Payroll systems lead (holds the bank's or bureau's public key; rotates on their notice)"
+  },
+  "exceptions": [
+    {
+      "setting": "ISU password expiry off",
+      "reason": "Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI",
+      "rotation": "Rotate the ISU password every 90 days and when anyone who knew it leaves",
+      "owner": "HRIS integration lead"
+    }
+  ],
+  "owners": {
+    "integration_owner": "HRIS integration lead",
+    "data_owner": "Head of Payroll"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

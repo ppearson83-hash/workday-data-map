@@ -1,0 +1,33 @@
+{
+  "control_source": "payment_run",
+  "difference": {
+    "lines": 0,
+    "totals": {
+      "amount": "0.00"
+    }
+  },
+  "file": {
+    "lines": 6,
+    "totals": {
+      "amount": "11456.48"
+    }
+  },
+  "mapping_sha256": "7d7cb1a7f29a9c51eb7388ae97a7254ad0dd5b3b0f916f64951db29ba52c8389",
+  "period": {
+    "originating_account": "******01",
+    "payment_date": "2026-11-27"
+  },
+  "reasons": [],
+  "run_id": "payroll-bank-credit-fixed-1-test",
+  "source": {
+    "lines": 6,
+    "ref": "synthetic extract out/test/raas_sample.json",
+    "source": "payment_run",
+    "totals": {
+      "amount": "11456.48"
+    }
+  },
+  "spec_id": "payroll-bank-credit-fixed-1",
+  "status": "released",
+  "synthetic": true
+}

@@ -55,7 +55,8 @@ records:                            # one entry per record type (header, detail,
       - id: forename                # snake_case, unique within record
         name: "Forename1"           # exactly as the supplier names it
         seq: 12                     # column order (csv) or element order
-        position: {start: 1, length: 10}   # fixed width only
+        position: {start: 1, length: 10}   # fixed width only: start must follow on from the field before
+        pad: zero                   # fixed width: numbers right-aligned in zeros (default: left-aligned, spaces)
         json_path: "name.givenName"        # json only
         type: string | integer | decimal | date | datetime | boolean | enum
         max_length: 50

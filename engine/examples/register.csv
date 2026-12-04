@@ -1,4 +1,8 @@
 integration,recipient,what_it_is,supplier_field,class,special_category
+bank_payment_fixed,"Payroll bank credit file (UK, fixed width)",Bank sort code or routing number,DestinationSortCode,bank,no
+bank_payment_fixed,"Payroll bank credit file (UK, fixed width)",Bank account number,DestinationAccount,bank,no
+bank_payment_fixed,"Payroll bank credit file (UK, fixed width)",Net pay for period,Amount,compensation,no
+bank_payment_fixed,"Payroll bank credit file (UK, fixed width)",Bank account holder name,DestinationName,public,no
 blueprint_employment,Free-to-run blueprint schema,Workday internal ID (WID),id,public,no
 blueprint_employment,Free-to-run blueprint schema,Person id,person_id,public,no
 blueprint_employment,Free-to-run blueprint schema,Employee ID or payroll number,worker_number,employment,no
