@@ -265,3 +265,63 @@ def test_a_record_inside_a_parent_that_is_not_written_once_before_it_is_a_spec_e
     assert specmodel.validate(s) == []
     s['records'][2]['xml_parent'] = 'Nowhere'
     assert specmodel.validate(s) == ['credit_transfer: xml_parent Nowhere must be the element of a record that occurs once, earlier in the spec']
+
+
+# ------------------------------------------------------------------ fresh review of #436
+@pytest.mark.parametrize('change, why', [
+    ({'payments': [dict(run_doc()['payments'][0], amount='1E+1')]}, 'positive figure in whole cents'),
+    ({'payments': [dict(run_doc()['payments'][0], amount='1e30')]}, 'positive figure in whole cents'),
+    ({'payments': [dict(run_doc()['payments'][0], amount='12345678901234.00')]}, 'positive figure in whole cents'),
+    ({'run': {**run_doc()['run'], 'execution_date': '05/12/2026'}}, 'execution_date must be a date'),
+    ({'run': {**run_doc()['run'], 'released_at': '2026-12-04'}}, 'released_at must be an ISO date and time'),
+    ({'run': 'x'}, 'run must be an object'),
+    ({'debtor_account': ['x']}, 'debtor_account must be an object'),
+    ({'payments': [dict(run_doc()['payments'][0], creditor='S')]}, 'creditor must be objects'),
+])
+def test_odd_amounts_dates_and_types_are_refused_cleanly(change, why):
+    with pytest.raises(payment_run.RunRefused, match=re.escape(why)):
+        payment_run.read(run_doc(**change))
+
+
+def test_amounts_are_written_as_plain_decimals():
+    entries, _, control = payment_run.read(run_doc(payments=[dict(run_doc()['payments'][0], amount=Decimal('1200.0'))],
+                                                   count=1, control_sum=Decimal('1200.00')))
+    assert entries[0]['amount'] == '1200.0' and control['totals'] == {'amount': '1200.00'}
+
+
+@needs_schema
+def test_a_file_that_fails_its_schema_does_not_use_up_the_run(tmp_path, capsys, monkeypatch):
+    args, out = _live(tmp_path, run_doc())
+    real = runtime.render
+    monkeypatch.setattr(runtime, 'render', lambda *a, **k: real(*a, **k).replace('<PmtMtd>TRF</PmtMtd>', ''))
+    assert run_integration.main(args) == 3 and not os.path.exists(out)
+    assert 'fails its schema or spec checks' in capsys.readouterr().err
+    monkeypatch.setattr(runtime, 'render', real)
+    assert run_integration.main(args) == 0     # the period was not used up
+
+
+def test_a_money_file_is_not_written_inside_git(tmp_path, capsys):
+    args, out = _live(tmp_path, run_doc())
+    args[-1] = os.path.join(EX, NAME, 'live.xml')
+    assert run_integration.main(args) == 3 and not os.path.exists(args[-1])
+    assert 'inside a git checkout' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('text, why', [
+    (camt(statement(opening='1000.00', closing='1000.00', entries=[
+        _ntry('5<!---->00.00', 'DBIT'), _ntry('5.00', 'CRDT')])), 'opening balance plus the entries'),    # a comment no longer hides digits
+    (camt(statement(opening='1000000.00', closing='1000000.00', entries=[_ntry('0.00000000000000000000000001', 'CRDT')])),
+     'no readable amount'),
+    (camt(statement(entries=[_ntry('1E+3', 'DBIT'), _ntry('202.50', 'CRDT')])), 'no readable amount'),
+    ('<?xml version="1.0"?><!DOCTYPE d [<!ENTITY x "0">]>' + camt(statement()).split('?>', 1)[1], 'has a DOCTYPE'),
+    (camt(statement().replace('<Ccy>EUR</Ccy>', '').replace(' Ccy="EUR"', '')), 'no account currency'),
+])
+def test_amounts_the_bank_cannot_have_meant_are_refused(text, why):
+    with pytest.raises(camt053.StatementRefused, match=re.escape(why)):
+        camt053.read(text)
+
+
+def test_a_libxml_message_that_quotes_the_file_is_not_shown():
+    with pytest.raises(camt053.StatementRefused) as e:
+        camt053.read(camt(statement(sid='&GB29NWBK60161331926819;')))
+    assert 'GB29' not in str(e.value) and 'line' in str(e.value)

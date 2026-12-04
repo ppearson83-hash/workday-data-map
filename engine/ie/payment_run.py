@@ -24,26 +24,50 @@ Nothing here talks to a bank or moves money (SEC-002): a person uploads the file
 A run that is not released, mixes currencies, or carries an amount that is not a positive figure in whole cents is
 refused whole; the message names the problem and payment positions, never amounts or bank details (safe to log).
 """
-import json, os, sys
+import datetime, json, os, re, sys
 from decimal import Decimal, InvalidOperation
 import yaml
 from . import delta
 
 MAX_ID = 35   # ISO 20022 Max35Text: message, payment information and end-to-end ids
+AMOUNT = re.compile(r'\d{1,13}(\.\d{1,2})?')    # a payment: whole cents, within the file's 18-digit amount type
+TOTAL = re.compile(r'\d{1,16}(\.\d{1,2})?')     # the run's control sum
+DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
 
 
 class RunRefused(ValueError):
     """The hand-off cannot make a payment file. The message carries no amounts or bank details."""
 
 
-def _amount(v):
+def _amount(v, rx=AMOUNT):
+    """Plain decimal text (or a JSON number read as one) of the shape rx allows, as a Decimal; anything else None.
+    Exponents, signs, separators and more than two decimals are refused rather than reinterpreted."""
     if isinstance(v, bool) or not isinstance(v, (int, str, Decimal)):
         return None
+    if isinstance(v, Decimal):
+        if not v.is_finite():
+            return None
+        v = format(v, 'f')
+    v = str(v).strip()
+    return Decimal(v) if rx.fullmatch(v) else None
+
+
+def _obj(v):
+    return v if isinstance(v, dict) else {}
+
+
+def _day(v):
     try:
-        n = Decimal(str(v).strip())
-    except InvalidOperation:
-        return None
-    return n if n.is_finite() else None
+        return bool(DAY.fullmatch(v)) and bool(datetime.date.fromisoformat(v))
+    except ValueError:
+        return False
+
+
+def _moment(v):
+    try:
+        return 'T' in v and bool(datetime.datetime.fromisoformat(v.replace('Z', '+00:00')))
+    except ValueError:
+        return False
 
 
 def _text(d, k):
@@ -55,16 +79,17 @@ def read(doc):
     """(entries, params, control) for one released payment run. Raises RunRefused listing every problem."""
     if not isinstance(doc, dict):
         raise RunRefused('the payment run hand-off is not a JSON object')
-    run, acct, pays = doc.get('run') or {}, doc.get('debtor_account') or {}, doc.get('payments')
-    p = []
+    run, acct, pays = _obj(doc.get('run')), _obj(doc.get('debtor_account')), doc.get('payments')
+    p = [f'{k} must be an object' for k in ('run', 'debtor_account') if not isinstance(doc.get(k), dict)]
     rid = _text(run, 'id')
     if not rid or len(rid) > MAX_ID:
         p.append(f'run.id must be 1 to {MAX_ID} characters (it is the file message id)')
     if run.get('state') != 'released':
-        p.append(f"run.state is {run.get('state')!r}: only a released (approved and locked) run makes a payment file")
-    for k in ('execution_date', 'released_at'):
-        if not _text(run, k):
-            p.append(f'run.{k} is missing')
+        p.append('run.state is not released: only a released (approved and locked) run makes a payment file')
+    if not _day(_text(run, 'execution_date')):
+        p.append('run.execution_date must be a date, YYYY-MM-DD')
+    if not _moment(_text(run, 'released_at')):
+        p.append('run.released_at must be an ISO date and time, YYYY-MM-DDThh:mm:ss')
     for k in ('name', 'iban', 'bic', 'currency'):
         if not _text(acct, k):
             p.append(f'debtor_account.{k} is missing')
@@ -72,23 +97,25 @@ def read(doc):
     if not isinstance(pays, list) or not pays:
         p.append('payments is empty: a run with nothing to pay makes no file')
         pays = []
-    count, ctl = doc.get('count'), _amount(doc.get('control_sum'))
+    count, ctl = doc.get('count'), _amount(doc.get('control_sum'), TOTAL)
     if isinstance(count, bool) or not isinstance(count, int) or count < 0:
         p.append('count must be the whole number of payments the run held at approval')
     if ctl is None:
         p.append('control_sum must be the decimal total the run held at approval')
     entries, seen = [], set()
     for i, x in enumerate(pays, 1):
-        x = x if isinstance(x, dict) else {}
-        cred = x.get('creditor') or {}
+        if not isinstance(x, dict) or not isinstance(x.get('creditor'), dict):
+            p.append(f'payment {i}: a payment and its creditor must be objects')
+        x = _obj(x)
+        cred = _obj(x.get('creditor'))
         e2e, amt = _text(x, 'end_to_end_id'), _amount(x.get('amount'))
         if not e2e or len(e2e) > MAX_ID:
             p.append(f'payment {i}: end_to_end_id must be 1 to {MAX_ID} characters')
         elif e2e in seen:
             p.append(f'payment {i}: end_to_end_id repeats an earlier payment')
         seen.add(e2e)
-        if amt is None or amt <= 0 or amt != amt.quantize(Decimal('0.01')):
-            p.append(f'payment {i}: amount must be a positive figure in whole cents')
+        if amt is None or amt <= 0:
+            p.append(f'payment {i}: amount must be a positive figure in whole cents (plain digits, up to 2 decimals)')
         if _text(x, 'currency').upper() != ccy:
             p.append(f'payment {i}: currency differs from the debtor account currency (one file pays in one currency)')
         for k in ('name', 'iban'):
@@ -98,14 +125,14 @@ def read(doc):
         if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
             p.append(f'payment {i}: remittance must be a list of invoice references')
             refs = []
-        entries.append({'end_to_end_id': e2e, 'amount': str(amt) if amt is not None else '', 'currency': ccy,
+        entries.append({'end_to_end_id': e2e, 'amount': format(amt, 'f') if amt is not None else '', 'currency': ccy,
                         'creditor_name': _text(cred, 'name'), 'creditor_iban': _text(cred, 'iban'),
                         'creditor_bic': _text(cred, 'bic'), 'remittance': '; '.join(r.strip() for r in refs if r.strip())})
     if p:
         raise RunRefused('payment run refused, no file made:\n- ' + '\n- '.join(p))
     params = {'payment_run_id': rid, 'created_at': _text(run, 'released_at'), 'execution_date': _text(run, 'execution_date'),
               'debtor_name': _text(acct, 'name'), 'debtor_iban': _text(acct, 'iban'), 'debtor_bic': _text(acct, 'bic')}
-    control = {'source': 'payment_run', 'ref': rid, 'lines': count, 'totals': {'amount': str(ctl)}}
+    control = {'source': 'payment_run', 'ref': rid, 'lines': count, 'totals': {'amount': format(ctl, 'f')}}
     return entries, params, control
 
 

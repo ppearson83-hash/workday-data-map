@@ -27,6 +27,10 @@ checks below are made in code; the bank's file is read with no network and no en
 import json, re, sys
 from decimal import Decimal, InvalidOperation
 from lxml import etree
+from .money import CTX
+
+AMOUNT = re.compile(r'\d{1,18}(\.\d{1,5})?')   # ISO 20022 ActiveOrHistoricCurrencyAndAmount: 18 digits, 5 decimals
+CCY = re.compile(r'[A-Z]{3}')
 
 NS = re.compile(r'urn:iso:std:iso:20022:tech:xsd:camt\.053\.001\.\d{2}')
 OPENING, CLOSING = ('OPBD', 'PRCD'), ('CLBD',)
@@ -37,11 +41,18 @@ class StatementRefused(ValueError):
 
 
 def _parse(text):
-    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+    # Comments and processing instructions are dropped so an amount split by one reads whole; a DOCTYPE (where an
+    # entity could hide part of a value) is refused, and libxml's own message, which can quote the file, is not shown.
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False,
+                             remove_comments=True, remove_pis=True)
     try:
-        return etree.fromstring(text.encode('utf-8') if isinstance(text, str) else text, parser)
+        doc = etree.fromstring(text.encode('utf-8') if isinstance(text, str) else text, parser)
     except etree.XMLSyntaxError as e:
-        raise StatementRefused(f'statement file refused: not well-formed XML ({e.msg})')
+        line, col = (e.position or (0, 0))[:2]
+        raise StatementRefused(f'statement file refused: not well-formed XML (line {line}, column {col})')
+    if doc.getroottree().docinfo.doctype:
+        raise StatementRefused('statement file refused: it has a DOCTYPE, which a bank statement does not need')
+    return doc
 
 
 def _amount(el, ns):
@@ -49,14 +60,12 @@ def _amount(el, ns):
     if el is None:
         return None, None
     a, ind = el.find(f'{{{ns}}}Amt'), (el.findtext(f'{{{ns}}}CdtDbtInd') or '').strip()
-    if a is None or ind not in ('CRDT', 'DBIT'):
+    if a is None or ind not in ('CRDT', 'DBIT') or len(a):
         return None, None
-    try:
-        n = Decimal((a.text or '').strip())
-    except InvalidOperation:
+    v = (a.text or '').strip()
+    if not AMOUNT.fullmatch(v) or len(v.replace('.', '')) > 18:
         return None, None
-    if not n.is_finite() or n < 0:
-        return None, None
+    n = Decimal(v)
     return (n if ind == 'CRDT' else -n), (a.get('Ccy') or '').strip()
 
 
@@ -115,6 +124,8 @@ def read_statement(stmt, ns, n):
             continue
         bal[name] = {'amount': amt, 'currency': ccy, 'date': _date(hits[0].find(f'{{{ns}}}Dt'), ns)}
     ccy = (stmt.findtext(f'{{{ns}}}Acct/{{{ns}}}Ccy') or '').strip() or (bal.get('opening') or {}).get('currency', '')
+    if not CCY.fullmatch(ccy):
+        p.append(f'{where}: no account currency (Acct/Ccy or the balance currency)')
     for name, b in bal.items():
         if b['currency'] != ccy:
             p.append(f'{where}: {name} balance currency differs from the account currency')
@@ -132,8 +143,8 @@ def read_statement(stmt, ns, n):
         booked = _date(ntry.find(f'{{{ns}}}BookgDt'), ns)
         if not booked:
             p.append(f'{where}, entry {i}: no booking date')
-        net += amt
-        gross += abs(amt)
+        net = CTX.add(net, amt)        # exact: CTX traps rounding
+        gross = CTX.add(gross, abs(amt))
         tx = '{ns}NtryDtls/{ns}TxDtls/'
         counter = ('{ns}Dbtr', '{ns}Dbtr/{ns}Pty') if amt > 0 else ('{ns}Cdtr', '{ns}Cdtr/{ns}Pty')
         lines.append({
@@ -144,7 +155,7 @@ def read_statement(stmt, ns, n):
             'remittance': '; '.join(u.text.strip() for u in ntry.iterfind(f'.//{{{ns}}}RmtInf/{{{ns}}}Ustrd') if u.text and u.text.strip()),
             'raw': etree.tostring(ntry, encoding='unicode'),
         })
-    if 'opening' in bal and 'closing' in bal and bal['opening']['amount'] + net != bal['closing']['amount']:
+    if 'opening' in bal and 'closing' in bal and CTX.add(bal['opening']['amount'], net) != bal['closing']['amount']:
         p.append(f'{where}: opening balance plus the entries does not equal the closing balance')
     summ = stmt.find(f'{{{ns}}}TxsSummry')
     if summ is not None:   # the bank's own summary, when given, must agree with the entries
@@ -154,7 +165,7 @@ def read_statement(stmt, ns, n):
             if nb and nb != str(len(stmt.findall(f'{{{ns}}}Ntry'))):
                 p.append(f'{where}: the summary entry count does not equal the number of entries')
             s = (tot.findtext(f'{{{ns}}}Sum') or '').strip()
-            if s and _dec(s) != gross:
+            if s and (not AMOUNT.fullmatch(s) or Decimal(s) != gross):
                 p.append(f'{where}: the summary sum of entries does not equal the entries')
             ttl = tot.find(f'{{{ns}}}TtlNetNtry')
             if ttl is not None:
@@ -167,13 +178,6 @@ def read_statement(stmt, ns, n):
            'closing': {k: str(v) if k == 'amount' else v for k, v in (bal.get('closing') or {}).items() if k != 'currency'},
            'lines': lines}
     return out, p
-
-
-def _dec(v):
-    try:
-        return Decimal(v)
-    except InvalidOperation:
-        return None
 
 
 def read(text):
