@@ -57,23 +57,9 @@
       "LICENSE-*.txt"
     ]
   },
-  "functions": {
-    "api/mcp.js": {
-      "why": "read-only map MCP server; serves mcp/data/map.json.gz",
-      "includeFiles": "mcp/{server.js,data/map.json.gz}"
-    },
-    "api/live.js": {
-      "why": "live tenant MCP endpoint (PR #8, merged); behind each user's own Workday sign-in, holds no stored tenant data",
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant_access/rules.mjs,tenant_access/read_rules.mjs}"
-    },
-    "api/health.js": {
-      "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,tenant_access/rules.mjs,tenant_access/read_rules.mjs,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}"
-    }
-  },
   "worker": {
     "main": "worker/index.js",
-    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz health/*.mjs, connections/*.mjs (the owner-only Tenant connections page, CONN-001) and, for the health and connections pages, design/dist/design.mjs with charts.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
+    "why": "Cloudflare Worker: serves /mcp, /live/mcp, /oauth/*, /health and the other dynamic routes (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz health/*.mjs, connections/*.mjs (the owner-only Tenant connections page, CONN-001) and, for the health and connections pages, design/dist/design.mjs with charts.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
   },
   "headers": {
     "/*": {

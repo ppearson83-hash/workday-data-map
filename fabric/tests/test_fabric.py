@@ -508,6 +508,14 @@ def test_item_access_follows_pages():
     users = f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'
     api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': 'Lakehouse'}]}),
                    ('GET', users): (200, {'accessDetails': [grant(F_ADMIN, ['Read'])], 'continuationToken': 'p2'}),
-                   ('GET', f'{users}?continuationToken=p2'): (200, {'accessDetails': [grant(F_OTHER, ['Read'])]})})
+                   ('GET', f'{users}?type=Lakehouse&continuationToken=p2'): (200, {'accessDetails': [grant(F_OTHER, ['Read'])]})})
     with pytest.raises(SystemExit, match='without a workspace role'):
         deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)
+
+
+def test_item_access_names_the_item_type():
+    # the admin API answers 404 EntityNotFound for a Report or SemanticModel queried without ?type=
+    api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': 'SemanticModel'}]}),
+                   ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'): (200, {'accessDetails': []})})
+    deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)
+    assert ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users?type=SemanticModel') in api.calls

@@ -1,13 +1,13 @@
-// Local stand-in for the Vercel deployment, used by the Playwright smoke tests on pull requests:
-// serves the repo root as static files and routes /mcp and /api/mcp to the same handler Vercel runs.
+// Local stand-in for the deployed site, used by the Playwright smoke tests on pull requests:
+// serves public/ (or the repo root) as static files and routes /mcp and /api/mcp to the map MCP server.
 import http from 'node:http';
 import { createReadStream, statSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import handler from '../api/mcp.js';
+import handler from '../mcp/node.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// After SEC-003 Vercel serves only public/ (built from pipeline/publish.json); mirror that when it exists.
+// After SEC-003 the site serves only public/ (built from pipeline/publish.json); mirror that when it exists.
 const ROOT = process.env.STATIC_ROOT ? path.resolve(process.env.STATIC_ROOT) : existsSync(path.join(REPO, 'public')) ? path.join(REPO, 'public') : REPO;
 const PORT = Number(process.env.PORT || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
