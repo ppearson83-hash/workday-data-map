@@ -21,6 +21,13 @@
       }
     ]
   },
+  "masked": {
+    "classes": [
+      "bank",
+      "gov_id"
+    ],
+    "values": 0
+  },
   "signoff": {
     "status": "unsigned",
     "mapping_sha256": "44583dbea99870e2764fdc226f91a3fb6a1a3cdd2d572ff649a946f61ff1d571",

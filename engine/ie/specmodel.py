@@ -3,7 +3,7 @@ means the spec is valid. Every ingest route (adapters, the PDF skill, a hand-wri
 import re
 
 TOP = {'spec_id', 'supplier', 'direction', 'business_purpose', 'domain', 'format', 'transport', 'mode', 'population',
-       'records', 'context', 'control', 'delta'}
+       'records', 'context', 'control', 'delta', 'money'}
 FORMATS = {'csv', 'fixed', 'json', 'xml'}
 TYPES = {'string', 'integer', 'decimal', 'date', 'datetime', 'boolean', 'enum'}
 REQUIRED = {'M', 'C', 'O'}
@@ -48,6 +48,8 @@ def validate(spec):
             p += [f'delta names {f}, which is not a detail field' for f in named if f not in detail]
             if set(d) - {'key', 'leaver'} or set(lv) - {'keep', 'set'}:
                 p.append('delta takes key and leaver (keep, set) only')
+    from . import money   # INT-017: money files tie to a source total and a period is produced once
+    p += money.validate_spec(spec)
     if not (spec.get('supplier') or {}).get('name'):
         p.append('supplier.name is required')
     fmt = (spec.get('format') or {}).get('type')

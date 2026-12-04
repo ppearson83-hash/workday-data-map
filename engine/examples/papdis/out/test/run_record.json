@@ -1,0 +1,40 @@
+{
+  "control_source": "pay_results",
+  "difference": {
+    "lines": 0,
+    "totals": {
+      "additional_voluntary_contributions_amount": "0.00",
+      "employee_contributions_amount": "0.00",
+      "employer_contributions_amount": "0.00"
+    }
+  },
+  "file": {
+    "lines": 6,
+    "totals": {
+      "additional_voluntary_contributions_amount": "16910.51",
+      "employee_contributions_amount": "5364.13",
+      "employer_contributions_amount": "8502.82"
+    }
+  },
+  "mapping_sha256": "deb3a80fe38db5846275f61cc342c5182c3a5d6054cc4ff08ec38a6c4944663d",
+  "period": {
+    "employer_id": "EMP0001234",
+    "pay_period_end": "2026-11-30",
+    "scheme_group": "MAIN"
+  },
+  "reasons": [],
+  "run_id": "papdis-1.1-test",
+  "source": {
+    "lines": 6,
+    "ref": "synthetic extract out/test/raas_sample.json",
+    "source": "pay_results",
+    "totals": {
+      "additional_voluntary_contributions_amount": "16910.51",
+      "employee_contributions_amount": "5364.13",
+      "employer_contributions_amount": "8502.82"
+    }
+  },
+  "spec_id": "papdis-1.1",
+  "status": "released",
+  "synthetic": true
+}
