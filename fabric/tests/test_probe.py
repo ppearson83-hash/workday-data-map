@@ -234,3 +234,26 @@ def test_leak_found_before_a_retry_is_kept(monkeypatch):
     leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
     assert any('SELECT on a lakehouse table succeeded' in x for x in leaks)
     assert not curs
+
+
+def test_unexpected_sql_error_names_the_server_message_without_ids(monkeypatch):
+    class Odd(Cur):
+        def execute(self, q):
+            if q.startswith('SELECT TOP'):
+                raise RuntimeError('Driver Error: x; DDBC Error: [Microsoft][SQL Server]Something new on '
+                                   '11111111-1111-1111-1111-111111111111 (24000)')
+            super().execute(q)
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Odd((0, 0), False)))
+    with pytest.raises(SystemExit) as e:
+        probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert 'Something new on <id> (24000)' in str(e.value) and '1111' not in str(e.value)
+
+
+def test_sql_error_hides_logins_and_hosts():
+    e = RuntimeError("DDBC Error: [Microsoft][SQL Server]Login failed for user 'Reader@Contoso.onmicrosoft.com'. "
+                     "The server principal \"svc-x\" on abc-123.DataWarehouse.Fabric.Microsoft.com, "
+                     "also x.database.windows.net and bob@example.test")
+    out = probe.sql_error(e)
+    for leak in ('Reader', 'Contoso', 'svc-x', 'abc-123', 'DataWarehouse', 'database.windows', 'bob@'):
+        assert leak not in out, out
+    assert "user '<user>'" in out and '<host>' in out

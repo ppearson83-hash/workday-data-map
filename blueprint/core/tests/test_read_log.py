@@ -180,6 +180,7 @@ REVIEWED = {
     'person_set_pronouns': 'writes pronouns; returns the event id',
     'person_set_special_category': 'writes a special-category value; returns the event id',
     'read_review': "names the class 'compensation', reads only read_log",
+    'rpt_aggregate': 'SEC-050: totals only, small cells suppressed; each call logged in aggregate_log, not per person',
 }
 
 
