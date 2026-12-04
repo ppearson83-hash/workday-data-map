@@ -66,6 +66,11 @@ export function guardReaderSql(raw) {
   if (!g.ok) return { ...g, sql: String(raw ?? '').trim() };
   const sql = String(raw ?? '').trim().replace(/;\s*$/, '').trim();
   if (sql.includes('\\')) return { ok: false, sql, reason: 'uses a backslash (psql commands and escape strings are not allowed)' };
+  // Lex as Postgres does or refuse: a -- comment also ends at a carriage return, and /* */ comments nest, so either
+  // could hide SQL from the one-pass blank below (found on the AI-009 guard, #431).
+  if (sql.includes('\r')) return { ok: false, sql, reason: 'uses a carriage return' };
+  if (sql.includes('/*')) return { ok: false, sql, reason: 'uses a block comment' };
+  if ((sql.replace(/'(?:[^']|'')*'/g, '').match(/'/g) || []).length) return { ok: false, sql, reason: 'has an unclosed string' };
   if (/\b[UE]&?'/i.test(sql) || /\bU&"/i.test(sql)) return { ok: false, sql, reason: 'uses an escape string or a Unicode-escaped name' };
   // A quoted name is blanked below, so a quoted catalog name ("pg_proc") is caught here first.
   if (/"\s*pg_/i.test(sql)) return { ok: false, sql, reason: 'names a pg_ object' };

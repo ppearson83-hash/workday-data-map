@@ -170,6 +170,12 @@ test('SQL: the reader path refuses anything but one plain SELECT over listed fun
   no('select "set_config"(\'a\', \'b\', true)', /quoted function name/);
   no('select * from rpt_headcount for update', /UPDATE|locks/);
   no("select lo_import('/etc/passwd')", /lo_import\(\)/);
+  // Postgres lexes these differently from the one-pass blank (AI-009 guard, #431): refused outright.
+  no("select count(*) from rpt_headcount -- x\rwhere set_config('request.jwt.claims', '{}', true) <> ''", /carriage return/);
+  no("select count(*) from rpt_headcount /* /* */ ' */ where set_config('request.jwt.claims', '{}', true) <> ''", /block comment/);
+  no("select count(*) from rpt_headcount where 'a' = 'b", /unclosed string|not allowed/);
+  ok("select '--' as a, count(*) from rpt_headcount");
+  no("select '--' as a, set_config('request.jwt.claims', '{}', true) from rpt_headcount", /set_config\(\)/);
 });
 
 // ---------- the act suite on the reference stack ----------
