@@ -431,6 +431,26 @@
       }
     },
     {
+      "type": "finance.budget_versioned",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "budget",
+      "description": "A finance controller recorded a new version of an operating or position budget; earlier versions stay reportable (FIN-014).",
+      "example": {
+        "company": "DEMO-US",
+        "name": "FY2026 position",
+        "fiscal_year": 2026,
+        "kind": "position",
+        "version": 2,
+        "lines": 12
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.budget_versioned:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "finance.cutover_difference_accepted",
       "version": 1,
       "emitted_by": "system",
