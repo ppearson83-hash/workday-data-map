@@ -53,10 +53,19 @@ const DENY = /\b(insert|update|delete|merge|create|alter|drop|truncate|grant|rev
 
 // Blank out comments and string literals in ONE left-to-right pass, as Postgres reads them: a comment marker inside a
 // string is part of the string, and a quote inside a comment is part of the comment. Two passes (comments, then
-// strings) let '--' hide the rest of a line from the checks while Postgres runs it. Backslashes, E'' and U&'' strings,
-// $ (dollar quoting) and quoted identifiers are refused before this runs, so plain '...' with '' is the only string
-// form left. Nested /* */ comments only make Postgres hide more than this does, which fails closed.
-const code = (sql) => sql.replace(/--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^']|'')*'?/g, (m) => (m[0] === "'" ? "''" : ' '));
+// strings) let '--' hide the rest of a line from the checks while Postgres runs it. A -- comment ends at \n or \r,
+// as in Postgres. Block comments are refused outright (guardQuestionSql), because Postgres nests them and a lexer
+// that does not would end one early. Backslashes, E'' and U&'' strings, $ (dollar quoting) and quoted identifiers
+// are refused before this runs, so plain '...' with '' is the only string form left.
+const LEX = /--[^\n\r]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^']|'')*'?/g;
+const code = (sql) => sql.replace(LEX, (m) => (m[0] === "'" ? "''" : ' '));
+const lexProblems = (sql) => {
+  for (const m of sql.matchAll(LEX)) {
+    if (m[0].startsWith('/*')) return 'uses a /* */ comment, which is not allowed';
+    if (m[0][0] === "'" && (m[0].length < 2 || !m[0].endsWith("'") || /^'(?:[^']|'')*$/.test(m[0]))) return 'leaves a string open';
+  }
+  return null;
+};
 
 /**
  * Guard model or person SQL. `relations` is every table and view name in the database, so a name that is one of
@@ -68,8 +77,10 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   const sql = String(raw ?? '').trim().replace(/;\s*$/, '').trim();
   if (!sql) return { ok: false, reason: 'no query' };
   if (sql.length > MAX_SQL) return { ok: false, reason: 'the query is too long' };
+  const lexed = lexProblems(sql);
+  if (lexed) return { ok: false, reason: lexed };
   if (/[$\\]/.test(sql)) return { ok: false, reason: 'uses $ or a backslash, which is not allowed' };
-  if (/(^|[^a-z0-9_])(e|u&|b|x|n)'/i.test(sql.replace(/'(?:[^']|'')*'/g, "''")))
+  if (/(^|[^a-z0-9_])(e|u&|b|x|n)'/i.test(code(sql)))
     return { ok: false, reason: "uses an E'', U&'', B'', X'' or N'' string, which is not allowed" };
   const c = code(sql);
   if (/"/.test(c)) return { ok: false, reason: 'uses a quoted name, which is not allowed' };

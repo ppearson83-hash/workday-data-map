@@ -116,7 +116,11 @@ test('model SQL that leaves the people analytics views is refused before it runs
     "select '--' as a, x.* from (select set_config('request.jwt.claims', '{}', true) as s) s, rpt_headcount x": /calls set_config/,
     "select '--' as a from rpt_headcount\n, person": /reads person/,
     "select '/*' as a, current_setting('role') as b, '*/' as c from rpt_headcount": /calls current_setting/,
-    "select e'\\'' from rpt_headcount": /backslash/,
+    // second round: Postgres nests block comments and ends -- comments at \r as well as \n
+    "select 1 from rpt_headcount /* /* */ ' */ , set_config('a', 'b', true) as s": /comment/,
+    "select 1 from rpt_headcount -- x\r, set_config('a', 'b', true) as s": /calls set_config/,
+    "select 'abc from rpt_headcount": /string open/,
+    "select e'\\'' from rpt_headcount": /backslash|string open/,
     "select E'x' from rpt_headcount": /E''/,
     "select U&'x' from rpt_headcount": /U&''/,
     'select count(*) from rpt_headcount, core_log.may_read': /schema core_log|reads core_log/,
@@ -133,7 +137,7 @@ test('model SQL that leaves the people analytics views is refused before it runs
     "select count(*) from rpt_headcount_on(date '2026-01-31', now())",
     'with t as (select supervisory_org_id, avg(fte) as f from rpt_headcount group by 1) select * from t order by f desc limit 3',
     "select code, definition from rpt_metric where code = 'turnover'",
-    "select status, count(*) from rpt_headcount where status <> '--' and worker_type <> '/*' group by status",
+    "select status, count(*) from rpt_headcount where status <> '--' and worker_type <> '/*' group by status -- by status",
   ]) assert.equal(guardQuestionSql(sql, relations, routines, schemas).ok, true, sql);
   // refused model SQL is reported, not run
   const r = await answer(db, { person_id: EMPLOYEE, question: 'Everyone\'s pay', model: async () => 'select * from compensation' });
