@@ -204,6 +204,12 @@ Payroll stays with an outside provider. Finance takes its results back once per 
 - **Residual.** The cost-center pay totals in budget against actual are aggregates and are not read-logged per worker (SEC-008).
 - **Not yet.** Open or frozen status as it stood on an earlier date (positions keep only their current status; filled is dated), budget amendments with approval routing (FIN-021 has the route), and project budgets (PSA).
 
+## Revenue recognition journals (PSA-008)
+
+- PSA recognises revenue and keeps the contract asset and liability roll-forward (blueprint/psa/README.md). Finance posts what PSA approves: a `revenue.recognized` event through the same relay and intake as customer invoices (`fin_relay_psa_invoices`, `fin_accept_subledger_event_core`). The relay trusts a row only when PSA's command wrote the matching event for a person (subject type `customer_contract`).
+- The journal (`journal_source` `revenue_recognition`, general ledger) reclassifies. Invoices still credit revenue when they post, and each event line moves one balance: the contract asset (1250), the contract liability (2350) or revenue (4000), up or down, by the posting rules `rev_*`. It has no control account, so it needs no total rule. The lines balance among themselves, and the posting engine refuses anything else.
+- Closed periods: PSA refuses to recognise in a period Finance has closed, and Finance's own period lock (FIN-008) refuses the journal if the period closed in between.
+
 ## Gaps closed by design (FIN-029, FIN-030, FIN-031)
 
 The Finance knowledge base had three gaps that more Workday research cannot close. Each is now a design decision in the

@@ -1950,3 +1950,23 @@ finance,fin_operating_budget,cost_center_id,internal,"FIN-014 operating budget v
 finance,fin_operating_budget,amount,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
 core,aggregate_noise_key,id,internal,"The random key that seeds the noise on value figures a suppressed reader gets from rpt_aggregate (SEC-050); owner only, never read by the app.",blueprint/core/migrations/0057_aggregate_only.sql
 core,aggregate_noise_key,key,internal,"The random key that seeds the noise on value figures a suppressed reader gets from rpt_aggregate (SEC-050); owner only, never read by the app.",blueprint/core/migrations/0057_aggregate_only.sql
+psa,revenue_recognition,id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,contract_line_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,period_start,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,period_end,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,method,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,amount,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,cumulative,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,inputs,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,installment_ids,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,status,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_by,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_via_agent,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_at,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decided_by,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decided_at,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decision_reason,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,billed_to_date,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,net_to_date,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,batch_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,event_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql

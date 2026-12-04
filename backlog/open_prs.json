@@ -1,50 +1,26 @@
 [
  {
-  "number": 373,
-  "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
+  "number": 428,
+  "title": "HR-012: off-cycle pay changes and one-time payments (core 0058)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  },
  {
-  "number": 400,
-  "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
- },
- {
-  "number": 401,
-  "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
- },
- {
-  "number": 402,
-  "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
+  "number": 440,
+  "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/402"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
  },
  {
-  "number": 403,
-  "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
+  "number": 446,
+  "title": "SEC-014: production gate the database enforces (core 0061)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/403"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
-  "number": 404,
-  "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
+  "number": 447,
+  "title": "FIN-034: least-privilege login for chart-of-accounts loads",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
- },
- {
-  "number": 405,
-  "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
- },
- {
-  "number": 406,
-  "title": "SEC-049: API roles cannot create temporary objects",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/406"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/447"
  }
 ]

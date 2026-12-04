@@ -53,7 +53,6 @@ psa.contract_line.project_id
 psa.contract_line.quantity
 psa.contract_line.rate_card_id
 psa.contract_line.revenue_category
-psa.contract_line.revenue_treatment
 psa.contract_line.service_item_id
 psa.contract_line.start_date
 psa.contract_line.status

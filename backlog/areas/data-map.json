@@ -494,7 +494,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-016",
@@ -525,7 +525,7 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-017",
