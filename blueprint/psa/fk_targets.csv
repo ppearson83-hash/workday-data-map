@@ -138,3 +138,7 @@ time_pull_back,decided_by,core.person,core.person.id (unchanged),PSA-019
 resource_assignment,booked_by_person_id,core.person,core.person.id (unchanged),PSA-011
 resource_assignment,hard_booked_by_person_id,core.person,core.person.id (unchanged),PSA-011
 resource_request,requested_by_person_id,core.person,core.person.id (unchanged),PSA-011
+forecast_threshold,project_id,psa.project,psa.project.id (unchanged),PSA-009
+forecast_threshold,set_by,core.person,core.person.id (unchanged),PSA-009
+forecast_alert_state,project_id,psa.project,psa.project.id (unchanged),PSA-009
+forecast_alert_state,event_id,core.event_log,core.event_log.id (unchanged),PSA-009
