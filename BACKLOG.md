@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 368 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -549,7 +549,7 @@ Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, 
 
 ### MAP-015 Add an order-to-cash and procure-to-pay lineage view
 
-P2 · value 4 · effort L · explore · status in_progress
+P2 · value 4 · effort L · explore · status done
 
 **Problem.** A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain and procure-to-pay now exists in the Finance chain (finance_chain.csv), but neither is drawn, and the catalog has no ledger tables to end the path on.
 
