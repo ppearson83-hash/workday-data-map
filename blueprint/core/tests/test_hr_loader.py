@@ -259,3 +259,20 @@ def test_reference_codes_the_application_created_stay_its_own(env):
     code = psql(tgt, "select row_key from load_batch_row where table_name = 'currency' and op = 'insert' limit 1")
     out = psql(tgt, OPEN + f"select hr_load_put('currency', '{code}', '{{}}');\nselect core_close_load_batch();", user=env['loader'])
     assert out.splitlines()[0] == 'unchanged'
+
+
+def test_a_load_cannot_undo_a_hire_job_or_pay_event(env):
+    # HR-031 (migration 0059): a rescind or correction row a load writes straight into event_log would make HR-004 treat
+    # the event as undone without hr_rescind or hr_correct. The loader's own events (pointing at nothing) still go in.
+    tgt, loader = env['tgt'], env['loader']
+    target = psql(tgt, f"""insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
+      values ('worker.hired', 'employment', '{env['app_employment']}', date '2026-01-05', '{{}}', 'seed') returning id;""")
+    for col in ('rescinds_event_id', 'corrects_event_id'):
+        r = psql(tgt, OPEN + f"""insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, {col})
+          values ('worker.hired.rescinded', 'employment', '{env['app_employment']}', date '2026-01-05', '{{}}', 'load', {target});""",
+                 user=loader, check=False)
+        assert r.returncode and 'a load cannot rescind or correct' in r.stderr, (col, r.stderr)
+    assert psql(tgt, f"select count(*) from event_log where coalesce(rescinds_event_id, corrects_event_id) = {target};") == '0'
+    r = psql(tgt, OPEN + f"""insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
+      values ('migration.snapshot', 'employment', '{env['app_employment']}', date '2026-01-05', '{{}}', 'load');""", user=loader, check=False)
+    assert r.returncode == 0, r.stderr

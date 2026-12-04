@@ -210,7 +210,10 @@ def run_queries(conn, tables, leaks):
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
     n = cur.fetchone()[0]
     if n:
-        leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s)')
+        # name them (schema.table, type): only synthetic model or system object names, never row data
+        cur.execute('SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY 1, 2')
+        names = ', '.join('.'.join(str(x) for x in row) for row in cur.fetchall()[:20])
+        leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s): {redact(names)[:400]}')
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
     if cur.fetchone()[0]:
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
