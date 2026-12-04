@@ -281,23 +281,33 @@ DIMS = ['worker_type', 'company', 'cost_center', 'location', 'supervisory_org', 
 
 
 def peel(cells, rows, cols, grand):
-    """What an attacker works out from a 2D table and the public margins: any line with one unknown cell left."""
-    known = {c: v for c, v in cells.items() if v is not None}
-    unknown = {c for c, v in cells.items() if v is None}
-    lines = ([(lambda c, a=a: c[0] == a, m) for a, m in rows.items()] + [(lambda c, b=b: c[1] == b, m) for b, m in cols.items()]
-             + [(lambda c: True, grand)])
-    found, changed = {}, True
-    while changed:
-        changed = False
-        for inline, m in lines:
-            if m is None:
-                continue
-            u = [c for c in unknown if inline(c)]
-            if len(u) == 1:
-                v = m - sum(v for c, v in known.items() if inline(c))
-                known[u[0]] = found[u[0]] = v
-                unknown.discard(u[0])
-                changed = True
+    """What an attacker works out exactly from a 2D table and the public margins, by elimination over the rationals:
+    a hidden cell is determined when its unit vector lies in the row space of the margin equations."""
+    from fractions import Fraction
+    hidden = sorted(c for c, v in cells.items() if v is None)
+    if not hidden:
+        return {}
+    shown = {c: v for c, v in cells.items() if v is not None}
+    eqs = [(lambda c, a=a: c[0] == a, m) for a, m in rows.items()] + [(lambda c, b=b: c[1] == b, m) for b, m in cols.items()]
+    eqs.append((lambda c: True, grand))
+    m = [[Fraction(int(inl(c))) for c in hidden] + [Fraction(t - sum(v for c, v in shown.items() if inl(c)))]
+         for inl, t in eqs if t is not None]
+    piv, r = [], 0
+    for q in range(len(hidden)):
+        p = next((i for i in range(r, len(m)) if m[i][q] != 0), None)
+        if p is None:
+            continue
+        m[r], m[p] = m[p], m[r]
+        m[r] = [x / m[r][q] for x in m[r]]
+        for i in range(len(m)):
+            if i != r and m[i][q] != 0:
+                m[i] = [x - m[i][q] * y for x, y in zip(m[i], m[r])]
+        piv.append(q)
+        r += 1
+    found = {}
+    for i, q in enumerate(piv):
+        if all(m[i][j] == 0 for j in range(len(hidden)) if j != q):
+            found[hidden[q]] = int(m[i][-1])
     return found
 
 

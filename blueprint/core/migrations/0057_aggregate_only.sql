@@ -36,8 +36,8 @@
 --
 -- * Decision recorded (second core review): value figures for a suppressed reader carry noise of up to 5% fixed by the
 --   people in the cell, so one table on two dates no longer gives a joiner's or leaver's pay by subtraction (before,
---   within 1 to 3%); and rpt_suppress_2d audits its own output by peeling with every public margin, so no hidden small
---   cell can be worked out from the row and column totals, or refuses the table.
+--   within 1 to 3%); and rpt_suppress_2d audits its own output by exact elimination over every public margin (a rank
+--   test), so no hidden small cell can be worked out from the row, column and grand totals, or refuses the table.
 --
 -- Residuals, accepted (design.md): headcounts on two dates still differ by the joiners and leavers (as rpt_headcount_by
 -- accepts), and many calls over many dates average the noise only as far as different people sets allow; a direct database session can roll a call back to a savepoint and keep the result
@@ -196,9 +196,10 @@ create function rpt_suppress_2d(p_cells jsonb, p_min int default core_suppressio
 language plpgsql immutable as $$
 declare
   n int := jsonb_array_length(coalesce(p_cells, '[]'::jsonb));
-  d1 text[]; d2 text[]; k bigint[]; hidden boolean[]; exposed boolean[]; known boolean[];
-  changed boolean; fixed boolean; g text; axis int; i int; pick int; best bigint; cnt int; tot bigint; rounds int;
-  audits int := 0; unk int; last int;
+  d1 text[]; d2 text[]; k bigint[]; hidden boolean[]; exposed boolean[];
+  changed boolean; fixed boolean; g text; axis int; i int; cj int; r int; q int; pick int; best bigint; cnt int; tot bigint;
+  rounds int; audits int := 0;
+  cols int[]; nc int; nr int; a numeric[]; f numeric; piv int; prow int; pivcol int[]; lines text[]; la int[]; determined int;
 begin
   if n = 0 then
     return '[]'::jsonb;
@@ -235,44 +236,99 @@ begin
         end loop;
       end loop;
     end loop;
-    -- 2. Audit as an attacker would: every row and column total of at least min people is public (a one-dimension
-    -- call shows it), and so is the grand total. Peel any line with one unknown cell left. A hidden cell of at least
-    -- min that peels out is public anyway, so it is shown and never picked again; a small one that peels out makes
-    -- another cell of that line hidden. Then protect and audit again.
-    known := array(select not hidden[j] from generate_series(1, n) j);
-    fixed := false;
-    changed := true;
-    <<peel>>
-    while changed loop
-      changed := false;
-      for axis in 0 .. 2 loop
-        for g in select distinct case axis when 0 then '' when 1 then d1[j] else d2[j] end from generate_series(1, n) j loop
-          select coalesce(sum(k[j]), 0), count(*) filter (where not known[j]), max(j) filter (where not known[j])
-            into tot, unk, last from generate_series(1, n) j
-           where axis = 0 or (case axis when 1 then d1[j] else d2[j] end) is not distinct from g;
-          continue when unk <> 1 or tot < p_min;
-          known[last] := true; changed := true;
-          if k[last] >= p_min then
-            hidden[last] := false; exposed[last] := true;
-          else
-            pick := null; best := null;
-            for i in 1 .. n loop
-              if not hidden[i] and not exposed[i] and k[i] > 0 and i <> last
-                 and (axis = 0 or (case axis when 1 then d1[i] else d2[i] end) is not distinct from g)
-                 and (best is null or k[i] < best) then
-                pick := i; best := k[i];
-              end if;
-            end loop;
-            if pick is null then
-              raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
-                using errcode = 'insufficient_privilege';
-            end if;
-            hidden[pick] := true;
-          end if;
-          fixed := true;
-          exit peel;
-        end loop;
+    -- 2. Audit as an attacker would, by linear algebra: the public equations are every row and column total of at
+    -- least min people (a one-dimension call shows it) and the grand total, over the hidden cells. A hidden cell is
+    -- worked out exactly when its unit vector lies in the row space: in the fully reduced echelon form, its column is
+    -- a pivot whose row is zero in every free column. Exact integer (fraction-free) elimination.
+    cols := array(select j from generate_series(1, n) j where hidden[j] order by j);
+    nc := cardinality(cols);
+    exit when nc = 0;
+    -- The public totals are what the one-dimension calls show: each line total that survives rpt_suppress over the
+    -- line totals of its axis, and the grand total when it is not small.
+    lines := '{}'; la := '{}';
+    if (select sum(x) from unnest(k) x) >= p_min then
+      lines := lines || ''::text; la := la || 0;
+    end if;
+    for axis in 1 .. 2 loop
+      for g in select x ->> 'd1' from jsonb_array_elements(rpt_suppress((
+                 select jsonb_agg(jsonb_build_object('d1', t.g, 'n', t.n, 'v', t.n))
+                   from (select case axis when 1 then d1[j] else d2[j] end as g, sum(k[j]) as n
+                           from generate_series(1, n) j group by 1) t), p_min)) x
+               where not (x ->> 'suppressed')::boolean loop
+        lines := lines || g; la := la || axis;
       end loop;
+    end loop;
+    nr := cardinality(la);
+    a := array_fill(0::numeric, array[greatest(nr, 1), nc]);
+    for r in 1 .. nr loop
+      for q in 1 .. nc loop
+        cj := cols[q];
+        if la[r] = 0 or (case la[r] when 1 then d1[cj] else d2[cj] end) is not distinct from lines[r] then
+          a[r][q] := 1;
+        end if;
+      end loop;
+    end loop;
+    pivcol := array_fill(0, array[greatest(nr, 1)]);
+    prow := 0;
+    for q in 1 .. nc loop
+      exit when prow >= nr;
+      piv := null;
+      for r in prow + 1 .. nr loop
+        if a[r][q] <> 0 then piv := r; exit; end if;
+      end loop;
+      continue when piv is null;
+      prow := prow + 1;
+      if piv <> prow then
+        for i in 1 .. nc loop
+          f := a[piv][i]; a[piv][i] := a[prow][i]; a[prow][i] := f;
+        end loop;
+      end if;
+      pivcol[prow] := q;
+      for r in 1 .. nr loop
+        continue when r = prow or a[r][q] = 0;
+        f := a[r][q];
+        for i in 1 .. nc loop
+          a[r][i] := a[r][i] * a[prow][q] - a[prow][i] * f;
+        end loop;
+        f := 0;
+        for i in 1 .. nc loop
+          f := gcd(f, a[r][i]);
+        end loop;
+        if f > 1 then
+          for i in 1 .. nc loop a[r][i] := a[r][i] / f; end loop;
+        end if;
+      end loop;
+    end loop;
+    fixed := false;
+    for r in 1 .. prow loop
+      q := pivcol[r];
+      continue when exists (select 1 from generate_series(1, nc) z where z <> q and a[r][z] <> 0);
+      determined := cols[q];
+      if k[determined] >= p_min then
+        -- A complement the totals give away is public anyway: show it, and never pick it again.
+        hidden[determined] := false; exposed[determined] := true;
+      else
+        -- A small cell the totals give away: hide the smallest shown cell of its row, else of its column.
+        pick := null;
+        for axis in 1 .. 2 loop
+          best := null;
+          for i in 1 .. n loop
+            if not hidden[i] and not exposed[i] and k[i] > 0 and i <> determined
+               and (case axis when 1 then d1[i] else d2[i] end) is not distinct from (case axis when 1 then d1[determined] else d2[determined] end)
+               and (best is null or k[i] < best) then
+              pick := i; best := k[i];
+            end if;
+          end loop;
+          exit when pick is not null;
+        end loop;
+        if pick is null then
+          raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
+            using errcode = 'insufficient_privilege';
+        end if;
+        hidden[pick] := true;
+      end if;
+      fixed := true;
+      exit;
     end loop;
     exit when not fixed;
   end loop;
@@ -281,7 +337,7 @@ begin
             from jsonb_array_elements(p_cells) with ordinality t(x, o));
 end $$;
 comment on function rpt_suppress_2d(jsonb, int) is
-  'SEC-050: small-cell suppression for cells cut by two dimensions (d1, d2, n, v): every row and every column is suppressed as its own table (rpt_suppress''s rule), then audited by peeling with every public margin (row and column totals of at least min, and the grand total) until no hidden small cell can be worked out; refuses a table that cannot be made safe.';
+  'SEC-050: small-cell suppression for cells cut by two dimensions (d1, d2, n, v): every row and every column is suppressed as its own table (rpt_suppress''s rule), then audited by exact linear algebra against every public margin (row and column totals of at least min, and the grand total) until no hidden small cell can be worked out from them; refuses a table that cannot be made safe.';
 
 -- What the signed-in person reaches for a class: by read grants (scope all, or these people) and by aggregate grants
 -- (scope all, or these people). Internal to rpt_aggregate; not granted.
