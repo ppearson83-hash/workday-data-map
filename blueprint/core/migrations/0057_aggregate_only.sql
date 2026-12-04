@@ -34,9 +34,13 @@
 --   dimension only; pay rounded to the nearest thousand; and the threshold counts the people the figure is over (for
 --   pay, those with base pay). The day is the UTC day, and one reader's calls queue on an advisory lock.
 --
--- Residuals, accepted (design.md): tables over different dimensions, or the same table on two dates, can still be
--- compared (a joiner or leaver between month ends; headcount margins across a 2D and a 1D table), which the log shows
--- and the rounding blunts for pay; a direct database session can roll a call back to a savepoint and keep the result
+-- * Decision recorded (second core review): value figures for a suppressed reader carry noise of up to 5% fixed by the
+--   people in the cell, so one table on two dates no longer gives a joiner's or leaver's pay by subtraction (before,
+--   within 1 to 3%); and rpt_suppress_2d audits its own output by peeling with every public margin, so no hidden small
+--   cell can be worked out from the row and column totals, or refuses the table.
+--
+-- Residuals, accepted (design.md): headcounts on two dates still differ by the joiners and leavers (as rpt_headcount_by
+-- accepts), and many calls over many dates average the noise only as far as different people sets allow; a direct database session can roll a call back to a savepoint and keep the result
 -- with no log row (the text-to-SQL guard runs one SELECT, which cannot), so the budget and log are a record and a speed
 -- bump, not the control; segment-scope roles cannot hold an aggregate grant yet; and an agent may still read the rows
 -- its person may read through free SQL (only its aggregate path is fixed here).
@@ -163,6 +167,17 @@ create trigger aggregate_log_no_truncate before truncate on aggregate_log
 
 create function core_aggregate_budget() returns int language sql immutable as $$ select 200 $$;
 comment on function core_aggregate_budget() is 'SEC-050: how many rpt_aggregate calls one reader may make in a day (200).';
+-- The key for the noise on value figures a suppressed reader gets: random per database, read only by rpt_aggregate.
+create table aggregate_noise_key (id boolean primary key default true check (id), key text not null);
+insert into aggregate_noise_key (key) values (gen_random_uuid()::text || gen_random_uuid()::text);
+insert into sensitivity_register (table_name, class, person_column) values ('aggregate_noise_key', 'internal', 'id');
+comment on table aggregate_noise_key is 'SEC-050: one random key per database that seeds the noise on value figures for suppressed readers (rpt_aggregate). Nobody but the owner reads it. Sensitivity class: internal.';
+comment on column aggregate_noise_key.id is 'Always true: one row.';
+comment on column aggregate_noise_key.key is 'The random key.';
+alter table aggregate_noise_key enable row level security;
+alter table aggregate_noise_key force row level security;
+revoke all on aggregate_noise_key from public;
+
 create function core_aggregate_today() returns date language sql stable as $$ select (now() at time zone 'UTC')::date $$;
 comment on function core_aggregate_today() is 'SEC-050: the day for rpt_aggregate''s budget and as-of, in UTC whatever the session time zone.';
 
@@ -181,8 +196,9 @@ create function rpt_suppress_2d(p_cells jsonb, p_min int default core_suppressio
 language plpgsql immutable as $$
 declare
   n int := jsonb_array_length(coalesce(p_cells, '[]'::jsonb));
-  d1 text[]; d2 text[]; k bigint[]; hidden boolean[];
-  changed boolean := true; g text; axis int; i int; pick int; best bigint; cnt int; tot bigint; rounds int := 0;
+  d1 text[]; d2 text[]; k bigint[]; hidden boolean[]; exposed boolean[]; known boolean[];
+  changed boolean; fixed boolean; g text; axis int; i int; pick int; best bigint; cnt int; tot bigint; rounds int;
+  audits int := 0; unk int; last int;
 begin
   if n = 0 then
     return '[]'::jsonb;
@@ -190,32 +206,82 @@ begin
   select array_agg(x ->> 'd1' order by o), array_agg(x ->> 'd2' order by o), array_agg((x ->> 'n')::bigint order by o)
     into d1, d2, k from jsonb_array_elements(p_cells) with ordinality t(x, o);
   hidden := array(select k[j] between 1 and p_min - 1 from generate_series(1, n) j);
-  while changed and rounds < 100 loop
-    changed := false; rounds := rounds + 1;
-    for axis in 1 .. 2 loop
-      for g in select distinct case axis when 1 then d1[j] else d2[j] end from generate_series(1, n) j loop
-        select count(*), coalesce(sum(k[j]), 0) into cnt, tot from generate_series(1, n) j
-         where hidden[j] and (case axis when 1 then d1[j] else d2[j] end) is not distinct from g;
-        continue when cnt = 0 or (cnt >= 2 and tot >= p_min);
-        pick := null; best := null;
-        for i in 1 .. n loop
-          if not hidden[i] and k[i] > 0 and (case axis when 1 then d1[i] else d2[i] end) is not distinct from g
-             and (best is null or k[i] < best) then
-            pick := i; best := k[i];
+  exposed := array(select false from generate_series(1, n) j);
+  loop
+    audits := audits + 1;
+    if audits > 10 * n + 10 then
+      raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
+        using errcode = 'insufficient_privilege';
+    end if;
+    -- 1. Protect each line: a row or column with hidden cells needs at least two holding at least min people.
+    changed := true; rounds := 0;
+    while changed and rounds < 100 loop
+      changed := false; rounds := rounds + 1;
+      for axis in 1 .. 2 loop
+        for g in select distinct case axis when 1 then d1[j] else d2[j] end from generate_series(1, n) j loop
+          select count(*), coalesce(sum(k[j]), 0) into cnt, tot from generate_series(1, n) j
+           where hidden[j] and (case axis when 1 then d1[j] else d2[j] end) is not distinct from g;
+          continue when cnt = 0 or (cnt >= 2 and tot >= p_min);
+          pick := null; best := null;
+          for i in 1 .. n loop
+            if not hidden[i] and not exposed[i] and k[i] > 0 and (case axis when 1 then d1[i] else d2[i] end) is not distinct from g
+               and (best is null or k[i] < best) then
+              pick := i; best := k[i];
+            end if;
+          end loop;
+          if pick is not null then
+            hidden[pick] := true; changed := true;
           end if;
         end loop;
-        if pick is not null then
-          hidden[pick] := true; changed := true;
-        end if;
       end loop;
     end loop;
+    -- 2. Audit as an attacker would: every row and column total of at least min people is public (a one-dimension
+    -- call shows it), and so is the grand total. Peel any line with one unknown cell left. A hidden cell of at least
+    -- min that peels out is public anyway, so it is shown and never picked again; a small one that peels out makes
+    -- another cell of that line hidden. Then protect and audit again.
+    known := array(select not hidden[j] from generate_series(1, n) j);
+    fixed := false;
+    changed := true;
+    <<peel>>
+    while changed loop
+      changed := false;
+      for axis in 0 .. 2 loop
+        for g in select distinct case axis when 0 then '' when 1 then d1[j] else d2[j] end from generate_series(1, n) j loop
+          select coalesce(sum(k[j]), 0), count(*) filter (where not known[j]), max(j) filter (where not known[j])
+            into tot, unk, last from generate_series(1, n) j
+           where axis = 0 or (case axis when 1 then d1[j] else d2[j] end) is not distinct from g;
+          continue when unk <> 1 or tot < p_min;
+          known[last] := true; changed := true;
+          if k[last] >= p_min then
+            hidden[last] := false; exposed[last] := true;
+          else
+            pick := null; best := null;
+            for i in 1 .. n loop
+              if not hidden[i] and not exposed[i] and k[i] > 0 and i <> last
+                 and (axis = 0 or (case axis when 1 then d1[i] else d2[i] end) is not distinct from g)
+                 and (best is null or k[i] < best) then
+                pick := i; best := k[i];
+              end if;
+            end loop;
+            if pick is null then
+              raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
+                using errcode = 'insufficient_privilege';
+            end if;
+            hidden[pick] := true;
+          end if;
+          fixed := true;
+          exit peel;
+        end loop;
+      end loop;
+    end loop;
+    exit when not fixed;
   end loop;
   return (select jsonb_agg(case when hidden[o] then x || jsonb_build_object('n', null, 'v', null, 'suppressed', true)
                                 else x || jsonb_build_object('suppressed', false) end order by o)
             from jsonb_array_elements(p_cells) with ordinality t(x, o));
 end $$;
 comment on function rpt_suppress_2d(jsonb, int) is
-  'SEC-050: small-cell suppression for cells cut by two dimensions (d1, d2, n, v): every row and every column is suppressed as its own table (rpt_suppress''s rule), repeated until stable.';
+  'SEC-050: small-cell suppression for cells cut by two dimensions (d1, d2, n, v): every row and every column is suppressed as its own table (rpt_suppress''s rule), then audited by peeling with every public margin (row and column totals of at least min, and the grand total) until no hidden small cell can be worked out; refuses a table that cannot be made safe.';
 
 -- What the signed-in person reaches for a class: by read grants (scope all, or these people) and by aggregate grants
 -- (scope all, or these people). Internal to rpt_aggregate; not granted.
@@ -237,6 +303,14 @@ begin
 end $$;
 comment on function core_aggregate_reach(text) is
   'SEC-050: whom the signed-in person reaches for a class, by read grants and by aggregate grants (all, or the people). Used by rpt_aggregate only.';
+
+-- The noise factor: 1 for a reader who sees every row, else 1 + u/20 with u in [-1, 1) from the key, the metric and
+-- the exact people in the cell. Internal; not granted.
+create function rpt_aggregate_noise(p_visible boolean, p_key text, p_metric text, p_people text) returns numeric
+language sql immutable as $$
+  select case when p_visible or p_people is null then 1::numeric
+              else 1 + (('x' || substr(md5(p_key || '|' || p_metric || '|' || p_people), 1, 8))::bit(32)::int)::numeric / 2147483648 / 20 end
+$$;
 
 create function rpt_aggregate(p_metric text, p_dimensions text[] default '{}', p_filters jsonb default '{}',
                               p_as_of date default null)
@@ -260,6 +334,7 @@ declare
   out jsonb;
   total int;
   hid int;
+  nkey text := (select k.key from aggregate_noise_key k);
 begin
   if me is null then
     raise exception 'rpt_aggregate: sign in first' using errcode = 'insufficient_privilege';
@@ -312,7 +387,8 @@ begin
            'supervisory_org', (select o.code from org_unit o where o.id = x.supervisory_org_id),
            'job_profile', (select j.code from job_profile j where j.id = x.job_profile_id),
            'pay_grade', x.pay_grade,
-           'fte', x.fte, 'years', x.years_of_service, 'pay', x.annual_base_pay, 'currency', x.pay_currency)), '[]')
+           'fte', x.fte, 'years', x.years_of_service, 'pay', x.annual_base_pay, 'currency', x.pay_currency,
+           'pid', x.person_id)), '[]')
     into hid, rows_j
     from (select h.*,
                  (re.reads_all or h.person_id = any (re.read_ids)) and (rc.reads_all or h.person_id = any (rc.read_ids)) as vis,
@@ -324,7 +400,9 @@ begin
 
   -- A suppressed reader gets one table per question, cut by dimensions over the whole population: no filters (a filter
   -- fetches a complement cell on its own, and the total minus the shown cells then gives the hidden one), and a value
-  -- metric (FTE, service, pay) by one dimension only. Pay is rounded to the nearest thousand.
+  -- metric (FTE, service, pay) by one dimension only. A value figure carries noise of up to 5% either way, fixed by
+  -- the key and the exact people in the cell (asking again gives the same figure; two dates differing by one joiner
+  -- give independent noise, so subtracting them no longer gives the joiner), and pay is rounded to the thousand.
   if not visible and f <> '{}'::jsonb then
     raise exception 'rpt_aggregate: filters need a reader who sees every row in the population; ask by dimension instead (SEC-050)'
       using errcode = 'insufficient_privilege';
@@ -348,10 +426,14 @@ begin
                  end as n,
                  case p_metric
                    when 'headcount' then count(*)::numeric
-                   when 'fte' then round(sum((r ->> 'fte')::numeric), 2)
-                   when 'length_of_service' then round(avg((r ->> 'years')::numeric), 2)
+                   when 'fte' then round(sum((r ->> 'fte')::numeric) * rpt_aggregate_noise(visible, nkey, p_metric,
+                     string_agg(r ->> 'pid', ',' order by r ->> 'pid') filter (where jsonb_typeof(r -> 'fte') = 'number')), 2)
+                   when 'length_of_service' then round(avg((r ->> 'years')::numeric) * rpt_aggregate_noise(visible, nkey, p_metric,
+                     string_agg(r ->> 'pid', ',' order by r ->> 'pid') filter (where jsonb_typeof(r -> 'years') = 'number')), 2)
                    else case when count(distinct r ->> 'currency') filter (where jsonb_typeof(r -> 'pay') = 'number') = 1
-                             then round(avg((r ->> 'pay')::numeric), case when visible then 0 else -3 end) end
+                             then round(avg((r ->> 'pay')::numeric) * rpt_aggregate_noise(visible, nkey, p_metric,
+                                    string_agg(r ->> 'pid', ',' order by r ->> 'pid') filter (where jsonb_typeof(r -> 'pay') = 'number')),
+                                  case when visible then 0 else -3 end) end
                  end as v
             from jsonb_array_elements(rows_j) r
            where not exists (select 1 from jsonb_each_text(f) e where (r ->> e.key) is distinct from e.value)
@@ -386,7 +468,7 @@ begin
            not visible and total between 1 and core_suppression_min() - 1;
 end $$;
 comment on function rpt_aggregate(text, text[], jsonb, date) is
-  'SEC-050: people figures for readers who may have totals but not rows, and for text-to-SQL questions the visible rows cannot answer. Metric: headcount, fte, length_of_service or average_base_pay. Dimensions: up to two of worker_type, company, cost_center, location, supervisory_org, job_profile, pay_grade (codes). Filters: up to three {"dimension": "code"}, only for a reader who sees every row. As-of: today (UTC) or a past month end. Unless the reader sees every row (never an agent), cells under 5 people are suppressed with complementary suppression, a value metric takes one dimension and pay is rounded to the thousand. A (total) row follows. Each call is logged and counts toward a daily budget of 200.';
+  'SEC-050: people figures for readers who may have totals but not rows, and for text-to-SQL questions the visible rows cannot answer. Metric: headcount, fte, length_of_service or average_base_pay. Dimensions: up to two of worker_type, company, cost_center, location, supervisory_org, job_profile, pay_grade (codes). Filters: up to three {"dimension": "code"}, only for a reader who sees every row. As-of: today (UTC) or a past month end. Unless the reader sees every row (never an agent), cells under 5 people are suppressed with complementary suppression, a value metric takes one dimension and carries up to 5% noise fixed by the people in the cell, and pay is rounded to the thousand. A (total) row follows. Each call is logged and counts toward a daily budget of 200.';
 
 -- The calls, for security_admin, privacy_officer and the auditor (never an agent).
 create function aggregate_queries(p_from date default core_aggregate_today() - 7, p_to date default core_aggregate_today())
@@ -443,7 +525,7 @@ end $$;
 -- Pin, own and grant (create or replace drops a function's search_path).
 do $$ declare f text; begin
   foreach f in array array['core_my_grants()', 'core_my_segment_grants()', 'core_my_aggregate_grants(text)',
-                           'core_aggregate_log_append_only()', 'aggregate_log_purge()', 'core_aggregate_budget()', 'core_aggregate_today()', 'core_aggregate_reach(text)', 'rpt_suppress_2d(jsonb, integer)',
+                           'core_aggregate_log_append_only()', 'aggregate_log_purge()', 'core_aggregate_budget()', 'core_aggregate_today()', 'core_aggregate_reach(text)', 'rpt_suppress_2d(jsonb, integer)', 'rpt_aggregate_noise(boolean, text, text, text)',
                            'rpt_aggregate(text, text[], jsonb, date)', 'aggregate_queries(date, date)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);

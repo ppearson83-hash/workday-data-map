@@ -702,6 +702,8 @@ do $catalog$ begin
 ["public", "aggregate_log", "reader_person_id", "internal"],
 ["public", "aggregate_log", "suppressed", "internal"],
 ["public", "aggregate_log", "via_agent", "internal"],
+["public", "aggregate_noise_key", "id", "internal"],
+["public", "aggregate_noise_key", "key", "internal"],
 ["public", "application", "disposition", "employment"],
 ["public", "application", "id", "employment"],
 ["public", "application", "offer", "compensation"],

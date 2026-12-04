@@ -18,6 +18,7 @@ pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Po
 TAG = uuid.uuid4().hex[:8]
 APP = f'sec050_app_{TAG}'
 ANALYST, HRA, SEC, PLAIN, BOTH = 44, 10, 11, 45, 46   # workforce_analyst (all); hr_admin (all); security_admin; nobody; analyst + agent
+PEELER, DIFFER = 47, 48                                # two more analysts with their own daily budgets
 
 
 def pid(n):
@@ -68,6 +69,7 @@ def db():
           insert into role_assignment (position_id, role_code, scope)
           select w.position_id, r.role, 'all' from worker_current w
             join (values ('{pid(ANALYST)}'::uuid, 'workforce_analyst'), ('{pid(BOTH)}'::uuid, 'workforce_analyst'),
+                         ('{pid(PEELER)}'::uuid, 'workforce_analyst'), ('{pid(DIFFER)}'::uuid, 'workforce_analyst'),
                          ('{pid(HRA)}'::uuid, 'hr_admin'), ('{pid(SEC)}'::uuid, 'security_admin')) r(person, role)
               on r.person = w.person_id;""")
         yield d
@@ -273,3 +275,85 @@ def test_explain_access_says_aggregate_only(db):
     r = db.rows(ANALYST, f"select explain_access('{pid(HRA)}', 'compensation.annual_base_pay') ->> 'reason';")
     assert r == [['aggregate only (rpt_aggregate)']]
     assert db.rows(PLAIN, f"select explain_access('{pid(HRA)}', 'compensation.annual_base_pay') ->> 'reason';") == [['no grant']]
+
+
+DIMS = ['worker_type', 'company', 'cost_center', 'location', 'supervisory_org', 'job_profile', 'pay_grade']
+
+
+def peel(cells, rows, cols, grand):
+    """What an attacker works out from a 2D table and the public margins: any line with one unknown cell left."""
+    known = {c: v for c, v in cells.items() if v is not None}
+    unknown = {c for c, v in cells.items() if v is None}
+    lines = ([(lambda c, a=a: c[0] == a, m) for a, m in rows.items()] + [(lambda c, b=b: c[1] == b, m) for b, m in cols.items()]
+             + [(lambda c: True, grand)])
+    found, changed = {}, True
+    while changed:
+        changed = False
+        for inline, m in lines:
+            if m is None:
+                continue
+            u = [c for c in unknown if inline(c)]
+            if len(u) == 1:
+                v = m - sum(v for c, v in known.items() if inline(c))
+                known[u[0]] = found[u[0]] = v
+                unknown.discard(u[0])
+                changed = True
+    return found
+
+
+def test_no_small_cell_peels_out_of_any_two_dimension_table(db):
+    # Core re-review of #423: in job_profile x pay_grade the G4 column held one hidden cell, so the public G4 total gave
+    # it, and from it a head of function with no base pay. Every pair, with the one-dimension tables as margins.
+    margins = {}
+    for d in DIMS:
+        rows = agg(db, PEELER, 'headcount', [d])
+        margins[d] = {r[0]: (int(r[2]) if r[2] else None) for r in rows if r[0] != '(total)'}
+    tried = refused = 0
+    for i, a in enumerate(DIMS):
+        for b in DIMS[i + 1:]:
+            r = db.session(PEELER, f"select * from rpt_aggregate('headcount', array['{a}', '{b}']);")
+            if r.returncode:
+                assert 'cannot be shown by two dimensions' in r.stderr, r.stderr
+                refused += 1
+                continue
+            tried += 1
+            rows = [line.split('|') for line in r.stdout.strip().splitlines() if line]
+            cells = {(x[0], x[1]): (int(x[2]) if x[2] else None) for x in rows if x[0] != '(total)'}
+            grand = int(total(rows)[2]) if total(rows)[2] else None
+            found = peel(cells, margins[a], margins[b], grand)
+            assert all(v == 0 or v >= 5 for v in found.values()), (a, b, {c: v for c, v in found.items() if 0 < v < 5})
+    assert tried >= 15 and refused <= 6
+
+
+def test_value_noise_is_fixed_by_the_cell_and_spoils_date_differencing(db):
+    # Core re-review of #423: average pay by supervisory_org on two month ends either side of one joiner gave the
+    # joiner's pay within 1 to 3%. With noise fixed by the cell's people, the same call agrees with itself, and the
+    # difference misses by far more.
+    a = agg(db, DIFFER, 'average_base_pay', ['supervisory_org'], as_of='2024-06-30')
+    assert a == agg(db, DIFFER, 'average_base_pay', ['supervisory_org'], as_of='2024-06-30')
+    ends = [db.val(f"select (date '2024-01-01' + interval '{m + 1} month' - interval '1 day')::date") for m in range(0, 34, 1)]
+    truth, seen = {}, {}
+    for e in ends:
+        truth[e] = {}
+        for line in db.val(f"""select o.code, h.person_id, h.annual_base_pay from rpt_headcount_on(date '{e}', now()) h
+                               join org_unit o on o.id = h.supervisory_org_id
+                              where h.is_primary and h.annual_base_pay is not null""").splitlines():
+            org, p, pay = line.split('|')
+            truth[e].setdefault(org, {})[p] = float(pay)
+        seen[e] = {r[0]: r for r in agg(db, DIFFER, 'average_base_pay', ['supervisory_org'], as_of=e)}
+    errors = []
+    for e0, e1 in zip(ends, ends[1:]):
+        for org, people in truth[e1].items():
+            before = truth[e0].get(org, {})
+            new = set(people) - set(before)
+            if len(new) != 1 or set(before) - set(people) or len(before) < 5:
+                continue
+            r0, r1 = seen[e0].get(org), seen[e1].get(org)
+            if not (r0 and r1 and r0[3] and r1[3]):
+                continue
+            guess = int(r1[2]) * float(r1[3]) - int(r0[2]) * float(r0[3])
+            pay = people[new.pop()]
+            errors.append(abs(guess - pay) / pay)
+    assert len(errors) >= 5, errors
+    errors.sort()
+    assert errors[len(errors) // 2] > 0.05, errors     # rounding alone: within 1 to 3%
