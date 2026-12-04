@@ -12,33 +12,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
-  "number": 447,
-  "title": "FIN-034: least-privilege login for chart-of-accounts loads",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/447"
- },
- {
   "number": 449,
   "title": "INT-026: cutover list of in-flight approvals per manager",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
  },
  {
-  "number": 450,
-  "title": "Fabric probe: recognise the Fabric SQL endpoint's SELECT denial (FAB-009)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/450"
- },
- {
   "number": 451,
   "title": "FIN-012: payment runs, bank-detail hold, statement import and bank reconciliation",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/451"
  },
  {
   "number": 452,
   "title": "HR-031: a load login cannot undo HR events (core 0059)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/452"
  }
 ]
