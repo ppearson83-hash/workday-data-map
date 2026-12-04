@@ -1,11 +1,5 @@
 [
  {
-  "number": 417,
-  "title": "FIN-014: versioned budgets, position budget and budget against actual",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/417"
- },
- {
   "number": 419,
   "title": "PSA-014: draft contracts and rate cards by command (first slice)",
   "state": "Draft",
@@ -26,7 +20,13 @@
  {
   "number": 422,
   "title": "Retire Vercel: remove vercel.json and api/",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/422"
+ },
+ {
+  "number": 423,
+  "title": "SEC-050: aggregate-only grant and rpt_aggregate, totals without rows (core 0057)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
  }
 ]
