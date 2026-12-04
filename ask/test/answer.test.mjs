@@ -126,6 +126,9 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'select count(*) from rpt_headcount, core_log.may_read': /schema core_log|reads core_log/,
     'select 1 from rpt_headcount) as a, (select 1': /closes a bracket/,
     'select (1 from rpt_headcount': /bracket open/,
+    // third round: names on Object.prototype are not views, and one question cannot join the views without bound
+    'select constructor() from rpt_headcount': /calls constructor/,
+    'select count(*) from rpt_open_positions a, rpt_open_positions b, rpt_open_positions c, rpt_open_positions d, rpt_open_positions e': /at most 4/,
   };
   for (const [sql, why] of Object.entries(refused)) {
     const g = guardQuestionSql(sql, relations, routines, schemas);

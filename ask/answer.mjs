@@ -36,6 +36,7 @@ export const RPT_FUNCTIONS = { rpt_headcount_on: 'as_of', rpt_movements_between:
 export const PAY_COLUMNS = ['annual_base_pay', 'compa_ratio', 'range_position'];
 export const MAX_ROWS = 500;
 export const MAX_SQL = 4000;
+export const MAX_READS = 4;
 
 // Functions a query may call: aggregates, arithmetic, dates and text. Anything else, including every core function,
 // set_config and current_setting (either could change who the query runs as), is refused.
@@ -95,6 +96,7 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   const other = new Set(relations.map((r) => String(r).toLowerCase()).filter((r) => !allowed.has(r)));
   const views = new Set(), functions = new Set();
   const fns = new Set(routines.map((r) => String(r).toLowerCase()));
+  let reads = 0;
   const spaces = new Set(['pg_catalog', 'information_schema', 'public', 'psa', 'pg_temp', 'pg_toast', ...schemas.map((x) => String(x).toLowerCase())]);
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)(\s*\.\s*[a-z_][a-z0-9_]*)?(\s*\()?/gi)) {
     const word = m[1].toLowerCase();
@@ -106,14 +108,16 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
     if (second && (fns.has(second) || second.startsWith('pg_'))) return { ok: false, reason: `uses ${word}.${second}, which calls ${second}(), and that is not allowed` };
     if (m[2] && m[3]) return { ok: false, reason: `calls ${word}${m[2].replace(/\s/g, '')}(), which is not allowed` };
     if (m[3] && !m[2]) {
-      if (word in RPT_FUNCTIONS) { functions.add(word); continue; }
+      if (Object.hasOwn(RPT_FUNCTIONS, word)) { functions.add(word); reads++; continue; }
       if (SAFE_FUNCTIONS.has(word) || KEYWORDS.has(word)) continue;
       return { ok: false, reason: `calls ${word}(), which is not one of the allowed functions` };
     }
-    if (word in VIEWS || REFERENCE.includes(word)) views.add(word);
+    if (Object.hasOwn(VIEWS, word) || REFERENCE.includes(word)) { views.add(word); reads++; }
     else if (other.has(word)) return { ok: false, reason: `reads ${word}, which is not one of the people analytics views (rpt_*)` };
   }
   if (!views.size && !functions.size) return { ok: false, reason: 'reads none of the people analytics views' };
+  // A cap on view and function mentions bounds the joins one question can build (a 5 s statement timeout backs it).
+  if (reads > MAX_READS) return { ok: false, reason: `reads the views ${reads} times; at most ${MAX_READS} are allowed in one question` };
   return { ok: true, sql, views: [...views].sort(), functions: [...functions].sort() };
 }
 
@@ -141,7 +145,7 @@ export async function asPerson(db, person_id, fn, { login = null, via_agent = nu
 /** Comments for the views a query read, and the metric definitions whose source names one of them or an as-of function. */
 export async function describe(db, names) {
   const views = [];
-  for (const name of names.filter((n) => n in VIEWS || REFERENCE.includes(n))) {
+  for (const name of names.filter((n) => Object.hasOwn(VIEWS, n) || REFERENCE.includes(n))) {
     const cols = (await db.query(`select a.attname as name, col_description(a.attrelid, a.attnum) as comment
       from pg_attribute a where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum`, [name])).rows;
     const comment = (await db.query('select obj_description($1::regclass, \'pg_class\') as c', [name])).rows[0].c;
@@ -217,7 +221,7 @@ export async function answer(db, { person_id, question, sql = null, model = null
     const after = await who();
     if (after.u !== before.u || after.c !== before.c) throw new Error('the query changed who it runs as, so its result was discarded');
     const visible = {}, dates = {};
-    for (const v of g.views.filter((v) => v in VIEWS)) {
+    for (const v of g.views.filter((v) => Object.hasOwn(VIEWS, v))) {
       const col = VIEWS[v];
       const s = (await tx.query(`select count(*)::int as n${col ? `, max(${col})::date as d` : ''} from ${v}`)).rows[0];
       visible[v] = s.n;
