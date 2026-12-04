@@ -44,12 +44,20 @@
       "docs": "nl2sql/server.mjs"
     },
     {
+      "id": "model_routing", "layer": "foundation", "section": "platform", "name": "Model routing", "backlog": "ai-platform", "item": "AI-013",
+      "summary": "One configuration file (ai/routing.json) maps each task class (extraction, classification, drafting, text-to-SQL, contract reading, planning) to a model tier, and every process keeps a no-model path through its form.",
+      "does": ["Changing a class's tier in ai/routing.json changes the model the next call and its trace record, with no code change", "Tiers are free only: the Workers AI daily allowance or a local model on your own machine; the lint refuses any paid provider while the paid spend limit is 0", "A class with a model needs an eval suite that scores it, a share of the free allowance (AI-044) and a list of what it sends, none of it SEC-010 walled data", "Model calls off (routing.json models: off, or AI_MODELS=off) switch every class off, the eval endpoint and runners included; a test completes every registry command through its form with zero model calls in the trace store", "Score and cost per class for each tier from the side-by-side release run (evals/release/tiers.mjs)"],
+      "paths": ["ai", "mcp/act/routed.mjs", "mcp/act/test/routing.test.mjs", "evals/release/tiers.mjs"],
+      "ai": ["nl2sql-workers-ai", "evals-workers-ai", "evals-local"],
+      "docs": "ai/README.md"
+    },
+    {
       "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
       "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)", "Daily samples are stratified by module, failures are grouped by cause on the scorecard, and a warning shows when no daily run has passed in 36 hours (AI-043)", "A release gate on the act tools and text-to-SQL (AI-008): each write scenario's dry-run diff is compared with an expected diff, each question's rows on the demo company are compared as the asking reader, and a pull request fails below the stated minimum or on any failing scope-leak case", "The same two suites run on two free models side by side, reported and not gating, with slots for the SEC-010 wall on special-category, bank and ID data"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
-      "ai": ["evals-workers-ai", "evals-workers-ai-second", "evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-workers-ai-second", "evals-claude", "evals-local", "mcp-clients"],
       "docs": "mcp/README.md"
     },
     {
@@ -320,10 +328,11 @@
     {
       "id": "nl2sql-workers-ai", "model": "@cf/qwen/qwen2.5-coder-32b-instruct", "provider": "Cloudflare Workers AI",
       "where": "Plain-English SQL box (/api/nl2sql)", "when": "Default at run time, while no Anthropic key is set on the Worker",
-      "config": "Worker AI binding in wrangler.jsonc; NL2SQL_MODEL overrides the model",
+      "config": "The text_to_sql class's tier in ai/routing.json (AI-013); Worker AI binding in wrangler.jsonc; NL2SQL_MODEL overrides the model for one deployment; AI_MODELS=off turns it off",
       "phase": "run time",
       "evidence": [
-        { "file": "nl2sql/server.mjs", "match": "WORKERS_AI_MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct'" },
+        { "file": "ai/routing.json", "match": "\"model\": \"@cf/qwen/qwen2.5-coder-32b-instruct\"" },
+        { "file": "nl2sql/server.mjs", "match": "const ROUTED = route('text_to_sql');" },
         { "file": "wrangler.jsonc", "match": "\"ai\": { \"binding\": \"AI\" }" }
       ]
     },
@@ -364,6 +373,16 @@
       "evidence": [
         { "file": "evals/proxy/eval_model.mjs", "match": "'@cf/qwen/qwen2.5-coder-32b-instruct'];" },
         { "file": ".github/workflows/evals.yml", "match": "node evals/release/run.mjs --quiet --models" }
+      ]
+    },
+    {
+      "id": "evals-local", "model": "Any model served on your own machine (routing tier local, default qwen2.5-coder:7b)", "provider": "Local, OpenAI-compatible server (Ollama, llama.cpp, LM Studio)",
+      "where": "Evals: any runner with --model local:<name>, to score a task class on a local model (AI-013)", "when": "By hand on a machine running the model; never in CI or on the site, which cannot reach it",
+      "config": "LOCAL_MODEL_URL (must be localhost; default http://127.0.0.1:11434/v1/chat/completions); the local tier in ai/routing.json",
+      "phase": "by hand",
+      "evidence": [
+        { "file": "evals/model_client.mjs", "match": "export function localClient(" },
+        { "file": "ai/routing.json", "match": "\"provider\": \"local\"" }
       ]
     },
     {

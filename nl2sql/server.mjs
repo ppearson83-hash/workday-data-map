@@ -9,20 +9,26 @@
 //   NL2SQL_PROVIDER   'claude' | 'workers-ai' | 'off'. Default: 'claude' when ANTHROPIC_API_KEY is set, else
 //                     'workers-ai' when the AI binding exists (wrangler.jsonc "ai"), else off.
 //   ANTHROPIC_API_KEY Worker secret (never in the repo). NL2SQL_CLAUDE_MODEL overrides the model.
-//   NL2SQL_MODEL      Workers AI model id (free tier; default below).
+//   NL2SQL_MODEL      Workers AI model id; overrides the routing for this deployment.
+// AI-013: the Workers AI model is the text_to_sql class's tier in ai/routing.json, so it changes there with no code
+// change. Model calls off (routing.json "models": "off", or the Worker variable AI_MODELS=off) switch the box off
+// for every provider; people write the SQL themselves, which the SQL tab always allows.
 // Claude is called over HTTPS with fetch rather than the SDK: the Worker bundles only what worker/index.js imports and
 // the deploy installs nothing but wrangler (.github/deploy), so there is no node_modules for the SDK to come from.
 // Logs carry provider, outcome and time only: no question text, SQL or address (as for /mcp).
 import schema from './schema.mjs';
 import { guardSql, extractSql } from './guard.mjs';
 import { budgetFrom, underBudget } from './budget.mjs';
+import { route } from '../ai/router.mjs';
 import { redact } from '../security/wall/redact.mjs';
 
 export const VIEWS = schema.views.map((v) => v.name);
 export const CLAUDE_MODEL = 'claude-opus-5-5';
-export const WORKERS_AI_MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct';
-// Its Workers AI price in neurons per million tokens [input, output], for the allowance share (AI-044).
-export const WORKERS_AI_RATE = [60_000, 90_909];
+// The routed model and its Workers AI price in neurons per million tokens [input, output], for the allowance share
+// (AI-044). Both come from ai/routing.json (null when the class is off).
+const ROUTED = route('text_to_sql');
+export const WORKERS_AI_MODEL = ROUTED.off ? null : ROUTED.model;
+export const WORKERS_AI_RATE = ROUTED.off ? null : ROUTED.rate;
 const MAX_Q = 500, TIMEOUT_MS = 25_000;
 
 function schemaText() {
@@ -55,11 +61,14 @@ ${schema.joins.map((j) => `- ${j}`).join('\n')}`;
 
 export function pickProvider(env) {
   const p = String(env?.NL2SQL_PROVIDER || '').toLowerCase();
-  if (p === 'off') return null;
+  // AI-013: the text_to_sql class set to off (or model calls off) switches the box off for every provider, Claude too
+  const routed = route('text_to_sql', { env: env ?? {} });
+  if (p === 'off' || routed.off) return null;
   if (p === 'claude') return env?.ANTHROPIC_API_KEY ? 'claude' : null;
-  if (p === 'workers-ai') return env?.AI ? 'workers-ai' : null;
+  const wai = Boolean(env?.AI) && routed.provider === 'workers-ai';   // the Worker reaches no other provider
+  if (p === 'workers-ai') return wai ? 'workers-ai' : null;
   if (env?.ANTHROPIC_API_KEY) return 'claude';
-  if (env?.AI) return 'workers-ai';
+  if (wai) return 'workers-ai';
   return null;
 }
 
@@ -93,9 +102,10 @@ async function askClaude(question, env, fetchImpl) {
 // AI-044: a Workers AI call runs under the 'nl2sql' share of the free daily allowance (nl2sql/budget.mjs), so the
 // public box cannot spend the evals' share. A spent share answers { budget } and the call is not made.
 async function askWorkersAi(question, env, now = Date.now()) {
-  const model = env.NL2SQL_MODEL || WORKERS_AI_MODEL;
+  const routed = route('text_to_sql', { env });
+  const model = env.NL2SQL_MODEL || routed.model;
   const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }];
-  const r = await underBudget(budgetFrom(env), 'nl2sql', model === WORKERS_AI_MODEL ? WORKERS_AI_RATE : null, { promptText: SYSTEM + question, maxOut: 800 },
+  const r = await underBudget(budgetFrom(env), routed.budget_caller, model === routed.model ? routed.rate : null, { promptText: SYSTEM + question, maxOut: 800 },
     () => env.AI.run(model, { messages, max_tokens: 800, temperature: 0 }), now);
   if (r.refused) return { budget: r.refused, model };
   const out = r.out;
@@ -131,7 +141,7 @@ export async function handleNl2Sql({ method, body, limited = false }, env = {}, 
     if (a.refused) return reply(200, { ok: false, sql: '', provider, model: a.model, reason: 'The model declined this question.' }, { nl2sql: provider, ok: false, why: 'refusal', ms });
     const g = guardSql(extractSql(a.text));
     return reply(200, { ok: g.ok, sql: g.sql, provider, model: a.model, ...(g.ok ? {} : { reason: g.reason }) },
-      { nl2sql: provider, ok: g.ok, ms });
+      { nl2sql: provider, model: a.model, ok: g.ok, ms });   // AI-013: the routed model, for the class's trace
   } catch (e) {
     return reply(502, { error: 'model_unavailable', message: 'The model did not answer. Try again in a minute.' },
       { nl2sql: provider, ok: false, why: e?.upstream || e?.name || 'error', ms: Date.now() - t0 });

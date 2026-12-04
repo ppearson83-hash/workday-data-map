@@ -38,6 +38,9 @@ jobs:
       - name: Agent run traces and model budgets (AI-011)
         if: always()
         run: node --test mcp/act/test/trace.test.mjs
+      - name: Routed model runs, and every registry command by form with model calls off (AI-013)
+        if: always()
+        run: node --test mcp/act/test/routing.test.mjs
       - name: OpenAPI 3.1 lint, event catalogue and cursor replay (AI-005)
         if: always()
         run: |
