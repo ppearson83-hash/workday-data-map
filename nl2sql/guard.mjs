@@ -24,7 +24,7 @@ export function extractSql(text) {
 
 // Blank out string literals, quoted identifiers and comments so keyword checks only see SQL.
 function code(sql) {
-  return sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? 'x' : ' '));
+  return sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n\r]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? 'x' : ' '));
 }
 
 export function guardSql(raw) {
@@ -45,7 +45,8 @@ export function guardSql(raw) {
   for (const m of c.matchAll(/\b(from|join|lateral)\s+([a-z_][a-z0-9_.]*)\s*\(/gi))
     if (!TABLE_FNS.has(m[2].toLowerCase())) return { ok: false, sql, reason: `reads from ${m[2]}(), which is not allowed` };
   // a quoted string where a table goes is a file or URL read (DuckDB replacement scan); checkParsed catches the rest
-  if (/\b(from|join)\s*\(?\s*'/i.test(sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' '))) return { ok: false, sql, reason: 'reads a file or URL' };
+  // (comments are dropped in the same single pass that keeps strings, so a '--' inside a string cannot hide the rest)
+  if (/\b(from|join)\s*\(?\s*'/i.test(sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n\r]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === "'" || m[0] === '"' ? m : ' ')))) return { ok: false, sql, reason: 'reads a file or URL' };
   return { ok: true, sql };
 }
 
