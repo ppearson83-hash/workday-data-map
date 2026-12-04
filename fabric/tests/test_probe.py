@@ -33,7 +33,7 @@ class Fake(deploy.Api):
         return deploy.check_status(method, url, Resp(status, body), ok)
 
 
-TABLES = [f'{LH}/Tables/dbo/gold_headcount', f'{LH}/Tables/dbo/core_person']
+TABLES = [f'{LH}/Tables/dbo/gold_headcount', f'{LH}/Tables/core_person']  # both layouts
 
 
 def test_onelake_denied_everywhere_passes():
@@ -88,6 +88,34 @@ def test_sql_sees_nothing(monkeypatch, counts, select_ok, leaky):
     assert bool(probe.probe_sql('h', 't', TABLES)) is leaky
 
 
+def tree(layout):
+    """A fake OneLake listing: `layout` maps a directory to its children (names relative to it)."""
+    def status_for(url):
+        d = url.split('directory=')[-1]
+        if d not in layout:
+            return 404, {}
+        return 200, {'paths': [{'name': f'{d}/{c}'} for c in layout[d]]}
+    return Fake(status_for)
+
+
+@pytest.mark.parametrize('layout, expected', [
+    # default lakehouse (no schemas): Tables/<table>, shown by the SQL endpoint as dbo.<table>
+    ({f'{LH}/Tables': ['core_person', 'gold_headcount'],
+      f'{LH}/Tables/core_person': ['_delta_log', 'part-0.parquet'],
+      f'{LH}/Tables/gold_headcount': ['_delta_log']},
+     [('dbo', 'core_person'), ('dbo', 'gold_headcount')]),
+    # schema-enabled lakehouse: Tables/<schema>/<table>
+    ({f'{LH}/Tables': ['dbo', 'hr'], f'{LH}/Tables/dbo': ['core_person'], f'{LH}/Tables/hr': ['leave'],
+      f'{LH}/Tables/dbo/core_person': ['_delta_log'], f'{LH}/Tables/hr/leave': ['_delta_log', 'x.parquet']},
+     [('dbo', 'core_person'), ('hr', 'leave')]),
+])
+def test_table_folders_both_layouts(layout, expected):
+    tables = probe.table_folders(tree(layout), WS, LH)
+    assert [probe.sql_name(t) for t in tables] == expected
+    # each table's own _delta_log is what the direct read uses (a data file is never mistaken for a table)
+    assert len(probe.first_log_files(tree({**layout, **{f'{t}/_delta_log': ['0.json'] for t in tables}}), WS, tables)) == len(tables)
+
+
 def test_no_tables_to_try_fails_closed():
     with pytest.raises(SystemExit, match='nothing to try'):
         probe.table_folders(Fake(lambda u: (200, {'paths': []})), WS, LH)
@@ -136,3 +164,16 @@ def test_onelake_direct_file_read_is_a_leak():
         return (200, b'{}') if '_delta_log' in u else (403, {})
     leaks = probe.probe_onelake(Fake(status), WS, LH, TABLES, [f'{TABLES[0]}/_delta_log/00000000000000000000.json'])
     assert any('read a table file' in x for x in leaks)
+
+
+def test_sql_queries_use_the_endpoint_names(monkeypatch):
+    # a wrong name would be refused with 208 and counted as a denial, so the names must be the real ones
+    seen = []
+
+    class Rec(Cur):
+        def execute(self, q):
+            seen.append(q)
+            super().execute(q)
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Rec((0, 0), False)))
+    probe.probe_sql('h', 't', TABLES)
+    assert 'SELECT TOP 1 * FROM [dbo].[gold_headcount]' in seen and 'SELECT TOP 1 * FROM [dbo].[core_person]' in seen

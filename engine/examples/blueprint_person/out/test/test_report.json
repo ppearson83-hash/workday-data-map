@@ -28,6 +28,13 @@
       "no_workday_source": 2
     }
   },
+  "masked": {
+    "classes": [
+      "bank",
+      "gov_id"
+    ],
+    "values": 0
+  },
   "signoff": {
     "status": "unsigned",
     "mapping_sha256": "a1c89233fe6c3571eb1c5a226c2b3d5a42bcfcd25b3246fd2f3dccd65f44d068",
