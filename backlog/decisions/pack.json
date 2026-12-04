@@ -39,37 +39,6 @@
       "blocks_count": 9
     },
     {
-      "key": "integration#3",
-      "area": "integration",
-      "short": "What the Business Central route is for",
-      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
-      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Charging for it later is a pricing change.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": "INT-022-business-central-route.md",
-      "direct": [
-        "INT-023",
-        "INT-024",
-        "INT-025",
-        "INT-026"
-      ],
-      "blocks": [
-        "INT-023",
-        "INT-024",
-        "INT-025",
-        "INT-026",
-        "INT-032",
-        "INT-038",
-        "INT-040",
-        "INT-041"
-      ],
-      "blocks_count": 8
-    },
-    {
       "key": "ai-platform#1",
       "area": "ai-platform",
       "short": "Finance approvers in the published map",
@@ -126,6 +95,34 @@
       "blocks_count": 7
     },
     {
+      "key": "integration#3",
+      "area": "integration",
+      "short": "What the Business Central route is for",
+      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
+      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Charging for it later is a pricing change.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": "INT-022-business-central-route.md",
+      "direct": [
+        "INT-024",
+        "INT-025",
+        "INT-026"
+      ],
+      "blocks": [
+        "INT-024",
+        "INT-025",
+        "INT-026",
+        "INT-032",
+        "INT-040",
+        "INT-041"
+      ],
+      "blocks_count": 6
+    },
+    {
       "key": "hr#2",
       "area": "hr",
       "short": "Identity and payroll targets",
@@ -150,29 +147,6 @@
         "SEC-016"
       ],
       "blocks_count": 4
-    },
-    {
-      "key": "finance#2",
-      "area": "finance",
-      "short": "Ledger of record or beside an existing one",
-      "question": "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
-      "default": "Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. Becoming the record later needs the close and audit items, which were needed anyway.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "FIN-016"
-      ],
-      "blocks": [
-        "FIN-016",
-        "INT-024",
-        "INT-032"
-      ],
-      "blocks_count": 3
     },
     {
       "key": "psa#2",
@@ -220,28 +194,6 @@
       "blocks_count": 2
     },
     {
-      "key": "psa#1",
-      "area": "psa",
-      "short": "Revenue recognition in the first PSA release",
-      "question": "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
-      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Low. It only orders the work; nothing is posted until PSA-008 is built.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "PSA-008"
-      ],
-      "blocks": [
-        "FIN-009",
-        "PSA-008"
-      ],
-      "blocks_count": 2
-    },
-    {
       "key": "assessment#1",
       "area": "assessment",
       "short": "Real data for assessment proofs",
@@ -280,27 +232,6 @@
       ],
       "blocks": [
         "MAP-024"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "finance#1",
-      "area": "finance",
-      "short": "Finance v1: one entity or many",
-      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
-      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "FIN-020"
-      ],
-      "blocks": [
-        "FIN-020"
       ],
       "blocks_count": 1
     },
@@ -449,6 +380,40 @@
       "blocks_count": 0
     },
     {
+      "key": "finance#1",
+      "area": "finance",
+      "short": "Finance v1: one entity or many",
+      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
+      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "finance#2",
+      "area": "finance",
+      "short": "Ledger of record or beside an existing one",
+      "question": "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
+      "default": "Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. Becoming the record later needs the close and audit items, which were needed anyway.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
       "key": "hr#1",
       "area": "hr",
       "short": "First HR slice",
@@ -493,6 +458,23 @@
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "psa#1",
+      "area": "psa",
+      "short": "Revenue recognition in the first PSA release",
+      "question": "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
+      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low. It only orders the work; nothing is posted until PSA-008 is built.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "owner_reason": null,
       "record": null,
       "direct": [],

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-369 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+372 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -549,7 +549,7 @@ Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, 
 
 ### MAP-015 Add an order-to-cash and procure-to-pay lineage view
 
-P2 · value 4 · effort L · explore · status in_progress
+P2 · value 4 · effort L · explore · status done
 
 **Problem.** A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain and procure-to-pay now exists in the Finance chain (finance_chain.csv), but neither is drawn, and the catalog has no ledger tables to end the path on.
 
@@ -911,7 +911,7 @@ Personas: cio, caio. From wishes: . Depends on: MAP-002, MAP-005, SEC-003. Evide
 
 ### MAP-016 Derive a dependency-ordered extraction plan from the map
 
-P3 · value 3 · effort M · research · status proposed
+P3 · value 3 · effort M · research · status done
 
 **Problem.** A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access. INT-019 (the engine as migration extractor) is the runner that will consume this plan; it is not needed to produce it.
 
@@ -1837,7 +1837,7 @@ Personas: caio, ciso, cfo, chro. From wishes: CAIO-08, CISO-12. Depends on: AI-0
 
 ### AI-009 Answer plain-language questions with the query, definition and data date shown
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status in_progress
 
 **Problem.** People wait for custom reports or raise tickets for questions about their team, balance, projects or policy. An answer with no visible query cannot be trusted or checked.
 
@@ -1924,7 +1924,7 @@ Personas: caio, cio, ceo, ciso. From wishes: CAIO-09, CIO-14, CEO-01. Depends on
 
 ### AI-013 Route tasks to model tiers by configuration, with a no-model path for every process
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Using one top-tier model for everything makes a small organisation's bill unpredictable and ties the product to one provider. The KBs promise optional and swappable model calls but define no mechanism.
 
@@ -3282,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports
 
-P1 · value 2 · effort M · hardening · status proposed
+P1 · value 2 · effort M · hardening · status done
 
 **Problem.** The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.
 
@@ -3343,7 +3343,7 @@ Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAI
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
-P2 · value 5 · effort M · safeguard · status proposed
+P2 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.
 
@@ -3430,7 +3430,7 @@ Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found b
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Writes are logged but browsing is not. Staff will not trust an AI-native HR system unless they can see who, or which agent, read their pay, bank, ID and special-category data and why.
 
@@ -3535,7 +3535,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup
 
-P2 · value 2 · effort 1 · hardening · status in_progress
+P2 · value 2 · effort 1 · hardening · status done
 
 **Problem.** The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.
 
@@ -4214,7 +4214,7 @@ Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001
 
 ### HR-030 Hires sent through the act engine can be approved
 
-P1 · value 5 · effort S · bug · status in_progress
+P1 · value 5 · effort S · bug · status done
 
 **Problem.** A hire submitted through the act engine (hr/hire example) fails when approved: core raises "hr_event: hire_date is required". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.
 
@@ -4227,6 +4227,22 @@ P1 · value 5 · effort S · bug · status in_progress
 - [ ] The AI-013 test is extended to run through approval
 
 Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
+### HR-031 A load login cannot undo HR events by inserting rescind or correction rows
+
+P1 · value 5 · effort S · bug · status proposed
+
+**Problem.** A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.
+
+**Outcome.** Only rescinds and corrections made through hr_rescind or hr_correct undo an event; a loader cannot fake one.
+
+**Acceptance criteria**
+
+- [ ] Either the loader event_log insert refuses *.rescinded and *.corrected types, or hr_fix_target and hr_events_in_effect trust only rows written under the hr_staffing_writing marker
+- [ ] A test shows a load login inserting such a row leaves the target event in effect
+- [ ] Security reviews the chosen fix
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-028. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 
@@ -4340,7 +4356,7 @@ Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/doc
 
 ### HR-029 HR admins can only edit the organisation units inside their own scope
 
-P1 · value 5 · effort L · hardening · status in_progress
+P1 · value 5 · effort L · hardening · status done
 
 **Problem.** The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.
 
@@ -4500,7 +4516,7 @@ Personas: ceo, chro, cio, cfo. From wishes: CEO-07, CHRO-15, CIO-15, CFO-15. Dep
 
 ### HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** person_sensitive has one free-text gender column with no source and no way to tell 'declined' from 'empty'. A statutory file such as PAPDIS accepts only M or F, so the code a pension spec demands becomes who the system says a person is, and the open gender decision in the integration engine has no column that can express either answer.
 
@@ -4552,7 +4568,7 @@ Personas: cio, cfo, employee, chro. From wishes: CIO-11, CFO-12, EMP-07. Depends
 
 ### HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check. Needs SEC-005 compensation class grants and RLS, SEC-010 small-cell suppression and the FIN-014 merit budget by cost center.
 
@@ -4785,7 +4801,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-04. Depends on: PSA-001, PSA-003. E
 
 ### PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Staffing takes a week of messages, and Workday has no API for ranking people (Resource Finder is UI only). Leave is booked without anyone seeing the project commitments it breaks.
 
@@ -4888,7 +4904,7 @@ Personas: cfo, manager. From wishes: . Depends on: FIN-005, PSA-001. Evidence: b
 
 ### PSA-009 Forecast estimate at completion with what-if and drift alerts
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Project managers and the CFO hear about a failing project at invoice or quarter end; nobody sees estimate at completion drift while there is time to act.
 
@@ -4905,7 +4921,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The CFO needs billing and revenue kept as separate books on the same contract line, explainable line by line for ASC 606 / IFRS 15, and auditors ask first for the deferred revenue and unbilled receivable roll-forward.
 
@@ -4974,7 +4990,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
-P2 · value 3 · effort L · build · status proposed
+P2 · value 3 · effort L · build · status in_progress
 
 **Problem.** Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.
 
@@ -5139,7 +5155,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-05, CIO-01, CEO-09, CFO-18, CFO-22, CI
 
 ### FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** The CFO will not accept books that cannot be reproduced as they stood at close, or a cutover from Workday without proof that balances carried over. Tamper-evidence of the log itself is owned by security; this item covers the accounting proof. The read-only auditor role is part of SEC-007. As-of balances read the recorded time of each event, so they are only as good as FIN-023, which stops the application role choosing that time.
 
@@ -5157,7 +5173,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on
 
 ### FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Iteration 1 never mentioned tax, and the published schema carries only party.tax_id and a free-text document_line.tax_code, so the system cannot produce a legal invoice or a VAT return. The catalog gives no help: 22 of 23 tax-named Finance tables are id-only stubs.
 
@@ -5227,7 +5243,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/fi
 
 ### FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Payroll stays with an outside provider by design, so the cost comes back as a file. Today nothing would post salary, employer taxes and benefits to the ledger or share labour cost to projects.
 
@@ -5348,6 +5364,23 @@ P1 · value 2 · effort S · build · status done
 
 Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3
 
+### FIN-034 Least-privilege finance loader login
+
+P2 · value 5 · effort S · feature · status picked
+
+**Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
+
+**Outcome.** A finance loader login that can write only the finance load tables, so staged tenant runs can load for real.
+
+**Acceptance criteria**
+
+- [ ] A finance load login modelled on HR-028 with rights limited to the finance load path
+- [ ] The leak suite shows it cannot read or write outside that path
+- [ ] blueprint/finance/load/accounts.py loads a staged run with it, dry run still the default
+- [ ] Security reviews it
+
+Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: HR-028, INT-023. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
+
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
 P2 · value 4 · effort M · explore · status done
@@ -5385,7 +5418,7 @@ Personas: cfo. From wishes: CFO-05. Depends on: FIN-006, PSA-005, PSA-007, AI-00
 
 ### FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation. The money-file control record (totals tied to source, duplicate period refused) is INT-017 and the named owner sign-off on the mapping is INT-015 (CFO-21).
 
@@ -5403,7 +5436,7 @@ Personas: cio, cfo, ciso. From wishes: CIO-11, CFO-06, CISO-15, CFO-21, CFO-17. 
 
 ### FIN-014 Build budgets and position-based headcount budget against actuals
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Headcount plan, filled positions and payroll cost live in three places, so the CEO and CFO get two different answers to 'how many people and what do they cost'.
 
@@ -7178,7 +7211,7 @@ Personas: chro, cfo, ciso, employee. From wishes: CHRO-21, CFO-21. Depends on: I
 
 ### INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice. This covers files, not ledger balances; the balance reconciliation for a ledger migration is INT-024.
 
@@ -7352,7 +7385,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's right
 
 ### INT-037 Define a prebuilt connector pack and list the connectors on one page
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.
 
@@ -7506,7 +7539,7 @@ Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Asked fo
 
 ### INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.
 
@@ -7570,6 +7603,22 @@ P1 · value 3 · effort S · build · status done
 
 Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence: 
 
+### INT-042 Carry job title from Workday through to connector targets
+
+P2 · value 4 · effort S · feature · status in_progress
+
+**Problem.** Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.
+
+**Outcome.** Job title is a blueprint column and prebuilt connectors can map it.
+
+**Acceptance criteria**
+
+- [ ] A job title column exists in the blueprint with a sensitivity register row
+- [ ] The Salesforce pack maps it to Contact.Title and the reconcile covers it
+- [ ] The catalogue and map show where it comes from in Workday
+
+Personas: cio, cfo, chro. From wishes: . Depends on: INT-038. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
 P2 · value 4 · effort M · build · status done
@@ -7589,7 +7638,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
@@ -7623,7 +7672,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: INT-001, SEC-002. Evidence:
 
 ### INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The Business Central pipeline has its own extract client (WQL, REST, RaaS and SOAP Get), INT-019 plans the engine as the migration extractor, and HR-008 and PSA-016 plan their own loads, so two or more extractors would each hold their own idea of a worker, a company and a journal line.
 
@@ -7687,7 +7736,7 @@ Personas: chro, cfo, cio. From wishes: CFO-21. Depends on: INT-001, ASM-006. Evi
 
 ### INT-011 Add a third example: a fixed-width benefits carrier or bank file
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Both examples are delimited or JSON; fixed-width files are the common hard case.
 
@@ -7736,7 +7785,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
 
