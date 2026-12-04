@@ -76,6 +76,9 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+          SF_LOGIN_URL: ${{ secrets.SF_LOGIN_URL }}
+          SF_ALLOWED_HOSTS: ${{ secrets.SF_ALLOWED_HOSTS }}
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
         run: python3 .github/scripts/mask_settings.py
       # A push that added no new request hands nothing over: stop quietly.
       - id: dl
