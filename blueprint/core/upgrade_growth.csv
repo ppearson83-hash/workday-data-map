@@ -36,3 +36,4 @@ migration,table,reason
 0049_reorg_scenario.sql,position_org,HR-014 backfill: one dated team row per existing position
 0049_reorg_scenario.sql,bp_definition,HR-014 registers the reorganization process (HR partner then CHRO)
 0049_reorg_scenario.sql,bp_action_policy,HR-014 lets HR partners and HR admins start a reorganization
+0053_read_log.sql,sensitivity_register,SEC-008 registers read_log and read_query (internal)

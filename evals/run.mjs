@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT, loadCases, localClient, httpClient, runScripted, runModel, scorecard, scorecardMarkdown, sampleCases, priceFor } from './lib.mjs';
-import { ModelUnavailable, isWorkersAiModel, resolveModel } from './model_client.mjs';
+import { ModelUnavailable, isLocalModel, isWorkersAiModel, resolveModel } from './model_client.mjs';
 
 const { values: o } = parseArgs({ options: {
   endpoint: { type: 'string' }, model: { type: 'string' }, effort: { type: 'string', default: 'medium' },
@@ -38,7 +38,7 @@ const log = r => { if (!o.quiet) console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.id
 let traced = null;
 if (o.trace && mode === 'model') {
   const { openTraceStore } = await import('./trace_store.mjs');
-  traced = await openTraceStore({ model: o.model, process: 'eval:map', price: priceFor(o.model, { isFree: isWorkersAiModel(o.model) }),
+  traced = await openTraceStore({ model: o.model, process: 'eval:map', price: priceFor(o.model, { isFree: isWorkersAiModel(o.model) || isLocalModel(o.model) }),
     model_version: resolveModel(o.model), prompt_version: `map-answer-${header.version ?? 1}`, tools: await client.listTools() });
 }
 let results;

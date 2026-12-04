@@ -328,6 +328,7 @@ def test_a_report_dimension_must_be_one_of_the_list(db):
 # the wall (core_can, core_can_read, core_agent_session, or a command that checks write access through them), or be
 # listed here with the reason it gives an agent nothing it should not have.
 REVIEWED = {
+    'person_detail_history': 'returns core_person_detail_history_unlogged (not granted), which checks core_can for each table, and logs ID and pronoun reads (SEC-008, 0053)',
     'me_overview': 'leaves the pay account, its changes and a waiting bank change out for an agent session (0052), and holds no special-category or ID value',
     'me_bank_change': 'refuses agent sessions (SEC-002, HR-011) before anything else',
     'me_bank_change_confirm': 'refuses agent sessions (SEC-002, HR-011) before anything else',

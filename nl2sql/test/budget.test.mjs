@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { BudgetCore, budgetFrom, underBudget, neurons, sharesFrom, resetsInWords, DEFAULT_SHARES, DAILY_ALLOWANCE } from '../budget.mjs';
+import { BudgetCore, budgetFrom, underBudget, neurons, sharesFrom, resetsInWords, DEFAULT_SHARES, DAILY_ALLOWANCE, capFor, reservesFrom, tagsInWords } from '../budget.mjs';
 import { handleNl2Sql } from '../server.mjs';
 import { EVAL_RATES, DEFAULT_EVAL_MODEL } from '../../evals/proxy/eval_model.mjs';
 
@@ -81,4 +81,34 @@ test('/api/nl2sql answers 503 daily_limit without calling the model when its sha
   assert.equal(JSON.parse(res.body).error, 'daily_limit');
   assert.match(JSON.parse(res.body).message, /resets in/);
   assert.equal(ran, 0);
+});
+
+test('AI-043: a push run leaves the reserve to the nightly, and a refusal names who spent the share', async () => {
+  const c = core();
+  const b = budgetFrom({ AI_BUDGET_CORE: c, AI_BUDGET_EVAL: '1000', AI_BUDGET_EVAL_RESERVE: '400' });
+  const call = (tag, cost) => underBudget(b, 'eval', [0, 1e6], { promptText: '', maxOut: cost, tag },
+    async () => ({ usage: { prompt_tokens: 0, completion_tokens: cost } }), T);
+  assert.ok((await call('push', 500)).out);
+  const refused = (await call('push', 200)).refused;               // 500 + 200 > 1000 - 400
+  assert.ok(refused); assert.equal(refused.cap, 600); assert.equal(refused.share, 1000);
+  assert.deepEqual(refused.tags.push, { calls: 1, refused: 1, neurons: 500, held: 0 });
+  assert.match(tagsInWords(refused.tags), /^push 500$/);
+  assert.ok((await call('schedule', 450)).out);                     // the nightly may use the reserve
+  assert.ok((await call('workflow_dispatch', 40)).out);
+  assert.ok((await call('schedule', 20)).refused);                  // but never past the share
+  const u = c.usage(T).callers.eval;
+  assert.equal(u.neurons, 990);
+  assert.deepEqual(Object.keys(u.tags).sort(), ['push', 'schedule', 'workflow_dispatch']);
+  // A caller with no reserve (nl2sql) has its whole share whatever the tag.
+  assert.equal(capFor({ nl2sql: 2500 }, reservesFrom({}), 'nl2sql', 'push'), 2500);
+  assert.equal(capFor({ eval: 7000 }, reservesFrom({}), 'eval', 'push'), 5000);
+  assert.equal(capFor({ eval: 7000 }, reservesFrom({}), 'eval', undefined), 5000);
+  assert.equal(capFor({ eval: 7000 }, reservesFrom({}), 'eval', 'schedule'), 7000);
+});
+
+test('AI-043: a hold that is never settled shows under its tag', () => {
+  const c = core();
+  assert.equal(c.take('eval', 1000, 300, T, { tag: 'schedule' }).ok, true);
+  assert.deepEqual(c.usage(T).callers.eval.tags.schedule, { calls: 0, refused: 0, neurons: 0, held: 300 });
+  assert.equal(c.usage(T).callers.eval.held, 300);
 });

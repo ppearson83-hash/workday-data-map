@@ -11,7 +11,7 @@
 // Logs: model, outcome and time only. Never the prompt, the answer or the token.
 import { redactMessages, redactedCount } from '../../security/wall/redact.mjs';
 
-import { budgetFrom, underBudget } from '../../nl2sql/budget.mjs';
+import { budgetFrom, tagsInWords, underBudget } from '../../nl2sql/budget.mjs';
 
 export const EVAL_AUDIENCE = 'tenant-atlas-evals';
 export const EVAL_REPOSITORY = 'ppearson83-hash/workday-data-map';
@@ -26,6 +26,8 @@ export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
 // Workers AI price per model in neurons per million tokens [input, output], for the evals' allowance share (AI-044).
 export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805], [EVAL_MODELS[1]]: [60_000, 90_909] };
 export const BODY_MAX = 400_000;
+// AI-013: the global model switch (imports are hoisted; kept here, away from the header other changes touch).
+import { modelsOff } from '../../ai/router.mjs';
 const MAX_TOKENS = 2048;
 const ISSUER = 'https://token.actions.githubusercontent.com';
 const JWKS_URL = `${ISSUER}/.well-known/jwks`;
@@ -118,10 +120,14 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   if (method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   if (limited) return reply(429, { error: 'rate_limited' }, { eval_model: 'limited' });
   if (!env.AI) return reply(501, { error: 'not_configured' }, { eval_model: 'off' });
+  // AI-013: model calls off (AI_MODELS=off on the Worker, or ai/routing.json models: off) stop the evals' calls too;
+  // the runner reports the suite as skipped
+  if (modelsOff({ env })) return reply(503, { error: 'model_unavailable', detail: 'model calls are off (AI_MODELS=off or ai/routing.json models: off)' }, { eval_model: 'models_off' });
   const auth = headers.authorization || headers.Authorization || '';
   const m = /^Bearer\s+(\S+)$/.exec(auth);
   if (!m) return reply(401, { error: 'unauthorized' }, { eval_model: 'no_token' });
-  try { await verifyGithubOidc(m[1], { fetchImpl, now }); }
+  let claims;
+  try { claims = await verifyGithubOidc(m[1], { fetchImpl, now }); }
   catch (e) { return reply(401, { error: 'unauthorized' }, { eval_model: 'refused', why: String(e?.message || 'invalid').slice(0, 20) }); }
   if (typeof body === 'string' && body.length > BODY_MAX) return reply(413, { error: 'too_large' });
   let req;
@@ -139,9 +145,12 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   const t0 = now;
   try {
     // AI-044: the 'eval' share of the free daily allowance (nl2sql/budget.mjs); a spent share is a skip (503).
-    const r = await underBudget(budgetFrom(env), 'eval', EVAL_RATES[model], { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens },
+    // AI-043: tagged with the GitHub event that started the run, so the nightly's reserve holds and a spent share
+    // names its spender.
+    const tag = typeof claims?.event_name === 'string' && /^[a-z_]{1,32}$/.test(claims.event_name) ? claims.event_name : 'other';
+    const r = await underBudget(budgetFrom(env), 'eval', EVAL_RATES[model], { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens, tag },
       () => env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 }), now);
-    if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.share} neurons); resets in ${r.refused.resets}` },
+    if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.cap < r.refused.share ? `${r.refused.cap} open to a ${tag} run, ${r.refused.share}` : r.refused.share} neurons; today by event: ${tagsInWords(r.refused.tags) || 'none'}); resets in ${r.refused.resets}` },
       { eval_model: 'budget', model, ms: Date.now() - t0 });
     const out = r.out;
     const choice = out?.choices?.[0]?.message;

@@ -12,7 +12,7 @@ Source extractors (Workday today) write it; target adapters (Business Central in
 ## Contract (version 1)
 
 - **Tables and columns are the blueprint's own**: `blueprint/core/migrations` and `blueprint/{hr,finance,psa}/schema.sql`,
-  same names. Only base tables; `core_schema_migration` is left out.
+  same names. Only base tables; `core_schema_migration` is left out, as is `core_log.may_read` (the SEC-008 read logger's cache).
 - **Types**: range columns (`daterange`, `tstzrange`) become `<col>_from` and `<col>_to` (upper bound exclusive,
   null = open); uuid is text; jsonb, json and arrays are JSON text; numeric is decimal(38, scale).
 - **Rows** are sorted by primary key, so the same database gives the same bytes.

@@ -101,6 +101,60 @@
     }
   },
   {
+    "type": "fiscal_period.sealed",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fiscal_period",
+    "description": "A period's general ledger closed and its trial balance was sealed with a chained hash (FIN-016).",
+    "example": {
+      "company": "DEMO-US",
+      "year": 2026,
+      "period": 11,
+      "seq": 1,
+      "hash": "9f2c...",
+      "accounts": 42
+    }
+  },
+  {
+    "type": "finance.cutover_reconciled",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fin_cutover_recon",
+    "description": "A finance controller recorded a cutover reconciliation against the Workday trial balance (FIN-016).",
+    "example": {
+      "company": "DEMO-US",
+      "year": 2026,
+      "period": 11,
+      "source": "Workday Trial Balance, November 2026",
+      "lines": 44,
+      "differences": 1
+    }
+  },
+  {
+    "type": "finance.cutover_difference_accepted",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fin_cutover_recon",
+    "description": "A named finance controller accepted one cutover difference with a reason (FIN-016).",
+    "example": {
+      "kind": "account",
+      "item": "6400",
+      "workday": 300,
+      "new": 290,
+      "difference": -10
+    }
+  },
+  {
+    "type": "finance.cutover_signed_off",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fin_cutover_recon",
+    "description": "A second finance controller signed off the whole cutover reconciliation; the cutover gate opens (FIN-016).",
+    "example": {
+      "company": "DEMO-US"
+    }
+  },
+  {
     "type": "fiscal_period.status_changed",
     "version": 1,
     "emitted_by": "blueprint/finance/schema.sql",
@@ -249,6 +303,16 @@
     "description": "A person withdrew their own pay account change before confirming it (HR-011).",
     "example": {
       "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11"
+    }
+  },
+  {
+    "type": "person.read_queried",
+    "version": 1,
+    "emitted_by": "core 0053 me_read_query (the person)",
+    "subject_type": "read_query",
+    "description": "A person asked the privacy officer about one read of their own sensitive data (SEC-008). Subject read_query (no subject id), so the reader's manager feed does not show it; the note stays in read_query.",
+    "example": {
+      "read_log_id": 42
     }
   },
   {

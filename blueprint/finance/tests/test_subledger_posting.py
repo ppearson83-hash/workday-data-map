@@ -368,11 +368,12 @@ def test_a_role_scoped_to_one_company_sees_and_posts_only_that_company(db):
 
 def test_the_subledger_path_and_intake_core_are_not_reachable_by_the_app(db):
     for f in ('fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean)', 'fin_accept_subledger_event_core(jsonb)',
-              'fin_accept_subledger_event(jsonb)', 'fin_emit_document_event(uuid)', 'fin_subledger_plan(fin_subledger_event, jsonb)'):
+              'fin_accept_subledger_event(jsonb)', 'fin_emit_document_event(uuid)', 'fin_subledger_plan(fin_subledger_event, jsonb)',
+              'fin_payroll_journal(fin_payroll_import, int, text, text, jsonb, text, boolean, uuid)'):
         assert db.run(f"select has_function_privilege('core_app', '{f}', 'execute')") == 'f', f
     callers = db.run("""select string_agg(p.proname, ',' order by p.proname) from pg_proc p
                          where p.prosrc ~ 'fin_post_journal_core\\([^;]*, *true\\)'""")
-    assert callers == 'fin_post_subledger_events'
+    assert callers == 'fin_payroll_journal,fin_post_subledger_events'   # FIN-013: payroll imports post their own journals
 
 
 def test_a_subledger_journal_is_not_reversed_around_its_event(db):
