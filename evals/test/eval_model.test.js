@@ -198,3 +198,24 @@ test('each failed case gets one cause, and the scorecard counts them', () => {
   const md = scorecardMarkdown(card);
   assert.match(md, /## Failures by cause[\s\S]*\| JSON answer with no ids \| 2 \|[\s\S]*\| Still calling tools when the turn limit ran out \| 1 \|/);
 });
+
+test('AI-043: the token\'s event decides the budget tag, so a push run cannot spend the nightly\'s reserve', async () => {
+  const { BudgetCore } = await import('../../nl2sql/budget.mjs');
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  const core = new BudgetCore((q, ...a) => (/^\s*select/i.test(q) ? db.prepare(q).all(...a) : (db.prepare(q).run(...a), [])));
+  let calls = 0;
+  const AI = { run: async () => { calls++; return { response: 'ok', usage: { prompt_tokens: 10, completion_tokens: 10 } }; } };
+  const env = { AI, AI_BUDGET_CORE: core, AI_BUDGET_EVAL: '2000', AI_BUDGET_EVAL_RESERVE: '1950' };
+  const body = { messages: [{ role: 'user', content: 'hi' }], max_tokens: 1024 };
+  resetJwksCache();
+  const push = await handleEvalModel(req(body, `Bearer ${token({ event_name: 'push' })}`), env, jwksFetch, NOW);
+  assert.equal(push.status, 503);                                  // the most a call can cost is past 2000 - 1950
+  assert.match(JSON.parse(push.body).detail, /open to a push run.*push 0/);
+  const nightly = await handleEvalModel(req(body, `Bearer ${token({ event_name: 'schedule' })}`), env, jwksFetch, NOW);
+  assert.equal(nightly.status, 200); assert.equal(calls, 1);
+  const none = await handleEvalModel(req(body), env, jwksFetch, NOW);  // no event_name: tagged other, held to the cap
+  assert.equal(none.status, 503); assert.doesNotMatch(JSON.parse(none.body).detail, /undefined/);
+  const t = core.usage(NOW).callers.eval.tags;
+  assert.equal(t.schedule.calls, 1); assert.equal(t.push.refused, 1); assert.equal(t.other.refused, 1);
+});

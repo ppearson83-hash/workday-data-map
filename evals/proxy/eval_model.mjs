@@ -142,7 +142,7 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
     // AI-044: the 'eval' share of the free daily allowance (nl2sql/budget.mjs); a spent share is a skip (503).
     // AI-043: tagged with the GitHub event that started the run, so the nightly's reserve holds and a spent share
     // names its spender.
-    const tag = /^[a-z_]{1,32}$/.test(String(claims?.event_name)) ? claims.event_name : 'other';
+    const tag = typeof claims?.event_name === 'string' && /^[a-z_]{1,32}$/.test(claims.event_name) ? claims.event_name : 'other';
     const r = await underBudget(budgetFrom(env), 'eval', EVAL_RATES[model], { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens, tag },
       () => env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 }), now);
     if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.cap < r.refused.share ? `${r.refused.cap} open to a ${tag} run, ${r.refused.share}` : r.refused.share} neurons; today by event: ${tagsInWords(r.refused.tags) || 'none'}); resets in ${r.refused.resets}` },

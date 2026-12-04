@@ -188,11 +188,13 @@ export default {
       }
       if (p === '/api/ai-budget' && (request.method === 'GET' || request.method === 'HEAD')) {
         // AI-043: today's use of the free Workers AI allowance by caller and by what started the call. Counts only:
-        // no question, prompt or caller identity.
+        // no question, prompt or caller identity. Rate limited like /mcp, because each read is a Durable Object call
+        // and the budget's own requests must not be crowded out.
+        const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+        if (await sharedLimited(env, ip)) return send({ status: 429, headers: head, body: JSON.stringify({ error: 'rate_limited' }) }, request.method);
         const b = budgetFrom(env);
         const body = b ? { ...(await b.usage()), shares: b.shares } : { error: 'not_configured' };
-        return new Response(request.method === 'HEAD' ? null : JSON.stringify(body), { status: b ? 200 : 501,
-          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+        return send({ status: b ? 200 : 501, headers: head, body: JSON.stringify(body) }, request.method);
       }
       if (p === '/api/eval-model') {
         // AI-039: one eval turn on the free Workers AI model, for the evals workflow on main only (GitHub OIDC).
