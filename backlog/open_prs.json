@@ -1,11 +1,5 @@
 [
  {
-  "number": 411,
-  "title": "PSA-009: estimate at completion, what-if and drift alerts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/411"
- },
- {
   "number": 414,
   "title": "HR-030: act's hire submits through the core hire contract",
   "state": "Ready for review",
