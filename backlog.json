@@ -10175,7 +10175,7 @@
     "FIN-008"
    ],
    "evidence": "psa-kb/lifecycle.md step 10 (Percent Complete Project Event, Create Revenue Installments for Billable Transactions job, reclassification journal); api_design_ai_native.md recognize_revenue and /revenue-events; Submit_Percent_Complete_for_Revenue",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },

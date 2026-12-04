@@ -4905,7 +4905,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The CFO needs billing and revenue kept as separate books on the same contract line, explainable line by line for ASC 606 / IFRS 15, and auditors ask first for the deferred revenue and unbilled receivable roll-forward.
 
