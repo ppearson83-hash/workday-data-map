@@ -28,5 +28,11 @@
   "title": "SEC-050: aggregate-only grant and rpt_aggregate, totals without rows (core 0057)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
+ },
+ {
+  "number": 424,
+  "title": "AI-013: models-off test takes every command through approval",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/424"
  }
 ]
