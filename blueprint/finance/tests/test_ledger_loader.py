@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 LOADER = ROOT / 'blueprint' / 'finance' / 'load' / 'accounts.py'
-PASSWORD = 'fin034-test-only'
+PASSWORD = 'fake-fin034-login'
 CHART = [
     {'identifier': '1000', 'accountName': 'Cash', 'ledgerAccountType': {'descriptor': 'Asset'}},
     {'identifier': '2000', 'accountName': 'Payables', 'ledgerAccountType': {'descriptor': 'Liability'}},
