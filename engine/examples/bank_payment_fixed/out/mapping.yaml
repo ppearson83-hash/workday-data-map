@@ -1,0 +1,438 @@
+map:
+  map_version: map-5158ae5021
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 4fbb9ef57716dc859777f04390acff56dc26daaa15441de2c855fab2d11e9c7a
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: payroll-bank-credit-fixed-1
+fields:
+- record: header
+  field_id: record_type
+  name: RecordType
+  seq: 1
+  type: enum
+  required: M
+  alias: record_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: HDR
+    confidence: high
+  transform: []
+  class: public
+- record: header
+  field_id: processing_date
+  name: ProcessingDate
+  seq: 2
+  type: date
+  required: M
+  alias: processing_date
+  review: []
+  concept: payroll.pay_date
+  note: The pay date is a launch parameter of the payment run, the same for every record
+  match: decision
+  source:
+    kind: parameter
+    name: payment_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYMMDD
+  class: internal
+- record: header
+  field_id: originating_sort_code
+  name: OriginatingSortCode
+  seq: 3
+  type: string
+  required: M
+  alias: originating_sort_code
+  review: []
+  concept: null
+  note: The employer's paying account is held on the integration, not per worker
+  match: decision
+  source:
+    kind: parameter
+    name: originating_sort_code
+    confidence: high
+  transform:
+  - op: remove_chars
+    chars: '- '
+  class: bank
+- record: header
+  field_id: originating_account
+  name: OriginatingAccount
+  seq: 4
+  type: string
+  required: M
+  alias: originating_account
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: originating_account
+    confidence: high
+  transform: []
+  class: bank
+- record: header
+  field_id: originator_name
+  name: OriginatorName
+  seq: 5
+  type: string
+  required: M
+  alias: originator_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: originator_name
+    confidence: high
+  transform:
+  - op: upper
+  - op: truncate
+    len: 18
+  class: internal
+- record: header
+  field_id: file_serial
+  name: FileSerial
+  seq: 6
+  type: integer
+  required: M
+  alias: file_serial
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: file_serial
+    confidence: high
+  transform:
+  - op: number
+    decimals: 0
+  class: internal
+- record: header
+  field_id: header_filler
+  name: HeaderFiller
+  seq: 7
+  type: string
+  required: O
+  alias: header_filler
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+  class: null
+- record: credit
+  field_id: destination_sort_code
+  name: DestinationSortCode
+  seq: 1
+  type: string
+  required: M
+  alias: destination_sort_code
+  review: []
+  concept: bank.sort_code
+  note: Payment election bank ID; UK sort codes are 6 digits, written without dashes
+  match: hint
+  source:
+    kind: workday
+    table: account
+    column: bank_id
+    raas_field: Bank ID
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Bank_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: medium
+    path: (no direct path from Worker to account; needs a related business object or second data source)
+  transform:
+  - op: remove_chars
+    chars: '- '
+  class: bank
+  security_domain: Public Reporting Items
+- record: credit
+  field_id: destination_account
+  name: DestinationAccount
+  seq: 2
+  type: string
+  required: M
+  alias: destination_account
+  review: []
+  concept: bank.account_number
+  match: hint
+  source:
+    kind: workday
+    table: account
+    column: settlement_bank_account_number
+    raas_field: Settlement Bank Account Number
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Account_Number
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'View: Payee Bank Account for Settlement'
+    confidence: medium
+    path: (no direct path from Worker to account; needs a related business object or second data source)
+  transform:
+  - op: remove_chars
+    chars: '- '
+  class: bank
+  security_domain: 'View: Payee Bank Account for Settlement'
+- record: credit
+  field_id: account_type
+  name: AccountType
+  seq: 3
+  type: enum
+  required: M
+  alias: account_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: '0'
+    confidence: high
+  transform: []
+  class: public
+- record: credit
+  field_id: transaction_code
+  name: TransactionCode
+  seq: 4
+  type: enum
+  required: M
+  alias: transaction_code
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: '99'
+    confidence: high
+  transform: []
+  class: public
+- record: credit
+  field_id: credit_originating_sort_code
+  name: OriginatingSortCode
+  seq: 5
+  type: string
+  required: M
+  alias: credit_originating_sort_code
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: originating_sort_code
+    confidence: high
+  transform:
+  - op: remove_chars
+    chars: '- '
+  class: bank
+- record: credit
+  field_id: credit_originating_account
+  name: OriginatingAccount
+  seq: 6
+  type: string
+  required: M
+  alias: credit_originating_account
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: originating_account
+    confidence: high
+  transform: []
+  class: bank
+- record: credit
+  field_id: free_format
+  name: FreeFormat
+  seq: 7
+  type: string
+  required: O
+  alias: free_format
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+  class: null
+- record: credit
+  field_id: amount
+  name: Amount
+  seq: 8
+  type: integer
+  required: M
+  alias: amount
+  review: []
+  concept: payroll.net_pay
+  note: 'Net pay to 2 decimal places, then the point removed: pence. Workday Payroll pay results (or the third-party payroll''s output) give the
+    net amount per payment election line'
+  match: hint
+  source:
+    kind: workday
+    table: payroll_payment
+    column: amount_in_payment_currency
+    raas_field: Amount in Payment Currency
+    ws_path: null
+    reference: false
+    ref_tables: []
+    data_type: DECIMAL(18,3)
+    domain: Public Reporting Items
+    confidence: low
+    path: (no direct path from Worker to payroll_payment; needs a related business object or second data source)
+  transform:
+  - op: number
+    decimals: 2
+  - op: remove_chars
+    chars: .
+  class: compensation
+  security_domain: Public Reporting Items
+- record: credit
+  field_id: originator_reference_name
+  name: OriginatorName
+  seq: 9
+  type: string
+  required: M
+  alias: originator_reference_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: originator_name
+    confidence: high
+  transform:
+  - op: upper
+  - op: truncate
+    len: 18
+  class: internal
+- record: credit
+  field_id: payment_reference
+  name: PaymentReference
+  seq: 10
+  type: string
+  required: M
+  alias: payment_reference
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: payment_reference
+    confidence: high
+  transform:
+  - op: upper
+  - op: truncate
+    len: 18
+  class: internal
+- record: credit
+  field_id: destination_name
+  name: DestinationName
+  seq: 11
+  type: string
+  required: M
+  alias: destination_name
+  review: []
+  concept: bank.account_name
+  note: Banks match the first 18 characters of the account name; the file is ASCII, so accented letters lose their accent
+  match: hint
+  source:
+    kind: workday
+    table: account
+    column: name_on_account
+    raas_field: Name On Account
+    ws_path: Get_Payment_Elections/Response_Data/Payment_Election/Payment_Election_Data/Payment_Election_Rule_Data/Payment_Election_Data/Account_Data/Account_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: medium
+    path: (no direct path from Worker to account; needs a related business object or second data source)
+  transform:
+  - op: trim
+  - op: unaccent
+  - op: upper
+  - op: truncate
+    len: 18
+  class: public
+  security_domain: Public Reporting Items
+- record: trailer
+  field_id: trailer_type
+  name: RecordType
+  seq: 1
+  type: enum
+  required: M
+  alias: trailer_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: TRL
+    confidence: high
+  transform: []
+  class: public
+- record: trailer
+  field_id: credit_count
+  name: CreditCount
+  seq: 2
+  type: integer
+  required: M
+  alias: credit_count
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: count
+    confidence: high
+  transform:
+  - op: number
+    decimals: 0
+  class: internal
+- record: trailer
+  field_id: credit_total
+  name: CreditTotal
+  seq: 3
+  type: integer
+  required: M
+  alias: credit_total
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: sum
+    of: amount
+    confidence: high
+  transform:
+  - op: number
+    decimals: 0
+  class: compensation
+- record: trailer
+  field_id: trailer_filler
+  name: TrailerFiller
+  seq: 4
+  type: string
+  required: O
+  alias: trailer_filler
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+  class: null
+minimised: []

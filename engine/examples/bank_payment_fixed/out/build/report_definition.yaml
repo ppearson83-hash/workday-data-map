@@ -1,0 +1,47 @@
+report_name: INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: account
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- Workers in the approved payment run for the pay date whose payment election is a UK bank account
+- One credit per payment election line (a worker who splits pay between two accounts gets two records)
+- 'Zero or negative net pay is not paid by credit: those workers are left out of the run'
+prompts:
+- file_serial
+- originating_account
+- originating_sort_code
+- originator_name
+- payment_date
+- payment_reference
+columns:
+- xml_alias: destination_sort_code
+  field: Bank ID
+  catalog: account.bank_id
+  path: (no direct path from Worker to account; needs a related business object or second data source)
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: destination_account
+  field: Settlement Bank Account Number
+  catalog: account.settlement_bank_account_number
+  path: (no direct path from Worker to account; needs a related business object or second data source)
+  reference_field: false
+  calculated_field: null
+  domain: 'View: Payee Bank Account for Settlement'
+- xml_alias: amount
+  field: Amount in Payment Currency
+  catalog: payroll_payment.amount_in_payment_currency
+  path: (no direct path from Worker to payroll_payment; needs a related business object or second data source)
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: destination_name
+  field: Name On Account
+  catalog: account.name_on_account
+  path: (no direct path from Worker to account; needs a related business object or second data source)
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound

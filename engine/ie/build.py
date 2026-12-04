@@ -190,7 +190,8 @@ def run(folder, n_rows=6, register=None):
                 if a_ != b_:
                     test['first_diff'] = {'line': i, 'runtime': money.mask_text(a_, secret), 'xslt': money.mask_text(b_, secret)}
                     break
-    test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
+    test['validation'] = validate.merge(validate.validate(spec, rt, minimise.must_be_blank(mapping)),
+                                        validate.fixed_values(spec, mapping, entries, params))   # INT-011: cut or blank-as-zeros
     if (spec.get('context') or {}).get('staging'):   # INT-019: a blueprint table as the target; the extract is a staging run
         from . import target_table
         st = spec['context']['staging']
@@ -206,7 +207,7 @@ def run(folder, n_rows=6, register=None):
                                                       indent=2, ensure_ascii=False) + '\n')
     if spec.get('money'):   # INT-017: the synthetic run's record, tied to the extract; the evidence the finance owner signs
         rec = money.test_record(spec, mapping, entries, params, signoff_mod.mapping_sha256(mapping, spec))
-        w('test/run_record.json', json.dumps(rec, indent=2, sort_keys=True) + '\n')
+        wt('test/run_record.json', json.dumps(rec, indent=2, sort_keys=True) + '\n')   # a period can name a bank account
         test['money'] = {'run_record': 'test/run_record.json', 'status': rec['status'], 'reasons': rec['reasons']}
     test['masked'] = {'classes': list(money.MASKED_CLASSES), 'values': len(secret)}
     test['signoff'] = signoff_mod.status(mapping, signed, spec, folder)        # INT-015: the test run itself is exempt and says so
