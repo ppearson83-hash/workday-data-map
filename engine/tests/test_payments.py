@@ -325,3 +325,11 @@ def test_a_libxml_message_that_quotes_the_file_is_not_shown():
     with pytest.raises(camt053.StatementRefused) as e:
         camt053.read(camt(statement(sid='&GB29NWBK60161331926819;')))
     assert 'GB29' not in str(e.value) and 'line' in str(e.value)
+
+
+def test_every_statement_carries_the_sha256_of_the_file_it_came_from():
+    import hashlib
+    text = camt(statement())
+    raw = text if isinstance(text, bytes) else text.encode('utf-8')
+    res = camt053.read(raw)
+    assert {s['file_sha256'] for s in res['statements']} == {hashlib.sha256(raw).hexdigest()}
