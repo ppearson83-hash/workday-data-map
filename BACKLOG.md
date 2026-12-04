@@ -5366,7 +5366,7 @@ Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/pr
 
 ### FIN-034 Least-privilege finance loader login
 
-P2 · value 5 · effort S · feature · status in_progress
+P2 · value 5 · effort S · feature · status done
 
 **Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
 
