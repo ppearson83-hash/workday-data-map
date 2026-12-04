@@ -4755,6 +4755,365 @@ begin
   end loop;
 end $$;
 
+-- ---------- FIN-014: versioned budgets, position budget, budget against actual ----------
+-- A budget (operating or position) changes only by a new version: fin_budget_set writes the whole budget again as
+-- version n + 1 and keeps every earlier one, so any version can still be reported and "as known at" picks the one
+-- that was current then. Versions live in fin_operating_budget and fin_position_budget (budgeted FTE and cost per
+-- position, cost center and period); a migrated Workday budget stays in budget_line and reports as version 0.
+-- fin_budget_vs_actual joins, per cost center and period, the position budget (budgeted, filled, open and frozen
+-- positions), headcount from HR's own rpt_headcount_on, people cost from the payroll journals (FIN-013) and the
+-- operating budget against the ledger, all as known at a moment. People cost of a cost center with fewer than five
+-- people is shown only to a reader who may read the pay of everyone behind it (SEC-010 small cells).
+create table fin_budget_version (
+  budget_id uuid not null references budget,
+  version int not null check (version >= 1),
+  recorded_at timestamptz not null default clock_timestamp(),
+  recorded_by uuid,
+  reason text not null check (length(reason) between 1 and 500),
+  primary key (budget_id, version));
+create table fin_operating_budget (
+  budget_id uuid not null references budget,
+  version int not null,
+  ledger_account_id uuid not null references ledger_account,
+  fiscal_period_id uuid not null references fiscal_period,
+  cost_center_id uuid not null references dimension_value,
+  amount numeric(20,4) not null check (amount <> 'NaN'),
+  primary key (budget_id, version, ledger_account_id, fiscal_period_id, cost_center_id));
+create table fin_position_budget (
+  budget_id uuid not null references budget,
+  version int not null,
+  position_id uuid not null references position,
+  fiscal_period_id uuid not null references fiscal_period,
+  cost_center_id uuid not null references dimension_value,
+  fte numeric(5,2) not null check (fte >= 0 and fte <= 10),
+  amount numeric(20,4) not null check (amount >= 0),
+  primary key (budget_id, version, position_id, fiscal_period_id));
+alter table fin_budget_version enable row level security;
+alter table fin_position_budget enable row level security;
+alter table fin_operating_budget enable row level security;
+alter table budget enable row level security;
+alter table budget_line enable row level security;
+revoke all on fin_budget_version, fin_position_budget, fin_operating_budget, budget, budget_line from public;
+comment on table fin_budget_version is 'One version of a budget (FIN-014): who recorded it and why. Append-only. New: Workday keeps budget amendments as documents.';
+comment on column fin_budget_version.budget_id is 'The budget.';
+comment on column fin_budget_version.version is 'Version number from 1; the lines of the version carry the same number.';
+comment on column fin_budget_version.recorded_at is 'When it was recorded (clock time); as-known reports pick the latest version recorded by then.';
+comment on column fin_budget_version.recorded_by is 'The finance controller who recorded it and null for a load.';
+comment on column fin_budget_version.reason is 'Why the budget changed.';
+comment on table fin_operating_budget is 'Budgeted amount per account, cost center and period in one budget version (FIN-014). Append-only. Workday: budget lines (Import_Budget); a migrated Workday budget stays in budget_line as version 0.';
+comment on column fin_operating_budget.budget_id is 'The operating budget.';
+comment on column fin_operating_budget.version is 'The budget version.';
+comment on column fin_operating_budget.ledger_account_id is 'The posting account.';
+comment on column fin_operating_budget.fiscal_period_id is 'The period.';
+comment on column fin_operating_budget.cost_center_id is 'The cost center.';
+comment on column fin_operating_budget.amount is 'Budgeted amount with debits positive.';
+comment on table fin_position_budget is 'Budgeted FTE and cost per position and period in one budget version (FIN-014). Append-only. Workday: position_budget (stub).';
+comment on column fin_position_budget.budget_id is 'The position budget.';
+comment on column fin_position_budget.version is 'The budget version.';
+comment on column fin_position_budget.position_id is 'The position (core).';
+comment on column fin_position_budget.fiscal_period_id is 'The period.';
+comment on column fin_position_budget.cost_center_id is 'The cost center the position is budgeted in.';
+comment on column fin_position_budget.fte is 'Budgeted FTE.';
+comment on column fin_position_budget.amount is 'Budgeted people cost for the period in the company currency.';
+create function fin_budget_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception '%: budgets change only by a new version (fin_budget_set)', tg_table_name using errcode = 'insufficient_privilege';
+end $$;
+create trigger fin_budget_version_append_only before update or delete on fin_budget_version for each row execute function fin_budget_append_only();
+create trigger fin_budget_version_no_truncate before truncate on fin_budget_version for each statement execute function fin_budget_append_only();
+create trigger fin_operating_budget_append_only before update or delete on fin_operating_budget for each row execute function fin_budget_append_only();
+create trigger fin_operating_budget_no_truncate before truncate on fin_operating_budget for each statement execute function fin_budget_append_only();
+create trigger fin_position_budget_append_only before update or delete on fin_position_budget for each row execute function fin_budget_append_only();
+create trigger fin_position_budget_no_truncate before truncate on fin_position_budget for each statement execute function fin_budget_append_only();
+create trigger budget_line_append_only before update or delete on budget_line for each row execute function fin_budget_append_only();
+create trigger budget_line_no_truncate before truncate on budget_line for each statement execute function fin_budget_append_only();
+
+-- The version of a budget current at a moment: the latest recorded by then, or 0 for a migrated Workday budget
+-- (budget_line, known from the start) when no version was recorded by then; null when there is neither.
+create function fin_budget_version_at(p_budget uuid, p_known_at timestamptz default now()) returns int
+language sql stable security definer as $$
+  select coalesce((select max(v.version) from fin_budget_version v where v.budget_id = p_budget and v.recorded_at <= p_known_at),
+                  (select 0 from budget_line l where l.budget_id = p_budget limit 1))
+$$;
+
+-- p: {company_code, name, fiscal_year, kind (operating or position), reason, lines}
+--   operating line: {account, period, cost_center, amount}   (amount debit positive)
+--   position line:  {position (public id), period, cost_center, fte, amount}
+-- Writes the whole budget as the next version. A finance controller of the company; an agent may only dry-run.
+create function fin_budget_set(p jsonb, p_dry_run boolean default false) returns jsonb
+language plpgsql volatile security definer as $$
+declare co company; b budget; k text := p ->> 'kind'; yr int; errs text[] := '{}'; x jsonb; n int := 0; v int;
+        per fiscal_period; cc dimension_value; acct ledger_account; pos uuid; total numeric := 0; ev bigint;
+        seen text[] := '{}'; key text; amt numeric; fte numeric; reason text := nullif(btrim(p ->> 'reason'), '');
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if core_writer_kind() <> 'owner' and (core_writer_kind() <> 'app' or core_person_id() is null or co.id is null
+                                        or not fin_controls_company(co.id, 'finance_controller')) then
+    raise exception 'budget: needs a signed-in finance controller of the company' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null and not p_dry_run then
+    raise exception 'budget: an agent can dry-run a budget, but a person must record it' using errcode = 'insufficient_privilege';
+  end if;
+  if co.id is null then
+    raise exception 'budget: no company %', left(p ->> 'company_code', 40) using errcode = 'no_data_found';
+  end if;
+  begin yr := (p ->> 'fiscal_year')::int; exception when others then yr := null; end;
+  if yr is null then errs := errs || 'fiscal_year must be a year'::text; end if;
+  if k is null or k not in ('operating', 'position') then errs := errs || 'kind is operating or position'::text; end if;
+  if coalesce(btrim(p ->> 'name'), '') = '' or length(p ->> 'name') > 120 then errs := errs || 'name is 1 to 120 characters'::text; end if;
+  if reason is null or length(reason) > 500 then errs := errs || 'reason is 1 to 500 characters'::text; end if;
+  if jsonb_typeof(p -> 'lines') is distinct from 'array' or jsonb_array_length(p -> 'lines') > 20000 then
+    errs := errs || 'lines is an array of up to 20000'::text;
+  end if;
+  if cardinality(errs) = 0 then
+    select * into b from budget where company_id = co.id and name = btrim(p ->> 'name') and fiscal_year = yr;
+    if b.id is not null and b.kind <> k then
+      errs := errs || format('budget %s is a %s budget', b.name, b.kind);
+    end if;
+    for x in select value from jsonb_array_elements(p -> 'lines') loop
+      n := n + 1;
+      per := null; cc := null; acct := null; pos := null;
+      begin
+        select * into per from fiscal_period where company_id = co.id and year = yr and period = (x ->> 'period')::int;
+        amt := (x ->> 'amount')::numeric;
+        fte := nullif(x ->> 'fte', '')::numeric;
+      exception when others then
+        errs := errs || format('line %s: period, amount and fte must be numbers', n); continue;
+      end;
+      if per.id is null then errs := errs || format('line %s: no period %s in %s', n, left(x ->> 'period', 10), yr); end if;
+      if amt is null or amt = 'NaN' then errs := errs || format('line %s: amount is required', n); end if;
+      select * into cc from dimension_value where dimension_type = 'cost_center' and code = x ->> 'cost_center'
+         and (company_id is null or company_id = co.id);
+      if cc.id is null then errs := errs || format('line %s: %s is not a cost center of the company', n, left(coalesce(x ->> 'cost_center', ''), 40)); end if;
+      if k = 'operating' then
+        select * into acct from ledger_account where code = x ->> 'account' and is_posting;
+        if acct.id is null then errs := errs || format('line %s: %s is not a posting account', n, left(coalesce(x ->> 'account', ''), 40)); end if;
+        key := concat_ws('|', x ->> 'account', x ->> 'period', x ->> 'cost_center');
+      else
+        select id into pos from position where public_id = x ->> 'position';
+        if pos is null then errs := errs || format('line %s: no position %s', n, left(coalesce(x ->> 'position', ''), 40)); end if;
+        if amt < 0 or fte is null or fte < 0 or fte > 10 then errs := errs || format('line %s: amount 0 or more and fte 0 to 10', n); end if;
+        key := concat_ws('|', x ->> 'position', x ->> 'period');
+      end if;
+      if key = any (seen) then errs := errs || format('line %s: listed twice', n); end if;
+      seen := seen || key;
+      total := total + coalesce(amt, 0);
+    end loop;
+  end if;
+  if cardinality(errs) > 0 then
+    if p_dry_run then
+      return jsonb_build_object('dry_run', true, 'errors', to_jsonb(errs));
+    end if;
+    raise exception 'budget not recorded: %', array_to_string(errs[1:20], '; ') using errcode = 'check_violation';
+  end if;
+  if b.id is not null then
+    perform pg_advisory_xact_lock(hashtext('fin_budget:' || b.id));
+    v := coalesce((select max(x.version) from fin_budget_version x where x.budget_id = b.id), 0) + 1;
+  else
+    v := 1;
+  end if;
+  if p_dry_run then
+    return jsonb_build_object('dry_run', true, 'errors', '[]'::jsonb, 'version', v, 'lines', n, 'total', total);
+  end if;
+  if b.id is null then
+    perform pg_advisory_xact_lock(hashtext('fin_budget:' || co.id || ':' || btrim(p ->> 'name') || ':' || yr));
+    select * into b from budget where company_id = co.id and name = btrim(p ->> 'name') and fiscal_year = yr;
+    if b.id is null then
+      insert into budget (company_id, name, fiscal_year, kind, state) values (co.id, btrim(p ->> 'name'), yr, k, 'approved') returning * into b;
+    else
+      perform pg_advisory_xact_lock(hashtext('fin_budget:' || b.id));
+      v := coalesce((select max(x.version) from fin_budget_version x where x.budget_id = b.id), 0) + 1;
+    end if;
+  end if;
+  insert into fin_budget_version (budget_id, version, recorded_by, reason) values (b.id, v, core_person_id(), reason);
+  if k = 'operating' then
+    insert into fin_operating_budget (budget_id, version, ledger_account_id, fiscal_period_id, cost_center_id, amount)
+      select b.id, v, a.id, fp.id, dv.id, (q ->> 'amount')::numeric
+        from jsonb_array_elements(p -> 'lines') q
+        join ledger_account a on a.code = q ->> 'account'
+        join fiscal_period fp on fp.company_id = co.id and fp.year = yr and fp.period = (q ->> 'period')::int
+        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center'
+                               and (dv.company_id is null or dv.company_id = co.id);
+  else
+    insert into fin_position_budget (budget_id, version, position_id, fiscal_period_id, cost_center_id, fte, amount)
+      select b.id, v, ps.id, fp.id, dv.id, (q ->> 'fte')::numeric, (q ->> 'amount')::numeric
+        from jsonb_array_elements(p -> 'lines') q
+        join position ps on ps.public_id = q ->> 'position'
+        join fiscal_period fp on fp.company_id = co.id and fp.year = yr and fp.period = (q ->> 'period')::int
+        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center'
+                               and (dv.company_id is null or dv.company_id = co.id);
+  end if;
+  if core_writer_kind() = 'app' then
+    ev := core_append_event('finance.budget_versioned', 'budget', b.id, current_date,
+                            jsonb_build_object('company', co.code, 'name', b.name, 'fiscal_year', yr, 'kind', k, 'version', v,
+                                               'lines', n), null, null, reason);
+  end if;
+  return jsonb_build_object('dry_run', false, 'budget_id', b.id, 'version', v, 'lines', n, 'total', total, 'event_id', ev);
+end $$;
+comment on function fin_budget_set(jsonb, boolean) is 'FIN-014: records a budget (operating or position) as its next version; earlier versions stay. Finance controller; agents dry-run only.';
+
+-- The lines of one version, for any version.
+-- A filled position's budgeted cost is close to its incumbent's pay, so it shows only to a reader who may read that
+-- pay (the read is logged, SEC-008); open and frozen positions show as they are.
+create function fin_budget_lines(p_budget uuid, p_version int default null)
+returns table (version int, kind text, period int, cost_center text, account text, position_public_id text, fte numeric, amount numeric)
+language plpgsql volatile security definer as $$
+declare b budget; v int;
+        aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
+begin
+  select * into b from budget where id = p_budget;
+  perform fin_require_finance_role(b.company_id, 'budget');
+  v := coalesce(p_version, fin_budget_version_at(p_budget));
+  return query
+  select v, b.kind, fp.period, l.dimensions ->> 'cost_center', a.code, null::text, null::numeric, l.amount
+    from budget_line l join ledger_account a on a.id = l.ledger_account_id join fiscal_period fp on fp.id = l.fiscal_period_id
+   where l.budget_id = p_budget and v = 0
+  union all
+  select v, b.kind, fp.period, dv.code, a.code, null::text, null::numeric, o.amount
+    from fin_operating_budget o join ledger_account a on a.id = o.ledger_account_id join fiscal_period fp on fp.id = o.fiscal_period_id
+    join dimension_value dv on dv.id = o.cost_center_id
+   where o.budget_id = p_budget and o.version = v
+  union all
+  select v, b.kind, fp.period, dv.code, null, ps.public_id, x.fte, case when inc.ok then x.amount end
+    from fin_position_budget x join position ps on ps.id = x.position_id join fiscal_period fp on fp.id = x.fiscal_period_id
+    join dimension_value dv on dv.id = x.cost_center_id
+    cross join lateral (
+      select coalesce(bool_and(aud or core_log.core_note_read_employment(a.employment_id, 'compensation')), true) ok
+        from assignment a where a.position_id = x.position_id and a.valid_during && daterange(fp.starts_on, fp.ends_on, '[]')
+         and a.recorded_during @> now()) inc
+   where x.budget_id = p_budget and x.version = v
+  order by 3, 4, 5, 6;
+end $$;
+
+create function fin_budgets(p_company uuid) returns table (budget_id uuid, name text, fiscal_year int, kind text, version int,
+                                                          recorded_at timestamptz, recorded_by uuid, reason text)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'budget');
+  return query select b.id, b.name, b.fiscal_year, b.kind, v.version, v.recorded_at, v.recorded_by, v.reason
+                 from budget b join fin_budget_version v on v.budget_id = b.id where b.company_id = p_company order by 2, 3, 5;
+end $$;
+
+-- Budget against actual per cost center for one period, as known at p_known_at, headcount and positions on p_on
+-- (the period end by default). p_position_budget and p_operating_budget name the budgets when a year has several.
+create function fin_budget_vs_actual(p_company uuid, p_year int, p_period int, p_known_at timestamptz default now(),
+                                     p_on date default null, p_position_budget text default null, p_operating_budget text default null)
+returns table (cost_center text, budget_positions int, budget_fte numeric, filled int, open int, frozen int, headcount int,
+               budget_people_cost numeric, actual_people_cost numeric, budget_amount numeric, actual_amount numeric,
+               cost_suppressed boolean, position_version int, operating_version int)
+language plpgsql stable security definer as $$
+declare per fiscal_period; d date; pb uuid; ob uuid; pv int; ov int; n int;
+        aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
+begin
+  perform fin_require_finance_role(p_company, 'budget against actual');
+  select * into per from fiscal_period where company_id = p_company and year = p_year and period = p_period;
+  if per.id is null then
+    raise exception 'budget against actual: no period %-% for the company', p_year, p_period using errcode = 'no_data_found';
+  end if;
+  d := coalesce(p_on, per.ends_on);
+  select count(*), min(id::text)::uuid into n, pb from budget
+   where company_id = p_company and fiscal_year = p_year and kind = 'position' and (p_position_budget is null or name = p_position_budget);
+  if n > 1 then raise exception 'budget against actual: % position budgets for %; name one', n, p_year using errcode = 'check_violation'; end if;
+  select count(*), min(id::text)::uuid into n, ob from budget
+   where company_id = p_company and fiscal_year = p_year and kind = 'operating' and (p_operating_budget is null or name = p_operating_budget);
+  if n > 1 then raise exception 'budget against actual: % operating budgets for %; name one', n, p_year using errcode = 'check_violation'; end if;
+  pv := fin_budget_version_at(pb, p_known_at);
+  ov := fin_budget_version_at(ob, p_known_at);
+  return query
+  with hc as (
+    select h.employment_id, dv.code cc
+      from rpt_headcount_on(d, p_known_at) h
+      join org_unit cu on cu.id = h.company_id and cu.company_id = p_company
+      left join dimension_value dv on dv.dimension_type = 'cost_center' and dv.org_unit_id = h.cost_center_id),
+  pos as (
+    select dv.code cc, x.position_id, x.fte, x.amount,
+           exists (select 1 from assignment a where a.position_id = x.position_id and a.valid_during @> d
+                     and a.recorded_during @> p_known_at) is_filled,
+           ps.status
+      from fin_position_budget x join dimension_value dv on dv.id = x.cost_center_id join position ps on ps.id = x.position_id
+     where x.budget_id = pb and x.version = pv and x.fiscal_period_id = per.id),
+  pay as (
+    select l.dimensions ->> 'cost_center' cc, sum(l.debit - l.credit) amt
+      from journal j join journal_line l on l.journal_id = j.id join ledger_account a on a.id = l.ledger_account_id
+     where j.company_id = p_company and j.fiscal_period_id = per.id and j.journal_source = 'payroll' and a.account_type = 'expense'
+       and j.posted_at <= p_known_at
+     group by 1),
+  act as (
+    select l.dimensions ->> 'cost_center' cc, sum(l.debit - l.credit) amt
+      from journal j join journal_line l on l.journal_id = j.id join ledger_account a on a.id = l.ledger_account_id
+     where j.company_id = p_company and j.fiscal_period_id = per.id and a.account_type = 'expense' and j.posted_at <= p_known_at
+     group by 1),
+  bud as (
+    select x.cc, sum(x.amount) amt from (
+      select l.dimensions ->> 'cost_center' cc, l.amount from budget_line l
+       where l.budget_id = ob and ov = 0 and l.fiscal_period_id = per.id
+      union all
+      select dv.code, o.amount from fin_operating_budget o join dimension_value dv on dv.id = o.cost_center_id
+       where o.budget_id = ob and o.version = ov and o.fiscal_period_id = per.id) x group by 1),
+  -- The people behind a cost center's pay: who is counted there, and who was paid there in the period.
+  behind as (
+    select hc.cc, hc.employment_id from hc
+    union
+    select pl.cost_center, pl.employment_id from fin_payroll_line pl join fin_payroll_import i on i.id = pl.import_id
+     where i.company_id = p_company and i.status in ('posted', 'superseded') and i.period_end between per.starts_on and per.ends_on
+       and pl.employment_id is not null),
+  ccs as (select hc.cc from hc union select pos.cc from pos union select pay.cc from pay union select act.cc from act union select bud.cc from bud),
+  r as (
+    select c.cc,
+           (select count(*)::int from pos where pos.cc is not distinct from c.cc) bp,
+           (select sum(pos.fte) from pos where pos.cc is not distinct from c.cc) bf,
+           (select count(*)::int from pos where pos.cc is not distinct from c.cc and pos.is_filled) fi,
+           (select count(*)::int from pos where pos.cc is not distinct from c.cc and not pos.is_filled and pos.status not in ('frozen', 'closed')) op,
+           (select count(*)::int from pos where pos.cc is not distinct from c.cc and not pos.is_filled and pos.status = 'frozen') fr,
+           (select count(*)::int from hc where hc.cc is not distinct from c.cc) h,
+           coalesce((select sum(pos.amount) from pos where pos.cc is not distinct from c.cc), 0) bpc,
+           coalesce((select pay.amt from pay where pay.cc is not distinct from c.cc), 0) apc,
+           coalesce((select bud.amt from bud where bud.cc is not distinct from c.cc), 0) ba,
+           coalesce((select act.amt from act where act.cc is not distinct from c.cc), 0) aa,
+           (select count(distinct behind.employment_id)::int from behind where behind.cc is not distinct from c.cc) bn,
+           exists (select 1 from behind where behind.cc is not distinct from c.cc
+                     and not (aud or core_can_employment_read(behind.employment_id, 'compensation'))) hidden_pay
+      from ccs c),
+  -- SEC-010 small cells with complementary suppression: rpt_suppress hides the cost centers under five people
+  -- (counted and paid there) whose pay the reader may not read in full, then the next smallest, so a hidden one
+  -- cannot be worked out from the company's total payroll expense and the cost centers shown.
+  -- Every cost center goes in, so a fully readable one can be the complement: it gets at least the minimum, so it is
+  -- never hidden for itself.
+  sup as (select rpt_suppress(coalesce(jsonb_agg(jsonb_build_object('cc', coalesce(r.cc, '~none'),
+                                                                    'n', case when r.hidden_pay or r.bn = 0 then r.bn
+                                                                              else greatest(r.bn, core_suppression_min()) end)), '[]')) cells
+            from r),
+  hid as (select c ->> 'cc' cc from sup cross join jsonb_array_elements(sup.cells) c where (c ->> 'suppressed')::boolean)
+  select r.cc, r.bp, r.bf, r.fi, r.op, r.fr, r.h,
+         case when s then null else r.bpc end, case when s then null else r.apc end,
+         case when s then null else r.ba end, case when s then null else r.aa end, s, pv, ov
+    from r cross join lateral (select exists (select 1 from hid where hid.cc = coalesce(r.cc, '~none')) as s) z
+   order by r.cc nulls last;
+end $$;
+comment on function fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) is 'FIN-014: per cost center for one period, as known at a moment: budgeted, filled, open and frozen positions, HR headcount, budgeted against payroll people cost, and operating budget against ledger expense. Money of a cost center under five people, and of complementary cost centers, is null unless the reader may read the pay of everyone behind it (SEC-010).';
+
+do $$
+declare t text;
+begin
+  foreach t in array array['budget', 'budget_line', 'fin_budget_version', 'fin_position_budget', 'fin_operating_budget'] loop
+    execute format('grant select on %I to core_auditor', t);
+    execute format('create policy %I on %I for select to core_auditor using (true)', t || '_auditor_read', t);
+  end loop;
+end $$;
+revoke execute on function fin_budget_append_only(), fin_budget_version_at(uuid, timestamptz), fin_budget_set(jsonb, boolean),
+  fin_budget_lines(uuid, int), fin_budgets(uuid), fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) from public;
+grant execute on function fin_budget_set(jsonb, boolean) to core_app;
+grant execute on function fin_budget_lines(uuid, int), fin_budgets(uuid), fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text)
+  to core_app, core_auditor;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_budget_version_at(uuid, timestamptz)', 'fin_budget_set(jsonb, boolean)', 'fin_budget_lines(uuid, int)',
+                           'fin_budgets(uuid)', 'fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
 -- reporting views (examples)
 create view v_trial_balance as
   select j.company_id, j.fiscal_period_id, l.ledger_account_id, sum(l.debit) debit, sum(l.credit) credit, sum(l.debit - l.credit) net
