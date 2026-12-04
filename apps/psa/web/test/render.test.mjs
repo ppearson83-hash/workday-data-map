@@ -44,3 +44,28 @@ test('quiet projects say nothing needs action', () => {
   const html = renderProject({ ...base, drivers: [], actions: [] });
   assert.ok(html.includes('Nothing needs action.') && html.includes('Rates, mix and billable share were steady'));
 });
+
+import { renderDigest } from '../render.mjs';
+
+const digest = {
+  week: '2026-11-16', approver: { name: 'Ann <Archer>' },
+  kill_switch: { on: false, text: 'The kill switch for time approval by rule is OFF (it has never been turned on). Rule R-TIME-001 may approve time.' },
+  rules: [{ rule_id: 'R-TIME-001', rule_version: 1, entries: 6, hours: 37, amount: 3515, pulled_back: 1, thresholds: [
+    { threshold: 'daily_hours', label: 'Hours that day against the daily limit', nearest: [
+      { time_entry_id: 'a', worker: 'Ann', project: 'PRJ-001', date: '2026-11-16', observed: 7.5, limit: 7.5, margin: 0, pulled_back: false },
+      { time_entry_id: 'b', worker: 'Bo', project: 'PRJ-001', date: '2026-11-20', observed: 7.5, limit: 7.5, margin: 0, pulled_back: true }] }] }],
+};
+
+test('the digest shows the switch, totals per rule and a pull-back form only where it still applies', () => {
+  const html = renderDigest(digest);
+  assert.ok(html.includes('data-testid="kill-switch"') && html.includes('is OFF'));
+  assert.ok(html.includes('Rule R-TIME-001 v1') && html.includes('37 h') && html.includes('1 pulled back'));
+  assert.equal((html.match(/action="\/digest\/pull-back"/g) || []).length, 1);
+  assert.ok(html.includes('Ann &lt;Archer&gt;') && !html.includes('<Archer>'));
+  assert.ok(html.includes('nothing here needs clearing'));
+});
+
+test('with the switch on and nothing approved by rule, the digest says so', () => {
+  const html = renderDigest({ ...digest, rules: [], kill_switch: { on: true, text: 'The kill switch for time approval by rule is ON (rule:R-TIME-001) since 23 Nov 2026 10:00: no time is approved by rule.' } });
+  assert.ok(html.includes('switch on') && html.includes('No time was approved by rule this week.'));
+});

@@ -128,3 +128,13 @@ budget_version,created_by,core.person,core.person.id (unchanged),PSA-006
 project_budget_line,budget_version_id,psa.budget_version,psa.budget_version.id (unchanged),PSA-006
 project_transaction,reverses_transaction_id,psa.project_transaction,psa.project_transaction.id (unchanged),PSA-006
 project_transaction,recorded_by,core.person,core.person.id (unchanged),PSA-006
+time_pull_back,time_entry_id,psa.time_entry,psa.time_entry.id (unchanged),PSA-019
+time_pull_back,pulled_by,core.person,core.person.id (unchanged),PSA-019
+time_pull_back,assigned_to,core.person,core.person.id (unchanged),PSA-019
+time_pull_back,bp_instance_id,core.bp_instance,core.bp_instance.id (unchanged),PSA-019
+time_pull_back,bp_task_id,core.bp_task,core.bp_task.id (unchanged),PSA-019
+time_pull_back,held_billable_id,psa.billable_transaction,psa.billable_transaction.id (unchanged),PSA-019
+time_pull_back,decided_by,core.person,core.person.id (unchanged),PSA-019
+resource_assignment,booked_by_person_id,core.person,core.person.id (unchanged),PSA-011
+resource_assignment,hard_booked_by_person_id,core.person,core.person.id (unchanged),PSA-011
+resource_request,requested_by_person_id,core.person,core.person.id (unchanged),PSA-011

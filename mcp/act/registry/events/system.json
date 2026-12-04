@@ -252,6 +252,16 @@
     }
   },
   {
+    "type": "person.read_queried",
+    "version": 1,
+    "emitted_by": "core 0053 me_read_query (the person)",
+    "subject_type": "read_query",
+    "description": "A person asked the privacy officer about one read of their own sensitive data (SEC-008). Subject read_query (no subject id), so the reader's manager feed does not show it; the note stays in read_query.",
+    "example": {
+      "read_log_id": 42
+    }
+  },
+  {
     "type": "leave.approved",
     "version": 1,
     "emitted_by": "core 0020 inbox_decide",
@@ -862,6 +872,91 @@
     "example": {
       "version": 2,
       "lines": 3
+    }
+  },
+  {
+    "type": "org.restructured",
+    "version": 1,
+    "emitted_by": "core 0049 hr_reorg_commit (hr/reorganization process)",
+    "subject_type": "reorganization",
+    "description": "A reorganisation scenario was approved and committed: new units, dated parents and position teams from its effective date. Each person whose team or manager changes gets a job.changed with this event as parent (HR-014).",
+    "example": {
+      "scenario_id": "00000000-0000-4000-8000-000000000014",
+      "name": "Platform split",
+      "summary": {
+        "people_moving_team": 2,
+        "people_changing_manager": 3,
+        "units_created": 1,
+        "units_closed": 0
+      }
+    }
+  },
+  {
+    "type": "time_approval.pulled_back",
+    "version": 1,
+    "emitted_by": "psa 0015 time rule digest (pull_back_time)",
+    "subject_type": "time_entry",
+    "description": "A person pulled an entry that rule R-TIME-001 approved back for a named person to decide (PSA-019). The rule's own step and event stay as they were; the entry's billable row is held until the decision.",
+    "example": {
+      "rule_id": "R-TIME-001",
+      "rule_version": 1,
+      "assigned_to": "00000000-0000-0000-0000-000000000001",
+      "bp_task_id": "00000000-0000-0000-0000-000000000002",
+      "billable_held": true
+    }
+  },
+  {
+    "type": "resource_request.opened",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (open_resource_request)",
+    "subject_type": "resource_request",
+    "description": "A project manager asked for someone on a project: skills, dates and hours a week (PSA-011).",
+    "example": {
+      "from": "2027-01-04",
+      "to": "2027-01-29",
+      "hours_per_week": 22.5,
+      "skills": [
+        {
+          "skill": "Data migration",
+          "min": 3
+        }
+      ]
+    }
+  },
+  {
+    "type": "assignment.changed",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource, confirm_booking)",
+    "subject_type": "resource_assignment",
+    "description": "A worker was booked on a project, soft by the project manager or hard by a resource manager, or a soft booking was made hard (PSA-011).",
+    "example": {
+      "booking": "hard",
+      "hours_per_week": 22.5,
+      "from": "2027-01-04",
+      "to": "2027-01-29"
+    }
+  },
+  {
+    "type": "resource_request.filled",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource, confirm_booking)",
+    "subject_type": "resource_request",
+    "description": "A resource manager confirmed a hard booking against a request, so it is filled (PSA-011).",
+    "example": {
+      "resource_assignment_id": "00000000-0000-0000-0000-000000000000"
+    }
+  },
+  {
+    "type": "capacity.alert",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource)",
+    "subject_type": "employment",
+    "description": "A booking was committed that puts the worker over their weekly capacity, counting approved leave, in the weeks listed (PSA-011).",
+    "example": {
+      "weeks": [
+        "2027-01-04",
+        "2027-01-11"
+      ]
     }
   }
 ]

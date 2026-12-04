@@ -1,0 +1,63 @@
+# FIN-013: payroll results from an outside payroll provider, read into Finance once per pay period.
+# Illustrative layout written for the engine (not a named provider's standard), with the shape payroll output files
+# commonly share: one header with the pay period, one line per worker, and a trailer with the control totals that the
+# receiver checks before loading. Validated by the engine (ie.specmodel, ie.validate); loaded by payroll/load.py into
+# fin_payroll_import, which checks the totals again and refuses the whole file on any mismatch.
+spec_id: payroll-results-inbound
+supplier:
+  name: "Outside payroll provider (illustrative)"
+  standard: "Header / detail / trailer payroll results CSV"
+  version: "1"
+  source_url: "blueprint/finance/payroll/spec.yaml"
+  source_notes: >
+    Written for FIN-013. Amounts are in the company's base currency with two decimals. Gross pay includes everything
+    paid before deductions; net pay is what the worker receives; the difference is employee tax and deductions.
+    Employer tax and employer pension are the employer's costs on top of gross. The trailer counts detail records
+    only. The sidecar control file holds the record count and the total gross pay, as for every inbound engine spec.
+direction: inbound
+business_purpose: >
+  Bring each pay period's payroll cost back from the payroll provider so Finance posts salary, employer taxes and
+  pension to the ledger by cost center and charges labour cost to projects from approved time.
+domain: payroll
+format: {type: csv, delimiter: ",", quote: '"', header_row: false, encoding: utf-8, line_ending: lf}
+transport: {method: sftp, frequency: "once per pay period, after the payroll is final", file_name_pattern: "payroll_results_{company}_{period_end}.csv"}
+mode: full
+context: {target: "fin_payroll_import (blueprint/finance/schema.sql)", loader: "blueprint/finance/payroll/load.py"}
+control:
+  sidecar: "{file}.ctl"
+  count_key: records
+  total_key: total_gross
+  total_of: gross
+population:
+  description: "Every worker paid in the pay period by the provider, for one company"
+records:
+  - id: header
+    name: "Pay period header"
+    occurs: once
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "H", description: "Always H"}
+      - {id: company_code, name: CompanyCode, seq: 2, type: string, required: M, max_length: 40, description: "Company the payroll is for"}
+      - {id: period_start, name: PeriodStart, seq: 3, type: date, format: YYYY-MM-DD, required: M, description: "First day of the pay period", concept: payroll.pay_period_start}
+      - {id: period_end, name: PeriodEnd, seq: 4, type: date, format: YYYY-MM-DD, required: M, description: "Last day of the pay period", concept: payroll.pay_period_end}
+      - {id: pay_date, name: PayDate, seq: 5, type: date, format: YYYY-MM-DD, required: M, description: "Pay date", concept: payroll.pay_date}
+  - id: result
+    name: "Worker pay result"
+    occurs: per_worker_per_period
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "D", description: "Always D"}
+      - {id: employee_id, name: EmployeeID, seq: 2, type: string, required: M, max_length: 40, description: "Employee ID", concept: worker.employee_id}
+      - {id: gross, name: GrossPay, seq: 3, type: decimal, format: "0.00", required: M, description: "Gross pay for the period", concept: payroll.gross_pay}
+      - {id: net, name: NetPay, seq: 4, type: decimal, format: "0.00", required: M, description: "Net pay for the period", concept: payroll.net_pay}
+      - {id: employer_tax, name: EmployerTax, seq: 5, type: decimal, format: "0.00", required: M, description: "Employer payroll taxes for the period"}
+      - {id: employer_pension, name: EmployerPension, seq: 6, type: decimal, format: "0.00", required: M, description: "Employer pension contributions for the period"}
+  - id: trailer
+    name: "Control totals"
+    occurs: once
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "T", description: "Always T"}
+      - {id: record_count, name: RecordCount, seq: 2, type: integer, required: M, aggregate: {fn: count}, description: "Number of D records"}
+      - {id: headcount, name: Headcount, seq: 3, type: integer, required: M, aggregate: {fn: count}, description: "Workers paid (one D record each)"}
+      - {id: total_gross, name: TotalGross, seq: 4, type: decimal, format: "0.00", required: M, aggregate: {fn: sum, of: gross}, description: "Sum of GrossPay"}
+      - {id: total_net, name: TotalNet, seq: 5, type: decimal, format: "0.00", required: M, aggregate: {fn: sum, of: net}, description: "Sum of NetPay"}
+      - {id: total_employer_tax, name: TotalEmployerTax, seq: 6, type: decimal, format: "0.00", required: M, aggregate: {fn: sum, of: employer_tax}, description: "Sum of EmployerTax"}
+      - {id: total_employer_pension, name: TotalEmployerPension, seq: 7, type: decimal, format: "0.00", required: M, aggregate: {fn: sum, of: employer_pension}, description: "Sum of EmployerPension"}

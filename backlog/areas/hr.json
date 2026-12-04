@@ -532,7 +532,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "HR-015",
@@ -898,7 +898,7 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-026",
@@ -984,6 +984,88 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "done"
+  },
+  {
+   "id": "HR-029",
+   "title": "HR admins can only edit the organisation units inside their own scope",
+   "type": "hardening",
+   "problem": "The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.",
+   "outcome": "An HR admin can change only organisation units inside their own scope, and structural changes go through the reorganisation process.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The organisation unit write policy checks the caller's scope, in the set form introduced by AI-045",
+    "An HR admin scoped to one company cannot insert, update or end an organisation unit in another, proven in the leak suite",
+    "Reorganisation scenarios (HR-014) still commit through their own path",
+    "Existing loads and the demo build still pass",
+    "Security reviews the policy; core number from the Platform register"
+   ],
+   "depends_on": [
+    "HR-014",
+    "AI-045"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "in_progress"
+  },
+  {
+   "id": "HR-030",
+   "title": "Hires sent through the act engine can be approved",
+   "type": "bug",
+   "problem": "A hire submitted through the act engine (hr/hire example) fails when approved: core raises \"hr_event: hire_date is required\". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.",
+   "outcome": "The act engine submits hr/hire through the core hire contract, so an act hire completes on approval.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date",
+    "A test covers submit then approve end to end",
+    "The AI-013 test is extended to run through approval"
+   ],
+   "depends_on": [
+    "AI-013"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "in_progress"
+  },
+  {
+   "id": "HR-029",
+   "title": "HR admins set up only the teams and positions in their own org scope",
+   "type": "hardening",
+   "problem": "Core 0009 let any HR admin insert or update any org unit and any position whatever the scope on their role, so a branch-scoped admin could restructure outside HR-014's rule that a structure change needs rights over every team it touches (found in Platform's review of #398).",
+   "outcome": "A scoped HR admin changes only supervisory teams and positions inside their branch; anything wider needs scope all, and agents set up no structure directly.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Org unit and position write policies follow the admin's org or branch scope; scope all is unchanged",
+    "Moving a unit needs every unit below it in scope; HR-014's scope check counts them too",
+    "Manager seats, company and org type cannot be used to reach outside scope",
+    "An agent session cannot insert or change org units or positions",
+    "Tests cover each case; core migration number comes from the Platform register"
+   ],
+   "depends_on": [
+    "HR-014"
+   ],
+   "evidence": "Platform core review of PR #398 (2026-12-03)",
    "status": "in_progress"
   }
  ]

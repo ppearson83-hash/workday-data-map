@@ -49,9 +49,11 @@ applied 0011_billable_hub
 applied 0012_schedule_engine
 applied 0013_draft_invoices
 applied 0014_project_financials
-psa migrations: 14 applied, 14 in total
+applied 0015_time_rule_digest
+applied 0016_staffing
+psa migrations: 16 applied, 16 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 14 in total
+psa migrations: 0 applied, 16 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -153,13 +155,13 @@ worker_number | preferred_name | project | role | bill_rate | cost_rate | margin
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-66 passed
+78 passed
 ```
 
 ```
-psa schema: 55 tables, 13 views; PSA tables outside psa: 0
-foreign keys on psa tables: 129 (48 to the shared core)
-columns with a sensitivity class: 611 of 611
+psa schema: 56 tables, 13 views; PSA tables outside psa: 0
+foreign keys on psa tables: 139 (56 to the shared core)
+columns with a sensitivity class: 633 of 633
 definitions of shared names (table count): company 1, event_log 1, org_unit 1
 result: pass
 ```

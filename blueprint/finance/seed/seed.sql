@@ -32,10 +32,16 @@ insert into ledger_account (code, name, account_type, parent_id, is_retained_ear
     ('2100', 'Net pay payable', 'liability', '2000S', false, '23100'),
     ('2110', 'Employee withholdings payable', 'liability', '2000S', false, '23200'),
     ('2120', 'Employer payroll taxes payable', 'liability', '2000S', false, '23300'),
+    ('2130', 'Pension contributions payable', 'liability', '2000S', false, '23400'),
+    ('2200', 'VAT output tax', 'liability', '2000S', false, '24100'),
+    ('2210', 'VAT input tax', 'liability', '2000S', false, '24200'),
     ('3100', 'Retained earnings', 'equity', '3000', true, '31100'),
     ('4000', 'Services revenue', 'revenue', '4000S', false, '44100'),
     ('6000', 'Salaries', 'expense', '6000S', false, '61100'),
     ('6010', 'Employer payroll taxes', 'expense', '6000S', false, '61200'),
+    ('6020', 'Employer pension contributions', 'expense', '6000S', false, '61300'),
+    ('6050', 'Labour cost charged to projects', 'expense', '6000S', false, '61500'),
+    ('6055', 'Labour cost allocated to projects', 'expense', '6000S', false, '61600'),
     ('6400', 'Software subscriptions', 'expense', '6000S', false, '64100')
   ) v(code, name, type, parent, re, ext)
   join ledger_account p on p.code = v.parent;
@@ -84,5 +90,33 @@ insert into fin_posting_rule (rule_code, version, event_type, basis, condition, 
 insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
   ('ar_receipt_bank', 1, 'customer_payment.received', 'line', '{"bank_ledger": "1100"}', 'debit', '1100', '{}', 'Seed: receipts into the 1100 bank'),
   ('ar_receipt_control', 1, 'customer_payment.received', 'total', '{}', 'credit', '1200', '{}', 'Seed: receipt clears receivables');
+
+-- FIN-020: UK VAT codes and rates (PSA's NONE and STD20 included), tax rules, and the rules for a PSA invoice void
+-- (the approved entries with the sides swapped).
+insert into fin_tax_code (code, jurisdiction, name, treatment, recoverable_pct) values
+  ('NONE', 'GB', 'No VAT (outside the scope)', 'outside_scope', 100), ('STD20', 'GB', 'Standard rate', 'standard', 100),
+  ('RED5', 'GB', 'Reduced rate', 'reduced', 100), ('ZERO', 'GB', 'Zero rate', 'zero', 100), ('EXEMPT', 'GB', 'Exempt', 'exempt', 100),
+  ('STD20NR', 'GB', 'Standard rate, not reclaimable (for example business entertainment)', 'standard', 0);
+insert into fin_tax_rate (code, valid_from, rate_pct, reason) values
+  ('NONE', '2000-01-01', 0, 'Seed'), ('STD20', '2011-01-04', 20, 'Seed: UK standard rate'), ('RED5', '2011-01-04', 5, 'Seed'),
+  ('ZERO', '2000-01-01', 0, 'Seed'), ('EXEMPT', '2000-01-01', 0, 'Seed'), ('STD20NR', '2011-01-04', 20, 'Seed');
+insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
+  ('ar_tax', 1, 'customer_invoice.approved', 'tax', '{}', 'credit', '2200', '{}', 'Seed: output VAT'),
+  ('ap_tax', 1, 'supplier_invoice.approved', 'tax', '{}', 'debit', '2210', '{}', 'Seed: reclaimable input VAT'),
+  ('ar_void_revenue', 1, 'customer_invoice.voided', 'line', '{}', 'debit', '4000', '{project,cost_center}', 'Seed: a void reverses revenue'),
+  ('ar_void_tax', 1, 'customer_invoice.voided', 'tax', '{}', 'debit', '2200', '{}', 'Seed: a void reverses output VAT'),
+  ('ar_void_control', 1, 'customer_invoice.voided', 'total', '{}', 'credit', '1200', '{}', 'Seed: a void reverses the receivable');
+
+-- FIN-013: payroll results by category, and labour cost moved from cost centers to projects.
+insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
+  ('pr_gross', 1, 'payroll_result.imported', 'line', '{"category": "gross_pay"}', 'debit', '6000', '{cost_center}', 'Seed: salaries by cost center'),
+  ('pr_er_tax', 1, 'payroll_result.imported', 'line', '{"category": "employer_tax"}', 'debit', '6010', '{cost_center}', 'Seed: employer taxes by cost center'),
+  ('pr_er_pension', 1, 'payroll_result.imported', 'line', '{"category": "employer_pension"}', 'debit', '6020', '{cost_center}', 'Seed: employer pension by cost center'),
+  ('pr_net', 1, 'payroll_result.imported', 'line', '{"category": "net_pay"}', 'credit', '2100', '{}', 'Seed: net pay owed to workers'),
+  ('pr_withholdings', 1, 'payroll_result.imported', 'line', '{"category": "employee_withholdings"}', 'credit', '2110', '{}', 'Seed: employee tax and deductions owed'),
+  ('pr_er_tax_payable', 1, 'payroll_result.imported', 'line', '{"category": "employer_tax_payable"}', 'credit', '2120', '{}', 'Seed: employer taxes owed'),
+  ('pr_er_pension_payable', 1, 'payroll_result.imported', 'line', '{"category": "employer_pension_payable"}', 'credit', '2130', '{}', 'Seed: pension owed'),
+  ('pr_project_labour', 1, 'payroll_result.allocated', 'line', '{"category": "project_labour"}', 'debit', '6050', '{cost_center,project}', 'Seed: labour cost to projects'),
+  ('pr_labour_allocated', 1, 'payroll_result.allocated', 'line', '{"category": "labour_allocated"}', 'credit', '6055', '{cost_center}', 'Seed: labour cost out of cost centers');
 
 commit;

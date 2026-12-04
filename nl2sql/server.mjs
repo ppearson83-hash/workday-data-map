@@ -20,6 +20,7 @@ import schema from './schema.mjs';
 import { guardSql, extractSql } from './guard.mjs';
 import { budgetFrom, underBudget } from './budget.mjs';
 import { route } from '../ai/router.mjs';
+import { redact } from '../security/wall/redact.mjs';
 
 export const VIEWS = schema.views.map((v) => v.name);
 export const CLAUDE_MODEL = 'claude-opus-5-5';
@@ -129,6 +130,8 @@ export async function handleNl2Sql({ method, body, limited = false }, env = {}, 
   question = typeof question === 'string' ? question.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
   if (!question) return reply(400, { error: 'no_question', message: 'Type a question first.' });
   if (question.length > MAX_Q) return reply(400, { error: 'too_long', message: `Keep the question under ${MAX_Q} characters.` });
+  // SEC-010: a bank or national ID value typed into the question never reaches the model.
+  question = redact(question).text;
   const t0 = Date.now();
   try {
     const a = provider === 'claude' ? await askClaude(question, env, fetchImpl) : await askWorkersAi(question, env);

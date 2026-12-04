@@ -87,7 +87,8 @@
     "(?i)disabled|locked|expir|lastsignon|accounttype|integration|system"
    ],
    "volatile": [
-    "(?i)lastsignon|lastfunctional"
+    "(?i)lastsignon|lastfunctional",
+    "(?i)^userNotificationSettingsForSystemUser$"
    ],
    "feeds": [
     "who_can_see",
@@ -125,7 +126,10 @@
     "health",
     "assessment"
    ],
-   "chunk": 15
+   "chunk": 15,
+   "volatile": [
+    "(?i)^mostRecentlyUsedDate$"
+   ]
   },
   {
    "source": "allBusinessProcessTypes",
@@ -541,6 +545,9 @@
    ],
    "hash_fields": [
     "(?i)^(jobProfile|position|businessTitle|location|costCenter|company|supervisoryOrganization|manager|workerType|employeeType|timeType|fte|scheduledWeeklyHours|payGroup|managementLevel|jobFamily|hireDate|originalHireDate|terminationDate|primaryWorkEmail|legalName|preferredName|active|onLeave)\\d*$"
+   ],
+   "volatile": [
+    "(?i)^lastDayInPayStatusDate$|^lengthOfService|^timeIn|^yearsIn"
    ]
   },
   {
@@ -718,6 +725,9 @@
    ],
    "hash_fields": [
     "(?i)^(jobProfile|position|businessTitle|location|costCenter|company|supervisoryOrganization|manager|workerType|employeeType|timeType|fte|scheduledWeeklyHours|payGroup|managementLevel|jobFamily|hireDate|originalHireDate|terminationDate|primaryWorkEmail|legalName|preferredName|active|onLeave)\\d*$"
+   ],
+   "volatile": [
+    "(?i)^lastDayInPayStatusDate$|^lengthOfService|^timeIn|^yearsIn"
    ]
   },
   {

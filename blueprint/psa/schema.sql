@@ -4245,3 +4245,736 @@ REVOKE ALL ON FUNCTION project_transaction_append_only(), reverse_project_transa
   get_project_health(uuid, date), my_health_projects() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION reverse_project_transaction(uuid, text), amend_budget(uuid, jsonb, text, date),
   get_project_health(uuid, date), my_health_projects() TO core_app;
+
+-- ===== migrations/0015_time_rule_digest.sql =====
+-- PSA-019 (with AI-033): a weekly digest of the time each approver's team had approved by rule, with one action
+-- (pull an entry back for a person to decide) and the state of the one kill switch.
+--
+--   * One kill switch (AI-033). time_approval_policy.switched_off can no longer be set: the only switch for rule
+--     R-TIME-001 is the SEC-006 core switch (autonomy_switch: all, rule R-TIME-001 or a command that uses it), set
+--     with core_set_autonomy_switch. time_policy_in_force reads only that.
+--   * time_rule_digest(week, approver): per rule id and version, the count, hours and billable amount of entries the
+--     rule approved for that approver in the week, and for each numeric threshold of the rule (the amount limit, the
+--     daily hours limit, the planned hours) the three entries nearest it, chosen by fixed ordering (margin, then
+--     date, then id), with no model. It is a read: it writes nothing and opens no task.
+--   * pull_back_time(entry, reason, to): the approver (or the project's manager) asks for a person to decide an entry
+--     the rule approved. It opens one approval task in the shared inbox for a named person, holds the entry's
+--     billable row while it is looked at, and records who pulled it back and why. The rule's own records (its step,
+--     time_approval row and time.approved_by_rule event) do not change. An invoiced entry, or one on a draft invoice,
+--     cannot be pulled back and the refusal says so. When the person decides: approved releases the hold; returned
+--     leaves the row on hold for a billing admin to write off, and the worker books a corrected entry.
+
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- AI-033: one switch.
+UPDATE time_approval_policy SET switched_off = false WHERE switched_off;
+ALTER TABLE time_approval_policy ADD CONSTRAINT time_approval_policy_one_switch CHECK (NOT switched_off);
+COMMENT ON COLUMN time_approval_policy.switched_off IS 'Always false here (AI-033): the only kill switch for rule R-TIME-001 is the SEC-006 core switch (autonomy_switch, set with core_set_autonomy_switch); time_policy_in_force fills this in from it.';
+
+CREATE OR REPLACE FUNCTION time_policy_in_force() RETURNS time_approval_policy
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE
+  p time_approval_policy;
+BEGIN
+  SELECT * INTO p FROM time_approval_policy WHERE command_id = 'psa/review_project_time';
+  IF NOT FOUND THEN
+    p := ROW('psa/review_project_time', 'draft_only', 'R-TIME-001', 1, '', 0, 'Project Manager', '', 0, true,
+             now(), now())::time_approval_policy;
+    RETURN p;
+  END IF;
+  p.switched_off := core_autonomy_off(p.command_id, p.rule_id, NULL, true) IS NOT NULL;
+  RETURN p;
+END $$;
+
+-- The kill switch for time approval by rule: on (rule completions stopped) or off, which switch, since when and why.
+CREATE FUNCTION time_rule_switch_state() RETURNS jsonb
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE pol time_approval_policy := time_policy_in_force(); hit text; s autonomy_switch; last_on timestamptz;
+BEGIN
+  hit := core_autonomy_off(pol.command_id, pol.rule_id, NULL, true);
+  IF hit IS NOT NULL THEN
+    SELECT * INTO s FROM autonomy_switch WHERE scope || ':' || key = hit;
+    RETURN jsonb_build_object('on', true, 'switch', hit, 'since', s.set_at, 'reason', s.reason,
+      'text', format('The kill switch for time approval by rule is ON (%s) since %s: no time is approved by rule.',
+                     hit, to_char(s.set_at, 'DD Mon YYYY HH24:MI')));
+  END IF;
+  -- Off: since the last time a matching switch was turned back on, if ever.
+  SELECT max(set_at) INTO last_on FROM autonomy_switch
+   WHERE NOT off AND (scope = 'all' OR (scope = 'rule' AND key = pol.rule_id)
+                      OR (scope = 'command' AND key IN (SELECT command_id FROM autonomy_command WHERE rule_id = pol.rule_id)));
+  RETURN jsonb_build_object('on', false, 'switch', NULL, 'since', last_on, 'policy_tier', pol.tier,
+    'text', format('The kill switch for time approval by rule is OFF%s. %s',
+                   CASE WHEN last_on IS NULL THEN ' (it has never been turned on)' ELSE ' since ' || to_char(last_on, 'DD Mon YYYY HH24:MI') END,
+                   CASE WHEN pol.tier = 'rule_completed' THEN format('Rule %s may approve time.', pol.rule_id)
+                        ELSE format('The policy is %s, so a person approves all time.', pol.tier) END));
+END $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Pull-backs.
+CREATE TABLE time_pull_back (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  time_entry_id   uuid NOT NULL REFERENCES time_entry(id),
+  pulled_by       uuid NOT NULL REFERENCES person(id),
+  reason          text NOT NULL CHECK (length(btrim(reason)) >= 3),
+  assigned_to     uuid NOT NULL REFERENCES person(id),
+  bp_instance_id  uuid NOT NULL REFERENCES bp_instance(id),
+  bp_task_id      uuid NOT NULL REFERENCES bp_task(id),
+  held_billable_id uuid REFERENCES billable_transaction(id),
+  outcome         text NOT NULL DEFAULT 'open' CHECK (outcome IN ('open', 'confirmed', 'returned')),
+  decided_by      uuid REFERENCES person(id),
+  decided_at      timestamptz,
+  decision_comment text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  CHECK ((outcome = 'open') = (decided_at IS NULL))
+);
+CREATE UNIQUE INDEX ux_time_pull_back_once ON time_pull_back (time_entry_id);
+COMMENT ON TABLE time_pull_back IS 'PSA-019: an entry approved by rule that a person pulled back for a human decision: who, why, the inbox task, the billable row held meanwhile, and the outcome. The rule''s own step, approval row and event stay as they were. Workday: no catalog table (gap).';
+COMMENT ON COLUMN time_pull_back.id IS 'Surrogate key.';
+COMMENT ON COLUMN time_pull_back.time_entry_id IS 'The entry the rule approved. Pulled back at most once.';
+COMMENT ON COLUMN time_pull_back.pulled_by IS 'The person who pulled it back.';
+COMMENT ON COLUMN time_pull_back.reason IS 'Why, in their words.';
+COMMENT ON COLUMN time_pull_back.assigned_to IS 'The named person who decides it (never the worker).';
+COMMENT ON COLUMN time_pull_back.bp_instance_id IS 'The psa_time_pull_back process.';
+COMMENT ON COLUMN time_pull_back.bp_task_id IS 'The one approval task in the shared inbox.';
+COMMENT ON COLUMN time_pull_back.held_billable_id IS 'The billable row put on hold by the pull-back, if it was unbilled.';
+COMMENT ON COLUMN time_pull_back.outcome IS 'open, confirmed (the person approved the time: the hold is released) or returned (the row stays on hold).';
+COMMENT ON COLUMN time_pull_back.decided_by IS 'Who decided the task.';
+COMMENT ON COLUMN time_pull_back.decided_at IS 'When.';
+COMMENT ON COLUMN time_pull_back.decision_comment IS 'Their comment.';
+COMMENT ON COLUMN time_pull_back.created_at IS 'When it was pulled back.';
+ALTER TABLE time_pull_back ENABLE ROW LEVEL SECURITY;
+ALTER TABLE time_pull_back FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON time_pull_back FROM core_app;
+CREATE FUNCTION time_pull_back_fixed() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+  IF TG_OP = 'DELETE' OR (OLD.time_entry_id, OLD.pulled_by, OLD.reason, OLD.assigned_to, OLD.bp_task_id, OLD.created_at)
+       IS DISTINCT FROM (NEW.time_entry_id, NEW.pulled_by, NEW.reason, NEW.assigned_to, NEW.bp_task_id, NEW.created_at)
+     OR OLD.outcome <> 'open' THEN
+    RAISE EXCEPTION 'time_pull_back: who pulled it back and why never change, and a decided pull-back is final' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_time_pull_back_fixed BEFORE UPDATE OR DELETE ON time_pull_back FOR EACH ROW EXECUTE FUNCTION time_pull_back_fixed();
+
+INSERT INTO bp_definition (bp_type, version, active, input_schema, steps) VALUES
+  ('psa_time_pull_back', 1, true,
+   '{"type":"object","required":["time_entry_id","reason"],"properties":{"time_entry_id":{"type":"string","format":"uuid"},"reason":{"type":"string"}}}',
+   '[{"key":"decide","type":"approval","role":"project_manager"}]')
+ON CONFLICT DO NOTHING;
+
+-- Who may decide a pulled-back entry: someone with standing on this time. The entry's approver, the project manager,
+-- a person in the worker's manager chain, or a holder of project_manager whose scope covers the project. Nobody else
+-- sees the worker's hours in their inbox or can release the billable hold.
+CREATE FUNCTION pull_back_decider_ok(p_entry uuid, p_person uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  WITH e AS (SELECT te.employment_id, p.id AS project_id, p.manager_person_id, p.org_unit_id, a.exception_person_id
+               FROM time_entry te JOIN project p ON p.id = te.project_id
+               LEFT JOIN time_approval a ON a.time_entry_id = te.id
+              WHERE te.id = p_entry),
+  chain AS (
+    WITH RECURSIVE c AS (
+      SELECT m.employment_id, m.person_id, 1 AS depth FROM e, LATERAL org_manager_of(e.employment_id) m
+      UNION ALL
+      SELECT m.employment_id, m.person_id, c.depth + 1 FROM c, LATERAL org_manager_of(c.employment_id) m
+       WHERE c.depth < 25 AND m.employment_id IS DISTINCT FROM c.employment_id)
+    SELECT person_id FROM c),
+  held AS (
+    SELECT a.position_id, ps.supervisory_org_id
+      FROM employment em
+      JOIN assignment a ON a.employment_id = em.id AND a.valid_during @> current_date AND upper_inf(a.recorded_during)
+      JOIN position ps ON ps.id = a.position_id
+     WHERE em.person_id = p_person AND em.status IN ('active', 'on_leave'))
+  SELECT p_person IS NOT NULL AND EXISTS (SELECT 1 FROM e) AND (
+       EXISTS (SELECT 1 FROM e WHERE p_person IN (e.exception_person_id, e.manager_person_id))
+    OR EXISTS (SELECT 1 FROM chain WHERE chain.person_id = p_person)
+    OR EXISTS (SELECT 1 FROM e, held h JOIN role_assignment ra ON ra.position_id = h.position_id
+                WHERE ra.role_code = 'project_manager' AND ra.valid_during @> current_date AND (
+                      ra.scope = 'all'
+                   OR (ra.scope = 'org' AND coalesce(ra.org_unit_id, h.supervisory_org_id) = e.org_unit_id)
+                   OR (ra.scope = 'org_subtree' AND EXISTS (SELECT 1 FROM org_closure oc
+                         WHERE oc.ancestor_id = coalesce(ra.org_unit_id, h.supervisory_org_id) AND oc.descendant_id = e.org_unit_id)))))
+$$;
+REVOKE EXECUTE ON FUNCTION pull_back_decider_ok(uuid, uuid) FROM PUBLIC;
+COMMENT ON FUNCTION pull_back_decider_ok(uuid, uuid) IS 'PSA-019: may this person decide a pull-back of this time entry (approver, project manager, worker''s manager chain, or project_manager role covering the project)?';
+
+-- Pull an entry the rule approved back for a person to decide.
+CREATE FUNCTION pull_back_time(p_entry uuid, p_reason text, p_to uuid DEFAULT NULL) RETURNS uuid
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); a time_approval; e time_entry; pj project; worker uuid; who uuid; b billable_transaction;
+        inst uuid; tk uuid; held uuid; ev bigint; pid uuid;
+BEGIN
+  IF me IS NULL OR core_via_agent() IS NOT NULL THEN
+    RAISE EXCEPTION 'pull_back_time: a signed-in person pulls time back, not an agent' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_reason IS NULL OR length(btrim(p_reason)) < 3 THEN
+    RAISE EXCEPTION 'pull_back_time: give a reason' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO e FROM time_entry WHERE id = p_entry FOR UPDATE;
+  SELECT * INTO a FROM time_approval WHERE time_entry_id = p_entry;
+  SELECT * INTO pj FROM project WHERE id = e.project_id;
+  IF e.id IS NULL OR a.time_entry_id IS NULL OR NOT (a.exception_person_id = me OR pj.manager_person_id = me) THEN
+    RAISE EXCEPTION 'pull_back_time: no entry % whose approval is yours to review', p_entry USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF a.outcome <> 'rule_approved' THEN
+    RAISE EXCEPTION 'pull_back_time: entry % was not approved by rule (it is %)', p_entry, a.outcome USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM time_pull_back WHERE time_entry_id = p_entry) THEN
+    RAISE EXCEPTION 'pull_back_time: entry % is already pulled back', p_entry USING ERRCODE = '22023';
+  END IF;
+  SELECT bt.* INTO b FROM billable_transaction bt JOIN project_transaction t ON t.id = bt.project_transaction_id
+   WHERE t.source_type = 'time' AND t.source_id = p_entry FOR UPDATE OF bt;
+  IF e.status = 'billed' OR b.status = 'invoiced' THEN
+    RAISE EXCEPTION 'pull_back_time: entry % is already invoiced, so it cannot be pulled back; correct it on a credit note', p_entry
+      USING ERRCODE = '22023';
+  END IF;
+  IF b.id IS NOT NULL AND EXISTS (SELECT 1 FROM invoice_line_source s WHERE s.billable_transaction_id = b.id AND s.released_at IS NULL) THEN
+    RAISE EXCEPTION 'pull_back_time: entry % is on a draft invoice; discard the draft first', p_entry USING ERRCODE = '22023';
+  END IF;
+  SELECT person_id INTO worker FROM employment WHERE id = e.employment_id;
+  -- Who decides: the named person, else the entry's approver, else the worker's manager; never the worker, and never
+  -- the person pulling it back (the inbox does not let anyone decide what they raised).
+  who := p_to;
+  IF who IS NULL AND a.exception_person_id <> me THEN
+    who := a.exception_person_id;
+  END IF;
+  IF who IS NULL THEN
+    BEGIN
+      SELECT r.assignee_person_id INTO who FROM resolve_approver('manager', e.employment_id, me) r LIMIT 1;
+    EXCEPTION WHEN OTHERS THEN
+      who := NULL;
+    END;
+    IF who IN (me, worker) THEN who := NULL; END IF;
+  END IF;
+  IF who IS NULL OR who IN (me, worker) OR NOT EXISTS (SELECT 1 FROM person WHERE id = who) THEN
+    RAISE EXCEPTION 'pull_back_time: name the person who decides it (not the worker and not yourself)' USING ERRCODE = '22023';
+  END IF;
+  IF NOT pull_back_decider_ok(p_entry, who) THEN
+    RAISE EXCEPTION 'pull_back_time: % has no standing on this time; name its approver, the project manager, someone in the worker''s manager chain or a project manager for the project', who
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  INSERT INTO bp_instance (bp_type, bp_version, subject_type, subject_id, input, status, effective_date, initiator_person_id)
+  VALUES ('psa_time_pull_back', 1, 'time_entry', p_entry,
+          jsonb_build_object('time_entry_id', p_entry, 'rule_id', a.rule_id, 'rule_version', a.rule_version,
+                             'pulled_by', me, 'reason', p_reason), 'in_progress', current_date, me)
+  RETURNING id INTO inst;
+  INSERT INTO bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, comment, owning_role, waiting_on)
+  VALUES (inst, 'decide', 'approval', who, 'open',
+          format('Decide time approved by rule %s: %s hours on %s, %s (pulled back by %s)', a.rule_id, e.hours,
+                 coalesce(pj.code, 'no project'), e.work_date, (SELECT preferred_name FROM person WHERE id = me)),
+          p_reason, 'project_manager', 'approver')
+  RETURNING id INTO tk;
+  -- Hold the money while a person looks at it.
+  IF b.status = 'unbilled' THEN
+    ev := core_insert_event('billable_item.held', 'billable_transaction', b.id, current_date,
+      jsonb_build_object('project_id', b.project_id, 'from_status', b.status, 'to_status', 'on_hold', 'amount', b.amount,
+                         'currency', b.currency, 'txn_date', b.txn_date),
+      jsonb_build_object('status', b.status), NULL, 'Pulled back for review: ' || p_reason, NULL, NULL, NULL, NULL);
+    UPDATE billable_transaction SET status = 'on_hold', updated_at = now() WHERE id = b.id;
+    INSERT INTO billable_action (billable_transaction_id, action, from_status, to_status, reason, amount, decided_by, event_id)
+    VALUES (b.id, 'hold', b.status, 'on_hold', 'Pulled back for review: ' || p_reason, b.amount, me, ev);
+    held := b.id;
+  END IF;
+  INSERT INTO time_pull_back (time_entry_id, pulled_by, reason, assigned_to, bp_instance_id, bp_task_id, held_billable_id)
+  VALUES (p_entry, me, p_reason, who, inst, tk, held) RETURNING id INTO pid;
+  PERFORM core_insert_event('time_approval.pulled_back', 'time_entry', p_entry, current_date,
+    jsonb_build_object('rule_id', a.rule_id, 'rule_version', a.rule_version, 'assigned_to', who, 'bp_task_id', tk,
+                       'billable_held', held IS NOT NULL),
+    NULL, NULL, p_reason, inst, NULL, NULL, NULL);
+  RETURN tk;
+END $$;
+
+-- The person's decision on a pull-back task (called by the core decision hook).
+CREATE FUNCTION time_pull_back_decided(p_task uuid) RETURNS void
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE tk bp_task; pb time_pull_back; worker uuid; decider uuid; b billable_transaction; ev bigint;
+BEGIN
+  SELECT * INTO tk FROM bp_task WHERE id = p_task;
+  SELECT * INTO pb FROM time_pull_back WHERE bp_task_id = p_task FOR UPDATE;
+  IF NOT FOUND OR pb.outcome <> 'open' THEN
+    RETURN;
+  END IF;
+  decider := coalesce(tk.decided_by, core_person_id());
+  SELECT em.person_id INTO worker FROM time_entry e JOIN employment em ON em.id = e.employment_id WHERE e.id = pb.time_entry_id;
+  IF worker IN (decider, tk.on_behalf_of_person_id) THEN
+    RAISE EXCEPTION 'time pull-back: nobody decides their own time' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF pb.pulled_by IN (decider, tk.on_behalf_of_person_id) THEN
+    RAISE EXCEPTION 'time pull-back: the person who pulled it back does not decide it' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF tk.status NOT IN ('approved', 'denied', 'sent_back') THEN
+    RETURN;
+  END IF;
+  UPDATE time_pull_back SET outcome = CASE WHEN tk.status = 'approved' THEN 'confirmed' ELSE 'returned' END,
+         decided_by = decider, decided_at = coalesce(tk.decided_at, now()), decision_comment = tk.comment
+   WHERE id = pb.id;
+  IF tk.status = 'approved' AND pb.held_billable_id IS NOT NULL THEN
+    SELECT * INTO b FROM billable_transaction WHERE id = pb.held_billable_id FOR UPDATE;
+    -- Release only this pull-back's own hold: if anyone has acted on the row since, leave it to them.
+    IF b.status = 'on_hold' AND b.rate IS NOT NULL AND (
+         SELECT ba.action = 'hold' AND ba.decided_by = pb.pulled_by AND ba.reason = 'Pulled back for review: ' || pb.reason
+           FROM billable_action ba WHERE ba.billable_transaction_id = b.id ORDER BY ba.created_at DESC, ba.id DESC LIMIT 1) THEN
+      ev := core_insert_event('billable_item.released', 'billable_transaction', b.id, current_date,
+        jsonb_build_object('project_id', b.project_id, 'from_status', b.status, 'to_status', 'unbilled', 'amount', b.amount,
+                           'currency', b.currency, 'txn_date', b.txn_date),
+        jsonb_build_object('status', b.status), NULL, 'Confirmed after pull-back', NULL, NULL, NULL, NULL);
+      UPDATE billable_transaction SET status = 'unbilled', updated_at = now() WHERE id = b.id;
+      INSERT INTO billable_action (billable_transaction_id, action, from_status, to_status, reason, amount, decided_by, event_id)
+      VALUES (b.id, 'release', 'on_hold', 'unbilled', 'Confirmed after pull-back', b.amount, decider, ev);
+    END IF;
+  END IF;
+  UPDATE bp_instance SET status = 'completed' WHERE id = pb.bp_instance_id;
+END $$;
+REVOKE EXECUTE ON FUNCTION time_pull_back_decided(uuid) FROM PUBLIC;
+INSERT INTO bp_decision_hook (bp_type, step_key, handler, purpose)
+VALUES ('psa_time_pull_back', 'decide', 'time_pull_back_decided(uuid)',
+        'PSA-019: settle a pulled-back time entry: approved releases its billable hold, returned keeps it held')
+ON CONFLICT (bp_type, step_key) DO UPDATE SET handler = EXCLUDED.handler, purpose = EXCLUDED.purpose;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- The digest. Entries the rule approved for an approver, by the ISO week of their work date.
+CREATE FUNCTION time_rule_digest(p_week date, p_approver uuid DEFAULT NULL) RETURNS jsonb
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); who uuid := coalesce(p_approver, me); wk date := date_trunc('week', p_week)::date;
+        rules jsonb;
+BEGIN
+  IF who IS NULL OR (who IS DISTINCT FROM me AND NOT (me IS NULL AND inbox_owner_session())) THEN
+    RAISE EXCEPTION 'time_rule_digest: your own digest only (the weekly run reads everyone''s as the owner)'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  WITH done AS (
+    SELECT a.time_entry_id AS id, a.rule_id, a.rule_version, a.amount_limit, coalesce(a.billable_value, 0) AS value,
+           e.hours, e.work_date, pr.code AS project, p.preferred_name AS worker, k.facts,
+           EXISTS (SELECT 1 FROM time_pull_back x WHERE x.time_entry_id = a.time_entry_id) AS pulled_back
+      FROM time_approval a JOIN time_entry e ON e.id = a.time_entry_id
+      LEFT JOIN project pr ON pr.id = e.project_id
+      JOIN employment em ON em.id = e.employment_id JOIN person p ON p.id = em.person_id
+      CROSS JOIN LATERAL time_entry_checks(e.id) k
+     WHERE a.outcome = 'rule_approved' AND a.exception_person_id = who
+       AND e.work_date BETWEEN wk AND wk + 6),
+  near AS (
+    -- One row per entry and numeric threshold: how far below the threshold it was.
+    SELECT d.*, t.threshold, t.label, t.observed, t.limit_value, t.limit_value - t.observed AS margin
+      FROM done d CROSS JOIN LATERAL (VALUES
+        ('amount_limit', 'Billable value against the amount limit', d.value, d.amount_limit),
+        ('daily_hours', 'Hours that day against the daily limit', (d.facts ->> 'hours_day')::numeric, (d.facts ->> 'limit')::numeric),
+        ('planned_hours', 'Hours that week against the planned hours', (d.facts ->> 'hours_week')::numeric, (d.facts ->> 'planned')::numeric)
+      ) AS t(threshold, label, observed, limit_value)
+     WHERE t.limit_value IS NOT NULL AND t.observed IS NOT NULL),
+  ranked AS (
+    SELECT n.*, row_number() OVER (PARTITION BY n.rule_id, n.rule_version, n.threshold
+                                   ORDER BY n.margin, n.work_date, n.id) AS rk
+      FROM near n),
+  per_threshold AS (
+    SELECT rule_id, rule_version, threshold, min(label) AS label,
+           jsonb_agg(jsonb_build_object('time_entry_id', id, 'worker', worker, 'project', project, 'date', work_date,
+                                        'hours', hours, 'observed', observed, 'limit', limit_value, 'margin', margin,
+                                        'pulled_back', pulled_back) ORDER BY rk) AS nearest
+      FROM ranked WHERE rk <= 3 GROUP BY rule_id, rule_version, threshold),
+  per_rule AS (
+    SELECT rule_id, rule_version, count(*) AS entries, sum(hours) AS hours, sum(value) AS amount,
+           count(*) FILTER (WHERE pulled_back) AS pulled_back
+      FROM done GROUP BY rule_id, rule_version)
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+           'rule_id', r.rule_id, 'rule_version', r.rule_version, 'entries', r.entries, 'hours', r.hours,
+           'amount', r.amount, 'pulled_back', r.pulled_back,
+           'thresholds', coalesce((SELECT jsonb_agg(jsonb_build_object('threshold', t.threshold, 'label', t.label, 'nearest', t.nearest)
+                                                    ORDER BY array_position(ARRAY['amount_limit', 'daily_hours', 'planned_hours'], t.threshold))
+                                    FROM per_threshold t WHERE t.rule_id = r.rule_id AND t.rule_version = r.rule_version), '[]'))
+           ORDER BY r.rule_id, r.rule_version), '[]')
+    INTO rules FROM per_rule r;
+  RETURN jsonb_build_object(
+    'week', wk, 'approver', jsonb_build_object('id', who, 'name', (SELECT preferred_name FROM person WHERE id = who)),
+    'kill_switch', time_rule_switch_state(),
+    'rules', rules,
+    'entries', coalesce((SELECT sum((x ->> 'entries')::int) FROM jsonb_array_elements(rules) x), 0),
+    'action', 'Pull back any entry with pull_back_time(entry, reason): a named person then decides it in the inbox. Nothing here needs clearing.');
+END $$;
+
+-- Everyone with rule-approved time in a week: whom the weekly run sends a digest to.
+CREATE FUNCTION time_rule_digest_recipients(p_week date) RETURNS TABLE (approver_person_id uuid, entries bigint)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT a.exception_person_id, count(*) FROM time_approval a JOIN time_entry e ON e.id = a.time_entry_id
+   WHERE a.outcome = 'rule_approved' AND inbox_owner_session() AND core_person_id() IS NULL
+     AND e.work_date BETWEEN date_trunc('week', p_week)::date AND date_trunc('week', p_week)::date + 6
+   GROUP BY a.exception_person_id ORDER BY 1
+$$;
+
+REVOKE ALL ON FUNCTION time_rule_switch_state(), pull_back_time(uuid, text, uuid), time_rule_digest(date, uuid),
+  time_rule_digest_recipients(date), time_pull_back_fixed() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION time_rule_switch_state(), pull_back_time(uuid, text, uuid), time_rule_digest(date, uuid) TO core_app;
+
+-- ===== migrations/0016_staffing.sql =====
+-- PSA migration 0016 (PSA-011): staff a project by asking. A project manager opens a resource request (skills, dates,
+-- hours a week); find_available_people nets each worker's weekly capacity against the bookings they already have and
+-- their approved time off; propose_staffing ranks that shortlist by rules, with a reason per candidate, and writes
+-- nothing; assign_resource shows the booking week by week (with any over-allocation) before it commits a soft booking
+-- by the project manager, and only a resource manager makes a booking hard (confirm_booking). capacity_for returns the
+-- bookings a time-off request over some dates would collide with, for HR's time-off flow.
+--
+-- Rules, so the same inputs always give the same answer and nothing depends on a model:
+-- * Weeks start on Monday. A week's capacity is the worker's weekly_capacity_hours; approved leave takes a fifth of it
+--   per weekday off; bookings are the resource_allocation hours for that week.
+-- * A worker is available when, in every week of the window, booked + leave + the hours asked (a part week at either
+--   end in proportion to its weekdays) stays within capacity.
+--   So anyone already over 100%, or on approved leave for the period, is left out.
+-- * skill_match is the mean over the required skills of least(1, worker level / required level), as in
+--   rank_resource_request (PSA-010); with skills asked for, a worker with none of them is left out.
+-- * Rank: skill_match, then the hours free in the tightest week, then employment id. A model may reword a reason;
+--   it never changes the order (the reason text is complete without one).
+-- * Leave always counts against availability, but only a resource manager or someone who may read the worker's
+--   employment sees it as leave: for anyone else leave_days is null, a reason says nothing about leave, and the dry
+--   run shows bookings and leave as one 'unavailable' figure.
+
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+ALTER TABLE resource_request ADD COLUMN hours_per_week numeric(6,2) CHECK (hours_per_week > 0 AND hours_per_week <= 80);
+ALTER TABLE resource_request ADD COLUMN requested_by_person_id uuid REFERENCES person(id);
+ALTER TABLE resource_request ADD COLUMN filled_at timestamptz;
+COMMENT ON COLUMN resource_request.hours_per_week IS 'Hours a week the request asks for (PSA-011); 22.5 is three days of a 37.5-hour week.';
+COMMENT ON COLUMN resource_request.requested_by_person_id IS 'Who opened the request (PSA-011).';
+COMMENT ON COLUMN resource_request.filled_at IS 'When a resource manager confirmed a hard booking against it (PSA-011).';
+
+ALTER TABLE resource_assignment ADD COLUMN start_date date;
+ALTER TABLE resource_assignment ADD COLUMN end_date date;
+ALTER TABLE resource_assignment ADD COLUMN hours_per_week numeric(6,2);
+ALTER TABLE resource_assignment ADD COLUMN booked_by_person_id uuid REFERENCES person(id);
+ALTER TABLE resource_assignment ADD COLUMN hard_booked_by_person_id uuid REFERENCES person(id);
+ALTER TABLE resource_assignment ADD COLUMN hard_booked_at timestamptz;
+ALTER TABLE resource_assignment ADD CONSTRAINT resource_assignment_dates_check CHECK (end_date >= start_date);
+ALTER TABLE resource_assignment ADD CONSTRAINT resource_assignment_hard_by_check
+  CHECK (hard_booked_by_person_id IS NULL OR booking_type = 'hard');
+COMMENT ON COLUMN resource_assignment.start_date IS 'First day of the booking (PSA-011); null on bookings made before it.';
+COMMENT ON COLUMN resource_assignment.end_date IS 'Last day of the booking (PSA-011).';
+COMMENT ON COLUMN resource_assignment.hours_per_week IS 'Hours a week booked (PSA-011); resource_allocation holds them week by week.';
+COMMENT ON COLUMN resource_assignment.booked_by_person_id IS 'Who made the booking (PSA-011).';
+COMMENT ON COLUMN resource_assignment.hard_booked_by_person_id IS 'The resource manager who made it hard (PSA-011).';
+COMMENT ON COLUMN resource_assignment.hard_booked_at IS 'When it was made hard (PSA-011).';
+
+-- Is the signed-in person a resource manager?
+CREATE FUNCTION is_resource_manager() RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT core_person_id() IS NOT NULL
+     AND EXISTS (SELECT 1 FROM staffing_role s WHERE s.person_id = core_person_id() AND s.role = 'resource_manager')
+$$;
+
+-- May the signed-in person see this worker's leave? A resource manager, or someone who may read the worker's
+-- employment (their manager, HR). Leave always counts against availability; only these people see it as leave.
+CREATE FUNCTION may_see_leave(p_employment uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT is_resource_manager()
+      OR coalesce((SELECT core_can(e.person_id, 'employment') FROM employment e WHERE e.id = p_employment), false)
+$$;
+
+-- Each worker's weeks in a window: capacity, hours booked, hours of approved leave and hours free.
+CREATE FUNCTION staffing_weeks(p_from date, p_to date, p_employment uuid DEFAULT NULL)
+  RETURNS TABLE (employment_id uuid, week_start date, window_days integer, capacity numeric, booked numeric,
+                 leave_hours numeric, free numeric)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  WITH w AS (
+    SELECT g::date AS week_start,
+           (SELECT count(*) FROM generate_series(greatest(g::date, p_from), least(g::date + 6, p_to), interval '1 day') d
+             WHERE extract(isodow FROM d) < 6)::int AS window_days
+    FROM generate_series(date_trunc('week', p_from), p_to, interval '7 days') g
+  ), cand AS (
+    SELECT DISTINCT sp.employment_id, sp.weekly_capacity_hours AS cap
+    FROM v_staffing_profile sp
+    WHERE sp.weekly_capacity_hours > 0 AND (p_employment IS NULL OR sp.employment_id = p_employment)
+  ), booked AS (
+    SELECT ra.employment_id, al.period_start, sum(al.hours) AS hours
+    FROM resource_allocation al JOIN resource_assignment ra ON ra.id = al.resource_assignment_id
+    WHERE al.period_start BETWEEN date_trunc('week', p_from)::date AND p_to
+    GROUP BY ra.employment_id, al.period_start
+  ), leave AS (
+    SELECT lr.employment_id, date_trunc('week', d)::date AS week_start, count(*) AS days
+    FROM leave_request lr, generate_series(greatest(lr.start_date, p_from), least(lr.end_date, p_to), interval '1 day') d
+    WHERE lr.status = 'approved' AND lr.start_date <= p_to AND lr.end_date >= p_from AND extract(isodow FROM d) < 6
+    GROUP BY lr.employment_id, date_trunc('week', d)::date
+  )
+  SELECT c.employment_id, w.week_start, w.window_days, c.cap, coalesce(b.hours, 0), round(c.cap / 5 * coalesce(l.days, 0), 2),
+         round(c.cap - coalesce(b.hours, 0) - c.cap / 5 * coalesce(l.days, 0), 2)
+  FROM cand c CROSS JOIN w
+  LEFT JOIN booked b ON b.employment_id = c.employment_id AND b.period_start = w.week_start
+  LEFT JOIN leave l ON l.employment_id = c.employment_id AND l.week_start = w.week_start
+$$;
+
+-- Who can be staffed: skills (a JSON list of {"skill", "min"}), dates and hours a week.
+CREATE FUNCTION find_available_people(p_skills jsonb, p_from date, p_to date, p_hours_per_week numeric,
+                                      p_project uuid DEFAULT NULL)
+  RETURNS TABLE (employment_id uuid, name text, location text, skill_match numeric, skills jsonb,
+                 free_hours_per_week numeric, peak_booked_pct numeric, leave_days integer)
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  IF core_person_id() IS NULL OR NOT (is_resource_manager() OR (p_project IS NOT NULL AND runs_project(p_project))) THEN
+    RAISE EXCEPTION 'find_available_people: for a resource manager, or the manager of the project named'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_from IS NULL OR p_to IS NULL OR p_to < p_from OR p_to - p_from > 366 THEN
+    RAISE EXCEPTION 'find_available_people: give a start and an end date, at most a year apart' USING ERRCODE = '22023';
+  END IF;
+  IF p_hours_per_week IS NULL OR p_hours_per_week <= 0 OR p_hours_per_week > 80 THEN
+    RAISE EXCEPTION 'find_available_people: hours a week must be more than 0 and at most 80' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_typeof(coalesce(p_skills, '[]')) <> 'array' OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(coalesce(p_skills, '[]')) x
+       WHERE coalesce(btrim(x->>'skill'), '') = '' OR jsonb_typeof(x->'min') IS DISTINCT FROM 'number'
+          OR CASE WHEN jsonb_typeof(x->'min') = 'number' THEN (x->>'min')::numeric NOT BETWEEN 1 AND 5 ELSE true END) THEN
+    RAISE EXCEPTION 'find_available_people: each skill needs a name and a min level of 1 to 5' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+  WITH wk AS (SELECT * FROM staffing_weeks(p_from, p_to)),
+  fit AS (
+    SELECT wk.employment_id, min(wk.free) AS free, max(wk.booked / wk.capacity) AS peak,
+           round(sum(wk.leave_hours / (wk.capacity / 5)))::int AS leave_days
+    FROM wk GROUP BY wk.employment_id
+    HAVING bool_and(wk.booked + wk.leave_hours + p_hours_per_week * wk.window_days / 5.0 <= wk.capacity)
+  ), req AS (
+    SELECT x->>'skill' AS skill, (x->>'min')::numeric AS min_level FROM jsonb_array_elements(coalesce(p_skills, '[]')) x
+  ), per_skill AS (
+    SELECT f.employment_id, req.skill, req.min_level, ws.proficiency,
+           least(1, coalesce(ws.proficiency, 0) / req.min_level) AS met
+    FROM fit f CROSS JOIN req
+    LEFT JOIN skill s ON lower(s.name) = lower(btrim(req.skill))
+    LEFT JOIN worker_skill ws ON ws.employment_id = f.employment_id AND ws.skill_id = s.id
+  ), sk AS (
+    SELECT ps.employment_id, avg(ps.met) AS m,
+           jsonb_agg(jsonb_build_object('skill', ps.skill, 'required', ps.min_level, 'worker', ps.proficiency,
+                                        'met', ps.met >= 1) ORDER BY ps.skill) AS detail
+    FROM per_skill ps GROUP BY ps.employment_id
+  )
+  SELECT f.employment_id, p.preferred_name, wp.location, round(coalesce(sk.m, 1), 4), coalesce(sk.detail, '[]'::jsonb),
+         f.free, round(100 * f.peak, 1), CASE WHEN may_see_leave(f.employment_id) THEN f.leave_days END
+  FROM fit f
+  JOIN worker_profile wp ON wp.employment_id = f.employment_id
+  JOIN employment e ON e.id = f.employment_id
+  JOIN person p ON p.id = e.person_id
+  LEFT JOIN sk ON sk.employment_id = f.employment_id
+  WHERE sk.m IS NULL OR sk.m > 0
+  ORDER BY coalesce(sk.m, 1) DESC, f.free DESC, f.employment_id;
+END $$;
+
+-- Hours a week a request asks for: its own figure, else its allocation share of a 37.5-hour week, else its hours
+-- spread over its weeks.
+CREATE FUNCTION resource_request_weekly_hours(rr resource_request) RETURNS numeric
+  LANGUAGE sql IMMUTABLE AS $$
+  SELECT round(coalesce(rr.hours_per_week, rr.pct_allocation / 100 * 37.5,
+                        rr.hours / greatest(1, (rr.end_date - rr.start_date + 1) / 7.0)), 2)
+$$;
+
+-- Open a request for someone on a project.
+CREATE FUNCTION open_resource_request(p_project uuid, p_role_code text, p_from date, p_to date, p_hours_per_week numeric,
+                                      p_skills jsonb DEFAULT '[]', p_requirements text DEFAULT NULL) RETURNS uuid
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); rid uuid; role_id uuid;
+BEGIN
+  IF me IS NULL OR core_via_agent() IS NOT NULL OR NOT runs_project(p_project) THEN
+    RAISE EXCEPTION 'open_resource_request: the project''s manager opens a request, as themselves'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  -- The same checks as the search, so a request that cannot be searched cannot be opened.
+  PERFORM 1 FROM find_available_people(p_skills, p_from, p_to, p_hours_per_week, p_project) LIMIT 1;
+  IF p_role_code IS NOT NULL THEN
+    SELECT id INTO role_id FROM project_role WHERE code = p_role_code;
+    IF role_id IS NULL THEN
+      RAISE EXCEPTION 'open_resource_request: no project role %', p_role_code USING ERRCODE = '22023';
+    END IF;
+  END IF;
+  INSERT INTO resource_request (project_id, project_role_id, status, start_date, end_date, hours_per_week, hours,
+                                required_skills, requirements, requested_by_person_id)
+  VALUES (p_project, role_id, 'open', p_from, p_to, p_hours_per_week,
+          round(p_hours_per_week * ((p_to - p_from + 1) / 7.0), 2), coalesce(p_skills, '[]'), p_requirements, me)
+  RETURNING id INTO rid;
+  PERFORM core_insert_event('resource_request.opened', 'resource_request', rid, p_from,
+    jsonb_build_object('project_id', p_project, 'from', p_from, 'to', p_to, 'hours_per_week', p_hours_per_week,
+                       'skills', coalesce(p_skills, '[]')), NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+  RETURN rid;
+END $$;
+
+-- The ranked shortlist for a request, with a reason per candidate. Writes nothing.
+CREATE FUNCTION propose_staffing(p_request uuid, p_limit integer DEFAULT 5)
+  RETURNS TABLE (rank integer, employment_id uuid, name text, skill_match numeric, free_hours_per_week numeric,
+                 reason text, factors jsonb)
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE rr resource_request; hrs numeric;
+BEGIN
+  SELECT * INTO rr FROM resource_request WHERE id = p_request;
+  IF rr.id IS NULL OR NOT (is_resource_manager() OR runs_project(rr.project_id)) THEN
+    RAISE EXCEPTION 'propose_staffing: no request % that is yours to staff', p_request USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  hrs := resource_request_weekly_hours(rr);
+  RETURN QUERY
+  SELECT (row_number() OVER (ORDER BY f.skill_match DESC, f.free_hours_per_week DESC, f.employment_id))::int,
+         f.employment_id, f.name, f.skill_match, f.free_hours_per_week,
+         format('%s meets %s of %s required skills (%s); %s h a week free in the tightest week against %s h asked%s.',
+                f.name,
+                (SELECT count(*) FROM jsonb_array_elements(f.skills) s WHERE (s->>'met')::boolean),
+                jsonb_array_length(f.skills),
+                coalesce((SELECT string_agg(format('%s %s of %s', s->>'skill', coalesce(s->>'worker', 'none'), s->>'required'), ', '
+                                            ORDER BY s->>'skill') FROM jsonb_array_elements(f.skills) s), 'no skills asked'),
+                trim_scale(f.free_hours_per_week), trim_scale(hrs),
+                CASE WHEN f.leave_days > 0 THEN format('; %s day%s of approved leave in the window', f.leave_days,
+                                                       CASE WHEN f.leave_days = 1 THEN '' ELSE 's' END) ELSE '' END),
+         jsonb_build_object('skills', f.skills, 'peak_booked_pct', f.peak_booked_pct, 'leave_days', f.leave_days,
+                            'hours_asked', hrs, 'order', 'skill_match, then free hours in the tightest week, then id',
+                            'ranked_by', 'rules_v1')
+  FROM find_available_people(rr.required_skills, rr.start_date, rr.end_date, hrs, rr.project_id) f
+  ORDER BY 1
+  LIMIT greatest(1, least(coalesce(p_limit, 5), 20));
+END $$;
+
+-- Book a worker against a request. p_apply false (the default) returns the week-by-week diff and changes nothing.
+-- A project manager books soft; only a resource manager books hard. Over-allocation is allowed but flagged in the
+-- diff, and committing it writes a capacity.alert event.
+CREATE FUNCTION assign_resource(p_request uuid, p_employment uuid, p_booking text DEFAULT 'soft', p_apply boolean DEFAULT false)
+  RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); rr resource_request; hrs numeric; weeks jsonb; over jsonb; diff jsonb; aid uuid;
+        ev bigint; worker text; see_leave boolean;
+BEGIN
+  SELECT * INTO rr FROM resource_request WHERE id = p_request FOR UPDATE;
+  IF me IS NULL OR rr.id IS NULL OR NOT (is_resource_manager() OR runs_project(rr.project_id)) THEN
+    RAISE EXCEPTION 'assign_resource: no request % that is yours to staff', p_request USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_booking NOT IN ('soft', 'hard') THEN
+    RAISE EXCEPTION 'assign_resource: a booking is soft or hard' USING ERRCODE = '22023';
+  END IF;
+  IF p_booking = 'hard' AND NOT is_resource_manager() THEN
+    RAISE EXCEPTION 'assign_resource: only a resource manager makes a hard booking; book it soft and ask them to confirm'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF rr.status <> 'open' THEN
+    RAISE EXCEPTION 'assign_resource: request % is %, not open', p_request, rr.status USING ERRCODE = '22023';
+  END IF;
+  SELECT p.preferred_name INTO worker FROM employment e JOIN person p ON p.id = e.person_id
+   JOIN worker_profile wp ON wp.employment_id = e.id WHERE e.id = p_employment AND e.status = 'active';
+  IF worker IS NULL THEN
+    RAISE EXCEPTION 'assign_resource: no active worker %', p_employment USING ERRCODE = '22023';
+  END IF;
+  hrs := resource_request_weekly_hours(rr);
+  see_leave := may_see_leave(p_employment);
+  -- Each week: hours this booking adds (a part week in proportion to its weekdays), and the load after it.
+  WITH w AS (
+    SELECT s.week_start, s.capacity, s.booked, s.leave_hours,
+           round(hrs * s.window_days / 5.0, 2) AS adds
+    FROM staffing_weeks(rr.start_date, rr.end_date, p_employment) s
+  )
+  -- Someone who may not see the worker's leave gets one 'unavailable' figure (bookings and leave together) instead.
+  SELECT jsonb_agg(CASE WHEN see_leave THEN jsonb_build_object('booked', booked, 'leave', leave_hours)
+                        ELSE jsonb_build_object('unavailable', booked + leave_hours) END
+                   || jsonb_build_object('week', week_start, 'capacity', capacity, 'adds', adds,
+                                         'after', booked + leave_hours + adds,
+                                         'pct', round(100 * (booked + leave_hours + adds) / capacity, 1)) ORDER BY week_start),
+         coalesce(jsonb_agg(week_start ORDER BY week_start) FILTER (WHERE booked + leave_hours + adds > capacity), '[]')
+    INTO weeks, over FROM w;
+  diff := jsonb_build_object('request', p_request, 'project_id', rr.project_id, 'employment_id', p_employment,
+                             'worker', worker, 'booking', p_booking, 'hours_per_week', hrs,
+                             'from', rr.start_date, 'to', rr.end_date, 'weeks', weeks,
+                             'over_allocated_weeks', over, 'capacity_alert', jsonb_array_length(over) > 0,
+                             'request_status_after', CASE p_booking WHEN 'hard' THEN 'filled' ELSE 'soft_booked' END,
+                             'applied', false);
+  IF NOT coalesce(p_apply, false) THEN
+    RETURN diff;
+  END IF;
+  IF core_via_agent() IS NOT NULL THEN
+    RAISE EXCEPTION 'assign_resource: an agent may show the booking; a person commits it' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  INSERT INTO resource_assignment (resource_request_id, project_id, employment_id, project_role_id, booking_type, source,
+                                   start_date, end_date, hours_per_week, booked_by_person_id,
+                                   hard_booked_by_person_id, hard_booked_at)
+  VALUES (p_request, rr.project_id, p_employment, rr.project_role_id, p_booking, 'manual', rr.start_date, rr.end_date, hrs, me,
+          CASE WHEN p_booking = 'hard' THEN me END, CASE WHEN p_booking = 'hard' THEN now() END)
+  RETURNING id INTO aid;
+  INSERT INTO resource_allocation (resource_assignment_id, period_start, hours)
+  SELECT aid, (x->>'week')::date, (x->>'adds')::numeric FROM jsonb_array_elements(weeks) x WHERE (x->>'adds')::numeric > 0;
+  UPDATE resource_request SET status = CASE p_booking WHEN 'hard' THEN 'filled' ELSE 'soft_booked' END,
+         filled_at = CASE WHEN p_booking = 'hard' THEN now() END, updated_at = now()
+   WHERE id = p_request;
+  ev := core_insert_event('assignment.changed', 'resource_assignment', aid, rr.start_date,
+    jsonb_build_object('resource_request_id', p_request, 'project_id', rr.project_id, 'employment_id', p_employment,
+                       'booking', p_booking, 'hours_per_week', hrs, 'from', rr.start_date, 'to', rr.end_date),
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+  IF p_booking = 'hard' THEN
+    PERFORM core_insert_event('resource_request.filled', 'resource_request', p_request, rr.start_date,
+      jsonb_build_object('project_id', rr.project_id, 'resource_assignment_id', aid, 'employment_id', p_employment),
+      NULL, NULL, NULL, NULL, ev, NULL, NULL);
+  END IF;
+  IF jsonb_array_length(over) > 0 THEN
+    PERFORM core_insert_event('capacity.alert', 'employment', p_employment, rr.start_date,
+      jsonb_build_object('resource_assignment_id', aid, 'project_id', rr.project_id, 'weeks', over), NULL, NULL,
+      'Booked over capacity', NULL, ev, NULL, NULL);
+  END IF;
+  RETURN diff || jsonb_build_object('applied', true, 'resource_assignment_id', aid);
+END $$;
+
+-- A resource manager makes a soft booking hard; the request is then filled.
+CREATE FUNCTION confirm_booking(p_assignment uuid) RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); ra resource_assignment; ev bigint;
+BEGIN
+  IF me IS NULL OR core_via_agent() IS NOT NULL OR NOT is_resource_manager() THEN
+    RAISE EXCEPTION 'confirm_booking: a resource manager confirms a booking, as themselves' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  SELECT * INTO ra FROM resource_assignment WHERE id = p_assignment FOR UPDATE;
+  IF ra.id IS NULL OR ra.booking_type <> 'soft' THEN
+    RAISE EXCEPTION 'confirm_booking: no soft booking %', p_assignment USING ERRCODE = '22023';
+  END IF;
+  UPDATE resource_assignment SET booking_type = 'hard', hard_booked_by_person_id = me, hard_booked_at = now(), updated_at = now()
+   WHERE id = p_assignment;
+  ev := core_insert_event('assignment.changed', 'resource_assignment', p_assignment, coalesce(ra.start_date, current_date),
+    jsonb_build_object('resource_request_id', ra.resource_request_id, 'project_id', ra.project_id,
+                       'employment_id', ra.employment_id, 'booking', 'hard', 'hours_per_week', ra.hours_per_week,
+                       'from', ra.start_date, 'to', ra.end_date),
+    jsonb_build_object('booking', 'soft'), NULL, NULL, NULL, NULL, NULL, NULL);
+  IF ra.resource_request_id IS NOT NULL THEN
+    UPDATE resource_request SET status = 'filled', filled_at = now(), updated_at = now()
+     WHERE id = ra.resource_request_id AND status IN ('open', 'soft_booked');
+    IF FOUND THEN
+      PERFORM core_insert_event('resource_request.filled', 'resource_request', ra.resource_request_id,
+        coalesce(ra.start_date, current_date),
+        jsonb_build_object('project_id', ra.project_id, 'resource_assignment_id', p_assignment, 'employment_id', ra.employment_id),
+        NULL, NULL, NULL, NULL, ev, NULL, NULL);
+    END IF;
+  END IF;
+  RETURN jsonb_build_object('resource_assignment_id', p_assignment, 'booking', 'hard', 'request_status', 'filled');
+END $$;
+
+-- The bookings a time-off request over these dates would collide with: for the worker themselves, a resource manager,
+-- or someone who may read the worker's employment (their manager, HR).
+CREATE FUNCTION capacity_for(p_employment uuid, p_from date, p_to date)
+  RETURNS TABLE (project_code text, project_name text, booking_type text, week_start date, hours numeric,
+                 resource_assignment_id uuid)
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE pid uuid;
+BEGIN
+  SELECT person_id INTO pid FROM employment WHERE id = p_employment;
+  IF core_person_id() IS NULL OR pid IS NULL
+     OR NOT (pid = core_person_id() OR is_resource_manager() OR core_can(pid, 'employment')) THEN
+    RAISE EXCEPTION 'capacity_for: not your record to read' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN
+    RAISE EXCEPTION 'capacity_for: give a start and an end date' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+  SELECT pj.code, pj.name, ra.booking_type, al.period_start, al.hours, ra.id
+  FROM resource_allocation al
+  JOIN resource_assignment ra ON ra.id = al.resource_assignment_id
+  JOIN project pj ON pj.id = ra.project_id
+  WHERE ra.employment_id = p_employment AND al.hours > 0
+    AND al.period_start BETWEEN date_trunc('week', p_from)::date AND p_to
+  ORDER BY al.period_start, pj.code;
+END $$;
+
+REVOKE ALL ON FUNCTION is_resource_manager(), may_see_leave(uuid), staffing_weeks(date, date, uuid),
+  find_available_people(jsonb, date, date, numeric, uuid), resource_request_weekly_hours(resource_request),
+  open_resource_request(uuid, text, date, date, numeric, jsonb, text), propose_staffing(uuid, integer),
+  assign_resource(uuid, uuid, text, boolean), confirm_booking(uuid), capacity_for(uuid, date, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION find_available_people(jsonb, date, date, numeric, uuid),
+  open_resource_request(uuid, text, date, date, numeric, jsonb, text), propose_staffing(uuid, integer),
+  assign_resource(uuid, uuid, text, boolean), confirm_booking(uuid), capacity_for(uuid, date, date) TO core_app;
+
+COMMENT ON FUNCTION find_available_people(jsonb, date, date, numeric, uuid) IS 'PSA-011: workers with the skills and free hours for every week of a window, net of bookings and approved leave.';
+COMMENT ON FUNCTION propose_staffing(uuid, integer) IS 'PSA-011: the ranked shortlist for a resource request with a reason per candidate; read-only and rule-based.';
+COMMENT ON FUNCTION assign_resource(uuid, uuid, text, boolean) IS 'PSA-011: book a worker against a request; dry run by default with a week-by-week diff and any over-allocation.';
+COMMENT ON FUNCTION confirm_booking(uuid) IS 'PSA-011: a resource manager makes a soft booking hard and fills its request.';
+COMMENT ON FUNCTION capacity_for(uuid, date, date) IS 'PSA-011: the bookings a worker has in a date range, for the time-off flow to show collisions.';

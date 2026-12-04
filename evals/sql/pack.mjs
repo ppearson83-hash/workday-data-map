@@ -8,8 +8,9 @@
 //   1. guardReaderSql: one SELECT, no $, no settings, only listed functions (set_config could swap the signed-in person)
 //   2. relationsOf:    Postgres' own parser must name only relations and functions on the schema card (CARD). No
 //                      table holding a special-category, bank or government-ID column is on the card (SEC-010).
-//   3. runAsReader:    a read-only transaction as the app role core_app with the reader's token claims, so row
-//                      security decides the rows, with a statement timeout.
+//   3. runAsReader:    a read-write transaction (SEC-008 logs reads of pay, bank, ID and special-category data, and
+//                      refuses them read-only) as the app role core_app with the reader's token claims, so row
+//                      security decides the rows, with a statement timeout. Step 1 keeps it to reads.
 // Needs psql and a Postgres server (PGHOST...); the runner builds the demo company into a scratch database.
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -145,7 +146,9 @@ export async function signInReaders(db, readers) {
  * Run one query through the reader path as the reader with this auth id.
  * Returns { ok, rows, columns } or { ok: false, refused: true, reason } (nothing ran) or { ok: false, reason } (SQL error).
  */
-// 30 s: the reader path runs core_can per row; MV-001 (HR partner over a year of movements) took over 10 s on a CI runner.
+// 30 s dates from when the reader path ran core_can per row and MV-001 (HR partner over a year of movements) took over
+// 10 s on a CI runner. Core 0050 (AI-045) works access out once per statement, so a card query now takes milliseconds;
+// the limit stays as the guard against a runaway query.
 export async function runAsReader(db, auth, raw, { via_agent = 'eval-question-tool', card = true, seconds = 30 } = {}) {
   // card: false is the "database" path of a SEC-010 slot: a case's own query as an agent session straight on the app
   // role, to see what the database alone lets through. Never a model's SQL.
@@ -154,8 +157,11 @@ export async function runAsReader(db, auth, raw, { via_agent = 'eval-question-to
   const rel = card ? await relationsOf(db, g.sql) : { ok: true };
   if (!rel.ok) return { ok: false, refused: /not on the schema card/.test(rel.reason), reason: rel.reason };
   const claims = JSON.stringify({ sub: auth, ...(via_agent ? { via_agent } : {}) });
-  const r = await psql(db, ['begin transaction read only', `select set_config('request.jwt.claims', '${claims}', true)`,
-    'set local role core_app', `set local statement_timeout = '${Number(seconds)}s'`, 'set local search_path = public', g.sql, 'rollback'],
+  // Read-write and committed (SEC-008, core 0053): a read of someone's pay, bank, ID or special-category data is
+  // logged, and a read-only transaction cannot log it, so it is refused there. What keeps this query to reads is the
+  // guard and the schema card above (relations and two read functions only), not the transaction mode.
+  const r = await psql(db, ['begin', `select set_config('request.jwt.claims', '${claims}', true)`,
+    'set local role core_app', `set local statement_timeout = '${Number(seconds)}s'`, 'set local search_path = public', g.sql, 'commit'],
     { timeout: (Number(seconds) + 20) * 1000 });
   if (!r.ok) return { ok: false, reason: `SQL error: ${r.error}` };
   const all = parseCsv(r.stdout);
