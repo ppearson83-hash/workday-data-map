@@ -169,7 +169,8 @@ def build(run: Path, dest: Path):
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
 
     # 2. Roles from the core access model in the run: one Power BI role per core role.
-    grants = con.execute('select role_code, class from core_role_class_grant').fetchall()
+    # An aggregate grant (SEC-050) gives totals through rpt_aggregate, never rows or columns, so it hides like no grant.
+    grants = con.execute("select role_code, class from core_role_class_grant where access <> 'aggregate'").fetchall()
     roles_def = con.execute('select code, implicit_scope, description from core_role_definition order by code').fetchall()
     visible = {code: {'public'} for code, _, _ in roles_def}
     for role, cls in grants:
