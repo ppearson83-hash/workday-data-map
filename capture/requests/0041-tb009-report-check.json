@@ -1,0 +1,70 @@
+{
+ "note": "TB-009 report check, all packs: one RaaS call per TB_* report, read only. The report owner is filled from the WORKDAY_REPORT_OWNER setting.",
+ "items": [
+  {
+   "name": "tb_report_absence_time_off_plans_by_worker",
+   "report": "{{tenant:report_owner}}/TB_Absence_Time_Off_Plans_By_Worker",
+   "params": {}
+  },
+  {
+   "name": "tb_report_bp_definitions",
+   "report": "{{tenant:report_owner}}/TB_BP_Definitions",
+   "params": {}
+  },
+  {
+   "name": "tb_report_comp_job_profile_grades",
+   "report": "{{tenant:report_owner}}/TB_Comp_Job_Profile_Grades",
+   "params": {}
+  },
+  {
+   "name": "tb_report_finance_spend_categories",
+   "report": "{{tenant:report_owner}}/TB_Finance_Spend_Categories",
+   "params": {}
+  },
+  {
+   "name": "tb_report_finance_suppliers",
+   "report": "{{tenant:report_owner}}/TB_Finance_Suppliers",
+   "params": {}
+  },
+  {
+   "name": "tb_report_foundation_locations",
+   "report": "{{tenant:report_owner}}/TB_Foundation_Locations",
+   "params": {}
+  },
+  {
+   "name": "tb_report_foundation_supervisory_orgs",
+   "report": "{{tenant:report_owner}}/TB_Foundation_Supervisory_Orgs",
+   "params": {}
+  },
+  {
+   "name": "tb_report_hr_active_workers",
+   "report": "{{tenant:report_owner}}/TB_HR_Active_Workers",
+   "params": {}
+  },
+  {
+   "name": "tb_report_hr_headcount_by_org",
+   "report": "{{tenant:report_owner}}/TB_HR_Headcount_By_Org",
+   "params": {}
+  },
+  {
+   "name": "tb_report_jobs_job_profiles",
+   "report": "{{tenant:report_owner}}/TB_Jobs_Job_Profiles",
+   "params": {}
+  },
+  {
+   "name": "tb_report_psa_project_tasks",
+   "report": "{{tenant:report_owner}}/TB_PSA_Project_Tasks",
+   "params": {}
+  },
+  {
+   "name": "tb_report_security_domain_policies",
+   "report": "{{tenant:report_owner}}/TB_Security_Domain_Policies",
+   "params": {}
+  },
+  {
+   "name": "tb_report_security_groups",
+   "report": "{{tenant:report_owner}}/TB_Security_Groups",
+   "params": {}
+  }
+ ]
+}
