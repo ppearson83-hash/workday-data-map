@@ -92,7 +92,7 @@ console.log(JSON.stringify(r.reconciliation));""", env)
 
 
 def blueprint_load(run_dir, out, db, apply=False):
-    r = subprocess.run([sys.executable, str(LOADER), '--run', str(run_dir), '--out', str(out), *(['--apply'] if apply else []), '-d', db],
+    r = subprocess.run([sys.executable, str(LOADER), '--run', str(run_dir), '--out', str(out), *(['--apply', '--run-by', 'test runner'] if apply else []), '-d', db],
                        capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr[-2000:]
     return json.loads((out / 'reconciliation.json').read_text())
@@ -126,7 +126,8 @@ def test_an_account_already_in_the_ledger_gets_its_workday_key_and_a_wrong_key_i
     assert q("select count(*) from external_ref where object = 'ledger_account' and external_id = '1000'") == '1'
     q("update external_ref set internal_id = (select id from ledger_account where code = '2000') where object = 'ledger_account' and external_id = '1000'")
     r = blueprint_load(run_dir, tmp_path / 'wrong', db)
-    assert r['rejected'] == {'workday_key_points_at_another_account': 1} and r['balanced']
+    # 1000's key now names account 2000, so 1000 is refused and 2000, holding a key that is not its own code, is too
+    assert r['rejected'] == {'workday_key_points_at_another_account': 1, 'account_has_another_workday_key': 1} and r['balanced']
     q("update external_ref set internal_id = (select id from ledger_account where code = '1000') where object = 'ledger_account' and external_id = '1000'")
 
 
@@ -149,8 +150,8 @@ def test_a_tenant_run_must_live_in_the_private_store(tmp_path):
     run.mkdir()
     (run / 'manifest.json').write_text(json.dumps({'schemas': {'finance': {'source': 'workday:account'}}}))
     assert require_private_run(run)                              # outside the repository and git: allowed
-    r = subprocess.run([sys.executable, str(LOADER), '--run', str(run), '--out', str(tmp_path / 'o'), '--apply'], capture_output=True, text=True, cwd=ROOT)
-    assert r.returncode != 0 and 'least-privilege' in r.stderr  # a tenant run is planned, never applied, until the loader login exists
+    r = subprocess.run([sys.executable, str(LOADER), '--run', str(run), '--out', str(tmp_path / 'o'), '--apply', '--run-by', 'x'], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode != 0 and 'least-privilege' in r.stderr  # a tenant run is applied only by the finance loader login (FIN-034)
 
 
 def test_the_writer_and_both_readers_refuse_a_tenant_run_inside_the_repository(tmp_path):
