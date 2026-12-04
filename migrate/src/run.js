@@ -12,7 +12,7 @@ import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff, scop
 import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES, stageOpenItems, readOpenItems, OPEN_ITEM_TABLES } from './stage.js';
 import { businessCentral, checkAdapter } from './adapter.js';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -97,14 +97,57 @@ export async function discover({ wd }, { search, fields }) {
 // INT-029: source rows -> blueprint tables -> a staging run -> the rows a target maps from. The target side sees
 // only what the staging run holds. Needs psql (PG* variables) and Python with pyarrow; the work folder holds
 // records and is removed afterwards.
-export function buildRun(staged, { runId, source, tables, schemas = 'core', build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) }) {
+// keep: a folder (the private staging store, INT-023) the finished run is copied into before the work folder goes.
+export function buildRun(staged, { runId, source, tables, schemas = 'core', keep, build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) }) {
   const work = mkdtempSync(`${tmpdir()}/mg-stage-`);
   try {
     writeFileSync(`${work}/load.sql`, stageSql(staged.tables));
     try { execFileSync(build, [work, runId, source, ...tables], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, STAGE_SCHEMAS: schemas } }); }
     catch (err) { throw Object.assign(new Error(`staging build failed: ${String(err.stderr || err.message).slice(0, 2000)}`), { code: 'staging_build_failed' }); }
+    if (keep) cpSync(`${work}/run`, keep, { recursive: true });
     return JSON.parse(readFileSync(`${work}/rows.json`, 'utf8'));
   } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const py = (args, opts = {}) => execFileSync('python3', args, { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], ...opts }).toString().trim();
+
+// INT-023: <WDMAP_SNAPSHOT_DIR>/staging/<run id>, the one place a tenant staging run is kept. Refused (by
+// staging/location.py) when the store is unset or inside the repository, a git work tree or public/.
+export function storeDir(runId) {
+  try { return py(['-m', 'staging.location', 'store-dir', runId]); }
+  catch (err) { throw Object.assign(new Error(String(err.stderr || err.message).trim().slice(0, 500)), { code: 'staging_store_refused' }); }
+}
+
+// Read tables of an existing staging run; export.py checks the run's place, each file's rows and sha256 first.
+export function readRun(dir, tables) {
+  const work = mkdtempSync(`${tmpdir()}/mg-read-`);
+  try {
+    try { py([fileURLToPath(new URL('../stage/export.py', import.meta.url)), dir, `${work}/rows.json`, ...tables]); }
+    catch (err) { throw Object.assign(new Error(String(err.stderr || err.message).trim().slice(0, 500)), { code: 'staging_read_refused' }); }
+    return JSON.parse(readFileSync(`${work}/rows.json`, 'utf8'));
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+// INT-023: what each shared staged entity is extracted from (the pipeline config) and its staged table.
+export const SHARED_ENTITIES = { account: { source: cfg => cfg.setup?.accounts?.source, table: 'finance.ledger_account', schemas: 'core finance' } };
+
+// Extract one entity from Workday once, stage it and keep the run in the private store for every loader to read.
+// source: the label the run carries; only a synthetic: label may replace workday:<entity> (fixtures and tests).
+export async function stageEntity({ wd }, cfg, { entity, runId, keep = storeDir, build, source } = {}) {
+  const def = SHARED_ENTITIES[entity];
+  if (!def) throw Object.assign(new Error(`no shared staged entity "${entity}"`), { code: 'unknown_entity' });
+  if (!runId || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/.test(runId)) throw Object.assign(new Error('stage needs a run id of letters, digits and . _ -'), { code: 'bad_run_id' });
+  if (source != null && !String(source).startsWith('synthetic:')) throw Object.assign(new Error('only a synthetic: source label may be set'), { code: 'bad_source' });
+  const src = def.source(cfg);
+  if (!src) throw Object.assign(new Error(`the pipeline config has no source for ${entity}`), { code: 'no_source' });
+  const rows = await extract(wd, src, cfg.params || {});
+  const staged = STAGERS[entity](rows);
+  const report = { command: 'stage', entity, run_id: runId, source_rows: rows.length, stage_rejects: staged.rejects };
+  if (Object.keys(staged.rejects).length) return { ...report, status: 'rejected' };
+  const dir = keep(runId);
+  const run = buildRun(staged, { runId, source: source || `workday:${entity}`, tables: STAGED_TABLES[entity], schemas: def.schemas, keep: dir, build });
+  return { ...report, status: 'ok', as_of: run.as_of, staged: run.manifest };
 }
 
 // One period of ledger history through the blueprint's ledger tables (core + finance). Returns the lines the

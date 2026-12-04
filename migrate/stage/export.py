@@ -12,9 +12,16 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from staging.location import LocationError, require_private_run  # noqa: E402
+
 
 def main(run_dir, out, *names):
     run = Path(run_dir)
+    try:
+        require_private_run(run)   # INT-023: a tenant run is read only from the private store
+    except LocationError as e:
+        sys.exit(f'staging: {e}')
     manifest = json.loads((run / 'manifest.json').read_text())
     if manifest.get('contract_version') != 1:
         sys.exit(f'staging contract version {manifest.get("contract_version")} is not supported')

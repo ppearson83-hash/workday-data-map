@@ -48,6 +48,9 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from staging.location import LocationError, require_private_run  # noqa: E402
+
 SYSTEM = 'workday'
 
 # Entity tables, in load order. object: the external_ref object naming the Workday id. fks: column -> table it
@@ -460,6 +463,10 @@ def main(argv=None):
     ap.add_argument('--run-by', required=True, help='the person running the load, by name or work email (on the load batch)')
     ap.add_argument('--run-by-person', help='their person id in the core, when they have one (on the load batch)')
     args, psql_args = ap.parse_known_args(argv)
+    try:
+        require_private_run(args.run)   # INT-023: a tenant run is read only from the private store
+    except LocationError as e:
+        sys.exit(f'staging: {e}')
     manifest = read_manifest(args.run)
     run_id = str(manifest.get('run_id', ''))
     if not RUN_ID.fullmatch(run_id):

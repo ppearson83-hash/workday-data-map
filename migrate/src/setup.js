@@ -6,6 +6,7 @@ import { extract } from './workday.js';
 import { mapAccount, mapDimension } from './ledgermap.js';
 import { transformAll } from './transforms.js';
 import { periodsBetween } from './journals.js';
+import { reconciliation } from './reconciliation.js';
 
 const AUTOMATION = 'microsoft/automation/v2.0';
 const xmlEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -32,14 +33,15 @@ const params = cfg => cfg.params || {};
 const records = (id, key, fields, rows, cfg) => transformAll({ id, target: { key }, fields }, rows, { crosswalks: cfg.crosswalks || {} });
 
 // What Workday has, mapped to Business Central records.
-export async function desired(wd, cfg) {
-  const s = cfg.setup, out = { accounts: [], dimensions: [], values: [], periods: [], rejects: [] };
+// accountRows: the chart of accounts already extracted (INT-023: read from a staged copy), in the source row shape.
+export async function desired(wd, cfg, { accountRows } = {}) {
+  const s = cfg.setup, out = { accounts: [], dimensions: [], values: [], periods: [], rejects: [], accountRejects: 0 };
   if (s.accounts) {
-    const r = records('account', 'number', s.accounts.fields, await extract(wd, s.accounts.source, params(cfg)), cfg);
-    out.rejects.push(...r.rejects);
+    const r = records('account', 'number', s.accounts.fields, accountRows || await extract(wd, s.accounts.source, params(cfg)), cfg);
+    out.rejects.push(...r.rejects.map(x => ({ ...x, entity: 'account' })));
     for (const { payload: p } of r.records) {
       const cat = s.accounts.categories[p.type];
-      if (!cat) { out.rejects.push({ code: 'unmapped_account_type', detail: `${p.number}:${p.type}` }); continue; }
+      if (!cat) { out.rejects.push({ code: 'unmapped_account_type', detail: `${p.number}:${p.type}`, entity: 'account' }); continue; }
       out.accounts.push({ number: mapAccount(cfg.ledger_map, p.number), displayName: p.displayName, category: cat.category, incomeBalance: cat.income_balance });
     }
   }
@@ -115,10 +117,12 @@ export async function runPackage(bc, code, file, { pollMs = 5000, maxPolls = 120
   return { import_status: s.importStatus, import_error: s.importError || '', apply_status: s.applyStatus, apply_error: s.applyError || '', records: s.numberOfRecords, errors: s.numberOfErrors, tables: s.numberOfTables };
 }
 
-export async function setup({ bc, wd }, cfg, { apply = false } = {}) {
+// staged (INT-023): { rows, runId, table, manifestEntry } when the chart of accounts is read from a staged copy
+// instead of Workday; the report then carries the shared reconciliation (staging/reconciliation.py shape).
+export async function setup({ bc, wd }, cfg, { apply = false, staged } = {}) {
   if (!cfg.setup) throw new Error('pipeline config has no "setup" section');
   await bc.useCompany();
-  const want = await desired(wd, cfg);
+  const want = await desired(wd, cfg, { accountRows: staged?.rows });
   const report = { mode: apply ? 'apply' : 'dry_run', workday: count({ accounts: want.accounts, dimensions: want.dimensions, values: want.values, periods: want.periods }), rejects: {} };
   for (const r of want.rejects) report.rejects[r.code] = (report.rejects[r.code] || 0) + 1;
   const have = await existing(bc);
@@ -126,6 +130,14 @@ export async function setup({ bc, wd }, cfg, { apply = false } = {}) {
   const clash = want.accounts.filter(a => have.unusable.has(a.number)).length;
   if (clash) report.rejects.account_exists_but_not_postable = clash;
   report.to_create = count(todo);
+  if (staged) {
+    const rejected = {};
+    for (const r of want.rejects) if (r.entity === 'account') rejected[r.code] = (rejected[r.code] || 0) + 1;
+    if (clash) rejected.account_exists_but_not_postable = clash;
+    report.reconciliation = reconciliation({ entity: 'account', target: 'business_central', mode: apply ? 'apply' : 'dry_run', runId: staged.runId,
+      table: staged.table, manifestEntry: staged.manifestEntry, toCreate: todo.accounts.length, toUpdate: 0,
+      unchanged: want.accounts.length - todo.accounts.length - clash, rejected });
+  }
   const total = Object.values(report.to_create).reduce((a, b) => a + b, 0);
   if (want.rejects.length || clash) { report.status = 'rejected'; return report; }
   if (!apply || !total) { report.status = 'ok'; return report; }
