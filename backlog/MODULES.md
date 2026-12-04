@@ -10,7 +10,7 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | picked | yes |
+| 1 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | in_progress | yes |
 | 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
 | 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
 | 4 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |

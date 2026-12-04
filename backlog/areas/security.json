@@ -515,7 +515,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-015",
