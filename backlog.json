@@ -1956,7 +1956,7 @@
     "AI-013"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
