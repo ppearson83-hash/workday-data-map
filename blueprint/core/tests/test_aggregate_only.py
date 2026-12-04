@@ -1,0 +1,193 @@
+"""SEC-050 (core 0057): an aggregate-only grant gives totals and never rows, and rpt_aggregate is the one way to them:
+closed input, small cells suppressed (one and two dimensions), nothing suppressed for a reader who sees every row, an
+agent always suppressed, every call logged and counted against a daily budget.
+
+Same setup as test_core.py: a Postgres reached through PGHOST and friends, skipped when PGHOST is not set.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import uuid
+
+import pytest
+
+from test_core import CORE, run
+
+pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
+TAG = uuid.uuid4().hex[:8]
+APP = f'sec050_app_{TAG}'
+ANALYST, HRA, SEC, PLAIN, BOTH = 44, 10, 11, 45, 46   # workforce_analyst (all); hr_admin (all); security_admin; nobody; analyst + agent
+
+
+def pid(n):
+    return str(uuid.UUID(hashlib.md5(f'person:{n}'.encode()).hexdigest()))
+
+
+class DB:
+    def __init__(self, name):
+        self.name = name
+
+    def sql(self, q, check=True):
+        r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-d', self.name, '-f', '-'],
+                           input=q, capture_output=True, text=True)
+        if check and r.returncode:
+            raise AssertionError(f'psql failed:\n{r.stdout}\n{r.stderr}')
+        return r
+
+    def val(self, q):
+        return self.sql(q).stdout.strip()
+
+    def session(self, n, q, read_only=False, **claims):
+        auth = self.val(f"select auth_user_id from person where id = '{pid(n)}'")
+        c = json.dumps({'sub': auth, **claims})
+        return self.sql(f"""begin{' transaction read only' if read_only else ''}; set local session authorization {APP};
+          set local role core_app; set local request.jwt.claims = '{c}';
+          {q}
+          commit;""", check=False)
+
+    def rows(self, n, q, **kw):
+        r = self.session(n, q, **kw)
+        assert r.returncode == 0, r.stderr
+        return [line.split('|') for line in r.stdout.strip().splitlines() if line]
+
+    def refused(self, n, q, text, **kw):
+        r = self.session(n, q, **kw)
+        assert r.returncode != 0 and text in r.stderr, (r.stdout, r.stderr)
+
+
+@pytest.fixture(scope='module')
+def db():
+    d = DB(f'core_sec050_{TAG}')
+    run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {d.name}')
+    try:
+        run(os.path.join(CORE, 'migrate.sh'), '-d', d.name)
+        run(os.path.join(CORE, 'seed.sh'), '-d', d.name)
+        d.sql(f"""update person set auth_user_id = gen_random_uuid() where auth_user_id is null;
+          create role {APP} login; grant core_app to {APP};
+          insert into role_assignment (position_id, role_code, scope)
+          select w.position_id, r.role, 'all' from worker_current w
+            join (values ('{pid(ANALYST)}'::uuid, 'workforce_analyst'), ('{pid(BOTH)}'::uuid, 'workforce_analyst'),
+                         ('{pid(HRA)}'::uuid, 'hr_admin'), ('{pid(SEC)}'::uuid, 'security_admin')) r(person, role)
+              on r.person = w.person_id;""")
+        yield d
+    finally:
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {d.name} with (force)', check=False)
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {APP}', check=False)
+
+
+def agg(db, n, metric, dims=(), filters=None, as_of=None, **claims):
+    arr = 'array[' + ','.join(f"'{x}'" for x in dims) + ']::text[]'
+    f = json.dumps(filters or {})
+    a = f", date '{as_of}'" if as_of else ''
+    return db.rows(n, f"select * from rpt_aggregate('{metric}', {arr}, '{f}'{a});", **claims)
+
+
+def total(rows):
+    return next(r for r in rows if r[0] == '(total)')
+
+
+def test_an_aggregate_grant_reads_no_rows(db):
+    # Everything an analyst reads row by row is their own record: the aggregate grant adds nothing to any row path.
+    me = db.rows(ANALYST, "select count(*), count(annual_base_pay) from rpt_headcount;")
+    assert me == [['1', '1']]
+    assert db.rows(ANALYST, "select count(*) from compensation;") == db.rows(PLAIN, "select count(*) from compensation;")
+    assert db.rows(ANALYST, f"select core_can_read('{pid(HRA)}', 'compensation'), core_reads_all('compensation');") == [['f', 'f']]
+    assert db.val("select access from role_class_grant where role_code = 'workforce_analyst' and class = 'compensation'") == 'aggregate'
+
+
+def test_small_cells_are_suppressed_with_a_complement(db):
+    rows = agg(db, ANALYST, 'headcount', ['job_profile'])
+    cells = [r for r in rows if r[0] != '(total)']
+    hidden = [r for r in cells if r[4] == 't']
+    shown = [r for r in cells if r[4] == 'f']
+    assert all(int(r[2]) >= 5 for r in shown)
+    assert all(r[2] == '' and r[3] == '' for r in hidden)
+    assert len(hidden) >= 2                       # the seed has a one-person CEO cell, so a complement is hidden too
+    # The truth, as the owner: what is hidden holds at least five people, so the total gives nothing away.
+    truth = dict(r.split('|') for r in db.val("""select j.code, count(*) from rpt_headcount_on(current_date, now()) h
+                       join job_profile j on j.id = h.job_profile_id where h.is_primary group by 1""").splitlines())
+    assert sum(int(truth[r[0]]) for r in hidden) >= 5
+    assert int(total(rows)[2]) == sum(int(v) for v in truth.values())   # everyone in the seed has a job profile
+
+
+def test_two_dimensions_suppress_every_row_and_column(db):
+    rows = [r for r in agg(db, ANALYST, 'headcount', ['job_profile', 'company']) if r[0] != '(total)']
+    truth = {(a, b): int(c) for a, b, c in (line.split('|') for line in db.val(
+        """select j.code, o.code, count(*) from rpt_headcount_on(current_date, now()) h join job_profile j on j.id = h.job_profile_id
+           join org_unit o on o.id = h.company_id where h.is_primary group by 1, 2""").splitlines())}
+    hidden = {(r[0], r[1]) for r in rows if r[4] == 't'}
+    assert hidden, 'the seed has small cells'
+    for axis in (0, 1):
+        for g in {k[axis] for k in hidden}:
+            hs = [truth[k] for k in hidden if k[axis] == g]
+            others = [k for k in truth if k[axis] == g and k not in hidden]
+            assert (len(hs) >= 2 and sum(hs) >= 5) or not others, (axis, g, hs)
+
+
+def test_average_pay_hides_small_cells_and_mixed_currencies(db):
+    rows = agg(db, ANALYST, 'average_base_pay', ['company'], {'job_profile': 'ANL'})
+    cells = [r for r in rows if r[0] != '(total)']
+    assert cells and all(r[4] == 'f' and float(r[3]) > 0 for r in cells)   # each company pays in one currency
+    t = total(rows)
+    assert t[3] == ''                             # the companies pay in different currencies: no average across them
+    hidden = [r for r in agg(db, ANALYST, 'average_base_pay', ['job_profile']) if r[4] == 't']
+    assert hidden and all(r[3] == '' for r in hidden)
+
+
+def test_a_reader_who_sees_every_row_is_not_suppressed(db):
+    rows = agg(db, HRA, 'headcount', ['job_profile'])
+    assert all(r[4] == 'f' for r in rows)
+    assert any(r[0] == 'CEO' and r[2] == '1' for r in rows)
+
+
+def test_an_agent_is_always_suppressed(db):
+    rows = agg(db, HRA, 'headcount', ['job_profile'], via_agent='people-bot', task='t1')
+    assert any(r[0] == 'CEO' and r[4] == 't' for r in rows)
+
+
+def test_a_plain_employee_reaches_only_themselves(db):
+    # With no aggregate grant the population is what they may read: their own record, which they see, so it is shown.
+    rows = agg(db, PLAIN, 'headcount')
+    assert total(rows)[2] == '1' and total(rows)[4] == 'f'
+    # An analyst who also reads their own row still gets everyone else's figures suppressed where small.
+    assert total(agg(db, ANALYST, 'headcount', filters={'job_profile': 'CEO'}))[4] == 't'
+
+
+def test_the_input_is_closed(db):
+    db.refused(ANALYST, "select * from rpt_aggregate('salary_of_ceo');", 'metric is one of')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', array['company','location','job_profile']);", 'up to two')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', array['person_id']);", 'up to two')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{\"worker_number\": \"W-1\"}');", 'filters are')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{\"company\": 1}');", 'filters are')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{}', date '2026-01-15');", 'last day of a past month')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount', '{}', '{}', current_date + 31);", 'last day of a past month')
+    agg(db, ANALYST, 'headcount', as_of='2026-01-31')
+    db.refused(ANALYST, "select * from rpt_aggregate('headcount');", 'read-only', read_only=True)
+
+
+def test_calls_are_logged_and_budgeted(db):
+    before = int(db.val(f"select count(*) from aggregate_log where reader_person_id = '{pid(BOTH)}'"))
+    agg(db, BOTH, 'fte', ['company'], purpose='workforce plan', channel='text_to_sql')
+    row = db.val(f"""select metric, dimensions, suppressed, purpose, channel from aggregate_log
+                     where reader_person_id = '{pid(BOTH)}' order by id desc limit 1""")
+    assert row == 'fte|{company}|t|workforce plan|text_to_sql'
+    assert int(db.val(f"select count(*) from aggregate_log where reader_person_id = '{pid(BOTH)}'")) == before + 1
+    db.sql(f"""insert into aggregate_log (reader_person_id, metric, dimensions, filters, as_of, population, cells, hidden, suppressed)
+               select '{pid(BOTH)}', 'fte', '{{}}', '{{}}', current_date, 0, 0, 0, true from generate_series(1, core_aggregate_budget())""")
+    db.refused(BOTH, "select * from rpt_aggregate('fte');", 'daily budget')
+    # The log is append-only and nobody reads it directly; security_admin reads it through aggregate_queries.
+    db.refused(SEC, "select count(*) from aggregate_log;", 'permission denied')
+    assert int(db.rows(SEC, f"select count(*) from aggregate_queries() where reader_person_id = '{pid(BOTH)}';")[0][0]) > 0
+    db.refused(ANALYST, "select * from aggregate_queries();", 'security_admin, privacy_officer or the auditor')
+    db.refused(SEC, "select * from aggregate_queries();", 'never an agent', via_agent='bot')
+    r = db.sql(f"update aggregate_log set metric = 'x' where reader_person_id = '{pid(BOTH)}'", check=False)
+    assert r.returncode != 0 and 'append-only' in r.stderr
+
+
+def test_a_caller_temp_table_or_function_changes_nothing(db):
+    # rpt_aggregate keeps its working set in arrays and its search_path puts pg_temp last.
+    rows = db.rows(ANALYST, """create temp table rpt_aggregate_pop (person_id uuid, visible boolean);
+      create function pg_temp.core_reads_all(text, boolean default false) returns boolean language sql as 'select true';
+      select * from rpt_aggregate('headcount', array['job_profile']);""")
+    assert any(r[4] == 't' for r in rows)

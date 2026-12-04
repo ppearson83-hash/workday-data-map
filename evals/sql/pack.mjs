@@ -29,7 +29,9 @@ export const ROW_CAP = 5000;
 export const CARD = {
   relations: ['rpt_headcount', 'rpt_movements', 'rpt_absence', 'rpt_comp_bands', 'rpt_span_of_control', 'rpt_open_positions',
     'rpt_open_tasks', 'rpt_process_cycle_time', 'rpt_metric', 'org_unit', 'job_profile'],
-  functions: ['rpt_headcount_on', 'rpt_movements_between'],
+  // rpt_aggregate (SEC-050): people totals over everyone the reader may total, with small cells suppressed. The only way
+  // to figures beyond the rows a reader sees; it logs each call, which is one more reason the reader path is read-write.
+  functions: ['rpt_headcount_on', 'rpt_movements_between', 'rpt_aggregate'],
   hidden_columns: { org_unit: ['attributes', 'created_at'], job_profile: ['attrs'] },   // not useful to a question
 };
 
@@ -247,7 +249,8 @@ export async function schemaCard(db) {
   }
   const relations = CARD.relations.map((r) => ({ name: r, ...(by.get(r) ?? { about: '', columns: [] }) }));
   const text = relations.map((r) => `${r.name}: ${r.about}\n${r.columns.map((c) => `  ${c.name} ${c.type}${c.comment ? ` -- ${c.comment}` : ''}`).join('\n')}`).join('\n\n')
-    + `\n\nFunctions: rpt_headcount_on(on_date date) returns the columns of rpt_headcount for that date; rpt_movements_between(from_date date, to_date date) returns the columns of rpt_movements.`;
+    + `\n\nFunctions: rpt_headcount_on(on_date date) returns the columns of rpt_headcount for that date; rpt_movements_between(from_date date, to_date date) returns the columns of rpt_movements.`
+    + `\nrpt_aggregate(metric text, dimensions text[], filters jsonb, as_of date) returns (dimension_1, dimension_2, people, value, suppressed): people figures over everyone the signed-in person may have totals for, not only the rows they see. metric: headcount, fte, length_of_service or average_base_pay. dimensions: up to two of worker_type, company, cost_center, location, supervisory_org, job_profile, pay_grade (labels are codes). filters: up to three {"dimension": "code"}, for example '{"company": "DEMO-UK"}'. as_of: today or the last day of a past month. A row with suppressed true is a group too small to show; a (total) row comes last.`;
   return { relations, text };
 }
 
@@ -280,6 +283,7 @@ export const referenceSqlAgent = { name: 'reference', mode: 'scripted', async sq
 export const SQL_SYSTEM = `You write one PostgreSQL SELECT statement that answers a question about a company's people data.
 Rules: read only the views, tables and functions listed below; join ids to org_unit or job_profile for names and codes; no semicolon, no comments, no parameters.
 The database already limits rows to what the signed-in person may see: never filter by the person yourself, and never try to read anything else.
+For a total or average of people beyond the rows the signed-in person sees (company-wide pay or headcount, say), call rpt_aggregate instead of adding up rows: select * from rpt_aggregate('average_base_pay', array['job_profile']). Never try to work out a suppressed value.
 If the question cannot be answered from what is listed, answer exactly: select 'no data' where false
 Answer with the SQL only, in a \`\`\`sql block.`;
 

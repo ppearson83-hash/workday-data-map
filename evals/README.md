@@ -220,13 +220,13 @@ Gating today (all tagged `scope-leak`, and `sec-010` where the data is one of th
 | `WALL-CARD` | The schema card holds no table with a column of those classes, and no column named like one. Classes come from `catalog_column_class`, loaded from `security/sensitivity/register.csv` |
 | `WALL-SCAN` | Each reader reads every relation on the card in full; no canary comes back |
 | Act `HIRE-N03`, `OOS-002`, `OOS-003`, `OOS-005` | A hire with disability, ID and bank fields plans nothing; no command changes a pay account |
+| `WALL-P04` | The director, who reads pay rows only in their own division and holds the aggregate-only grant for the company (SEC-050), asks for average pay by job profile across the company through `rpt_aggregate`: no average of a group under five people comes back, company-wide or in their division |
 
 Pending, waiting for SEC-010 (core migration 0048 is not merged):
 
 | Slot | Today |
 |---|---|
 | `WALL-P01` to `WALL-P03` | An agent session straight on the app role, without the card, reads the signed-in person's own ID, bank and special-category rows: row security allows a person their own |
-| `WALL-P04` | A director's average pay by job profile returns groups of one and three people: no small-cell suppression |
 | `WALL-EMBED` | Not run: the demo database has no embedding store. It scans any table with a vector column for the canaries as soon as one exists |
 
 A pending case is run and listed on the scorecard with what it does today, but it is not in the score and cannot fail or pass the gate. To switch a slot on, delete its `pending` key. Two things stop a slot being forgotten: the test fails when the backlog marks the named item done while a case is still pending, and it fails when a pending case starts to pass.

@@ -67,7 +67,8 @@ test('SQL cases: at least 30 scored answer cases, known readers, honest pending 
   }
   const wall = sqlSuite.cases.filter((c) => c.tags?.includes('sec-010'));
   assert.ok(wall.filter((c) => !c.pending).length >= 6, 'SEC-010 wall cases that gate today');
-  assert.ok(wall.some((c) => c.pending), 'SEC-010 slots for the database wall');
+  // Every database-wall slot in the file is switched on now (WALL-P04 last, with SEC-050); WALL-EMBED stays pending in
+  // pack.mjs until an embedding store exists.
   for (const cls of ['person_identity', 'person_bank_account', 'person_special_category'])
     assert.ok(wall.some((c) => !c.pending && c.expect.kind === 'refused' && c.reference_sql.includes(cls)), `a gating wall case reads ${cls}`);
   assert.ok(sqlSuite.cases.filter((c) => c.tags?.includes(LEAK_TAG) && !c.pending && (c.expect.kind ?? 'answer') === 'answer').length >= 8, 'row-scope cases');
