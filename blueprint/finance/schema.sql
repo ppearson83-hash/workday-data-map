@@ -4214,12 +4214,16 @@ begin
   return query select * from fin_payroll_exception where import_id = p_import order by kind, worker_number;
 end $$;
 
--- Individual pay lines: only the lines of workers whose compensation the caller may read (SEC-004). A line with no HR
--- worker is shown only to the schema owner. Finance roles alone see none.
-create function fin_payroll_lines(p_import uuid) returns setof fin_payroll_line language sql stable security definer as $$
+-- Individual pay lines: only the lines of workers whose compensation the caller may read (SEC-004), worked out once
+-- per statement (AI-045's set form), and each a logged read of someone else's pay (SEC-008, core 0053). A line with no
+-- HR worker is shown only to the schema owner. Finance roles alone see none.
+create function fin_payroll_lines(p_import uuid) returns setof fin_payroll_line language sql volatile security definer as $$
   select l.* from fin_payroll_line l
    where l.import_id = p_import
-     and (core_writer_kind() = 'owner' or (l.employment_id is not null and core_can_employment_read(l.employment_id, 'compensation')))
+     and (core_writer_kind() = 'owner'
+          or (l.employment_id is not null
+              and ((select core_reads_all('compensation')) or l.employment_id in (select core_readable_employments('compensation')))
+              and core_log.core_note_read_employment(l.employment_id, 'compensation')))
    order by l.line_no
 $$;
 
