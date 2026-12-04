@@ -68,6 +68,8 @@ if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_co
 "$PY" pipeline/api_fields.py data
 # MAP-009: what would feed each target column in a migration (web service field, Data Lake, RaaS, or nothing)
 "$PY" pipeline/migration_coverage.py data
+# MAP-016: which read-only operation to call for each migration table, in foreign-key order (no tenant call)
+"$PY" pipeline/extraction_plan.py data
 # MAP-012: Workday security domain -> sensitivity class -> target roles and policy (SEC-004, SEC-005)
 "$PY" pipeline/security_crosswalk.py data
 "$PY" pipeline/blueprint.py

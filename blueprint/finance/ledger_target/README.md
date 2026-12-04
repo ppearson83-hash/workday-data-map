@@ -169,6 +169,8 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-031 | Default approvers where Workday documents none | needed | Mode-independent. It feeds the one approvals inbox. |
 | FIN-032 | Harden finance approvals (void, re-route, draft start) | needed | Mode-independent. Part of the one approvals inbox. |
 | FIN-033 | Approvals fail closed, one resolver pass, server-set creator | needed | Mode-independent. Part of the one approvals inbox. |
+| FIN-034 | Least-privilege finance loader login | needed | Mode-independent. Loads the chart of accounts into the blueprint ledger. |
+| PSA-008 | Revenue recognition with a contract asset and liability roll-forward | needed | PSA sends `revenue.recognized` through the outbox like an invoice. Its journal (`journal_source` `revenue_recognition`) has no control account: each line moves contract assets (1250), contract liabilities (2350) or revenue (4000), so the account map needs those two balance sheet accounts. The roll-forward stays in PSA. |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 

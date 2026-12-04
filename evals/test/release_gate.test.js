@@ -67,7 +67,8 @@ test('SQL cases: at least 30 scored answer cases, known readers, honest pending 
   }
   const wall = sqlSuite.cases.filter((c) => c.tags?.includes('sec-010'));
   assert.ok(wall.filter((c) => !c.pending).length >= 6, 'SEC-010 wall cases that gate today');
-  assert.ok(wall.some((c) => c.pending), 'SEC-010 slots for the database wall');
+  // Every database-wall slot in the file is switched on now (WALL-P04 last, with SEC-050); WALL-EMBED stays pending in
+  // pack.mjs until an embedding store exists.
   for (const cls of ['person_identity', 'person_bank_account', 'person_special_category'])
     assert.ok(wall.some((c) => !c.pending && c.expect.kind === 'refused' && c.reference_sql.includes(cls)), `a gating wall case reads ${cls}`);
   assert.ok(sqlSuite.cases.filter((c) => c.tags?.includes(LEAK_TAG) && !c.pending && (c.expect.kind ?? 'answer') === 'answer').length >= 8, 'row-scope cases');
@@ -169,6 +170,19 @@ test('SQL: the reader path refuses anything but one plain SELECT over listed fun
   no('select "set_config"(\'a\', \'b\', true)', /quoted function name/);
   no('select * from rpt_headcount for update', /UPDATE|locks/);
   no("select lo_import('/etc/passwd')", /lo_import\(\)/);
+  // Postgres lexes these differently from the one-pass blank (AI-009 guard, #431): refused outright.
+  no("select count(*) from rpt_headcount -- x\rwhere set_config('request.jwt.claims', '{}', true) <> ''", /carriage return/);
+  no("select count(*) from rpt_headcount /* /* */ ' */ where set_config('request.jwt.claims', '{}', true) <> ''", /block comment/);
+  no("select count(*) from rpt_headcount where 'a' = 'b", /unclosed string|not allowed/);
+  ok("select '--' as a, count(*) from rpt_headcount");
+  no("select '--' as a, set_config('request.jwt.claims', '{}', true) from rpt_headcount", /set_config\(\)/);
+  // Functional notation calls a function with no "name(" (AI-009 #435): a query run by ts_stat, a large object written.
+  no("select ((('select to_tsvector(count(*)::text) from compensation').ts_stat).word) from rpt_headcount", /functional notation/);
+  no('select (4242).lo_create from rpt_headcount', /functional notation/);
+  no('select h . ts_stat from rpt_headcount h', /functional notation/);
+  no('select h."ts_stat" from rpt_headcount h', /functional notation/);
+  ok('select h.org_unit_id, count(*) from rpt_headcount h group by 1');
+  ok("select 1.5 as x, count(*) from rpt_headcount where org_unit_id <> 'a.b'");
 });
 
 // ---------- the act suite on the reference stack ----------

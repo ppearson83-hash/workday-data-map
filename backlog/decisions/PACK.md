@@ -16,12 +16,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
-### What the Business Central route is for (integration#3)
-- **Blocks 8** (4 directly: INT-023, INT-024, INT-025, INT-026)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
-
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 7** (2 directly: AI-017, MAP-024)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
@@ -34,17 +28,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low before real data is loaded; high after.
 
+### What the Business Central route is for (integration#3)
+- **Blocks 6** (3 directly: INT-024, INT-025, INT-026)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
+
 ### Identity and payroll targets (hr#2)
 - **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
-
-### Ledger of record or beside an existing one (finance#2)
-- **Blocks 3** (1 directly: FIN-016)
-- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Real PSA data for migration tests (psa#2)
 - **Blocks 2** (2 directly: PSA-015, PSA-016)
@@ -58,12 +52,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
 - **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
-### Revenue recognition in the first PSA release (psa#1)
-- **Blocks 2** (1 directly: PSA-008)
-- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
-
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
@@ -75,12 +63,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
-
-### Finance v1: one entity or many (finance#1)
-- **Blocks 1** (1 directly: FIN-020)
-- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
@@ -130,6 +112,18 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
+### Finance v1: one entity or many (finance#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
+
+### Ledger of record or beside an existing one (finance#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
 ### First HR slice (hr#1)
 - **Blocks 0** (0 directly: none)
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
+
+### Revenue recognition in the first PSA release (psa#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 0** (0 directly: none)

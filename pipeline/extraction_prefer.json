@@ -1,0 +1,105 @@
+{
+ "_comment": "MAP-016: the operation a knowledge base names for a table; pipeline/extraction_plan.py uses it before the map. Each must be read-only in data/apis.parquet.",
+ "tables": {
+  "ad_hoc_project_transaction": {
+   "operation": "revenue_management_get_ad_hoc_project_transactions",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "billing_installment": {
+   "operation": "revenue_management_get_billing_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "billing_installment_line": {
+   "operation": "revenue_management_get_billing_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "billing_schedule": {
+   "operation": "revenue_management_get_billing_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "company": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "cost_center": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "custom_organization": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "customer": {
+   "operation": "revenue_management_get_customers",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "customer_contract": {
+   "operation": "revenue_management_get_customer_contracts",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "customer_contract_line": {
+   "operation": "revenue_management_get_customer_contracts",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "customer_invoice_document": {
+   "operation": "revenue_management_get_customer_invoices",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "customer_invoice_line": {
+   "operation": "revenue_management_get_customer_invoices",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "job_profile": {
+   "operation": "human_resources_get_job_profiles",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "matrix_organization": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "position": {
+   "operation": "staffing_get_positions",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "project": {
+   "operation": "resource_management_get_projects",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "project_plan_phase": {
+   "operation": "resource_management_get_project_plans",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "project_plan_task": {
+   "operation": "resource_management_get_project_plans",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "region": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "revenue_recognition_installment": {
+   "operation": "revenue_management_get_revenue_recognition_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "revenue_recognition_installment_line": {
+   "operation": "revenue_management_get_revenue_recognition_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "revenue_recognition_schedule": {
+   "operation": "revenue_management_get_revenue_recognition_schedules",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "supervisory_organization": {
+   "operation": "human_resources_get_organizations",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  },
+  "time_block": {
+   "operation": "time_tracking_get_calculated_time_blocks",
+   "source": "PSA KB apis/apis.md, How a migration or sync tool should pull PSA data"
+  },
+  "worker": {
+   "operation": "human_resources_get_workers",
+   "source": "HR KB docs/ai-native-design.md section 8 (Migration from Workday)"
+  }
+ }
+}

@@ -30,7 +30,7 @@ their own event. It shows where that rule is the only control.
 |---|---|
 | `sod_duty` | things a role lets its holder do: change_bank_details, run_payroll, create_rate_card, approve_invoice, assign_roles, hold_hr_data |
 | `sod_role_duty` | which roles carry which duties |
-| `sod_rule` | `no_self_approval`, and toxic pairs: bank_and_payroll, rate_card_and_invoice, roles_and_hr_data |
+| `sod_rule` | `no_self_approval`, and toxic pairs: bank_and_payroll, rate_card_and_invoice, roles_and_hr_data; rate_card_and_revenue (PSA-008, added by psa migration 0019) |
 | `sod_override` | a logged exception for one person or agent and one rule: a reason, approved by someone else, at most 90 days |
 | `sod_agent_duty` | the narrow grant of a named agent or unattended job, with its accountable owner |
 

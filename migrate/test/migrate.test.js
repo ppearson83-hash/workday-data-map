@@ -963,3 +963,68 @@ test('the public copy of a result never prints an exact count (SEC-048)', async 
   const walk = x => (x && typeof x === 'object' ? Object.values(x).every(walk) : !(Number.isInteger(x) && x !== 0));
   assert.equal(walk(publicCopy({ a: 5, b: [7, { c: 8 }], d: { e: [{ f: 9 }], g: 12 } })), true);
 });
+
+// ---------- INT-023: one staged chart of accounts for every loader ----------
+import { STAGERS as STAGERS23, READERS as READERS23, STAGED_TABLES as TABLES23 } from '../src/stage.js';
+import { setup as setup23 } from '../src/setup.js';
+import { stageEntity, SHARED_ENTITIES } from '../src/run.js';
+import { stagedAccounts } from '../cli.mjs';
+
+const chart23 = [
+  { identifier: '1000', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } },
+  { identifier: '1000', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } },     // same account twice: one
+  { identifier: '4000', accountName: 'Sales', ledgerAccountType: { descriptor: 'Income' } },
+  { identifier: '5000', accountName: '', ledgerAccountType: { descriptor: 'Expense' } },        // no name: the code stands in
+];
+
+test('INT-023: the chart of accounts stages to ledger_account with its Workday key, and reads back in the source shape', () => {
+  const s = STAGERS23.account(chart23);
+  assert.deepEqual(s.rejects, {});
+  assert.deepEqual(s.tables.ledger_account.map(a => [a.code, a.name, a.account_type]), [['1000', 'Cash', 'asset'], ['4000', 'Sales', 'revenue'], ['5000', '5000', 'expense']]);
+  assert.deepEqual(s.tables.external_ref.map(r => [r.object, r.external_id]), [['ledger_account', '1000'], ['ledger_account', '4000'], ['ledger_account', '5000']]);
+  assert.deepEqual(TABLES23.account, ['finance.ledger_account', 'core.external_ref']);
+  const back = READERS23.account({ 'finance.ledger_account': s.tables.ledger_account });
+  assert.deepEqual(back[1], { identifier: '4000', accountName: 'Sales', ledgerAccountType: { descriptor: 'Income' } });
+  const bad = STAGERS23.account([{ identifier: '' }, { identifier: '1', accountName: 'A', ledgerAccountType: { descriptor: 'Asset' } }, { identifier: '1', accountName: 'B', ledgerAccountType: { descriptor: 'Asset' } }, { identifier: '2', accountName: 'X', ledgerAccountType: { descriptor: 'Memo' } }]);
+  assert.deepEqual(bad.rejects, { no_account_id: 1, duplicate_account_id: 1, unknown_account_type: 1 });
+});
+
+test('INT-023: setup from a staged copy never asks Workday and reports the shared reconciliation', async () => {
+  const s = STAGERS23.account(chart23);
+  const staged = stagedAccounts('/private/run', (dir, tables) => {
+    assert.equal(dir, '/private/run'); assert.deepEqual(tables, TABLES23.account);
+    return { run_id: 'r1', tables: { 'finance.ledger_account': s.tables.ledger_account }, manifest: { 'finance.ledger_account': { rows: 3, sha256: 'ab'.repeat(32) } } };
+  });
+  const cfg = { setup: { accounts: { source: { kind: 'wql', query: 'never run' }, fields: [{ dst: 'number', src: 'identifier', ops: [['code', 20]] }, { dst: 'displayName', src: 'accountName' }, { dst: 'type', src: 'ledgerAccountType.descriptor' }],
+    categories: { Asset: { category: 'Assets', income_balance: 'Balance Sheet' }, Income: { category: 'Income', income_balance: 'Income Statement' }, Expense: { category: 'Expense', income_balance: 'Income Statement' } } } } };
+  const fake = fakeBc(); const bc = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: true }); bc.companyId = 'co-1'; bc.useCompany = async () => {};
+  fake.db.accounts = [{ number: '1000', accountType: 'Posting', blocked: false, directPosting: true }]; fake.db.dimensions = []; fake.db.dimensionValues = []; fake.db.accountingPeriods = [];
+  const wd = { wql: async () => { throw new Error('Workday must not be asked'); } };
+  const r = await setup23({ bc, wd }, cfg, { staged });
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(r.reconciliation, { shape: 'staging-reconciliation/1', entity: 'account', target: 'business_central', mode: 'dry_run', run_id: 'r1', table: 'finance.ledger_account',
+    source_rows: 3, source_sha256: 'ab'.repeat(32), to_create: 2, to_update: 0, unchanged: 1, rejected: {}, balanced: true });
+});
+
+test('INT-023: stage takes only a shared entity and a plain run id, and keeps nothing when the extract is rejected', async () => {
+  assert.deepEqual(Object.keys(SHARED_ENTITIES), ['account']);
+  await assert.rejects(stageEntity({ wd: null }, {}, { entity: 'worker', runId: 'r1' }), /no shared staged entity/);
+  await assert.rejects(stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'inline', rows: [] } } } }, { entity: 'account', runId: '../x' }), /run id/);
+  let kept = 0;
+  const r = await stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '9', accountName: 'X', ledgerAccountType: { descriptor: 'Memo' } }] } } } },
+    { entity: 'account', runId: 'r1', keep: () => { kept++; return '/nowhere'; } });
+  assert.equal(r.status, 'rejected'); assert.deepEqual(r.stage_rejects, { unknown_account_type: 1 }); assert.equal(kept, 0);
+  // Rows from Workday are never labelled synthetic (the label would lift the private-store rule).
+  await assert.rejects(stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'wql', query: 'x' } } } }, { entity: 'account', runId: 'r1', source: 'synthetic:x' }), /inline source/);
+});
+
+test('INT-023: a staged chart that does not reconcile is rejected, never applied', async () => {
+  // a100 and A100 become one Business Central account: two staged rows, one account, so the run does not balance.
+  const rows = [{ identifier: 'a100', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } }, { identifier: 'A100', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } }];
+  const cfg = { setup: { accounts: { source: { kind: 'wql', query: 'never run' }, fields: [{ dst: 'number', src: 'identifier', ops: [['code', 20]] }, { dst: 'displayName', src: 'accountName' }, { dst: 'type', src: 'ledgerAccountType.descriptor' }],
+    categories: { Asset: { category: 'Assets', income_balance: 'Balance Sheet' } } } } };
+  const fake = fakeBc(); const bc = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: true }); bc.companyId = 'co-1'; bc.useCompany = async () => {};
+  fake.db.accounts = []; fake.db.dimensions = []; fake.db.dimensionValues = []; fake.db.accountingPeriods = [];
+  const r = await setup23({ bc, wd: null }, cfg, { apply: true, staged: { rows, runId: 'r1', table: 'finance.ledger_account', manifestEntry: { rows: 2, sha256: 'x' } } });
+  assert.equal(r.reconciliation.balanced, false); assert.equal(r.status, 'rejected'); assert.equal(r.package, undefined);
+});

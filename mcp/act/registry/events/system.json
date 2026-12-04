@@ -227,6 +227,61 @@
     }
   },
   {
+    "type": "pay.changed",
+    "version": 1,
+    "emitted_by": "core 0058 hr_pay_apply (hr/request_compensation_change process)",
+    "subject_type": "employment",
+    "description": "A worker's pay component changed from a date, with a reason code. The amount is in event_detail (class compensation), never in the payload.",
+    "example": {
+      "fields": [
+        "pay"
+      ],
+      "component": "base",
+      "reason_code": "merit",
+      "review": [
+        "increase_over_limit"
+      ],
+      "warnings": [
+        "HR-002-BACKDATED"
+      ]
+    }
+  },
+  {
+    "type": "pay.one_time_payment",
+    "version": 1,
+    "emitted_by": "core 0058 hr_pay_apply (hr/request_one_time_payment process)",
+    "subject_type": "employment",
+    "description": "A one-time payment to a worker was approved, with a reason code. The amount is in one_time_payment (class compensation), never in the payload.",
+    "example": {
+      "fields": [
+        "one_time_payment"
+      ],
+      "reason_code": "spot_award",
+      "review": [],
+      "warnings": []
+    }
+  },
+  {
+    "type": "pay.changed.rescinded",
+    "version": 1,
+    "emitted_by": "core 0058 via hr_rescind (HR-004)",
+    "subject_type": "employment",
+    "description": "A pay change was rescinded; the pay before it applies again.",
+    "example": {
+      "rescinded_event_type": "pay.changed"
+    }
+  },
+  {
+    "type": "pay.one_time_payment.rescinded",
+    "version": 1,
+    "emitted_by": "core 0058 via hr_rescind (HR-004)",
+    "subject_type": "employment",
+    "description": "A one-time payment was withdrawn; its one_time_payment row is closed.",
+    "example": {
+      "rescinded_event_type": "pay.one_time_payment"
+    }
+  },
+  {
     "type": "journal.posted",
     "version": 1,
     "emitted_by": "blueprint/finance/schema.sql",
@@ -1123,6 +1178,58 @@
     "description": "A billing admin set the floor margin for a role, or the default (PSA-014).",
     "example": {
       "pct": 35
+    }
+  },
+  {
+    "type": "revenue.recognized",
+    "version": 1,
+    "emitted_by": "psa 0019 revenue recognition (decide_revenue)",
+    "subject_type": "customer_contract",
+    "description": "A revenue accountant approved a contract's revenue for a period (PSA-008). The payload is the FIN-007 CloudEvents envelope of the reclassification journal: each line moves the contract asset, the contract liability or revenue by the difference between what was billed and what was recognised; also written once to the outbox for Finance or an external ledger.",
+    "example": {
+      "specversion": "1.0",
+      "id": "…",
+      "source": "/psa/revenue",
+      "type": "revenue.recognized",
+      "subject": "contract/…",
+      "data": {
+        "company_code": "DEMO-US",
+        "accounting_date": "2026-09-30",
+        "currency": "USD",
+        "memo": "Revenue recognition CC-0001 to 2026-09-30",
+        "document": {
+          "kind": "revenue",
+          "id": "…",
+          "number": "CC-0001-202609"
+        },
+        "party": {
+          "kind": "customer",
+          "code": "C-P000001",
+          "name": "…"
+        },
+        "lines": [
+          {
+            "amount": 6100.0,
+            "entry": "contract_liability",
+            "direction": "increase",
+            "contract_line": 5,
+            "description": "contract liability, line 5 PRJ-004",
+            "dimensions": {
+              "project": "PRJ-004"
+            }
+          },
+          {
+            "amount": 6100.0,
+            "entry": "revenue",
+            "direction": "decrease",
+            "contract_line": 5,
+            "description": "revenue, line 5 PRJ-004",
+            "dimensions": {
+              "project": "PRJ-004"
+            }
+          }
+        ]
+      }
     }
   }
 ]

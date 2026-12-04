@@ -176,8 +176,8 @@ python3 -m tb.cli verify-reports foundation_reports <capture run dir> <private s
 ```
 
 The capture request names the owner as `{{tenant:report_owner}}`; `capture/bulk.py` fills it from the
-`WORKDAY_REPORT_OWNER` key of the `MIGRATE_SETTINGS` secret, so no user name sits in the
-repository, and refuses the item when the setting is missing or the path is anything but `owner/Report_Name`.
+`WORKDAY_REPORT_OWNER` secret of the `tenant-write` environment (or a `WORKDAY_REPORT_OWNER` key of the
+`MIGRATE_SETTINGS` secret), so no user name sits in the repository, and refuses the item when the setting is missing or the path is anything but `owner/Report_Name`.
 `verify-reports` records, per report, its status (`ok`, `empty`, `error`, `not_run`), row count and the XML aliases no
 row carried (RaaS leaves blank values out, so those are for a person to look at, not a failure). It writes counts and
 column names only, never a row, and refuses an output path inside the repository.

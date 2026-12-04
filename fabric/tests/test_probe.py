@@ -141,7 +141,7 @@ def test_sql_unexpected_select_error_fails(monkeypatch):
         def execute(self, q):
             self.last = q
             if q.startswith('SELECT TOP'):
-                raise RuntimeError('Communication link failure')
+                raise RuntimeError('Something the probe has never seen (24000)')
     monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Odd((0, 0), False)))
     with pytest.raises(SystemExit, match='unexpected error'):
         probe.probe_sql('h', 't', TABLES)
@@ -200,7 +200,7 @@ def test_sql_never_settles_fails_closed(monkeypatch):
         c.execute = lambda q: (_ for _ in ()).throw(RuntimeError(BUSY))
         return Conn(c)
     monkeypatch.setattr(probe, 'sql_connect', connect)
-    with pytest.raises(SystemExit, match='never finished syncing'):
+    with pytest.raises(SystemExit, match='never settled'):
         probe.probe_sql('h', 't', TABLES, tries=3, wait_s=0)
 
 
@@ -234,3 +234,72 @@ def test_leak_found_before_a_retry_is_kept(monkeypatch):
     leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
     assert any('SELECT on a lakehouse table succeeded' in x for x in leaks)
     assert not curs
+
+
+def test_unexpected_sql_error_names_the_server_message_without_ids(monkeypatch):
+    class Odd(Cur):
+        def execute(self, q):
+            if q.startswith('SELECT TOP'):
+                raise RuntimeError('Driver Error: x; DDBC Error: [Microsoft][SQL Server]Something new on '
+                                   '11111111-1111-1111-1111-111111111111 (24000)')
+            super().execute(q)
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Odd((0, 0), False)))
+    with pytest.raises(SystemExit) as e:
+        probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert 'Something new on <id> (24000)' in str(e.value) and '1111' not in str(e.value)
+
+
+def test_sql_error_hides_logins_and_hosts():
+    e = RuntimeError("DDBC Error: [Microsoft][SQL Server]Login failed for user 'Reader@Contoso.onmicrosoft.com'. "
+                     "The server principal \"svc-x\" on abc-123.DataWarehouse.Fabric.Microsoft.com, "
+                     "also x.database.windows.net and bob@example.test")
+    out = probe.sql_error(e)
+    for leak in ('Reader', 'Contoso', 'svc-x', 'abc-123', 'DataWarehouse', 'database.windows', 'bob@'):
+        assert leak not in out, out
+    assert "user '<user>'" in out and '<host>' in out
+
+
+def test_server_disconnect_is_retried_and_leaks_kept(monkeypatch):
+    # run 47419781967: "Unspecified error occurred on SQL Server. Connection may have been terminated by the server."
+    class Drop(Cur):
+        def execute(self, q):
+            raise RuntimeError('DDBC Error: [Microsoft]Unspecified error occurred on SQL Server. '
+                               'Connection may have been terminated by the server.')
+    curs = [Drop((0, 0), False), Cur((0, 0), False)]
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
+    assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
+    assert not curs
+
+
+def test_link_failure_on_a_select_is_never_a_denial(monkeypatch):
+    def connect(h, t):
+        class Link(Cur):
+            def execute(self, q):
+                if q.startswith('SELECT TOP'):
+                    raise RuntimeError('Communication link failure')
+                super().execute(q)
+        return Conn(Link((0, 0), False))
+    monkeypatch.setattr(probe, 'sql_connect', connect)
+    with pytest.raises(SystemExit, match='never settled'):
+        probe.probe_sql('h', 't', TABLES, tries=2, wait_s=0)
+
+
+@pytest.mark.parametrize('text, denied', [
+    ("The SELECT permission or external policy action 'Microsoft.Sql/Sqlservers/Databases/Schemas/Tables/Rows/Select' "
+     "was denied on the object 'core_agent_run', database 'WorkdayLakehouse', schema 'dbo'.", True),
+    ("The SELECT permission was denied on the object 'x', database 'y', schema 'dbo'.", True),
+    ("Something the probe has never seen", False),
+])
+def test_fabric_select_denial_wording(text, denied):
+    assert probe.is_select_denied(RuntimeError(text)) is denied
+
+
+def test_visible_tables_are_named(monkeypatch):
+    class Named(Cur):
+        def fetchall(self):
+            if self.last.startswith('SELECT TABLE_SCHEMA'):
+                return [('queryinsights', 'exec_requests_history', 'VIEW')]
+            return super().fetchall()
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Named((1, 0), False)))
+    leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert any('queryinsights.exec_requests_history.VIEW' in x for x in leaks)

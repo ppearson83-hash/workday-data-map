@@ -13,6 +13,7 @@ Environment (GitHub env `fabric`, secrets): FABRIC_TENANT_ID, FABRIC_CLIENT_ID, 
 FABRIC_WORKSPACE_ID, FABRIC_READER_CLIENT_ID, FABRIC_READER_CLIENT_SECRET.
 """
 import os
+import re
 import struct
 import sys
 import time
@@ -84,6 +85,8 @@ def is_login_denied(e):
 
 def is_select_denied(e):
     m = str(e).lower()
+    if re.search(r"the select permission( or external policy action '[^']*')? was denied on the object", m):
+        return True  # 229, as the Fabric SQL endpoint words it (run 47428333154)
     return any(k in m for k in ('(229)', ' 229', 'permission was denied', '(208)', ' 208', 'invalid object name'))
 
 
@@ -117,13 +120,31 @@ def probe_onelake(reader, ws, lh, tables, files=()):
     return leaks
 
 
+last_error = ['']
+
+
 class MetadataBusy(Exception):
-    """The SQL endpoint is still syncing table metadata after the load (error 3961); the whole SQL probe is retried."""
+    """The SQL endpoint is still settling after the load: metadata sync (3961) or a server-side disconnect. The
+    whole SQL probe is retried on a fresh connection; leaks found so far are kept."""
+
+
+TRANSIENT = ('3961', 'snapshot isolation transaction failed',
+             'connection may have been terminated by the server', 'communication link failure', '08s01')
 
 
 def is_metadata_busy(e):
     m = str(e).lower()
-    return '3961' in m or 'snapshot isolation transaction failed' in m
+    return any(k in m for k in TRANSIENT)
+
+
+def sql_error(e):
+    """The server's own words for a failed statement, for the public log: the text after the last driver prefix,
+    ids redacted and cut short. Object names here are the synthetic model's, already public in fabric/out."""
+    m = str(e).split('[SQL Server]')[-1].split('DDBC Error:')[-1].strip()
+    m = re.sub(r"((?:user|principal|login)\s+)(['\"]).*?\2", r"\1'<user>'", m, flags=re.I)
+    m = re.sub(r'\S+@\S+', '<user>', m)
+    m = re.sub(r'[\w.-]+\.(?:microsoft\.com|windows\.net)\b', '<host>', m, flags=re.I)
+    return redact(m)[:300]
 
 
 def sql_connect(host, token):
@@ -149,10 +170,10 @@ def probe_sql(host, token, tables, tries=6, wait_s=30):
         try:
             return found + probe_sql_once(host, token, tables, found)
         except MetadataBusy:
-            print(f'sql: endpoint metadata still syncing after the load (attempt {attempt} of {tries})')
+            print(f'sql: endpoint still settling after the load (attempt {attempt} of {tries}): {last_error[0]}')
             if attempt < tries:
                 time.sleep(wait_s)
-    sys.exit('sql probe: the endpoint never finished syncing metadata; refusing to count it as a denial')
+    sys.exit('sql probe: the endpoint never settled after the load; refusing to count it as a denial')
 
 
 def probe_sql_once(host, token, tables, found):
@@ -165,7 +186,7 @@ def probe_sql_once(host, token, tables, found):
         if is_login_denied(e):
             print('sql: login refused for the reader (18456), so no table is reachable')
             return []
-        sys.exit(f'sql probe could not run ({type(e).__name__}); refusing to count it as a denial')
+        sys.exit(f'sql probe could not run ({type(e).__name__}: {sql_error(e)}); refusing to count it as a denial')
     try:
         leaks = []
         run_queries(conn, tables, leaks)
@@ -173,6 +194,7 @@ def probe_sql_once(host, token, tables, found):
     except Exception as e:  # noqa: BLE001
         if is_metadata_busy(e):
             found += leaks
+            last_error[0] = sql_error(e)
             raise MetadataBusy() from None
         raise
     finally:
@@ -188,7 +210,10 @@ def run_queries(conn, tables, leaks):
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
     n = cur.fetchone()[0]
     if n:
-        leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s)')
+        # name them (schema.table, type): only synthetic model or system object names, never row data
+        cur.execute('SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY 1, 2')
+        names = ', '.join('.'.join(str(x) for x in row) for row in cur.fetchall()[:20])
+        leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s): {redact(names)[:400]}')
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
     if cur.fetchone()[0]:
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
@@ -204,7 +229,8 @@ def run_queries(conn, tables, leaks):
             if is_metadata_busy(e):
                 raise
             if not is_select_denied(e):
-                sys.exit(f'sql probe got an unexpected error ({type(e).__name__}); refusing to count it as a denial')
+                sys.exit(f'sql probe got an unexpected error ({type(e).__name__}: {sql_error(e)}); '
+                         'refusing to count it as a denial')
         if not alive(cur):
             sys.exit('sql probe lost its connection mid-run; refusing to count the remaining tables as denied')
         denied += 1
