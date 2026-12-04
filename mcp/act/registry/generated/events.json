@@ -244,6 +244,39 @@
       }
     },
     {
+      "type": "budget.threshold_crossed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "A project's estimate at completion (actuals plus remaining planned hours, at standard cost) went from below to at or over its alert threshold as a percent of budget; once per crossing, re-armed when it drops back below or the threshold changes (PSA-009).",
+      "example": {
+        "project": {
+          "code": "PRJ-003",
+          "name": "Data platform"
+        },
+        "threshold_pct": 75,
+        "measure": "hours",
+        "eac_pct_of_budget": 75.3,
+        "eac": {
+          "hours": 1270.5,
+          "cost": 49521,
+          "revenue": 143360
+        },
+        "largest_variance": {
+          "role": "Senior consultant",
+          "actual_hours": 292.5,
+          "planned_hours": 0,
+          "variance_hours": 292.5,
+          "variance_cost": 18135
+        }
+      },
+      "system": "psa 0017 forecast (forecast_check, after time, budget lines or planned hours are written)",
+      "dataschema": "urn:tenant-atlas:events:budget.threshold_crossed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "capacity.alert",
       "version": 1,
       "emitted_by": "system",
@@ -398,6 +431,60 @@
       }
     },
     {
+      "type": "finance.cutover_difference_accepted",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A named finance controller accepted one cutover difference with a reason (FIN-016).",
+      "example": {
+        "kind": "account",
+        "item": "6400",
+        "workday": 300,
+        "new": 290,
+        "difference": -10
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_difference_accepted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "finance.cutover_reconciled",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A finance controller recorded a cutover reconciliation against the Workday trial balance (FIN-016).",
+      "example": {
+        "company": "DEMO-US",
+        "year": 2026,
+        "period": 11,
+        "source": "Workday Trial Balance, November 2026",
+        "lines": 44,
+        "differences": 1
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_reconciled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "finance.cutover_signed_off",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A second finance controller signed off the whole cutover reconciliation; the cutover gate opens (FIN-016).",
+      "example": {
+        "company": "DEMO-US"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_signed_off:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "fiscal_period.reopened",
       "version": 1,
       "emitted_by": "system",
@@ -415,6 +502,26 @@
       }
     },
     {
+      "type": "fiscal_period.sealed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fiscal_period",
+      "description": "A period's general ledger closed and its trial balance was sealed with a chained hash (FIN-016).",
+      "example": {
+        "company": "DEMO-US",
+        "year": 2026,
+        "period": 11,
+        "seq": 1,
+        "hash": "9f2c...",
+        "accounts": 42
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:fiscal_period.sealed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "fiscal_period.status_changed",
       "version": 1,
       "emitted_by": "system",
@@ -427,6 +534,21 @@
       },
       "system": "blueprint/finance/schema.sql",
       "dataschema": "urn:tenant-atlas:events:fiscal_period.status_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "forecast.threshold_set",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "A project's manager or a billing admin set the percent of budget at which EAC raises budget.threshold_crossed; subject is the project, or none for the default (PSA-009).",
+      "example": {
+        "pct": 85
+      },
+      "system": "psa 0017 forecast (set_forecast_threshold)",
+      "dataschema": "urn:tenant-atlas:events:forecast.threshold_set:v1",
       "data_schema": {
         "type": "object"
       }

@@ -304,7 +304,7 @@
           "hr"
         ],
         "summary": "Preview: Hire",
-        "description": "Creates the person, their employment and their first assignment. Nothing is written until the hiring manager approves: the preview shows the worker number and person id the hire would take and the manager who will decide.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager most members of the supervisory organisation report to.",
+        "description": "Hires into the open position in the supervisory organisation with this job profile (the lowest position id that is there on the hire date and held by nobody). It is planned and applied by the core hire process (hr_event): nothing is written until the hiring manager approves, and the approval creates the person, their employment and their assignment to the position. The preview shows the position, the worker number and person id the hire would take, and the manager who will decide.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager of the supervisory organisation (the holder of its manager position, or the nearest one above it), never the requester.",
         "security": [
           {
             "signIn": []
@@ -435,7 +435,7 @@
           "hr"
         ],
         "summary": "Submit: Hire",
-        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager most members of the supervisory organisation report to.",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager of the supervisory organisation (the holder of its manager position, or the nearest one above it), never the requester.",
         "security": [
           {
             "signIn": []

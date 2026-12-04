@@ -1788,6 +1788,20 @@ psa,time_pull_back,decided_by,internal,"Who pulled rule-approved time back for a
 psa,time_pull_back,decided_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,decision_comment,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,created_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
+psa,forecast_threshold,id,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,project_id,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,pct,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,set_by,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,created_at,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,updated_at,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,project_id,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,threshold_pct,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,crossed,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,eac_pct,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,measure,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,checked_at,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,crossed_at,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,event_id,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
 core,read_log,id,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
 core,read_log,at,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
 core,read_log,reader_person_id,internal,"Who read which person's sensitive data and when (SEC-008); read only by the auditor and, for their own record, the person.",blueprint/core/migrations/0053_read_log.sql
@@ -1852,3 +1866,32 @@ finance,fin_payroll_allocation,cost_center,internal,"FIN-013 labour cost charged
 finance,fin_payroll_allocation,project,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
 finance,fin_payroll_allocation,hours,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
 finance,fin_payroll_allocation,amount,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
+finance,fin_tb_seal,id,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,company_id,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,fiscal_period_id,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,seq,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,figures,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,prev_hash,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,hash,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,sealed_at,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_tb_seal,sealed_by,internal,"FIN-016 period seal: account totals of a closed period and their hash. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,id,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,company_id,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,fiscal_period_id,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,source,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,prepared_by,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon,prepared_at,internal,"FIN-016 cutover reconciliation header. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,id,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,recon_id,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,kind,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,item,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,workday_amount,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,new_amount,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_recon_line,difference,internal,"FIN-016 cutover reconciliation: account and open item totals. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,id,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,recon_id,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,line_id,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,signed_by,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,reason,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,signed_at,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_cutover_signoff,event_id,internal,"FIN-016 cutover sign-off: who accepted a difference and why. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql

@@ -111,7 +111,7 @@ export const REGISTRY = {
     return e;
   },
     examples: {"valid":{"given_name":"Ada","family_name":"Example","work_email":"ada.example@demo.invalid","job_profile_code":"ENG","supervisory_org_code":"SUP-018","hire_date":"2027-01-04","worker_type":"employee"},"variant":{"given_name":"Ben","family_name":"Example","work_email":"ben.example@demo.invalid","job_profile_code":"CON","supervisory_org_code":"SUP-018","hire_date":"2027-02-01","worker_type":"contingent"}},
-    approval: {"tier":"human_only","approver":"The manager most members of the supervisory organisation report to","agent":"An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."},
+    approval: {"tier":"human_only","approver":"The manager of the supervisory organisation (the holder of its manager position, or the nearest one above it), never the requester","agent":"An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."},
   },
   "hr/request_time_off": {
     input_schema: {"type":"object","required":["plan_code","start_date","end_date"],"properties":{"plan_code":{"type":"string","maxLength":40},"start_date":{"type":"date"},"end_date":{"type":"date"},"employment_id":{"type":"string","maxLength":36},"comment":{"type":"string","maxLength":500}}},
