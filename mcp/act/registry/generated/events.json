@@ -398,6 +398,60 @@
       }
     },
     {
+      "type": "finance.cutover_difference_accepted",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A named finance controller accepted one cutover difference with a reason (FIN-016).",
+      "example": {
+        "kind": "account",
+        "item": "6400",
+        "workday": 300,
+        "new": 290,
+        "difference": -10
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_difference_accepted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "finance.cutover_reconciled",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A finance controller recorded a cutover reconciliation against the Workday trial balance (FIN-016).",
+      "example": {
+        "company": "DEMO-US",
+        "year": 2026,
+        "period": 11,
+        "source": "Workday Trial Balance, November 2026",
+        "lines": 44,
+        "differences": 1
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_reconciled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "finance.cutover_signed_off",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fin_cutover_recon",
+      "description": "A second finance controller signed off the whole cutover reconciliation; the cutover gate opens (FIN-016).",
+      "example": {
+        "company": "DEMO-US"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:finance.cutover_signed_off:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "fiscal_period.reopened",
       "version": 1,
       "emitted_by": "system",
@@ -410,6 +464,26 @@
       },
       "system": "blueprint/finance/schema.sql",
       "dataschema": "urn:tenant-atlas:events:fiscal_period.reopened:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "fiscal_period.sealed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fiscal_period",
+      "description": "A period's general ledger closed and its trial balance was sealed with a chained hash (FIN-016).",
+      "example": {
+        "company": "DEMO-US",
+        "year": 2026,
+        "period": 11,
+        "seq": 1,
+        "hash": "9f2c...",
+        "accounts": 42
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:fiscal_period.sealed:v1",
       "data_schema": {
         "type": "object"
       }

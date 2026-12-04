@@ -96,3 +96,7 @@ fin_payroll_import,*,defaulted,,,,,Written in the new system (FIN-013) when a pa
 fin_payroll_line,*,defaulted,,,,,Written in the new system (FIN-013) from each payroll results file; Workday pay results are not migrated line by line
 fin_payroll_exception,*,defaulted,,,,,Written in the new system (FIN-013) when an import is checked against HR
 fin_payroll_allocation,*,defaulted,,,,,Written in the new system (FIN-013) when labour cost is charged to projects
+fin_tb_seal,*,defaulted,,,,,Written in the new system (FIN-016) when a period closes; Workday has no sealed trial balance
+fin_cutover_recon,*,defaulted,,,,,Written in the new system (FIN-016) at cutover from the Workday trial balance report
+fin_cutover_recon_line,*,defaulted,,,,,Written in the new system (FIN-016) at cutover: Workday figure against the new ledger
+fin_cutover_signoff,*,defaulted,,,,,Written in the new system (FIN-016) when a controller accepts a difference or signs off
