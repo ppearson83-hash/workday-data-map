@@ -240,6 +240,9 @@
       "reason_code": "merit",
       "review": [
         "increase_over_limit"
+      ],
+      "warnings": [
+        "HR-002-BACKDATED"
       ]
     }
   },
@@ -254,7 +257,28 @@
         "one_time_payment"
       ],
       "reason_code": "spot_award",
-      "review": []
+      "review": [],
+      "warnings": []
+    }
+  },
+  {
+    "type": "pay.changed.rescinded",
+    "version": 1,
+    "emitted_by": "core 0058 via hr_rescind (HR-004)",
+    "subject_type": "employment",
+    "description": "A pay change was rescinded; the pay before it applies again.",
+    "example": {
+      "rescinded_event_type": "pay.changed"
+    }
+  },
+  {
+    "type": "pay.one_time_payment.rescinded",
+    "version": 1,
+    "emitted_by": "core 0058 via hr_rescind (HR-004)",
+    "subject_type": "employment",
+    "description": "A one-time payment was withdrawn; its one_time_payment row is closed.",
+    "example": {
+      "rescinded_event_type": "pay.one_time_payment"
     }
   },
   {

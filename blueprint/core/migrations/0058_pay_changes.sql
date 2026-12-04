@@ -37,6 +37,17 @@ comment on column hr_event_setting.key is 'Setting name: payroll_cutoff_day, pay
 comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; a whole percentage from 0 to 1000 for the two review limits.';
 comment on table hr_event_setting is 'Thresholds for the HR-002 and HR-012 dry-run checks (owner: HR). payroll_cutoff_day: after this day of the month, a change dated in this month or earlier misses this month''s payroll. pay_change_review_pct: a pay rise above this percentage also goes to an HR partner. one_time_payment_review_pct: a one-time payment above this percentage of annual base pay also goes to an HR partner.';
 
+-- Pay amounts are numbers and currencies are ISO codes: NaN, a negative amount or an unknown currency is refused on
+-- every new row (not valid: rows already there are not rechecked; a zero bonus target from a load stays allowed).
+alter table compensation add constraint compensation_amount_check check (amount >= 0 and amount <> 'NaN') not valid;
+alter table compensation add constraint compensation_currency_fkey foreign key (currency) references currency not valid;
+
+-- The HR partner review falls back to the HR owner when nobody else holds the role (hr_role_approver): record why.
+alter table bp_task drop constraint bp_task_fallback_reason_check;
+alter table bp_task add constraint bp_task_fallback_reason_check
+  check (fallback_reason in ('vacant','manager_terminated','manager_is_subject','manager_is_initiator','top_of_tree','no_assignment',
+                             'no_role_holder'));
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Reason codes. Every pay change and one-time payment carries one; the merit worksheet (slice 2) uses 'merit'.
 create table pay_change_reason (
@@ -80,7 +91,7 @@ comment on column one_time_payment.amount is 'Gross amount of the payment.';
 comment on column one_time_payment.currency is 'ISO 4217 currency of the amount.';
 comment on column one_time_payment.pay_date is 'The date the payment is due in payroll.';
 comment on column one_time_payment.reason_code is 'Why it is paid (pay_change_reason).';
-comment on column one_time_payment.recorded_during is 'When the row was believed true; closed when a payment is withdrawn.';
+comment on column one_time_payment.recorded_during is 'When the row was believed true; closed when the payment is withdrawn (hr_rescind of its event).';
 comment on column one_time_payment.event_id is 'The pay.one_time_payment event that recorded it.';
 insert into sensitivity_register (table_name, class, person_column) values ('one_time_payment', 'compensation', 'employment_id');
 
@@ -114,6 +125,34 @@ create policy one_time_payment_read on one_time_payment for select to core_app
               then core_log.core_note_read_employment(employment_id, 'compensation'::text) else false end);
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- An amount a person typed: finite, above zero at two decimals, and within numeric(14,2).
+create function hr_pay_amount(p_value text, p_field text) returns numeric language plpgsql immutable as $$
+declare n numeric;
+begin
+  begin
+    n := round(p_value::numeric, 2);
+  exception when others then
+    n := null;
+  end;
+  if n is null or n = 'NaN' or n <= 0 or n > 999999999999.99 then
+    raise exception 'hr_event: % must be a number above zero and at most 999,999,999,999.99', p_field
+      using errcode = 'invalid_parameter_value';
+  end if;
+  return n;
+end $$;
+
+-- A currency a person typed, or the one already in use: an ISO code in the currency table.
+create function hr_pay_currency(p_value text) returns text language plpgsql stable as $$
+declare c text := upper(btrim(p_value));
+begin
+  if c is null or not exists (select 1 from currency where code = c) then
+    raise exception 'hr_event: currency % is not a known ISO 4217 code', coalesce(p_value, '(none)')
+      using errcode = 'invalid_parameter_value';
+  end if;
+  return c;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- The plan of a pay change or one-time payment, in the shape of hr_event_plan_base's. Writes nothing.
 create function hr_pay_plan(p_type text, p_input jsonb, p_initiator uuid, p_check_access boolean)
 returns jsonb language plpgsql stable security definer as $$
@@ -123,6 +162,7 @@ declare
   rsn pay_change_reason; comp_key text; amt numeric; ccy text; freq text; outside boolean := false; pct numeric;
   limit_pct int; cutoff int; annual numeric; orgs uuid[]; org_name text; who text; summary text; label text;
   warns jsonb := '[]'; changes jsonb := '[]'; route jsonb := '[]'; review jsonb := '[]'; st jsonb; a record; person_json jsonb;
+  approvers uuid[];
 begin
   if p_type not in ('request_compensation_change', 'request_one_time_payment') then
     raise exception 'hr_event: % is not a pay process', p_type using errcode = 'invalid_parameter_value';
@@ -181,10 +221,7 @@ begin
     if comp_key not in ('base', 'allowance', 'bonus_target', 'hourly') then
       raise exception 'hr_event: component is base, allowance, bonus_target or hourly' using errcode = 'invalid_parameter_value';
     end if;
-    amt := (inp -> 'pay' ->> 'amount')::numeric;
-    if amt is null or amt <= 0 then
-      raise exception 'hr_event: pay.amount must be above zero' using errcode = 'invalid_parameter_value';
-    end if;
+    amt := hr_pay_amount(inp -> 'pay' ->> 'amount', 'pay.amount');
     select * into comp from compensation c where c.employment_id = emp.id and c.component = comp_key
       and c.valid_during @> d and upper_inf(c.recorded_during);
     if exists (select 1 from compensation c where c.employment_id = emp.id and c.component = comp_key
@@ -192,11 +229,9 @@ begin
       warns := warns || hr_rule('HR-012-PLANNED-PAY', null, 'error', jsonb_build_object('date', d),
                                 'A later change to this pay is already planned. Change or rescind it first.');
     end if;
-    ccy := coalesce(inp -> 'pay' ->> 'currency', comp.currency, case when comp_key = 'base' then g.currency end, base.currency);
-    freq := coalesce(inp -> 'pay' ->> 'frequency', comp.frequency, case when comp_key = 'base' then g.frequency end, 'annual');
-    if ccy is null then
-      raise exception 'hr_event: pay.currency is required' using errcode = 'invalid_parameter_value';
-    end if;
+    ccy := hr_pay_currency(coalesce(inp -> 'pay' ->> 'currency', comp.currency, case when comp_key = 'base' then g.currency end, base.currency));
+    freq := coalesce(inp -> 'pay' ->> 'frequency', comp.frequency, case when comp_key = 'base' then g.frequency end,
+                     case when comp_key = 'hourly' then 'hourly' else 'annual' end);
     if freq not in ('annual','semiannual','quarterly','monthly','semimonthly','biweekly','weekly','daily','hourly') then
       raise exception 'hr_event: pay.frequency % is not a pay frequency', freq using errcode = 'invalid_parameter_value';
     end if;
@@ -255,14 +290,8 @@ begin
         'to', hr_money(amt) || ' ' || ccy || ' ' || freq || coalesce(' (' || case when pct > 0 then '+' else '' end || pct || '%)', '')));
     end if;
   else
-    amt := (inp ->> 'amount')::numeric;
-    if amt is null or amt <= 0 then
-      raise exception 'hr_event: amount must be above zero' using errcode = 'invalid_parameter_value';
-    end if;
-    ccy := coalesce(inp ->> 'currency', base.currency, g.currency);
-    if ccy is null then
-      raise exception 'hr_event: currency is required' using errcode = 'invalid_parameter_value';
-    end if;
+    amt := hr_pay_amount(inp ->> 'amount', 'amount');
+    ccy := hr_pay_currency(coalesce(inp ->> 'currency', base.currency, g.currency));
     annual := base.amount * case base.frequency when 'annual' then 1 when 'semiannual' then 2 when 'quarterly' then 4
                                                 when 'monthly' then 12 when 'semimonthly' then 24 when 'biweekly' then 26
                                                 when 'weekly' then 52 end;
@@ -307,12 +336,15 @@ begin
     end if;
     if st ->> 'role' = 'manager' then
       select * into a from resolve_approver('manager', emp.id, p_initiator, current_date) limit 1;
+      approvers := array_append(approvers, a.assignee_person_id);
       route := route || jsonb_build_object('step_key', st ->> 'key', 'type', st ->> 'type', 'role', 'manager',
         'assignee_person_id', a.assignee_person_id,
         'assignee', (select preferred_name || ' (' || public_id || ')' from person where id = a.assignee_person_id),
         'normal_assignee_person_id', a.normal_assignee_person_id, 'fallback_reason', a.fallback_reason);
     else
-      select * into a from hr_role_approver(st ->> 'role', orgs, array_remove(array[p_initiator, per.id], null)) limit 1;
+      -- The review is a second person: never the requester, the person paid, or the manager who approves first.
+      select * into a from hr_role_approver(st ->> 'role', orgs,
+                                           array_remove(array[p_initiator, per.id] || coalesce(approvers, '{}'), null)) limit 1;
       route := route || jsonb_build_object('step_key', st ->> 'key', 'type', st ->> 'type', 'role', st ->> 'role',
         'assignee_person_id', a.assignee_person_id,
         'assignee', (select preferred_name || ' (' || public_id || ', ' || replace(st ->> 'role', '_', ' ') || ')'
@@ -651,13 +683,75 @@ create or replace function hr_rebuildable(p_employment uuid) returns boolean lan
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Undo (HR-004's hr_rescind): an HR partner or HR admin rescinds a pay change or withdraws a one-time payment. A pay
+-- change leaves the fold and hr_rebuild restores the pay before it (so a hire with a later pay change can be rescinded
+-- once that change is); a withdrawn payment's row is closed. A pay change is not corrected in place: rescind it and
+-- request the right one.
+insert into bp_action_policy (bp_type, action, role_code) values
+  ('request_compensation_change', 'rescind', 'hr_partner'), ('request_compensation_change', 'rescind', 'hr_admin'),
+  ('request_one_time_payment', 'rescind', 'hr_partner'), ('request_one_time_payment', 'rescind', 'hr_admin');
+
+create or replace function hr_fix_target(p_event bigint, p_action text)
+returns event_log language plpgsql volatile security definer as $$
+declare e event_log; typ text;
+begin
+  perform pg_advisory_xact_lock(hashtext('hr_rebuild:' || coalesce((select subject_id::text from event_log where id = p_event), '')));
+  select * into e from event_log where id = p_event;
+  typ := case e.event_type when 'worker.hired' then 'hire' when 'job.changed' then 'change_job'
+                           when 'pay.changed' then 'request_compensation_change'
+                           when 'pay.one_time_payment' then 'request_one_time_payment' end;
+  -- An event you may not fix looks the same as one that does not exist.
+  if e.id is null or typ is null or e.subject_type <> 'employment'
+     or (select person_id from employment where id = e.subject_id) = core_person_id()
+     or not hr_can_act(typ, case when e.event_type like 'pay.%' then 'rescind' else p_action end,
+                       array(select core_person_orgs((select person_id from employment where id = e.subject_id)))) then
+    raise exception 'hr_%: no event % that you may %', p_action, p_event, p_action using errcode = 'insufficient_privilege';
+  end if;
+  if not hr_rebuildable(e.subject_id) then
+    raise exception 'hr_%: this worker has job or pay history from other processes (such as a transfer); % it there', p_action, p_action
+      using errcode = 'feature_not_supported';
+  end if;
+  -- A worker's projection rows are closed once per transaction: one fix per worker per transaction.
+  if exists (select 1 from event_log x where x.subject_type = 'employment' and x.subject_id = e.subject_id
+             and x.recorded_at = now() and coalesce(x.corrects_event_id, x.rescinds_event_id) is not null
+             and x.event_type like any (array['worker.hired%', 'job.changed%', 'pay.changed%', 'pay.one_time_payment%'])) then
+    raise exception 'hr_%: this worker was already corrected in this transaction; % event % in a new one', p_action, p_action, p_event
+      using errcode = 'invalid_parameter_value';
+  end if;
+  if exists (select 1 from event_log x where x.rescinds_event_id = e.id) then
+    raise exception 'hr_%: event % is rescinded', p_action, p_event using errcode = 'invalid_parameter_value';
+  end if;
+  if exists (select 1 from event_log x where x.corrects_event_id = e.id) then
+    raise exception 'hr_%: event % has been corrected; % the latest correction, event %', p_action, p_event, p_action,
+      (select max(x.id) from event_log x where x.corrects_event_id = e.id) using errcode = 'invalid_parameter_value';
+  end if;
+  if p_action = 'correct' and e.event_type like 'pay.%' then
+    raise exception 'hr_correct: a pay change or payment is not corrected in place; rescind event % and request the right one', p_event
+      using errcode = 'feature_not_supported';
+  end if;
+  return e;
+end $$;
+
+-- Withdrawing a one-time payment closes its row, in the rescind's transaction.
+create function hr_one_time_payment_withdrawn() returns trigger language plpgsql security definer as $$
+begin
+  update one_time_payment set recorded_during = tstzrange(lower(recorded_during), now())
+  where event_id = new.rescinds_event_id and upper_inf(recorded_during);
+  return null;
+end $$;
+create trigger event_log_one_time_payment_withdrawn after insert on event_log
+  for each row when (new.event_type = 'pay.one_time_payment.rescinded' and new.rescinds_event_id is not null)
+  execute function hr_one_time_payment_withdrawn();
+
+-- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
   foreach f in array array['hr_pay_plan(text, jsonb, uuid, boolean)', 'hr_pay_submit(text, jsonb, boolean, text)',
                            'hr_pay_apply(bp_instance)', 'hr_event_plan_base(text, jsonb, uuid, boolean)',
                            'hr_event_submit(text, jsonb, boolean, text)', 'hr_event_apply(bp_instance)',
                            'hr_event_guard()', 'hr_event_task_decided()', 'hr_event_instance_approved()',
                            'hr_staffing_event_guard()', 'hr_events_in_effect(uuid, timestamptz)', 'hr_detail_record()',
-                           'hr_rebuildable(uuid)'] loop
+                           'hr_rebuildable(uuid)', 'hr_pay_amount(text, text)', 'hr_pay_currency(text)',
+                           'hr_fix_target(bigint, text)', 'hr_one_time_payment_withdrawn()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;

@@ -204,3 +204,57 @@ def test_a_dry_run_reads_pay_and_is_logged(w):
     before = count()
     w.event(7, PAY, raise_to(47, 35000))
     assert count() == before + 1
+
+
+def test_amounts_and_currencies_are_checked_before_submit(w):
+    for amount in ('NaN', 0.001, 0, -5, 1e12, 'abc'):
+        assert 'must be a number above zero' in w.fail(18, PAY, raise_to(45, amount)), amount
+        inp = {'employment_id': emp(45), 'payment_date': '2031-05-01', 'amount': amount, 'reason_code': 'spot_award'}
+        assert 'must be a number above zero' in w.fail(18, ONE_OFF, inp), amount
+    assert 'not a known ISO 4217 code' in w.fail(18, PAY, raise_to(45, 42000, pay={'amount': 42000, 'currency': 'zzz'}))
+    assert w.event(18, PAY, raise_to(45, 42000, pay={'amount': 42000, 'currency': 'gbp'}))['pay']['currency'] == 'GBP'
+    # An hourly rate defaults to an hourly frequency, not annual.
+    assert w.event(18, PAY, raise_to(45, 25, component='hourly'))['pay']['frequency'] == 'hourly'
+    # The table refuses NaN and unknown currencies whatever writes it.
+    ev = w.val(f"select id from event_log where subject_id = '{emp(45)}' limit 1")
+    for amount, ccy in (("'NaN'", 'GBP'), ('1', 'ZZZ')):
+        r = w.sql(f"""insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id)
+                      values ('{emp(45)}', 'allowance', {amount}, '{ccy}', 'annual', daterange('2040-01-01', null), {ev});""", check=False)
+        assert r.returncode, (amount, ccy)
+
+
+def test_the_review_is_never_the_manager_who_approves_first(w):
+    # Person 8 asks for a rise for person 7, the other HR partner: no HR partner is left, so the review falls back
+    # to the HR owner, who must not be the manager approving the first step.
+    r = w.as_(8, f"select hr_event('{PAY}', '{json.dumps(raise_to(7, 999999))}'::jsonb, true, null);")
+    if r.returncode == 0:
+        p = json.loads(w.last(r))
+        people = [x['assignee_person_id'] for x in p['route']]
+        assert steps(p) == ['manager_approval', 'pay_review'] and len(set(people)) == 2
+        assert p['route'][1]['fallback_reason'] == 'no_role_holder'
+        s = w.event(8, PAY, raise_to(7, 999999), dry_run=False)          # the fallback reason is accepted
+        assert s['status'] == 'in_progress'
+    else:
+        assert 'nobody holds role hr_partner' in r.stderr, r.stderr
+
+
+def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):
+    d = '2031-07-01'
+    r = w.event(18, PAY, raise_to(42, 47000, d), dry_run=False)
+    assert w.decide(6, w.task(r['bp_instance_id'], 'manager_approval'))['ok']
+    ev = w.val(f"select id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'pay.changed'")
+    assert base_pay(w, 42).endswith(f"47000.00 [{d},)")
+    assert 'not corrected in place' in w.as_(7, f"select hr_correct({ev}, '{{}}', true);").stderr
+    assert 'that you may rescind' in w.as_(18, f"select hr_rescind({ev}, 'entered in error', false);").stderr   # a manager may not
+    out = json.loads(w.ok(7, f"select hr_rescind({ev}, 'entered in error', false);"))
+    assert out['rescinds_event_id'] == int(ev)
+    assert base_pay(w, 42).startswith('45000.00 ') and '47000' not in base_pay(w, 42)
+    assert w.val(f"select event_type from event_log where rescinds_event_id = {ev}") == 'pay.changed.rescinded'
+    # A one-time payment is withdrawn: its row is closed, the history kept.
+    r = w.event(18, ONE_OFF, {'employment_id': emp(42), 'payment_date': '2031-07-15', 'amount': 500, 'reason_code': 'referral'}, dry_run=False)
+    assert w.decide(6, w.task(r['bp_instance_id'], 'manager_approval'))['ok']
+    ev = w.val(f"select id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'pay.one_time_payment'")
+    open_rows = lambda: w.val(f"select count(*) from one_time_payment where employment_id = '{emp(42)}' and upper_inf(recorded_during)")
+    assert open_rows() == '1'
+    w.ok(7, f"select hr_rescind({ev}, 'paid twice', false);")
+    assert open_rows() == '0' and w.val(f"select count(*) from one_time_payment where employment_id = '{emp(42)}'") == '1'

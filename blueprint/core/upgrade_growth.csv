@@ -38,6 +38,6 @@ migration,table,reason
 0049_reorg_scenario.sql,bp_action_policy,HR-014 lets HR partners and HR admins start a reorganization
 0053_read_log.sql,sensitivity_register,SEC-008 registers read_log and read_query (internal)
 0058_pay_changes.sql,bp_definition,HR-012 registers request_compensation_change and request_one_time_payment
-0058_pay_changes.sql,bp_action_policy,HR-012 lets managers and HR partners and HR admins start the two pay processes
+0058_pay_changes.sql,bp_action_policy,HR-012 lets managers and HR partners and HR admins start the two pay processes and HR partners and HR admins rescind them
 0058_pay_changes.sql,hr_event_setting,HR-012 adds the pay change and one-time payment review limits
 0058_pay_changes.sql,sensitivity_register,HR-012 registers one_time_payment (compensation)
