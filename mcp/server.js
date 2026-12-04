@@ -490,7 +490,7 @@ export function _resetRateLimit() { hits.clear(); globalWin = { start: 0, n: 0 }
 // any X-Forwarded-For, so it is never read (test: "a forged x-forwarded-for does not change the client key").
 export function clientKey(headers, platform) {
   const get = k => { const v = typeof headers?.get === 'function' ? headers.get(k) : headers?.[k]; return v == null ? '' : String(v); };
-  const v = platform === 'cloudflare' ? get('cf-connecting-ip') : (get('x-real-ip') || get('x-vercel-forwarded-for'));
+  const v = platform === 'cloudflare' ? get('cf-connecting-ip') : get('x-real-ip');
   return v.split(',')[0].trim() || 'unknown';
 }
 
