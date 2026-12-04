@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 369,
+  "items": 372,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1956,7 +1956,35 @@
     "AI-013"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress",
+   "status": "done",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-031",
+   "title": "A load login cannot undo HR events by inserting rescind or correction rows",
+   "type": "bug",
+   "problem": "A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.",
+   "outcome": "Only rescinds and corrections made through hr_rescind or hr_correct undo an event; a loader cannot fake one.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Either the loader event_log insert refuses *.rescinded and *.corrected types, or hr_fix_target and hr_events_in_effect trust only rows written under the hr_staffing_writing marker",
+    "A test shows a load login inserting such a row leaves the target event in effect",
+    "Security reviews the chosen fix"
+   ],
+   "depends_on": [
+    "HR-028"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "proposed",
    "area": "hr",
    "recommended": false
   },
@@ -2680,7 +2708,7 @@
     "FIN-023"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
-   "status": "proposed",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2711,7 +2739,7 @@
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2968,7 +2996,7 @@
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -4320,7 +4348,7 @@
     "AI-045"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -4464,7 +4492,7 @@
     "SEC-005"
    ],
    "evidence": "psa-kb/api_design_ai_native.md find_available_people, propose_staffing ('Workday has no op for this'), assign_resource, /resource-requests :assign :release; lifecycle.md section 3 (Project Resource Request, unnamed_resource, project_booking_status)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -5195,7 +5223,7 @@
     "INT-029"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -6430,7 +6458,7 @@
     "INT-010"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)",
-   "status": "proposed",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6882,7 +6910,7 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8104,8 +8132,43 @@
     "AI-008",
     "SEC-008"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "FIN-034",
+   "title": "Least-privilege finance loader login",
+   "type": "feature",
+   "problem": "The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.",
+   "outcome": "A finance loader login that can write only the finance load tables, so staged tenant runs can load for real.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-15",
+    "CIO-15",
+    "CEO-07",
+    "CIO-20"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A finance load login modelled on HR-028 with rights limited to the finance load path",
+    "The leak suite shows it cannot read or write outside that path",
+    "blueprint/finance/load/accounts.py loads a staged run with it, dry run still the default",
+    "Security reviews it"
+   ],
+   "depends_on": [
+    "HR-028",
+    "INT-023"
+   ],
+   "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
+   "status": "picked",
+   "area": "finance",
    "recommended": false
   },
   {
@@ -8220,7 +8283,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8302,7 +8365,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8497,8 +8560,36 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "INT-042",
+   "title": "Carry job title from Workday through to connector targets",
+   "type": "feature",
+   "problem": "Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.",
+   "outcome": "Job title is a blueprint column and prebuilt connectors can map it.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A job title column exists in the blueprint with a sensitivity register row",
+    "The Salesforce pack maps it to Contact.Title and the reconcile covers it",
+    "The catalogue and map show where it comes from in Workday"
+   ],
+   "depends_on": [
+    "INT-038"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "in_progress",
+   "area": "integration",
    "recommended": false
   },
   {
@@ -8795,7 +8886,7 @@
     "AI-004"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('LLM calls are optional and can be swapped for a local model'); hr-kb/docs/ai-native-design.md 'Fully offline, zero-cost alternative'",
-   "status": "picked",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9037,7 +9128,7 @@
     "INT-015"
    ],
    "evidence": "Catalog tables bank_statement_line (232 columns), bank_account (64), settlement_run (67), supplier_payment (59), payment_return (25); operations cash_management_import_bank_statement, cash_management_get_bank_statements; API segments Cash Management (105), Settlement Services (39)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -9074,7 +9165,7 @@
     "SEC-005"
    ],
    "evidence": "Catalog table position_budget (3-column stub), budget_amendment; operations financial_management_get_position_budgets, financial_management_import_position_budget; hr-kb/docs/ai-native-design.md (position.status, rpt.headcount)",
-   "status": "proposed",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -9220,7 +9311,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -9355,7 +9446,7 @@
     "PSA-011"
    ],
    "evidence": "psa-kb/api_design_ai_native.md forecast_margin, budget.threshold_crossed, capacity.alert; ai_native_notes.md row plan_event / budget_amendment_event; project_resource_plan_detail.standard_cost_rate vs contract_billing_rate",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -9393,7 +9484,7 @@
     "SEC-007"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s6 access_log (person_id, via_agent, action, classes, purpose); hr-kb/docs/security-model.md s5.6 and hr_admin row 'special_category read audited'",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -9967,7 +10058,7 @@
     "FIN-014"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.6 (compensation) and roadmap phase 3; hr-kb/docs/business-processes.md Compensation Review, Request Compensation Change, Request One-Time Payment",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -10071,7 +10162,7 @@
     "MAP-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/workday.js, src/plan.js, src/reconcile.js); INT-019; HR-008; PSA-016; MAP-016; FIN-019",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -10104,7 +10195,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -10175,7 +10266,7 @@
     "FIN-008"
    ],
    "evidence": "psa-kb/lifecycle.md step 10 (Percent Complete Project Event, Create Revenue Installments for Billable Transactions job, reclassification journal); api_design_ai_native.md recognize_revenue and /revenue-events; Submit_Percent_Complete_for_Revenue",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -11189,7 +11280,7 @@
     "INT-017"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -11272,7 +11363,7 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -11713,7 +11804,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -11770,7 +11861,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -12001,7 +12092,7 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
