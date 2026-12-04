@@ -42,14 +42,12 @@ def _inside(child, parent):
         return False
 
 
-def root(path=None):
-    """The store folder: must be set, must be outside this repository and any git work tree or public/ folder."""
-    raw = path or os.environ.get("WDMAP_SNAPSHOT_DIR")
-    if not raw:
-        raise StoreError("set WDMAP_SNAPSHOT_DIR to a private folder outside the repository")
-    r = pathlib.Path(raw).expanduser().resolve()
+def check_private(path):
+    """Refuse a folder that overlaps this repository, sits under a public/ folder or inside any git work tree.
+    Returns the resolved path; creates nothing. Shared with the staging store (staging/location.py, INT-023)."""
+    r = pathlib.Path(path).expanduser().resolve()
     if _inside(r, REPO) or _inside(REPO, r):
-        raise StoreError(f"{r} overlaps the repository; snapshots must live outside it")
+        raise StoreError(f"{r} overlaps the repository; tenant data must live outside it")
     if any(x.lower() == "public" for x in r.parts):
         raise StoreError(f"{r} is under a public/ folder")
     probe = r if r.exists() else r.parent
@@ -63,6 +61,15 @@ def root(path=None):
             raise StoreError(f"cannot tell whether {r} is in a git work tree: {top.stderr.strip()[:120]}")
     except FileNotFoundError:
         pass  # no git on this machine: nothing can commit it either
+    return r
+
+
+def root(path=None):
+    """The store folder: must be set, must be outside this repository and any git work tree or public/ folder."""
+    raw = path or os.environ.get("WDMAP_SNAPSHOT_DIR")
+    if not raw:
+        raise StoreError("set WDMAP_SNAPSHOT_DIR to a private folder outside the repository")
+    r = check_private(raw)
     r.mkdir(parents=True, exist_ok=True)
     os.chmod(r, 0o700)
     return r

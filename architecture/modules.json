@@ -215,8 +215,8 @@
     {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
-      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
-      "paths": ["staging"],
+      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA", "One extract for every loader (INT-023): the chart of accounts is extracted once by the one migration client, kept in the private store and read by the Business Central setup and the blueprint finance loader, each writing the same reconciliation report; a tenant run is refused inside the repository or public/ (staging/ENTITIES.md)"],
+      "paths": ["staging", "blueprint/finance/load"],
       "ai": [],
       "docs": "staging"
     },

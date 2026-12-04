@@ -32,7 +32,7 @@ It is not a product sold on its own.
 | FIN-019 keep-your-ledger mode | Changed: Business Central is the first external ledger target; its account and dimension mapping and read-back checks are the reference for the interface. |
 | INT-018 second target from the same spec | Unchanged. |
 | INT-019 engine as migration extractor | Changed: the journal, ledger account and cost centre extracts proven here become the first finance specs to express in the engine. |
-| INT-023 one staged extract for both loaders | Unchanged, and now needed: both the Business Central loader and the blueprint loaders should read it. |
+| INT-023 one staged extract for both loaders | First slice done: the chart of accounts is extracted once into the private store and read by this pipeline's setup and the blueprint finance loader, with one reconciliation shape; `workday.js` is the one migration extract client (staging/ENTITIES.md). |
 | INT-024 block a load until balances reconcile | Unchanged and next: today's check compares against the loaded extract; an independent trial balance control is still to add. |
 
 ## Where it sits
