@@ -67,7 +67,9 @@ def test_model_ids_on_page_match_nl2sql_constants():
     src = open(os.path.join(ROOT, 'nl2sql/server.mjs'), encoding='utf-8').read()
     consts = dict(re.findall(r"export const (\w+_MODEL) = '([^']+)'", src))
     assert AI['nl2sql-claude']['model'] == consts['CLAUDE_MODEL']
-    assert AI['nl2sql-workers-ai']['model'] == consts['WORKERS_AI_MODEL']
+    # AI-013: the Workers AI model is the text_to_sql class's tier in ai/routing.json, not a constant in server.mjs
+    routing = json.load(open(os.path.join(ROOT, 'ai/routing.json'), encoding='utf-8'))
+    assert AI['nl2sql-workers-ai']['model'] == routing['tiers'][routing['classes']['text_to_sql']['tier']]['model']
 
 
 def _code_files(path):
