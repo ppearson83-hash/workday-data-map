@@ -1982,3 +1982,27 @@ core,one_time_payment,pay_date,compensation,Approved one-time payments to a work
 core,one_time_payment,reason_code,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
 core,one_time_payment,recorded_during,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
 core,one_time_payment,event_id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,merit_budget_hook,id,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_budget_hook,handler,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_budget_hook,purpose,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_budget_hook,created_at,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,id,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,org_unit_id,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,effective_date,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,currency,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,opened_by,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,opened_at,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,status,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,bp_instance_id,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,budget,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,budget_source,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,spend,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,override_reason,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_cycle,override_by,internal,HR-012 merit cycle: org and date and status and budget totals; seen only by the opener and the people deciding it.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,cycle_id,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,employment_id,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,proposed_amount,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,note,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,set_by,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,set_at,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+core,merit_line,event_id,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
