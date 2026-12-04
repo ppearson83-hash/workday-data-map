@@ -925,6 +925,21 @@
       }
     },
     {
+      "type": "person.read_queried",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "read_query",
+      "description": "A person asked the privacy officer about one read of their own sensitive data (SEC-008). Subject read_query (no subject id), so the reader's manager feed does not show it; the note stays in read_query.",
+      "example": {
+        "read_log_id": 42
+      },
+      "system": "core 0053 me_read_query (the person)",
+      "dataschema": "urn:tenant-atlas:events:person.read_queried:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "project_budget.amended",
       "version": 1,
       "emitted_by": "system",

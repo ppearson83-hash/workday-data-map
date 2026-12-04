@@ -248,7 +248,9 @@ def test_individual_pay_is_readable_only_with_the_compensation_grant(pr):
     i = imp(pr, payload(**period(5)))
     seen = lambda who: pr.as_person(who, f"select string_agg(worker_number, ',' order by line_no) from fin_payroll_lines('{i['import_id']}')").stdout.strip()
     assert seen('acct') == ''                       # a finance role alone sees no individual pay
+    n = int(pr.run("select count(*) from read_log where class = 'compensation'"))
     assert seen('ctrl') == 'W-PR-1,W-PR-2'          # payroll_admin: workers in HR only
+    assert int(pr.run("select count(*) from read_log where class = 'compensation'")) == n + 2   # SEC-008: each a logged read
     r = pr.as_person('acct', 'select count(*) from fin_payroll_line', check=False)
     assert r.returncode != 0 and 'permission denied' in r.stderr
 
