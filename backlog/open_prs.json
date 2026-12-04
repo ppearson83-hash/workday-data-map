@@ -1,26 +1,32 @@
 [
  {
-  "number": 416,
-  "title": "Schema check: only the core may add objects to core_log",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/416"
- },
- {
   "number": 417,
   "title": "FIN-014: versioned budgets, position budget and budget against actual",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/417"
  },
  {
-  "number": 418,
-  "title": "INT-038: Salesforce settings as their own secrets in migrate-run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/418"
- },
- {
   "number": 419,
   "title": "PSA-014: draft contracts and rate cards by command (first slice)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/419"
+ },
+ {
+  "number": 420,
+  "title": "INT-038: Salesforce inspect and dry-run request files",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/420"
+ },
+ {
+  "number": 421,
+  "title": "INT-038: sign-off for the Salesforce people scope (demo org)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/421"
+ },
+ {
+  "number": 422,
+  "title": "Retire Vercel: remove vercel.json and api/",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/422"
  }
 ]
