@@ -26,7 +26,7 @@
  {
   "number": 426,
   "title": "INT-017: money files tie to source totals, one file per period, bank and NI masked",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/426"
  },
  {
@@ -38,7 +38,7 @@
  {
   "number": 428,
   "title": "HR-012: off-cycle pay changes and one-time payments (core 0058)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  },
  {
@@ -50,7 +50,7 @@
  {
   "number": 430,
   "title": "CI-006: merge the shared registers row by row in the refresh bot",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/430"
  },
  {
@@ -58,5 +58,11 @@
   "title": "AI-009 slice 1: answer people questions over the HR rpt views as the asking person",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/431"
+ },
+ {
+  "number": 432,
+  "title": "INT-011: fixed-width payroll bank credit file example, validated by position and padding",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/432"
  }
 ]
