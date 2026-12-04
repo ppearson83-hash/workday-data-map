@@ -97,6 +97,118 @@ def check_aggregate(f, v, det_fields, details, row):
     return [] if got == want else [{'row': row, 'field': f['name'], 'error': f'{v} does not equal the {what} ({want})'}]
 
 
+# ---------------------------------------------------------------- fixed width (INT-011)
+def fixed_layout(rec):
+    """[(field, start index, length)] for one record, in file order. A field's position.start (1-based) must follow on
+    from the field before it: a gap or overlap is a spec error the validator reports instead of guessing."""
+    out, at, errs = [], 0, []
+    for f in sorted(rec['fields'], key=lambda f: f.get('seq') or 0):
+        pos = f.get('position') or {}
+        n = pos.get('length')
+        if not isinstance(n, int) or n <= 0:
+            errs.append(f"{f['name']} has no position.length")
+            n = 0
+        if 'start' in pos and pos['start'] != at + 1:
+            errs.append(f"{f['name']} starts at {pos['start']}, the field before it ends at {at}")
+        out.append((f, at, n))
+        at += n
+    return out, at, errs
+
+
+def read_fixed(f, cell):
+    """(value, padding errors). Zero-padded fields are digits right-aligned in zeros (a leading minus allowed);
+    others are left-aligned, padded with spaces on the right."""
+    if f.get('pad') == 'zero':
+        if not re.fullmatch(r'\d+', cell):   # no sign: a negative in a zero-padded field is not a field value
+            return cell, [f'{cell!r} is not zero-padded digits']
+        return cell, []
+    if cell.strip() and cell[0] == ' ':
+        return cell.rstrip(' '), [f'{cell!r} is not left-aligned (leading spaces)']
+    return cell.rstrip(' '), []
+
+
+def fixed_values(spec, mapping, entries, params):
+    """What the padded file cannot show (INT-011): a value longer than its field is cut (zero-padded fields keep the
+    right-hand digits, so a 10-digit account becomes another 8-digit account), and a blank zero-padded field is written
+    as zeros. Checked on each field's value before padding; rows are numbered as in the file (headers first)."""
+    if spec['format']['type'] != 'fixed':
+        return []
+    heads, det, tails = runtime.layout(spec)
+    agg = runtime.aggregates(spec, mapping, entries, params)
+    issues = []
+
+    def check(rec, e, row):
+        fs = {f['id']: f for f in rec['fields']}
+        for r in runtime.record_rows(mapping, rec['id']):
+            f, v = fs[r['field_id']], runtime.field_value(r, e, params, agg)
+            n = (f.get('position') or {}).get('length') or 0
+            if len(v) > n:
+                issues.append({'row': row, 'field': f['name'], 'error': f'value is {len(v)} characters, the field holds {n}: it would be cut'})
+            if f.get('pad') == 'zero':
+                if v == '' and f.get('required') == 'M':
+                    issues.append({'row': row, 'field': f['name'], 'error': 'mandatory field is blank (it would be written as zeros)'})
+                elif v != '' and not v.isdigit():
+                    issues.append({'row': row, 'field': f['name'], 'error': 'not digits: a zero-padded field takes no sign, point or spaces'})
+    for i, h in enumerate(heads, 1):
+        check(h, {}, i)
+    for i, e in enumerate(entries, len(heads) + 1):
+        check(det, e, i)
+    for i, t in enumerate(tails, len(heads) + len(entries) + 1):
+        check(t, {}, i)
+    return issues
+
+
+def merge(rep, issues):
+    """Add issues found outside the file text to a validation report."""
+    if not issues:
+        return rep
+    return {**rep, 'status': 'fail', 'issues': rep['issues'] + issues}
+
+
+def validate_fixed(spec, text):
+    fmt = spec['format']
+    nl = '\r\n' if fmt.get('line_ending', 'crlf') == 'crlf' else '\n'
+    heads, det, tails = runtime.layout(spec)
+    issues = []
+    if text and not text.endswith(nl):
+        issues.append({'row': 0, 'field': '*', 'error': 'the last record does not end with the line ending'})
+    lines = text[:-len(nl)].split(nl) if text.endswith(nl) else (text.split(nl) if text else [])
+    if any(('\r' in ln or '\n' in ln) for ln in lines):
+        issues.append({'row': 0, 'field': '*', 'error': 'mixed line endings'})
+    if fmt.get('encoding', '').lower() in ('ascii', 'us-ascii'):
+        issues += [{'row': i, 'field': '*', 'error': 'characters outside ASCII'} for i, ln in enumerate(lines, 1) if not ln.isascii()]
+    nh, nt = len(heads), len(tails)
+    if len(lines) < nh + nt:
+        return report('fixed', 0, issues + [{'row': 0, 'field': '*', 'error': f'{len(lines)} lines, spec needs {nh} header and {nt} trailer records'}])
+    typed = list(zip(heads, lines[:nh])) + [(det, ln) for ln in lines[nh:len(lines) - nt]] + list(zip(tails, lines[len(lines) - nt:]))
+    layouts = {}
+    for rec in spec['records']:
+        layouts[rec['id']] = fixed_layout(rec)
+        issues += [{'row': 0, 'field': '*', 'error': f"record {rec['id']}: {e}"} for e in layouts[rec['id']][2]]
+    det_fields = [f for f, _, _ in layouts[det['id']][0]]
+    details, aggs = [], []
+    for i, (rec, ln) in enumerate(typed, 1):
+        cells, width, _ = layouts[rec['id']]
+        if len(ln) != width:
+            issues.append({'row': i, 'field': '*', 'error': f'{len(ln)} characters, record {rec["id"]} is {width}'})
+            if rec is det:
+                details.append([''] * len(cells))
+            continue
+        vals = []
+        for f, at, n in cells:
+            v, errs = read_fixed(f, ln[at:at + n])
+            vals.append(v)
+            for e in errs + check_value(f, v):
+                issues.append({'row': i, 'field': f['name'], 'error': e})
+            if f.get('aggregate') and v != '':
+                aggs.append((f, v, i))
+        if rec is det:
+            details.append(vals)
+    for f, v, i in aggs:   # after every detail line is read, so a trailer can check them all
+        issues += check_aggregate(f, v, det_fields, details, i)
+    return report('fixed', len(details), issues)
+
+
 # ---------------------------------------------------------------- JSON
 JSON_TYPES = {'string': (str,), 'date': (str,), 'datetime': (str,), 'boolean': (bool,),
               'integer': (int,), 'decimal': (int, float)}
@@ -224,7 +336,7 @@ def validate_xml(spec, text):
     return report('xml', len(recs), issues)
 
 
-VALIDATORS = {'csv': validate_csv, 'json': validate_json, 'xml': validate_xml}
+VALIDATORS = {'csv': validate_csv, 'fixed': validate_fixed, 'json': validate_json, 'xml': validate_xml}
 
 
 def validate(spec, text, must_be_blank=()):
@@ -237,6 +349,6 @@ def validate(spec, text, must_be_blank=()):
             for f in rec['fields']:
                 if (rec['id'], f['id']) in must_be_blank:
                     f['_must_blank'] = True
-    if t not in VALIDATORS:
+    if t not in VALIDATORS:   # every format has one since INT-011; kept for a format added later
         return {**report(t, 0, []), 'status': 'not_checked', 'note': f'no validator for {t} output yet'}
     return VALIDATORS[t](spec, text)

@@ -1,0 +1,51 @@
+# Analyst decisions for the payroll bank credit file (INT-011). The resolver applies these over its own proposals.
+# Every bank detail in test_parameters is plainly synthetic (sort codes 00-99-xx are not issued to any bank) and is
+# masked in committed test output.
+fields:
+  processing_date: {source: {kind: parameter, name: payment_date}, transform: [{op: date, to: YYMMDD}],
+                    note: "The pay date is a launch parameter of the payment run, the same for every record"}
+  originating_sort_code: {source: {kind: parameter, name: originating_sort_code}, transform: [{op: remove_chars, chars: "- "}],
+                          security: {class: bank}, note: "The employer's paying account is held on the integration, not per worker"}
+  originating_account: {source: {kind: parameter, name: originating_account}, security: {class: bank}}
+  originator_name: {source: {kind: parameter, name: originator_name}, transform: [{op: upper}, {op: truncate, len: 18}]}
+  file_serial: {source: {kind: parameter, name: file_serial}}
+  header_filler: {source: {kind: blank}}
+  credit_originating_sort_code: {source: {kind: parameter, name: originating_sort_code}, transform: [{op: remove_chars, chars: "- "}],
+                                 security: {class: bank}}
+  credit_originating_account: {source: {kind: parameter, name: originating_account}, security: {class: bank}}
+  free_format: {source: {kind: blank}}
+  destination_sort_code:
+    transform: [{op: remove_chars, chars: "- "}]
+    security: {class: bank}
+    note: "Payment election bank ID; UK sort codes are 6 digits, written without dashes"
+  destination_account:
+    transform: [{op: remove_chars, chars: "- "}]
+    security: {class: bank}
+  amount:
+    transform: [{op: number, decimals: 2}, {op: remove_chars, chars: "."}]
+    security: {class: compensation}
+    note: "Net pay to 2 decimal places, then the point removed: pence. Workday Payroll pay results (or the third-party payroll's output) give the net amount per payment election line"
+  originator_reference_name: {source: {kind: parameter, name: originator_name}, transform: [{op: upper}, {op: truncate, len: 18}]}
+  payment_reference: {source: {kind: parameter, name: payment_reference}, transform: [{op: upper}, {op: truncate, len: 18}]}
+  destination_name:
+    transform: [{op: trim}, {op: unaccent}, {op: upper}, {op: truncate, len: 18}]
+    note: "Banks match the first 18 characters of the account name; the file is ASCII, so accented letters lose their accent"
+  trailer_filler: {source: {kind: blank}}
+security:
+  group: {type: constrained, scope: "Organisations of the pay groups paid by this employer's paying account"}
+  transport: {encryption: pgp, key_owner: "Payroll systems lead (holds the bank's or bureau's public key; rotates on their notice)"}
+  owners: {integration_owner: "HRIS integration lead", data_owner: "Head of Payroll"}
+  exceptions:
+    - setting: "ISU password expiry off"
+      reason: "Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI"
+      rotation: "Rotate the ISU password every 90 days and when anyone who knew it leaves"
+      owner: "HRIS integration lead"
+
+# Values used only by the automated test run (synthetic, not tenant data)
+test_parameters:
+  payment_date: "2026-11-27"
+  originating_sort_code: "00-99-01"
+  originating_account: "99990001"
+  originator_name: "Example Employer Ltd"
+  file_serial: "000001"
+  payment_reference: "Salary Nov"

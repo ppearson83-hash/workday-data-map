@@ -12,8 +12,13 @@ OPS = {
     'date': 'ISO date (first 10 chars) -> `to` pattern using YYYY/CCYY, YY, MM, DD',
     'number': 'format a number with `decimals` places, rounding half away from zero on the decimal text (see ROUNDING); blank or not a number gives blank',
     'default': 'use `value` when the result is blank',
+    'unaccent': 'accented Latin letters to their plain letter (é -> e, Ø -> O); anything else is left for the validator',
 }
 UP, LO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'
+# INT-011: one character for one character, so XSLT translate() is the exact twin (bank files are ASCII)
+ACCENTED = 'ÀÁÂÃÄÅàáâãäåÇçÈÉÊËèéêëÌÍÎÏìíîïÑñÒÓÔÕÖØòóôõöøÙÚÛÜùúûüÝýÿŁłŚśŹźŻżĆćŃńĘęĄąŠšŽžČčŘřĎďŤťŇňŮůĞğİıŞş'
+PLAIN = 'AAAAAAaaaaaaCcEEEEeeeeIIIIiiiiNnOOOOOOooooooUUUUuuuuYyyLlSsZzZzCcNnEeAaSsZzCcRrDdTtNnUuGgIiSs'
+assert len(ACCENTED) == len(PLAIN)
 TOK = re.compile(r'YYYY|CCYY|YY|MM|DD')
 # XPath 1.0 Number: what XSLT's number() accepts after one leading '+' is removed. Anything else ('1e3', '1,000',
 # 'NaN', 'inf') is not a number in either target and gives blank.
@@ -84,6 +89,8 @@ def apply(ops, v):
             v = number(v, o['decimals'])
         elif op == 'default':
             v = v or str(o['value'])
+        elif op == 'unaccent':
+            v = v.translate(str.maketrans(ACCENTED, PLAIN))
         else:
             raise ValueError(f'unknown transform op {op}')
     return v

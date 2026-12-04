@@ -1,0 +1,92 @@
+spec_id: payroll-bank-credit-fixed-1
+supplier:
+  name: "Payroll bank credit file (UK, fixed width)"
+  contact: "the employer's bank or Bacs bureau"
+direction: outbound
+business_purpose: >
+  Pay each worker's net pay into their bank account. The payroll team sends one fixed-width file per pay date to the
+  bank or Bacs bureau: a header naming the paying account and date, one 100-character credit record per worker in the
+  UK Standard 18 detail layout, and a trailer with the record count and the credit total in pence. The file must tie to
+  the approved payment run before it is released (INT-017), and it is the bank file FIN-012 and FIN-013 adopt instead
+  of writing a second file layer.
+domain: payroll
+format:
+  type: fixed
+  encoding: ascii
+  line_ending: crlf
+transport:
+  method: sftp
+  frequency: "per pay date"
+  file_name_pattern: "PAYCREDIT_{payment_date}_{seq}.txt"
+mode: full
+money:
+  # INT-017: the credits tie to the approved payment run to the penny; one file per paying account and pay date unless
+  # a named person re-issues it. The file writes pence; the control file gives pounds.
+  control_source: payment_run
+  amounts: [amount]
+  period: [originating_account, payment_date]
+  minor_units: 2
+population:
+  description: "Workers with a net pay amount in the approved payment run for the pay date, paid by bank credit."
+  rules:
+    - "Workers in the approved payment run for the pay date whose payment election is a UK bank account"
+    - "One credit per payment election line (a worker who splits pay between two accounts gets two records)"
+    - "Zero or negative net pay is not paid by credit: those workers are left out of the run"
+records:
+  - id: header
+    name: "File header"
+    occurs: once
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, position: {start: 1, length: 3}, type: enum, required: M,
+         allowed: [{code: HDR, meaning: "file header"}], value: HDR, description: "Always HDR."}
+      - {id: processing_date, name: ProcessingDate, seq: 2, position: {start: 4, length: 6}, type: date, format: YYMMDD,
+         required: M, description: "The pay date the credits reach workers' accounts.", concept: payroll.pay_date}
+      - {id: originating_sort_code, name: OriginatingSortCode, seq: 3, position: {start: 10, length: 6}, pad: zero,
+         type: string, required: M, description: "Sort code of the employer's paying account, digits only."}
+      - {id: originating_account, name: OriginatingAccount, seq: 4, position: {start: 16, length: 8}, pad: zero,
+         type: string, required: M, description: "Account number of the employer's paying account."}
+      - {id: originator_name, name: OriginatorName, seq: 5, position: {start: 24, length: 18}, type: string, max_length: 18,
+         required: M, description: "The employer's name as the bank holds it, upper case."}
+      - {id: file_serial, name: FileSerial, seq: 6, position: {start: 42, length: 6}, pad: zero, type: integer, required: M,
+         description: "File number agreed with the bank; increases by one per file."}
+      - {id: header_filler, name: HeaderFiller, seq: 7, position: {start: 48, length: 53}, type: string, required: O,
+         description: "Spaces."}
+  - id: credit
+    name: "Credit record (one per payment)"
+    occurs: per_worker_per_period
+    fields:
+      - {id: destination_sort_code, name: DestinationSortCode, seq: 1, position: {start: 1, length: 6}, pad: zero,
+         type: string, required: M, description: "Sort code of the worker's account, digits only.", concept: bank.sort_code}
+      - {id: destination_account, name: DestinationAccount, seq: 2, position: {start: 7, length: 8}, pad: zero,
+         type: string, required: M, description: "The worker's account number, 8 digits.", concept: bank.account_number}
+      - {id: account_type, name: AccountType, seq: 3, position: {start: 15, length: 1}, type: enum, required: M,
+         allowed: [{code: "0", meaning: "standard account"}], value: "0", description: "Always 0."}
+      - {id: transaction_code, name: TransactionCode, seq: 4, position: {start: 16, length: 2}, type: enum, required: M,
+         allowed: [{code: "99", meaning: "bank giro credit"}], value: "99", description: "99: credit."}
+      - {id: credit_originating_sort_code, name: OriginatingSortCode, seq: 5, position: {start: 18, length: 6}, pad: zero,
+         type: string, required: M, description: "Sort code of the employer's paying account."}
+      - {id: credit_originating_account, name: OriginatingAccount, seq: 6, position: {start: 24, length: 8}, pad: zero,
+         type: string, required: M, description: "Account number of the employer's paying account."}
+      - {id: free_format, name: FreeFormat, seq: 7, position: {start: 32, length: 4}, type: string, required: O,
+         description: "Spaces."}
+      - {id: amount, name: Amount, seq: 8, position: {start: 36, length: 11}, pad: zero, type: integer, required: M,
+         description: "Net pay in pence, right-aligned in zeros.", concept: payroll.net_pay}
+      - {id: originator_reference_name, name: OriginatorName, seq: 9, position: {start: 47, length: 18}, type: string,
+         max_length: 18, required: M, description: "The employer's name as the worker's statement shows it, upper case."}
+      - {id: payment_reference, name: PaymentReference, seq: 10, position: {start: 65, length: 18}, type: string,
+         max_length: 18, required: M, description: "The reference on the worker's statement, e.g. SALARY NOV."}
+      - {id: destination_name, name: DestinationName, seq: 11, position: {start: 83, length: 18}, type: string,
+         max_length: 18, required: M, description: "Name on the worker's account, upper case, first 18 characters.",
+         concept: bank.account_name}
+  - id: trailer
+    name: "File trailer"
+    occurs: once
+    fields:
+      - {id: trailer_type, name: RecordType, seq: 1, position: {start: 1, length: 3}, type: enum, required: M,
+         allowed: [{code: TRL, meaning: "file trailer"}], value: TRL, description: "Always TRL."}
+      - {id: credit_count, name: CreditCount, seq: 2, position: {start: 4, length: 7}, pad: zero, type: integer, required: M,
+         aggregate: {fn: count}, description: "Number of credit records."}
+      - {id: credit_total, name: CreditTotal, seq: 3, position: {start: 11, length: 13}, pad: zero, type: integer,
+         required: M, aggregate: {fn: sum, of: amount}, description: "Sum of the credit amounts, in pence."}
+      - {id: trailer_filler, name: TrailerFiller, seq: 4, position: {start: 24, length: 77}, type: string, required: O,
+         description: "Spaces."}

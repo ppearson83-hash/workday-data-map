@@ -60,6 +60,15 @@ sign-off names it (INT-015): rebuild with a different result and they sign again
 (sensitivity classes `bank`, `gov_id`) are masked in every committed test file, keeping their length so fixed-width
 positions hold; the comparisons and validation use the real synthetic values. PAPDIS uses it.
 
+**Fixed-width files (INT-011).** Each field has `position: {start, length}` (start is checked to follow on from the
+field before it) and `pad: zero` for numbers right-aligned in zeros; anything else is left-aligned in spaces. The
+validator cuts every line at those positions and checks line length, padding, alignment, ASCII when the spec says
+`encoding: ascii`, each value against its field, and header and trailer counts and totals against the detail lines.
+`money.minor_units: 2` lets a file write pence while its control figures stay in pounds, and the `unaccent` transform
+turns accented Latin letters into plain ones (one for one, so XSLT `translate()` is its exact twin). The bank example's
+committed test files carry masked bank details, so a synthetic host run of it fails validation on purpose; run it from
+`ie.build` instead.
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column
@@ -145,7 +154,7 @@ spec that is invalid or still has an unsure field, so a person must review each 
 fails when the committed output is stale or when converted PAPDIS and SCIM differ from the hand-written specs
 anywhere not listed in `ingest/differences.yaml`.
 
-**Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
+**Validation report.** `ie.validate.validate(spec, text)` checks CSV, fixed-width, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
 
@@ -156,6 +165,7 @@ anywhere not listed in `ingest/differences.yaml`.
 | `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; Gender taken from Reporting Gender (PAPDIS accepts only M/F); anything else is reported as an exception |
 | `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; JSON validated against the spec; the synthetic unknown-status row is sent with `active` blank and reported as an exception |
 | `examples/census` | Salary census with header, detail and trailer records (illustrative, INT-004) | CSV to SFTP, annual | EIB outbound + Document Transformation | Header and trailer from the spec (`value:` record types, `aggregate:` count and control total); trailer count and total computed from the detail lines by both targets, identical byte for byte, and checked again by the validator |
+| `examples/bank_payment_fixed` | UK payroll bank credit file: header, 100-character Standard 18-style credit records, trailer with count and pence total (INT-011, our layout) | Fixed width to SFTP, per pay date | EIB outbound + Document Transformation | Runtime and XSLT identical; validated by position and padding; ties to the payment run (INT-017); bank details masked |
 | `examples/blueprint_person` | Blueprint table `core.person` (INT-034, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 11 fields for 10 columns: legal name from two key fields into jsonb, id derived from the worker WID, created_at from the run's loaded_at, auth_user_id and event_id left to the new system |
 | `examples/blueprint_external_ref` | Blueprint table `core.external_ref` (INT-034, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 4 columns: the worker WID as text and as the person uuid, system and object constant |
 | `examples/blueprint_employment` | Blueprint table `core.employment` (INT-019, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 9 columns: 6 sourced, 2 derived keys from the worker WID, 1 constant; status from Currently Active, with anything else sent blank under DEC-005; three differences from the hand-kept mapping listed (pre-hires, contracts, position) |
