@@ -55,6 +55,12 @@ transport:
   # Alternative method: portal_upload (most providers accept a manual upload to the employer portal).
   # The standard does not define file naming; the pattern above is our assumption and must be agreed with the recipient.
 mode: full
+money:
+  # INT-017: contributions tie to the pay results for the period before a file is released; one file per employer,
+  # scheme group and pay period unless a named person re-issues it
+  control_source: pay_results
+  amounts: [employer_contributions_amount, employee_contributions_amount, additional_voluntary_contributions_amount]
+  period: [employer_id, scheme_group, pay_period_end]
 population:
   description: "Workers paid in the pay period who are in scope of automatic enrolment or in the pension scheme, for the employer(s) the recipient accepts."
   rules:
