@@ -12,33 +12,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  },
  {
-  "number": 438,
-  "title": "MAP-016: dependency-ordered extraction plan from the public map",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/438"
- },
- {
   "number": 440,
   "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
  },
  {
-  "number": 441,
-  "title": "AI-008: evals SQL guard refuses functional notation and non-built-in operators",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/441"
- },
- {
-  "number": 442,
-  "title": "AI-009: rpt_aggregate hand-off, agents through SEC-050; allow array[...] (fixes main)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/442"
- },
- {
   "number": 443,
   "title": "INT-023: one staged Workday extract for the Business Central and blueprint loaders",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/443"
+ },
+ {
+  "number": 445,
+  "title": "Fabric probe: retry a server-side SQL disconnect after the load (FAB-009)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/445"
  }
 ]
