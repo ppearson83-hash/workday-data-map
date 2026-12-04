@@ -55,6 +55,10 @@ def aggregates(spec, mapping, entries, params):
     return out
 
 
+# FIN-012: 'input' reads a key of a hand-off another module gives the run (a payment run, not a Workday report),
+# exactly as 'workday' reads a report column.
+INPUT_KINDS = ('workday', 'input')
+
 OVERRIDE = '__delta_fields__'   # a delta leaver (ie.delta): final values for the fields it names
 
 
@@ -63,11 +67,11 @@ def field_value(row, entry, params, agg=None):
     if OVERRIDE in entry:
         if row['field_id'] in entry[OVERRIDE]:
             return entry[OVERRIDE][row['field_id']]
-        if s['kind'] == 'workday':
+        if s['kind'] in INPUT_KINDS:
             return ''   # a leaver carries only the fields the spec's delta.leaver names
     if s['kind'] == 'aggregate':
         return transforms.apply(row['transform'], (agg or {}).get((row['record'], row['field_id']), ''))
-    if s['kind'] == 'workday':
+    if s['kind'] in INPUT_KINDS:
         v = raw(entry, row['alias'])
     elif s['kind'] == 'parameter':
         v = str(params.get(s['name'], ''))
@@ -151,20 +155,57 @@ def render(spec, mapping, entries, params=None):
             res.append(obj)
         return json.dumps({fmt.get('root', 'records'): res}, indent=2) + '\n'
     if t == 'xml':
-        fields = {f['id']: f for f in det['fields']}
-        rec_el = det.get('xml_element') or det['id']
-        root = etree.Element(fmt.get('root', 'records'))
-        for e in entries:
-            rec = etree.SubElement(root, rec_el)
-            for r in rows:
-                v = field_value(r, e, params)
-                if v == '' and r['required'] != 'M':
-                    continue
-                cur = rec
-                for k in (fields[r['field_id']].get('xml_path') or r['name']).split('/'):
-                    nxt = cur.find(k)
-                    cur = nxt if nxt is not None else etree.SubElement(cur, k)
-                cur.text = v
-        body = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding=fmt.get('encoding', 'utf-8').upper()).decode(fmt.get('encoding', 'utf-8'))
-        return body.replace('\n', nl)
+        return xml_render(spec, mapping, entries, params, nl)
     raise ValueError(f'format {t} not supported by runtime')
+
+
+def xml_tag(spec, name):
+    ns = spec['format'].get('namespace')
+    return f'{{{ns}}}{name}' if ns else name
+
+
+def xml_set(spec, el, path, v):
+    """Write v at path under el ('Amt/InstdAmt', or 'Amt/InstdAmt/@Ccy' for an attribute), creating elements in the
+    order the spec's fields name them, so a schema's sequence is the spec's field order."""
+    keys = path.split('/')
+    for k in keys[:-1] if keys[-1].startswith('@') else keys:
+        nxt = el.find(xml_tag(spec, k))
+        el = nxt if nxt is not None else etree.SubElement(el, xml_tag(spec, k))
+    if keys[-1].startswith('@'):
+        el.set(keys[-1][1:], v)
+    else:
+        el.text = v
+
+
+def xml_render(spec, mapping, entries, params, nl):
+    """XML: format.root may be a path (Document/CstmrCdtTrfInitn) in format.namespace. Records that occur once are
+    written once with their aggregates (an ISO 20022 group header); a record's xml_parent names the once-record it
+    sits inside (the payment information block that holds the credit transfers)."""
+    fmt = spec['format']
+    heads, det, tails = layout(spec)
+    agg = aggregates(spec, mapping, entries, params)
+    path = fmt.get('root', 'records').split('/')
+    root = cur = etree.Element(xml_tag(spec, path[0]), nsmap={None: fmt['namespace']} if fmt.get('namespace') else None)
+    for k in path[1:]:
+        cur = etree.SubElement(cur, xml_tag(spec, k))
+    placed = {}
+
+    def write(rec, e):
+        parent = placed[rec['xml_parent']] if rec.get('xml_parent') else cur
+        el = etree.SubElement(parent, xml_tag(spec, rec.get('xml_element') or rec['id']))
+        fields = {f['id']: f for f in rec['fields']}
+        for r in record_rows(mapping, rec['id']):
+            v = field_value(r, e, params, agg)
+            if v == '' and r['required'] != 'M':
+                continue
+            xml_set(spec, el, fields[r['field_id']].get('xml_path') or r['name'], v)
+        placed[rec.get('xml_element') or rec['id']] = el
+        return el
+    for h in heads:
+        write(h, {})
+    for e in entries:
+        write(det, e)
+    for tr in tails:
+        write(tr, {})
+    body = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding=fmt.get('encoding', 'utf-8').upper()).decode(fmt.get('encoding', 'utf-8'))
+    return body.replace('\n', nl)

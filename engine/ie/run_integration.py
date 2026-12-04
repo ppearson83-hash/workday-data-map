@@ -15,7 +15,7 @@ with the run id and reasons on stderr (no amounts).
 """
 import argparse, json, os, sys
 import yaml
-from . import money, runtime, signoff
+from . import delta, money, runtime, signoff, validate
 
 
 def main(argv=None):
@@ -46,6 +46,17 @@ def main(argv=None):
     if spec.get('money'):
         name = os.path.basename(os.path.normpath(a.folder))
         try:
+            if a.output:   # a money file carries amounts and often bank details: never into a git checkout
+                try:
+                    delta.state_file(os.path.dirname(os.path.abspath(a.output)), 'x')
+                except delta.DeltaError:
+                    raise money.MoneyRefused('the output file is inside a git checkout; a money file stays outside it')
+            if spec['format'].get('xsd'):   # a bank file the bank would reject must not use up its period (FIN-012)
+                rep = validate.validate(spec, text)
+                if rep['status'] != 'pass' or rep.get('notes'):
+                    fields = sorted({i['field'] for i in rep['issues']})
+                    raise money.MoneyRefused(f"the file fails its schema or spec checks ({len(rep['issues'])} issues, "
+                                             f"fields {', '.join(fields) or 'none'}{'; schema not fetched' if rep.get('notes') else ''})")
             if not (a.control and a.runs):
                 raise money.MoneyRefused('a money file needs --control (the source figures) and --runs (the run records folder)')
             reissue = {'by': a.reissue_by, 'reason': a.reissue_reason} if (a.reissue_by or a.reissue_reason) else None

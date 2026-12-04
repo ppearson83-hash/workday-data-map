@@ -175,6 +175,14 @@ jobs:
           case "$SAMPLE" in ''|*[!0-9]*) SAMPLE=6 ;; esac
           node evals/release/run.mjs --quiet --models --sample "$SAMPLE" --seed "$(date -u +%F)" --report-only
           cat evals/scorecards/out/release-scorecard-model.md evals/scorecards/out/skipped-release.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: People questions (AI-009) on the routed text_to_sql model (dated sample, reported only)
+        if: always()
+        env:
+          SAMPLE: ${{ inputs.release_sample }}
+        run: |
+          case "$SAMPLE" in ''|*[!0-9]*) SAMPLE=6 ;; esac
+          node ask/eval.mjs --quiet --model routed --sample "$SAMPLE" --seed "$(date -u +%F)" --report-only
+          cat evals/scorecards/out/ask-scorecard-model.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Score and cost per task class and model tier (AI-013)
         if: always()
         run: node evals/release/tiers.mjs >> "$GITHUB_STEP_SUMMARY"

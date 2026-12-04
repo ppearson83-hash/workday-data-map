@@ -154,7 +154,8 @@ jobs:
     # already test with blueprint/core/tests and blueprint/finance/tests; then the ~20-minute upgraded test run is
     # skipped and only blueprint/psa/tests, which no other job runs, run here.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25  # 8 to 15 minutes on a shared runner; 15 cancelled a pull request run on 2026-12-03
+    timeout-minutes: 40  # 8 to 15 minutes on a shared runner, about 26 with the full upgraded run (CI-005 does not
+                         # skip it when the core changes, e.g. catalog_classes.sql); 25 cancelled #427 twice on 2026-12-04
     services:
       postgres:
         image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9

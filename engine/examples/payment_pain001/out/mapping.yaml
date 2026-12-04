@@ -1,0 +1,336 @@
+map:
+  map_version: map-5158ae5021
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 4fbb9ef57716dc859777f04390acff56dc26daaa15441de2c855fab2d11e9c7a
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: supplier-payment-pain001
+fields:
+- record: group_header
+  field_id: message_id
+  name: MsgId
+  seq: 1
+  type: string
+  required: M
+  alias: message_id
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: payment_run_id
+    confidence: high
+  transform:
+  - op: truncate
+    len: 35
+  class: internal
+- record: group_header
+  field_id: created_at
+  name: CreDtTm
+  seq: 2
+  type: datetime
+  required: M
+  alias: created_at
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: created_at
+    confidence: high
+  transform: []
+  class: internal
+- record: group_header
+  field_id: number_of_transactions
+  name: NbOfTxs
+  seq: 3
+  type: integer
+  required: M
+  alias: number_of_transactions
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: count
+    confidence: high
+  transform:
+  - op: number
+    decimals: 0
+  class: internal
+- record: group_header
+  field_id: control_sum
+  name: CtrlSum
+  seq: 4
+  type: decimal
+  required: M
+  alias: control_sum
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: sum
+    of: amount
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+  class: internal
+- record: group_header
+  field_id: initiating_party
+  name: InitgPty
+  seq: 5
+  type: string
+  required: M
+  alias: initiating_party
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: debtor_name
+    confidence: high
+  transform:
+  - op: truncate
+    len: 140
+  class: internal
+- record: payment_information
+  field_id: payment_information_id
+  name: PmtInfId
+  seq: 1
+  type: string
+  required: M
+  alias: payment_information_id
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: payment_run_id
+    confidence: high
+  transform:
+  - op: truncate
+    len: 35
+  class: internal
+- record: payment_information
+  field_id: payment_method
+  name: PmtMtd
+  seq: 2
+  type: enum
+  required: M
+  alias: payment_method
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: TRF
+    confidence: high
+  transform: []
+  class: public
+- record: payment_information
+  field_id: execution_date
+  name: ReqdExctnDt
+  seq: 3
+  type: date
+  required: M
+  alias: execution_date
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: execution_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  class: internal
+- record: payment_information
+  field_id: debtor_name
+  name: Dbtr
+  seq: 4
+  type: string
+  required: M
+  alias: debtor_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: debtor_name
+    confidence: high
+  transform:
+  - op: truncate
+    len: 140
+  class: internal
+- record: payment_information
+  field_id: debtor_iban
+  name: DbtrAcct
+  seq: 5
+  type: string
+  required: M
+  alias: debtor_iban
+  review: []
+  concept: bank.iban
+  match: decision
+  source:
+    kind: parameter
+    name: debtor_iban
+    confidence: high
+  transform:
+  - op: remove_chars
+    chars: ' '
+  - op: upper
+  class: bank
+- record: payment_information
+  field_id: debtor_bic
+  name: DbtrAgt
+  seq: 6
+  type: string
+  required: M
+  alias: debtor_bic
+  review: []
+  concept: bank.bic
+  match: decision
+  source:
+    kind: parameter
+    name: debtor_bic
+    confidence: high
+  transform:
+  - op: upper
+  class: bank
+- record: credit_transfer
+  field_id: end_to_end_id
+  name: EndToEndId
+  seq: 1
+  type: string
+  required: M
+  alias: end_to_end_id
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: end_to_end_id
+    confidence: high
+  transform:
+  - op: truncate
+    len: 35
+  class: internal
+- record: credit_transfer
+  field_id: amount
+  name: InstdAmt
+  seq: 2
+  type: decimal
+  required: M
+  alias: amount
+  review: []
+  concept: null
+  note: The payment amount as the approved run holds it, written with two decimal places
+  match: decision
+  source:
+    kind: input
+    key: amount
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+  class: internal
+- record: credit_transfer
+  field_id: currency
+  name: Ccy
+  seq: 3
+  type: string
+  required: M
+  alias: currency
+  review: []
+  concept: compensation.currency
+  match: decision
+  source:
+    kind: input
+    key: currency
+    confidence: high
+  transform:
+  - op: upper
+  class: internal
+- record: credit_transfer
+  field_id: creditor_bic
+  name: CdtrAgt
+  seq: 4
+  type: string
+  required: O
+  alias: creditor_bic
+  review: []
+  concept: bank.bic
+  note: 'Not sent: SEPA and most domestic credit transfers route by IBAN alone. A bank that needs it for cross-border payments is a sign-off decision
+    (sensitive optional field)'
+  match: decision
+  source:
+    kind: blank
+    confidence: high
+  transform: []
+  class: null
+- record: credit_transfer
+  field_id: creditor_name
+  name: Cdtr
+  seq: 5
+  type: string
+  required: M
+  alias: creditor_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: creditor_name
+    confidence: high
+  transform:
+  - op: trim
+  - op: truncate
+    len: 140
+  class: contact
+- record: credit_transfer
+  field_id: creditor_iban
+  name: CdtrAcct
+  seq: 6
+  type: string
+  required: M
+  alias: creditor_iban
+  review: []
+  concept: bank.iban
+  match: decision
+  source:
+    kind: input
+    key: creditor_iban
+    confidence: high
+  transform:
+  - op: remove_chars
+    chars: ' '
+  - op: upper
+  class: bank
+- record: credit_transfer
+  field_id: remittance
+  name: Ustrd
+  seq: 7
+  type: string
+  required: O
+  alias: remittance
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: remittance
+    confidence: high
+  transform:
+  - op: truncate
+    len: 140
+  - op: trim
+  send_reason: The supplier matches the payment to its invoices by these references
+  class: internal
+minimised: []

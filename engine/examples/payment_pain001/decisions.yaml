@@ -1,0 +1,45 @@
+# Analyst decisions for the supplier payment file (FIN-012). Run-level values are launch parameters that
+# `python3 -m ie payment-run` reads from the payment run hand-off; payment values are keys of its payments.
+# Every bank detail in test data is plainly synthetic (IBAN check digits 00, which no real IBAN has, and bank code
+# ZZZZ) and is masked in committed test output.
+fields:
+  message_id: {source: {kind: parameter, name: payment_run_id}}
+  created_at: {source: {kind: parameter, name: created_at}, transform: []}
+  initiating_party: {source: {kind: parameter, name: debtor_name}}
+  payment_information_id: {source: {kind: parameter, name: payment_run_id}}
+  execution_date: {source: {kind: parameter, name: execution_date}, transform: [{op: date, to: YYYY-MM-DD}]}
+  debtor_name: {source: {kind: parameter, name: debtor_name}}
+  debtor_iban: {source: {kind: parameter, name: debtor_iban}, transform: [{op: remove_chars, chars: " "}, {op: upper}],
+                security: {class: bank}}
+  debtor_bic: {source: {kind: parameter, name: debtor_bic}, transform: [{op: upper}], security: {class: bank}}
+  end_to_end_id: {source: {kind: input, key: end_to_end_id}, security: {class: internal}}
+  amount:
+    source: {kind: input, key: amount}
+    transform: [{op: number, decimals: 2}]
+    security: {class: internal}
+    note: "The payment amount as the approved run holds it, written with two decimal places"
+  currency: {source: {kind: input, key: currency}, transform: [{op: upper}], security: {class: internal}}
+  creditor_bic: {source: {kind: blank}, note: "Not sent: SEPA and most domestic credit transfers route by IBAN alone. A bank that needs it for cross-border payments is a sign-off decision (sensitive optional field)"}
+  creditor_name: {source: {kind: input, key: creditor_name}, transform: [{op: trim}, {op: truncate, len: 140}], security: {class: contact}}
+  creditor_iban: {source: {kind: input, key: creditor_iban}, transform: [{op: remove_chars, chars: " "}, {op: upper}],
+                  security: {class: bank}}
+  remittance:
+    source: {kind: input, key: remittance}
+    transform: [{op: truncate, len: 140}, {op: trim}]
+    security: {class: internal}
+    send_reason: "The supplier matches the payment to its invoices by these references"
+security:
+  group: {type: constrained, scope: "Companies whose payment runs this file pays"}
+  transport: {encryption: pgp, key_owner: "Treasury lead (holds the bank's public key for file upload; rotates on the bank's notice)"}
+  owners: {integration_owner: "Finance systems lead", data_owner: "Financial controller"}
+  exceptions: []
+  no_exceptions_reason: "The file is made from the Finance module's payment run hand-off; no integration system user or Workday setting is involved"
+
+# Values used only by the automated test run (synthetic, not tenant data)
+test_parameters:
+  payment_run_id: "PRUN-SYN-2026-11-001"
+  created_at: "2026-11-26T09:30:00"
+  execution_date: "2026-11-27"
+  debtor_name: "Example Company Ltd"
+  debtor_iban: "GB00ZZZZ99990001000099"
+  debtor_bic: "ZZZZGB00"

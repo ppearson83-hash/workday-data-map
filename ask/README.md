@@ -3,11 +3,9 @@
 Ask a question about people in plain language and get the figure with everything needed to check it: the SQL that
 ran, the views it read with their column comments, the metric definitions, and the date of the newest data read.
 
-This is slice 1, the answer engine. It covers the HR `rpt_*` views from HR-007 (migration 0044). Not built yet:
+It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and `job_profile` for names and codes. Built so far: the answer engine (slice 1) and the AI-008 text-to-SQL cases run through it (slice 2, below). Not built yet:
 
 - the MCP tool and page around it
-- the live Workers AI call
-- the eval answer rate
 - policy questions with cited paragraphs
 - the hand-off to `rpt_aggregate` (SEC-050)
 
@@ -19,9 +17,11 @@ This is slice 1, the answer engine. It covers the HR `rpt_*` views from HR-007 (
    - a model, for the `text_to_sql` class in [ai/routing.json](../ai/routing.json). Only free tiers can be set there. With models off, the tool asks for a saved question or SQL instead.
 2. **The guard.** `guardQuestionSql` checks the SQL before it runs:
    - It must be one `SELECT` or `WITH` statement.
-   - It may read only the `rpt_*` views, `rpt_metric` and the as-of functions `rpt_headcount_on`, `rpt_movements_between` and `rpt_annualise`.
+   - It may read only the `rpt_*` views, `rpt_metric`, `org_unit` and `job_profile` (the same list as the AI-008 schema card), and the as-of functions `rpt_headcount_on`, `rpt_movements_between` and `rpt_annualise`.
+   - A view column that shares its name with a table (`pay_grade`) is not taken for a read of that table. Instead Postgres' own parser decides: the query is created as a temporary view that is never run and is always rolled back, and every relation and database function it depends on must be on the list, with no operator from outside `pg_catalog` (`readsOf`).
    - It may call only plain aggregate, date and text functions. Every other function is refused, including every core or definer function and `set_config` or `current_setting`, which could change who the query runs as.
    - Quoted names, `$`, backslashes, `E''`, `U&''` and other prefixed strings, schema-qualified names, unbalanced brackets and row locks (`FOR SHARE`, `FOR UPDATE`) are refused.
+   - Any `.name` that names a function, catalog ones included, is refused whatever stands before the dot: `x.fn`, `(expr).fn` and `x[1].fn` all call `fn(x)` in Postgres, and catalog functions are not recorded where `readsOf` looks. The one exception is a view column in `DOT_SAFE` (`name`, a cast), and a test fails if another allowed column is named like a function. Square brackets (array subscripts) are refused too.
    - Comments and strings are blanked in one left-to-right pass, the way Postgres reads them. If comments were stripped first, a `'--'` inside a string could hide the rest of the line from the checks while Postgres still ran it. A `--` comment ends at `\r` as well as `\n`, as in Postgres. `/* */` comments and unclosed strings are refused, because Postgres nests block comments and a lexer that does not would end one early.
    - After the query runs, the tool checks that `current_user` and the sign-in claims are unchanged. If either changed, the result is thrown away.
 3. **The run.** The SQL runs as the asking person, in one transaction with their sign-in claims and the `core_app` role. Row security on employment, assignment, compensation, leave and tasks decides the rows, because the rpt views are `security_invoker`. The transaction is not read-only: SEC-008 logs each read of pay in the same transaction.
@@ -33,7 +33,7 @@ This is slice 1, the answer engine. It covers the HR `rpt_*` views from HR-007 (
    | `sql` | The statement that ran |
    | `views` | Each view read, with its comment and every column's comment |
    | `metrics` | The `rpt_metric` rows (definition, formula, unit) whose source is one of those views or functions |
-   | `data_date` | The newest date read: `as_of`, `effective_date`, `month`, `open_since`, or today for views read live |
+   | `data_date` | The newest date read: `as_of`, `effective_date`, `month`, `open_since`, the date given to an as-of function, or today for views read live. When no dated row was read, it is empty and a note says so |
    | `visible` | For each view, how many rows this person can see. Every figure covers only those rows |
    | `rows`, `columns` | The result, up to 500 rows |
    | `notes`, `reason` | Plain sentences about scope, or why there is no answer |
@@ -58,11 +58,22 @@ When SEC-050's `rpt_aggregate(metric, dimensions, filters, as_of)` exists, those
 
 Movements are not covered by `rpt_aggregate`. A movements question beyond the reader's rows gets the answer that their visible rows cannot answer it.
 
+## The AI-008 cases through the tool
+
+[eval.mjs](eval.mjs) asks each AI-008 text-to-SQL case ([evals/sql/cases.jsonl](../evals/sql/cases.jsonl)) through `answer()` as the case's reader, in the demo company. The database-path cases are left out: those are an agent on the app role without the tool.
+
+| Run | SQL from | Threshold |
+|---|---|---|
+| `node ask/eval.mjs` | each case's reference SQL | 1.0 (`min_score.scripted`), and no failing `scope-leak` case |
+| `node ask/eval.mjs --model routed` | the `text_to_sql` model in [ai/routing.json](../ai/routing.json), through `/api/eval-model` | 0.75 (`min_score.model`) |
+
+The answer rate is the share of answer cases the tool answers with the right rows. The model run needs the evals job's OIDC token, so it runs in the `release-models` job of the evals workflow (by hand from main, dated sample, reported not gating). Its scorecard is `evals/scorecards/out/ask-scorecard-model.md`. `WALL-P04` stays pending until SEC-050 suppresses groups under 5.
+
 ## Tests
 
 ```
 npm ci --prefix mcp/act
-node --test ask/test/answer.test.mjs
+node --test ask/test/answer.test.mjs ask/test/eval.test.mjs
 ```
 
 The tests run in the AI-014 demo company, which [demo_db.mjs](demo_db.mjs) builds in PGlite from the same files `blueprint/demo/build.sh` uses. They cover:
