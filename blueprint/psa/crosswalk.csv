@@ -118,3 +118,5 @@ tax_code,tax_code,primary,PSA-005 first slice: one rate per code.
 invoice_line_source,customer_contract_line_invoice_application,merged,PSA-005: billable rows behind each invoice line.
 budget_version,plan_structure,merged,PSA-006: one row per budget version (Assign Plan as Baseline Event and Budget Amendment Event); lines stay in project_budget_line.
 time_pull_back,time_block,merged,PSA-019: a rule-approved time block pulled back for a person to decide (Workday has no such record: gap).
+forecast_threshold,,gap,PSA-009: alert thresholds are not stored in the catalog
+forecast_alert_state,,gap,PSA-009: drift alert state is not stored in the catalog
