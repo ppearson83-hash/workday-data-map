@@ -13,8 +13,8 @@ while any check fails (core migration `0061_production_gate.sql`).
 | `dpa` | the data processing agreement with the host has a signed date | the owner |
 | `admin_mfa` | every admin of the hosting account was checked for MFA in the last 90 days | the owner |
 | `separate_environments` | it was confirmed in the last 90 days that development and test hold no production data | the owner |
-| `backup` | a backup that was kept (a provider backup id, or a dump file and its sha256) was taken in the last 26 hours | `gate.py --record-backup`, or `restore_drill.py --out` |
-| `restore_drill` | a drill of a recorded backup passed in the last 30 days | `restore_drill.py` |
+| `backup` | a backup that was kept (a provider backup id, or a dump file with its sha256, row counts and chain head) was taken in the last 26 hours | `gate.py --record-backup pitr`, or `restore_drill.py --out` |
+| `restore_drill` | a drill of a recorded dump passed in the last 30 days (a provider backup cannot be drilled here, so take a dump monthly too) | `restore_drill.py` |
 | `secret_key` | the latest scan, in the last 7 days, found no secret key in the front end or agent configs | `gate.py` |
 | `read_log` | every read policy on pay, bank, ID and special-category data calls the SEC-008 read logger, and those tables have row security on | the database itself |
 | `evidence_intact` | every evidence row matches the `gate.evidence` event that put it in the audit chain | the database itself |
@@ -30,7 +30,6 @@ the time (a backup keeps the time it was taken, never in the future) and writes 
 python3 security/gate/restore_drill.py --db <db> --out /backups/acme   # take a backup and keep it, then drill it
 python3 security/gate/restore_drill.py --db <db> --dump /backups/acme/acme-20261204T020000Z.dump   # drill a kept backup
 python3 security/gate/gate.py --db <db> --record-backup pitr --artifact <provider backup id> --taken-at 2026-12-04T02:00:00Z
-python3 security/gate/gate.py --db <db> --record-backup dump --file nightly.dump --taken-at 2026-12-04T02:00:00Z
 python3 security/gate/gate.py --db <db>                                # scan, then print every check; exit 1 on a fail
 ```
 
@@ -54,7 +53,8 @@ A production database whose evidence goes stale stays production (demoting it wo
 first production database, in a protected environment that holds its connection secret. While production, an
 update that would break a passing attestation is refused.
 
-The owner is the trust root: an owner who disables the triggers can bypass the gate. The `evidence_intact` check
+The owner is the trust root: an owner who disables the triggers, adds a trigger of their own or writes the evidence
+rows by hand (a backup can be dated in the past) can bypass the gate. The `evidence_intact` check
 and the published audit chain head are what show it afterwards.
 
 ## The paid floor

@@ -58,7 +58,7 @@ def test_every_area_is_in_the_run(manifest):
     for area, names in owned.items():
         # core_log.may_read is the read logger's per-statement cache (SEC-008), in its own schema and not data;
         # aggregate_noise_key (SEC-050) never leaves the database; the SEC-014 gate tables describe the database itself.
-        assert set(manifest['schemas'][area]['tables']) == names - {'core_schema_migration', 'may_read', 'aggregate_noise_key', 'environment_gate', 'gate_evidence'}, area
+        assert set(manifest['schemas'][area]['tables']) == names - {'core_schema_migration', 'may_read', 'aggregate_noise_key', 'environment_gate', 'gate_evidence', 'gate_writing'}, area
     assert manifest['schemas']['finance']['tables']['ledger_account']['rows'] > 0
 
 

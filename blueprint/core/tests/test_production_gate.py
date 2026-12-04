@@ -137,6 +137,13 @@ def test_the_server_stamps_evidence_and_chains_it(db):
     assert r.returncode and 'names what was kept' in r.stderr
     r = db.sql("insert into gate_evidence (kind, ok, detail) values ('backup', true, '{\"method\": \"dump\", \"artifact\": \"/x.dump\"}');", check=False)
     assert r.returncode and 'sha256' in r.stderr
+    # A dump that says nothing about what it held (a schema-only dump, say) cannot be recorded as a backup.
+    r = db.sql("insert into gate_evidence (kind, ok, detail) values ('backup', true, '{\"method\": \"dump\", \"artifact\": \"/x.dump\", \"sha256\": \"" + 'a' * 64 + "\"}');", check=False)
+    assert r.returncode and 'row counts and audit chain head' in r.stderr
+    # Only the gate writes gate.evidence events: a loader (or anyone) adding one is refused, so evidence_intact cannot
+    # be broken for good from outside.
+    r = db.sql("insert into event_log (event_type, subject_type, payload, actor_service) values ('gate.evidence', 'environment', '{}', 'owner');", check=False)
+    assert r.returncode and 'production gate only' in r.stderr
     r = db.sql("insert into gate_evidence (kind, ok, detail) values ('tier_change', true, '{\"to\": \"production\"}');", check=False)
     assert r.returncode and 'recorded by the gate itself' in r.stderr
     r = db.sql("insert into gate_evidence (kind, ok, detail) values ('restore_drill', true, '{\"backup_id\": 999999}');", check=False)
@@ -151,6 +158,7 @@ def test_the_server_stamps_evidence_and_chains_it(db):
     assert db.val("select count(*) from gate_evidence g join event_log e on e.id = g.event_id and e.event_type = 'gate.evidence'") \
         == db.val('select count(*) from gate_evidence')
     assert db.checks()['evidence_intact'] is True
+    assert db.val("select count(*) from gate_writing") == '0'
     db.sql("""begin; set local session_replication_role = replica;
       update gate_evidence set ok = true where id = (select max(id) from gate_evidence where kind = 'key_scan' and not ok); commit;""")
     assert db.checks()['evidence_intact'] is False
@@ -244,3 +252,23 @@ def test_the_key_scan_finds_a_secret_key_and_never_prints_it(tmp_path, capsys):
     assert 'Pr0d-pa55' not in capsys.readouterr().out
     # The Worker and the agent tool layers are clean today.
     assert gate.main(['--scan-only', 'worker', 'mcp', 'ask', 'apps']) == 0
+
+
+def test_read_log_check_sees_through_disguised_policies(db):
+    def check(ddl):
+        r = db.sql(f"begin; {ddl}; select pass from core_gate_checks() where check_name = 'read_log'; rollback;", check=False)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip().splitlines()[-1] == 't'
+    assert check('select 1')
+    # A first WHEN that lets every row through before the logger is reached.
+    assert not check("""create policy x on person_bank_account for select to core_app using (case when true then true
+      when person_id is not null then core_log.core_note_read(person_id, 'bank') else false end)""")
+    # A policy for a role core_app inherits.
+    assert not check("""create role sec014_inherited_%s; grant sec014_inherited_%s to core_app;
+      create policy x on person_bank_account for select to sec014_inherited_%s using (true)""" % (TAG, TAG, TAG))
+    # FOR ALL and TO PUBLIC.
+    assert not check("create policy x on person_bank_account for all to core_app using (true)")
+    assert not check("create policy x on person_bank_account for select to public using (core_log.core_note_read(person_id, 'bank') or true)")
+    # A restrictive policy only narrows what is read: not flagged.
+    assert check("create policy x on person_bank_account as restrictive for select to core_app using (person_id is not null)")
+    assert not check("alter table compensation disable row level security")

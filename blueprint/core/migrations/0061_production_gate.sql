@@ -23,7 +23,8 @@
 --   so it is in the SEC-007 audit chain, and the evidence_intact check compares the two.
 --
 -- Residuals, accepted (design.md): the owner is the trust root. A non-superuser owner can disable these triggers,
--- set production and rewrite gate_evidence; evidence_intact and the published audit chain head are what show it
+-- pass the tier-change depth check with a trigger of their own, write every evidence row by hand (a backup may be
+-- dated in the past), set production and rewrite gate_evidence; evidence_intact and the published audit chain head are what show it
 -- afterwards. The checks are evidence that someone recorded, not proof (a backup row says a backup was kept; the
 -- restore drill is what proves it restores). A production database whose evidence goes stale is not demoted:
 -- security/gate/gate.py fails and the owner is told, because demoting would not move any data. The DPA, region and
@@ -99,6 +100,26 @@ create trigger gate_evidence_append_only before update or delete on gate_evidenc
 create trigger gate_evidence_no_truncate before truncate on gate_evidence
   for each statement execute function core_gate_evidence_append_only();
 
+-- Set while the stamp trigger writes its gate.evidence event; event_log refuses that event type otherwise, so no other
+-- writer (a loader, say) can add an event that evidence_intact would then report for ever. Never granted.
+create unlogged table gate_writing (xact bigint primary key);
+alter table gate_writing enable row level security;
+alter table gate_writing force row level security;
+revoke all on gate_writing from public;
+comment on table gate_writing is 'Internal to SEC-014: set while a gate.evidence event is being written. Never granted. Sensitivity class: internal.';
+comment on column gate_writing.xact is 'The transaction writing it.';
+insert into sensitivity_register (table_name, class, person_column) values ('gate_writing', 'internal', 'xact');
+
+create function core_gate_event_guard() returns trigger language plpgsql security definer as $$
+begin
+  if new.event_type = 'gate.evidence' and not exists (select 1 from gate_writing w where w.xact = txid_current()) then
+    raise exception 'event_log: gate.evidence events are written by the production gate only' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger event_log_gate_guard before insert on event_log
+  for each row execute function core_gate_event_guard();
+
 -- The server, not the writer, says who recorded a row and when, and puts it in the audit chain.
 create function core_gate_evidence_stamp() returns trigger language plpgsql security definer as $$
 begin
@@ -117,6 +138,13 @@ begin
       raise exception 'gate_evidence: a backup names what was kept: a provider backup id, or a dump file and its sha256'
         using errcode = 'check_violation';
     end if;
+    -- A dump is drilled against what was recorded with it, so it must say what that was: row counts and a chain head.
+    if new.ok and new.detail ->> 'method' = 'dump' and not (
+         jsonb_typeof(new.detail -> 'counts') = 'object' and new.detail -> 'counts' <> '{}'::jsonb
+         and coalesce(new.detail ->> 'chain_head', '') ~ '^[0-9a-f]{64}$') then
+      raise exception 'gate_evidence: a dump backup records its row counts and audit chain head (restore_drill.py --out)'
+        using errcode = 'check_violation';
+    end if;
   else
     new.at := now();
   end if;
@@ -124,10 +152,12 @@ begin
        select 1 from gate_evidence b where b.kind = 'backup' and b.ok and b.id::text = new.detail ->> 'backup_id') then
     raise exception 'gate_evidence: a passing restore drill names the recorded backup it restored' using errcode = 'check_violation';
   end if;
+  insert into gate_writing (xact) values (txid_current()) on conflict do nothing;
   insert into event_log (event_type, subject_type, payload, actor_service)
     values ('gate.evidence', 'environment', jsonb_build_object('evidence_id', new.id, 'kind', new.kind, 'ok', new.ok,
             'at', new.at, 'detail_sha256', encode(sha256(convert_to(new.detail::text, 'UTF8')), 'hex')), 'owner')
     returning id into new.event_id;
+  delete from gate_writing where xact = txid_current();
   return new;
 end $$;
 create trigger gate_evidence_stamp before insert on gate_evidence
@@ -183,11 +213,14 @@ begin
   select string_agg(x, ', ' order by x) into unwrapped from (
     select pol.tablename || '.' || pol.policyname as x
       from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
-     where pol.schemaname = current_schema() and pol.cmd in ('SELECT', 'ALL') and pol.roles && array['core_app', 'public']::name[]
+     where pol.schemaname = current_schema() and pol.cmd in ('SELECT', 'ALL') and pol.permissive = 'PERMISSIVE'
+       and exists (select 1 from unnest(pol.roles) ro where case when ro = 'public' then true else pg_has_role('core_app', ro, 'member') end)
        and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
        and pol.tablename || '.' || pol.policyname <> 'person_pronouns.person_pronouns_shown'
        and not (coalesce(pol.qual, pol.with_check, '') ~ ('^\s*CASE\s+WHEN .* THEN core_log\.core_note_read(_employment)?\([a-z_]+, ''[a-z_]+''::text\)'
                                                          || '\s+ELSE false\s+END$')
+                and regexp_count(pol.qual, '\mWHEN\M') = 1 and regexp_count(pol.qual, '\mTHEN\M') = 1
+                and regexp_count(pol.qual, '\mCASE\M') = 1
                 and (length(pol.qual) - length(replace(pol.qual, 'core_note_read', ''))) / length('core_note_read') = 1)
     union all
     select r.table_name || ' (row security off)'
@@ -259,6 +292,7 @@ do $$ begin
   execute format('alter function core_environment_gate_guard() set search_path = %I, pg_temp', current_schema());
   execute format('alter function core_gate_evidence_append_only() set search_path = %I, pg_temp', current_schema());
   execute format('alter function core_gate_evidence_stamp() set search_path = %I, pg_temp', current_schema());
-  execute 'revoke execute on function core_gate_checks_for(environment_gate), core_gate_checks(), core_environment_gate_guard(), core_gate_evidence_append_only(), core_gate_evidence_stamp() from public';
+  execute format('alter function core_gate_event_guard() set search_path = %I, pg_temp', current_schema());
+  execute 'revoke execute on function core_gate_checks_for(environment_gate), core_gate_checks(), core_environment_gate_guard(), core_gate_evidence_append_only(), core_gate_evidence_stamp(), core_gate_event_guard() from public';
   execute 'grant execute on function core_gate_checks() to core_auditor';
 end $$;

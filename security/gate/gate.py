@@ -3,8 +3,7 @@
 
     python3 security/gate/gate.py --db <db>                       scan for secret keys, record it, print the checks
     python3 security/gate/gate.py --db <db> --record-backup pitr --artifact <provider backup id> --taken-at <ISO time>
-    python3 security/gate/gate.py --db <db> --record-backup dump --file <dump> --taken-at <ISO time>
-                                                                  record a backup the provider or a job kept
+                                                                  record a backup the provider kept (dumps: restore_drill.py --out)
     python3 security/gate/gate.py --scan-only [paths...]          scan only, no database (CI)
 
 The checks live in the database (core_gate_checks(), core migration 0061), so marking a database production with a
@@ -20,7 +19,6 @@ connection error.
 """
 import argparse
 import base64
-import hashlib
 import json
 import os
 import re
@@ -113,20 +111,11 @@ def record(db, kind, ok, detail, at=None):
     psql(db, f"insert into gate_evidence (kind, ok, detail{', at' if at else ''}) values ('{kind}', {str(ok).lower()}, '{payload}'::jsonb{when})")
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for block in iter(lambda: f.read(1 << 20), b''):
-            h.update(block)
-    return h.hexdigest()
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--db', help='database: a name, a URI or key=value pairs')
-    ap.add_argument('--record-backup', choices=['pitr', 'dump'], help='record a backup the provider or a job kept')
+    ap.add_argument('--record-backup', choices=['pitr'], help='record a backup the provider kept (take dumps with restore_drill.py --out)')
     ap.add_argument('--artifact', help='pitr: the provider\'s backup or restore point id')
-    ap.add_argument('--file', help='dump: the dump file that was kept (its sha256 is recorded)')
     ap.add_argument('--taken-at', help='when that backup was taken (ISO 8601, with a zone; not in the future)')
     ap.add_argument('--scan', nargs='+', metavar='PATH', help='paths to scan with --db (default: the shipped front end and agent configs)')
     ap.add_argument('--scan-only', nargs='*', metavar='PATH', help='only scan these paths (default: as --scan)')
@@ -147,14 +136,9 @@ def main(argv=None):
             ap.error('--taken-at needs a time zone')
         if at > datetime.now(timezone.utc) + timedelta(minutes=5):
             ap.error('--taken-at is in the future')
-        if a.record_backup == 'pitr':
-            if not (a.artifact or '').strip():
-                ap.error('--record-backup pitr needs --artifact, the provider\'s backup id')
-            backup = ({'method': 'pitr', 'artifact': a.artifact.strip()}, at)
-        else:
-            if not a.file or not os.path.isfile(a.file):
-                ap.error('--record-backup dump needs --file, the dump that was kept')
-            backup = ({'method': 'dump', 'artifact': os.path.abspath(a.file), 'sha256': sha256(a.file)}, at)
+        if not (a.artifact or '').strip():
+            ap.error('--record-backup pitr needs --artifact, the provider\'s backup id')
+        backup = ({'method': 'pitr', 'artifact': a.artifact.strip()}, at)
     try:
         db = connect(a.db)
         if backup:

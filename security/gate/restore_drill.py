@@ -8,11 +8,11 @@
 every table and the audit chain head at the time, read in the same snapshot as the dump. Point <dir> somewhere that
 outlives the run (not a temporary directory): the backup check counts it as the backup that was kept.
 
---dump finds the backup row whose sha256 matches the file (recorded by --out, or by gate.py --record-backup dump
---file). It then restores the file into a new scratch database on the source's server and compares:
-  * the row count of every table in the core schemas with the counts recorded with that backup (when it has them), and
-  * the audit chain (SEC-007): the restored chain must verify end to end and end at the head recorded with the backup,
-    or, for a backup recorded without one, at a link the source still holds (the backup is a prefix of today's chain).
+--dump finds the backup row whose sha256 matches the file (recorded by --out). It then restores the file into a new
+scratch database on the source's server and compares:
+  * the row count of every table in the core schemas with the counts recorded with that backup, and
+  * the audit chain (SEC-007): the restored chain must verify end to end and end at the head recorded with the backup.
+A backup recorded without counts and a chain head fails the drill: there would be nothing to compare.
 It records the result as gate_evidence kind 'restore_drill' naming the backup (counts and hashes only, never rows),
 drops the scratch database and exits 0 when the drill passed, 1 when it failed, 2 on a usage or connection error.
 
@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -84,7 +85,8 @@ def take_backup(source, out_dir):
     """pg_dump into out_dir, with the counts and chain head from the same snapshot; record it. Returns the backup row."""
     os.makedirs(out_dir, exist_ok=True)
     taken = datetime.now(timezone.utc)
-    path = os.path.abspath(os.path.join(out_dir, f"{source}-{taken.strftime('%Y%m%dT%H%M%SZ')}.dump"))
+    safe = re.sub(r'[^A-Za-z0-9_.-]', '_', source).lstrip('.') or 'db'
+    path = os.path.abspath(os.path.join(out_dir, f"{safe}-{taken.strftime('%Y%m%dT%H%M%SZ')}.dump"))
     # One snapshot for the counts, the head and the dump: export it from a session held open while pg_dump runs.
     holder = subprocess.Popen(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', source],
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -118,8 +120,13 @@ def drill(source, dump=None, out=None, keep=False):
         raise ConnError('give --out (take a backup now) or --dump (drill a recorded backup)')
     backup = take_backup(source, out) if out else find_backup(source, sha256(dump))
     problems = []
+    if backup is not None and not (backup.get('counts') and backup.get('chain_head')):
+        problems.append('this backup was recorded without row counts and a chain head, so a drill has nothing to compare')
+        detail = {'backup_id': backup['id'], 'problems': problems}
+        record(source, 'restore_drill', False, detail)
+        return False, detail
     if backup is None:
-        problems.append('this dump is not a recorded backup (record it with gate.py --record-backup dump --file)')
+        problems.append('this dump is not a recorded backup (take backups with restore_drill.py --out)')
         detail = {'backup_id': None, 'dump': os.path.basename(dump), 'problems': problems}
         record(source, 'restore_drill', False, detail)
         return False, detail
@@ -135,27 +142,20 @@ def drill(source, dump=None, out=None, keep=False):
             problems.append(f'pg_restore: {e}')
         if restored:
             got_counts, got_head = counts(scratch), head(scratch)
-        want = backup.get('counts')
-        differ = []
-        if want is not None:
-            differ = sorted(t for t in set(want) | set(got_counts) if want.get(t) != got_counts.get(t))
-            if differ:
-                problems.append(f'{len(differ)} table(s) differ from the backup\'s recorded counts: ' + ', '.join(differ[:10]))
+        want = backup['counts']
+        differ = sorted(t for t in set(want) | set(got_counts) if want.get(t) != got_counts.get(t))
+        if differ:
+            problems.append(f'{len(differ)} table(s) differ from the backup\'s recorded counts: ' + ', '.join(differ[:10]))
         if restored:
             try:
                 w = verify_chain.verify_db(scratch)
                 chain = {'links': w.count, 'head': w.head if w.count else None}
             except (verify_chain.Broken, ConnectionError) as e:
                 problems.append(f'restored audit chain: {redact(str(e))[:300]}')
-            if chain is not None:
-                if backup.get('chain_head') is not None or 'chain_seq' in backup:
-                    if (got_head[0], got_head[1]) != (backup.get('chain_head'), backup.get('chain_seq', 0)):
-                        problems.append(f"restored chain ends at seq {got_head[1]}, the backup recorded seq {backup.get('chain_seq')}")
-                elif got_head[0] and psql(source, f"select count(*) from audit_chain where seq = {int(got_head[1])} "
-                                                  f"and encode(row_hash, 'hex') = '{got_head[0]}'") != '1':
-                    problems.append('the restored chain is not a prefix of this database\'s chain')
+            if chain is not None and (got_head[0], got_head[1]) != (backup['chain_head'], backup.get('chain_seq')):
+                problems.append(f"restored chain ends at seq {got_head[1]}, the backup recorded seq {backup.get('chain_seq')}")
         detail = {'backup_id': backup['id'], 'tables': len(got_counts), 'rows': sum(got_counts.values()),
-                  'tables_differing': len(differ), 'counts_compared': want is not None, 'restored_chain': chain,
+                  'tables_differing': len(differ), 'counts_compared': True, 'restored_chain': chain,
                   'problems': problems}
         ok = not problems
         record(source, 'restore_drill', ok, detail)

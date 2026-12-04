@@ -1344,6 +1344,7 @@ do $catalog$ begin
 ["public", "gate_evidence", "ok", "internal"],
 ["public", "gate_evidence", "recorded_at", "internal"],
 ["public", "gate_evidence", "recorded_by", "internal"],
+["public", "gate_writing", "xact", "internal"],
 ["public", "hr_event_request", "bp_instance_id", "internal"],
 ["public", "hr_event_request", "bp_type", "internal"],
 ["public", "hr_event_request", "created_at", "internal"],
