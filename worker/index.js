@@ -24,7 +24,7 @@ import { LedgerCore, handleLedgerHead, ANCHOR_AUDIENCE, ANCHOR_WORKFLOW } from '
 import { SessionCore } from '../mcp/sessions.js';
 import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
-import { BudgetCore } from '../nl2sql/budget.mjs';
+import { BudgetCore, budgetFrom } from '../nl2sql/budget.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
 import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
@@ -53,8 +53,8 @@ export class AiBudget extends DurableObject {
     const sql = ctx.storage.sql;
     this.core = new BudgetCore((q, ...args) => sql.exec(q, ...args).toArray());
   }
-  async take(caller, share, maxNeurons, now) { return this.core.take(caller, share, maxNeurons, now); }
-  async settle(caller, day, maxNeurons, actual) { return this.core.settle(caller, day, maxNeurons, actual); }
+  async take(caller, share, maxNeurons, now, opts) { return this.core.take(caller, share, maxNeurons, now, opts); }
+  async settle(caller, day, maxNeurons, actual, tag) { return this.core.settle(caller, day, maxNeurons, actual, tag); }
   async usage(now) { return this.core.usage(now); }
 }
 
@@ -185,6 +185,16 @@ export default {
         const out = await handleNl2Sql({ method: request.method, body: await readBody(request, 4_000), limited }, env);
         if (out.log) console.log(JSON.stringify(out.log)); // provider, outcome, ms; no question, SQL or address
         return send(out, request.method);
+      }
+      if (p === '/api/ai-budget' && (request.method === 'GET' || request.method === 'HEAD')) {
+        // AI-043: today's use of the free Workers AI allowance by caller and by what started the call. Counts only:
+        // no question, prompt or caller identity. Rate limited like /mcp, because each read is a Durable Object call
+        // and the budget's own requests must not be crowded out.
+        const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+        if (await sharedLimited(env, ip)) return send({ status: 429, headers: head, body: JSON.stringify({ error: 'rate_limited' }) }, request.method);
+        const b = budgetFrom(env);
+        const body = b ? { ...(await b.usage()), shares: b.shares } : { error: 'not_configured' };
+        return send({ status: b ? 200 : 501, headers: head, body: JSON.stringify(body) }, request.method);
       }
       if (p === '/api/eval-model') {
         // AI-039: one eval turn on the free Workers AI model, for the evals workflow on main only (GitHub OIDC).
