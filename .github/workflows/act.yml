@@ -41,6 +41,9 @@ jobs:
       - name: Routed model runs, and every registry command by form with model calls off (AI-013)
         if: always()
         run: node --test mcp/act/test/routing.test.mjs
+      - name: People questions over the HR rpt views, as the asking person in the demo company (AI-009)
+        if: always()
+        run: node --test ask/test/answer.test.mjs
       - name: OpenAPI 3.1 lint, event catalogue and cursor replay (AI-005)
         if: always()
         run: |
