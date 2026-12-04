@@ -4552,7 +4552,7 @@ Personas: cio, cfo, employee, chro. From wishes: CIO-11, CFO-12, EMP-07. Depends
 
 ### HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check. Needs SEC-005 compensation class grants and RLS, SEC-010 small-cell suppression and the FIN-014 merit budget by cost center.
 
