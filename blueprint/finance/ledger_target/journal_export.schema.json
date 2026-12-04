@@ -30,7 +30,7 @@
         "company_code": {"type": "string", "minLength": 1},
         "accounting_date": {"type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
         "period": {"description": "YYYY-MM fiscal period the sender believes is open.", "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"},
-        "journal_source": {"enum": ["manual", "customer_invoice", "supplier_invoice", "payroll", "settlement", "depreciation", "allocation", "revaluation", "reversal"]},
+        "journal_source": {"enum": ["manual", "customer_invoice", "supplier_invoice", "payroll", "settlement", "depreciation", "allocation", "revaluation", "reversal", "revenue_recognition"]},
         "source_document": {
           "type": "object",
           "additionalProperties": false,

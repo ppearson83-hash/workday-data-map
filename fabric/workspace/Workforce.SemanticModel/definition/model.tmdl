@@ -26,5 +26,6 @@ ref role manager
 ref role payroll_admin
 ref role privacy_officer
 ref role project_manager
+ref role revenue_accountant
 ref role security_admin
 ref role workforce_analyst
