@@ -12,7 +12,7 @@ import { loadPolicy } from '../policy.mjs';
 import { createActServer } from '../engine.mjs';
 import { REFERENCE_COMMANDS } from '../commands/index.mjs';
 import { signInEveryone } from '../trace.mjs';
-import { standInModel, AGENT } from '../trace_demo.mjs';
+import { standInModel, AGENT, decideAs } from '../trace_demo.mjs';
 import { startRoutedRun } from '../routed.mjs';
 import { CONFIG, CLASSES, route } from '../../../ai/router.mjs';
 
@@ -82,8 +82,8 @@ test('with model calls off, every registry command completes through its form an
   assert.ok(registry.length >= 4);
   // The demo: a hire, a time entry, a finance draft (journal; the registry has no invoice command yet) and time off,
   // each filled in by the person (no agent) from the command's valid example and submitted: completed by its rule, or
-  // waiting for the approver, who decides in the inbox (a person's decision, never a model's)
-  const outcomes = {};
+  // waiting for the approver, who decides in the inbox (a person's decision, never a model's), and then completed
+  const outcomes = {}; let decided = 0;
   for (const cmd of REFERENCE_COMMANDS) {
     // The person the command's own examples are for (hr/hire: person 3, who may start a hire, HR-030)
     const form = { person_id: cmd.conformance.session?.person ? await uid(db, 'person', cmd.conformance.session.person) : person, via_agent: null };
@@ -92,10 +92,26 @@ test('with model calls off, every registry command completes through its form an
     assert.ok(!d.error, `${cmd.id} dry run: ${JSON.stringify(d.error)}`);
     const r = await server.submit(form, { command: cmd.id, input, dry_run_token: d.dry_run_token, idempotency_key: `ai013-form-${cmd.id}` });
     assert.ok(!r.error, `${cmd.id} submit: ${JSON.stringify(r.error)}`);
-    outcomes[cmd.id] = r.status;
     assert.ok(['completed', 'awaiting_approval'].includes(r.status), `${cmd.id}: ${r.status}`);
+    // Each approver decides their open task in the inbox, step by step, until the process ends (HR-030 lets the hire
+    // through approval); a chain longer than five steps fails the test rather than looping
+    for (let step = 0; r.status === 'awaiting_approval'; step++) {
+      assert.ok(step < 5, `${cmd.id}: more than five approval steps`);
+      const open = (await db.query(`select id, assignee_person_id from bp_task where bp_instance_id = $1 and status = 'open'`, [r.bp_instance_id])).rows;
+      if (!open.length) break;
+      for (const t of open) {
+        assert.ok(t.assignee_person_id, `${cmd.id}: an open task with no person to decide it`);
+        await decideAs(db, t.assignee_person_id, t.id, 'approved'); decided++;
+      }
+    }
+    if (r.bp_instance_id) {
+      const bp = (await db.query(`select status from bp_instance where id = $1`, [r.bp_instance_id])).rows[0];
+      assert.ok(['completed', 'approved'].includes(bp.status), `${cmd.id}: process ended ${bp.status}`);
+      outcomes[cmd.id] = bp.status;
+    } else outcomes[cmd.id] = r.status;
   }
-  for (const id of ['hr/hire', 'psa/enter_time']) assert.ok(outcomes[id], id);
+  for (const id of ['hr/hire', 'psa/enter_time']) assert.equal(outcomes[id], 'completed', id);
+  assert.ok(decided > 0, 'at least one command went through a person\'s approval');
   assert.ok(Object.keys(outcomes).some((id) => id.startsWith('finance/')), 'a finance draft');
   // The trace store: no agent run, no model call, no token
   const t = (await db.query(`select count(*)::int as runs, coalesce(sum(input_tokens + output_tokens), 0)::int as tokens from agent_run`)).rows[0];
