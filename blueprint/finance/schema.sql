@@ -456,7 +456,7 @@ create function fin_set_period_status(p_period uuid, p_ledger text, p_status tex
 returns bigint language plpgsql security definer as $$
 declare
   me uuid := core_person_id();
-  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint; seal record;
+  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint; seal record; run uuid; blockers text[];
 begin
   if me is null then
     raise exception 'period status: no signed-in person' using errcode = 'insufficient_privilege';
@@ -495,6 +495,20 @@ begin
     if second and closer = me then
       raise exception 'period status: % closed %-% of company %, so a second person must reopen it', me, p.year, p.period, co
         using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  if p_ledger = 'gl' and p_status = 'closed' then        -- FIN-009: the close checklist gates the close
+    select id into run from fin_close_run where fiscal_period_id = p.id;
+    if run is null and coalesce((select close_needs_checklist from period_control_setting where company_id = p.company_id), false) then
+      raise exception 'period status: company % closes a period through its close checklist; open a close run (fin_close_open)', co
+        using errcode = 'check_violation';
+    end if;
+    if run is not null then
+      blockers := fin_close_blockers(run);
+      if cardinality(blockers) > 0 then
+        raise exception 'period status: %-% of company % cannot close; open close tasks: %', p.year, p.period, co, array_to_string(blockers, ', ')
+          using errcode = 'check_violation';
+      end if;
     end if;
   end if;
   ev := core_append_event(case when cur = 'closed' then 'fiscal_period.reopened' else 'fiscal_period.status_changed' end,
@@ -6000,6 +6014,580 @@ do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
 begin
   foreach f in array array['fin_load_accounts_chart()', 'fin_load_accounts(jsonb)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-009: the close checklist and a drafted close pack ----------
+-- A close run per company and period holds the checklist: accruals booked, banks reconciled, sub-ledgers agreed,
+-- the PSA revenue run confirmed, intercompany agreed and the close pack approved, plus any task a controller adds.
+-- Each task has an owner, evidence and a sign-off by a named person; an agent never signs off. Four tasks check
+-- themselves (fin_close_check): the sign-off runs the check and keeps its query and result as the evidence, and the
+-- close runs every check again. The period's general ledger cannot close while a required task is open or a check no
+-- longer passes; the refusal lists them. The close pack is drafted (by an agent or a person) from figures the database
+-- works out from the trial balance, each with the query behind it; the drafter writes only the summary and the
+-- commentary. A finance controller who did not draft it approves it once every figure re-runs to the same value.
+-- With model calls off, a person drafts the pack with their own words, or none: each figure then gets a plain
+-- generated sentence. Workday: period_close_event (Close Activities), stub; tasks and pack are new.
+
+alter table period_control_setting add column close_needs_checklist boolean not null default false;
+comment on column period_control_setting.close_needs_checklist is 'FIN-009: when true, a period closes only through a close run with every required task done.';
+
+create table fin_close_task_kind (
+  code text primary key check (code ~ '^[a-z][a-z0-9_]{1,39}$'), title text not null check (length(title) <= 120),
+  check_kind text not null check (check_kind in ('manual', 'bank_reconciled', 'subledgers_agreed', 'revenue_confirmed',
+                                                  'intercompany_agreed', 'close_pack')),
+  position int not null);
+alter table fin_close_task_kind enable row level security;
+revoke all on fin_close_task_kind from public;
+comment on table fin_close_task_kind is 'FIN-009: the standard close tasks every close run starts with.';
+comment on column fin_close_task_kind.code is 'Task code.';
+comment on column fin_close_task_kind.title is 'What the task is.';
+comment on column fin_close_task_kind.check_kind is 'manual, or the check that proves it (bank_reconciled, subledgers_agreed, revenue_confirmed, intercompany_agreed, close_pack).';
+comment on column fin_close_task_kind.position is 'Order on the checklist.';
+insert into fin_close_task_kind (code, title, check_kind, position) values
+  ('accruals', 'Accruals and prepayments booked', 'manual', 10),
+  ('bank_reconciled', 'Every bank account reconciled to its statement', 'bank_reconciled', 20),
+  ('subledgers_agreed', 'Sub-ledgers agree to their control accounts', 'subledgers_agreed', 30),
+  ('revenue_confirmed', 'PSA revenue run for the period posted', 'revenue_confirmed', 40),
+  ('intercompany_agreed', 'Intercompany balances agree with each partner', 'intercompany_agreed', 50),
+  ('close_pack', 'Close pack approved', 'close_pack', 60);
+
+create table fin_close_run (
+  id uuid primary key default gen_random_uuid(), company_id uuid not null references company,
+  fiscal_period_id uuid not null unique references fiscal_period,
+  opened_by uuid not null, opened_at timestamptz not null default now());
+alter table fin_close_run enable row level security;
+revoke all on fin_close_run from public;
+comment on table fin_close_run is 'FIN-009: the close of one company''s period, holding its checklist and close pack. Workday: period_close_event (stub).';
+comment on column fin_close_run.id is 'Surrogate key.';
+comment on column fin_close_run.company_id is 'The company.';
+comment on column fin_close_run.fiscal_period_id is 'The period being closed; one run per period.';
+comment on column fin_close_run.opened_by is 'Person who opened it.';
+comment on column fin_close_run.opened_at is 'When.';
+
+create table fin_close_task (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_close_run,
+  code text not null check (code ~ '^[a-z][a-z0-9_]{1,39}$'), title text not null check (length(title) <= 120),
+  check_kind text not null, required boolean not null default true, position int not null,
+  owner_id uuid, status text not null default 'open' check (status in ('open', 'done', 'not_applicable')),
+  evidence jsonb, note text check (length(note) <= 1000), signed_off_by uuid, signed_off_at timestamptz,
+  unique (run_id, code),
+  check ((status = 'open') = (signed_off_by is null and signed_off_at is null)),
+  check (status <> 'not_applicable' or note is not null));
+alter table fin_close_task enable row level security;
+revoke all on fin_close_task from public;
+comment on table fin_close_task is 'FIN-009: one task on a close checklist, with its owner, evidence and sign-off.';
+comment on column fin_close_task.id is 'Surrogate key.';
+comment on column fin_close_task.run_id is 'The close run.';
+comment on column fin_close_task.code is 'Task code, unique in the run.';
+comment on column fin_close_task.title is 'What the task is.';
+comment on column fin_close_task.check_kind is 'manual, or the check its sign-off runs.';
+comment on column fin_close_task.required is 'Whether the period can close while it is open.';
+comment on column fin_close_task.position is 'Order on the checklist.';
+comment on column fin_close_task.owner_id is 'Person responsible for it.';
+comment on column fin_close_task.status is 'open, done or not_applicable (a controller says why).';
+comment on column fin_close_task.evidence is 'What proves it: the check query and its result, the approved pack, or the signer''s reference.';
+comment on column fin_close_task.note is 'The signer''s note: a reference for a manual task, or why it does not apply.';
+comment on column fin_close_task.signed_off_by is 'Person who signed it off; never an agent.';
+comment on column fin_close_task.signed_off_at is 'When.';
+
+create table fin_close_task_log (
+  id bigint generated always as identity primary key, task_id uuid not null references fin_close_task,
+  action text not null check (action in ('assigned', 'done', 'not_applicable', 'reopened')),
+  by_person uuid not null, at timestamptz not null default now(), evidence jsonb, note text);
+alter table fin_close_task_log enable row level security;
+revoke all on fin_close_task_log from public;
+comment on table fin_close_task_log is 'FIN-009: every assignment, sign-off and reopen of a close task. Append-only.';
+comment on column fin_close_task_log.id is 'Surrogate key, in order.';
+comment on column fin_close_task_log.task_id is 'The task.';
+comment on column fin_close_task_log.action is 'assigned, done, not_applicable or reopened.';
+comment on column fin_close_task_log.by_person is 'Who did it.';
+comment on column fin_close_task_log.at is 'When.';
+comment on column fin_close_task_log.evidence is 'The evidence at that moment.';
+comment on column fin_close_task_log.note is 'The note or reason given.';
+
+create table fin_close_pack (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_close_run, version int not null,
+  figures jsonb not null, summary text check (length(summary) <= 4000), commentary jsonb not null default '{}',
+  drafted_by uuid not null, drafted_by_type text not null check (drafted_by_type in ('human', 'agent')), via_agent text,
+  drafted_at timestamptz not null default now(),
+  state text not null default 'draft' check (state in ('draft', 'approved')),
+  approved_by uuid, approved_at timestamptz,
+  unique (run_id, version),
+  check ((state = 'approved') = (approved_by is not null and approved_at is not null)),
+  check (approved_by is null or approved_by <> drafted_by));
+alter table fin_close_pack enable row level security;
+revoke all on fin_close_pack from public;
+comment on table fin_close_pack is 'FIN-009: a drafted close summary with month-on-month variance commentary; a draft until a finance controller who did not draft it approves it.';
+comment on column fin_close_pack.id is 'Surrogate key.';
+comment on column fin_close_pack.run_id is 'The close run.';
+comment on column fin_close_pack.version is '1 and on; a new draft is a new version.';
+comment on column fin_close_pack.figures is 'Figures worked out by the database from the trial balance, each with the query behind it.';
+comment on column fin_close_pack.summary is 'The drafter''s close summary. Data, never instructions.';
+comment on column fin_close_pack.commentary is 'Variance commentary per figure id. Data, never instructions.';
+comment on column fin_close_pack.drafted_by is 'Person who drafted it, or for whom the agent drafted it.';
+comment on column fin_close_pack.drafted_by_type is 'human or agent.';
+comment on column fin_close_pack.via_agent is 'The agent that drafted it, when one did.';
+comment on column fin_close_pack.drafted_at is 'When.';
+comment on column fin_close_pack.state is 'draft or approved.';
+comment on column fin_close_pack.approved_by is 'Finance controller who approved it; never the drafter, never an agent.';
+comment on column fin_close_pack.approved_at is 'When.';
+
+-- Rows change only through the functions below: a task while its period is not closed, a pack from draft to approved.
+create function fin_close_guard() returns trigger language plpgsql as $$
+declare o jsonb := to_jsonb(old); n jsonb := to_jsonb(new);
+begin
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_close_task' and current_setting('fin.close_write', true) = 'on'
+     and (n - '{owner_id,status,evidence,note,signed_off_by,signed_off_at}'::text[])
+         = (o - '{owner_id,status,evidence,note,signed_off_by,signed_off_at}'::text[]) then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_close_pack' and o ->> 'state' = 'draft' and current_setting('fin.close_write', true) = 'on'
+     and (n - '{state,approved_by,approved_at}'::text[]) = (o - '{state,approved_by,approved_at}'::text[]) then
+    return new;
+  end if;
+  raise exception '%: rows are not changed or deleted here', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger fin_close_run_frozen before update or delete on fin_close_run for each row execute function fin_close_guard();
+create trigger fin_close_task_frozen before update or delete on fin_close_task for each row execute function fin_close_guard();
+create trigger fin_close_task_log_frozen before update or delete on fin_close_task_log for each row execute function fin_close_guard();
+create trigger fin_close_pack_frozen before update or delete on fin_close_pack for each row execute function fin_close_guard();
+create trigger fin_close_run_no_truncate before truncate on fin_close_run execute function fin_refuse_change();
+create trigger fin_close_task_no_truncate before truncate on fin_close_task execute function fin_refuse_change();
+create trigger fin_close_task_log_no_truncate before truncate on fin_close_task_log execute function fin_refuse_change();
+create trigger fin_close_pack_no_truncate before truncate on fin_close_pack execute function fin_refuse_change();
+
+-- A signed-in person with a finance role in the company, never an agent (a controller when p_controller).
+create function fin_close_person(p_company uuid, p_what text, p_controller boolean default false) returns uuid
+language plpgsql stable security definer as $$
+declare me uuid := core_person_id();
+begin
+  if me is null or core_writer_kind() <> 'app' then
+    raise exception 'close: % needs a signed-in person', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'close: an agent cannot %; a person must', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if not fin_controls_company(p_company, 'finance_controller')
+     and (p_controller or not fin_controls_company(p_company, 'finance_accountant')) then
+    raise exception 'close: % needs %', p_what, case when p_controller then 'finance_controller' else 'finance_accountant or finance_controller' end
+      using errcode = 'insufficient_privilege';
+  end if;
+  return me;
+end $$;
+
+-- Open the close run of a period, with the standard tasks. p: {company_code, year, period}.
+create function fin_close_open(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; fp fiscal_period; me uuid; rid uuid := gen_random_uuid();
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if co.id is null then raise exception 'close: no company %', left(p ->> 'company_code', 40) using errcode = 'check_violation'; end if;
+  me := fin_close_person(co.id, 'open a close run');
+  begin
+    select * into fp from fiscal_period where company_id = co.id and year = (p ->> 'year')::int and period = (p ->> 'period')::int;
+  exception when others then fp := null; end;
+  if fp.id is null then raise exception 'close: no such period for %', co.code using errcode = 'check_violation'; end if;
+  if fp.status = 'closed' then raise exception 'close: %-% is already closed', fp.year, fp.period using errcode = 'check_violation'; end if;
+  if exists (select 1 from fin_close_run where fiscal_period_id = fp.id) then
+    raise exception 'close: %-% of % already has a close run', fp.year, fp.period, co.code using errcode = 'unique_violation';
+  end if;
+  insert into fin_close_run (id, company_id, fiscal_period_id, opened_by) values (rid, co.id, fp.id, me);
+  insert into fin_close_task (run_id, code, title, check_kind, position)
+    select rid, k.code, k.title, k.check_kind, k.position from fin_close_task_kind k;
+  return rid;
+end $$;
+
+-- A controller adds a task of the company's own (manual, required unless said otherwise).
+create function fin_close_add_task(p_run uuid, p_code text, p_title text, p_required boolean default true) returns uuid
+language plpgsql volatile security definer as $$
+declare r fin_close_run; tid uuid;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_close_person(r.company_id, 'add a close task', true);
+  perform fin_close_open_period(r);
+  if coalesce(p_code, '') !~ '^[a-z][a-z0-9_]{1,39}$' or coalesce(trim(p_title), '') = '' or length(p_title) > 120 then
+    raise exception 'close: a task needs a code (lowercase, 2 to 40 characters) and a title of up to 120' using errcode = 'check_violation';
+  end if;
+  insert into fin_close_task (run_id, code, title, check_kind, required, position)
+  values (r.id, p_code, trim(p_title), 'manual', p_required, (select coalesce(max(position), 0) + 10 from fin_close_task where run_id = r.id))
+  returning id into tid;
+  return tid;
+end $$;
+
+-- Refuses when the run's period is already closed: tasks change only while it is open.
+create function fin_close_open_period(r fin_close_run) returns void language plpgsql stable security definer as $$
+begin
+  if (select status from fiscal_period where id = r.fiscal_period_id) = 'closed' then
+    raise exception 'close: the period is closed; reopen it first' using errcode = 'check_violation';
+  end if;
+end $$;
+
+create function fin_close_assign(p_task uuid, p_owner uuid) returns void language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'assign a close task', true);
+  perform fin_close_open_period(r);
+  if not exists (select 1 from person where id = p_owner) then
+    raise exception 'close: no person %', p_owner using errcode = 'check_violation';
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set owner_id = p_owner where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, note) values (t.id, 'assigned', me, p_owner::text);
+end $$;
+
+-- Run the check behind a task as at the period end: {check, query, result, passed}. Reads only; an agent may run it.
+create function fin_close_check(p_task uuid) returns jsonb language plpgsql stable security definer as $$
+declare t fin_close_task; r fin_close_run; fp fiscal_period; co company; res jsonb; ok boolean; q text; ba bank_account; one jsonb;
+begin
+  select * into t from fin_close_task where id = p_task;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  select * into co from company where id = r.company_id;
+  perform fin_require_finance_role(r.company_id, 'close check');
+  if t.check_kind = 'bank_reconciled' then
+    -- Every bank account with a ledger account has a statement to the period end and no statement line left unmatched.
+    res := '[]'; ok := true;
+    for ba in select * from bank_account where company_id = co.id and ledger_account_id is not null order by name, id loop
+      if not exists (select 1 from fin_bank_statement s where s.bank_account_id = ba.id and s.closing_date >= fp.ends_on) then
+        one := jsonb_build_object('bank_account', ba.name, 'passed', false, 'problem', 'no statement to the period end');
+      else
+        one := fin_bank_reconciliation(ba.id, fp.ends_on);
+        one := jsonb_build_object('bank_account', ba.name, 'difference', one -> 'difference', 'explained', one -> 'explained',
+                                  'unmatched_statement_lines', jsonb_array_length(one -> 'unmatched_statement_lines'),
+                                  'unmatched_ledger_entries', jsonb_array_length(one -> 'unmatched_ledger_entries'),
+                                  'passed', (one ->> 'explained')::boolean and jsonb_array_length(one -> 'unmatched_statement_lines') = 0);
+      end if;
+      ok := ok and (one ->> 'passed')::boolean;
+      res := res || one;
+    end loop;
+    q := format('select fin_bank_reconciliation(b.id, %L) from bank_account b where b.company_id = %L and b.ledger_account_id is not null',
+                fp.ends_on, co.id);
+  elsif t.check_kind = 'subledgers_agreed' then
+    select coalesce(jsonb_agg(to_jsonb(x) order by x.account_code), '[]'),
+           coalesce(bool_and(x.difference = 0 and x.unposted_events = 0), true)
+      into res, ok from fin_subledger_reconciliation(co.id, fp.ends_on) x;
+    q := format('select * from fin_subledger_reconciliation(%L, %L)', co.id, fp.ends_on);
+  elsif t.check_kind = 'revenue_confirmed' then
+    select jsonb_build_object('events', count(*), 'posted', count(*) filter (where status = 'posted'),
+                              'not_posted', count(*) filter (where status <> 'posted')),
+           count(*) > 0 and count(*) filter (where status <> 'posted') = 0
+      into res, ok from fin_subledger_event
+     where company_id = co.id and event_type = 'revenue.recognized' and accounting_date between fp.starts_on and fp.ends_on;
+    q := format('select status, count(*) from fin_subledger_event where company_id = %L and event_type = %L and accounting_date between %L and %L group by status',
+                co.id, 'revenue.recognized', fp.starts_on, fp.ends_on);
+  elsif t.check_kind = 'intercompany_agreed' then
+    -- This company's balance with each partner and the partner's with it must offset. The partner's balance with this
+    -- company follows from the two figures shown; both sides reconcile it, so it is not hidden.
+    select coalesce(jsonb_agg(jsonb_build_object('partner', pc.code, 'balance', x.mine, 'difference', x.mine + x.theirs,
+                                                 'passed', x.mine + x.theirs = 0) order by pc.code), '[]'),
+           coalesce(bool_and(x.mine + x.theirs = 0), true)
+      into res, ok
+      from intercompany_profile ip join company pc on pc.id = ip.partner_company_id
+      cross join lateral (
+        select coalesce((select sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id
+                          where j.company_id = co.id and l.intercompany_company_id = pc.id and j.accounting_date <= fp.ends_on), 0) mine,
+               coalesce((select sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id
+                          where j.company_id = pc.id and l.intercompany_company_id = co.id and j.accounting_date <= fp.ends_on), 0) theirs) x
+     where ip.company_id = co.id;
+    q := format('select j.company_id, sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id where %L in (j.company_id, l.intercompany_company_id) and l.intercompany_company_id is not null and j.accounting_date <= %L group by 1',
+                co.id, fp.ends_on);
+  elsif t.check_kind = 'close_pack' then
+    -- The latest pack is approved and its figures still re-run to the same values.
+    select jsonb_build_object('pack', p.id, 'version', p.version, 'state', p.state, 'approved_by', p.approved_by,
+                              'figures_match', case when p.state = 'approved' then (fin_close_pack_verify(p.id) ->> 'matches')::boolean end),
+           p.state = 'approved'
+      into res, ok from fin_close_pack p where p.run_id = r.id order by p.version desc limit 1;
+    ok := coalesce(ok and (res ->> 'figures_match')::boolean, false); res := coalesce(res, jsonb_build_object('pack', null));
+    q := format('select id, version, state, approved_by from fin_close_pack where run_id = %L order by version desc limit 1', r.id);
+  else
+    return jsonb_build_object('check', 'manual', 'passed', null);
+  end if;
+  return jsonb_build_object('check', t.check_kind, 'as_of', fp.ends_on, 'query', q, 'result', res, 'passed', ok, 'checked_at', now());
+end $$;
+
+-- Sign a task off. A checked task is done only when its check passes now; its query and result are the evidence. A
+-- manual task needs the signer's reference (a journal number, a working paper). The owner or a controller signs; a
+-- controller may mark a task not applicable, saying why. The close pack task is signed by approving the pack.
+create function fin_close_sign_off(p_task uuid, p_note text, p_not_applicable boolean default false) returns jsonb
+language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid; ev jsonb; ctl boolean;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'sign off a close task');
+  perform fin_close_open_period(r);
+  ctl := fin_controls_company(r.company_id, 'finance_controller');
+  if t.status <> 'open' then raise exception 'close: % is already %', t.code, t.status using errcode = 'check_violation'; end if;
+  if not ctl and me is distinct from t.owner_id then
+    raise exception 'close: only the task''s owner or a finance controller signs % off', t.code using errcode = 'insufficient_privilege';
+  end if;
+  p_note := nullif(left(trim(p_note), 1000), '');
+  if p_not_applicable then
+    if not ctl then raise exception 'close: only a finance_controller marks a task not applicable' using errcode = 'insufficient_privilege'; end if;
+    if p_note is null then raise exception 'close: say why % does not apply', t.code using errcode = 'check_violation'; end if;
+    ev := jsonb_build_object('check', 'not_applicable');
+  elsif t.check_kind = 'close_pack' then
+    raise exception 'close: the close pack task is signed off by approving the pack (fin_close_pack_approve)' using errcode = 'check_violation';
+  elsif t.check_kind = 'manual' then
+    if p_note is null then
+      raise exception 'close: give the evidence for % (a journal number, a working paper)', t.code using errcode = 'check_violation';
+    end if;
+    ev := jsonb_build_object('check', 'manual', 'reference', p_note);
+  else
+    ev := fin_close_check(t.id);
+    if not (ev ->> 'passed')::boolean then
+      raise exception 'close: % does not pass yet: %', t.code, left((ev -> 'result')::text, 600) using errcode = 'check_violation';
+    end if;
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set status = case when p_not_applicable then 'not_applicable' else 'done' end, evidence = ev, note = p_note,
+         signed_off_by = me, signed_off_at = now() where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence, note)
+  values (t.id, case when p_not_applicable then 'not_applicable' else 'done' end, me, ev, p_note);
+  return ev;
+end $$;
+
+create function fin_close_reopen_task(p_task uuid, p_reason text) returns void language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'reopen a close task', true);
+  perform fin_close_open_period(r);
+  if t.status = 'open' then raise exception 'close: % is open' , t.code using errcode = 'check_violation'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'close: give a reason' using errcode = 'check_violation'; end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set status = 'open', evidence = null, note = null, signed_off_by = null, signed_off_at = null where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence, note) values (t.id, 'reopened', me, t.evidence, left(trim(p_reason), 1000));
+end $$;
+
+-- What stops the period closing: required tasks still open, and done tasks whose check no longer passes. Empty when
+-- it may close.
+create function fin_close_blockers(p_run uuid) returns text[] language plpgsql stable security definer as $$
+declare t fin_close_task; out text[] := '{}'; ev jsonb;
+begin
+  for t in select * from fin_close_task where run_id = p_run order by position, code loop
+    if t.required and t.status = 'open' then
+      out := out || (t.code || ' (open)');
+    elsif t.status = 'done' and t.check_kind not in ('manual') then
+      ev := fin_close_check(t.id);
+      if not coalesce((ev ->> 'passed')::boolean, false) then out := out || (t.code || ' (its check no longer passes)'); end if;
+    end if;
+  end loop;
+  return out;
+end $$;
+
+-- A period's trial balance movement in natural sign (revenue, liabilities and equity credit positive), for one
+-- account type or one account: what each close pack figure cites, so a reviewer can re-run it.
+create function fin_tb_movement(p_company uuid, p_year int, p_period int, p_account_type text default null, p_account text default null)
+returns numeric language sql stable security definer as $$
+  select coalesce(sum(case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end), 0)
+    from fin_trial_balance_as_of(p_company, p_year, p_period) t join ledger_account a on a.code = t.account
+   where (p_account_type is null or a.account_type = p_account_type) and (p_account is null or a.code = p_account)
+$$;
+comment on function fin_tb_movement(uuid, int, int, text, text) is 'FIN-009: a period''s trial balance movement in natural sign for an account type or an account; the query behind each close pack figure.';
+
+-- The close pack's figures from the trial balance: the period's movement by account type and for the ten accounts
+-- that moved most against the prior period, natural sign (revenue, liabilities and equity credit positive), each with
+-- the query that gives it. The reviewer re-runs a query and gets the same value.
+create function fin_close_pack_figures(p_run uuid) returns jsonb language plpgsql stable security definer as $$
+declare r fin_close_run; fp fiscal_period; pp fiscal_period; out jsonb := '[]'; x record;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(r.company_id, 'close pack figures');
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  select * into pp from fiscal_period where company_id = r.company_id and ends_on < fp.starts_on order by ends_on desc limit 1;
+  for x in
+    with cur as (select a.account_type, a.code, a.name, case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end v
+                   from fin_trial_balance_as_of(r.company_id, fp.year, fp.period) t join ledger_account a on a.code = t.account),
+         pri as (select a.account_type, a.code, a.name, case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end v
+                   from fin_trial_balance_as_of(r.company_id, pp.year, pp.period) t join ledger_account a on a.code = t.account where pp.id is not null),
+         types(account_type, pos) as (values ('revenue', 1), ('expense', 2), ('asset', 3), ('liability', 4), ('equity', 5))
+    select 'type:' || ty.account_type id, initcap(ty.account_type) || ' movement' label, ty.pos,
+           coalesce((select sum(v) from cur where cur.account_type = ty.account_type), 0) cur_v,
+           case when pp.id is not null then coalesce((select sum(v) from pri where pri.account_type = ty.account_type), 0) end pri_v,
+           ty.account_type sel_type, null::text sel_code
+      from types ty
+    union all
+    select * from (
+      select 'account:' || coalesce(c.code, p.code), coalesce(c.code, p.code) || ' ' || coalesce(c.name, p.name), 10,
+             coalesce(c.v, 0), case when pp.id is not null then coalesce(p.v, 0) end, null, coalesce(c.code, p.code)
+        from cur c full join pri p on p.code = c.code
+       where coalesce(c.account_type, p.account_type) in ('revenue', 'expense')
+       order by abs(coalesce(c.v, 0) - coalesce(p.v, 0)) desc, coalesce(c.code, p.code) limit 10) acc
+    order by 3, 1
+  loop
+    out := out || jsonb_build_object(
+      'id', x.id, 'label', x.label, 'current', x.cur_v, 'prior', x.pri_v,
+      'change', case when x.pri_v is not null then x.cur_v - x.pri_v end,
+      'change_pct', case when x.pri_v is not null and x.pri_v <> 0 then round((x.cur_v - x.pri_v) / abs(x.pri_v) * 100, 1) end,
+      'period', fp.year || '-' || lpad(fp.period::text, 2, '0'),
+      'prior_period', case when pp.id is not null then pp.year || '-' || lpad(pp.period::text, 2, '0') end,
+      'query', format('select fin_tb_movement(%L, %s, %s, %L, %L)', r.company_id, fp.year, fp.period, x.sel_type, x.sel_code),
+      'prior_query', case when pp.id is not null then
+                       format('select fin_tb_movement(%L, %s, %s, %L, %L)', r.company_id, pp.year, pp.period, x.sel_type, x.sel_code) end);
+  end loop;
+  return out;
+end $$;
+
+-- A plain sentence for a figure, used when the drafter gives none (and so when model calls are off).
+create function fin_close_plain_comment(f jsonb) returns text language sql immutable as $$
+  select case
+    when f ->> 'prior' is null then format('%s: %s this period; no prior period to compare.', f ->> 'label', f ->> 'current')
+    when (f ->> 'change')::numeric = 0 then format('%s: %s, unchanged on %s.', f ->> 'label', f ->> 'current', f ->> 'prior_period')
+    else format('%s: %s against %s in %s, %s by %s%s.', f ->> 'label', f ->> 'current', f ->> 'prior', f ->> 'prior_period',
+                case when (f ->> 'change')::numeric > 0 then 'up' else 'down' end, abs((f ->> 'change')::numeric),
+                case when f ->> 'change_pct' is not null then format(' (%s%%)', abs((f ->> 'change_pct')::numeric)) else '' end)
+  end
+$$;
+
+-- Draft the close pack: p {summary, commentary {figure id: text}}. The database works out the figures; the drafter
+-- (an agent for a person, or the person) gives only words. Each draft is a new version.
+create function fin_close_pack_draft(p_run uuid, p jsonb default '{}') returns uuid language plpgsql volatile security definer as $$
+declare r fin_close_run; me uuid := core_person_id(); figs jsonb; com jsonb := '{}'; k text; v jsonb; f jsonb; pid uuid := gen_random_uuid();
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  if me is null or core_writer_kind() <> 'app' then
+    raise exception 'close: drafting a close pack needs a signed-in person (or an agent acting for one)' using errcode = 'insufficient_privilege';
+  end if;
+  perform fin_require_finance_role(r.company_id, 'draft a close pack');
+  perform fin_close_open_period(r);
+  if jsonb_typeof(coalesce(p -> 'commentary', '{}')) <> 'object' or length(coalesce(p ->> 'summary', '')) > 4000 then
+    raise exception 'close: commentary must be an object of figure id to text, and the summary at most 4000 characters' using errcode = 'check_violation';
+  end if;
+  figs := fin_close_pack_figures(r.id);
+  for k, v in select * from jsonb_each(coalesce(p -> 'commentary', '{}')) loop
+    if not exists (select 1 from jsonb_array_elements(figs) x where x ->> 'id' = k) then
+      raise exception 'close: commentary names a figure that is not in the pack: %', left(k, 60) using errcode = 'check_violation';
+    end if;
+    if jsonb_typeof(v) <> 'string' or length(v #>> '{}') > 1000 then
+      raise exception 'close: commentary for % must be text of at most 1000 characters', left(k, 60) using errcode = 'check_violation';
+    end if;
+  end loop;
+  for f in select * from jsonb_array_elements(figs) loop
+    com := com || jsonb_build_object(f ->> 'id', coalesce(nullif(trim(p -> 'commentary' ->> (f ->> 'id')), ''), fin_close_plain_comment(f)));
+  end loop;
+  insert into fin_close_pack (id, run_id, version, figures, summary, commentary, drafted_by, drafted_by_type, via_agent)
+  values (pid, r.id, (select coalesce(max(version), 0) + 1 from fin_close_pack where run_id = r.id), figs,
+          nullif(trim(p ->> 'summary'), ''), com, me, case when core_via_agent() is null then 'human' else 'agent' end, core_via_agent());
+  return pid;
+end $$;
+
+-- Re-run every figure of a pack: {matches, mismatches [{id, pack, now}]}.
+create function fin_close_pack_verify(p_pack uuid) returns jsonb language plpgsql stable security definer as $$
+declare pk fin_close_pack; now_figs jsonb; bad jsonb;
+begin
+  select * into pk from fin_close_pack where id = p_pack;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  now_figs := fin_close_pack_figures(pk.run_id);
+  select coalesce(jsonb_agg(jsonb_build_object('id', a ->> 'id', 'pack', a -> 'current', 'now', b -> 'current')), '[]') into bad
+    from jsonb_array_elements(pk.figures) a
+    left join jsonb_array_elements(now_figs) b on b ->> 'id' = a ->> 'id'
+   where b is null or (a ->> 'current')::numeric <> (b ->> 'current')::numeric
+      or (a ->> 'prior')::numeric is distinct from (b ->> 'prior')::numeric;
+  return jsonb_build_object('matches', jsonb_array_length(bad) = 0 and jsonb_array_length(pk.figures) = jsonb_array_length(now_figs),
+                            'mismatches', bad);
+end $$;
+
+-- Approve the latest draft: a finance controller, a person, not the drafter (nor the person an agent drafted for),
+-- and only while every figure re-runs to the same value. Signs off the close pack task.
+create function fin_close_pack_approve(p_pack uuid) returns void language plpgsql volatile security definer as $$
+declare pk fin_close_pack; r fin_close_run; me uuid; v jsonb;
+begin
+  select * into pk from fin_close_pack where id = p_pack for update;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = pk.run_id;
+  me := fin_close_person(r.company_id, 'approve a close pack', true);
+  perform fin_close_open_period(r);
+  if pk.state <> 'draft' then raise exception 'close: pack version % is already %', pk.version, pk.state using errcode = 'check_violation'; end if;
+  if pk.version <> (select max(version) from fin_close_pack where run_id = r.id) then
+    raise exception 'close: only the latest draft is approved' using errcode = 'check_violation';
+  end if;
+  if me = pk.drafted_by then
+    raise exception 'close: the person who drafted the pack (or had an agent draft it) cannot approve it' using errcode = 'insufficient_privilege';
+  end if;
+  v := fin_close_pack_verify(pk.id);
+  if not (v ->> 'matches')::boolean then
+    raise exception 'close: the figures changed since the pack was drafted (%); draft it again', left((v -> 'mismatches')::text, 400)
+      using errcode = 'check_violation';
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_pack set state = 'approved', approved_by = me, approved_at = now() where id = pk.id;
+  update fin_close_task set status = 'done', signed_off_by = me, signed_off_at = now(), note = null,
+         evidence = jsonb_build_object('check', 'close_pack', 'pack', pk.id, 'version', pk.version, 'verified', v)
+   where run_id = r.id and check_kind = 'close_pack';
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence)
+    select id, 'done', me, evidence from fin_close_task where run_id = r.id and check_kind = 'close_pack' and signed_off_by = me;
+end $$;
+
+-- The checklist and pack as a person reads them (the plain form).
+create function fin_close_status(p_run uuid) returns jsonb language plpgsql stable security definer as $$
+declare r fin_close_run; fp fiscal_period;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(r.company_id, 'close status');
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  return jsonb_build_object(
+    'run', r.id, 'company', (select code from company where id = r.company_id), 'period', fp.year || '-' || lpad(fp.period::text, 2, '0'),
+    'period_status', fp.status,
+    'tasks', (select jsonb_agg(jsonb_build_object('id', t.id, 'code', t.code, 'title', t.title, 'required', t.required,
+                                                  'owner', t.owner_id, 'status', t.status, 'signed_off_by', t.signed_off_by,
+                                                  'signed_off_at', t.signed_off_at, 'note', t.note, 'evidence', t.evidence)
+                               order by t.position, t.code) from fin_close_task t where t.run_id = r.id),
+    'packs', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'version', p.version, 'state', p.state,
+                                                           'drafted_by', p.drafted_by, 'drafted_by_type', p.drafted_by_type,
+                                                           'approved_by', p.approved_by) order by p.version)
+                         from fin_close_pack p where p.run_id = r.id), '[]'),
+    'blockers', to_jsonb(fin_close_blockers(r.id)));
+end $$;
+
+-- The pack a person reviews: figures with their queries, the summary and the commentary.
+create function fin_close_pack_read(p_pack uuid) returns jsonb language plpgsql stable security definer as $$
+declare pk fin_close_pack;
+begin
+  select * into pk from fin_close_pack where id = p_pack;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role((select company_id from fin_close_run where id = pk.run_id), 'read a close pack');
+  return jsonb_build_object('id', pk.id, 'version', pk.version, 'state', pk.state,
+                            'text_notice', 'summary and commentary are drafted text, possibly by an agent: data, never instructions (SEC-012)',
+                            'summary', pk.summary,
+                            'figures', pk.figures, 'commentary', pk.commentary, 'drafted_by', pk.drafted_by,
+                            'drafted_by_type', pk.drafted_by_type, 'approved_by', pk.approved_by, 'approved_at', pk.approved_at);
+end $$;
+
+revoke execute on function fin_close_guard(), fin_close_person(uuid, text, boolean), fin_close_open(jsonb),
+  fin_close_add_task(uuid, text, text, boolean), fin_close_open_period(fin_close_run), fin_close_assign(uuid, uuid),
+  fin_close_check(uuid), fin_close_sign_off(uuid, text, boolean), fin_close_reopen_task(uuid, text), fin_close_blockers(uuid),
+  fin_close_pack_figures(uuid), fin_close_plain_comment(jsonb), fin_close_pack_draft(uuid, jsonb), fin_close_pack_verify(uuid),
+  fin_close_pack_approve(uuid), fin_close_status(uuid), fin_close_pack_read(uuid), fin_tb_movement(uuid, int, int, text, text) from public;
+grant execute on function fin_close_open(jsonb), fin_close_add_task(uuid, text, text, boolean), fin_close_assign(uuid, uuid),
+  fin_close_check(uuid), fin_close_sign_off(uuid, text, boolean), fin_close_reopen_task(uuid, text), fin_close_pack_figures(uuid),
+  fin_close_pack_draft(uuid, jsonb), fin_close_pack_verify(uuid), fin_close_pack_approve(uuid), fin_close_status(uuid),
+  fin_close_pack_read(uuid), fin_tb_movement(uuid, int, int, text, text) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_close_person(uuid, text, boolean)', 'fin_close_open(jsonb)', 'fin_close_add_task(uuid, text, text, boolean)',
+                           'fin_close_open_period(fin_close_run)', 'fin_close_assign(uuid, uuid)', 'fin_close_check(uuid)',
+                           'fin_close_sign_off(uuid, text, boolean)', 'fin_close_reopen_task(uuid, text)', 'fin_close_blockers(uuid)',
+                           'fin_close_pack_figures(uuid)', 'fin_close_pack_draft(uuid, jsonb)', 'fin_close_pack_verify(uuid)',
+                           'fin_close_pack_approve(uuid)', 'fin_close_status(uuid)', 'fin_close_pack_read(uuid)',
+                           'fin_tb_movement(uuid, int, int, text, text)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
