@@ -91,7 +91,9 @@ insert into fin_posting_rule (rule_code, version, event_type, basis, condition, 
 -- FIN-010: a customer receipt debits the bank's ledger account and credits receivables.
 insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
   ('ar_receipt_bank', 1, 'customer_payment.received', 'line', '{"bank_ledger": "1100"}', 'debit', '1100', '{}', 'Seed: receipts into the 1100 bank'),
-  ('ar_receipt_control', 1, 'customer_payment.received', 'total', '{}', 'credit', '1200', '{}', 'Seed: receipt clears receivables');
+  ('ar_receipt_control', 1, 'customer_payment.received', 'total', '{}', 'credit', '1200', '{}', 'Seed: receipt clears receivables'),
+  ('ap_payment_bank', 1, 'supplier_payment.made', 'line', '{"bank_ledger": "1100"}', 'credit', '1100', '{}', 'Seed: payments out of the 1100 bank (FIN-012)'),
+  ('ap_payment_control', 1, 'supplier_payment.made', 'total', '{}', 'debit', '2000', '{}', 'Seed: a payment run clears payables (FIN-012)');
 
 -- FIN-020: UK VAT codes and rates (PSA's NONE and STD20 included), tax rules, and the rules for a PSA invoice void
 -- (the approved entries with the sides swapped).

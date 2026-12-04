@@ -309,7 +309,8 @@
        "created_by",
        "created_at",
        "approved_by",
-       "approved_at"
+       "approved_at",
+       "bic"
       ]
      }
     ]
