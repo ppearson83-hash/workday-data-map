@@ -23,10 +23,10 @@ def scan(*args):
 @pytest.fixture
 def repo_copy(tmp_path):
     """The files the publish step reads, copied so tests can plant strays without touching the repo."""
-    for rel in ('index.html', 'app.js', 'map.js', 'procmap.js', 'nl2sql/guard.mjs', 'architecture/arch.js', 'architecture/modules.json', 'opmodel/operating_model.json', 'industry/frameworks.json', 'integrations/families.json', 'appmap/sample_apps.json', 'underground/routes.json', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
+    for rel in ('index.html', 'app.js', 'map.js', 'procmap.js', 'nl2sql/guard.mjs', 'architecture/arch.js', 'architecture/modules.json', 'opmodel/operating_model.json', 'industry/frameworks.json', 'integrations/families.json', 'appmap/sample_apps.json', 'underground/routes.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
         os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), tmp_path / rel)
-    for d in ('data', 'api', 'design/dist', 'vendor/duckdb', 'vendor/fonts', 'explorer'):
+    for d in ('data', 'design/dist', 'vendor/duckdb', 'vendor/fonts', 'explorer'):
         shutil.copytree(os.path.join(ROOT, d), tmp_path / d)
     return tmp_path
 
@@ -47,12 +47,11 @@ def test_publish_serves_only_the_allow_list(repo_copy):
         assert not f.startswith(('backlog/', 'pipeline/', 'kb/', 'tests/', 'blueprint/', 'mcp/')), f
 
 
-def test_vercel_serves_the_output_folder():
-    v = json.load(open(os.path.join(ROOT, 'vercel.json')))
+def test_vercel_is_retired():
     cfg = json.load(open(os.path.join(ROOT, 'pipeline', 'publish.json')))
-    assert v['outputDirectory'] == cfg['output'] == 'public'
-    assert 'pipeline/publish.mjs' in v['buildCommand']
-    assert not os.path.exists(os.path.join(ROOT, '.vercelignore'))
+    assert cfg['output'] == 'public' and 'functions' not in cfg
+    for f in ('vercel.json', '.vercelignore', 'api'):
+        assert not os.path.exists(os.path.join(ROOT, f)), f
 
 
 def test_stray_root_file_is_not_published(repo_copy):
@@ -63,7 +62,7 @@ def test_stray_root_file_is_not_published(repo_copy):
     assert not (repo_copy / 'public' / 'stray_tenant_export.csv').exists()
 
 
-@pytest.mark.parametrize('rel', ['data/tenant_snapshot.json', 'data/notes.csv', 'api/debug.js'])
+@pytest.mark.parametrize('rel', ['data/tenant_snapshot.json', 'data/notes.csv', 'explorer/debug.js'])
 def test_unlisted_file_in_a_published_folder_fails(repo_copy, rel):
     (repo_copy / rel).write_text('{}')
     r = publish(str(repo_copy))
@@ -135,9 +134,10 @@ def test_documentation_urls_are_not_tenant_hosts(tmp_path):
     assert s.returncode == 0, s.stderr
 
 
-def test_function_bundle_change_fails(repo_copy):
-    v = json.load(open(repo_copy / 'vercel.json'))
-    v['functions']['api/mcp.js']['includeFiles'] = 'mcp/server.js,kb/snapshot/**'
-    (repo_copy / 'vercel.json').write_text(json.dumps(v))
+def test_vercel_config_coming_back_fails(repo_copy):
+    (repo_copy / 'vercel.json').write_text('{}')
+    os.makedirs(repo_copy / 'api')
+    (repo_copy / 'api' / 'x.js').write_text('export default () => {}')
     r = publish(str(repo_copy))
-    assert r.returncode == 1 and 'bundles' in r.stderr
+    assert r.returncode == 1 and 'vercel.json exists' in r.stderr and 'api exists' in r.stderr
+

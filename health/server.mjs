@@ -1,5 +1,5 @@
-// Private, signed-in Tenant health page (TH-014 / TH-012 first slice), served by api/health.js (Vercel) and, later, a
-// Cloudflare Worker. Runs are chunked so that each request stays inside a free Worker's limits (50 outbound fetches,
+// Private, signed-in Tenant health page (TH-014 / TH-012 first slice), served by the Cloudflare Worker
+// (worker/index.js). Runs are chunked so that each request stays inside a free Worker's limits (50 outbound fetches,
 // little CPU, no file system): the browser drives a run batch by batch. See health/README.md "Chunked runs".
 //   GET  /health          page (no valid session: 302 to Workday sign-in, see auth.mjs)
 //   POST /health/run      {}                   -> plan {run, run_id, as_of, checks: [ids], packs}. `run` is a sealed run
@@ -223,8 +223,8 @@ function readBody(req) {
   return isObj(body) ? { body } : { error: json(400, { error: 'bad_json' }) };
 }
 
-// req: { method, route, query, body, headers, ip }; env: the configuration object (the Node environment on Vercel, the
-// Worker's env on Cloudflare). opts is for tests: {packs, catalogue, now}.
+// req: { method, route, query, body, headers, ip }; env: the configuration object (the Worker's env on
+// Cloudflare, a plain object in tests). opts is for tests: {packs, catalogue, now}.
 /** The tenant's own ids and names the packs refer to as {{tenant:<key>}} (TH-034): the HEALTH_TENANT_SETTINGS secret,
  *  a JSON object of key to value. Never in the repository; a check whose setting is missing is skipped. */
 export function tenantSettings(env) {

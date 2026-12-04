@@ -1,9 +1,9 @@
 // Sign-in for the private Tenant health page (/health). Same Workday API client, sealing and callback URL as the
 // live MCP (mcp/live.js): /health sends the browser to Workday sign-in with a sealed 'hstate'; Workday returns to
-// /oauth/workday/callback, where api/live.js hands health states to healthCallback(). The Workday access token then
+// /oauth/workday/callback, where the Worker hands health states to healthCallback(). The Workday access token then
 // lives only inside a sealed, HttpOnly, Secure, SameSite=Lax cookie scoped to /health for at most an hour; no refresh
 // token is kept, nothing is stored server-side, and no token ever appears in a URL or a log line.
-// Kept small on purpose: api/live.js imports it, so it must not pull in the runner, packs or scoring.
+// Kept small on purpose: the live MCP route imports it, so it must not pull in the runner, packs or scoring.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { seal, unseal, workdayAuthorizeUrl, exchangeWorkdayCode } from '../mcp/live.js';
 import { rateLimited } from '../mcp/server.js';
