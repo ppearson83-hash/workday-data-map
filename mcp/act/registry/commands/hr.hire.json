@@ -3,11 +3,11 @@
   "module": "hr",
   "title": "Hire",
   "summary": "Hire a new worker into a supervisory organisation with a job profile.",
-  "description": "Creates the person, their employment and their first assignment. Nothing is written until the hiring manager approves: the preview shows the worker number and person id the hire would take and the manager who will decide.",
+  "description": "Hires into the open position in the supervisory organisation with this job profile (the lowest position id that is there on the hire date and held by nobody). It is planned and applied by the core hire process (hr_event): nothing is written until the hiring manager approves, and the approval creates the person, their employment and their assignment to the position. The preview shows the position, the worker number and person id the hire would take, and the manager who will decide.",
   "implementation": "mcp/act/commands/hr_hire.mjs",
   "approval": {
     "tier": "human_only",
-    "approver": "The manager most members of the supervisory organisation report to",
+    "approver": "The manager of the supervisory organisation (the holder of its manager position, or the nearest one above it), never the requester",
     "agent": "An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."
   },
   "fields": [

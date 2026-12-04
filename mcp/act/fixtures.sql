@@ -52,3 +52,22 @@ from generate_series(1, 12) m;
 insert into ledger_account (code, name, account_type, valid_from) values
   ('6100', 'Travel expense', 'expense', date '2020-01-01'),
   ('2100', 'Accrued liabilities', 'liability', date '2020-01-01');
+
+-- HR-030: open positions in SUP-018 for the hr/hire examples (an engineer and a contingent consultant). A hire is
+-- into a position (core 0026), and the core seed's SUP-018 positions are all filled.
+insert into position (public_id, job_profile_id, supervisory_org_id, location_id, fte, status, valid_during)
+select v.pid, j.id, o.id, p.location_id, 1.0, 'open', daterange('2026-01-01', null)
+from (values ('POS-900001', 'ENG'), ('POS-900002', 'CON')) v(pid, jp)
+join job_profile j on j.code = v.jp
+join org_unit o on o.code = 'SUP-018' and o.org_type = 'supervisory'
+left join position p on p.public_id = 'POS-000044';
+
+-- HR-030: who may start a hire (core 0026 bp_action_policy hire/initiate). Person 3, the requester in the hire examples,
+-- is the HR partner for SUP-018 through the position they hold today.
+insert into role_assignment (position_id, role_code, scope, org_unit_id, valid_during)
+select a.position_id, 'hr_partner', 'org_subtree', o.id, daterange('2026-01-01', null)
+from employment e
+join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+join org_unit o on o.code = 'SUP-018' and o.org_type = 'supervisory'
+where e.person_id = pg_temp.uid('person', 3) and a.position_id is not null
+limit 1;

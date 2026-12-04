@@ -83,9 +83,10 @@ test('with model calls off, every registry command completes through its form an
   // The demo: a hire, a time entry, a finance draft (journal; the registry has no invoice command yet) and time off,
   // each filled in by the person (no agent) from the command's valid example and submitted: completed by its rule, or
   // waiting for the approver, who decides in the inbox (a person's decision, never a model's)
-  const form = { person_id: person, via_agent: null };
   const outcomes = {};
   for (const cmd of REFERENCE_COMMANDS) {
+    // The person the command's own examples are for (hr/hire: person 3, who may start a hire, HR-030)
+    const form = { person_id: cmd.conformance.session?.person ? await uid(db, 'person', cmd.conformance.session.person) : person, via_agent: null };
     const input = cmd.conformance.valid;
     const d = await server.dryRun(form, { command: cmd.id, input });
     assert.ok(!d.error, `${cmd.id} dry run: ${JSON.stringify(d.error)}`);

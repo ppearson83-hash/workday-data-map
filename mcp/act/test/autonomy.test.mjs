@@ -59,15 +59,15 @@ test('an agent session cannot approve a human_only step, directly or through the
   const { db, person, as, server } = await setup();
   try {
     const s = server();
-    const requester = { person_id: await person(42) };
-    const r = await go(s, requester, hire, hire.conformance.valid, 'sec006-hire-0001');
+    const hirer = { person_id: await person(3) };   // HR partner for SUP-018 (fixtures): may start the hire
+    const r = await go(s, hirer, hire, hire.conformance.valid, 'sec006-hire-0001');
     assert.equal(r.status, 'awaiting_approval', JSON.stringify(r));
     const task = (await db.query(`select id, assignee_person_id from bp_task where id = $1`, [r.task_id])).rows[0];
     // The approver's own agent, through the one decision function: refused.
     await assert.rejects(as(task.assignee_person_id, `select core_decide_task($1, 'approved', 'agent tries')`, [task.id], AGENT),
       /agent session cannot decide/);
     // A second agent for the requester themselves: refused too (and nobody approves their own request).
-    await assert.rejects(as(requester.person_id, `select core_decide_task($1, 'approved', null)`, [task.id], 'second-agent'), /agent session cannot decide|not.*assigned|own request/);
+    await assert.rejects(as(hirer.person_id, `select core_decide_task($1, 'approved', null)`, [task.id], 'second-agent'), /agent session cannot decide|not.*assigned|own request/);
     // A direct update: core_app has no UPDATE on bp_task.
     await assert.rejects(as(task.assignee_person_id, `update bp_task set status = 'approved' where id = $1`, [task.id], AGENT), /permission denied/);
     assert.equal((await db.query(`select status from bp_task where id = $1`, [task.id])).rows[0].status, 'open');
@@ -75,7 +75,7 @@ test('an agent session cannot approve a human_only step, directly or through the
     // Through the API an agent never submits a human_only step; a refusal by the gate is written to the audit log.
     await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
     const before = (await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused'`)).rows[0].n;
-    const refused = await go(s, { person_id: requester.person_id, via_agent: AGENT }, hire, hire.conformance.valid, 'sec006-hire-0002');
+    const refused = await go(s, { person_id: hirer.person_id, via_agent: AGENT }, hire, hire.conformance.valid, 'sec006-hire-0002');
     assert.equal(refused.error?.code, 'AUTONOMY_OFF', JSON.stringify(refused));
     const ev = (await db.query(`select payload, via_agent from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
     assert.equal((await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused'`)).rows[0].n, before + 1);
@@ -195,7 +195,7 @@ test('a looping agent leaves one refusal per command and reason per minute, not 
     }
     assert.equal(await count(), before + 1);
     // Another command is its own line in the audit.
-    const h = await go(s, me, hire, hire.conformance.valid, 'sec042-loop-hire');
+    const h = await go(s, { ...me, person_id: await person(3) }, hire, hire.conformance.valid, 'sec042-loop-hire');
     assert.equal(h.error?.code, 'AUTONOMY_OFF', JSON.stringify(h));
     assert.equal(await count(), before + 2);
     // The same refusal for another person the agent acts for is its own line too.
@@ -223,7 +223,7 @@ test('an agent cannot forge the refusal rows the dedup reads, and its refusals a
     assert.equal(r1.error?.code, 'AUTONOMY_OFF', JSON.stringify(r1));
     const last = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
     assert.match(last.payload.capped, /not written/);
-    const r2 = await go(s, me, hire, hire.conformance.valid, 'sec042-cap-0002');
+    const r2 = await go(s, { ...me, person_id: await person(3) }, hire, hire.conformance.valid, 'sec042-cap-0002');
     assert.equal(r2.error?.code, 'AUTONOMY_OFF', JSON.stringify(r2));
     assert.equal((await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused' and via_agent = $1`, [AGENT])).rows[0].n, 30);
   } finally { await db.close(); }
@@ -295,5 +295,48 @@ test('usage inside the ceiling window cannot be deleted or truncated; old usage 
     assert.equal((await db.query(`select writes::int from autonomy_agent_counter where agent = $1`, [AGENT])).rows[0].writes, 1);
     const reg = (await db.query(`select table_name, person_column from sensitivity_register where table_name like 'autonomy_%' order by 1`)).rows;
     assert.deepEqual(reg, [{ table_name: 'autonomy_agent_usage', person_column: 'person_id' }, { table_name: 'autonomy_switch', person_column: 'set_by' }]);
+  } finally { await db.close(); }
+});
+
+// HR-030: a hire submitted through act is approved by the core's own trigger (0026): the instance carries the core
+// request and route, the task is the core's manager_approval, and the approval applies the hire once.
+test('a hire submitted by a person is applied when the manager approves it', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    // An ordinary employee may not start a hire; the core's initiate rule is applied by act too.
+    const employee = await go(s, { person_id: await person(42) }, hire, hire.conformance.valid, 'hr030-hire-0000');
+    assert.equal(employee.error?.code, 'NOT_AUTHORIZED', JSON.stringify(employee));
+    // An agent's draft for the HR partner opens no manager_approval task, so nothing can be approved from it.
+    const draft = await go(s, { person_id: await person(3), via_agent: 'hr030-agent' }, hire, hire.conformance.valid, 'hr030-hire-draft');
+    assert.equal(draft.status, 'draft_saved', JSON.stringify(draft));
+    assert.equal((await db.query(`select count(*)::int as n from bp_task where bp_instance_id = $1 and step_key = 'manager_approval'`, [draft.bp_instance_id])).rows[0].n, 0);
+    const requester = { person_id: await person(3) };   // HR partner for SUP-018 (fixtures)
+    const r = await go(s, requester, hire, hire.conformance.valid, 'hr030-hire-0001');
+    assert.equal(r.status, 'awaiting_approval', JSON.stringify(r));
+    const inst = (await db.query(`select input from bp_instance where id = $1`, [r.bp_instance_id])).rows[0].input;
+    assert.deepEqual(inst.route, ['manager_approval']);
+    assert.equal(inst.request.hire_date, hire.conformance.valid.hire_date);
+    assert.ok(inst.request.position_id);
+    const task = (await db.query(`select id, step_key, assignee_person_id from bp_task where id = $1`, [r.task_id])).rows[0];
+    assert.equal(task.step_key, 'manager_approval');
+    assert.notEqual(task.assignee_person_id, requester.person_id);
+    await as(task.assignee_person_id, `select core_decide_task($1, 'approved', 'welcome')`, [task.id]);
+    const bp = (await db.query(`select status, subject_id from bp_instance where id = $1`, [r.bp_instance_id])).rows[0];
+    assert.equal(bp.status, 'completed');
+    const hired = (await db.query(`select subject_id from event_log where event_type = 'worker.hired' and bp_instance_id = $1`, [r.bp_instance_id])).rows;
+    assert.equal(hired.length, 1);
+    const emp = (await db.query(`select e.id, e.hire_date::text as hire_date, a.position_id from employment e
+      join person p on p.id = e.person_id join assignment a on a.employment_id = e.id and upper_inf(a.recorded_during)
+      where lower(p.work_email) = lower($1)`, [hire.conformance.valid.work_email])).rows;
+    assert.equal(emp.length, 1);
+    assert.equal(emp[0].hire_date, hire.conformance.valid.hire_date);
+    assert.equal(emp[0].id, hired[0].subject_id);
+    assert.equal(emp[0].position_id, inst.request.position_id);
+    assert.equal((await db.query(`select status from position where id = $1`, [inst.request.position_id])).rows[0].status, 'filled');
+    // The position is filled now, so the same hire again has no open position.
+    const again = await s.dryRun(requester, { command: hire.id, input: { ...hire.conformance.valid, work_email: 'ada.two@demo.invalid' } });
+    assert.equal(again.error?.code, 'INPUT_INVALID', JSON.stringify(again));
+    assert.match(again.error.message, /No open ENG position in SUP-018/);
   } finally { await db.close(); }
 });
