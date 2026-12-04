@@ -17,10 +17,17 @@
 -- * Only the owner writes either table (nothing else has a write grant); the auditor (SEC-007) reads them and runs the
 --   checks; nothing is granted to core_app, so the API cannot reach them.
 --
--- Residuals, accepted (design.md): the checks are evidence that someone recorded, not proof (a backup row says a
--- backup ran; the restore drill is what proves one restores). A production database whose evidence goes stale is not
--- demoted: security/gate/gate.py fails and the owner is told, because demoting would not move any data. The DPA,
--- region and MFA review are attestations by the owner with a date.
+-- * The server stamps every evidence row: recorded_by is the login, recorded_at is now, and for everything but a
+--   backup so is `at`. A backup names what was kept (a provider backup id, or a dump file with its sha256) and cannot
+--   be dated in the future. A tier change is written only by the gate itself. Each row is also written to event_log,
+--   so it is in the SEC-007 audit chain, and the evidence_intact check compares the two.
+--
+-- Residuals, accepted (design.md): the owner is the trust root. A non-superuser owner can disable these triggers,
+-- set production and rewrite gate_evidence; evidence_intact and the published audit chain head are what show it
+-- afterwards. The checks are evidence that someone recorded, not proof (a backup row says a backup was kept; the
+-- restore drill is what proves it restores). A production database whose evidence goes stale is not demoted:
+-- security/gate/gate.py fails and the owner is told, because demoting would not move any data. The DPA, region and
+-- MFA review are attestations by the owner with a date.
 
 create table environment_gate (
   id boolean primary key default true check (id),
@@ -51,18 +58,22 @@ create table gate_evidence (
   id bigserial primary key,
   kind text not null check (kind in ('backup', 'restore_drill', 'key_scan', 'tier_change')),
   at timestamptz not null default now(),
+  recorded_at timestamptz not null default now(),
   ok boolean not null,
   detail jsonb not null default '{}' check (jsonb_typeof(detail) = 'object'),
-  recorded_by text not null default session_user
+  recorded_by text not null default session_user,
+  event_id bigint
 );
-create index gate_evidence_kind_at on gate_evidence (kind, at desc);
+create index gate_evidence_kind_id on gate_evidence (kind, id desc);
 comment on table gate_evidence is 'SEC-014: append-only evidence for the production gate: backups, restore drills, service-role key scans and tier changes. Counts, hashes and timestamps only, never row contents. Sensitivity class: internal.';
 comment on column gate_evidence.id is 'Sequence.';
 comment on column gate_evidence.kind is 'backup, restore_drill, key_scan or tier_change.';
-comment on column gate_evidence.at is 'When it happened (a backup: when it was taken).';
+comment on column gate_evidence.at is 'When it happened: set by the server, except a backup''s, which is when it was taken (never in the future).';
+comment on column gate_evidence.recorded_at is 'When the row was written (set by the server).';
 comment on column gate_evidence.ok is 'Whether it succeeded.';
-comment on column gate_evidence.detail is 'What the script found: e.g. backup method, row counts compared, chain heads, files scanned.';
-comment on column gate_evidence.recorded_by is 'The login that recorded it.';
+comment on column gate_evidence.detail is 'What the script found: e.g. the backup kept (artifact, sha256), row counts compared, chain heads, files scanned.';
+comment on column gate_evidence.recorded_by is 'The login that recorded it (set by the server).';
+comment on column gate_evidence.event_id is 'The event_log row (event_type gate.evidence) that puts this row in the SEC-007 audit chain.';
 
 insert into sensitivity_register (table_name, class, person_column) values
   ('environment_gate', 'internal', 'id'),
@@ -87,6 +98,40 @@ create trigger gate_evidence_append_only before update or delete on gate_evidenc
   for each row execute function core_gate_evidence_append_only();
 create trigger gate_evidence_no_truncate before truncate on gate_evidence
   for each statement execute function core_gate_evidence_append_only();
+
+-- The server, not the writer, says who recorded a row and when, and puts it in the audit chain.
+create function core_gate_evidence_stamp() returns trigger language plpgsql security definer as $$
+begin
+  new.recorded_by := session_user;
+  new.recorded_at := now();
+  if new.kind = 'tier_change' and pg_trigger_depth() < 2 then
+    raise exception 'gate_evidence: a tier change is recorded by the gate itself (update environment_gate)'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if new.kind = 'backup' then
+    if new.at > now() + interval '5 minutes' then
+      raise exception 'gate_evidence: a backup cannot have been taken in the future (%)', new.at using errcode = 'check_violation';
+    end if;
+    if new.ok and (coalesce(btrim(new.detail ->> 'artifact'), '') = ''
+                   or (new.detail ->> 'method' = 'dump' and coalesce(new.detail ->> 'sha256', '') !~ '^[0-9a-f]{64}$')) then
+      raise exception 'gate_evidence: a backup names what was kept: a provider backup id, or a dump file and its sha256'
+        using errcode = 'check_violation';
+    end if;
+  else
+    new.at := now();
+  end if;
+  if new.kind = 'restore_drill' and new.ok and not exists (
+       select 1 from gate_evidence b where b.kind = 'backup' and b.ok and b.id::text = new.detail ->> 'backup_id') then
+    raise exception 'gate_evidence: a passing restore drill names the recorded backup it restored' using errcode = 'check_violation';
+  end if;
+  insert into event_log (event_type, subject_type, payload, actor_service)
+    values ('gate.evidence', 'environment', jsonb_build_object('evidence_id', new.id, 'kind', new.kind, 'ok', new.ok,
+            'at', new.at, 'detail_sha256', encode(sha256(convert_to(new.detail::text, 'UTF8')), 'hex')), 'owner')
+    returning id into new.event_id;
+  return new;
+end $$;
+create trigger gate_evidence_stamp before insert on gate_evidence
+  for each row execute function core_gate_evidence_stamp();
 
 -- Each check, for a given gate row (the trigger passes the row being written, before it is stored).
 create function core_gate_checks_for(g environment_gate)
@@ -113,32 +158,60 @@ begin
   evidence := coalesce('lower environments confirmed synthetic ' || g.lower_envs_synthetic_on, 'never confirmed')
               || ' (within 90 days)'; return next;
 
-  select * into e from gate_evidence x where x.kind = 'backup' and x.ok order by x.at desc limit 1;
+  select * into e from gate_evidence x where x.kind = 'backup' and x.ok and x.at <= x.recorded_at + interval '5 minutes'
+   order by x.at desc, x.id desc limit 1;
   check_name := 'backup'; pass := e.at > now() - interval '26 hours';
   evidence := coalesce('last backup ' || to_char(e.at at time zone 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') || ' by '
-                       || coalesce(e.detail ->> 'method', 'unstated method'), 'no backup recorded') || ' (within 26 hours)';
+                       || coalesce(e.detail ->> 'method', 'unstated method') || ', kept as ' || coalesce(e.detail ->> 'artifact', '?'),
+                       'no backup recorded') || ' (within 26 hours)';
   pass := coalesce(pass, false); return next;
 
-  select * into e from gate_evidence x where x.kind = 'restore_drill' and x.ok order by x.at desc limit 1;
+  select * into e from gate_evidence x where x.kind = 'restore_drill' and x.ok order by x.id desc limit 1;
   check_name := 'restore_drill'; pass := coalesce(e.at > now() - interval '30 days', false);
   evidence := coalesce('last passing drill ' || to_char(e.at at time zone 'UTC', 'YYYY-MM-DD'), 'no passing restore drill')
               || ' (within 30 days)'; return next;
 
-  select * into e from gate_evidence x where x.kind = 'key_scan' order by x.at desc limit 1;
+  select * into e from gate_evidence x where x.kind = 'key_scan' order by x.id desc limit 1;
   check_name := 'secret_key'; pass := coalesce(e.ok and e.at > now() - interval '7 days', false);
   evidence := coalesce(case when e.ok then 'no key found' else 'KEY FOUND' end || ' in ' || coalesce(e.detail ->> 'files', '?')
                        || ' files, scanned ' || to_char(e.at at time zone 'UTC', 'YYYY-MM-DD'), 'never scanned')
               || ' (within 7 days)'; return next;
 
-  -- SEC-008: every read policy of a logged class calls the read logger (as test_read_log checks in CI).
-  select string_agg(pol.tablename || '.' || pol.policyname, ', ' order by pol.tablename) into unwrapped
-    from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
-   where pol.schemaname = current_schema() and pol.cmd = 'SELECT' and 'core_app' = any (pol.roles)
-     and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
-     and pol.tablename || '.' || pol.policyname <> 'person_pronouns.person_pronouns_shown'
-     and pol.qual not like '%core_note_read%';
+  -- SEC-008: every policy that lets core_app (or everyone) read a table of a logged class has the shape 0053 gives it,
+  -- case when <who may read> then core_note_read(...) else false end, with the logger called once, so no row is seen
+  -- without being logged; and every such table has row security on. Shared with test_read_log.
+  select string_agg(x, ', ' order by x) into unwrapped from (
+    select pol.tablename || '.' || pol.policyname as x
+      from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
+     where pol.schemaname = current_schema() and pol.cmd in ('SELECT', 'ALL') and pol.roles && array['core_app', 'public']::name[]
+       and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
+       and pol.tablename || '.' || pol.policyname <> 'person_pronouns.person_pronouns_shown'
+       and not (coalesce(pol.qual, pol.with_check, '') ~ ('^\s*CASE\s+WHEN .* THEN core_log\.core_note_read(_employment)?\([a-z_]+, ''[a-z_]+''::text\)'
+                                                         || '\s+ELSE false\s+END$')
+                and (length(pol.qual) - length(replace(pol.qual, 'core_note_read', ''))) / length('core_note_read') = 1)
+    union all
+    select r.table_name || ' (row security off)'
+      from sensitivity_register r left join pg_class c on c.relname = r.table_name and c.relkind in ('r', 'p')
+           and c.relnamespace = current_schema()::regnamespace
+     where r.class in ('compensation', 'bank', 'gov_id', 'special_category') and not coalesce(c.relrowsecurity, false)
+  ) bad;
   check_name := 'read_log'; pass := unwrapped is null and to_regclass('read_log') is not null;
   evidence := coalesce('read policies not logged: ' || unwrapped, 'every read policy of pay, bank, ID and special-category data is logged');
+  return next;
+
+  -- Every evidence row matches the event that chained it, and every chained evidence event still has its row.
+  select string_agg(x, ', ') into unwrapped from (
+    select 'evidence ' || g2.id as x from gate_evidence g2 left join event_log ev on ev.id = g2.event_id
+     where ev.id is null or ev.event_type <> 'gate.evidence' or ev.payload ->> 'evidence_id' <> g2.id::text
+        or ev.payload ->> 'kind' <> g2.kind or (ev.payload ->> 'ok')::boolean <> g2.ok
+        or (ev.payload ->> 'at')::timestamptz <> g2.at
+        or ev.payload ->> 'detail_sha256' <> encode(sha256(convert_to(g2.detail::text, 'UTF8')), 'hex')
+    union all
+    select 'event ' || ev.id from event_log ev
+     where ev.event_type = 'gate.evidence' and not exists (select 1 from gate_evidence g2 where g2.event_id = ev.id)
+    limit 20) bad;
+  check_name := 'evidence_intact'; pass := unwrapped is null;
+  evidence := coalesce('evidence and audit chain disagree: ' || unwrapped, 'every evidence row matches its audit chain event');
   return next;
 end $$;
 
@@ -153,10 +226,20 @@ declare
   failing text;
 begin
   new.updated_at := now();
-  if new.tier = 'production' then
+  if new.tier = 'production' and (tg_op = 'INSERT' or old.tier is distinct from 'production') then
     select string_agg(c.check_name || ': ' || c.evidence, '; ') into failing from core_gate_checks_for(new) c where not c.pass;
     if failing is not null then
       raise exception 'environment_gate: this database cannot be marked production until every gate check passes (%)', failing
+        using errcode = 'check_violation';
+    end if;
+  elsif new.tier = 'production' then
+    -- Already production: stale evidence does not block an update (gate.py reports it), but an update may not break
+    -- an attestation that passed.
+    select string_agg(n.check_name || ': ' || n.evidence, '; ') into failing
+      from core_gate_checks_for(new) n join core_gate_checks_for(old) o using (check_name)
+     where o.pass and not n.pass and n.check_name in ('owner', 'region', 'dpa', 'admin_mfa', 'separate_environments');
+    if failing is not null then
+      raise exception 'environment_gate: this change would break a gate check of a production database (%)', failing
         using errcode = 'check_violation';
     end if;
   end if;
@@ -175,6 +258,7 @@ do $$ begin
   execute format('alter function core_gate_checks() set search_path = %I, pg_temp', current_schema());
   execute format('alter function core_environment_gate_guard() set search_path = %I, pg_temp', current_schema());
   execute format('alter function core_gate_evidence_append_only() set search_path = %I, pg_temp', current_schema());
-  execute 'revoke execute on function core_gate_checks_for(environment_gate), core_gate_checks(), core_environment_gate_guard(), core_gate_evidence_append_only() from public';
+  execute format('alter function core_gate_evidence_stamp() set search_path = %I, pg_temp', current_schema());
+  execute 'revoke execute on function core_gate_checks_for(environment_gate), core_gate_checks(), core_environment_gate_guard(), core_gate_evidence_append_only(), core_gate_evidence_stamp() from public';
   execute 'grant execute on function core_gate_checks() to core_auditor';
 end $$;

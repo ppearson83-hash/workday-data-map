@@ -6,7 +6,8 @@
 # 2. Applies this branch's migrations and setup.sql; an existing table that gains or loses rows fails, unless a new
 #    migration declares the growth in blueprint/core/upgrade_growth.csv; policy tables reloaded from repo files are
 #    exempt (blueprint/core/upgrade_compare.sh, shared with upgrade_check.sh).
-# 3. Checks what Supabase's API roles can reach: anon nothing in public, authenticated only through core_app.
+# 3. Checks what Supabase's API roles can reach: anon nothing in public, authenticated only through core_app,
+#    service_role not the production gate (SEC-014).
 # 4. Signs in as a seeded person through request.jwt.claims (as PostgREST does): they read their own employment and
 #    not everyone's;
 #    anon reading person is refused.
@@ -66,6 +67,13 @@ temp="$("${PSQL[@]}" -A -t -c "select string_agg(r, ', ') from unnest(array['ano
   where has_database_privilege(r, current_database(), 'TEMPORARY')")"
 [ -z "$temp" ] || { echo "these roles can create temporary objects: $temp (run blueprint/core/supabase/setup.sql)" >&2; exit 1; }
 echo "anon, authenticated and core_app cannot create temporary objects"
+
+# SEC-014: service_role (BYPASSRLS) cannot write the production gate; setup.sql revokes it.
+gate="$("${PSQL[@]}" -A -t -c "select string_agg(t, ', ') from unnest(array['environment_gate', 'gate_evidence']) t
+  where exists (select 1 from pg_roles where rolname = 'service_role')
+    and has_table_privilege('service_role', t, 'select, insert, update, delete, truncate')")"
+[ -z "$gate" ] || { echo "service_role can reach the production gate: $gate (run blueprint/core/supabase/setup.sql)" >&2; exit 1; }
+echo "service_role cannot reach the production gate tables"
 
 # A signed-in person, the way PostgREST does it: role authenticated, the token's claims in request.jwt.claims.
 SUB="$("${PSQL[@]}" -A -t -c "update person set auth_user_id = gen_random_uuid()

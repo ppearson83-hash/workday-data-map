@@ -166,6 +166,9 @@ def test_every_read_policy_of_a_logged_class_calls_the_logger_once(db):
     assert int(db.val(f"""select count(*) from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
       where pol.schemaname = current_schema() and pol.cmd = 'SELECT' and r.class in {LOGGED}""")) >= 7
     assert 'core_note_read_employment' in db.val("select qual from pg_policies where policyname = 'event_detail_read'")
+    # The production gate's read_log check (SEC-014, core 0061) is the stricter form of this one: FOR ALL and TO
+    # PUBLIC policies too, the 0053 shape exactly, and row security on for every logged table.
+    assert db.val("select pass::text || ' ' || evidence from core_gate_checks() where check_name = 'read_log'").startswith('true')
 
 
 # Definer functions open to core_app that touch a table of a logged class without calling the logger, and why.

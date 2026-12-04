@@ -1,6 +1,6 @@
 """SEC-014 (core 0061): a database cannot be marked production until every gate check passes, the restore drill proves a
-backup restores with the same rows and audit chain, and the key scan finds a service-role key in what browsers and
-agents are given.
+kept backup restores with the rows and audit chain recorded with it, the server stamps and chains every piece of
+evidence, and the key scan finds a secret key in what browsers and agents are given.
 
 Same setup as test_core.py: a Postgres reached through PGHOST and friends, skipped when PGHOST is not set.
 """
@@ -75,6 +75,15 @@ def db():
             run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {r}', check=False)
 
 
+BACKUPS = None
+
+
+@pytest.fixture(autouse=True, scope='module')
+def backups(tmp_path_factory):
+    global BACKUPS
+    BACKUPS = tmp_path_factory.mktemp('backups')
+
+
 ATTEST = """update environment_gate set name = 'acme-prod', owner_name = 'A. Owner', owner_role = 'Head of IT',
   data_region = 'eu-west-2', dpa_signed_on = current_date - 10, admin_mfa_reviewed_on = current_date - 5,
   lower_envs_synthetic_on = current_date - 5;"""
@@ -92,23 +101,63 @@ def test_production_is_refused_until_every_check_passes(db):
     r = db.sql("update environment_gate set tier = 'production', admin_mfa_reviewed_on = current_date - 120;", check=False)
     assert r.returncode and 'admin_mfa' in r.stderr
 
-    ok, detail = restore_drill.drill(db.name)
+    ok, detail = restore_drill.drill(db.name, out=str(BACKUPS))
     assert ok, detail
-    assert detail['tables_differing'] == 0 and detail['source_head'] and detail['restored_chain']['head'] == detail['source_head']
-    assert gate.main(['--db', db.name]) == 0
+    assert detail['tables_differing'] == 0 and detail['counts_compared'] and detail['restored_chain']['links'] > 0
+    backup = json.loads(db.val(f"select detail from gate_evidence where id = {detail['backup_id']}"))
+    assert os.path.isfile(backup['artifact']) and backup['sha256'] == restore_drill.sha256(backup['artifact'])
+    assert backup['chain_head'] == detail['restored_chain']['head']
+    assert gate.main(['--db', db.name, '--scan', 'worker', 'mcp']) == 0
     assert all(db.checks().values()), db.checks()
     db.sql("update environment_gate set tier = 'production';")
     assert db.val("select detail ->> 'to' from gate_evidence where kind = 'tier_change' order by id desc limit 1") == 'production'
 
 
 def test_stale_or_failed_evidence_fails_the_gate(db):
-    db.sql("insert into gate_evidence (kind, ok, detail, at) values ('backup', true, '{\"method\": \"pitr\"}', now() - interval '3 days');")
+    db.sql("insert into gate_evidence (kind, ok, detail, at) values ('backup', true, '{\"method\": \"pitr\", \"artifact\": \"b-1\"}', now() - interval '3 days');")
     before = db.checks()
     # A newer failed key scan wins over an older clean one.
     db.sql("""insert into gate_evidence (kind, ok, detail) values ('key_scan', false, '{"files": 3, "found_in": ["x"]}');""")
     assert db.checks()['secret_key'] is False and before['backup'] is True
     db.sql("insert into gate_evidence (kind, ok, detail) values ('key_scan', true, '{\"files\": 3}');")
     assert db.checks()['secret_key'] is True
+    # While production, stale evidence does not block an update, but breaking a passing attestation does.
+    assert db.val('select tier from environment_gate') == 'production'
+    db.sql("update environment_gate set admin_mfa_reviewed_on = current_date;")
+    r = db.sql("update environment_gate set dpa_signed_on = null;", check=False)
+    assert r.returncode and 'break a gate check' in r.stderr and 'dpa' in r.stderr
+
+
+def test_the_server_stamps_evidence_and_chains_it(db):
+    # A future date, a forged recorder, a hand-written tier change and a backup that names nothing are refused or
+    # overwritten; a later failed scan is the one that counts, whatever date it claims.
+    r = db.sql("insert into gate_evidence (kind, ok, detail, at) values ('backup', true, '{\"method\": \"pitr\", \"artifact\": \"b\"}', now() + interval '10 years');", check=False)
+    assert r.returncode and 'future' in r.stderr
+    r = db.sql("insert into gate_evidence (kind, ok, detail) values ('backup', true, '{\"method\": \"pitr\"}');", check=False)
+    assert r.returncode and 'names what was kept' in r.stderr
+    r = db.sql("insert into gate_evidence (kind, ok, detail) values ('backup', true, '{\"method\": \"dump\", \"artifact\": \"/x.dump\"}');", check=False)
+    assert r.returncode and 'sha256' in r.stderr
+    r = db.sql("insert into gate_evidence (kind, ok, detail) values ('tier_change', true, '{\"to\": \"production\"}');", check=False)
+    assert r.returncode and 'recorded by the gate itself' in r.stderr
+    r = db.sql("insert into gate_evidence (kind, ok, detail) values ('restore_drill', true, '{\"backup_id\": 999999}');", check=False)
+    assert r.returncode and 'names the recorded backup' in r.stderr
+    db.sql("insert into gate_evidence (kind, ok, detail, at, recorded_by) values ('key_scan', true, '{\"files\": 1}', now() + interval '10 years', 'someone_else');")
+    row = db.val("select at <= now() + interval '1 second', recorded_by = session_user from gate_evidence order by id desc limit 1")
+    assert row == 't|t', row
+    db.sql("""insert into gate_evidence (kind, ok, detail) values ('key_scan', false, '{"found_in": ["app.js"]}');""")
+    assert db.checks()['secret_key'] is False
+    db.sql("insert into gate_evidence (kind, ok, detail) values ('key_scan', true, '{\"files\": 3}');")
+    # Every row is in the audit chain; a row changed behind the triggers' back no longer matches its event.
+    assert db.val("select count(*) from gate_evidence g join event_log e on e.id = g.event_id and e.event_type = 'gate.evidence'") \
+        == db.val('select count(*) from gate_evidence')
+    assert db.checks()['evidence_intact'] is True
+    db.sql("""begin; set local session_replication_role = replica;
+      update gate_evidence set ok = true where id = (select max(id) from gate_evidence where kind = 'key_scan' and not ok); commit;""")
+    assert db.checks()['evidence_intact'] is False
+    db.sql("""begin; set local session_replication_role = replica;
+      update gate_evidence set ok = false where id = (select max(id) from gate_evidence where kind = 'key_scan' and detail ? 'found_in'
+        and detail -> 'found_in' @> '["app.js"]'); commit;""")
+    assert db.checks()['evidence_intact'] is True
 
 
 def test_evidence_is_append_only_and_the_gate_is_owner_only(db):
@@ -125,23 +174,45 @@ def test_evidence_is_append_only_and_the_gate_is_owner_only(db):
     # The auditor reads both and runs the checks, and writes nothing.
     assert db.as_login(AUDITOR, 'select count(*) from environment_gate;').stdout.strip() == '1'
     assert int(db.as_login(AUDITOR, 'select count(*) from gate_evidence;').stdout.strip()) > 0
-    assert db.as_login(AUDITOR, 'select count(*) from core_gate_checks();').stdout.strip() == '9'
+    assert db.as_login(AUDITOR, 'select count(*) from core_gate_checks();').stdout.strip() == '10'
     r = db.as_login(AUDITOR, "update environment_gate set tier = 'development';")
     assert r.returncode
 
 
 def test_the_drill_fails_when_the_backup_lost_an_event(db, tmp_path):
-    # A dump of a copy with one event removed from the chain's end: the counts differ and the source head is missing.
+    # The file kept under a recorded backup's sha256 is a dump of a copy with the chain's last event removed: the
+    # counts and the chain head recorded with the backup no longer match what it restores.
+    good = json.loads(db.val("select detail from gate_evidence where kind = 'backup' and detail ? 'counts' order by id desc limit 1"))
     bad = f'{db.name}_bad'
     run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {bad} template {db.name}')
     run('psql', '-X', '-q', '-d', bad, '-c', """set session_replication_role = replica;
       delete from audit_chain where seq = (select max(seq) from audit_chain);""")
     dump = str(tmp_path / 'bad.dump')
     run('pg_dump', '-Fc', '-f', dump, '-d', bad)
-    ok, detail = restore_drill.drill(db.name, dump)
+    forged = {**good, 'artifact': dump, 'sha256': restore_drill.sha256(dump)}
+    db.sql(f"insert into gate_evidence (kind, ok, detail, at) values ('backup', true, '{json.dumps(forged)}', now() - interval '1 hour');")
+    ok, detail = restore_drill.drill(db.name, dump=dump)
     assert not ok and detail['tables_differing'] >= 1
-    assert any('audit_chain' in p or 'chain' in p for p in detail['problems']), detail['problems']
+    assert any('chain' in p for p in detail['problems']), detail['problems']
     assert db.val("select ok from gate_evidence where kind = 'restore_drill' order by id desc limit 1") == 'f'
+    # A dump nobody recorded as a backup is not drilled at all.
+    (tmp_path / 'stray.dump').write_bytes(b'not a recorded backup')
+    ok, detail = restore_drill.drill(db.name, dump=str(tmp_path / 'stray.dump'))
+    assert not ok and 'not a recorded backup' in detail['problems'][0]
+
+
+def test_a_failure_never_prints_the_password(db, tmp_path, capsys):
+    # pg_dump fails (a version mismatch, say) on a URI that carries a password: the error names neither.
+    shim = tmp_path / 'bin'
+    shim.mkdir()
+    (shim / 'pg_dump').write_text('#!/bin/sh\necho "pg_dump: error: connection to postgresql://u:s3cr3t-pw@h/db failed" >&2\nexit 1\n')
+    (shim / 'pg_dump').chmod(0o755)
+    env = {**os.environ, 'PATH': f"{shim}:{os.environ['PATH']}"}
+    uri = f"postgresql://{os.environ.get('PGUSER', 'postgres')}:{os.environ.get('PGPASSWORD', '')}@{os.environ['PGHOST']}/{db.name}"
+    r = subprocess.run([sys.executable, os.path.join(GATE, 'restore_drill.py'), '--db', uri, '--out', str(tmp_path / 'b')],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 2 and 'pg_dump failed' in r.stderr, r.stderr
+    assert 's3cr3t-pw' not in r.stdout + r.stderr and uri not in r.stdout + r.stderr
 
 
 def test_the_key_scan_finds_a_secret_key_and_never_prints_it(tmp_path, capsys):
@@ -157,5 +228,19 @@ def test_the_key_scan_finds_a_secret_key_and_never_prints_it(tmp_path, capsys):
     assert 'config.json' in out and 'eyJ' not in out
     (tmp_path / 'site' / 'config.json').write_text('SUPABASE_KEY=sb_secret_' + 'a' * 32)
     assert gate.main(['--scan-only', str(tmp_path)]) == 1
-    # The shipped front end and agent configs are clean today.
-    assert gate.main(['--scan-only']) == 0
+    (tmp_path / 'site' / 'config.json').write_text('{}')
+    # Every text file is read, whatever its name: Wrangler's .dev.vars, source maps, .tsx, .py.
+    for name, text in (('.dev.vars', f'SUPABASE_KEY={jwt("service_role")}'), ('app.js.map', json.dumps({'s': [jwt('service_role')]})),
+                       ('App.tsx', 'const db = "postgresql://postgres:Pr0d-pa55@db.abcd.supabase.co:5432/postgres";'),
+                       ('cfg.py', 'SUPABASE_JWT_SECRET = "' + 'k' * 40 + '"')):
+        (tmp_path / 'site' / name).write_text(text)
+        assert gate.main(['--scan-only', str(tmp_path / 'site')]) == 1, name
+        (tmp_path / 'site' / name).unlink()
+    assert gate.main(['--scan-only', str(tmp_path / 'site')]) == 0
+    # Nothing to read, or a path that is not there, fails.
+    (tmp_path / 'empty').mkdir()
+    assert gate.main(['--scan-only', str(tmp_path / 'empty')]) == 1
+    assert gate.main(['--scan-only', str(tmp_path / 'not-built')]) == 1
+    assert 'Pr0d-pa55' not in capsys.readouterr().out
+    # The Worker and the agent tool layers are clean today.
+    assert gate.main(['--scan-only', 'worker', 'mcp', 'ask', 'apps']) == 0

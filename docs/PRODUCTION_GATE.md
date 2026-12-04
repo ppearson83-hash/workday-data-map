@@ -13,27 +13,32 @@ while any check fails (core migration `0061_production_gate.sql`).
 | `dpa` | the data processing agreement with the host has a signed date | the owner |
 | `admin_mfa` | every admin of the hosting account was checked for MFA in the last 90 days | the owner |
 | `separate_environments` | it was confirmed in the last 90 days that development and test hold no production data | the owner |
-| `backup` | a successful backup was taken in the last 26 hours | `gate.py --record-backup`, or the restore drill |
-| `restore_drill` | a restore drill passed in the last 30 days | `restore_drill.py` |
-| `secret_key` | a scan in the last 7 days found no service-role key in the front end or agent configs | `gate.py` |
-| `read_log` | every read policy on pay, bank, ID and special-category data calls the SEC-008 read logger | the database itself |
+| `backup` | a backup that was kept (a provider backup id, or a dump file and its sha256) was taken in the last 26 hours | `gate.py --record-backup`, or `restore_drill.py --out` |
+| `restore_drill` | a drill of a recorded backup passed in the last 30 days | `restore_drill.py` |
+| `secret_key` | the latest scan, in the last 7 days, found no secret key in the front end or agent configs | `gate.py` |
+| `read_log` | every read policy on pay, bank, ID and special-category data calls the SEC-008 read logger, and those tables have row security on | the database itself |
+| `evidence_intact` | every evidence row matches the `gate.evidence` event that put it in the audit chain | the database itself |
 
 The owner, region, DPA, MFA and environment checks are dated attestations: the gate records who said so and when,
-not proof. The restore drill is the proof that backups work.
+not proof. The restore drill is the proof that backups work. The database stamps each evidence row with the login and
+the time (a backup keeps the time it was taken, never in the future) and writes it to the audit chain.
 
 ## Running it
 
 ```
-# as the database owner
-python3 security/gate/restore_drill.py --db <db>                    # dump, restore to a scratch database, compare
-python3 security/gate/restore_drill.py --db <db> --dump nightly.dump # restore the backup job's own dump instead
-python3 security/gate/gate.py --db <db> --record-backup pitr --taken-at 2026-12-04T02:00:00Z
-python3 security/gate/gate.py --db <db>                              # scan, then print every check; exit 1 on a fail
+# as the database owner; <db> is a name, a URI or key=value pairs (the password goes through the environment)
+python3 security/gate/restore_drill.py --db <db> --out /backups/acme   # take a backup and keep it, then drill it
+python3 security/gate/restore_drill.py --db <db> --dump /backups/acme/acme-20261204T020000Z.dump   # drill a kept backup
+python3 security/gate/gate.py --db <db> --record-backup pitr --artifact <provider backup id> --taken-at 2026-12-04T02:00:00Z
+python3 security/gate/gate.py --db <db> --record-backup dump --file nightly.dump --taken-at 2026-12-04T02:00:00Z
+python3 security/gate/gate.py --db <db>                                # scan, then print every check; exit 1 on a fail
 ```
 
-The drill restores into a new scratch database and passes only if every table has the same number of rows and the
-restored audit chain (SEC-007) verifies end to end and still holds the source's head hash. It records counts and
-hashes, never rows, and drops the scratch database.
+The drill restores into a new scratch database on the same server and passes only if every table has the row count
+recorded with that backup and the restored audit chain (SEC-007) verifies end to end and ends at the head recorded
+with it. Keep `--out` somewhere that outlives the run: that file is the backup the check counts. It records counts
+and hashes, never rows, and drops the scratch database. On Supabase, run `blueprint/core/supabase/setup.sql` after
+the migrations so `service_role` cannot write the gate.
 
 Then the owner sets the attestations and the tier in one statement. The database refuses it, naming each failing
 check, until all pass:
@@ -45,7 +50,12 @@ update environment_gate set name = 'acme-prod', owner_name = '...', owner_role =
 ```
 
 A production database whose evidence goes stale stays production (demoting it would not move any data), but
-`gate.py` fails, so run it on a schedule and send the failure to the owner.
+`gate.py` fails, so run it on a schedule and send the failure to the owner. That scheduled run is set up with the
+first production database, in a protected environment that holds its connection secret. While production, an
+update that would break a passing attestation is refused.
+
+The owner is the trust root: an owner who disables the triggers can bypass the gate. The `evidence_intact` check
+and the published audit chain head are what show it afterwards.
 
 ## The paid floor
 
