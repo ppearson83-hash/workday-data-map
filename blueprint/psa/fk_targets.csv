@@ -142,3 +142,10 @@ forecast_threshold,project_id,psa.project,psa.project.id (unchanged),PSA-009
 forecast_threshold,set_by,core.person,core.person.id (unchanged),PSA-009
 forecast_alert_state,project_id,psa.project,psa.project.id (unchanged),PSA-009
 forecast_alert_state,event_id,core.event_log,core.event_log.id (unchanged),PSA-009
+customer_contract,drafted_by,core.person,core.person.id (unchanged),PSA-014
+customer_contract,activated_by,core.person,core.person.id (unchanged),PSA-014
+contract_margin_floor,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-014
+contract_margin_floor,set_by,core.person,core.person.id (unchanged),PSA-014
+contract_version,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-014
+contract_version,replaced_by_amendment,psa.contract_amendment,psa.contract_amendment.id (unchanged),PSA-014
+contract_version,amended_by,core.person,core.person.id (unchanged),PSA-014
