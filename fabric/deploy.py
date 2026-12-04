@@ -314,7 +314,8 @@ def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
     items = get_all(api, f'{FABRIC}/workspaces/{ws}/items')
     problems, seen = [], 0
     for it in items:
-        url = f'{FABRIC}/admin/workspaces/{ws}/items/{it["id"]}/users'
+        # `type` is required for Report, SemanticModel, Dashboard, App and Dataflow (404 EntityNotFound without it)
+        url = f'{FABRIC}/admin/workspaces/{ws}/items/{it["id"]}/users?type={quote(str(it.get("type") or ""), safe="")}'
         details, page = [], url
         while page:
             r = api.call('GET', page, ok=(200, 401, 403))
@@ -330,7 +331,7 @@ def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
             nxt, token = body.get('continuationUri'), body.get('continuationToken')
             if nxt and not nxt.startswith(FABRIC + '/'):
                 sys.exit('item access continuation points outside the Fabric API; refusing to follow it')
-            page = nxt or (f'{url}?continuationToken={quote(str(token), safe="")}' if token else None)
+            page = nxt or (f'{url}&continuationToken={quote(str(token), safe="")}' if token else None)
         for d in details:
             seen += 1
             p = d.get('principal') or {}

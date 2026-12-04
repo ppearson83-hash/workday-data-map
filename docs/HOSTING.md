@@ -1,9 +1,9 @@
 # Hosting on Cloudflare Workers (free plan)
 
 The site, the read-only map MCP (`/mcp`) and the live tenant MCP with its OAuth proxy (`/live/mcp`, `/oauth/*`,
-`/.well-known/*`) run as one Cloudflare Worker with static assets. It replaces Vercel, whose free plan caps
-deployments per day. Vercel keeps running until the Worker passes the Playwright smoke tests and the two
-cut-over steps below are done.
+`/.well-known/*`) run as one Cloudflare Worker with static assets. It replaced Vercel, whose free plan caps
+deployments per day. Vercel was disconnected from the repository on 2026-12-04, and `vercel.json` and the `api/`
+functions were removed; `pipeline/publish.mjs` fails if either comes back.
 
 ## What runs where
 
@@ -79,14 +79,14 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
 4. **First deploy.** Actions → deploy-cloudflare → Run workflow (or merge anything to main). The log prints the
    URL, `https://workday-data-map.<subdomain>.workers.dev`; the smoke job tests it.
 5. **Worker settings** (Workers & Pages → workday-data-map → Settings → Variables and Secrets):
-   - Text: `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_CLIENT_ID` (same values as on Vercel),
+   - Text: `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_CLIENT_ID` (the Workday API client's values),
      `PUBLIC_BASE_URL` = the workers.dev URL.
    - Secret: `WORKDAY_CLIENT_SECRET`, pasted by the owner. `keep_vars: true` keeps these across deploys.
    - Text (writes, optional): `WRITE_TENANTS` = `<tenant>=demo` to allow the allow-listed writes on that
      non-production tenant (empty: read-only); `LIVE_WRITES` = `off` is the off switch. See mcp/LIVE.md "Writes".
    - Secret, **required** (SEC-026): `LIVE_SEALING_KEY`, 32 or more random characters the owner makes and pastes
      (for example the output of `openssl rand -base64 48`). It must not be the Workday client secret, and **each
-     host gets its own value**: never paste the Worker's value into Vercel or another deployment. It seals every
+     host gets its own value**: never paste the Worker's value into another deployment. It seals every
      token the live endpoint and the Tenant health page hand out. Until it is set, `/live/mcp`, `/oauth/*` and
      `/health` answer 503 and name it. Changing it later signs everyone out (that is how to sign everyone out).
    - Session registry (SEC-026): the `LIVE_SESSIONS` Durable Object (class `LiveSessions`, migration
@@ -114,14 +114,6 @@ as an alternative, but Zero Trust asks for a payment method, so it is not the de
    working. Each person signs in again; if Claude says "Unknown client", remove the connector and add it again.
 3. Sign-ins are now read only unless write is asked for and agreed (mcp/LIVE.md).
 
-**Vercel copy.** Vercel has no Durable Objects, so there is no session registry and no write ledger there: the
-Vercel copy issues read-only sign-ins that last 24 hours and cannot be ended early, `tenant_sessions`,
-`tenant_end_session` and `/oauth/revoke` say so, and writes stay off. It needs a `LIVE_SEALING_KEY` environment
-variable (Production, Sensitive) or it answers 503: make a **new random value for it, different from the
-Worker's**, and set `PUBLIC_BASE_URL` to the Vercel address. Tokens do not cross hosts even if the values match
-(the key is tied to the public address and tokens carry a registry flag), but separate values mean that never has
-to be relied on: a session ended on the Worker must not stay usable somewhere that cannot check.
-
 ## Cut-over (live MCP)
 
 The Workday API client accepts one redirect URI, so the live MCP works on one host at a time.
@@ -133,10 +125,11 @@ The Workday API client accepts one redirect URI, so the live MCP works on one ho
    `claude mcp add --transport http workday-live <worker URL>/live/mcp` and authenticate in `/mcp`.
 3. The read-only connector (if added): replace the URL with `<worker URL>/mcp`.
 4. Point the daily e2e run at the Worker (`PRODUCTION_URL` in `.github/workflows/e2e.yml`).
-5. After a few days of green runs, disconnect the Vercel project from the repo (Vercel → project → Settings →
-   Git → Disconnect) or delete it. Until then main also deploys to Vercel, which is harmless.
+5. Done 2026-12-04: the Vercel project was disconnected from the repo (Vercel → project → Settings → Git →
+   Disconnect) and `vercel.json` and `api/` were removed. The Vercel project itself still exists, unconnected.
 
-Rolling back: reverse step 1 and 2 to the Vercel URL; Vercel is untouched until step 5.
+There is no Vercel fallback any more: rolling back means redeploying an earlier Worker version (Workers →
+the Worker → Deployments).
 
 ## Scheduled workflows (CI-002)
 
