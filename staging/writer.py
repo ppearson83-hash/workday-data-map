@@ -40,7 +40,8 @@ sys.path.insert(0, str(ROOT / 'security/sensitivity'))
 from columns import all_columns  # noqa: E402
 CONTRACT_VERSION = 1
 SKIP_TABLES = {'core_schema_migration',  # migration bookkeeping, not part of the model
-               'aggregate_noise_key'}  # SEC-050: the noise key never leaves the database
+               'aggregate_noise_key',  # SEC-050: the noise key never leaves the database
+               'environment_gate', 'gate_evidence'}  # SEC-014: about this database, not the model
 REGISTER = ROOT / 'security/sensitivity/register.csv'
 NAMESPACE = {'psa': 'psa'}  # Postgres schema each blueprint area lives in; the rest share public with core
 

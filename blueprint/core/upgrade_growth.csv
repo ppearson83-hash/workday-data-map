@@ -41,3 +41,5 @@ migration,table,reason
 0057_aggregate_only.sql,role_definition,SEC-050 adds the workforce_analyst role (totals only)
 0057_aggregate_only.sql,role_class_grant,SEC-050 gives workforce_analyst aggregate grants on employment and compensation
 0057_aggregate_only.sql,rpt_metric,SEC-050 defines average_base_pay
+0061_production_gate.sql,sensitivity_register,SEC-014 registers environment_gate and gate_evidence (internal)
+0061_production_gate.sql,environment_gate,SEC-014 adds the one gate row (development)
