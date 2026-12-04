@@ -232,6 +232,25 @@
    "classes": [
     "public"
    ],
+   "code": "revenue_accountant",
+   "description": "Approves revenue recognition for customer contracts (PSA-008)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "public"
+   ],
    "code": "security_admin",
    "description": "Assigns roles; no HR data",
    "hidden_columns": {},
