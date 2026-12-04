@@ -6,6 +6,7 @@ A spec that carries pay, pension contributions or payments declares where its co
       control_source: pay_results        # pay_results | payment_run | ledger_control
       amounts: [employer_contributions_amount, ...]   # detail fields whose totals must tie
       period: [employer_id, pay_period_end]           # launch parameters that name one period's file
+      minor_units: 2                                  # optional (INT-011): the file writes amounts in pence/cents
 
 Every run writes a run record: the source figures (from the control file the payroll, payment run or ledger gives:
 `lines`, the number of detail records, and a total per amount field), the same figures counted from the file as
@@ -39,8 +40,10 @@ def validate_spec(spec):
     detail = {f.get('id'): f for r in (spec.get('records') or []) if r.get('occurs', 'per_worker') != 'once' for f in r.get('fields') or []}
     if spec.get('direction') == 'inbound':
         return ['money applies to outbound specs only (an inbound load ties to its supplier control file, INT-009)']
-    if not isinstance(m, dict) or set(m) - {'control_source', 'amounts', 'period'}:
-        return ['money takes control_source, amounts and period only']
+    if not isinstance(m, dict) or set(m) - {'control_source', 'amounts', 'period', 'minor_units'}:
+        return ['money takes control_source, amounts, period and minor_units only']
+    if 'minor_units' in m and (not isinstance(m['minor_units'], int) or isinstance(m['minor_units'], bool) or not 0 < m['minor_units'] <= 4):
+        p.append('money.minor_units must be 1 to 4 (decimal places of the currency the file writes in minor units)')
     if m.get('control_source') not in CONTROL_SOURCES:
         p.append(f"money.control_source must be one of {list(CONTROL_SOURCES)}")
     amounts = m.get('amounts')
@@ -78,15 +81,16 @@ def file_figures(spec, mapping, entries, params):
     _, det, _ = runtime.layout(spec)
     width = {f['id']: (f.get('position') or {}).get('length') for f in det['fields']} if spec['format']['type'] == 'fixed' else {}
     totals, bad = {}, []
+    unit = Decimal(10) ** spec['money'].get('minor_units', 0)   # pence in the file, pounds in the source
     for a in spec['money']['amounts']:
         t = Decimal(0)
         for i, e in enumerate(entries):
             v = runtime.field_value(rows[a], e, params)
             n = _num(v)
-            if n is None or (width.get(a) and len(v) > width[a]):
+            if n is None or (width.get(a) and len(v) > width[a]) or (unit != 1 and n != n.to_integral_value()):
                 bad.append({'field': a, 'entry': i + 1})
             else:
-                t = CTX.add(t, n)
+                t = CTX.add(t, CTX.divide(n, unit))
         totals[a] = str(t)
     return {'lines': len(entries), 'totals': totals}, bad
 
@@ -103,8 +107,13 @@ def extract_figures(spec, mapping, entries):
             continue
         t = Decimal(0)
         for e in entries:
-            t = CTX.add(t, _num(runtime.raw(e, r['alias'])) or Decimal(0))
-        totals[a] = str(t)
+            n = _num(runtime.raw(e, r['alias']).strip())
+            if n is None:   # '1,234.50' is not 0: the source side cannot be counted, so the test record cannot tie
+                totals[a] = None
+                break
+            t = CTX.add(t, n)
+        else:
+            totals[a] = str(t)
     return {'lines': len(entries), 'totals': totals}
 
 
