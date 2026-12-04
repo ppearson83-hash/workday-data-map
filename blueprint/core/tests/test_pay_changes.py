@@ -258,3 +258,19 @@ def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):
     assert open_rows() == '1'
     w.ok(7, f"select hr_rescind({ev}, 'paid twice', false);")
     assert open_rows() == '0' and w.val(f"select count(*) from one_time_payment where employment_id = '{emp(42)}'") == '1'
+
+
+def test_only_hr_rescind_withdraws_a_payment_and_not_by_who_decided_it(w):
+    r = w.event(7, ONE_OFF, {'employment_id': emp(46), 'payment_date': '2031-08-01', 'amount': 700, 'reason_code': 'spot_award'}, dry_run=False)
+    approver = r['route'][0]['assignee_person_id']
+    n = next(k for k in range(1, 100) if pid(k) == approver)
+    assert w.decide(n, w.task(r['bp_instance_id'], 'manager_approval'))['ok']
+    ev = w.val(f"select id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'pay.one_time_payment'")
+    is_open = lambda: w.val(f"select count(*) from one_time_payment where event_id = {ev} and upper_inf(recorded_during)") == '1'
+    # The HR partner who asked for it may not undo it.
+    out = w.as_(7, f"select hr_rescind({ev}, 'mistake', false);")
+    assert out.returncode and 'someone else must rescind' in out.stderr, out.stderr
+    # A rescind event written outside hr_rescind (a load writes event_log with no session) closes nothing.
+    w.sql(f"""insert into event_log (event_type, subject_type, subject_id, effective_date, payload, rescinds_event_id, actor_service)
+              values ('pay.one_time_payment.rescinded', 'employment', '{emp(46)}', '2031-08-01', '{{}}', {ev}, 'load');""")
+    assert is_open()

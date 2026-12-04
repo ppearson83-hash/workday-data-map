@@ -725,6 +725,13 @@ begin
     raise exception 'hr_%: event % has been corrected; % the latest correction, event %', p_action, p_event, p_action,
       (select max(x.id) from event_log x where x.corrects_event_id = e.id) using errcode = 'invalid_parameter_value';
   end if;
+  -- Undoing a pay decision takes someone other than those who made it: not the requester, not an approver.
+  if e.event_type like 'pay.%' and core_person_id() in (
+       select i.initiator_person_id from bp_instance i where i.id = e.bp_instance_id
+       union all select t.decided_by from bp_task t where t.bp_instance_id = e.bp_instance_id and t.decided_by is not null) then
+    raise exception 'hr_%: you asked for or approved event %; someone else must % it', p_action, p_event, p_action
+      using errcode = 'insufficient_privilege';
+  end if;
   if p_action = 'correct' and e.event_type like 'pay.%' then
     raise exception 'hr_correct: a pay change or payment is not corrected in place; rescind event % and request the right one', p_event
       using errcode = 'feature_not_supported';
@@ -732,11 +739,18 @@ begin
   return e;
 end $$;
 
--- Withdrawing a one-time payment closes its row, in the rescind's transaction.
+-- Withdrawing a one-time payment closes its row, in the rescind's transaction. Only hr_rescind's write counts: it
+-- holds the staffing marker (never granted), and the rescinded event must be a payment to the same employment. A
+-- rescind event written any other way (a load inserts into event_log outside a session) closes nothing.
 create function hr_one_time_payment_withdrawn() returns trigger language plpgsql security definer as $$
 begin
+  if not exists (select 1 from hr_staffing_writing where xact = txid_current())
+     or not exists (select 1 from event_log x where x.id = new.rescinds_event_id and x.event_type = 'pay.one_time_payment'
+                    and x.subject_type = 'employment' and x.subject_id = new.subject_id) then
+    return null;
+  end if;
   update one_time_payment set recorded_during = tstzrange(lower(recorded_during), now())
-  where event_id = new.rescinds_event_id and upper_inf(recorded_during);
+  where event_id = new.rescinds_event_id and employment_id = new.subject_id and upper_inf(recorded_during);
   return null;
 end $$;
 create trigger event_log_one_time_payment_withdrawn after insert on event_log
