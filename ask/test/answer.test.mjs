@@ -137,6 +137,8 @@ test('model SQL that leaves the people analytics views is refused before it runs
     "select (h.status).length from rpt_headcount h": /calls length/,
     // second review: anything before the dot, a subscript included
     'select (array[4242])[1].lo_create as x from rpt_metric limit 1': /square brackets|calls lo_create/,
+    'select (array[4242])[1] as x from rpt_metric': /square brackets/,
+    'select x[1] from rpt_metric': /square brackets/,
     "select 'x' .ts_stat from rpt_headcount": /calls ts_stat/,
     'select 4242 . lo_create from rpt_headcount': /calls lo_create/,
     'select h.status . -- c\n lo_create from rpt_headcount h': /calls lo_create/,
@@ -220,4 +222,28 @@ test('names and codes come from org_unit and job_profile, described without thei
   const p = promptFor('q', await describe(db, [...Object.keys(VIEWS), ...REFERENCE]));
   assert.match(p.system, /^org_unit:/m); assert.match(p.system, /^job_profile:/m);
   assert.doesNotMatch(p.system, /^\s+attrs:|^\s+attributes:/m);
+});
+
+test('SEC-050: rpt_aggregate answers totals beyond the visible rows, and an agent session reads people figures only through it', async () => {
+  const total = "select dimension_1 as job_profile, people, value, suppressed from rpt_aggregate('average_base_pay', array['job_profile'])";
+  const emp = await answer(db, { person_id: EMPLOYEE, question: 'Average base pay by job profile across the company', sql: total });
+  assert.equal(emp.status, 'answered'); assert.ok(emp.rows.length > 1); assert.ok(emp.data_date);
+  assert.ok(emp.notes.some((n) => /groups under 5 people are hidden/.test(n)));
+  assert.ok(emp.views.some((v) => v.name === 'rpt_metric'));
+  // the call is logged with the channel and the question as its purpose
+  const log = (await db.query("select channel, purpose from aggregate_log order by id desc limit 1")).rows[0];
+  assert.equal(log.channel, 'ai-009'); assert.match(log.purpose, /Average base pay/);
+  // an agent never reads rows about people, even its own person's
+  const rows = await answer(db, { person_id: MANAGER, question: 'Headcount', sql: 'select count(*) from rpt_headcount', via_agent: 'claude', task: 't' });
+  assert.equal(rows.status, 'out_of_scope'); assert.match(rows.reason, /agent session people figures come from rpt_aggregate/);
+  const viaFn = await answer(db, { person_id: MANAGER, question: 'Headcount', sql: "select count(*) from rpt_headcount_on(date '2026-01-31', now())", via_agent: 'claude' });
+  assert.equal(viaFn.status, 'out_of_scope');
+  const agg = await answer(db, { person_id: MANAGER, question: 'Headcount by company', sql: "select * from rpt_aggregate('headcount', array['company'])", via_agent: 'claude', task: 't' });
+  assert.equal(agg.status, 'answered'); assert.ok(agg.rows.some((r) => r.dimension_1 === '(total)'));
+  // rpt_aggregate's own refusal is shown as it is: an agent is suppressed, and a suppressed reader gets no filters
+  const refused = await answer(db, { person_id: MANAGER, question: 'q', sql: `select * from rpt_aggregate('headcount', array['location'], '{"company": "X"}'::jsonb)`, via_agent: 'claude' });
+  assert.equal(refused.status, 'out_of_scope'); assert.match(refused.reason, /^I cannot answer that this way: filters need a reader who sees every row/);
+  // the agent prompt points at rpt_aggregate and lists no view with a row per person
+  const p = promptFor('q', { ...(await describe(db, ['rpt_open_positions', 'rpt_metric'])), aggregate: true, agent: true });
+  assert.match(p.system, /agent session: never read rows about people/); assert.doesNotMatch(p.system, /^rpt_headcount:/m);
 });
