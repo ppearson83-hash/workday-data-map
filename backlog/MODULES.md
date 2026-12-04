@@ -77,8 +77,8 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
-| 2 | FIN-034 Least-privilege finance loader login | P2 | picked | yes |
+| 1 | FIN-034 Least-privilege finance loader login | P2 | in_progress | yes |
+| 2 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
 | 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012 |
 | 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
@@ -148,7 +148,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | picked | yes |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
 

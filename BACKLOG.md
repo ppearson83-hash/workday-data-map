@@ -5366,7 +5366,7 @@ Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/pr
 
 ### FIN-034 Least-privilege finance loader login
 
-P2 · value 5 · effort S · feature · status picked
+P2 · value 5 · effort S · feature · status in_progress
 
 **Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
 
@@ -7638,7 +7638,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 

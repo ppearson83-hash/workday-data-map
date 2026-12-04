@@ -8167,7 +8167,7 @@
     "INT-023"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
-   "status": "picked",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -9311,7 +9311,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "picked",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
