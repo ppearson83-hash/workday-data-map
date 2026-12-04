@@ -113,8 +113,12 @@ jobs:
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
-          # INT-038: only for --target salesforce requests. SF_LOGIN_URL, SF_CLIENT_ID and SF_ALLOWED_HOSTS go in MIGRATE_SETTINGS.
+          # INT-038: only for --target salesforce requests. Each is its own SECRET in tenant-write, because a secret
+          # can't be read back to edit the MIGRATE_SETTINGS JSON. Explicit variables win over MIGRATE_SETTINGS.
           SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
+          SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SF_LOGIN_URL: ${{ secrets.SF_LOGIN_URL }}
+          SF_ALLOWED_HOSTS: ${{ secrets.SF_ALLOWED_HOSTS }}
         run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
       - name: Seal
         if: always() && steps.req.outputs.file != ''

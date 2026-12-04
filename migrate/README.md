@@ -334,5 +334,6 @@ Setting up a free test org (once, by a person):
 4. Put the consumer key and secret in the GitHub environment the run uses. Claude never handles the secret.
 
 In GitHub Actions a Salesforce run is a request file like `{"command": "inspect", "args": {"target": "salesforce"}}`.
-It runs in `migrate-run` with the `tenant-write` environment: add `SF_LOGIN_URL`, `SF_CLIENT_ID` and `SF_ALLOWED_HOSTS`
-to the `MIGRATE_SETTINGS` JSON secret and `SF_CLIENT_SECRET` as its own secret.
+It runs in `migrate-run` with the `tenant-write` environment: add `SF_LOGIN_URL`, `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` and
+`SF_CLIENT_SECRET` there as four secrets of their own (a secret can't be read back, so editing the `MIGRATE_SETTINGS` JSON
+would mean retyping it). An unset one reaches the run as empty, which wins over `MIGRATE_SETTINGS`, so keep all four there.
