@@ -38,6 +38,8 @@
 --   people in the cell, so one table on two dates no longer gives a joiner's or leaver's pay by subtraction (before,
 --   within 1 to 3%); and rpt_suppress_2d audits its own output by exact elimination over every public margin (a rank
 --   test), so no hidden small cell can be worked out from the row, column and grand totals, or refuses the table.
+--   Fourth review: it also propagates bounds (every hidden cell holds at least 1), so a line whose total equals its
+--   number of hidden cells no longer gives each of them as 1.
 --
 -- Residuals, accepted (design.md): headcounts on two dates still differ by the joiners and leavers (as rpt_headcount_by
 -- accepts), and many calls over many dates average the noise only as far as different people sets allow; a direct database session can roll a call back to a savepoint and keep the result
@@ -200,6 +202,7 @@ declare
   changed boolean; fixed boolean; g text; axis int; i int; cj int; r int; q int; pick int; best bigint; cnt int; tot bigint;
   rounds int; audits int := 0;
   cols int[]; nc int; nr int; a numeric[]; f numeric; piv int; prow int; pivcol int[]; lines text[]; la int[]; determined int;
+  lo bigint[]; hi bigint[]; members int[]; rest bigint; slo bigint; shi bigint; pin_axis int; pin_line text;
 begin
   if n = 0 then
     return '[]'::jsonb;
@@ -299,38 +302,74 @@ begin
         end if;
       end loop;
     end loop;
-    fixed := false;
+    determined := null; pin_axis := null;
     for r in 1 .. prow loop
       q := pivcol[r];
       continue when exists (select 1 from generate_series(1, nc) z where z <> q and a[r][z] <> 0);
       determined := cols[q];
-      if k[determined] >= p_min then
-        -- A complement the totals give away is public anyway: show it, and never pick it again.
-        hidden[determined] := false; exposed[determined] := true;
-      else
-        -- A small cell the totals give away: hide the smallest shown cell of its row, else of its column.
-        pick := null;
-        for axis in 1 .. 2 loop
-          best := null;
-          for i in 1 .. n loop
-            if not hidden[i] and not exposed[i] and k[i] > 0 and i <> determined
-               and (case axis when 1 then d1[i] else d2[i] end) is not distinct from (case axis when 1 then d1[determined] else d2[determined] end)
-               and (best is null or k[i] < best) then
-              pick := i; best := k[i];
-            end if;
-          end loop;
-          exit when pick is not null;
-        end loop;
-        if pick is null then
-          raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
-            using errcode = 'insufficient_privilege';
-        end if;
-        hidden[pick] := true;
-      end if;
-      fixed := true;
       exit;
     end loop;
-    exit when not fixed;
+    -- 3. Audit the bounds as well: only groups with people come back, so every hidden cell holds at least 1. Start
+    -- each at [1, grand total] and tighten from each public total (its hidden part is the total less its shown
+    -- cells) until nothing moves. A cell whose bounds meet is given away, although no equation solves it alone (a
+    -- column of 29 hidden cells totalling 29 is 29 ones).
+    if determined is null then
+      lo := array(select case when hidden[j] then 1::bigint else k[j] end from generate_series(1, n) j);
+      hi := array(select case when hidden[j] then (select sum(x) from unnest(k) x) else k[j] end from generate_series(1, n) j);
+      changed := true; rounds := 0;
+      while changed and determined is null and rounds < 200 loop
+        changed := false; rounds := rounds + 1;
+        for r in 1 .. nr loop
+          members := array(select j from generate_series(1, n) j
+                            where la[r] = 0 or (case la[r] when 1 then d1[j] else d2[j] end) is not distinct from lines[r]);
+          select coalesce(sum(k[j]), 0), coalesce(sum(k[j]) filter (where not hidden[j]), 0),
+                 coalesce(sum(lo[j]) filter (where hidden[j]), 0), coalesce(sum(hi[j]) filter (where hidden[j]), 0)
+            into tot, rest, slo, shi from unnest(members) j;
+          rest := tot - rest;  -- what the hidden cells of this line add up to
+          foreach i in array members loop
+            continue when not hidden[i];
+            if rest - (shi - hi[i]) > lo[i] then
+              lo[i] := rest - (shi - hi[i]); changed := true;
+            end if;
+            if rest - (slo - lo[i]) < hi[i] then
+              hi[i] := rest - (slo - lo[i]); changed := true;
+            end if;
+            if lo[i] = hi[i] then
+              determined := i; pin_axis := la[r]; pin_line := lines[r];
+              exit;
+            end if;
+          end loop;
+          exit when determined is not null;
+        end loop;
+      end loop;
+    end if;
+    exit when determined is null;
+    if k[determined] >= p_min then
+      -- A complement the totals give away is public anyway: show it, and never pick it again.
+      hidden[determined] := false; exposed[determined] := true;
+    else
+      -- A small cell the totals give away: hide the smallest shown cell of the line that pinned it (bounds), else of
+      -- its row, else of its column.
+      pick := null;
+      foreach axis in array array[coalesce(pin_axis, -1), 1, 2] loop
+        continue when axis = -1;
+        best := null;
+        for i in 1 .. n loop
+          if not hidden[i] and not exposed[i] and k[i] > 0 and i <> determined
+             and (axis = 0 or (case axis when 1 then d1[i] else d2[i] end)
+                              is not distinct from (case axis when 1 then d1[determined] else d2[determined] end))
+             and (best is null or k[i] < best) then
+            pick := i; best := k[i];
+          end if;
+        end loop;
+        exit when pick is not null;
+      end loop;
+      if pick is null then
+        raise exception 'rpt_aggregate: this table cannot be shown by two dimensions without giving a small group away; ask by one dimension'
+          using errcode = 'insufficient_privilege';
+      end if;
+      hidden[pick] := true;
+    end if;
   end loop;
   return (select jsonb_agg(case when hidden[o] then x || jsonb_build_object('n', null, 'v', null, 'suppressed', true)
                                 else x || jsonb_build_object('suppressed', false) end order by o)

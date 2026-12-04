@@ -308,6 +308,23 @@ def peel(cells, rows, cols, grand):
     for i, q in enumerate(piv):
         if all(m[i][j] == 0 for j in range(len(hidden)) if j != q):
             found[hidden[q]] = int(m[i][-1])
+    # Bounds (Core round 4): only groups with people come back, so every hidden cell is at least 1; tighten from each
+    # public total until nothing moves, and a cell whose bounds meet is given away too.
+    lo = {c: 1 for c in hidden}
+    hi = {c: grand if grand is not None else 10 ** 9 for c in hidden}
+    lines = [([c for c in hidden if inl(c)], t - sum(v for c, v in shown.items() if inl(c))) for inl, t in eqs if t is not None]
+    moved = True
+    while moved:
+        moved = False
+        for members, rest in lines:
+            for c in members:
+                others_lo = sum(lo[x] for x in members if x != c)
+                others_hi = sum(hi[x] for x in members if x != c)
+                if rest - others_hi > lo[c]:
+                    lo[c], moved = rest - others_hi, True
+                if rest - others_lo < hi[c]:
+                    hi[c], moved = rest - others_lo, True
+    found.update({c: lo[c] for c in hidden if lo[c] == hi[c]})
     return found
 
 
