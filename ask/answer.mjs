@@ -49,17 +49,18 @@ const KEYWORDS = new Set(`select from where and or not in exists any all some as
   within group by order partition having values case when then else end is null between like ilike interval with
   distinct union intersect except limit offset rows range preceding following current row unbounded asc desc nulls
   first last true false`.split(/\s+/).filter(Boolean));
-const DENY = /\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|execute|prepare|listen|notify|lock|set|reset|begin|commit|rollback|savepoint|vacuum|analyze|refresh|security|import|load|into)\b/i;
+const DENY = /\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|execute|prepare|listen|notify|lock|set|reset|begin|commit|rollback|savepoint|vacuum|analyze|refresh|security|import|load|into|share|nowait|skip)\b/i;
 
 // Blank out comments and string literals so the checks only see SQL. Quoted identifiers are refused outright.
 const code = (sql) => sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, "''");
 
 /**
  * Guard model or person SQL. `relations` is every table and view name in the database, so a name that is one of
- * them but not an allowed view is refused wherever it appears. Returns { ok, sql, views, functions } or
+ * them but not an allowed view is refused wherever it appears. `routines` is every function outside pg_catalog: a
+ * dotted name like h.fn is fn(h) in Postgres, so a second part that names one is refused. Returns { ok, sql, views, functions } or
  * { ok: false, reason }.
  */
-export function guardQuestionSql(raw, relations = []) {
+export function guardQuestionSql(raw, relations = [], routines = []) {
   const sql = String(raw ?? '').trim().replace(/;\s*$/, '').trim();
   if (!sql) return { ok: false, reason: 'no query' };
   if (sql.length > MAX_SQL) return { ok: false, reason: 'the query is too long' };
@@ -72,11 +73,14 @@ export function guardQuestionSql(raw, relations = []) {
   const allowed = new Set([...Object.keys(VIEWS), ...REFERENCE]);
   const other = new Set(relations.map((r) => String(r).toLowerCase()).filter((r) => !allowed.has(r)));
   const views = new Set(), functions = new Set();
+  const fns = new Set(routines.map((r) => String(r).toLowerCase()));
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)(\s*\.\s*[a-z_][a-z0-9_]*)?(\s*\()?/gi)) {
     const word = m[1].toLowerCase();
     if (m[2] && /^(pg_catalog|information_schema|public|psa|pg_temp|pg_toast)$/.test(word))
       return { ok: false, reason: `names the schema ${word}, which is not allowed` };
     if (word.startsWith('pg_') || word === 'information_schema') return { ok: false, reason: `reads ${word}, which is not allowed` };
+    const second = m[2] ? m[2].replace(/[\s.]/g, '').toLowerCase() : null;
+    if (second && (fns.has(second) || second.startsWith('pg_'))) return { ok: false, reason: `uses ${word}.${second}, which calls ${second}(), and that is not allowed` };
     if (m[2] && m[3]) return { ok: false, reason: `calls ${word}${m[2].replace(/\s/g, '')}(), which is not allowed` };
     if (m[3] && !m[2]) {
       if (word in RPT_FUNCTIONS) { functions.add(word); continue; }
@@ -95,11 +99,17 @@ export function guardQuestionSql(raw, relations = []) {
  * transaction: SEC-008 logs every read of pay and other sensitive data in the same transaction. The guard keeps the
  * statement to one SELECT with no writing function, and core_app's grants and row security decide the rest.
  */
-export async function asPerson(db, person_id, fn) {
+export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null } = {}) {
+  if (login != null && !/^[a-z_][a-z0-9_]*$/.test(login)) throw new Error('login must be a plain role name');
   return db.transaction(async (tx) => {
     const sub = (await tx.query('select auth_user_id from person where id = $1', [person_id])).rows[0]?.auth_user_id;
     if (!sub) throw new Error('that person has no sign-in');
-    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub })]);
+    // An agent asking on the person's behalf says so: the SEC-010 wall and rpt_aggregate suppression key off it.
+    await tx.query("select set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ sub, channel: 'ai-009', ...(via_agent ? { via_agent, task } : {}) })]);
+    // Production connects as a non-superuser login, so session_user checks (core_writer_kind, pg_has_role) never see
+    // an owner; the PGlite test database has only its default user.
+    if (login) await tx.exec(`set local session authorization ${login}`);
     await tx.exec("set local role core_app; set local statement_timeout = '5s'");
     return fn(tx);
   });
@@ -119,12 +129,17 @@ export async function describe(db, names) {
   return { views, metrics };
 }
 
-let relationCache = new WeakMap();
+const nameCache = new WeakMap();
+/** Every table and view name, and every function name outside pg_catalog, for the guard. */
 async function relationNames(db) {
-  if (!relationCache.has(db))
-    relationCache.set(db, (await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.relname));
-  return relationCache.get(db);
+  if (!nameCache.has(db)) {
+    const relations = (await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.relname);
+    const routines = (await db.query(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
+    nameCache.set(db, { relations, routines });
+  }
+  return nameCache.get(db);
 }
 
 /** The prompt for the text_to_sql model: the views, their comments, the metric definitions and the rules. */
@@ -152,7 +167,7 @@ const out = (status, rest) => ({ status, ...rest });
  * Answer a question as the person. Give `sql` (saved or written by the person) or `model`, an async function taking
  * { system, user } and returning the reply text; the model is used only when the text_to_sql class has a tier.
  */
-export async function answer(db, { person_id, question, sql = null, model = null, config, env } = {}) {
+export async function answer(db, { person_id, question, sql = null, model = null, config, env, login = null, via_agent = null, task = null } = {}) {
   let route_ = null;
   if (sql == null) {
     route_ = route('text_to_sql', { config, env });
@@ -164,7 +179,8 @@ export async function answer(db, { person_id, question, sql = null, model = null
       return out('out_of_scope', { question, reason: reply.replace(/[\s\S]*OUT_OF_SCOPE[:\s-]*/, '').trim() || 'The people analytics views cannot answer this.', model: { tier: route_.tier, model: route_.model } });
     sql = extractSql(reply);
   }
-  const g = guardQuestionSql(sql, await relationNames(db));
+  const names = await relationNames(db);
+  const g = guardQuestionSql(sql, names.relations, names.routines);
   const model_ = route_ ? { tier: route_.tier, model: route_.model } : null;
   if (!g.ok) return out('out_of_scope', { question, sql, reason: `The query was not run: it ${g.reason}.`, model: model_ });
 
@@ -181,7 +197,7 @@ export async function answer(db, { person_id, question, sql = null, model = null
     for (const f of g.functions.filter((f) => RPT_FUNCTIONS[f]))
       if (r.fields.some((x) => x.name === RPT_FUNCTIONS[f])) dates[f] = r.rows.reduce((d, row) => (row[RPT_FUNCTIONS[f]] > d ? row[RPT_FUNCTIONS[f]] : d), null);
     return { rows: r.rows, columns: r.fields.map((f) => f.name), visible, dates };
-  }).catch((e) => ({ error: e.message }));
+  }, { login, via_agent, task }).catch((e) => ({ error: e.message }));
   if (run.error) return out('out_of_scope', { question, sql: g.sql, reason: `The query failed: ${run.error}`, model: model_ });
 
   const { views, metrics } = await describe(db, named);

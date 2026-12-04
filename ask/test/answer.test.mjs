@@ -90,6 +90,8 @@ test('the model writes the SQL only when text_to_sql has a tier, and its answer 
 
 test('model SQL that leaves the people analytics views is refused before it runs', async () => {
   const relations = (await db.query(`select relname from pg_class where relkind in ('r', 'v')`)).rows.map((r) => r.relname);
+  const routines = (await db.query(`select distinct proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
   const refused = {
     'select * from compensation': /reads compensation/,
     'select h.* from rpt_headcount h join person p on p.id = h.person_id': /reads person/,
@@ -105,9 +107,13 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'with x as (insert into person default values returning 1) select * from x, rpt_headcount': /INSERT/,
     'select 1': /none of the people analytics views/,
     'select x.y() from rpt_headcount x': /calls x\.y\(\)/,
+    'select employment_id from rpt_headcount for share': /SHARE/,
+    'select employment_id from rpt_headcount for update skip locked': /UPDATE|SKIP/,
+    'select h.rpt_status_backfill_at from rpt_headcount h': /calls rpt_status_backfill_at/,
+    'select h.core_writer_kind from rpt_headcount h': /calls core_writer_kind/,
   };
   for (const [sql, why] of Object.entries(refused)) {
-    const g = guardQuestionSql(sql, relations);
+    const g = guardQuestionSql(sql, relations, routines);
     assert.equal(g.ok, false, sql); assert.match(g.reason, why, sql);
   }
   for (const sql of [
@@ -116,10 +122,20 @@ test('model SQL that leaves the people analytics views is refused before it runs
     "select count(*) from rpt_headcount_on(date '2026-01-31', now())",
     'with t as (select supervisory_org_id, avg(fte) as f from rpt_headcount group by 1) select * from t order by f desc limit 3',
     "select code, definition from rpt_metric where code = 'turnover'",
-  ]) assert.equal(guardQuestionSql(sql, relations).ok, true, sql);
+  ]) assert.equal(guardQuestionSql(sql, relations, routines).ok, true, sql);
   // refused model SQL is reported, not run
   const r = await answer(db, { person_id: EMPLOYEE, question: 'Everyone\'s pay', model: async () => 'select * from compensation' });
   assert.equal(r.status, 'out_of_scope'); assert.match(r.reason, /The query was not run: it reads compensation/);
+});
+
+test('an agent asking for the person says so in the claims, and the run can take a non-owner login', async () => {
+  const { asPerson } = await import('../answer.mjs');
+  const claims = await asPerson(db, MANAGER, async (tx) => JSON.parse((await tx.query("select current_setting('request.jwt.claims') as c")).rows[0].c),
+    { via_agent: 'claude', task: 't-1' });
+  assert.equal(claims.via_agent, 'claude'); assert.equal(claims.task, 't-1'); assert.equal(claims.channel, 'ai-009');
+  const plain = await asPerson(db, MANAGER, async (tx) => JSON.parse((await tx.query("select current_setting('request.jwt.claims') as c")).rows[0].c));
+  assert.equal(plain.via_agent, undefined);
+  await assert.rejects(asPerson(db, MANAGER, async () => 1, { login: 'x; reset role' }), /plain role name/);
 });
 
 test('the as-of function dates the answer by the date asked', async () => {
