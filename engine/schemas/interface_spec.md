@@ -22,7 +22,9 @@ format:
   header_row: true                  # csv: first row holds field names
   encoding: utf-8
   line_ending: crlf | lf
-  root: "Resources"                 # json/xml: container element
+  root: "Resources"                 # json/xml: container element; xml may give a path (Document/CstmrCdtTrfInitn)
+  namespace: "urn:..."              # xml: default namespace of every element (FIN-012)
+  xsd: iso20022/pain.001.001.09.xsd # xml: published schema under engine/schemas/ the validator applies first
 transport:
   method: sftp | https_api | email | portal_upload
   frequency: "per pay period"
@@ -51,6 +53,8 @@ records:                            # one entry per record type (header, detail,
   - id: detail
     name: "Employee record"
     occurs: once | per_worker | per_worker_per_period
+    xml_element: GrpHdr             # xml: the record's element (default: its id)
+    xml_parent: PmtInf              # xml: written inside this once-record's element, which comes earlier in the spec
     fields:
       - id: forename                # snake_case, unique within record
         name: "Forename1"           # exactly as the supplier names it
@@ -58,6 +62,7 @@ records:                            # one entry per record type (header, detail,
         position: {start: 1, length: 10}   # fixed width only: start must follow on from the field before
         pad: zero                   # fixed width: numbers right-aligned in zeros (default: left-aligned, spaces)
         json_path: "name.givenName"        # json only
+        xml_path: "Amt/InstdAmt/@Ccy"      # xml only: element path under the record; a last step @name is an attribute
         type: string | integer | decimal | date | datetime | boolean | enum
         max_length: 50
         format: "YYYY-MM-DD"        # date/number format the supplier wants

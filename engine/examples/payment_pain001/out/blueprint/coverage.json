@@ -1,0 +1,154 @@
+{
+  "summary": {
+    "bound": 0,
+    "gap": 0,
+    "unbound": 0,
+    "workday_sourced_fields": 0
+  },
+  "fields": [
+    {
+      "record": "group_header",
+      "field": "MsgId",
+      "alias": "message_id",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "group_header",
+      "field": "CreDtTm",
+      "alias": "created_at",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "group_header",
+      "field": "NbOfTxs",
+      "alias": "number_of_transactions",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "group_header",
+      "field": "CtrlSum",
+      "alias": "control_sum",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "group_header",
+      "field": "InitgPty",
+      "alias": "initiating_party",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "PmtInfId",
+      "alias": "payment_information_id",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "PmtMtd",
+      "alias": "payment_method",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "ReqdExctnDt",
+      "alias": "execution_date",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "Dbtr",
+      "alias": "debtor_name",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "DbtrAcct",
+      "alias": "debtor_iban",
+      "concept": "bank.iban",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "payment_information",
+      "field": "DbtrAgt",
+      "alias": "debtor_bic",
+      "concept": "bank.bic",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "EndToEndId",
+      "alias": "end_to_end_id",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "InstdAmt",
+      "alias": "amount",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "Ccy",
+      "alias": "currency",
+      "concept": "compensation.currency",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "CdtrAgt",
+      "alias": "creditor_bic",
+      "concept": "bank.bic",
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "Cdtr",
+      "alias": "creditor_name",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "CdtrAcct",
+      "alias": "creditor_iban",
+      "concept": "bank.iban",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit_transfer",
+      "field": "Ustrd",
+      "alias": "remittance",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

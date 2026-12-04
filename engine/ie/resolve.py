@@ -203,6 +203,8 @@ def resolve(spec, concepts, decisions=None):
                 row['note'] = d['note']
             row['match'] = match
             row['source'] = src
+            if src.get('kind') == 'input':   # FIN-012: a key of the hand-off the run is given (fin_payment_run_file_input)
+                row['alias'] = src.get('key') or fid
             if d and 'transform' in d:
                 row['transform'] = d['transform']
             else:

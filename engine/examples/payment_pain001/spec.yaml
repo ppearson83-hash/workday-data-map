@@ -1,0 +1,95 @@
+spec_id: supplier-payment-pain001
+supplier:
+  name: "Supplier payment file (ISO 20022 pain.001 credit transfer)"
+  standard: "ISO 20022 CustomerCreditTransferInitiationV09 (pain.001.001.09)"
+  version: "pain.001.001.09"
+  contact: "the company's bank (host-to-host or bank portal upload)"
+direction: outbound
+business_purpose: >
+  Pay the suppliers in an approved payment run. Finance approves a payment run (the preparer and the releaser are
+  different people and the run is locked once released, FIN-012); this file asks the paying bank to make one credit
+  transfer per payment. It is generated only: nothing here connects to a bank or moves money (SEC-002). A person
+  uploads the file through the bank's own channel, under the bank's own approval rules.
+domain: finance
+format:
+  type: xml
+  encoding: utf-8
+  line_ending: lf
+  namespace: "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09"
+  root: Document/CstmrCdtTrfInitn
+  xsd: iso20022/pain.001.001.09.xsd
+transport:
+  method: portal_upload
+  frequency: "per released payment run"
+  file_name_pattern: "PAIN001_{payment_run_id}.xml"
+mode: full
+context:
+  # FIN-012: the extract is not a Workday report. The Finance module hands over one released payment run as JSON
+  # (fin_payment_run_file_input(run_id)); `python3 -m ie payment-run` turns it into the run's entries, launch
+  # parameters and control figures. Detail fields read its keys (source kind input).
+  input: fin_payment_run_file_input
+money:
+  # The file ties to the approved payment run: the number of payments and the control sum the run holds. One file per
+  # payment run; a second file for a released run is refused unless a named person re-issues it with a reason.
+  control_source: payment_run
+  amounts: [amount]
+  period: [payment_run_id]
+population:
+  description: "The payments in one approved payment run that pay by credit transfer from one debtor account."
+  rules:
+    - "Payments in the payment run named by payment_run_id, in the state the run held when it was approved"
+    - "One credit transfer per payment; a payment already paid by another run is not in this run (Finance holds that)"
+    - "All payments in one file are in the debtor account's currency"
+records:
+  - id: group_header
+    name: "Group header"
+    occurs: once
+    xml_element: GrpHdr
+    fields:
+      - {id: message_id, name: MsgId, seq: 1, type: string, max_length: 35, required: M,
+         description: "Unique per file. The payment run id, so a bank that refuses duplicate message ids refuses a second file for the same run."}
+      - {id: created_at, name: CreDtTm, seq: 2, type: datetime, required: M,
+         description: "When the file was made (ISO date and time)."}
+      - {id: number_of_transactions, name: NbOfTxs, seq: 3, type: integer, required: M, aggregate: {fn: count},
+         description: "Number of credit transfers in the file."}
+      - {id: control_sum, name: CtrlSum, seq: 4, type: decimal, required: M, aggregate: {fn: sum, of: amount},
+         description: "Sum of the credit transfer amounts."}
+      - {id: initiating_party, name: InitgPty, xml_path: InitgPty/Nm, seq: 5, type: string, max_length: 140, required: M,
+         description: "The company that sends the file."}
+  - id: payment_information
+    name: "Payment information (the debtor side)"
+    occurs: once
+    xml_element: PmtInf
+    fields:
+      - {id: payment_information_id, name: PmtInfId, seq: 1, type: string, max_length: 35, required: M,
+         description: "The payment run id."}
+      - {id: payment_method, name: PmtMtd, seq: 2, type: enum, required: M, value: TRF,
+         allowed: [{code: TRF, meaning: "credit transfer"}], description: "Always TRF."}
+      - {id: execution_date, name: ReqdExctnDt, xml_path: ReqdExctnDt/Dt, seq: 3, type: date, format: YYYY-MM-DD, required: M,
+         description: "The date the bank is asked to pay on."}
+      - {id: debtor_name, name: Dbtr, xml_path: Dbtr/Nm, seq: 4, type: string, max_length: 140, required: M,
+         description: "The paying company's name as the bank holds it."}
+      - {id: debtor_iban, name: DbtrAcct, xml_path: DbtrAcct/Id/IBAN, seq: 5, type: string, max_length: 34, required: M,
+         description: "IBAN of the paying account.", concept: bank.iban}
+      - {id: debtor_bic, name: DbtrAgt, xml_path: DbtrAgt/FinInstnId/BICFI, seq: 6, type: string, max_length: 11, required: M,
+         description: "BIC of the paying bank.", concept: bank.bic}
+  - id: credit_transfer
+    name: "Credit transfer (one per payment)"
+    occurs: per_worker_per_period
+    xml_element: CdtTrfTxInf
+    xml_parent: PmtInf
+    fields:
+      - {id: end_to_end_id, name: EndToEndId, xml_path: PmtId/EndToEndId, seq: 1, type: string, max_length: 35, required: M,
+         description: "The payment's id; the bank returns it on the statement so the payment reconciles."}
+      - {id: amount, name: InstdAmt, xml_path: Amt/InstdAmt, seq: 2, type: decimal, required: M,
+         description: "Amount to pay, in the payment's currency, two decimal places."}
+      - {id: currency, name: Ccy, xml_path: Amt/InstdAmt/@Ccy, seq: 3, type: string, max_length: 3, required: M,
+         description: "ISO 4217 currency of the amount."}
+      - {id: creditor_bic, name: CdtrAgt, xml_path: CdtrAgt/FinInstnId/BICFI, seq: 4, type: string, max_length: 11, required: O,
+         description: "BIC of the supplier's bank, when the supplier's approved bank details give one.", concept: bank.bic}
+      - {id: creditor_name, name: Cdtr, xml_path: Cdtr/Nm, seq: 5, type: string, max_length: 140, required: M,
+         description: "The supplier's name."}
+      - {id: creditor_iban, name: CdtrAcct, xml_path: CdtrAcct/Id/IBAN, seq: 6, type: string, max_length: 34, required: M,
+         description: "IBAN of the supplier's approved bank account (a held bank-detail change is not paid, Finance).", concept: bank.iban}
+      - {id: remittance, name: Ustrd, xml_path: RmtInf/Ustrd, seq: 7, type: string, max_length: 140, required: O,
+         description: "The invoice references the payment settles, separated by '; ', cut to 140 characters."}
