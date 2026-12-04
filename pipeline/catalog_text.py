@@ -22,9 +22,9 @@ WINDOW_WORDS = 8     # mid-string matches: long enough to be prose, not a name
 SUBSTRING_WORDS = 7   # substring mode: only distinctive prose; shorter phrases are mostly names joined up
 
 
-# Served by the Worker or the Vercel functions without being listed under publish.json's files and dirs.
+# Served by the Worker without being listed under publish.json's files and dirs.
 BUNDLED = ["mcp/server.js", "mcp/live.js", "mcp/data/map.json.gz", "health/*.mjs", "health/packs/*.mjs",
-           "connections/*.mjs", "nl2sql/*.mjs", "worker/*.js", "api/*.js"]
+           "connections/*.mjs", "nl2sql/*.mjs", "worker/*.js"]
 
 
 def published_paths():
