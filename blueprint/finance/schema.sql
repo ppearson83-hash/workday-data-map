@@ -4355,7 +4355,7 @@ create function fin_tb_seal_check(p_company uuid default null)
 returns table (company text, period text, seq int, problem text)
 language plpgsql stable security definer as $$
 begin
-  if core_writer_kind() not in ('owner', 'service') then
+  if core_writer_kind() not in ('owner', 'service', 'auditor') then
     if p_company is null then
       raise exception 'closed-period check: name the company' using errcode = 'insufficient_privilege';
     end if;
