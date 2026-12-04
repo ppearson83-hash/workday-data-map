@@ -5472,7 +5472,7 @@ Personas: manager, cfo. From wishes: MGR-21, MGR-08. Depends on: FIN-014, FIN-02
 
 ### FIN-009 Build the close checklist and an agent-drafted close pack
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Close is run from spreadsheets and memory, and the controller writes variance commentary by hand. The CFO wants a three-day close with nothing forgotten.
 
