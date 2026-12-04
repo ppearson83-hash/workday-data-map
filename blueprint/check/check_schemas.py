@@ -192,6 +192,17 @@ def collect(db):
 
 
 # core_log is the core's own schema for the SEC-008 read loggers (core 0053): kept out of the API, made by the core only.
+# It is left out of the stray query; Q_CORE_LOG lists what is in it, so an object a module adds there is reported.
+Q_CORE_LOG = """
+select 'core_log' as schema, c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'core_log'
+union all
+select 'core_log', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'core_log'
+union all
+select 'core_log', t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+where n.nspname = 'core_log' and t.typrelid = 0 and t.typelem = 0
+order by 1, 2"""
 Q_STRAY = f"""
 select n.nspname as schema, c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname not in {SCHEMAS[:-1]},'core_log','extensions','pg_catalog','information_schema','pg_toast')
@@ -369,6 +380,7 @@ def main():
             + ''.join(f'create schema {s}; ' for s in AREAS))
         result['side_by_side']['core_changes'] = []
         core_before = None
+        core_log_core = None
         for area in AREAS:
             path = f'{area},extensions' if area == 'core' else f'{area},core,extensions'
             err = apply_area(db, area, search_path=path)
@@ -382,8 +394,13 @@ def main():
                         if l[:1] in '+-' and l[1:].strip() and not l.startswith(('+++', '---'))]
                 result['side_by_side']['core_changes'].append({'area': area, 'file': display[area], 'diff': diff[:40]})
             core_before = after
+            if area == 'core':
+                core_log_core = {(r['schema'], r['name']) for r in query_json(db, Q_CORE_LOG)}
         collisions, columns, tables = collect(db)
         stray = query_json(db, Q_STRAY)
+        # Only the core step may put objects in core_log (SEC-008): anything a module added there is stray too.
+        stray += [{'schema': sc, 'name': nm} for sc, nm in sorted(
+            {(r['schema'], r['name']) for r in query_json(db, Q_CORE_LOG)} - (core_log_core or set()))]
         drop_db(db)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

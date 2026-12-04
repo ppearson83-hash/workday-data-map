@@ -116,6 +116,13 @@ jobs:
             echo "::error::The check passed although a module replaced a core table"; cat "$RUNNER_TEMP/core.log"; exit 1
           fi
           grep -q 'blueprint/finance/schema.sql changes core objects' "$RUNNER_TEMP/core.log"
+      - name: Prove a module that adds an object to core_log fails (SEC-008)
+        run: |
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
+               --append "hr=create function core_log.zz_selftest() returns int language sql as 'select 1';" > "$RUNNER_TEMP/log.log"; then
+            echo "::error::The check passed although a module added a function to core_log"; cat "$RUNNER_TEMP/log.log"; exit 1
+          fi
+          grep -q 'object created outside the area schemas (schema-qualified?): core_log.zz_selftest()' "$RUNNER_TEMP/log.log"
       - name: Prove a stale baseline entry fails
         run: |
           { cat blueprint/check/collision_baseline.txt; echo 'table:zz_not_a_collision'; } > "$RUNNER_TEMP/baseline.txt"
