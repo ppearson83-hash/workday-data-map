@@ -318,3 +318,31 @@ def test_readers_see_the_rollforward_and_others_do_not(w):
     outsider = q("select manager_person_id from project where code = 'PRJ-002'")
     refused(session(outsider, f"select count(*) from get_revenue_rollforward('{c}', date '2026-09-01', date '2026-09-30')"),
             'whose revenue you may see')
+
+
+def test_a_manager_does_not_approve_revenue_they_steer_and_a_change_order_still_amends_percent_complete(w):
+    # A fixed fee of 100,000 recognised by percent complete on PRJ-017, whose manager is (for this test) a revenue accountant.
+    pid, other = project('PRJ-017'), contract_of('PRJ-017')
+    q(f"update project set billing_type = 'mixed', manager_person_id = '{w['ra2']}' where id = '{pid}'")
+    line = q(f"insert into contract_line (contract_id, line_number, line_type, project_id, amount, revenue_treatment, start_date, "
+             f"end_date) values ('{other}', 9, 'fixed_fee', '{pid}', 100000, 'percent_complete', date '2026-09-07', "
+             f"date '2026-12-18') returning id").split('\n')[0]
+    sep = [l for l in recognise(w, other, '2026-09-30')['lines'] if l['contract_line_id'] == line][0]
+    refused(session(w['ra2'], f"select decide_revenue('{other}', date '2026-09-30', true)"), 'you run a project')
+    approve(w, other, '2026-09-30')
+    # A change order raises the amount: the per-period revenue schedule does not block it, and October catches up.
+    out = json.loads(as_person(w['admin'], f"select amend_line_amount('{line}', 120000, 'Change order 1', true)"))
+    assert out['applied'] is True and out['schedules'] == []
+    octo = [l for l in recognise(w, other, '2026-10-31')['lines'] if l['contract_line_id'] == line][0]
+    pct = Decimal(str(octo['inputs']['percent_complete'])) / 100
+    assert money(octo['inputs']['line_amount']) == Decimal(120000)
+    assert money(octo['cumulative']) == (Decimal(120000) * Decimal(str(octo['inputs']['actual_to_date']))
+                                         / Decimal(str(octo['inputs']['eac']))).quantize(Decimal('0.01'))
+    assert money(octo['amount']) == money(octo['cumulative']) - money(sep['cumulative']) and 0 < pct < 1
+
+
+def test_setting_rates_and_approving_revenue_is_a_toxic_pair(w):
+    assert q("select duty_a || ' ' || duty_b from sod_rule where code = 'rate_card_and_revenue' and active") == \
+        'create_rate_card approve_revenue'
+    refused(psql(f"insert into role_assignment (position_id, role_code, scope) select position_id, 'revenue_accountant', 'all' "
+                 f"from assignment where employment_id = '{emp('PSA-0022')}' and upper_inf(recorded_during)"), 'rate_card_and_revenue')

@@ -52,6 +52,10 @@ INSERT INTO role_definition (code, area, description) VALUES
 ON CONFLICT DO NOTHING;
 INSERT INTO sod_duty (code, description) VALUES ('approve_revenue', 'Approve revenue recognition') ON CONFLICT DO NOTHING;
 INSERT INTO sod_role_duty (role_code, duty_code) VALUES ('revenue_accountant', 'approve_revenue') ON CONFLICT DO NOTHING;
+-- Rates price as-delivered revenue directly: whoever sets a rate card does not approve the revenue it makes.
+INSERT INTO sod_rule (code, kind, duty_a, duty_b, description) VALUES
+  ('rate_card_and_revenue', 'toxic_pair', 'create_rate_card', 'approve_revenue', 'Create a rate card and approve the revenue it prices')
+ON CONFLICT DO NOTHING;
 
 WITH t AS (
   INSERT INTO schedule_template (code, name, description) VALUES
@@ -174,7 +178,7 @@ BEGIN
   END IF;
   ps := date_trunc('month', p_date)::date;
   pe := (ps + interval '1 month' - interval '1 day')::date;
-  IF pe > current_date THEN
+  IF pe >= (now() AT TIME ZONE 'UTC')::date THEN
     RAISE EXCEPTION 'revenue: the period to % has not ended yet', pe USING ERRCODE = '22023';
   END IF;
   SELECT * INTO cc FROM customer_contract WHERE id = p_contract;
@@ -182,8 +186,8 @@ BEGIN
   IF to_regclass('fiscal_period') IS NOT NULL THEN
     EXECUTE 'SELECT status FROM fiscal_period WHERE company_id = $1 AND $2 BETWEEN starts_on AND ends_on'
        INTO st USING cc.company_id, pe;
-    IF st = 'closed' THEN
-      RAISE EXCEPTION 'revenue: the period to % is closed in Finance; recognise in an open period', pe
+    IF st IN ('closing', 'closed') THEN
+      RAISE EXCEPTION 'revenue: the period to % is % in Finance; recognise in an open period', pe, st
         USING ERRCODE = '22023';
     END IF;
   END IF;
@@ -409,6 +413,16 @@ BEGIN
               WHERE cl.contract_id = p_contract AND q.period_end = per.period_end AND q.status = 'draft' AND q.drafted_by = me) THEN
     RAISE EXCEPTION 'decide_revenue: nobody decides revenue they drafted; another revenue accountant does' USING ERRCODE = 'insufficient_privilege';
   END IF;
+  -- A project's manager steers its time and its EAC, so they do not approve as-delivered or percent-complete revenue
+  -- on a project they run.
+  IF p_approve AND EXISTS (SELECT 1 FROM revenue_recognition q JOIN contract_line cl ON cl.id = q.contract_line_id
+                            JOIN project p ON p.id = cl.project_id
+                           WHERE cl.contract_id = p_contract AND q.period_end = per.period_end AND q.status = 'draft'
+                             AND q.method IN ('as_delivered', 'percent_complete')
+                             AND (p.manager_person_id = me OR runs_project(p.id))) THEN
+    RAISE EXCEPTION 'decide_revenue: you run a project whose time or estimate drives this revenue; another revenue accountant approves it'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF NOT p_approve THEN
     UPDATE revenue_recognition q SET status = 'rejected', decided_by = me, decided_at = now(), decision_reason = left(p_reason, 500)
       FROM contract_line cl
@@ -507,6 +521,81 @@ BEGIN
            g.cl_::numeric(18,2), greatest(g.cl_, 0)::numeric(18,2), greatest(-g.cl_, 0)::numeric(18,2),
            (g.op + g.rc - g.bl - g.cl_)::numeric(18,2)
       FROM g ORDER BY g.line_number, g.ms;
+END $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- A line amount amendment re-projects billing and straight-line or milestone revenue schedules, as before; it leaves
+-- a per-period revenue schedule alone (the rest of PSA-007's function is unchanged).
+CREATE OR REPLACE FUNCTION amend_line_amount(p_contract_line uuid, p_new_amount numeric, p_reason text, p_apply boolean DEFAULT false)
+  RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := schedule_may(p_contract_line); cl contract_line; s schedule; fixed numeric; open_ids uuid[];
+        shares numeric[]; amounts numeric[]; was jsonb; becomes jsonb; res jsonb := '[]'; ev bigint;
+BEGIN
+  IF p_reason IS NULL OR length(btrim(p_reason)) < 3 THEN
+    RAISE EXCEPTION 'amend_line_amount: give a reason' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO cl FROM contract_line WHERE id = p_contract_line FOR UPDATE;
+  IF cl.line_type NOT IN ('fixed_fee', 'milestone', 'subscription') THEN
+    RAISE EXCEPTION 'amend_line_amount: only fixed-fee, milestone or subscription lines are amended here, not %', cl.line_type
+      USING ERRCODE = '22023';
+  END IF;
+  IF p_apply AND (NOT core_has_role('billing_admin')
+                  OR EXISTS (SELECT 1 FROM project p WHERE p.id = cl.project_id AND p.manager_person_id = me)) THEN
+    RAISE EXCEPTION 'amend_line_amount: a billing admin who is not the project''s manager applies an amendment; the manager may preview it'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_new_amount IS NULL OR p_new_amount < 0 OR p_new_amount <> round(p_new_amount, 2) THEN
+    RAISE EXCEPTION 'amend_line_amount: the new amount is a non-negative amount to the cent' USING ERRCODE = '22023';
+  END IF;
+  -- PSA-008: a per-period revenue schedule (time and materials, percent complete) holds only recognised revenue; its
+  -- total follows recognition, and the next period catches up from the new amount.
+  FOR s IN SELECT * FROM schedule WHERE contract_line_id = cl.id AND status = 'active'
+              AND NOT (kind = 'revenue' AND template_id = (SELECT id FROM schedule_template WHERE code = 'PER_PERIOD'))
+            ORDER BY kind FOR UPDATE LOOP
+    SELECT coalesce(sum(amount) FILTER (WHERE status = 'due'), 0),
+           array_agg(id ORDER BY seq) FILTER (WHERE status = 'scheduled'),
+           array_agg(share ORDER BY seq) FILTER (WHERE status = 'scheduled'),
+           jsonb_agg(jsonb_build_object('seq', seq, 'label', label, 'amount', amount, 'status', status) ORDER BY seq)
+      INTO fixed, open_ids, shares, was
+      FROM schedule_installment WHERE schedule_id = s.id;
+    IF p_new_amount < fixed THEN
+      RAISE EXCEPTION 'amend_line_amount: % of the % schedule is already due; the line cannot go below it', fixed, s.kind
+        USING ERRCODE = '22023';
+    END IF;
+    IF open_ids IS NULL AND p_new_amount <> fixed THEN
+      RAISE EXCEPTION 'amend_line_amount: every installment of the % schedule is due; nothing is left to re-project', s.kind
+        USING ERRCODE = '22023';
+    END IF;
+    amounts := schedule_split(p_new_amount - fixed, shares);
+    SELECT jsonb_agg(jsonb_build_object('seq', i.seq, 'label', i.label,
+             'amount', CASE WHEN i.status = 'scheduled' THEN amounts[array_position(open_ids, i.id)] ELSE i.amount END,
+             'status', i.status) ORDER BY i.seq)
+      INTO becomes FROM schedule_installment i WHERE i.schedule_id = s.id;
+    res := res || jsonb_build_object('schedule_id', s.id, 'kind', s.kind, 'from_amount', s.total_amount,
+                                     'to_amount', p_new_amount, 'already_due', fixed, 'before', was, 'after', becomes);
+    IF p_apply AND open_ids IS NOT NULL THEN
+      UPDATE schedule_installment i SET amount = amounts[array_position(open_ids, i.id)], updated_at = now()
+       WHERE i.id = ANY (open_ids);
+    END IF;
+    IF p_apply THEN
+      UPDATE schedule SET total_amount = p_new_amount, updated_at = now() WHERE id = s.id;
+    END IF;
+  END LOOP;
+  IF p_apply THEN
+    PERFORM 1 FROM customer_contract WHERE id = cl.contract_id FOR UPDATE;
+    INSERT INTO contract_amendment (contract_id, amendment_number, amendment_type, effective_date, change_amount,
+                                    description, snapshot)
+    VALUES (cl.contract_id,
+            coalesce((SELECT max(amendment_number) FROM contract_amendment WHERE contract_id = cl.contract_id), 0) + 1,
+            'line_amount', current_date, p_new_amount - coalesce(cl.amount, 0), p_reason, to_jsonb(cl));
+    UPDATE contract_line SET amount = p_new_amount, updated_at = now() WHERE id = cl.id;
+    ev := core_insert_event('schedule.amended', 'contract_line', cl.id, current_date,
+      jsonb_build_object('project_id', cl.project_id, 'from_amount', cl.amount, 'to_amount', p_new_amount, 'schedules', res),
+      jsonb_build_object('amount', cl.amount), NULL, p_reason, NULL, NULL, NULL, NULL);
+  END IF;
+  RETURN jsonb_build_object('contract_line_id', cl.id, 'applied', p_apply, 'from_amount', cl.amount,
+                            'to_amount', p_new_amount, 'schedules', res);
 END $$;
 
 REVOKE ALL ON FUNCTION revenue_may(uuid, text), revenue_billed(uuid, date), revenue_period_check(uuid, date),
