@@ -12,6 +12,7 @@ data/domains.*
 data/health_checks.*
 data/manifest.json
 data/migration_coverage.*
+data/extraction_plan.*
 data/op_table_map.*
 data/op_unmapped.*
 data/process_*.*
