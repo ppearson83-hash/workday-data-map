@@ -107,8 +107,13 @@ def extract_figures(spec, mapping, entries):
             continue
         t = Decimal(0)
         for e in entries:
-            t = CTX.add(t, _num(runtime.raw(e, r['alias'])) or Decimal(0))
-        totals[a] = str(t)
+            n = _num(runtime.raw(e, r['alias']).strip())
+            if n is None:   # '1,234.50' is not 0: the source side cannot be counted, so the test record cannot tie
+                totals[a] = None
+                break
+            t = CTX.add(t, n)
+        else:
+            totals[a] = str(t)
     return {'lines': len(entries), 'totals': totals}
 
 

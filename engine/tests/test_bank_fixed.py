@@ -86,3 +86,35 @@ def test_unaccent_is_the_same_in_python_and_xslt():
     xp = etree.XPath('translate($v, $a, $b)')
     assert xp(etree.Element('x'), v=probe, a=transforms.ACCENTED, b=transforms.PLAIN) == transforms.apply([{'op': 'unaccent'}], probe)
     assert transforms.apply([{'op': 'unaccent'}], 'Zoë Ångström') == 'Zoe Angstrom'
+
+
+def _rows():
+    built(NAME)
+    mapping = yaml.safe_load(open(os.path.join(EX, NAME, 'out', 'mapping.yaml')))
+    params = yaml.safe_load(open(os.path.join(EX, NAME, 'decisions.yaml')))['test_parameters']
+    return mapping, params, testdata.generate(mapping, 6, spec=spec())[0]
+
+
+def test_values_the_padded_file_would_hide_are_caught_before_padding():
+    mapping, params, entries = _rows()
+    assert validate.fixed_values(spec(), mapping, entries, params) == []
+    bad = [dict(entries[0], destination_account='1234567890'),    # a 10-digit account would lose its first two digits
+           dict(entries[1], destination_sort_code=''),            # a blank sort code would be written as 000000
+           dict(entries[2], amount='-5'),                         # a negative credit
+           dict(entries[3], amount='1,234.50')]                   # not a number: the number op gives blank
+    got = {(i['row'], i['field'], i['error'].split(':')[0].split(' (')[0]) for i in validate.fixed_values(spec(), mapping, bad, params)}
+    assert (2, 'DestinationAccount', 'value is 10 characters, the field holds 8') in got
+    assert (3, 'DestinationSortCode', 'mandatory field is blank') in got
+    assert (4, 'Amount', 'not digits') in got
+    assert (5, 'Amount', 'mandatory field is blank') in got
+    lines = _good().split('\r\n')
+    neg = '\r\n'.join([lines[0], lines[1][:35] + '-0000000500' + lines[1][46:]] + lines[2:])
+    assert any(f == 'Amount' and 'not zero-padded digits' in e for _, f, e in _errors(neg))
+
+
+def test_an_amount_the_extract_cannot_count_stops_the_test_record_tying():
+    from ie import money
+    mapping, params, entries = _rows()
+    entries = [dict(entries[0], amount='1,234.50')] + entries[1:]
+    rec = money.test_record(spec(), mapping, entries, params, 'x')
+    assert rec['status'] == 'refused' and rec['source']['totals'] == {'amount': None}

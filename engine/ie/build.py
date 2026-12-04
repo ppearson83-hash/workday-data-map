@@ -190,7 +190,8 @@ def run(folder, n_rows=6, register=None):
                 if a_ != b_:
                     test['first_diff'] = {'line': i, 'runtime': money.mask_text(a_, secret), 'xslt': money.mask_text(b_, secret)}
                     break
-    test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
+    test['validation'] = validate.merge(validate.validate(spec, rt, minimise.must_be_blank(mapping)),
+                                        validate.fixed_values(spec, mapping, entries, params))   # INT-011: cut or blank-as-zeros
     if (spec.get('context') or {}).get('staging'):   # INT-019: a blueprint table as the target; the extract is a staging run
         from . import target_table
         st = spec['context']['staging']

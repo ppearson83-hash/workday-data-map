@@ -105,6 +105,9 @@ def fixed_layout(rec):
     for f in sorted(rec['fields'], key=lambda f: f.get('seq') or 0):
         pos = f.get('position') or {}
         n = pos.get('length')
+        if not isinstance(n, int) or n <= 0:
+            errs.append(f"{f['name']} has no position.length")
+            n = 0
         if 'start' in pos and pos['start'] != at + 1:
             errs.append(f"{f['name']} starts at {pos['start']}, the field before it ends at {at}")
         out.append((f, at, n))
@@ -116,12 +119,50 @@ def read_fixed(f, cell):
     """(value, padding errors). Zero-padded fields are digits right-aligned in zeros (a leading minus allowed);
     others are left-aligned, padded with spaces on the right."""
     if f.get('pad') == 'zero':
-        if not re.fullmatch(r'-?\d+', cell):
+        if not re.fullmatch(r'\d+', cell):   # no sign: a negative in a zero-padded field is not a field value
             return cell, [f'{cell!r} is not zero-padded digits']
         return cell, []
     if cell.strip() and cell[0] == ' ':
         return cell.rstrip(' '), [f'{cell!r} is not left-aligned (leading spaces)']
     return cell.rstrip(' '), []
+
+
+def fixed_values(spec, mapping, entries, params):
+    """What the padded file cannot show (INT-011): a value longer than its field is cut (zero-padded fields keep the
+    right-hand digits, so a 10-digit account becomes another 8-digit account), and a blank zero-padded field is written
+    as zeros. Checked on each field's value before padding; rows are numbered as in the file (headers first)."""
+    if spec['format']['type'] != 'fixed':
+        return []
+    heads, det, tails = runtime.layout(spec)
+    agg = runtime.aggregates(spec, mapping, entries, params)
+    issues = []
+
+    def check(rec, e, row):
+        fs = {f['id']: f for f in rec['fields']}
+        for r in runtime.record_rows(mapping, rec['id']):
+            f, v = fs[r['field_id']], runtime.field_value(r, e, params, agg)
+            n = (f.get('position') or {}).get('length') or 0
+            if len(v) > n:
+                issues.append({'row': row, 'field': f['name'], 'error': f'value is {len(v)} characters, the field holds {n}: it would be cut'})
+            if f.get('pad') == 'zero':
+                if v == '' and f.get('required') == 'M':
+                    issues.append({'row': row, 'field': f['name'], 'error': 'mandatory field is blank (it would be written as zeros)'})
+                elif v != '' and not v.isdigit():
+                    issues.append({'row': row, 'field': f['name'], 'error': 'not digits: a zero-padded field takes no sign, point or spaces'})
+    for i, h in enumerate(heads, 1):
+        check(h, {}, i)
+    for i, e in enumerate(entries, len(heads) + 1):
+        check(det, e, i)
+    for i, t in enumerate(tails, len(heads) + len(entries) + 1):
+        check(t, {}, i)
+    return issues
+
+
+def merge(rep, issues):
+    """Add issues found outside the file text to a validation report."""
+    if not issues:
+        return rep
+    return {**rep, 'status': 'fail', 'issues': rep['issues'] + issues}
 
 
 def validate_fixed(spec, text):
