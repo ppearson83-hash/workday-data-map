@@ -34,7 +34,8 @@ function parse(argv) {
 
 export async function run(command, args, env = process.env) {
   // MIGRATE_SETTINGS is optional JSON of the tenant settings (a secret in GitHub Actions); explicit environment variables win.
-  if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...env };
+  // An unset GitHub secret arrives as '', which must not hide a value kept in MIGRATE_SETTINGS.
+  if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...Object.fromEntries(Object.entries(env).filter(([, v]) => v !== '')) };
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
