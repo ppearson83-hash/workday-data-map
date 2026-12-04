@@ -10,9 +10,9 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 2 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 3 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | yes |
+| 1 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | picked | yes |
+| 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
+| 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
 | 4 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
 
 ## Security and trust
@@ -23,11 +23,10 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports | P1 | in_progress | yes |
-| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 4 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
-| 5 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
+| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
+| 3 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
+| 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 
 ## Data map and knowledge bases
 

@@ -3282,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports
 
-P1 · value 2 · effort M · hardening · status in_progress
+P1 · value 2 · effort M · hardening · status done
 
 **Problem.** The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.
 
@@ -3343,7 +3343,7 @@ Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAI
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
-P2 · value 5 · effort M · safeguard · status proposed
+P2 · value 5 · effort M · safeguard · status picked
 
 **Problem.** Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.
 
