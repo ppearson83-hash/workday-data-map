@@ -3282,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports
 
-P1 · value 2 · effort M · hardening · status proposed
+P1 · value 2 · effort M · hardening · status in_progress
 
 **Problem.** The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.
 
