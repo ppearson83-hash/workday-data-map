@@ -9128,7 +9128,7 @@
     "INT-015"
    ],
    "evidence": "Catalog tables bank_statement_line (232 columns), bank_account (64), settlement_run (67), supplier_payment (59), payment_return (25); operations cash_management_import_bank_statement, cash_management_get_bank_statements; API segments Cash Management (105), Settlement Services (39)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -9899,7 +9899,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('An accountant reviews the period close summary the agent prepares'); psa-kb/business_processes/lifecycle.md step 10 period-end processes",
-   "status": "picked",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },

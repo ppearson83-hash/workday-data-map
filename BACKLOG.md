@@ -5418,7 +5418,7 @@ Personas: cfo. From wishes: CFO-05. Depends on: FIN-006, PSA-005, PSA-007, AI-00
 
 ### FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation. The money-file control record (totals tied to source, duplicate period refused) is INT-017 and the named owner sign-off on the mapping is INT-015 (CFO-21).
 
@@ -5472,7 +5472,7 @@ Personas: manager, cfo. From wishes: MGR-21, MGR-08. Depends on: FIN-014, FIN-02
 
 ### FIN-009 Build the close checklist and an agent-drafted close pack
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Close is run from spreadsheets and memory, and the controller writes variance commentary by hand. The CFO wants a three-day close with nothing forgotten.
 
