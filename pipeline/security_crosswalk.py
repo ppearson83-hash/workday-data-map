@@ -81,7 +81,8 @@ def main(data):
             if cls == 'public':
                 readers, writers = PUBLIC_READERS, []
             else:
-                readers = sorted(label(ro, roles) for (ro, c), a in grants.items() if c == cls)
+                # An aggregate grant (SEC-050) reads totals through rpt_aggregate, never the data: not a reader here.
+                readers = sorted(label(ro, roles) for (ro, c), a in grants.items() if c == cls and a != 'aggregate')
                 writers = sorted(label(ro, roles) for (ro, c), a in grants.items() if c == cls and a == 'write')
             if not readers:
                 sys.exit(f'security_crosswalk: class {cls!r} has no role grant in the core migrations')
