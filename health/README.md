@@ -5,7 +5,7 @@ turns catalogue checks into calls on the live tenant MCP tools (`tenant_wql_quer
 `tenant_rest_get`, `tenant_run_report`, all read-only) plus a threshold rule. The same pack runs in two places:
 
 - `runner.py`: Python, used by tests against recorded fixtures (`fixtures/`) and by offline runs.
-- `runner.mjs`: JavaScript, used server-side by the private signed-in Tenant health page (`api/health.js`).
+- `runner.mjs`: JavaScript, used server-side by the private signed-in Tenant health page (the Worker's `/health` route).
   It must give the same result as `runner.py` on every fixture (conformance test).
 
 The ten native audit checks (HC-C-025 to HC-C-030, HC-D-013, HC-D-037, HC-I-019, HC-I-020) can also be scored from
@@ -290,7 +290,7 @@ Packs, the catalogue and the scoring config are imported, never read from disk: 
 `pipeline/run.sh`) writes `packs/index.mjs` from `packs/*.json` (not `example.json`), `catalogue.mjs` from
 `catalogue.json` and `scoring.mjs` from `scoring.json`; edit the JSON and rerun it (`tests/test_health_modules.py`
 fails on a stale module). Configuration comes in as
-`handleHealth(req, env)`: `api/health.js` passes Node's environment, a Worker passes its `env`.
+`handleHealth(req, env)`: the Worker passes its `env`; tests pass a plain object.
 
 ## Scoring (`score.mjs`, `scoring.json`)
 

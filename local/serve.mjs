@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Local viewer for the whole repo: `npm run local`, then open http://localhost:4000/hub
 // Runs only on your machine (binds 127.0.0.1). It serves the full repo, including private
-// files that the public Vercel site never serves (backlog/, blueprint/, docs/, kb/), so never
-// deploy this file. Vercel serves only public/ from pipeline/publish.mjs (SEC-003).
+// files that the public site never serves (backlog/, blueprint/, docs/, kb/), so never
+// deploy this file. The site serves only public/ from pipeline/publish.mjs (SEC-003).
 //   /            data map explorer (index.html + app.js + data/)
 //   /hub         index of every page and document
 //   /backlog/status/   project status page
-//   /mcp         the read-only map MCP server (same handler Vercel runs)
+//   /mcp         the read-only map MCP server (mcp/node.js)
 //   /private/activity  agents, delegated access and per-person timeline (ACT-005), built on request from the
 //                capture or private store named by ACTIVITY_SOURCE; output goes to a temp folder, never the repo
 //   /private/catalog-text.json  Workday's own column descriptions (MAP-032) from PIPELINE_SOURCE_DIR, shown in the
@@ -24,7 +24,7 @@ import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import handler from '../api/mcp.js';
+import handler from '../mcp/node.js';
 import { handleNl2Sql } from '../nl2sql/server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

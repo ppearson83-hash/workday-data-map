@@ -327,8 +327,8 @@ test('a forged x-forwarded-for does not change the client key', () => {
   assert.equal(clientKey({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }, 'cloudflare'), '203.0.113.7');
   assert.equal(clientKey(new Headers({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }), 'cloudflare'), '203.0.113.7');
   assert.equal(clientKey({ 'x-forwarded-for': '198.51.100.1' }, 'cloudflare'), 'unknown');
-  assert.equal(clientKey({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }, 'vercel'), '203.0.113.7');
-  assert.equal(clientKey({ 'x-forwarded-for': '198.51.100.1' }, 'vercel'), 'unknown');
+  assert.equal(clientKey({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }, 'node'), '203.0.113.7');
+  assert.equal(clientKey({ 'x-forwarded-for': '198.51.100.1' }, 'node'), 'unknown');
   // each forged value lands in the same bucket
   _resetRateLimit();
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' });
@@ -337,9 +337,9 @@ test('a forged x-forwarded-for does not change the client key', () => {
   assert.equal(last.status, 429);
   _resetRateLimit();
   // both entry points use clientKey and never read x-forwarded-for themselves
-  for (const f of ['worker/index.js', 'api/mcp.js']) {
+  for (const f of ['worker/index.js', 'mcp/node.js']) {
     const src = readFileSync(path.join(ROOT, f), 'utf8');
-    assert.match(src, /clientKey\((request\.headers|req\.headers), '(cloudflare|vercel)'\)/, f);
+    assert.match(src, /clientKey\((request\.headers|req\.headers), '(cloudflare|node)'\)/, f);
     assert.doesNotMatch(src, /headers(\.get\(|\[)'x-forwarded-for'/i, f);
   }
 });
@@ -374,9 +374,9 @@ test('CORS does not invite credentials, and the log line holds no address, argum
   _resetRateLimit();
 });
 
-test('Vercel handler works end to end over HTTP', async () => {
+test('Node handler (local viewer, e2e) works end to end over HTTP', async () => {
   _resetRateLimit();
-  const { default: handler } = await import('../../api/mcp.js');
+  const { default: handler } = await import('../node.js');
   const srv = http.createServer(handler);
   await new Promise(r => srv.listen(0, r));
   const url = `http://127.0.0.1:${srv.address().port}/api/mcp`;
