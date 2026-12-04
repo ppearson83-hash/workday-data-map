@@ -297,7 +297,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-010",
@@ -429,7 +429,7 @@
     "AI-004"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('LLM calls are optional and can be swapped for a local model'); hr-kb/docs/ai-native-design.md 'Fully offline, zero-cost alternative'",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "AI-014",

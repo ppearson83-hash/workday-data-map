@@ -308,7 +308,7 @@
     "SEC-007"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s6 access_log (person_id, via_agent, action, classes, purpose); hr-kb/docs/security-model.md s5.6 and hr_admin row 'special_category read audited'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-009",
@@ -515,7 +515,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-015",
@@ -1547,7 +1547,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-050",
@@ -1581,7 +1581,7 @@
     "AI-008",
     "SEC-008"
    ],
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }

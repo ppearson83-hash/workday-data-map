@@ -2039,3 +2039,15 @@ finance,fin_bank_statement,file_sha256,internal,"FIN-012 payment run, statement 
 finance,fin_bank_statement,imported_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,imported_by_type,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
 finance,fin_bank_statement,imported_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+core,pay_change_reason,code,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,label,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,applies_to,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,active,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,employment_id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,amount,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,currency,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,pay_date,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,reason_code,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,recorded_during,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,event_id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
