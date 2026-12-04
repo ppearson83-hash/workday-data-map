@@ -83,7 +83,7 @@ test('with model calls off, every registry command completes through its form an
   // The demo: a hire, a time entry, a finance draft (journal; the registry has no invoice command yet) and time off,
   // each filled in by the person (no agent) from the command's valid example and submitted: completed by its rule, or
   // waiting for the approver, who decides in the inbox (a person's decision, never a model's), and then completed
-  const outcomes = {}; let decided = 0;
+  const outcomes = {}, decided = {};
   for (const cmd of REFERENCE_COMMANDS) {
     // The person the command's own examples are for (hr/hire: person 3, who may start a hire, HR-030)
     const form = { person_id: cmd.conformance.session?.person ? await uid(db, 'person', cmd.conformance.session.person) : person, via_agent: null };
@@ -95,13 +95,14 @@ test('with model calls off, every registry command completes through its form an
     assert.ok(['completed', 'awaiting_approval'].includes(r.status), `${cmd.id}: ${r.status}`);
     // Each approver decides their open task in the inbox, step by step, until the process ends (HR-030 lets the hire
     // through approval); a chain longer than five steps fails the test rather than looping
+    decided[cmd.id] = 0;
     for (let step = 0; r.status === 'awaiting_approval'; step++) {
-      assert.ok(step < 5, `${cmd.id}: more than five approval steps`);
       const open = (await db.query(`select id, assignee_person_id from bp_task where bp_instance_id = $1 and status = 'open'`, [r.bp_instance_id])).rows;
       if (!open.length) break;
+      assert.ok(step < 5, `${cmd.id}: more than five approval steps`);
       for (const t of open) {
         assert.ok(t.assignee_person_id, `${cmd.id}: an open task with no person to decide it`);
-        await decideAs(db, t.assignee_person_id, t.id, 'approved'); decided++;
+        await decideAs(db, t.assignee_person_id, t.id, 'approved'); decided[cmd.id]++;
       }
     }
     if (r.bp_instance_id) {
@@ -111,7 +112,7 @@ test('with model calls off, every registry command completes through its form an
     } else outcomes[cmd.id] = r.status;
   }
   for (const id of ['hr/hire', 'psa/enter_time']) assert.equal(outcomes[id], 'completed', id);
-  assert.ok(decided > 0, 'at least one command went through a person\'s approval');
+  assert.ok(decided['hr/hire'] > 0, 'the hire went through a person\'s approval (HR-030)');
   assert.ok(Object.keys(outcomes).some((id) => id.startsWith('finance/')), 'a finance draft');
   // The trace store: no agent run, no model call, no token
   const t = (await db.query(`select count(*)::int as runs, coalesce(sum(input_tokens + output_tokens), 0)::int as tokens from agent_run`)).rows[0];
