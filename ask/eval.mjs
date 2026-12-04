@@ -18,7 +18,7 @@
 //   node ask/eval.mjs                      scripted run, exit 1 below the minimum
 //   node ask/eval.mjs --model routed       the model ai/routing.json gives text_to_sql (free-coder on Workers AI), called
 //                                          through /api/eval-model with the evals job's OIDC token (AI-039)
-//   node ask/eval.mjs --model @cf/...      another Workers AI model on the eval list; local:NAME for your own (AI-013)
+//   node ask/eval.mjs --model ID           another Workers AI model id on the eval list, or local:NAME for your own (AI-013)
 //   --sample N --seed S                    a dated sample, for the free daily allowance; --report-only never fails
 // Model runs write evals/scorecards/out/ask-scorecard-model.json and .md.
 import fs from 'node:fs';
