@@ -1837,7 +1837,7 @@ Personas: caio, ciso, cfo, chro. From wishes: CAIO-08, CISO-12. Depends on: AI-0
 
 ### AI-009 Answer plain-language questions with the query, definition and data date shown
 
-P2 · value 5 · effort L · build · status picked
+P2 · value 5 · effort L · build · status in_progress
 
 **Problem.** People wait for custom reports or raise tickets for questions about their team, balance, projects or policy. An answer with no visible query cannot be trusted or checked.
 
