@@ -149,7 +149,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | picked | waits on MAP-016 |
+| 5 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | in_progress | waits on MAP-016 |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023 |
 | 8 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |

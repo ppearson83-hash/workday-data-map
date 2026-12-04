@@ -696,7 +696,7 @@
     "MAP-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/workday.js, src/plan.js, src/reconcile.js); INT-019; HR-008; PSA-016; MAP-016; FIN-019",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "INT-024",

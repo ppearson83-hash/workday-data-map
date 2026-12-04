@@ -1051,6 +1051,39 @@
    ],
    "evidence": "/mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3",
    "status": "done"
+  },
+  {
+   "id": "FIN-034",
+   "title": "Least-privilege finance loader login",
+   "type": "feature",
+   "problem": "The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.",
+   "outcome": "A finance loader login that can write only the finance load tables, so staged tenant runs can load for real.",
+   "personas": [
+    "cfo",
+    "cio",
+    "ceo"
+   ],
+   "source_wishes": [
+    "CFO-15",
+    "CIO-15",
+    "CEO-07",
+    "CIO-20"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A finance load login modelled on HR-028 with rights limited to the finance load path",
+    "The leak suite shows it cannot read or write outside that path",
+    "blueprint/finance/load/accounts.py loads a staged run with it, dry run still the default",
+    "Security reviews it"
+   ],
+   "depends_on": [
+    "HR-028",
+    "INT-023"
+   ],
+   "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
+   "status": "proposed"
   }
  ]
 }

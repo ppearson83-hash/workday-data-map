@@ -7655,7 +7655,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: INT-001, SEC-002. Evidence:
 
 ### INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The Business Central pipeline has its own extract client (WQL, REST, RaaS and SOAP Get), INT-019 plans the engine as the migration extractor, and HR-008 and PSA-016 plan their own loads, so two or more extractors would each hold their own idea of a worker, a company and a journal line.
 
