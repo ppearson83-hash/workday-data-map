@@ -45,6 +45,18 @@ Where it runs, what it costs and the weekly reference run: [host/README.md](host
 run's snapshot there and sends only adds, changes and the spec's leaver record for each worker who has gone. The
 folder must be outside any git checkout; [host/README.md](host/README.md) says where it lives on each host.
 
+**Money files (INT-017).** A pay, pension or payment file declares a `money` block: where its control figures come
+from (`pay_results`, `payment_run` or `ledger_control`), the amount fields that must tie, and the launch parameters
+that name one period. `ie.run_integration` and `ie.host` then need `--control control.json` (the source's number of detail
+records, `lines`, and a total per amount field) and `--runs <folder>` (outside any git checkout). Each run writes a run record with the
+source figures, the file's figures and the difference. A run that differs by any amount, even a penny, is refused and no
+file is written or delivered; a period that already has a released run is refused with that run's id unless the run
+is a re-issue with `--reissue-by` and `--reissue-reason`, which the record keeps. The build's synthetic run record,
+`out/test/run_record.json`, ties the file to the amounts in the extract before any transform, and the finance owner's
+sign-off names it (INT-015): rebuild with a different result and they sign again. Bank and government id values
+(sensitivity classes `bank`, `gov_id`) are masked in every committed test file, keeping their length so fixed-width
+positions hold; the comparisons and validation use the real synthetic values. PAPDIS uses it.
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column

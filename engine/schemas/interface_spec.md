@@ -33,6 +33,10 @@ delta:                              # outbound, optional (INT-005): how `ie.host
   leaver:                           # sent for a key delivered last run and gone from this extract
     keep: [external_id, user_name]  # fields sent with the values delivered last time (the key always is)
     set: {active: "false"}          # fields sent with these values; every other extract field is blank
+money:                              # outbound, optional (INT-017): pay, pension or payment files tie to a source total
+  control_source: pay_results       # pay_results | payment_run | ledger_control: where --control's figures come from
+  amounts: [employer_contributions_amount]   # detail decimal/integer fields whose totals must equal the source's
+  period: [employer_id, pay_period_end]      # launch parameters naming one period's file (released once)
 context:                            # facts the layout can't show; inbound specs name their target here (INT-009)
   target_operation: Absence_Management.Enter_Time_Off   # one of knowledge/inbound_operations.yaml
 control:                            # inbound only, required: the supplier's own count and total for each file

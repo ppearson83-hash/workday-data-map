@@ -5,7 +5,7 @@ import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
 from . import security as security_mod
-from . import blueprint, catalog, disclosure, minimise, signoff as signoff_mod, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, money, disclosure, minimise, signoff as signoff_mod, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -168,24 +168,27 @@ def run(folder, n_rows=6, register=None):
 
     # ---- tests: same synthetic extract through both build targets, then validate against the spec
     entries, refs = testdata.generate(mapping, n_rows, spec=spec)
-    w('test/raas_sample.json', testdata.to_json(entries))
+    # INT-017: committed test output shows bank and government id values masked; the checks below use the real ones
+    secret = money.sensitive_values(mapping, entries, params)
+    wt = lambda rel, txt: w(rel, money.mask_text(txt, secret))
+    wt('test/raas_sample.json', testdata.to_json(entries))
     xml = testdata.to_xml(entries, refs, name)
-    w('test/raas_sample.xml', xml)
+    wt('test/raas_sample.xml', xml)
     ext = {'csv': 'csv', 'fixed': 'txt', 'json': 'json', 'xml': 'xml'}[spec['format']['type']]
     rt = runtime.render(spec, mapping, entries, params)
-    w(f'test/output_runtime.{ext}', rt)
+    wt(f'test/output_runtime.{ext}', rt)
     test = {'map_version': pin['map_version'], 'rows': n_rows, 'runtime_vs_xslt': 'n/a (no XSLT for this format)',
             'catalog_check': missing, 'blueprint_coverage': bp_cov['summary']}
     if xsl:
         tr = etree.XSLT(etree.fromstring(xsl.encode()))
         res = tr(etree.fromstring(xml.encode()), **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})
         xo = bytes(res).decode('utf-8')
-        w(f'test/output_xslt.{ext}', xo)
+        wt(f'test/output_xslt.{ext}', xo)
         test['runtime_vs_xslt'] = 'identical' if xo == rt else 'DIFFERENT'
         if xo != rt:
             for i, (a_, b_) in enumerate(zip(rt.splitlines(), xo.splitlines())):
                 if a_ != b_:
-                    test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
+                    test['first_diff'] = {'line': i, 'runtime': money.mask_text(a_, secret), 'xslt': money.mask_text(b_, secret)}
                     break
     test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
     if (spec.get('context') or {}).get('staging'):   # INT-019: a blueprint table as the target; the extract is a staging run
@@ -201,7 +204,12 @@ def run(folder, n_rows=6, register=None):
         w('blueprint/target_columns.json', json.dumps({'table': f"{st['schema']}.{st['table']}", 'columns': classes,
                                                        'target_schema_mapping': target_table.compare(st['table'], classes)},
                                                       indent=2, ensure_ascii=False) + '\n')
-    test['signoff'] = signoff_mod.status(mapping, signed, spec)        # INT-015: the test run itself is exempt and says so
+    if spec.get('money'):   # INT-017: the synthetic run's record, tied to the extract; the evidence the finance owner signs
+        rec = money.test_record(spec, mapping, entries, params, signoff_mod.mapping_sha256(mapping, spec))
+        w('test/run_record.json', json.dumps(rec, indent=2, sort_keys=True) + '\n')
+        test['money'] = {'run_record': 'test/run_record.json', 'status': rec['status'], 'reasons': rec['reasons']}
+    test['masked'] = {'classes': list(money.MASKED_CLASSES), 'values': len(secret)}
+    test['signoff'] = signoff_mod.status(mapping, signed, spec, folder)        # INT-015: the test run itself is exempt and says so
     test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
