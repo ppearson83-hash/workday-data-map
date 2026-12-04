@@ -116,13 +116,23 @@ jobs:
             echo "::error::The check passed although a module replaced a core table"; cat "$RUNNER_TEMP/core.log"; exit 1
           fi
           grep -q 'blueprint/finance/schema.sql changes core objects' "$RUNNER_TEMP/core.log"
-      - name: Prove a module that adds an object to core_log fails (SEC-008)
+      - name: Prove a module that adds to or changes core_log fails (SEC-008)
         run: |
           if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
                --append "hr=create function core_log.zz_selftest() returns int language sql as 'select 1';" > "$RUNNER_TEMP/log.log"; then
             echo "::error::The check passed although a module added a function to core_log"; cat "$RUNNER_TEMP/log.log"; exit 1
           fi
-          grep -q 'object created outside the area schemas (schema-qualified?): core_log.zz_selftest()' "$RUNNER_TEMP/log.log"
+          grep -q 'blueprint/hr/schema.sql changes core objects' "$RUNNER_TEMP/log.log"
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
+               --append "psa=grant all on schema core_log to public;" > "$RUNNER_TEMP/log2.log"; then
+            echo "::error::The check passed although a module opened core_log to public"; cat "$RUNNER_TEMP/log2.log"; exit 1
+          fi
+          grep -q 'blueprint/psa/schema.sql changes core objects' "$RUNNER_TEMP/log2.log"
+          if blueprint/check/run.sh --out-dir "$RUNNER_TEMP/selftest" \
+               --append "finance=create or replace function core_log.note_read(p_subject uuid, p_class text, p_employment uuid) returns boolean language sql as 'select true';" > "$RUNNER_TEMP/log3.log"; then
+            echo "::error::The check passed although a module replaced the read logger"; cat "$RUNNER_TEMP/log3.log"; exit 1
+          fi
+          grep -q 'blueprint/finance/schema.sql changes core objects' "$RUNNER_TEMP/log3.log"
       - name: Prove a stale baseline entry fails
         run: |
           { cat blueprint/check/collision_baseline.txt; echo 'table:zz_not_a_collision'; } > "$RUNNER_TEMP/baseline.txt"
