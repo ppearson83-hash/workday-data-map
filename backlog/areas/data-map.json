@@ -525,7 +525,7 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-017",

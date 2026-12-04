@@ -35,8 +35,7 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
-| 2 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | in_progress | yes |
-| 3 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 2 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 
 ## MCP and AI platform
 
@@ -65,7 +64,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
 | 3 | HR-031 A load login cannot undo HR events by inserting rescind or correction rows | P1 | proposed | yes |
 | 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014, MAP-016 |
+| 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
 | 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 7 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
 | 8 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
@@ -79,7 +78,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
-| 2 | FIN-034 Least-privilege finance loader login | P2 | proposed | waits on INT-023 |
+| 2 | FIN-034 Least-privilege finance loader login | P2 | picked | yes |
 | 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
@@ -91,9 +90,9 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 |---|---|---|---|---|
 | 1 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | in_progress | yes |
 | 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
-| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
+| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
 | 4 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
-| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, MAP-016 |
+| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 
 ## Tenant health
 
@@ -150,10 +149,9 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | in_progress | waits on MAP-016 |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | picked | yes |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
-| 7 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023 |
-| 8 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
+| 7 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
 
 ## Fabric and analytics
 

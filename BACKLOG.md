@@ -911,7 +911,7 @@ Personas: cio, caio. From wishes: . Depends on: MAP-002, MAP-005, SEC-003. Evide
 
 ### MAP-016 Derive a dependency-ordered extraction plan from the map
 
-P3 · value 3 · effort M · research · status in_progress
+P3 · value 3 · effort M · research · status done
 
 **Problem.** A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access. INT-019 (the engine as migration extractor) is the runner that will consume this plan; it is not needed to produce it.
 
@@ -5366,7 +5366,7 @@ Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/pr
 
 ### FIN-034 Least-privilege finance loader login
 
-P2 · value 5 · effort S · feature · status proposed
+P2 · value 5 · effort S · feature · status picked
 
 **Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
 
@@ -7638,7 +7638,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
@@ -7672,7 +7672,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: INT-001, SEC-002. Evidence:
 
 ### INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The Business Central pipeline has its own extract client (WQL, REST, RaaS and SOAP Get), INT-019 plans the engine as the migration extractor, and HR-008 and PSA-016 plan their own loads, so two or more extractors would each hold their own idea of a worker, a company and a journal line.
 
