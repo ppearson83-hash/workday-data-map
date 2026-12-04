@@ -505,7 +505,7 @@
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "INT-018",

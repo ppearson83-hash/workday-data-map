@@ -4552,7 +4552,7 @@ Personas: cio, cfo, employee, chro. From wishes: CIO-11, CFO-12, EMP-07. Depends
 
 ### HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status picked
 
 **Problem.** The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check. Needs SEC-005 compensation class grants and RLS, SEC-010 small-cell suppression and the FIN-014 merit budget by cost center.
 
@@ -4905,7 +4905,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status picked
 
 **Problem.** The CFO needs billing and revenue kept as separate books on the same contract line, explainable line by line for ASC 606 / IFRS 15, and auditors ask first for the deferred revenue and unbilled receivable roll-forward.
 
@@ -7178,7 +7178,7 @@ Personas: chro, cfo, ciso, employee. From wishes: CHRO-21, CFO-21. Depends on: I
 
 ### INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status picked
 
 **Problem.** Tests compare the two build targets with each other and with the spec, never with a source figure, so a mapping error can become a wrong payment or pension contribution, and nothing stops the same period being produced twice. This covers files, not ledger balances; the balance reconciliation for a ledger migration is INT-024.
 

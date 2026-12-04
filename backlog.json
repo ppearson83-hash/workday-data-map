@@ -2968,7 +2968,7 @@
     "FIN-013"
    ],
    "evidence": "ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -9967,7 +9967,7 @@
     "FIN-014"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.6 (compensation) and roadmap phase 3; hr-kb/docs/business-processes.md Compensation Review, Request Compensation Change, Request One-Time Payment",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -10175,7 +10175,7 @@
     "FIN-008"
    ],
    "evidence": "psa-kb/lifecycle.md step 10 (Percent Complete Project Event, Create Revenue Installments for Billable Transactions job, reclassification journal); api_design_ai_native.md recognize_revenue and /revenue-events; Submit_Percent_Complete_for_Revenue",
-   "status": "proposed",
+   "status": "picked",
    "area": "psa",
    "recommended": false
   },
