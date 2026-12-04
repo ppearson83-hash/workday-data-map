@@ -40,12 +40,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### Ledger of record or beside an existing one (finance#2)
-- **Blocks 3** (1 directly: FIN-016)
-- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
-
 ### Real PSA data for migration tests (psa#2)
 - **Blocks 2** (2 directly: PSA-015, PSA-016)
 - **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
@@ -129,6 +123,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
+
+### Ledger of record or beside an existing one (finance#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### First HR slice (hr#1)
 - **Blocks 0** (0 directly: none)
