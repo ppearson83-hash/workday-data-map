@@ -1,5 +1,5 @@
 """Check a produced supplier file against the spec itself (not against our mapping)."""
-import copy, csv, io, json, os, re
+import copy, csv, hashlib, io, json, os, re
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import runtime
@@ -305,14 +305,32 @@ def xml_record(spec):
 SCHEMAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'schemas')
 
 
+def _pinned():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('iso20022_fetch', os.path.join(SCHEMAS, 'iso20022', 'fetch.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {f'iso20022/{k}': v[1] for k, v in mod.SCHEMAS.items()}
+
+
 def xml_schema(name):
-    """A published schema named by format.xsd, from engine/schemas/ (FIN-012: ISO 20022 pain.001). Read with no
-    network and no entity expansion; a schema that imports from the web fails here rather than fetching."""
+    """A published schema named by format.xsd, under engine/schemas/ (FIN-012: ISO 20022 pain.001). It is not
+    committed (its terms don't plainly allow redistribution): engine/schemas/iso20022/fetch.py downloads it and this
+    checks its pinned sha256. None when it has not been fetched; the spec's own checks still run. Read with no network
+    and no entity expansion; a schema that imports from the web fails here rather than fetching."""
     path = os.path.normpath(os.path.join(SCHEMAS, name))
-    if not path.startswith(SCHEMAS + os.sep) or not os.path.isfile(path):
+    if not path.startswith(SCHEMAS + os.sep):
         raise ValueError(f'format.xsd {name!r} is not a file under engine/schemas/')
+    want = _pinned().get(name)
+    if want is None:
+        raise ValueError(f'format.xsd {name!r} has no pinned sha256 in engine/schemas/iso20022/fetch.py')
+    if not os.path.isfile(path):
+        return None
+    data = open(path, 'rb').read()
+    if hashlib.sha256(data).hexdigest() != want:
+        raise ValueError(f'format.xsd {name!r} does not match its pinned sha256: fetch it again')
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
-    return etree.XMLSchema(etree.parse(path, parser))
+    return etree.XMLSchema(etree.fromstring(data, parser, base_url=path))
 
 
 def xml_value(spec, el, path):
@@ -339,7 +357,7 @@ def validate_xml(spec, text):
     issues = []
     if fmt.get('xsd'):   # the published schema first: element order, lengths, patterns and code lists
         xsd = xml_schema(fmt['xsd'])
-        if not xsd.validate(doc):
+        if xsd is not None and not xsd.validate(doc):
             issues += [{'row': 0, 'field': '*', 'error': f'schema {fmt["xsd"]} line {e.line}: {e.message}'} for e in xsd.error_log]
     path = fmt.get('root', 'records').split('/')
     tag = lambda k: runtime.xml_tag(spec, k)

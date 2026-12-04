@@ -73,8 +73,9 @@ committed test files carry masked bank details, so a synthetic host run of it fa
 Finance module's supplier payment runs. XML specs can now say `format.namespace`, a `format.root` path
 (`Document/CstmrCdtTrfInitn`), records written once with their counts and control sums (the group header), a record's
 `xml_parent` (the payment information block that holds the credit transfers), attributes in `xml_path`
-(`Amt/InstdAmt/@Ccy`), and `format.xsd`, a published schema under `schemas/` that the validator applies before the
-spec's own checks (`schemas/iso20022/SOURCE.md` says where it came from). The file's extract is not a Workday report:
+(`Amt/InstdAmt/@Ccy`), and `format.xsd`, a published schema the validator applies before the spec's own checks. The
+ISO 20022 schema is not committed, because its terms don't plainly allow redistribution: `python3
+schemas/iso20022/fetch.py` downloads it and pins its sha256 (`schemas/iso20022/SOURCE.md`). The file's extract is not a Workday report:
 a detail field with `source: {kind: input, key: ...}` reads a key of the hand-off the Finance module gives
 (`fin_payment_run_file_input`). `python3 -m ie payment-run <run.json> <folder outside git>` turns a released run into
 the entries, launch parameters and control figures for `ie.run_integration`, which writes the file only when it ties
@@ -290,7 +291,7 @@ byte for byte with the committed examples), and every result carries the `map_ve
 | `ie/security.py` | Least-privilege security design, sensitivity classes and the build gate for missing controls (SEC-023) |
 | `ie/inbound.py`, `ie/fieldcheck.py`, `knowledge/inbound_operations.yaml`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
 | `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
-| `ie/payment_run.py`, `ie/camt053.py`, `schemas/iso20022/` | Bank files (FIN-012): a released payment run as pain.001 run inputs; a camt.053 statement read whole only when it balances; the published pain.001 schema |
+| `ie/payment_run.py`, `ie/camt053.py`, `schemas/iso20022/` | Bank files (FIN-012): a released payment run as pain.001 run inputs; a camt.053 statement read whole only when it balances; the pinned fetch of the published pain.001 schema |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
 

@@ -14,6 +14,10 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EX = os.path.join(HERE, 'examples')
 NAME = 'payment_pain001'
 PAIN = '{urn:iso:std:iso:20022:tech:xsd:pain.001.001.09}'
+XSD = 'iso20022/pain.001.001.09.xsd'
+# The schema is fetched, not committed (its terms don't plainly allow redistribution); CI fetches it first.
+needs_schema = pytest.mark.skipif(not os.path.isfile(os.path.join(HERE, 'schemas', XSD)),
+                                  reason='pain.001 schema not fetched: run python3 engine/schemas/iso20022/fetch.py')
 
 
 def spec():
@@ -29,11 +33,12 @@ def _good():
 
 
 # ------------------------------------------------------------------ pain.001 out
+@needs_schema
 def test_the_payment_file_builds_and_is_valid_against_the_published_schema():
     r, t = check(NAME)
     assert t['validation'] == {'format': 'xml', 'status': 'pass', 'records': 6, 'issues': []}
     doc = etree.fromstring(_good().encode())
-    assert validate.xml_schema('iso20022/pain.001.001.09.xsd').validate(doc)
+    assert validate.xml_schema(XSD).validate(doc)
     hdr = doc.find(f'{PAIN}CstmrCdtTrfInitn/{PAIN}GrpHdr')
     amts = [Decimal(a.text) for a in doc.iter(f'{PAIN}InstdAmt')]
     assert hdr.findtext(f'{PAIN}NbOfTxs') == '6' and Decimal(hdr.findtext(f'{PAIN}CtrlSum')) == sum(amts)
@@ -58,6 +63,7 @@ def _issues(text):
     return validate.validate(spec(), text)['issues']
 
 
+@needs_schema
 def test_the_schema_and_the_spec_catch_a_broken_file():
     good = _good()
     assert _issues(good) == []
@@ -81,6 +87,22 @@ def test_a_spec_whose_schema_is_not_under_engine_schemas_is_refused():
     s['format']['xsd'] = '../../security/pii/engine_clearances.json'
     with pytest.raises(ValueError, match='not a file under engine/schemas'):
         validate.validate(s, _good())
+
+
+def test_a_schema_that_is_absent_is_skipped_and_one_that_differs_from_its_pin_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(validate, '_pinned', lambda: {'iso20022/absent.xsd': '0' * 64, XSD: '0' * 64})
+    assert validate.xml_schema('iso20022/absent.xsd') is None
+    with pytest.raises(ValueError, match='no pinned sha256'):
+        validate.xml_schema('iso20022/unpinned.xsd')
+    if os.path.isfile(os.path.join(HERE, 'schemas', XSD)):
+        with pytest.raises(ValueError, match='does not match its pinned sha256'):
+            validate.xml_schema(XSD)
+
+
+def test_no_schema_file_is_committed():
+    import subprocess
+    tracked = subprocess.run(['git', 'ls-files', os.path.join(HERE, 'schemas')], capture_output=True, text=True, check=True).stdout
+    assert '.xsd' not in tracked
 
 
 # ------------------------------------------------------------------ the payment run hand-off
