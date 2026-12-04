@@ -79,7 +79,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | picked | yes |
+| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
 | 2 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 3 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 

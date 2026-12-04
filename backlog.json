@@ -9065,7 +9065,7 @@
     "INT-015"
    ],
    "evidence": "Catalog tables bank_statement_line (232 columns), bank_account (64), settlement_run (67), supplier_payment (59), payment_return (25); operations cash_management_import_bank_statement, cash_management_get_bank_statements; API segments Cash Management (105), Settlement Services (39)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
