@@ -13,7 +13,8 @@ extracted after the tables it references. Derived from the public map only (no t
                best-matching link: the operation's object names the table, then confidence, then get over find/list,
                then the fewest other tables
   order        data/relationships.parquet foreign keys between plan tables (non-polymorphic, one table to another): the
-               referenced table comes first. Tables that reference each other in a cycle cannot all come first; each
+               operation that returns the referenced table is called first. One call returns every table its operation
+               lands, so the order is per operation; a table with no operation is ordered on its own. Tables that reference each other in a cycle cannot all come first; each
                foreign key that points forward is listed in `exceptions` with the reason (load keys, then set the
                reference in a second pass). A table that references itself is listed the same way.
 
@@ -137,8 +138,8 @@ def sccs(nodes, deps):
     return out
 
 
-def order(tables, fks):
-    """Tables in an order where referenced tables come first; within a cycle, by stage then name."""
+def order(tables, fks, rank=None):
+    """Nodes in an order where referenced nodes come first; within a cycle, by stage then name."""
     deps = defaultdict(set)
     for a, _, b in fks:
         if a != b:
@@ -152,7 +153,7 @@ def order(tables, fks):
             level[k] = 0   # Tarjan's components are a DAG, so this terminates
             level[k] = 1 + max((lev(d) for d in cdeps[k]), default=-1)
         return level[k]
-    rank = lambda t: (STAGE_RANK.get(stage(t), len(STAGES)), t)
+    rank = rank or (lambda t: (STAGE_RANK.get(stage(t), len(STAGES)), t))
     ordered = sorted(range(len(comps)), key=lambda k: (lev(k), min(rank(t) for t in comps[k])))
     return [t for k in ordered for t in sorted(comps[k], key=rank)], {t: lev(comp_of[t]) for t in tables}
 
@@ -161,22 +162,40 @@ def build(target, apis, links, rel, catalog, prefer):
     tables = sorted(set(target['table_name']) & catalog)   # crosswalk notes such as 'union / collective_agreement' are not tables
     area = target.groupby('table_name')['area'].apply(lambda s: ', '.join(sorted(set(s)))).to_dict()
     fks = edges(tables, rel)
-    seq, level = order(tables, fks)
-    pos = {t: i for i, t in enumerate(seq)}
     ops = choose(tables, apis, links, prefer)
+    # One call returns every table its operation lands, so the order is worked out per call: the tables one operation
+    # lands are one node, a table with no operation is a node of its own. Inside a cycle a node goes by its latest-stage
+    # named table ('other' only counts when nothing else does) (Get_Workers also returns worker_type, but it is a workers call); within a node, by stage then name.
+    node = {t: ops[t][0] or f'table:{t}' for t in tables}
+    members = defaultdict(list)
+    for t in tables:
+        members[node[t]].append(t)
+    nfks = [(node[a], c, node[b]) for a, c, b in fks]
+    rank = lambda t: (STAGE_RANK.get(stage(t), len(STAGES)), t)
+    nseq, nlevel = order(sorted(members), nfks, lambda n: max(rank(t) for t in members[n] if stage(t) != 'other' or all(stage(m) == 'other' for m in members[n])))
+    seq = [t for n in nseq for t in sorted(members[n], key=rank)]
+    npos = {n: i for i, n in enumerate(nseq)}
     seg = apis.set_index('name')['segment'].to_dict()
+    landed = links[links['access'] == 'read'].groupby('name')['table_name'].apply(set).to_dict()
     by_from = defaultdict(list)
     for a, c, b in fks:
         by_from[a].append((c, b))
     rows, called = [], set()
     for i, t in enumerate(seq, 1):
         op, how = ops[t]
+        if op and how.startswith('knowledge') and t not in landed.get(op, set()):
+            how += ' (the operation-to-table map has no link for this table yet)'
         refs = sorted(by_from[t], key=lambda x: (x[1], x[0]))
-        exc = [f"{t}.{c} -> {b}: {'references its own table' if b == t else 'cycle: ' + b + ' comes later'}; "
-               f"load the keys first and set this reference in a second pass"
-               for c, b in refs if b == t or pos[b] > pos[t]]
+        def late(b):
+            if b == t:
+                return 'references its own table'
+            if node[b] != node[t] and npos[node[b]] > npos[node[t]]:
+                return 'cycle: ' + (f'{ops[b][0]} (for {b})' if ops[b][0] else b) + ' is called later'
+            return None
+        exc = [f"{t}.{c} -> {b}: {late(b)}; load the keys first and set this reference in a second pass"
+               for c, b in refs if late(b)]
         rows.append({
-            'step': i, 'table_name': t, 'area': area[t], 'stage': stage(t), 'level': level[t],
+            'step': i, 'table_name': t, 'area': area[t], 'stage': stage(t), 'level': nlevel[node[t]],
             'operation': op, 'segment': seg.get(op) if op else None, 'read_only': True if op else None,
             'first_call': bool(op) and op not in called, 'chosen_by': how if op else None,
             'depends_on': sorted({b for _, b in refs if b != t}),

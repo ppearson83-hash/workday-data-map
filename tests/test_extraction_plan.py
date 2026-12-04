@@ -33,23 +33,29 @@ def test_every_operation_is_read_only(con):
 
 
 def test_referenced_tables_come_first_or_the_exception_is_listed(con):
-    """Acceptance 2: for each non-polymorphic foreign key between plan tables, the referenced table's row (and so its
-    operation's first call) comes first, or the referencing row lists the key as an exception with a reason."""
-    plan = con.execute("select table_name, step, exceptions from extraction_plan").fetchall()
-    step = {t: s for t, s, _ in plan}
-    exc = {t: set(e) for t, _, e in plan}
+    """Acceptance 2: for each non-polymorphic foreign key between plan tables, the operation that returns the referenced
+    table is first called before the one that returns the referencing table (or, with no operation, the table's own row
+    is earlier), or the referencing row lists the key as an exception with a reason. Two tables one operation returns
+    come back in the same call."""
+    plan = con.execute("select table_name, step, operation, exceptions from extraction_plan").fetchall()
+    first = dict(con.execute("select operation, min(step) from extraction_plan where operation is not null group by 1").fetchall())
+    call = {t: first[o] if o else s for t, s, o, _ in plan}
+    op = {t: o for t, _, o, _ in plan}
+    exc = {t: set(e) for t, _, _, e in plan}
     fks = con.execute("""select from_table, from_column, to_table from relationships
                          where not coalesce(polymorphic, false)""").fetchall()
     checked = 0
     for a, c, b in fks:
-        if a in step and b in step:
+        if a in call and b in call:
             checked += 1
-            if b == a or step[b] > step[a]:
+            same_call = op[a] is not None and op[a] == op[b] and a != b
+            if b == a or (not same_call and call[b] > call[a]):
                 assert any(e.startswith(f'{a}.{c} -> {b}: ') and 'second pass' in e for e in exc[a]), (a, c, b)
     assert checked > 100
-    first = dict(con.execute("select operation, min(step) from extraction_plan where operation is not null group by 1").fetchall())
     called = con.execute("select operation, step from extraction_plan where first_call").fetchall()
     assert {o: s for o, s in called} == first   # first_call marks exactly the first row of each operation
+    steps = con.execute("select operation, list(step order by step) from extraction_plan where operation is not null group by 1").fetchall()
+    assert all(s == list(range(s[0], s[0] + len(s))) for _, s in steps)   # one operation's tables sit together
 
 
 def test_the_hr_kb_operations_are_in_the_plan(con):
@@ -59,8 +65,9 @@ def test_the_hr_kb_operations_are_in_the_plan(con):
         assert any(o and o.endswith(want) for o in ops), want
     got = dict(con.execute("select table_name, operation from extraction_plan").fetchall())
     assert got['worker'] == 'human_resources_get_workers' and got['position'] == 'staffing_get_positions'
-    order = dict(con.execute("select table_name, step from extraction_plan").fetchall())
-    assert order['supervisory_organization'] < order['position'] < order['worker'] and order['job_profile'] < order['position']
+    order = dict(con.execute("select operation, min(step) from extraction_plan group by 1").fetchall())
+    hr = ['human_resources_get_organizations', 'human_resources_get_job_profiles', 'staffing_get_positions', 'human_resources_get_workers']
+    assert [order[o] for o in hr] == sorted(order[o] for o in hr)   # the HR KB's pull order
 
 
 def test_the_plan_covers_every_catalog_table_the_crosswalks_map_once(con):
@@ -96,6 +103,21 @@ def test_a_cycle_is_ordered_and_reported_not_dropped():
     assert any('cycle' in e for e in list(df.loc['a', 'exceptions']) + list(df.loc['b', 'exceptions']))
     assert any('references its own table' in e for e in df.loc['c', 'exceptions'])
     assert df.loc['b', 'gap'].startswith('no read-only operation')
+
+
+def test_an_operation_is_called_after_the_operations_its_tables_reference():
+    """One call returns every table its operation lands: an early reference table must not pull the call forward."""
+    target = pd.DataFrame({'area': ['HR'] * 3, 'table_name': ['org', 'worker', 'worker_type']})
+    apis = pd.DataFrame({'name': ['get_orgs', 'get_workers'], 'read_only': [True] * 2, 'loader_only': [False] * 2,
+                         'object': ['orgs', 'workers'], 'verb': ['get'] * 2, 'tables': [['org'], ['worker', 'worker_type']],
+                         'segment': ['S'] * 2})
+    links = pd.DataFrame({'name': ['get_orgs', 'get_workers', 'get_workers'], 'table_name': ['org', 'worker', 'worker_type'],
+                          'access': ['read'] * 3, 'confidence': ['high'] * 3, 'score': [1.0] * 3})
+    rel = pd.DataFrame({'from_table': ['worker', 'worker'], 'from_column': ['org_id', 'type_id'],
+                        'to_table': ['org', 'worker_type'], 'polymorphic': [False] * 2})
+    df = xp.build(target, apis, links, rel, {'org', 'worker', 'worker_type'}, {}).set_index('table_name')
+    assert df.loc['org', 'step'] == 1 and df.loc['worker_type', 'step'] < df.loc['worker', 'step']
+    assert list(df.loc['worker', 'exceptions']) == []
 
 
 def test_the_plan_builder_cannot_call_a_tenant():
