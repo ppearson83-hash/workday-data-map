@@ -5,7 +5,7 @@ import pytest
 import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from ie import host   # noqa: E402
+from ie import host, money   # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EX = os.path.join(HERE, 'examples')
@@ -20,6 +20,18 @@ def params(tmp_path, name):
     p = tmp_path / 'params.yaml'
     p.write_text(yaml.safe_dump(yaml.safe_load(open(os.path.join(EX, name, 'decisions.yaml'))).get('test_parameters') or {}))
     return str(p)
+
+
+def money_kw(tmp_path, name='papdis', drop=True, runs='runs'):
+    """INT-017: a control file with the source figures for exactly the entries the host will send, and a runs folder."""
+    spec, mapping, _ = host.load(os.path.join(EX, name))
+    prm = yaml.safe_load(open(params(tmp_path, name)))
+    entries = json.load(open(sample(name)))['Report_Entry']
+    sent = host.render_checked(spec, mapping, entries, prm, drop)[3]
+    fig, _ = money.file_figures(spec, mapping, sent, prm)
+    c = tmp_path / 'control.json'
+    c.write_text(json.dumps({'source': 'pay_results', 'ref': 'synthetic pay run', 'lines': fig['lines'], 'totals': fig['totals']}))
+    return {'control': str(c), 'runs': str(tmp_path / runs)}
 
 
 def values(name):
@@ -42,8 +54,9 @@ def values(name):
 def test_a_clean_synthetic_run_delivers_the_file_and_logs_counts_and_hashes_only(tmp_path):
     log = tmp_path / 'run.jsonl'
     code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'dir:{tmp_path / "drop"}', str(log),
-                       params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True)
+                       params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True, **money_kw(tmp_path))
     assert code == 0 and e['status'] == 'ok' and e['validation'] == 'pass' and e['dropped_synthetic_entries'] == 1
+    assert e['money'] == {'run_id': 'papdis-1.1-00001', 'status': 'released', 'reissue': False}
     files = os.listdir(tmp_path / 'drop')
     assert files == [e['file_name']] and files[0].startswith('PAPDIS_EMP0001234_')
     body = (tmp_path / 'drop' / files[0]).read_bytes()
@@ -113,14 +126,15 @@ def test_sftp_delivery_end_to_end_with_the_key_in_memory(tmp_path):
         env = {'INT_SFTP_KEY': (tmp_path / 'client').read_text(), 'INT_SFTP_KNOWN_HOSTS': known}
         (tmp_path / 'client').unlink()   # the run must work from the variable alone
         code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'sftp://{user}@127.0.0.1:{port}{tmp_path}/srv/drop',
-                           str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True, env=env)
+                           str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True, env=env,
+                           **money_kw(tmp_path))
         assert code == 0 and e['delivered_by'] == 'sftp', e
         assert os.listdir(tmp_path / 'srv' / 'drop') == [e['file_name']]
         # a different host key is refused, never trusted on first use
         other = known.rsplit(' ', 1)[0] + ' AAAAC3NzaC1lZDI1NTE5AAAAIFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake'
         code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'sftp://{user}@127.0.0.1:{port}{tmp_path}/srv/drop2',
                            str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True,
-                           env={**env, 'INT_SFTP_KNOWN_HOSTS': other})
+                           env={**env, 'INT_SFTP_KNOWN_HOSTS': other}, **money_kw(tmp_path, runs='r2'))
         assert code == host.EXIT_DELIVERY and e['status'] == 'delivery_failed'
     finally:
         subprocess.run(['kill', (tmp_path / 'srv' / 'sshd.pid').read_text().strip()])
@@ -142,11 +156,36 @@ def test_synthetic_is_only_the_engines_own_sample_and_a_delivered_file_is_never_
                        params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True)
     assert code == host.EXIT_REFUSED and 'raas_sample.json' in e['error']
     args = (os.path.join(EX, 'papdis'), sample('papdis'), f'dir:{tmp_path / "drop"}', str(tmp_path / 'log'), params(tmp_path, 'papdis'))
-    assert host.run(*args, synthetic=True, drop_invalid=True)[0] == 0
-    code, e = host.run(*args, synthetic=True, drop_invalid=True)
+    assert host.run(*args, synthetic=True, drop_invalid=True, **money_kw(tmp_path, runs='r1'))[0] == 0
+    code, e = host.run(*args, synthetic=True, drop_invalid=True, **money_kw(tmp_path, runs='r2'))   # a fresh run ledger
     assert code == host.EXIT_DELIVERY and '--seq' in e['error']
-    assert host.run(*args, synthetic=True, drop_invalid=True, seq=2)[0] == 0
+    assert host.run(*args, synthetic=True, drop_invalid=True, seq=2, **money_kw(tmp_path, runs='r3'))[0] == 0
     assert len(os.listdir(tmp_path / 'drop')) == 2
+
+
+def test_a_money_file_that_does_not_tie_or_repeats_a_period_is_never_delivered(tmp_path):
+    """INT-017: count and totals tie to the source to the penny; one released file per period unless re-issued by name."""
+    args = (os.path.join(EX, 'papdis'), sample('papdis'), f'dir:{tmp_path / "drop"}', str(tmp_path / 'log'), params(tmp_path, 'papdis'))
+    kw = money_kw(tmp_path)
+    c = json.loads(open(kw['control']).read())
+    off = dict(c, totals=dict(c['totals'], employee_contributions_amount=str(money.Decimal(c['totals']['employee_contributions_amount']) + money.Decimal('0.01'))))
+    (tmp_path / 'off.json').write_text(json.dumps(off))
+    code, e = host.run(*args, synthetic=True, drop_invalid=True, control=str(tmp_path / 'off.json'), runs=kw['runs'])
+    assert code == host.EXIT_INVALID and e['money']['status'] == 'refused' and not (tmp_path / 'drop').exists()
+    rec = json.load(open(os.path.join(kw['runs'], 'papdis-1.1', 'papdis-1.1-00001.json')))
+    assert rec['difference']['totals']['employee_contributions_amount'] == '-0.01' and 'does not tie' in rec['reasons'][0]
+    assert '0.01' not in (tmp_path / 'log').read_text()            # amounts stay in the run record, out of the log
+    assert host.run(*args, synthetic=True, drop_invalid=True, **kw)[0] == 0
+    code, e = host.run(*args, synthetic=True, drop_invalid=True, seq=2, **kw)
+    assert code == host.EXIT_INVALID and e['money'] == {'run_id': 'papdis-1.1-00003', 'status': 'refused', 'reissue': False}
+    rec = json.load(open(os.path.join(kw['runs'], 'papdis-1.1', 'papdis-1.1-00003.json')))
+    assert rec['reasons'] == ['period already produced by run papdis-1.1-00002; a re-issue needs a named person and a reason']
+    code, e = host.run(*args, synthetic=True, drop_invalid=True, seq=2, reissue={'by': 'Example Payroll Manager', 'reason': 'provider lost file'}, **kw)
+    assert code == 0 and e['money']['reissue'] is True
+    rec = json.load(open(os.path.join(kw['runs'], 'papdis-1.1', e['money']['run_id'] + '.json')))
+    assert rec['reissue'] == {'by': 'Example Payroll Manager', 'reason': 'provider lost file', 'replaces': 'papdis-1.1-00002'}
+    code, e = host.run(*args, synthetic=True, drop_invalid=True, seq=3)
+    assert code == host.EXIT_REFUSED and '--control' in e['error']
 
 
 def test_a_file_name_part_without_its_parameter_is_refused():

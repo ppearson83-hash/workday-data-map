@@ -276,7 +276,7 @@ Source: official PAPDIS Version 1.1 FINAL (Pensions BIB / BCS-IReeN-BASDA, dated
 Automated run on synthetic data: 6 rows, 1 spec violations, runtime and in-Workday transform outputs identical.
 
 ## 11. Sign-off
-Status: **unsigned** for mapping `5dfd2ec61a8d` (INT-015). The runtime refuses a live run until hr_owner and finance_owner sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. The file carries amounts, so HR and Finance must be two different people.
+Status: **unsigned** for mapping `deb3a80fe38d` (INT-015). The runtime refuses a live run until hr_owner and finance_owner sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. The file carries amounts, so HR and Finance must be two different people.
 
 | Role | Signed on |
 |---|---|
