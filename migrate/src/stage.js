@@ -73,6 +73,27 @@ export const STAGERS = {
     }
     return { tables, rejects, cannot_map: [] };
   },
+  // INT-023: the chart of accounts, staged once and read by both the Business Central setup and the blueprint
+  // finance loader. Source rows are the setup.accounts WQL rows (identifier, accountName, ledgerAccountType).
+  account(rows) {
+    const tables = { ledger_account: [], external_ref: [] }, rejects = {}, seen = new Map();
+    const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
+    for (const r of rows) {
+      const number = text(getPath(r, 'identifier'));
+      if (!number) { reject('no_account_id'); continue; }
+      const name = text(getPath(r, 'accountName')) || number;
+      const type = ACCOUNT_TYPES[text(getPath(r, 'ledgerAccountType.descriptor') ?? getPath(r, 'ledgerAccountType')).toLowerCase()];
+      const sig = `${name}|${type}`;
+      // The same account twice with the same name and type is one account; anything else is a conflict.
+      if (seen.has(number)) { if (seen.get(number) !== sig) reject('duplicate_account_id'); continue; }
+      if (!type) { reject('unknown_account_type'); continue; }
+      seen.set(number, sig);
+      const id = stableId('ledger_account', number);
+      tables.ledger_account.push({ id, code: number, name, account_type: type, valid_from: '1900-01-01' });
+      tables.external_ref.push({ system: 'workday', object: 'ledger_account', external_id: number, internal_id: id });
+    }
+    return { tables, rejects, cannot_map: [] };
+  },
   customer: rows => party(rows, { role: 'customer', object: 'customer', id: 'id', name: 'customer.descriptor' }),
   vendor: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'supplierID', name: 'supplierName' }),
   vendor_ledger: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'id', name: 'supplier.descriptor' }),
@@ -124,12 +145,15 @@ export const READERS = {
   customer: run => parties(run, 'customer'),
   vendor: run => parties(run, 'supplier'),
   vendor_ledger: run => parties(run, 'supplier'),
+  // Back into the source row shape, so the Business Central setup applies its own field mapping unchanged.
+  account: run => (run['finance.ledger_account'] || []).map(a => ({ identifier: a.code, accountName: a.name, ledgerAccountType: { descriptor: TYPE_NAMES[a.account_type] || a.account_type } })),
 };
+const TYPE_NAMES = { asset: 'Asset', liability: 'Liability', equity: 'Equity', revenue: 'Income', expense: 'Expense' };
 // The staging writer hands an array column back as JSON text; a list is accepted too.
 const roleList = v => { if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const parties = (run, role) => (run['core.party'] || []).filter(p => roleList(p.roles).includes(role)).map(p => ({ party_number: p.party_number, name: p.name }));
 const PARTY_TABLES = ['core.party', 'core.external_ref'];
-export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES };
+export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES, account: ['finance.ledger_account', 'core.external_ref'] };
 
 // ---------- ledger history (INT-029): one period of posted journals into the blueprint's own ledger tables ----------
 // The blueprint ledger refuses what a ledger must refuse (a journal that does not balance, a summary or unknown

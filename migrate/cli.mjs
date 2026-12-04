@@ -3,6 +3,8 @@
 //   node migrate/cli.mjs check
 //   node migrate/cli.mjs discover --search journal,ledger [--fields <dataSourceId>,<dataSourceId>]
 //   node migrate/cli.mjs setup [--apply]      (chart of accounts, dimensions, accounting periods)
+//   node migrate/cli.mjs stage --entity account --run-id <id>   (INT-023: extract once into the private staging store)
+//   node migrate/cli.mjs setup --from-run <staging run> [--apply]   (the chart of accounts from that staged copy)
 //   node migrate/cli.mjs sync [--apply]       (the whole repeatable run: setup, masters, recent closed months, open invoices)
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
@@ -15,7 +17,8 @@
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
-import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync, buildRun } from './src/run.js';
+import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync, buildRun, stageEntity, readRun, SHARED_ENTITIES } from './src/run.js';
+import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
@@ -61,7 +64,8 @@ export async function run(command, args, env = process.env) {
     case 'check': return check(c);
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
-    case 'setup': return setup(c, loadConfig(), { apply: write });
+    case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run'])) : undefined });
+    case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: String(args['run-id'] || '') });
     case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
@@ -71,6 +75,12 @@ export async function run(command, args, env = process.env) {
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }
+}
+
+// INT-023: the chart of accounts as the Business Central setup reads it from a staged copy.
+export function stagedAccounts(dir, read = readRun) {
+  const run = read(dir, STAGED_TABLES.account), table = SHARED_ENTITIES.account.table;
+  return { rows: READERS.account(run.tables), runId: run.run_id, table, manifestEntry: run.manifest[table] };
 }
 
 // GitHub Actions logs are public, so when MIGRATE_SEAL_DIR is set (it is there) the full result goes to a file in

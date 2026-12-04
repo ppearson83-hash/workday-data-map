@@ -1491,6 +1491,103 @@ export default {
    ]
   },
   {
+   "name": "xplan",
+   "about": "one Workday table a migration reads, in foreign-key order (step), with the read-only operation that returns it, the tables it depends on and any reference loaded in a second pass (exceptions); gap says when no operation lands it",
+   "rows": 141,
+   "columns": [
+    {
+     "name": "step",
+     "type": "BIGINT"
+    },
+    {
+     "name": "table_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "area",
+     "type": "VARCHAR",
+     "values": [
+      "Finance",
+      "Finance, HR",
+      "Finance, PSA",
+      "HR",
+      "HR, PSA",
+      "PSA"
+     ]
+    },
+    {
+     "name": "stage",
+     "type": "VARCHAR",
+     "values": [
+      "customers and contracts",
+      "job profiles",
+      "organisations",
+      "other",
+      "positions",
+      "projects",
+      "reference data",
+      "time",
+      "workers"
+     ]
+    },
+    {
+     "name": "level",
+     "type": "BIGINT"
+    },
+    {
+     "name": "operation",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "segment",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "read_only",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "first_call",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "chosen_by",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "depends_on",
+     "type": "VARCHAR[]"
+    },
+    {
+     "name": "fk_reasons",
+     "type": "VARCHAR[]"
+    },
+    {
+     "name": "exceptions",
+     "type": "VARCHAR[]"
+    },
+    {
+     "name": "gap",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR",
+     "values": [
+      "inferred"
+     ]
+    },
+    {
+     "name": "confidence",
+     "type": "VARCHAR",
+     "values": [
+      "low",
+      "medium"
+     ]
+    }
+   ]
+  },
+  {
    "name": "mig",
    "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none",
    "rows": 1373,

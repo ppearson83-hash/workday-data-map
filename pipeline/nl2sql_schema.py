@@ -33,6 +33,7 @@ VIEWS = {
     "setup": ("setup_objects", "one setup object (configuration layer) assessment checks need"),
     "fld": ("api_fields", "one request or response field of an essential migration operation, from Workday's published schema"),
     "xwalk": ("security_crosswalk", "one Workday security domain (per knowledge base) with its inferred sensitivity class, the target roles that may read or change it, and a policy sentence"),
+    "xplan": ("extraction_plan", "one Workday table a migration reads, in foreign-key order (step), with the read-only operation that returns it, the tables it depends on and any reference loaded in a second pass (exceptions); gap says when no operation lands it"),
     "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none"),
 }
 JOINS = [

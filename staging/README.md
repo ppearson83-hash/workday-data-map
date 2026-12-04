@@ -41,7 +41,10 @@ It is deterministic (load-time stamps are pinned to `as_of`) and **generated, ne
 
 ## Rules
 
-- A staging run built from tenant data never goes in this repository (SEC-003). Keep it under
-  `/mnt/project-files/` or in an Actions artifact.
+- What is staged, its keys and Workday sources, the private store and the shared reconciliation report:
+  `staging/ENTITIES.md` (INT-023).
+- A staging run built from tenant data never goes in this repository (SEC-003). It lives in the private store,
+  `<WDMAP_SNAPSHOT_DIR>/staging/<run id>` (`python3 -m staging.location store-dir <run id>`); the writer and the
+  readers refuse a tenant run inside the repository, a git work tree or a `public/` folder.
 - Adapters only read the folder. Anything a target needs that staging lacks is a change to the blueprint schema
   (with its register rows), not a side channel to the source.

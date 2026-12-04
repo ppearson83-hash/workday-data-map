@@ -17,8 +17,8 @@ manifest. Type rules (so every target reads the same thing):
 --pin-after replaces any timestamp at or after that instant with --as-of midnight UTC. Use it only for synthetic
 fixtures, whose load-time stamps (created_at = now()) would otherwise change every run.
 
-Never write a staging folder from tenant data inside the repository (SEC-003): put it under /mnt/project-files or
-an Actions artifact.
+A run from tenant data (any --source not starting synthetic:) is refused inside the repository, a git work tree or
+a public/ folder (SEC-003, INT-023): keep it in the private store, python3 -m staging.location store-dir <run id>.
 """
 from __future__ import annotations
 
@@ -199,6 +199,13 @@ def main(argv=None):
     args, psql_args = ap.parse_known_args(argv)
     pin_after = dt.datetime.fromisoformat(args.pin_after.replace('Z', '+00:00')) if args.pin_after else None
     pin_to = dt.datetime.fromisoformat(args.as_of).replace(tzinfo=dt.timezone.utc)
+    # INT-023: a run from tenant data is written only to the private store, never into the repository or public/.
+    sys.path.insert(0, str(ROOT))   # also when run as a script, not with -m
+    from staging.location import LocationError, manifest_sources, require_private
+    try:
+        require_private(args.out, [*manifest_sources(args.out), args.source])
+    except LocationError as e:
+        sys.exit(f'staging: {e}')
     args.out.mkdir(parents=True, exist_ok=True)
     mpath = args.out / 'manifest.json'
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {

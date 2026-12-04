@@ -7,7 +7,6 @@ It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and
 
 - the MCP tool and page around it
 - policy questions with cited paragraphs
-- the hand-off to `rpt_aggregate` (SEC-050)
 
 ## How an answer is made
 
@@ -21,7 +20,7 @@ It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and
    - A view column that shares its name with a table (`pay_grade`) is not taken for a read of that table. Instead Postgres' own parser decides: the query is created as a temporary view that is never run and is always rolled back, and every relation and database function it depends on must be on the list, with no operator from outside `pg_catalog` (`readsOf`).
    - It may call only plain aggregate, date and text functions. Every other function is refused, including every core or definer function and `set_config` or `current_setting`, which could change who the query runs as.
    - Quoted names, `$`, backslashes, `E''`, `U&''` and other prefixed strings, schema-qualified names, unbalanced brackets and row locks (`FOR SHARE`, `FOR UPDATE`) are refused.
-   - Any `.name` that names a function, catalog ones included, is refused whatever stands before the dot: `x.fn`, `(expr).fn` and `x[1].fn` all call `fn(x)` in Postgres, and catalog functions are not recorded where `readsOf` looks. The one exception is a view column in `DOT_SAFE` (`name`, a cast), and a test fails if another allowed column is named like a function. Square brackets (array subscripts) are refused too.
+   - Any `.name` that names a function, catalog ones included, is refused whatever stands before the dot: `x.fn`, `(expr).fn` and `x[1].fn` all call `fn(x)` in Postgres, and catalog functions are not recorded where `readsOf` looks. The one exception is a view column in `DOT_SAFE` (`name`, a cast), and a test fails if another allowed column is named like a function. Square brackets are refused except an `array[...]` list, so no subscript can stand before a dot.
    - Comments and strings are blanked in one left-to-right pass, the way Postgres reads them. If comments were stripped first, a `'--'` inside a string could hide the rest of the line from the checks while Postgres still ran it. A `--` comment ends at `\r` as well as `\n`, as in Postgres. `/* */` comments and unclosed strings are refused, because Postgres nests block comments and a lexer that does not would end one early.
    - After the query runs, the tool checks that `current_user` and the sign-in claims are unchanged. If either changed, the result is thrown away.
 3. **The run.** The SQL runs as the asking person, in one transaction with their sign-in claims and the `core_app` role. Row security on employment, assignment, compensation, leave and tasks decides the rows, because the rpt views are `security_invoker`. The transaction is not read-only: SEC-008 logs each read of pay in the same transaction.
@@ -47,14 +46,9 @@ It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and
 
 Security decided this on 2026-12-03 (SEC-050). An aggregate over rows the reader can already see is not suppressed: they could add up the rows themselves.
 
-Some people figures go beyond the reader's own rows:
+People figures beyond the reader's own rows (headcount, FTE, length of service, average base pay) come from SEC-050's `rpt_aggregate(metric, dimensions, filters, as_of)`, which the tool allows like the as-of functions. Dimensions are written as an `array[...]` list. Unless the reader sees every row, it hides groups under 5 people with complementary suppression, adds a little noise to values and rounds pay to the thousand. Each call is logged to `aggregate_log` with channel `ai-009` and the question as its purpose, and counts toward a daily limit of 200. When `rpt_aggregate` refuses (a filter or a second dimension for a suppressed reader, or the daily limit), the answer shows the refusal as it is.
 
-- headcount
-- FTE
-- length of service
-- average base pay
-
-When SEC-050's `rpt_aggregate(metric, dimensions, filters, as_of)` exists, those figures will go through it. It hides cells under 5, adds complementary suppression, and applies a daily budget of 200 calls per person, logged to `aggregate_log`. Agent sessions will always go through it, even for rows the person can see, because what an agent reads goes into model context.
+**Agent sessions** never read a view with a row per person (`rpt_headcount`, `rpt_movements`, `rpt_absence`, `rpt_comp_bands`, `rpt_open_tasks`, `rpt_span_of_control`, and the as-of functions over them), even rows the person may see, because what an agent reads goes into model context. They may read `rpt_aggregate`, `rpt_open_positions`, `rpt_process_cycle_time` and the reference tables, and their prompt says so.
 
 Movements are not covered by `rpt_aggregate`. A movements question beyond the reader's rows gets the answer that their visible rows cannot answer it.
 

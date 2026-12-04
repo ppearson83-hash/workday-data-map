@@ -176,6 +176,13 @@ test('SQL: the reader path refuses anything but one plain SELECT over listed fun
   no("select count(*) from rpt_headcount where 'a' = 'b", /unclosed string|not allowed/);
   ok("select '--' as a, count(*) from rpt_headcount");
   no("select '--' as a, set_config('request.jwt.claims', '{}', true) from rpt_headcount", /set_config\(\)/);
+  // Functional notation calls a function with no "name(" (AI-009 #435): a query run by ts_stat, a large object written.
+  no("select ((('select to_tsvector(count(*)::text) from compensation').ts_stat).word) from rpt_headcount", /functional notation/);
+  no('select (4242).lo_create from rpt_headcount', /functional notation/);
+  no('select h . ts_stat from rpt_headcount h', /functional notation/);
+  no('select h."ts_stat" from rpt_headcount h', /functional notation/);
+  ok('select h.org_unit_id, count(*) from rpt_headcount h group by 1');
+  ok("select 1.5 as x, count(*) from rpt_headcount where org_unit_id <> 'a.b'");
 });
 
 // ---------- the act suite on the reference stack ----------
