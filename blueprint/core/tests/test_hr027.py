@@ -61,6 +61,8 @@ def test_pay_frequency_is_a_fixed_code_list(db):
     assert 'create table compensation' not in open(os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')).read()
     db.sql("insert into event_log (id, event_type, subject_type, actor_service) overriding system value "
            "values (27, 'test', 'employment', 'seed')")
+    # compensation.currency must be a known currency since HR-012 (migration 0058).
+    db.sql("insert into currency (code, name, minor_units) values ('GBP', 'Pound sterling', 2) on conflict do nothing")
     db.sql(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
            f"('00000000-0000-0000-0027-000000000002', '{P}', 'E27001', 'employee', 'active', date '2026-01-01')")
     # One version per month, since two current base pay versions of one employment may not overlap (HR-002).

@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "bab19fb43f841a486e9084e8f8d72d9db29dd7e934473d51af29437d4465af3f",
+      "sha256": "c530cce9d0330a2baefe66bf7a0ab0da93c6546276e89d915204b587e0902e41",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -63,7 +63,7 @@
       "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
-      "sha256": "e29d6c6919cbb2b03d5534fee2e8e09dfd535f0d16d597cae1a833dcdc2aa04e",
+      "sha256": "e67601e72551a9e5b2b33ae5d5414ac03255d0bf0ded368ad003422eb13e4861",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
@@ -214,12 +214,12 @@
       "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
-      "rows": 1373,
-      "sha256": "5c6195e499919a022c6b93eb16da732cd1c5f4dc5fcdaf01811d7523b19d5e76"
+      "rows": 1385,
+      "sha256": "296eb4c8a8abf97924aa15019f661eaca7c07f24356db3a886cb0bfd0d08d40d"
     },
     "migration_coverage.arrow": {
-      "rows": 1373,
-      "sha256": "5a132f74dba955d88dffb09578d90216baf4cc54314df7f1b339c53a545de792"
+      "rows": 1385,
+      "sha256": "e21e5151e3b6a3a74334fcecd3c48b9760fb37681b8b4db99c73e851d92cbd6c"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -326,10 +326,10 @@
       "sha256": "fe55ebd482f7291618c078bc7cc4f6c9cd76f1aa980e1d1cc803c86a43584e74"
     },
     "blueprint/core.json": {
-      "sha256": "ebb348d42ed63ee8b69f2827829ffe30e0ea6c2ca9517f91cd5e660cdd4f05e8"
+      "sha256": "2749a48c999d818c6c70fc3dda7eaa96cc0fe78dc203bbde4982859d73fc5922"
     },
     "blueprint/finance.json": {
-      "sha256": "10d81ff3768d92093ecda801764dbb5c2bf7af0bdbd7cd25cfc334afebd43f32"
+      "sha256": "d437be4e1a5a661d5253a82bf10ae763b059c00c50311cefcb859c2da87ff9cc"
     },
     "blueprint/hr.json": {
       "sha256": "486e3730d37c5908c4b4b1b4c3f0cbf0117703cc23b92034aeb5039dd8c16c9b"
