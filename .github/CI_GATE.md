@@ -76,14 +76,18 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   **The refresh bot (`refresh.yml`, CI-004) sends labelled data pull requests to main one at a time, oldest
   first.** After every `main-moved`, `ci` or `automerge` run it waits while one labelled data pull request is
   fresh (being checked or merging); otherwise it merges main into the oldest stale one in a job with no secrets
-  (main's `refresh_merge.sh` against the pull request's checkout), takes main's copy of conflicting generated files
-  (`generated` in `suites.json`), reruns the pipeline and kb checks, and pushes the result with `AUTOMERGE_TOKEN`
-  from a job that runs only main's code, after checking it differs from a plain merge of the two only in generated
-  files. CI then runs and auto-merge lands it. A conflict in any other file, a failed rebuild, a rejected result or
+  (main's `refresh_merge.sh` against the pull request's checkout), merges the shared registers
+  (`architecture/modules.json`, `security/sensitivity/register.csv`) row by row with `merge_registers.py` (CI-006),
+  takes main's copy of conflicting generated files (`generated` in `suites.json`), reruns the pipeline and kb
+  checks, and pushes the result with `AUTOMERGE_TOKEN` from a job that runs only main's code, after checking it
+  differs from a plain merge of the two only in generated files and in registers that are exactly main's
+  row-by-row merge. CI then runs and auto-merge lands it. A conflict in any other file, a failed rebuild, a rejected result or
   a red `ci-gate` takes the pull request out of the queue (label and auto-merge off) with a comment.
   Until `AUTOMERGE_TOKEN` is set the bot cannot push, so data pull requests keep the backlog thread's one-at-a-time
   order and its go. Code-only and docs pull requests never need a go. Behind main: merge main in (for
-  `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
+  `data/`, take main's generated files and rerun `pipeline/run.sh`; for a register conflict run
+  `python3 .github/scripts/merge_registers.py`, which merges them row by row and leaves a real clash to you), push,
+  and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
   a gate on the commit.
