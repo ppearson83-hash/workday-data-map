@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
-  "number": 404,
-  "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
- },
- {
   "number": 411,
   "title": "PSA-009: estimate at completion, what-if and drift alerts",
   "state": "Draft",
@@ -28,5 +22,11 @@
   "title": "HR-030: act's hire submits through the core hire contract",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/414"
+ },
+ {
+  "number": 415,
+  "title": "AI-043: keep the nightly's share of the free allowance and name who spends it",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/415"
  }
 ]
