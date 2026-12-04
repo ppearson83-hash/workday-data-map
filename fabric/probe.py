@@ -35,15 +35,35 @@ def list_paths(api, ws, directory, scope=STORAGE, ok=(200,)):
 
 
 def table_folders(admin, ws, lh):
-    """Every table folder in the lakehouse (schema-enabled: Tables/<schema>/<table>), seen by the deploy app."""
-    _, schemas = list_paths(admin, ws, f'{lh}/Tables')
+    """Every table folder in the lakehouse, seen by the deploy app. Works for both layouts: Tables/<table> (the
+    default lakehouse, where the SQL endpoint shows dbo.<table>) and Tables/<schema>/<table> (schema-enabled). A
+    folder is a table when it holds a _delta_log; any other folder under Tables is a schema."""
+    _, top = list_paths(admin, ws, f'{lh}/Tables')
     tables = []
-    for s in schemas:
-        _, names = list_paths(admin, ws, s)
-        tables += names
+    for entry in top:
+        _, kids = list_paths(admin, ws, entry)
+        if any(k.rsplit('/', 1)[-1] == '_delta_log' for k in kids):
+            tables.append(entry)
+        else:
+            for k in kids:
+                _, inner = list_paths(admin, ws, k)
+                if any(i.rsplit('/', 1)[-1] == '_delta_log' for i in inner):
+                    tables.append(k)
     if not tables:
         sys.exit('the deploy app sees no tables in the lakehouse; refusing to pass a probe with nothing to try')
     return tables
+
+
+def sql_name(table_path):
+    """The SQL endpoint name of a table folder: Tables/<t> is dbo.<t>, Tables/<schema>/<t> is <schema>.<t>."""
+    parts = table_path.split('/')
+    i = parts.index('Tables')
+    rest = parts[i + 1:]
+    if len(rest) == 1:
+        return 'dbo', rest[0]
+    if len(rest) == 2:
+        return rest[0], rest[1]
+    sys.exit('a table folder has an unexpected depth; refusing to guess its SQL name')
 
 
 def endpoint_host(admin, ws, lh):
@@ -133,7 +153,7 @@ def probe_sql(host, token, tables):
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
     outcomes = {'denied': 0}
     for t in tables:
-        schema, name = t.split('/')[-2:]
+        schema, name = sql_name(t)
         try:
             cur.execute(f'SELECT TOP 1 * FROM [{schema}].[{name}]')
             cur.fetchall()
