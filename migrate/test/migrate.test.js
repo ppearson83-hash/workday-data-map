@@ -1011,4 +1011,17 @@ test('INT-023: stage takes only a shared entity and a plain run id, and keeps no
   const r = await stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '9', accountName: 'X', ledgerAccountType: { descriptor: 'Memo' } }] } } } },
     { entity: 'account', runId: 'r1', keep: () => { kept++; return '/nowhere'; } });
   assert.equal(r.status, 'rejected'); assert.deepEqual(r.stage_rejects, { unknown_account_type: 1 }); assert.equal(kept, 0);
+  // Rows from Workday are never labelled synthetic (the label would lift the private-store rule).
+  await assert.rejects(stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'wql', query: 'x' } } } }, { entity: 'account', runId: 'r1', source: 'synthetic:x' }), /inline source/);
+});
+
+test('INT-023: a staged chart that does not reconcile is rejected, never applied', async () => {
+  // a100 and A100 become one Business Central account: two staged rows, one account, so the run does not balance.
+  const rows = [{ identifier: 'a100', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } }, { identifier: 'A100', accountName: 'Cash', ledgerAccountType: { descriptor: 'Asset' } }];
+  const cfg = { setup: { accounts: { source: { kind: 'wql', query: 'never run' }, fields: [{ dst: 'number', src: 'identifier', ops: [['code', 20]] }, { dst: 'displayName', src: 'accountName' }, { dst: 'type', src: 'ledgerAccountType.descriptor' }],
+    categories: { Asset: { category: 'Assets', income_balance: 'Balance Sheet' } } } } };
+  const fake = fakeBc(); const bc = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: true }); bc.companyId = 'co-1'; bc.useCompany = async () => {};
+  fake.db.accounts = []; fake.db.dimensions = []; fake.db.dimensionValues = []; fake.db.accountingPeriods = [];
+  const r = await setup23({ bc, wd: null }, cfg, { apply: true, staged: { rows, runId: 'r1', table: 'finance.ledger_account', manifestEntry: { rows: 2, sha256: 'x' } } });
+  assert.equal(r.reconciliation.balanced, false); assert.equal(r.status, 'rejected'); assert.equal(r.package, undefined);
 });

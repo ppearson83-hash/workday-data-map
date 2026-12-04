@@ -141,6 +141,8 @@ export async function stageEntity({ wd }, cfg, { entity, runId, keep = storeDir,
   if (source != null && !String(source).startsWith('synthetic:')) throw Object.assign(new Error('only a synthetic: source label may be set'), { code: 'bad_source' });
   const src = def.source(cfg);
   if (!src) throw Object.assign(new Error(`the pipeline config has no source for ${entity}`), { code: 'no_source' });
+  // A run is labelled synthetic only when its rows are written into the config, never when they come from Workday.
+  if (source != null && src.kind !== 'inline') throw Object.assign(new Error('a synthetic: label needs an inline source'), { code: 'bad_source' });
   const rows = await extract(wd, src, cfg.params || {});
   const staged = STAGERS[entity](rows);
   const report = { command: 'stage', entity, run_id: runId, source_rows: rows.length, stage_rejects: staged.rejects };

@@ -10,8 +10,9 @@ shared reconciliation report (staging/reconciliation.py), so their source counts
   2. Matches each staged account to the ledger by its code. A new code is created; the same name and type is
      unchanged; a new name is updated; a different account type is rejected (a ledger never changes an account's
      type under its postings), as are a duplicate code or a type the ledger does not know.
-  3. With --apply, writes the creates and updates and each account's Workday key (core.external_ref, object
-     ledger_account) in one transaction; without it nothing is written.
+     A Workday key already in core.external_ref that points at another account rejects the row.
+  3. With --apply, writes the creates and updates and the Workday key (core.external_ref, object ledger_account) of
+     every account the run accounts for, unchanged ones included, in one transaction; without it nothing is written.
 
 Writes <out>/reconciliation.json (counts and reasons only). Reads the staging run only; never talks to Workday.
 Applying a run from tenant data is refused until a least-privilege finance loader login exists (as HR-028 gives the
@@ -62,9 +63,11 @@ def staged(run: Path):
     return m, entry, rows
 
 
-def plan(rows, existing):
-    """(creates, updates, unchanged count, rejected) from staged rows and {code: (name, type)} already in the ledger."""
-    creates, updates, unchanged, rejected, seen = [], [], 0, {}, set()
+def plan(rows, existing, refs=None):
+    """(creates, updates, unchanged codes, rejected) from staged rows, {code: (name, type, id)} already in the ledger and
+    {Workday key: internal id} already in external_ref."""
+    refs = refs or {}
+    creates, updates, unchanged, rejected, seen = [], [], [], {}, set()
     def reject(why):
         rejected[why] = rejected.get(why, 0) + 1
     for r in rows:
@@ -75,6 +78,8 @@ def plan(rows, existing):
             reject('duplicate_code')
         elif typ not in TYPES:
             reject('unknown_account_type')
+        elif code in refs and (code not in existing or refs[code] != existing[code][2]):
+            reject('workday_key_points_at_another_account')
         elif code not in existing:
             creates.append({'code': code, 'name': name, 'account_type': typ, 'valid_from': str(r.get('valid_from') or '1900-01-01')})
         elif existing[code][1] != typ:
@@ -82,13 +87,15 @@ def plan(rows, existing):
         elif existing[code][0] != name:
             updates.append({'code': code, 'name': name})
         else:
-            unchanged += 1
+            unchanged.append(code)
         seen.add(code)
     return creates, updates, unchanged, rejected
 
 
-def apply_sql(creates, updates):
-    data = json.dumps({'creates': creates, 'updates': updates})
+def apply_sql(creates, updates, keep):
+    """One transaction: creates, renames, and the Workday key of every account the run accounts for (keep: the codes
+    planned unchanged), so an account that was already in the ledger gets its key too."""
+    data = json.dumps({'creates': creates, 'updates': updates, 'keep': keep})
     tag = 'j' + secrets.token_hex(8)
     while tag in data:
         tag = 'j' + secrets.token_hex(8)
@@ -100,7 +107,8 @@ update ledger_account a set name = u->>'name' from _in, jsonb_array_elements(d->
 insert into external_ref (system, object, external_id, internal_id)
   select 'workday', 'ledger_account', a.code, a.id from ledger_account a
   join (select c->>'code' code from _in, jsonb_array_elements(d->'creates') c
-        union select u->>'code' from _in, jsonb_array_elements(d->'updates') u) k on k.code = a.code
+        union select u->>'code' from _in, jsonb_array_elements(d->'updates') u
+        union select k from _in, jsonb_array_elements_text(d->'keep') k) k on k.code = a.code
   on conflict (system, object, external_id) do nothing;
 commit;
 """
@@ -120,14 +128,18 @@ def main(argv=None):
         sys.exit('accounts: applying a run from tenant data needs a least-privilege finance loader login, which does '
                  'not exist yet; run without --apply for the dry-run plan')
     m, entry, rows = staged(args.run)
-    out = psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type)), '[]') from ledger_account")
-    existing = {c: (n, t) for c, n, t in json.loads(out or '[]')}
-    creates, updates, unchanged, rejected = plan(rows, existing)
-    if args.apply and (creates or updates):
-        psql(pg, None, stdin=apply_sql(creates, updates))
+    out = psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type, id)), '[]') from ledger_account")
+    existing = {c: (n, t, i) for c, n, t, i in json.loads(out or '[]')}
+    out = psql(pg, "select coalesce(json_object_agg(external_id, internal_id), '{}') from external_ref "
+                   "where system = 'workday' and object = 'ledger_account'")
+    refs = json.loads(out or '{}')
+    creates, updates, unchanged, rejected = plan(rows, existing, refs)
+    keep = [c for c in unchanged if c not in refs]
+    if args.apply and (creates or updates or keep):
+        psql(pg, None, stdin=apply_sql(creates, updates, keep))
     rep = reconciliation.report(entity='account', target='blueprint', mode='apply' if args.apply else 'dry_run',
                                 run_id=m['run_id'], table=f'finance.{TABLE}', manifest_entry=entry,
-                                to_create=len(creates), to_update=len(updates), unchanged=unchanged, rejected=rejected)
+                                to_create=len(creates), to_update=len(updates), unchanged=len(unchanged), rejected=rejected)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / 'reconciliation.json').write_text(json.dumps(rep, indent=1, sort_keys=True) + '\n')
     print(json.dumps(rep, sort_keys=True))

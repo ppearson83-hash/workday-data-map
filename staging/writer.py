@@ -199,6 +199,7 @@ def main(argv=None):
     pin_after = dt.datetime.fromisoformat(args.pin_after.replace('Z', '+00:00')) if args.pin_after else None
     pin_to = dt.datetime.fromisoformat(args.as_of).replace(tzinfo=dt.timezone.utc)
     # INT-023: a run from tenant data is written only to the private store, never into the repository or public/.
+    sys.path.insert(0, str(ROOT))   # also when run as a script, not with -m
     from staging.location import LocationError, manifest_sources, require_private
     try:
         require_private(args.out, [*manifest_sources(args.out), args.source])

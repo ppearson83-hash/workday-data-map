@@ -12,9 +12,10 @@ python3 blueprint/finance/load/accounts.py --run <WDMAP_SNAPSHOT_DIR>/staging/<i
 | Staged account | Result |
 |---|---|
 | New code | created, with its Workday key in `external_ref` |
-| Same code, name and type | unchanged |
+| Same code, name and type | unchanged (its Workday key is added if missing) |
 | Same code, new name | name updated |
 | Same code, other account type | rejected (`account_type_differs_from_ledger`): a ledger never retypes an account under its postings |
+| Workday key already pointing at another account | rejected (`workday_key_points_at_another_account`) |
 | Repeated code, blank code or name, unknown type | rejected |
 
 Without `--apply` nothing is written. `--apply` on a run from tenant data is refused until a least-privilege finance

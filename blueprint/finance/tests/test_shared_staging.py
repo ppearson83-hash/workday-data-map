@@ -118,6 +118,18 @@ def test_one_staged_extract_feeds_both_loaders_with_the_same_source_counts(run_d
     assert refs == '5'
 
 
+def test_an_account_already_in_the_ledger_gets_its_workday_key_and_a_wrong_key_is_rejected(run_dir, db, tmp_path):
+    q = lambda sql: subprocess.run(['psql', '-X', '-A', '-t', '-q', '-d', db, '-c', sql], capture_output=True, text=True, check=True).stdout.strip()
+    q("delete from external_ref where object = 'ledger_account' and external_id = '1000'")
+    r = blueprint_load(run_dir, tmp_path / 'key', db, apply=True)
+    assert (r['unchanged'], r['rejected']) == (5, {})
+    assert q("select count(*) from external_ref where object = 'ledger_account' and external_id = '1000'") == '1'
+    q("update external_ref set internal_id = (select id from ledger_account where code = '2000') where object = 'ledger_account' and external_id = '1000'")
+    r = blueprint_load(run_dir, tmp_path / 'wrong', db)
+    assert r['rejected'] == {'workday_key_points_at_another_account': 1} and r['balanced']
+    q("update external_ref set internal_id = (select id from ledger_account where code = '1000') where object = 'ledger_account' and external_id = '1000'")
+
+
 def test_a_type_change_is_rejected_not_applied(run_dir, db, tmp_path):
     subprocess.run(['psql', '-X', '-q', '-d', db, '-c', "update ledger_account set account_type = 'asset' where code = '6000'"], check=True)
     r = blueprint_load(run_dir, tmp_path / 'clash', db)

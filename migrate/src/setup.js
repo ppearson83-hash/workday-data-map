@@ -139,7 +139,8 @@ export async function setup({ bc, wd }, cfg, { apply = false, staged } = {}) {
       unchanged: want.accounts.length - todo.accounts.length - clash, rejected });
   }
   const total = Object.values(report.to_create).reduce((a, b) => a + b, 0);
-  if (want.rejects.length || clash) { report.status = 'rejected'; return report; }
+  // A staged copy that does not reconcile (two staged rows that became one Business Central account) is never applied.
+  if (want.rejects.length || clash || (report.reconciliation && !report.reconciliation.balanced)) { report.status = 'rejected'; return report; }
   if (!apply || !total) { report.status = 'ok'; return report; }
   const code = cfg.setup.package_code || 'WDSETUP';
   report.package = await runPackage(bc, code, packageFile(packageXml(code, packageTables(todo))));
