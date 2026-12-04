@@ -118,13 +118,21 @@ def probe_onelake(reader, ws, lh, tables, files=()):
     return leaks
 
 
+last_error = ['']
+
+
 class MetadataBusy(Exception):
-    """The SQL endpoint is still syncing table metadata after the load (error 3961); the whole SQL probe is retried."""
+    """The SQL endpoint is still settling after the load: metadata sync (3961) or a server-side disconnect. The
+    whole SQL probe is retried on a fresh connection; leaks found so far are kept."""
+
+
+TRANSIENT = ('3961', 'snapshot isolation transaction failed',
+             'connection may have been terminated by the server', 'communication link failure', '08s01')
 
 
 def is_metadata_busy(e):
     m = str(e).lower()
-    return '3961' in m or 'snapshot isolation transaction failed' in m
+    return any(k in m for k in TRANSIENT)
 
 
 def sql_error(e):
@@ -160,10 +168,10 @@ def probe_sql(host, token, tables, tries=6, wait_s=30):
         try:
             return found + probe_sql_once(host, token, tables, found)
         except MetadataBusy:
-            print(f'sql: endpoint metadata still syncing after the load (attempt {attempt} of {tries})')
+            print(f'sql: endpoint still settling after the load (attempt {attempt} of {tries}): {last_error[0]}')
             if attempt < tries:
                 time.sleep(wait_s)
-    sys.exit('sql probe: the endpoint never finished syncing metadata; refusing to count it as a denial')
+    sys.exit('sql probe: the endpoint never settled after the load; refusing to count it as a denial')
 
 
 def probe_sql_once(host, token, tables, found):
@@ -184,6 +192,7 @@ def probe_sql_once(host, token, tables, found):
     except Exception as e:  # noqa: BLE001
         if is_metadata_busy(e):
             found += leaks
+            last_error[0] = sql_error(e)
             raise MetadataBusy() from None
         raise
     finally:
