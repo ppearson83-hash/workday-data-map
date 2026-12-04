@@ -1,29 +1,35 @@
-"""INT-023: load the chart of accounts from a staging run into the blueprint ledger (finance.ledger_account).
+"""INT-023 and FIN-034: load the chart of accounts from a staging run into the blueprint ledger (ledger_account).
 
 The same staged copy feeds the Business Central setup (node migrate/cli.mjs setup --from-run <run>); both write the
 shared reconciliation report (staging/reconciliation.py), so their source counts can be compared line for line.
 
-    python3 blueprint/finance/load/accounts.py --run <staging run> --out <report dir> [--apply] [psql args...]
+    python3 blueprint/finance/load/accounts.py --run <staging run> --out <report dir> [--apply --run-by NAME] [psql args...]
 
   1. Checks the run is where it may be (a tenant run only in the private store, staging/location.py), the manifest
      (contract version 1) and the staged file's rows and sha256.
-  2. Matches each staged account to the ledger by its code. A new code is created; the same name and type is
-     unchanged; a new name is updated; a different account type is rejected (a ledger never changes an account's
-     type under its postings), as are a duplicate code or a type the ledger does not know.
-     A Workday key already in core.external_ref that points at another account rejects the row.
-  3. With --apply, writes the creates and updates and the Workday key (core.external_ref, object ledger_account) of
-     every account the run accounts for, unchanged ones included, in one transaction; without it nothing is written.
+  2. Matches each staged account to the ledger by its code, through fin_load_accounts_chart():
+       new code                                   created, with its Workday key
+       holds this Workday key, same name and type unchanged
+       holds this Workday key, new name           renamed
+       no Workday key yet, same name and type     unchanged, and given its Workday key
+       no Workday key yet, other name             rejected: the application's account is not the load's to rename
+       other account type                         rejected: a ledger never retypes an account under its postings
+       the account holds another Workday key, or this key points at another account: rejected
+     as are a repeated code, a blank code or name and a type the ledger does not know.
+  3. With --apply, opens a load batch and writes the plan through fin_load_accounts() in one transaction; without it
+     nothing is written.
+
+A run from tenant data is applied only by a login granted core_loader and fin_ledger_loader and nothing above it
+(not a superuser, BYPASSRLS, a table owner or core_app): FIN-034, modelled on the HR loader's HR-028. That login has
+no table rights; it reads and writes the chart only through the two functions. Synthetic runs may also run as the owner.
 
 Writes <out>/reconciliation.json (counts and reasons only). Reads the staging run only; never talks to Workday.
-Applying a run from tenant data is refused until a least-privilege finance loader login exists (as HR-028 gives the
-HR loader): a dry run of a tenant run is allowed.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -39,11 +45,13 @@ TABLE = 'ledger_account'
 TYPES = {'asset', 'liability', 'equity', 'revenue', 'expense'}
 
 
-def psql(args, sql, stdin=None):
-    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *args, *(['-c', sql] if sql else [])],
+def psql(args, sql, stdin=None, variables=None):
+    v = [x for k, val in (variables or {}).items() for x in ('-v', f'{k}={val}')]
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *v, *args, *(['-c', sql] if sql else [])],
                        input=stdin, capture_output=True, text=True)
     if r.returncode:
-        sys.exit(f'accounts: the database refused the load ({r.stderr.strip().splitlines()[-1][:200] if r.stderr.strip() else "no message"})')
+        err = [line for line in r.stderr.splitlines() if line.startswith(('ERROR:', 'FATAL:', 'psql:'))]
+        sys.exit(f'accounts: the database refused the load ({(err[0] if err else "no message")[:200]})')
     return r.stdout.strip()
 
 
@@ -63,55 +71,65 @@ def staged(run: Path):
     return m, entry, rows
 
 
-def plan(rows, existing, refs=None):
-    """(creates, updates, unchanged codes, rejected) from staged rows, {code: (name, type, id)} already in the ledger and
-    {Workday key: internal id} already in external_ref."""
-    refs = refs or {}
-    creates, updates, unchanged, rejected, seen = [], [], [], {}, set()
+def plan(rows, chart):
+    """(creates, updates, keep, unchanged count, rejected) from staged rows and fin_load_accounts_chart() rows
+    (code, name, type, id, workday_key)."""
+    ledger = {c: (n, t, i, k) for c, n, t, i, k in chart if n is not None}
+    key_at = {k: i for c, n, t, i, k in chart if k is not None}          # Workday key -> account id
+    creates, updates, keep, unchanged, rejected, seen = [], [], [], 0, {}, set()
     def reject(why):
         rejected[why] = rejected.get(why, 0) + 1
     for r in rows:
         code, name, typ = (r.get('code') or '').strip(), (r.get('name') or '').strip(), r.get('account_type')
+        known = ledger.get(code)
         if not code or not name:
             reject('no_code_or_name')
         elif code in seen:
             reject('duplicate_code')
         elif typ not in TYPES:
             reject('unknown_account_type')
-        elif code in refs and (code not in existing or refs[code] != existing[code][2]):
+        elif code in key_at and (known is None or key_at[code] != known[2]):
             reject('workday_key_points_at_another_account')
-        elif code not in existing:
+        elif known is None:
             creates.append({'code': code, 'name': name, 'account_type': typ, 'valid_from': str(r.get('valid_from') or '1900-01-01')})
-        elif existing[code][1] != typ:
+        elif known[3] is not None and known[3] != code:
+            reject('account_has_another_workday_key')
+        elif known[1] != typ:
             reject('account_type_differs_from_ledger')
-        elif existing[code][0] != name:
+        elif known[3] is None and known[0] != name:
+            reject('account_not_from_workday_name_differs')
+        elif known[3] is None:
+            keep.append({'code': code, 'name': name, 'account_type': typ})
+            unchanged += 1
+        elif known[0] != name:
             updates.append({'code': code, 'name': name})
         else:
-            unchanged.append(code)
+            unchanged += 1
         seen.add(code)
-    return creates, updates, unchanged, rejected
+    return creates, updates, keep, unchanged, rejected
 
 
-def apply_sql(creates, updates, keep):
-    """One transaction: creates, renames, and the Workday key of every account the run accounts for (keep: the codes
-    planned unchanged), so an account that was already in the ledger gets its key too."""
-    data = json.dumps({'creates': creates, 'updates': updates, 'keep': keep})
-    tag = 'j' + secrets.token_hex(8)
-    while tag in data:
-        tag = 'j' + secrets.token_hex(8)
-    return f"""begin;
-create temp table _in on commit drop as select ${tag}${data}${tag}$::jsonb as d;
-insert into ledger_account (code, name, account_type, valid_from)
-  select c->>'code', c->>'name', c->>'account_type', (c->>'valid_from')::date from _in, jsonb_array_elements(d->'creates') c;
-update ledger_account a set name = u->>'name' from _in, jsonb_array_elements(d->'updates') u where a.code = u->>'code';
-insert into external_ref (system, object, external_id, internal_id)
-  select 'workday', 'ledger_account', a.code, a.id from ledger_account a
-  join (select c->>'code' code from _in, jsonb_array_elements(d->'creates') c
-        union select u->>'code' from _in, jsonb_array_elements(d->'updates') u
-        union select k from _in, jsonb_array_elements_text(d->'keep') k) k on k.code = a.code
-  on conflict (system, object, external_id) do nothing;
+def login_kind(pg):
+    """fin_ledger_loader for a login granted fin_ledger_loader and core_loader and nothing above them; else other."""
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *pg, '-c', """select case when r.rolsuper or r.rolbypassrls
+                                      or pg_has_role(session_user, (select relowner from pg_class where oid = 'ledger_account'::regclass), 'usage')
+                                      or pg_has_role(session_user, 'core_app', 'member') then 'other'
+                                    when pg_has_role(session_user, 'fin_ledger_loader', 'member')
+                                     and pg_has_role(session_user, 'core_loader', 'member') then 'fin_ledger_loader'
+                                    else 'other' end
+                       from pg_roles r where r.rolname = session_user"""], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else 'other'   # no ledger or no such role: not the loader
+
+
+def apply_sql(creates, updates, keep, run_by, source):
+    """One transaction: open a load batch, write through fin_load_accounts(), close the batch. Values go in as psql
+    variables (-v), quoted by psql, never pasted into the SQL."""
+    return """begin;
+select core_open_load_batch(:'run_by', :'source');
+select fin_load_accounts(:'plan'::jsonb);
+select core_close_load_batch();
 commit;
-"""
+""", {'run_by': run_by, 'source': source, 'plan': json.dumps({'creates': creates, 'updates': updates, 'keep': keep})}
 
 
 def main(argv=None):
@@ -119,27 +137,28 @@ def main(argv=None):
     ap.add_argument('--run', required=True, type=Path)
     ap.add_argument('--out', required=True, type=Path)
     ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--run-by', help='the person running the load, by name or work email (on the load batch; needed with --apply)')
     args, pg = ap.parse_known_args(argv)
     try:
         require_private_run(args.run)
     except LocationError as e:
         sys.exit(f'staging: {e}')
-    if args.apply and not synthetic(manifest_sources(args.run)):
-        sys.exit('accounts: applying a run from tenant data needs a least-privilege finance loader login, which does '
-                 'not exist yet; run without --apply for the dry-run plan')
+    tenant = not synthetic(manifest_sources(args.run))
+    if args.apply and not (args.run_by or '').strip():
+        sys.exit('accounts: --apply needs --run-by, the person running the load')
+    if args.apply and tenant and login_kind(pg) != 'fin_ledger_loader':
+        sys.exit('accounts: a run from tenant data is applied only by the least-privilege finance loader login '
+                 '(granted core_loader and fin_ledger_loader, nothing above them: FIN-034)')
     m, entry, rows = staged(args.run)
-    out = psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type, id)), '[]') from ledger_account")
-    existing = {c: (n, t, i) for c, n, t, i in json.loads(out or '[]')}
-    out = psql(pg, "select coalesce(json_object_agg(external_id, internal_id), '{}') from external_ref "
-                   "where system = 'workday' and object = 'ledger_account'")
-    refs = json.loads(out or '{}')
-    creates, updates, unchanged, rejected = plan(rows, existing, refs)
-    keep = [c for c in unchanged if c not in refs]
+    chart = json.loads(psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type, id, workday_key)), '[]') "
+                                "from fin_load_accounts_chart()") or '[]')
+    creates, updates, keep, unchanged, rejected = plan(rows, chart)
     if args.apply and (creates or updates or keep):
-        psql(pg, None, stdin=apply_sql(creates, updates, keep))
+        sql, variables = apply_sql(creates, updates, keep, args.run_by.strip(), f"staging:{m['run_id']}")
+        psql(pg, None, stdin=sql, variables=variables)
     rep = reconciliation.report(entity='account', target='blueprint', mode='apply' if args.apply else 'dry_run',
                                 run_id=m['run_id'], table=f'finance.{TABLE}', manifest_entry=entry,
-                                to_create=len(creates), to_update=len(updates), unchanged=len(unchanged), rejected=rejected)
+                                to_create=len(creates), to_update=len(updates), unchanged=unchanged, rejected=rejected)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / 'reconciliation.json').write_text(json.dumps(rep, indent=1, sort_keys=True) + '\n')
     print(json.dumps(rep, sort_keys=True))

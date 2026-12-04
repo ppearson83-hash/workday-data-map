@@ -12,12 +12,35 @@ python3 blueprint/finance/load/accounts.py --run <WDMAP_SNAPSHOT_DIR>/staging/<i
 | Staged account | Result |
 |---|---|
 | New code | created, with its Workday key in `external_ref` |
-| Same code, name and type | unchanged (its Workday key is added if missing) |
-| Same code, new name | name updated |
+| Holds this Workday key, same name and type | unchanged |
+| Holds this Workday key, new name | name updated |
+| No Workday key yet, same name and type | unchanged, and given its Workday key |
+| No Workday key yet, other name | rejected (`account_not_from_workday_name_differs`): the application's account is not the load's to rename |
+| Holds another Workday key (the ledger renamed its code) | rejected (`account_has_another_workday_key`) |
 | Same code, other account type | rejected (`account_type_differs_from_ledger`): a ledger never retypes an account under its postings |
 | Workday key already pointing at another account | rejected (`workday_key_points_at_another_account`) |
 | Repeated code, blank code or name, unknown type | rejected |
 
-Without `--apply` nothing is written. `--apply` on a run from tenant data is refused until a least-privilege finance
-loader login exists (as HR-028 gives the HR loader); synthetic runs can be applied. A tenant run is read only from the
-private store (`staging/location.py`). The report holds counts and reasons, never account names.
+Without `--apply` nothing is written. `--apply` needs `--run-by` and opens a load batch (FIN-023) that names who ran it.
+
+## The loader login (FIN-034)
+
+A run from tenant data is applied only by a login granted `core_loader` and `fin_ledger_loader` and nothing above
+them: not a superuser, BYPASSRLS, the ledger's owner or `core_app`. This is modelled on the HR loader's HR-028.
+
+```sql
+create role ledger_load login password '...';   -- the password stays with whoever runs loads, never in the repo
+grant core_loader, fin_ledger_loader to ledger_load;
+```
+
+`fin_ledger_loader` has no table rights. It reads the chart through `fin_load_accounts_chart()` and writes it only
+through `fin_load_accounts()` (`blueprint/finance/schema.sql`), which:
+
+- needs a load batch the session opened and still holds
+- creates new codes, renames only accounts that hold their Workday key or that the batch created, and adds a key only
+  to an account whose name and type already match
+- never changes an account type, deletes, or writes any other column
+- records every row it writes in `load_batch_row`
+
+Synthetic runs may also run as the owner. A tenant run is read only from the private store (`staging/location.py`).
+The report holds counts and reasons, never account names. Tests: `blueprint/finance/tests/test_ledger_loader.py`.
