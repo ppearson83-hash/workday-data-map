@@ -292,3 +292,14 @@ def test_link_failure_on_a_select_is_never_a_denial(monkeypatch):
 ])
 def test_fabric_select_denial_wording(text, denied):
     assert probe.is_select_denied(RuntimeError(text)) is denied
+
+
+def test_visible_tables_are_named(monkeypatch):
+    class Named(Cur):
+        def fetchall(self):
+            if self.last.startswith('SELECT TABLE_SCHEMA'):
+                return [('queryinsights', 'exec_requests_history', 'VIEW')]
+            return super().fetchall()
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Named((1, 0), False)))
+    leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert any('queryinsights.exec_requests_history.VIEW' in x for x in leaks)
