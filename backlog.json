@@ -10127,7 +10127,7 @@
     "MAP-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/workday.js, src/plan.js, src/reconcile.js); INT-019; HR-008; PSA-016; MAP-016; FIN-019",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -12057,7 +12057,7 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8; psa-kb/apis/api_design_ai_native.md (import_from_workday); data/apis.parquet (read_only), data/relationships.parquet",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },

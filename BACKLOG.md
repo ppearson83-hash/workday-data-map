@@ -911,7 +911,7 @@ Personas: cio, caio. From wishes: . Depends on: MAP-002, MAP-005, SEC-003. Evide
 
 ### MAP-016 Derive a dependency-ordered extraction plan from the map
 
-P3 · value 3 · effort M · research · status picked
+P3 · value 3 · effort M · research · status in_progress
 
 **Problem.** A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access. INT-019 (the engine as migration extractor) is the runner that will consume this plan; it is not needed to produce it.
 
@@ -7655,7 +7655,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: INT-001, SEC-002. Evidence:
 
 ### INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status picked
 
 **Problem.** The Business Central pipeline has its own extract client (WQL, REST, RaaS and SOAP Get), INT-019 plans the engine as the migration extractor, and HR-008 and PSA-016 plan their own loads, so two or more extractors would each hold their own idea of a worker, a company and a journal line.
 
