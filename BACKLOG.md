@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-370 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+371 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -7585,6 +7585,22 @@ P1 · value 3 · effort S · build · status done
 - [ ] The papdis and scim examples are rebuilt and the two targets are byte-identical
 
 Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence: 
+
+### INT-042 Carry job title from Workday through to connector targets
+
+P2 · value 4 · effort S · feature · status proposed
+
+**Problem.** Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.
+
+**Outcome.** Job title is a blueprint column and prebuilt connectors can map it.
+
+**Acceptance criteria**
+
+- [ ] A job title column exists in the blueprint with a sensitivity register row
+- [ ] The Salesforce pack maps it to Contact.Title and the reconcile covers it
+- [ ] The catalogue and map show where it comes from in Workday
+
+Personas: cio, cfo, chro. From wishes: . Depends on: INT-038. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 

@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 370,
+  "items": 371,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -8527,6 +8527,34 @@
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
    "status": "done",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "INT-042",
+   "title": "Carry job title from Workday through to connector targets",
+   "type": "feature",
+   "problem": "Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.",
+   "outcome": "Job title is a blueprint column and prebuilt connectors can map it.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A job title column exists in the blueprint with a sensitivity register row",
+    "The Salesforce pack maps it to Contact.Title and the reconcile covers it",
+    "The catalogue and map show where it comes from in Workday"
+   ],
+   "depends_on": [
+    "INT-038"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
    "recommended": false
   },
   {
