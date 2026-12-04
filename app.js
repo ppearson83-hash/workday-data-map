@@ -115,6 +115,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
     window.HAS_MIG = true;
   } catch { window.HAS_MIG = false; }
+  // MAP-016 extraction plan (read-only operation per migration table, in foreign-key order): optional too
+  try {
+    const r = await fetch('data/extraction_plan.arrow'); if (!r.ok) throw new Error('extraction_plan');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'xplan'});
+    window.HAS_XPLAN = true;
+  } catch { window.HAS_XPLAN = false; }
   // MAP-008: Workday table -> blueprint table crosswalk for the Processes tab; optional like the setup layer
   try {
     const r = await fetch('data/target_map.arrow'); if (!r.ok) throw new Error('target_map');
