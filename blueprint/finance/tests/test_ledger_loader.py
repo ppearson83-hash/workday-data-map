@@ -120,11 +120,31 @@ def test_accounts_the_application_owns_are_out_of_reach(env):
     calls = ["""{"updates": [{"code": "7000", "name": "Renamed"}]}""",                                  # no Workday key: not the load's to rename
              """{"keep": [{"code": "7000", "name": "Travel (Workday)", "account_type": "expense"}]}""",   # a key only where name and type match
              """{"creates": [{"code": "1000", "name": "Cash again", "account_type": "asset"}]}""",       # never a second account for a code
-             """{"keep": [{"code": "7100", "name": "Meals", "account_type": "expense"}]}"""]             # already keyed: never a second key
+             """{"keep": [{"code": "7100", "name": "Meals", "account_type": "expense"}]}""",            # already keyed: never a second key
+             """{"updates": [{"code": "7100", "name": "Hijacked"}]}"""]                              # keyed by a load, still the app's
     for p in calls:
         r = psql(env['db'], f"select core_open_load_batch('t', 's'); select fin_load_accounts('{p}');", env['loader'], check=False)
         assert r.returncode != 0 and 'fin_load_accounts:' in r.stderr, p
-    assert psql(env['db'], "select name from ledger_account where code = '7000'") == 'Travel'
+    assert psql(env['db'], "select name from ledger_account where code in ('7000', '7100') order by code") == 'Travel\nMeals'
+
+
+def test_the_database_checks_the_login_and_the_plan(env):
+    # A login that is also core_app passes core_open_load_batch, but the write function refuses it on its own.
+    r = psql(env['db'], """select core_open_load_batch('t', 's');
+                           select fin_load_accounts('{"creates": [{"code": "B1", "name": "x", "account_type": "asset"}]}');""", env['both'], check=False)
+    assert r.returncode != 0 and 'not a finance ledger loader' in r.stderr
+    bad = ['{"creates": [{"code": "", "name": "x", "account_type": "asset"}]}',
+           '{"creates": [{"code": {"a": 1}, "name": "x", "account_type": "asset"}]}',
+           '{"creates": [{"code": "B2", "name": "x", "account_type": "asset", "valid_from": "infinity"}]}',
+           '{"creates": [{"code": "B3", "name": "x"}]}',
+           '{"creates": [{"code": "B4", "name": "x", "account_type": null}]}']
+    for p in bad:
+        r = psql(env['db'], f"select core_open_load_batch('t', 's'); select fin_load_accounts('{p}');", env['loader'], check=False)
+        assert r.returncode != 0 and 'fin_load_accounts:' in r.stderr and 'Failing row' not in r.stderr, p
+    # A rename to the same name writes and records nothing.
+    out = psql(env['db'], """select core_open_load_batch('t', 's');
+                             select fin_load_accounts('{"updates": [{"code": "1000", "name": "Cash"}]}');""", env['loader'])
+    assert '"updated": 0' in out
 
 
 def test_a_renamed_account_never_takes_a_second_workday_key(env):
@@ -138,3 +158,17 @@ def test_a_renamed_account_never_takes_a_second_workday_key(env):
         assert ['1001', '1000'] in chart
     finally:
         psql(env['db'], "update ledger_account set code = '1000' where code = '1001'")
+
+
+def test_a_large_chart_goes_on_stdin_not_in_one_argument(env):
+    # Linux caps one argument at 128 KiB; a chart of a few thousand accounts is past that. The plan goes on stdin.
+    sys.path.insert(0, str(LOADER.parent))
+    import accounts
+    creates = [{'code': f'B{i:05d}', 'name': f'Bulk account {i} ' + 'x' * 40, 'account_type': 'expense', 'valid_from': '2024-01-01'}
+               for i in range(3000)]
+    sql, variables = accounts.apply_sql(creates, [], [], 'test runner', 'staging:bulk')
+    assert len(sql) > 200_000 and all(len(v) < 100 for v in variables.values())
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *[x for k, v in variables.items() for x in ('-v', f'{k}={v}')],
+                        '-U', env['loader'], '-d', env['db']], input=sql, capture_output=True, text=True, env=as_login(env['loader']))
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert psql(env['db'], "select count(*) from ledger_account where code like 'B%'") == '3000'

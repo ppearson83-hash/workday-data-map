@@ -10,9 +10,9 @@ shared reconciliation report (staging/reconciliation.py), so their source counts
   2. Matches each staged account to the ledger by its code, through fin_load_accounts_chart():
        new code                                   created, with its Workday key
        holds this Workday key, same name and type unchanged
-       holds this Workday key, new name           renamed
+       a load created it, new name                renamed
        no Workday key yet, same name and type     unchanged, and given its Workday key
-       no Workday key yet, other name             rejected: the application's account is not the load's to rename
+       the application created it, other name     rejected: the application's account is not the load's to rename
        other account type                         rejected: a ledger never retypes an account under its postings
        the account holds another Workday key, or this key points at another account: rejected
      as are a repeated code, a blank code or name and a type the ledger does not know.
@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -73,9 +74,9 @@ def staged(run: Path):
 
 def plan(rows, chart):
     """(creates, updates, keep, unchanged count, rejected) from staged rows and fin_load_accounts_chart() rows
-    (code, name, type, id, workday_key)."""
-    ledger = {c: (n, t, i, k) for c, n, t, i, k in chart if n is not None}
-    key_at = {k: i for c, n, t, i, k in chart if k is not None}          # Workday key -> account id
+    (code, name, type, id, workday_key, loaded: a load created the account)."""
+    ledger = {c: (n, t, i, k, ld) for c, n, t, i, k, ld in chart if n is not None}
+    key_at = {k: i for c, n, t, i, k, ld in chart if k is not None}      # Workday key -> account id
     creates, updates, keep, unchanged, rejected, seen = [], [], [], 0, {}, set()
     def reject(why):
         rejected[why] = rejected.get(why, 0) + 1
@@ -96,7 +97,7 @@ def plan(rows, chart):
             reject('account_has_another_workday_key')
         elif known[1] != typ:
             reject('account_type_differs_from_ledger')
-        elif known[3] is None and known[0] != name:
+        elif (known[3] is None or not known[4]) and known[0] != name:
             reject('account_not_from_workday_name_differs')
         elif known[3] is None:
             keep.append({'code': code, 'name': name, 'account_type': typ})
@@ -122,14 +123,19 @@ def login_kind(pg):
 
 
 def apply_sql(creates, updates, keep, run_by, source):
-    """One transaction: open a load batch, write through fin_load_accounts(), close the batch. Values go in as psql
-    variables (-v), quoted by psql, never pasted into the SQL."""
-    return """begin;
+    """One transaction: open a load batch, write through fin_load_accounts(), close the batch. The short values go in
+    as psql variables (-v), quoted by psql. The plan can be far larger than one argument may be (128 KiB on Linux), so
+    it goes on stdin, in a dollar quote whose tag is checked not to occur in it; never pasted unquoted into the SQL."""
+    plan = json.dumps({'creates': creates, 'updates': updates, 'keep': keep})
+    tag = '$plan_' + secrets.token_hex(8) + '$'
+    if tag in plan:
+        sys.exit('accounts: could not quote the plan')
+    return f"""begin;
 select core_open_load_batch(:'run_by', :'source');
-select fin_load_accounts(:'plan'::jsonb);
+select fin_load_accounts({tag}{plan}{tag}::jsonb);
 select core_close_load_batch();
 commit;
-""", {'run_by': run_by, 'source': source, 'plan': json.dumps({'creates': creates, 'updates': updates, 'keep': keep})}
+""", {'run_by': run_by, 'source': source}
 
 
 def main(argv=None):
@@ -150,7 +156,7 @@ def main(argv=None):
         sys.exit('accounts: a run from tenant data is applied only by the least-privilege finance loader login '
                  '(granted core_loader and fin_ledger_loader, nothing above them: FIN-034)')
     m, entry, rows = staged(args.run)
-    chart = json.loads(psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type, id, workday_key)), '[]') "
+    chart = json.loads(psql(pg, "select coalesce(json_agg(json_build_array(code, name, account_type, id, workday_key, loaded)), '[]') "
                                 "from fin_load_accounts_chart()") or '[]')
     creates, updates, keep, unchanged, rejected = plan(rows, chart)
     if args.apply and (creates or updates or keep):

@@ -5155,18 +5155,19 @@ comment on view v_bank_account_balance is 'Cash position per bank account today 
 -- blueprint/finance/load/accounts.py (INT-023) loads the chart of accounts from a staging run. For a run from tenant
 -- data it connects as a login granted core_loader and fin_ledger_loader, modelled on HR-028 (core 0047):
 -- * fin_ledger_loader holds no table rights. It reads the chart and writes it only through the two functions below,
---   SECURITY DEFINER. Their search_path is pinned to the one this file loads under with pg_temp last (set below), so
---   they find the ledger whichever schema it is loaded into (blueprint/check loads the areas side by side).
+--   SECURITY DEFINER. Their search_path is pinned below to the schemas this file loads under, pg_temp last, so they
+--   find the ledger whichever schema it is loaded into (blueprint/check loads the areas side by side).
 -- * fin_load_accounts needs a loader session with an open load batch it owns (core_open_load_batch). Every row it
 --   writes leaves a load_batch_row record (insert, update or ref).
--- * Scope: a load creates new codes. It renames only an account whose Workday key it already holds or that this batch
---   inserted. It may give an existing account its Workday key only when that account's name and type already match
---   and the account has no Workday key yet. It never changes an account type, deletes, or touches any other column,
+-- * The functions check the login as well: a fin_ledger_loader member whose writer kind is 'loader' (not core_app,
+--   a superuser or BYPASSRLS), or the owner. They check every plan row, not only the planner.
+-- * Scope: a load creates new codes. It renames only an account a load created that still holds its own Workday key.
+--   It may give an existing account its Workday key only when that account's name and type already match and the
+--   account has no Workday key yet; such an account stays the application's, and the load never renames it. It never changes an account type, deletes, or touches any other column,
 --   so accounts the application created keep their names and their postings.
 -- * The chart (codes, names, types) is not personal data, so the read function returns every account; the loader
 --   needs every code to plan without colliding.
 -- * Errors carry the message only, never a row.
-do $$ begin perform set_config('search_path', current_setting('search_path') || ', pg_temp', false); end $$;   -- pg_temp last, never first
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'fin_ledger_loader') then
     create role fin_ledger_loader nologin;
@@ -5174,32 +5175,50 @@ do $$ begin
 end $$;
 
 create function fin_load_accounts_chart()
-returns table (code text, name text, account_type text, id uuid, workday_key text)
-language sql stable security definer set search_path from current as $f$
+returns table (code text, name text, account_type text, id uuid, workday_key text, loaded boolean)
+language sql stable security definer as $f$
   select a.code, a.name, a.account_type, a.id,
          (select min(r.external_id) from external_ref r
-           where r.system = 'workday' and r.object = 'ledger_account' and r.internal_id = a.id)
+           where r.system = 'workday' and r.object = 'ledger_account' and r.internal_id = a.id),
+         exists (select 1 from load_batch_row lr where lr.table_name = 'ledger_account' and lr.row_key = a.id::text and lr.op = 'insert')
   from ledger_account a
   union all   -- a Workday key whose account is gone or was never a ledger account: the planner rejects its code
-  select r.external_id, null, null, r.internal_id, r.external_id from external_ref r
+  select r.external_id, null, null, r.internal_id, r.external_id, false from external_ref r
   where r.system = 'workday' and r.object = 'ledger_account'
     and not exists (select 1 from ledger_account a where a.id = r.internal_id)
 $f$;
-comment on function fin_load_accounts_chart() is 'The chart of accounts as a ledger load plans against it: code, name, type, id and the Workday key on each account, plus Workday keys that point at no account (FIN-034).';
+comment on function fin_load_accounts_chart() is 'The chart of accounts as a ledger load plans against it: code, name, type, id, the Workday key on each account and whether a load created it, plus Workday keys that point at no account (FIN-034).';
 
 create function fin_load_accounts(p jsonb) returns jsonb
-language plpgsql volatile security definer set search_path from current as $f$
+language plpgsql volatile security definer as $f$
 declare
-  b bigint := core_current_load_batch();
-  r jsonb; v_id uuid; v_name text; v_type text; v_key text;
+  b bigint; r jsonb; v_id uuid; v_name text; v_type text; v_key text;
   n_ins int := 0; n_upd int := 0; n_ref int := 0;
 begin
+  -- The database checks the login too, not only accounts.py: a finance loader that is nothing above a loader, or the owner.
+  if not ((pg_has_role(session_user, 'fin_ledger_loader', 'member') and core_writer_kind() = 'loader') or core_writer_kind() = 'owner') then
+    raise exception 'fin_load_accounts: % is not a finance ledger loader', session_user using errcode = 'insufficient_privilege';
+  end if;
+  b := core_current_load_batch();
   if b is null then
     raise exception 'fin_load_accounts: open a load batch first (core_open_load_batch)' using errcode = 'insufficient_privilege';
   end if;
+  if jsonb_typeof(p) <> 'object' then
+    raise exception 'fin_load_accounts: the plan is not an object' using errcode = 'invalid_parameter_value';
+  end if;
+  for r in select * from jsonb_array_elements(coalesce(p->'creates', '[]')) union all select * from jsonb_array_elements(coalesce(p->'updates', '[]'))
+           union all select * from jsonb_array_elements(coalesce(p->'keep', '[]')) loop
+    -- The planner refuses these; the function does not trust the plan.
+    if jsonb_typeof(r) <> 'object' or jsonb_typeof(r->'code') is distinct from 'string' or jsonb_typeof(r->'name') is distinct from 'string'
+       or btrim(r->>'code') = '' or btrim(r->>'name') = '' or r->>'code' <> btrim(r->>'code') or length(r->>'code') > 64 or length(r->>'name') > 300
+       or (r ? 'account_type' and coalesce(r->>'account_type', '') not in ('asset', 'liability', 'equity', 'revenue', 'expense'))
+       or (r ? 'valid_from' and (r->>'valid_from') !~ '^\d{4}-\d{2}-\d{2}$') then
+      raise exception 'fin_load_accounts: a plan row has a blank or malformed code, name, type or date' using errcode = 'invalid_parameter_value';
+    end if;
+  end loop;
   for r in select * from jsonb_array_elements(coalesce(p->'creates', '[]')) loop
-    if (r->>'account_type') not in ('asset', 'liability', 'equity', 'revenue', 'expense') then
-      raise exception 'fin_load_accounts: unknown account type' using errcode = 'check_violation';
+    if not r ? 'account_type' then
+      raise exception 'fin_load_accounts: an account to create needs its type' using errcode = 'invalid_parameter_value';
     end if;
     if exists (select 1 from ledger_account a where a.code = r->>'code')
        or exists (select 1 from external_ref x where x.system = 'workday' and x.object = 'ledger_account' and x.external_id = r->>'code') then
@@ -5213,22 +5232,24 @@ begin
     n_ins := n_ins + 1;
   end loop;
   for r in select * from jsonb_array_elements(coalesce(p->'updates', '[]')) loop
+    -- Only an account a load created, still holding its own Workday key. An account the application created keeps its
+    -- name even after a load gave it a key (keep below), as HR-028 never lets a load key and then change an app row.
+    v_id := null;
     select a.id into v_id from ledger_account a
       join external_ref x on x.internal_id = a.id and x.system = 'workday' and x.object = 'ledger_account' and x.external_id = a.code
-      where a.code = r->>'code';
+      where a.code = r->>'code'
+        and exists (select 1 from load_batch_row lr where lr.table_name = 'ledger_account' and lr.row_key = a.id::text and lr.op = 'insert');
     if v_id is null then
-      select a.id into v_id from ledger_account a
-        join load_batch_row lr on lr.row_key = a.id::text and lr.table_name = 'ledger_account' and lr.op = 'insert' and lr.load_batch_id = b
-        where a.code = r->>'code';
+      raise exception 'fin_load_accounts: only an account a load created may be renamed' using errcode = 'insufficient_privilege';
     end if;
-    if v_id is null then
-      raise exception 'fin_load_accounts: only an account with its Workday key may be renamed' using errcode = 'insufficient_privilege';
+    update ledger_account set name = r->>'name' where id = v_id and name is distinct from r->>'name';
+    if found then
+      insert into load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'ledger_account', v_id::text, 'update');
+      n_upd := n_upd + 1;
     end if;
-    update ledger_account set name = r->>'name' where id = v_id;
-    insert into load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'ledger_account', v_id::text, 'update');
-    n_upd := n_upd + 1;
   end loop;
   for r in select * from jsonb_array_elements(coalesce(p->'keep', '[]')) loop
+    v_id := null;
     select a.id, a.name, a.account_type into v_id, v_name, v_type from ledger_account a where a.code = r->>'code';
     if v_id is null or v_name is distinct from r->>'name' or v_type is distinct from r->>'account_type' then
       raise exception 'fin_load_accounts: a Workday key goes only on an account whose name and type match' using errcode = 'insufficient_privilege';
@@ -5243,8 +5264,22 @@ begin
     n_ref := n_ref + 1;
   end loop;
   return jsonb_build_object('inserted', n_ins, 'updated', n_upd, 'keyed', n_ref);
+exception when others then
+  -- A definer's error DETAIL would show the failing row: re-raise with the SQLSTATE, message and constraint only (as 0047).
+  declare st text; cn text; msg text;
+  begin
+    get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+    raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
+  end;
 end $f$;
-comment on function fin_load_accounts(jsonb) is 'The only way a ledger load writes the chart of accounts: creates, renames of accounts it holds the Workday key for, and Workday keys for matching accounts, each recorded in load_batch_row under an open load batch (FIN-034).';
+comment on function fin_load_accounts(jsonb) is 'The only way a ledger load writes the chart of accounts: creates, renames of accounts a load created, and Workday keys for matching accounts, each recorded in load_batch_row under an open load batch, by a finance ledger loader login (FIN-034).';
 
 revoke execute on function fin_load_accounts_chart(), fin_load_accounts(jsonb) from public;
 grant execute on function fin_load_accounts_chart(), fin_load_accounts(jsonb) to fin_ledger_loader;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_load_accounts_chart()', 'fin_load_accounts(jsonb)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
