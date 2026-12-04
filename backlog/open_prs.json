@@ -20,7 +20,13 @@
  {
   "number": 447,
   "title": "FIN-034: least-privilege login for chart-of-accounts loads",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/447"
+ },
+ {
+  "number": 449,
+  "title": "INT-026: cutover list of in-flight approvals per manager",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
  }
 ]
