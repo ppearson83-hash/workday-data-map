@@ -7,6 +7,7 @@ import './view-processes.js';
 import './view-cards.js';
 import './view-security.js';
 import './view-mydata.js';
+import './view-lineage.js';
 import './view-coverage.js';
 import './view-health.js';
 import './view-blueprint.js';
