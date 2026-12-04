@@ -34,9 +34,13 @@ export const VIEWS = {
 export const REFERENCE = ['rpt_metric', 'org_unit', 'job_profile'];
 /** Columns of the reference tables that are not described to the model (as on the AI-008 card). */
 export const HIDDEN_COLUMNS = { org_unit: ['attributes', 'created_at'], job_profile: ['attrs'] };
-export const RPT_FUNCTIONS = { rpt_headcount_on: 'as_of', rpt_movements_between: 'effective_date', rpt_annualise: null };
+export const RPT_FUNCTIONS = { rpt_headcount_on: 'as_of', rpt_movements_between: 'effective_date', rpt_annualise: null, rpt_aggregate: null };
+/** SEC-050: people figures over everyone the reader may total, small groups suppressed, every call logged. */
+export const AGGREGATE = 'rpt_aggregate';
+/** What an agent session may read (SEC-050): no view with a row per person, so people figures come from rpt_aggregate. */
+export const AGENT_READS = ['rpt_open_positions', 'rpt_process_cycle_time', 'rpt_metric', 'org_unit', 'job_profile', AGGREGATE];
 /** The view whose columns an as-of function returns: its comments describe the function's answer. */
-export const FUNCTION_VIEWS = { rpt_headcount_on: 'rpt_headcount', rpt_movements_between: 'rpt_movements' };
+export const FUNCTION_VIEWS = { rpt_headcount_on: 'rpt_headcount', rpt_movements_between: 'rpt_movements', rpt_aggregate: 'rpt_metric' };
 /** Pay columns: asked for and none visible means "I cannot see that". */
 export const PAY_COLUMNS = ['annual_base_pay', 'compa_ratio', 'range_position'];
 export const MAX_ROWS = 500;
@@ -98,8 +102,10 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   for (const ch of c) { depth += ch === '(' ? 1 : ch === ')' ? -1 : 0; if (depth < 0) return { ok: false, reason: 'closes a bracket it did not open' }; }
   if (depth) return { ok: false, reason: 'leaves a bracket open' };
   if (c.includes(';')) return { ok: false, reason: 'more than one statement' };
-  // No question over these views needs an array subscript, and x[1].fn is one more way to call fn (review of #435).
-  if (/[[\]]/.test(c)) return { ok: false, reason: 'uses square brackets, which are not allowed' };
+  // An array literal is allowed (rpt_aggregate's dimensions: array['job_profile']); a subscript is not, since x[1].fn is
+  // one more way to call fn (review of #435). Every [ must open an ARRAY[...] constructor.
+  if ([...c.matchAll(/\[/g)].some((m) => !/\barray\s*$/i.test(c.slice(0, m.index))) || /\]\s*[[.]/.test(c))
+    return { ok: false, reason: 'uses square brackets other than an array[...] list, which is not allowed' };
   if (!/^\s*\(*\s*(select|with)\b/i.test(c)) return { ok: false, reason: 'not a SELECT query' };
   const bad = c.match(DENY);
   if (bad) return { ok: false, reason: `uses ${bad[1].toUpperCase()}, which is not allowed` };
@@ -148,14 +154,14 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
  * transaction: SEC-008 logs every read of pay and other sensitive data in the same transaction. The guard keeps the
  * statement to one SELECT with no writing function, and core_app's grants and row security decide the rest.
  */
-export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null } = {}) {
+export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null } = {}) {
   if (login != null && !/^[a-z_][a-z0-9_]*$/.test(login)) throw new Error('login must be a plain role name');
   return db.transaction(async (tx) => {
     const sub = (await tx.query('select auth_user_id from person where id = $1', [person_id])).rows[0]?.auth_user_id;
     if (!sub) throw new Error('that person has no sign-in');
     // An agent asking on the person's behalf says so: the SEC-010 wall and rpt_aggregate suppression key off it.
     await tx.query("select set_config('request.jwt.claims', $1, true)",
-      [JSON.stringify({ sub, channel: 'ai-009', ...(via_agent ? { via_agent, task } : {}) })]);
+      [JSON.stringify({ sub, channel: 'ai-009', ...(purpose ? { purpose: String(purpose).slice(0, 200) } : {}), ...(via_agent ? { via_agent, task } : {}) })]);
     // Production connects as a non-superuser login, so session_user checks (core_writer_kind, pg_has_role) never see
     // an owner; the PGlite test database has only its default user.
     if (login) await tx.exec(`set local session authorization ${login}`);
@@ -196,13 +202,15 @@ async function relationNames(db) {
 }
 
 /** The prompt for the text_to_sql model: the views, their comments, the metric definitions and the rules. */
-export function promptFor(question, { views, metrics }) {
+export function promptFor(question, { views, metrics, aggregate = false, agent = false }) {
   const schema = views.map((v) => `${v.name}: ${v.comment ?? ''}\n${v.columns.map((c) => `  ${c.name}: ${c.comment ?? ''}`).join('\n')}`).join('\n\n');
   const defs = metrics.map((m) => `${m.code} (${m.name}): ${m.definition} Formula: ${m.formula} over ${m.source}.`).join('\n');
   return {
     system: `You write one PostgreSQL SELECT over these people analytics views and nothing else.
 Use the metric formulas below for the measures they define. Do not invent columns. Use no other table or function.
-Rows the person cannot see are already left out, so never filter on who is asking.
+Rows the person cannot see are already left out, so never filter on who is asking.${aggregate ? `
+${agent ? 'This is an agent session: never read rows about people. For any count, FTE, length of service or average base pay, call rpt_aggregate.' : 'For a total or average beyond the rows the person can see (across the whole company, say), call rpt_aggregate instead of adding up rows.'}
+rpt_aggregate(metric, dimensions, filters, as_of) returns (dimension_1, dimension_2, people, value, suppressed), with a (total) row last. metric: 'headcount', 'fte', 'length_of_service' or 'average_base_pay'. dimensions: up to two of array['worker_type', 'company', 'cost_center', 'location', 'supervisory_org', 'job_profile', 'pay_grade'] (labels are codes). filters, as '{"company": "CODE"}'::jsonb, are refused unless the person sees every row${agent ? ', so never use them here' : ''}. as_of: today or the last day of a past month. Example: select dimension_1 as job_profile, people, value from rpt_aggregate('average_base_pay', array['job_profile']). A suppressed row is a group too small to show; never work out its value.` : ''}
 If the question cannot be answered from these views, reply with OUT_OF_SCOPE and one sentence saying why.
 Reply with the SQL in a \`\`\`sql fence.
 
@@ -215,6 +223,13 @@ ${defs}`,
 }
 
 const out = (status, rest) => ({ status, ...rest });
+
+/** Whether SEC-050's rpt_aggregate exists in this database (core 0057). */
+const aggCache = new WeakMap();
+export async function hasAggregate(db) {
+  if (!aggCache.has(db)) aggCache.set(db, (await db.query("select to_regprocedure('rpt_aggregate(text,text[],jsonb,date)') is not null as ok")).rows[0].ok);
+  return aggCache.get(db);
+}
 
 /** The latest date literal in the arguments of a call to fn, as 'YYYY-MM-DD', or null. */
 function callDate(sql, fn) {
@@ -272,8 +287,9 @@ export async function answer(db, { person_id, question, sql = null, model = null
     route_ = route('text_to_sql', { config, env });
     if (route_.off || !model)
       return out('out_of_scope', { question, reason: 'No model is switched on for questions. Pick a saved question or write the SQL.', model: null });
-    const all = await describe(db, [...Object.keys(VIEWS), ...REFERENCE]);
-    const reply = String(await model(promptFor(question, all)) ?? '');
+    const aggregate = await hasAggregate(db);
+    const all = await describe(db, via_agent ? AGENT_READS : [...Object.keys(VIEWS), ...REFERENCE]);
+    const reply = String(await model(promptFor(question, { ...all, aggregate, agent: !!via_agent })) ?? '');
     if (/OUT_OF_SCOPE/.test(reply))
       return out('out_of_scope', { question, reason: reply.replace(/[\s\S]*OUT_OF_SCOPE[:\s-]*/, '').trim() || 'The people analytics views cannot answer this.', model: { tier: route_.tier, model: route_.model } });
     sql = extractSql(reply);
@@ -284,6 +300,11 @@ export async function answer(db, { person_id, question, sql = null, model = null
   if (!g.ok) return out('out_of_scope', { question, sql, reason: `The query was not run: it ${g.reason}.`, model: model_ });
   const parsed = await readsOf(db, g.sql);
   if (parsed) return out('out_of_scope', { question, sql: g.sql, reason: `The query was not run: it ${parsed}.`, model: model_ });
+  // SEC-050: what an agent reads goes into model context, so an agent session never reads rows about people, even
+  // ones the person may see. People figures come from rpt_aggregate, which suppresses small groups for agents.
+  const personRows = [...g.views, ...g.functions].filter((x) => !AGENT_READS.includes(x) && x !== 'rpt_annualise');
+  if (via_agent && personRows.length)
+    return out('out_of_scope', { question, sql: g.sql, reason: `The query was not run: in an agent session people figures come from ${AGGREGATE} (SEC-050), and ${personRows.join(', ')} ${personRows.length === 1 ? 'has' : 'have'} a row per person.`, model: model_ });
 
   const named = [...new Set([...g.views, ...g.functions.filter((f) => RPT_FUNCTIONS[f]), ...g.functions.map((f) => FUNCTION_VIEWS[f]).filter(Boolean)])];
   const run = await asPerson(db, person_id, async (tx) => {
@@ -308,7 +329,11 @@ export async function answer(db, { person_id, question, sql = null, model = null
       dates[f] ??= callDate(g.sql, f) ?? (await tx.query('select current_date as d')).rows[0].d;
     }
     return { rows: r.rows, columns: r.fields.map((f) => f.name), visible, dates };
-  }, { login, via_agent, task }).catch((e) => ({ error: e.message }));
+  }, { login, via_agent, task, purpose: question }).catch((e) => ({ error: e.message }));
+  // rpt_aggregate's own refusals (a filter or a second dimension for a suppressed reader, the daily budget) are
+  // answers to show as they are, never to retry another way.
+  if (run.error && /^rpt_aggregate: /.test(run.error))
+    return out('out_of_scope', { question, sql: g.sql, reason: `I cannot answer that this way: ${run.error.replace(/^rpt_aggregate: /, '')}.`, model: model_ });
   if (run.error) return out('out_of_scope', { question, sql: g.sql, reason: `The query failed: ${run.error}`, model: model_ });
 
   const { views, metrics } = await describe(db, named);
@@ -318,6 +343,11 @@ export async function answer(db, { person_id, question, sql = null, model = null
   const rows = run.rows.slice(0, MAX_ROWS);
   const notes = Object.entries(run.visible).map(([v, n]) => `${v}: you can see ${n} row${n === 1 ? '' : 's'}; the figures cover only those.`);
   if (truncated) notes.push(`Only the first ${MAX_ROWS} rows are shown.`);
+  if (g.functions.includes(AGGREGATE)) {
+    notes.push(`${AGGREGATE} covers everyone you may have totals for, not only the rows you can see. Unless you can see every row, groups under 5 people are hidden, values carry a little noise and pay is rounded to the thousand (SEC-050). Each call counts toward a daily limit.`);
+    const hidden = rows.filter((r) => r.suppressed === true).length;
+    if (hidden) notes.push(`${hidden} group${hidden === 1 ? ' is' : 's are'} too small to show and ${hidden === 1 ? 'is' : 'are'} left blank.`);
+  }
 
   // Pay asked for and none visible: say so rather than show an empty or null figure as if it were the answer.
   // A pay column read and either no rows, or an output column that is empty in every row and is not a view's own
