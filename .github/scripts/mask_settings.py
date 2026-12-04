@@ -72,12 +72,20 @@ def masks(raw):
     return sorted({v for v in values(data) if len(v) >= MIN}, key=len, reverse=True)
 
 
+# Tenant settings kept as secrets of their own (a secret can't be read back to edit the JSON). Give them to the
+# mask step too, so their hosts, labels and list items are masked like the ones inside MIGRATE_SETTINGS.
+EXTRA = ('SF_LOGIN_URL', 'SF_ALLOWED_HOSTS', 'SF_CLIENT_ID')
+
+
 def main():
     raw = os.environ.get('MIGRATE_SETTINGS', '')
     if not raw:
         print('::error::the MIGRATE_SETTINGS secret is missing or empty: set it under Settings, Secrets and variables, Actions')
         return 1
-    for v in masks(raw):
+    found = set(masks(raw))
+    for name in EXTRA:
+        found |= {v for v in parts(os.environ.get(name, '')) if len(v) >= MIN}
+    for v in sorted(found, key=len, reverse=True):
         print(f'::add-mask::{escape(v)}')
     print('settings masked')
     return 0

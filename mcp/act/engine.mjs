@@ -204,7 +204,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     const routing = { tier: pol.tier, family: pol.family, outcome, requires_approval: outcome !== 'completed', rule, approver, next_step };
     const applies = outcome === 'completed' ? 'on_submit' : 'on_approval';
     const diff = plan.changes.map((c) => ({ op: c.op, table: c.table, ...(c.as ? { as: c.as } : {}), row: c.row, applies }));
-    const diff_sha256 = sha256({ command: cmd.id, subject: [plan.subject_type, plan.subject_id, plan.effective_date], reads: plan.reads, diff, routing });
+    const diff_sha256 = sha256({ command: cmd.id, subject: [plan.subject_type, plan.subject_id, plan.effective_date], reads: plan.reads, diff, routing, bp_input: plan.bp_input });
     return { plan, routing, diff, diff_sha256 };
   }
 
@@ -306,6 +306,10 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       const def = (await tx.query(`select max(version) as v from bp_definition where bp_type = $1 and active`, [cmd.bp_type])).rows[0];
       if (!def?.v) throw new Error(`${cmd.id}: no active bp_definition for ${cmd.bp_type}`);
       const { outcome, rule, approver } = routing;
+      // HR-030: a command whose process the core applies on approval (hr/hire) adds the core's own request and route
+      // to the instance input (plan.bp_input) and names the core's approval step (plan.approval_step_key).
+      if (plan.bp_input && ['command', 'input', 'planned_changes', 'approver'].some((k) => k in plan.bp_input))
+        throw new Error(`${cmd.id}: plan.bp_input may not set command, input, planned_changes or approver`);
       // AI-034: what the rule's yes means for this command. Most commands are approved by it; a command whose rule only
       // records a submission (psa/enter_time, approved later by the PSA time rule or a person) says so instead.
       const rc = ruleCompletion(cmd, plan);
@@ -319,7 +323,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         `insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date, created_at)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
         [cmd.bp_type, def.v, plan.subject_type, plan.subject_id ?? null, session.person_id, via_agent,
-         JSON.stringify(canonical({ command: cmd.id, input, planned_changes: outcome === 'completed' ? undefined : diff, approver })),
+         JSON.stringify(canonical({ ...(plan.bp_input || {}), command: cmd.id, input, planned_changes: outcome === 'completed' ? undefined : diff, approver })),
          bpStatus, plan.effective_date ?? null, now])).rows[0].id;
       const event_type = `${cmd.event_prefix}.${{ completed: 'completed', draft_saved: 'drafted', awaiting_approval: 'submitted' }[outcome]}`;
       const ev = (await tx.query(
@@ -352,7 +356,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
             text: `${plan.summary}. ${rc.verb} by rule ${rule.id}, not by a person.${rc.after ? ' ' + rc.after : ''}` }), now]);
       } else {
         const s = routing.next_step;
-        task_id = await task(outcome === 'draft_saved' ? 'review_and_submit' : 'approve', s.type, 'open', s.role, s.assignee_person_id, s.text);
+        task_id = await task(outcome === 'draft_saved' ? 'review_and_submit' : (plan.approval_step_key || 'approve'), s.type, 'open', s.role, s.assignee_person_id, s.text);
       }
 
       // Domain writes happen only when the step completes now. Otherwise they wait in bp_instance.input.planned_changes.

@@ -63,11 +63,19 @@ ERR_RE = re.compile(r'^psql:(?P<file>.*?):(?P<line>\d+): (?:ERROR|FATAL|error):\
 
 
 def dump_core(db):
-    """Schema-only dump of the core schema, privileges included, for spotting modules that alter or drop core objects."""
-    r = subprocess.run(['pg_dump', '--schema-only', '-n', 'core', '-d', db], capture_output=True, text=True)
+    """Schema-only dump of the core schema and core_log (SEC-008 read loggers), privileges included, for spotting
+    modules that add to, alter or drop core objects. Only the core step may change either schema."""
+    r = subprocess.run(['pg_dump', '--schema-only', '-n', 'core', '-n', 'core_log', '-d', db], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'pg_dump failed: {r.stderr}')
-    return [l for l in r.stdout.splitlines() if not l.startswith(('\\restrict', '\\unrestrict'))]
+    lines = [l for l in r.stdout.splitlines() if not l.startswith(('\\restrict', '\\unrestrict'))]
+    # pg_dump -n leaves out extensions and their member objects, so list the extensions installed into either schema.
+    return lines + [f'-- extensions: {core_extensions(db)}']
+
+
+def core_extensions(db):
+    return psql(db, '-A', '-t', sql="select string_agg(e.extname || ' in ' || n.nspname, ', ' order by 1) from pg_extension e "
+                "join pg_namespace n on n.oid = e.extnamespace where n.nspname in ('core', 'core_log')").stdout.strip()
 
 
 def apply_file(db, path, display, search_path=None):
@@ -191,7 +199,8 @@ def collect(db):
     return collisions, columns, tables
 
 
-# core_log is the core's own schema for the SEC-008 read loggers (core 0053): kept out of the API, made by the core only.
+# core_log is the core's own schema for the SEC-008 read loggers (core 0053): kept out of the API. It is left out here because
+# dump_core diffs it after every module step, so anything a module adds to it or changes in it is reported there.
 Q_STRAY = f"""
 select n.nspname as schema, c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname not in {SCHEMAS[:-1]},'core_log','extensions','pg_catalog','information_schema','pg_toast')
@@ -352,7 +361,13 @@ def main():
             err = apply_area(db, 'core') if area != 'core' else None
             if err:
                 err = dict(err, error=f"the core fails before {display[area]} is applied: {err['error']}")
+            before = core_extensions(db)
             result['alone'][area] = err or apply_area(db, area)
+            # The side-by-side run preinstalls every named extension into extensions, so `create extension if not
+            # exists x schema core_log` is a no-op there; here, on a plain core, it would land in the core's schemas.
+            if area != 'core' and not result['alone'][area] and core_extensions(db) != before:
+                result.setdefault('alone_core_extensions', []).append(
+                    {'area': area, 'file': display[area], 'diff': [f'-- extensions: {before}', f'+-- extensions: {core_extensions(db)}']})
             drop_db(db)
         db = DB_PREFIX + 'together'  # 2. together, as written
         fresh_db(db)
@@ -367,7 +382,7 @@ def main():
         psql(db, sql='create schema extensions; ' + ''.join(
             f'create extension if not exists "{e}" schema extensions; ' for e in extensions)
             + ''.join(f'create schema {s}; ' for s in AREAS))
-        result['side_by_side']['core_changes'] = []
+        result['side_by_side']['core_changes'] = list(result.pop('alone_core_extensions', []))
         core_before = None
         for area in AREAS:
             path = f'{area},extensions' if area == 'core' else f'{area},core,extensions'

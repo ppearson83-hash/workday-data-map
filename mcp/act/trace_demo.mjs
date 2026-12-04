@@ -57,7 +57,8 @@ export async function runDemo(db) {
   const task = (await db.query(`select assignee_person_id from bp_task where id = $1`, [b.r.task_id])).rows[0];
   await decideAs(db, task.assignee_person_id, b.r.task_id, 'approved');
   await tracedCommand(db, server, session, { process: 'psa/enter_time', input: time.variant, key: 'ai011-demo-time-3', submit: false });
-  await tracedCommand(db, server, session, { process: 'hr/hire', input: hire.valid, key: 'ai011-demo-hire-1' });
+  // The hire is drafted for person 3, the HR partner for SUP-018 (fixtures), who may start one (HR-030).
+  await tracedCommand(db, server, { ...session, person_id: await uid(db, 'person', 3) }, { process: 'hr/hire', input: hire.valid, key: 'ai011-demo-hire-1' });
   return (await db.query(`select process, cost_currency, runs, drafts, accepted, cost, cost_per_accepted_draft
     from core_cost_per_accepted_draft order by process`)).rows;
 }
