@@ -295,6 +295,85 @@
       }
     },
     {
+      "type": "contract.activated",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A billing admin who did not draft it activated a draft contract: project created or linked, lines live, rate card written, billing schedules generated (PSA-014).",
+      "example": {
+        "project_id": "…",
+        "created_project": true,
+        "schedules": [
+          {
+            "line_number": 1,
+            "kind": "billing"
+          }
+        ]
+      },
+      "system": "psa 0018 contract drafting (activate_contract)",
+      "dataschema": "urn:tenant-atlas:events:contract.activated:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "contract.amended",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A billing admin who is not the project manager applied an amendment; the prior version is kept in contract_version (PSA-014).",
+      "example": {
+        "version": 2,
+        "change_amount": 30000
+      },
+      "system": "psa 0018 contract drafting (amend_contract)",
+      "dataschema": "urn:tenant-atlas:events:contract.amended:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "contract.draft_written",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A contract was written as a draft by a billing admin or project manager (or their agent): lines on hold, no project, schedules or rate card yet; rates under the floor margin and non-standard terms are counted (PSA-014).",
+      "example": {
+        "name": "Platform rebuild",
+        "lines": 2,
+        "total_amount": 120000,
+        "currency": "GBP",
+        "below_floor": [
+          {
+            "role": "Consultant",
+            "margin_pct": 10,
+            "floor_pct": 30
+          }
+        ],
+        "non_standard_terms": 2
+      },
+      "system": "psa 0018 contract drafting (draft_contract)",
+      "dataschema": "urn:tenant-atlas:events:contract.draft_written:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "contract.margin_floor_set",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project_role",
+      "description": "A billing admin set the floor margin for a role, or the default (PSA-014).",
+      "example": {
+        "pct": 35
+      },
+      "system": "psa 0018 contract drafting (set_contract_margin_floor)",
+      "dataschema": "urn:tenant-atlas:events:contract.margin_floor_set:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "customer_invoice.approved",
       "version": 1,
       "emitted_by": "system",
