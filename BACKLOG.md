@@ -7687,7 +7687,7 @@ Personas: chro, cfo, cio. From wishes: CFO-21. Depends on: INT-001, ASM-006. Evi
 
 ### INT-011 Add a third example: a fixed-width benefits carrier or bank file
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Both examples are delimited or JSON; fixed-width files are the common hard case.
 
