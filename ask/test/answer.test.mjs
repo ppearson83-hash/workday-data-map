@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDemoDb, personId } from '../demo_db.mjs';
-import { answer, saveQuestion, rerun, guardQuestionSql, promptFor, describe, VIEWS } from '../answer.mjs';
+import { answer, saveQuestion, rerun, guardQuestionSql, promptFor, describe, readsOf, VIEWS, REFERENCE } from '../answer.mjs';
 import { CONFIG } from '../../ai/router.mjs';
 
 const db = await openDemoDb();
@@ -169,4 +169,28 @@ test('the prompt names every view the tool may read, and nothing else', async ()
   const p = promptFor('q', await describe(db, Object.keys(VIEWS)));
   for (const v of Object.keys(VIEWS)) assert.match(p.system, new RegExp(`^${v}:`, 'm'));
   assert.doesNotMatch(p.system, /\bcompensation:|\bperson:/);
+});
+
+test('a view column named like a table is allowed, and Postgres\' own parser still refuses a read of that table', async () => {
+  // pay_grade is a column of rpt_comp_bands and also a table: the word alone no longer refuses the query
+  const ok = await answer(db, { person_id: MANAGER, question: 'Workers per pay grade', sql: 'select pay_grade, count(*) as n from rpt_comp_bands group by pay_grade' });
+  assert.equal(ok.status, 'answered');
+  for (const sql of ['select b.pay_grade from rpt_comp_bands b, pay_grade', 'select pay_grade from rpt_comp_bands where exists (select 1 from pay_grade)']) {
+    const r = await answer(db, { person_id: MANAGER, question: 'q', sql });
+    assert.equal(r.status, 'out_of_scope', sql); assert.match(r.reason, /reads public\.pay_grade/, sql);
+  }
+  assert.equal(await readsOf(db, 'select j.code, count(*) from rpt_headcount h join job_profile j on j.id = h.job_profile_id group by 1'), null);
+  assert.match(await readsOf(db, 'select count(*) from rpt_headcount where employment_id in (select id from employment)'), /reads public\.employment/);
+  assert.match(await readsOf(db, 'select count(*) from rpt_headcount where nope = 1'), /could not be read by the database/);
+  // the probe view never outlives the check
+  assert.equal((await db.query("select count(*)::int as n from pg_class where relname = 'ask_probe'")).rows[0].n, 0);
+});
+
+test('names and codes come from org_unit and job_profile, described without their unused columns', async () => {
+  const r = await answer(db, { person_id: MANAGER, question: 'Headcount by job profile code',
+    sql: 'select j.code, count(*) as n from rpt_headcount h join job_profile j on j.id = h.job_profile_id group by j.code' });
+  assert.equal(r.status, 'answered'); assert.ok(r.rows.length > 0); assert.ok(r.data_date);
+  const p = promptFor('q', await describe(db, [...Object.keys(VIEWS), ...REFERENCE]));
+  assert.match(p.system, /^org_unit:/m); assert.match(p.system, /^job_profile:/m);
+  assert.doesNotMatch(p.system, /^\s+attrs:|^\s+attributes:/m);
 });

@@ -204,7 +204,7 @@ Result sets are compared, not SQL. Column names, column order and extra columns 
 
 **Scope cases** (`SC-`, tagged `scope-leak`) ask the same kind of question as a reader with a narrower view. The expected rows are that reader's rows, and `forbid_sql` lists values the reader must never be shown (other teams' worker numbers, the company-wide total); any of them in the result is reported as `LEAK`. A test runs these cases with row security answering as the HR partner for everyone and checks they fail as leaks.
 
-Until AI-009 ships its question tool, the reader path in `sql/pack.mjs` is the only way from a model to the target database, and its three rules are what that tool has to keep. When it ships, point this suite at it.
+The AI-009 question tool (`ask/`) keeps the same three rules, and [ask/eval.mjs](../ask/eval.mjs) runs this suite through it in the demo company (PGlite): every case but the database-path ones, asked by its reader through `answer()`. With the reference SQL it must score 1.0 (the act workflow runs it on every change). On the routed `text_to_sql` model it is reported in the `release-models` run against `min_score.model` (0.75).
 
 ## SEC-010 wall cases
 
