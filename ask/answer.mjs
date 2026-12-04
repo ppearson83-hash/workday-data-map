@@ -98,6 +98,8 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   for (const ch of c) { depth += ch === '(' ? 1 : ch === ')' ? -1 : 0; if (depth < 0) return { ok: false, reason: 'closes a bracket it did not open' }; }
   if (depth) return { ok: false, reason: 'leaves a bracket open' };
   if (c.includes(';')) return { ok: false, reason: 'more than one statement' };
+  // No question over these views needs an array subscript, and x[1].fn is one more way to call fn (review of #435).
+  if (/[[\]]/.test(c)) return { ok: false, reason: 'uses square brackets, which are not allowed' };
   if (!/^\s*\(*\s*(select|with)\b/i.test(c)) return { ok: false, reason: 'not a SELECT query' };
   const bad = c.match(DENY);
   if (bad) return { ok: false, reason: `uses ${bad[1].toUpperCase()}, which is not allowed` };
@@ -108,14 +110,6 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   // A column of an allowed view may share its name with a table (pay_grade): the word alone does not refuse it, and
   // Postgres' own parser then decides what the query reads (readsOf).
   const cols = new Set(columns.map((x) => String(x).toLowerCase()));
-  // x.fn and (expr).fn are fn(x) in Postgres, for any one-argument function, catalog ones included (ts_stat runs its
-  // text argument as a query; lo_create writes). Catalog functions are pinned, so readsOf cannot see them: the second
-  // part of every dotted name must not name a function, unless it is a column of an allowed relation in DOT_SAFE.
-  for (const m of c.matchAll(/(?:([a-z_][a-z0-9_]*)|\))\s*\.\s*([a-z_][a-z0-9_]*)/gi)) {
-    const second = m[2].toLowerCase();
-    if ((fns.has(second) || second.startsWith('pg_')) && !(cols.has(second) && DOT_SAFE.has(second)))
-      return { ok: false, reason: `uses ${m[1] ?? '(...)'}.${second}, which calls ${second}(), and that is not allowed` };
-  }
   let reads = 0;
   const spaces = new Set(['pg_catalog', 'information_schema', 'public', 'psa', 'pg_temp', 'pg_toast', ...schemas.map((x) => String(x).toLowerCase())]);
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)(\s*\.\s*[a-z_][a-z0-9_]*)?(\s*\()?/gi)) {
@@ -133,6 +127,15 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
     }
     if (Object.hasOwn(VIEWS, word) || REFERENCE.includes(word)) { views.add(word); reads++; }
     else if (other.has(word) && !cols.has(word)) return { ok: false, reason: `reads ${word}, which is not one of the people analytics views (rpt_*)` };
+  }
+  // x.fn and (expr).fn are fn(x) in Postgres, for any one-argument function, catalog ones included (ts_stat runs its
+  // text argument as a query; lo_create writes). Catalog functions are pinned, so readsOf cannot see them: the second
+  // part of every dotted name must not name a function, unless it is a column of an allowed relation in DOT_SAFE.
+  // Whatever stands before the dot (a name, a bracket, a subscript, a literal), so every ".name" is checked.
+  for (const m of c.matchAll(/\.\s*([a-z_][a-z0-9_]*)/gi)) {
+    const second = m[1].toLowerCase();
+    if ((fns.has(second) || second.startsWith('pg_')) && !(cols.has(second) && DOT_SAFE.has(second)))
+      return { ok: false, reason: `uses .${second}, which calls ${second}(), and that is not allowed` };
   }
   if (!views.size && !functions.size) return { ok: false, reason: 'reads none of the people analytics views' };
   // A cap on view and function mentions bounds the joins one question can build (a 5 s statement timeout backs it).

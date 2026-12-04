@@ -135,6 +135,11 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'select (4242).lo_create as s from rpt_headcount limit 1': /calls lo_create/,
     "select h.ts_stat from rpt_headcount h": /calls ts_stat/,
     "select (h.status).length from rpt_headcount h": /calls length/,
+    // second review: anything before the dot, a subscript included
+    'select (array[4242])[1].lo_create as x from rpt_metric limit 1': /square brackets|calls lo_create/,
+    "select 'x' .ts_stat from rpt_headcount": /calls ts_stat/,
+    'select 4242 . lo_create from rpt_headcount': /calls lo_create/,
+    'select h.status . -- c\n lo_create from rpt_headcount h': /calls lo_create/,
   };
   for (const [sql, why] of Object.entries(refused)) {
     const g = guardQuestionSql(sql, relations, [...routines, ...catalog], schemas);
