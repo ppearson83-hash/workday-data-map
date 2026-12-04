@@ -9,6 +9,7 @@ The sign-off sits beside the spec as signoff.yaml:
     agreed_blanks: [field ids sent blank]                       # written by `python -m ie signoff`
     decisions_accepted: [DEC-001, ...]                          # decision register entries this mapping relies on
     sensitive_optional: [{field: ...}]                          # INT-016: sensitive optional fields agreed to send
+    evidence: {run_record_sha256: ...}                          # INT-017: money files only, the test run record signed
 
 The hash covers everything the runtime reads to produce the file: every mapping row (order, alias, type, name, source,
 transform, send reason, decision) and the spec's layout and format. A field added, removed, reordered or re-sourced, or
@@ -76,11 +77,31 @@ def load(folder):
     return doc if isinstance(doc, dict) else {}
 
 
-def check(mapping, signoff, spec=None):
-    """Problems that stop a live run; [] means signed for this exact mapping."""
+def run_record(folder):
+    """INT-017: (sha256, record) of the build's synthetic run record for a money file, or (None, None)."""
+    p = os.path.join(folder, 'out', 'test', 'run_record.json')
+    if not os.path.exists(p):
+        return None, None
+    b = open(p, 'rb').read()
+    return hashlib.sha256(b).hexdigest(), json.loads(b)
+
+
+def check(mapping, signoff, spec=None, folder=None):
+    """Problems that stop a live run; [] means signed for this exact mapping. For a money file (INT-017) the owners
+    also sign the build's run record, which shows the file tying to its source: pass the integration folder."""
     if signoff is None:
         return ['no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it']
     probs, now = [], mapping_sha256(mapping, spec)
+    if spec is not None and spec.get('money'):
+        h, rec = run_record(folder) if folder else (None, None)
+        if h is None:
+            probs.append('money file: no out/test/run_record.json to sign (rebuild), or the integration folder was not given')
+        elif rec.get('mapping_sha256') != now:
+            probs.append('money file: the test run record is from another mapping: rebuild, then sign again')
+        elif rec.get('status') != 'released':
+            probs.append('money file: the test run record does not tie to its source: ' + '; '.join(rec.get('reasons') or []))
+        elif (signoff.get('evidence') or {}).get('run_record_sha256') != h:
+            probs.append('money file: the sign-off does not name the current test run record (run python -m ie signoff and sign again)')
     if signoff.get('mapping_sha256') != now:
         probs.append(f"the mapping changed since sign-off (signed {str(signoff.get('mapping_sha256'))[:12]}, now {now[:12]}): sign again")
     signed = [s for s in signoff.get('signed') or [] if isinstance(s, dict)]
@@ -104,8 +125,8 @@ def check(mapping, signoff, spec=None):
     return probs
 
 
-def status(mapping, signoff, spec=None):
-    probs = check(mapping, signoff, spec)
+def status(mapping, signoff, spec=None, folder=None):
+    probs = check(mapping, signoff, spec, folder)
     return {'status': 'signed' if not probs else 'unsigned' if signoff is None else 'not valid',
             'mapping_sha256': mapping_sha256(mapping, spec), 'required_roles': required_roles(mapping),
             'signed': [] if signoff is None else [{'role': s.get('role'), 'at': s.get('at')} for s in signoff.get('signed') or [] if isinstance(s, dict)],
@@ -124,6 +145,11 @@ def request(folder):
            'agreed_blanks': agreed_blanks(mapping), 'decisions_accepted': decisions(mapping)}
     if old.get('sensitive_optional'):
         doc['sensitive_optional'] = old['sensitive_optional']
+    if spec.get('money'):
+        h, _ = run_record(folder)
+        doc['evidence'] = {'run_record': 'out/test/run_record.json', 'run_record_sha256': h}
+        if old.get('evidence', {}).get('run_record_sha256') != h:
+            doc['signed'] = [{'role': r, 'name': '', 'at': ''} for r in required_roles(mapping)]   # new evidence: sign again
     open(os.path.join(folder, 'signoff.yaml'), 'w').write(
         '# INT-015: fill in name and date for each role, then commit. Any change to the mapping voids this.\n'
         + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True))
