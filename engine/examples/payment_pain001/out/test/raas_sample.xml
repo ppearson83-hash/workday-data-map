@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_SUPPLIER_PAYMENT_PAIN001_Outbound">
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0001</wd:end_to_end_id>
+    <wd:amount>1329.14</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>Northwind Office Supplies Ltd</wd:creditor_name>
+    <wd:creditor_iban>****************00</wd:creditor_iban>
+    <wd:remittance>INV-4100</wd:remittance>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0002</wd:end_to_end_id>
+    <wd:amount>645.85</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>O'Neill &amp; Sons Haulage</wd:creditor_name>
+    <wd:creditor_iban>**************01</wd:creditor_iban>
+    <wd:remittance>INV-4101</wd:remittance>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0003</wd:end_to_end_id>
+    <wd:amount>2621.19</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>Café Zoë SARL</wd:creditor_name>
+    <wd:creditor_iban>****************00</wd:creditor_iban>
+    <wd:remittance>INV-4102</wd:remittance>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0004</wd:end_to_end_id>
+    <wd:amount>336.12</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>Example Facilities GmbH</wd:creditor_name>
+    <wd:creditor_iban>**************03</wd:creditor_iban>
+    <wd:remittance>INV-4103</wd:remittance>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0005</wd:end_to_end_id>
+    <wd:amount>2166.73</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>Northwind Office Supplies Ltd</wd:creditor_name>
+    <wd:creditor_iban>****************00</wd:creditor_iban>
+    <wd:remittance>INV-4104; INV-5000; INV-5001; INV-5002; INV-5003; INV-5004; INV-5005; INV-5006; INV-5007; INV-5008; INV-5009; INV-5010; INV-5011; INV-5012; INV-5013; INV-5014; INV-5015; INV-5016; INV-5017; INV-5018; INV-5019; INV-5020; INV-5021; INV-5022; INV-5023; INV-5024; INV-5025; INV-5026; INV-5027; INV-5028; INV-5029</wd:remittance>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:end_to_end_id>PRUN-SYN-0006</wd:end_to_end_id>
+    <wd:amount>1494.47</wd:amount>
+    <wd:currency>EUR</wd:currency>
+    <wd:creditor_name>O'Neill &amp; Sons Haulage</wd:creditor_name>
+    <wd:creditor_iban>**************05</wd:creditor_iban>
+    <wd:remittance>INV-4105</wd:remittance>
+  </wd:Report_Entry>
+</wd:Report_Data>

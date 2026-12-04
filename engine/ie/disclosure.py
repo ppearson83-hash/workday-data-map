@@ -49,7 +49,7 @@ def record(spec, mapping, decisions, concepts):
     personal, blank = [], []
     for r in mapping['fields']:
         kind = r['source'].get('kind')
-        if kind == 'workday':
+        if kind in ('workday', 'input'):
             personal.append({'record': r['record'], 'field_id': r['field_id'], 'name': r['name'], 'label': plain_label(r, concepts),
                              'class': r.get('class'), 'special_category': r.get('class') in SPECIAL,
                              'required': r['required'], 'send_reason': r.get('send_reason')})

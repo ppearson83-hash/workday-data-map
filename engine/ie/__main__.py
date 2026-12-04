@@ -4,7 +4,9 @@ python3 -m ie convert-all                   (rebuild ingest/out/*.spec.yaml from
 python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)
 python3 -m ie export <integration folder>   (FDD, TDD, disclosure record and staff sheet as editable .docx; INT-008)
 python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)
-python3 -m ie target <area> <table>         (a blueprint table as an extract spec.yaml, printed; INT-019)"""
+python3 -m ie target <area> <table>         (a blueprint table as an extract spec.yaml, printed; INT-019)
+python3 -m ie payment-run <run.json> <dir>  (a released payment run as pain.001 run inputs, outside git; FIN-012)
+python3 -m ie camt053 <statement.xml>       (a camt.053 statement, taken whole only if it balances; FIN-012)"""
 import json, sys
 from . import build
 
@@ -12,6 +14,12 @@ if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'ingest':
         from . import ingest
         sys.exit(ingest.main(sys.argv[2:]))
+    if len(sys.argv) >= 2 and sys.argv[1] == 'payment-run':
+        from . import payment_run
+        sys.exit(payment_run.main(sys.argv[2:]))
+    if len(sys.argv) >= 2 and sys.argv[1] == 'camt053':
+        from . import camt053
+        sys.exit(camt053.main(sys.argv[2:]))
     if len(sys.argv) == 2 and sys.argv[1] == 'convert-all':
         from . import adapters
         print('\n'.join(adapters.convert_all()))

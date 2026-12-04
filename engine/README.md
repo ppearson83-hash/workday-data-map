@@ -69,6 +69,22 @@ turns accented Latin letters into plain ones (one for one, so XSLT `translate()`
 committed test files carry masked bank details, so a synthetic host run of it fails validation on purpose; run it from
 `ie.build` instead.
 
+**Bank files (FIN-012).** `examples/payment_pain001` is an ISO 20022 pain.001.001.09 credit transfer file for the
+Finance module's supplier payment runs. XML specs can now say `format.namespace`, a `format.root` path
+(`Document/CstmrCdtTrfInitn`), records written once with their counts and control sums (the group header), a record's
+`xml_parent` (the payment information block that holds the credit transfers), attributes in `xml_path`
+(`Amt/InstdAmt/@Ccy`), and `format.xsd`, a published schema under `schemas/` that the validator applies before the
+spec's own checks (`schemas/iso20022/SOURCE.md` says where it came from). The file's extract is not a Workday report:
+a detail field with `source: {kind: input, key: ...}` reads a key of the hand-off the Finance module gives
+(`fin_payment_run_file_input`). `python3 -m ie payment-run <run.json> <folder outside git>` turns a released run into
+the entries, launch parameters and control figures for `ie.run_integration`, which writes the file only when it ties
+to the run's own count and control sum, and once per run (the money block, INT-017). A run that is not released,
+mixes currencies, or has an amount that is not a positive figure in whole cents is refused whole.
+`python3 -m ie camt053 <statement.xml>` reads a camt.053 bank statement for reconciliation and refuses the whole file
+unless every statement's opening balance plus its booked entries equals its closing balance (and the bank's own
+transaction summary, where given, agrees); lines come back signed, with the end-to-end id our pain.001 gave the
+payment. Both are files only: nothing connects to a bank or moves money (SEC-002).
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column
@@ -166,6 +182,7 @@ anywhere not listed in `ingest/differences.yaml`.
 | `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; JSON validated against the spec; the synthetic unknown-status row is sent with `active` blank and reported as an exception |
 | `examples/census` | Salary census with header, detail and trailer records (illustrative, INT-004) | CSV to SFTP, annual | EIB outbound + Document Transformation | Header and trailer from the spec (`value:` record types, `aggregate:` count and control total); trailer count and total computed from the detail lines by both targets, identical byte for byte, and checked again by the validator |
 | `examples/bank_payment_fixed` | UK payroll bank credit file: header, 100-character Standard 18-style credit records, trailer with count and pence total (INT-011, our layout) | Fixed width to SFTP, per pay date | EIB outbound + Document Transformation | Runtime and XSLT identical; validated by position and padding; ties to the payment run (INT-017); bank details masked |
+| `examples/payment_pain001` | ISO 20022 pain.001.001.09 supplier credit transfer file (FIN-012), from a released payment run | XML uploaded through the bank's channel, per payment run | EIB outbound + Document Transformation | Valid against the published pain.001 schema; group header count and control sum computed from the credit transfers and checked again; ties to the payment run, once per run (INT-017); bank details masked |
 | `examples/blueprint_person` | Blueprint table `core.person` (INT-034, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 11 fields for 10 columns: legal name from two key fields into jsonb, id derived from the worker WID, created_at from the run's loaded_at, auth_user_id and event_id left to the new system |
 | `examples/blueprint_external_ref` | Blueprint table `core.external_ref` (INT-034, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 4 columns: the worker WID as text and as the person uuid, system and object constant |
 | `examples/blueprint_employment` | Blueprint table `core.employment` (INT-019, generated spec) | Staging run (parquet + manifest) | RaaS pulled by an external job | 9 columns: 6 sourced, 2 derived keys from the worker WID, 1 constant; status from Currently Active, with anything else sent blank under DEC-005; three differences from the hand-kept mapping listed (pre-hires, contracts, position) |
@@ -269,10 +286,11 @@ byte for byte with the committed examples), and every result carries the `map_ve
 | `ie/resolve.py` | Field → concept → Workday source, path from Worker, security domain |
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
-| `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, fixed width, JSON, XML with a published schema) |
 | `ie/security.py` | Least-privilege security design, sensitivity classes and the build gate for missing controls (SEC-023) |
 | `ie/inbound.py`, `ie/fieldcheck.py`, `knowledge/inbound_operations.yaml`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
 | `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
+| `ie/payment_run.py`, `ie/camt053.py`, `schemas/iso20022/` | Bank files (FIN-012): a released payment run as pain.001 run inputs; a camt.053 statement read whole only when it balances; the published pain.001 schema |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
 

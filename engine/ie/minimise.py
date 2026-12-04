@@ -35,7 +35,7 @@ def apply(mapping, decisions):
         if 'send_reason' in d and not _reason(d):
             problems.append(f"{r['name']} ({r['field_id']}): send_reason is empty; name the reason or remove it")
             continue
-        if r['required'] != 'O' or r['source'].get('kind') != 'workday' or r['field_id'] in summed:
+        if r['required'] != 'O' or r['source'].get('kind') not in ('workday', 'input') or r['field_id'] in summed:
             continue
         reason = _reason(d)
         if reason:
@@ -45,7 +45,7 @@ def apply(mapping, decisions):
                             "without a send_reason. Add the reason or send it blank")
         else:
             s = r['source']
-            was = f"{s['table']}.{s['column']}" if s.get('table') else s.get('raas_field') or 'workday'
+            was = f"{s['table']}.{s['column']}" if s.get('table') else s.get('raas_field') or s.get('key') or s['kind']
             changed.append({'record': r['record'], 'field_id': r['field_id'], 'name': r['name'], 'was': was})
             r['source'] = {'kind': 'blank', 'minimised': True, 'was': was, 'confidence': 'high'}
             r['transform'], r['match'] = [], 'minimised'
@@ -63,7 +63,7 @@ def sensitive(mapping, signoff=None):
     return [f"{r['name']} ({r['field_id']}): {r['class']} data the supplier marks optional; it is sent only when the "
             "integration sign-off lists it (signoff.yaml sensitive_optional)"
             for r in mapping['fields']
-            if r['required'] == 'O' and r['source'].get('kind') == 'workday' and r.get('class') in SENSITIVE
+            if r['required'] == 'O' and r['source'].get('kind') in ('workday', 'input') and r.get('class') in SENSITIVE
             and (r['record'], r['field_id']) not in listed and (None, r['field_id']) not in listed]
 
 

@@ -49,6 +49,12 @@ papdis,PAPDIS (UK workplace pension providers),Employee contribution amount,Empl
 papdis,PAPDIS (UK workplace pension providers),Additional voluntary contribution amount,AdditionalVoluntaryContributionsAmount,compensation,no
 papdis,PAPDIS (UK workplace pension providers),Pensionable earnings or pensionable pay,PensionableEarningsAmount,compensation,no
 papdis,PAPDIS (UK workplace pension providers),Gross qualifying earnings,TotalGrossQualifyingEarningsAmount,compensation,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),End to end id,EndToEndId,internal,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Instd amt,InstdAmt,internal,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Pay currency,Ccy,internal,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Cdtr,Cdtr,contact,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),IBAN,CdtrAcct,bank,no
+payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Ustrd,Ustrd,internal,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Employee ID or payroll number,externalId,employment,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),User name or login,userName,internal,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred first name,name.givenName,public,no

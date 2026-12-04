@@ -1,0 +1,52 @@
+{
+  "Report_Entry": [
+    {
+      "end_to_end_id": "PRUN-SYN-0001",
+      "amount": "1329.14",
+      "currency": "EUR",
+      "creditor_name": "Northwind Office Supplies Ltd",
+      "creditor_iban": "****************00",
+      "remittance": "INV-4100"
+    },
+    {
+      "end_to_end_id": "PRUN-SYN-0002",
+      "amount": "645.85",
+      "currency": "EUR",
+      "creditor_name": "O'Neill & Sons Haulage",
+      "creditor_iban": "**************01",
+      "remittance": "INV-4101"
+    },
+    {
+      "end_to_end_id": "PRUN-SYN-0003",
+      "amount": "2621.19",
+      "currency": "EUR",
+      "creditor_name": "Café Zoë SARL",
+      "creditor_iban": "****************00",
+      "remittance": "INV-4102"
+    },
+    {
+      "end_to_end_id": "PRUN-SYN-0004",
+      "amount": "336.12",
+      "currency": "EUR",
+      "creditor_name": "Example Facilities GmbH",
+      "creditor_iban": "**************03",
+      "remittance": "INV-4103"
+    },
+    {
+      "end_to_end_id": "PRUN-SYN-0005",
+      "amount": "2166.73",
+      "currency": "EUR",
+      "creditor_name": "Northwind Office Supplies Ltd",
+      "creditor_iban": "****************00",
+      "remittance": "INV-4104; INV-5000; INV-5001; INV-5002; INV-5003; INV-5004; INV-5005; INV-5006; INV-5007; INV-5008; INV-5009; INV-5010; INV-5011; INV-5012; INV-5013; INV-5014; INV-5015; INV-5016; INV-5017; INV-5018; INV-5019; INV-5020; INV-5021; INV-5022; INV-5023; INV-5024; INV-5025; INV-5026; INV-5027; INV-5028; INV-5029"
+    },
+    {
+      "end_to_end_id": "PRUN-SYN-0006",
+      "amount": "1494.47",
+      "currency": "EUR",
+      "creditor_name": "O'Neill & Sons Haulage",
+      "creditor_iban": "**************05",
+      "remittance": "INV-4105"
+    }
+  ]
+}
