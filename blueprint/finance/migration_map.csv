@@ -111,3 +111,8 @@ fin_payment_detail_read,*,defaulted,,,,,Logged in the new system (FIN-012) for e
 fin_bank_statement,*,defaulted,,,,,Imported from camt.053 files in the new system (FIN-012); earlier statements stay in Workday
 party_bank_account,bic,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/SWIFT_Bank_Identification_Code,,,Bank details: restricted class (FIN-012)
 bank_account,bic,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Originating_Bank_Data/Bank_Identification_Code,,,The paying bank as Workday's payments name it (FIN-012); confirm against the company bank account setup at cut-over
+fin_close_task_kind,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
+fin_close_run,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
+fin_close_task,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
+fin_close_task_log,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
+fin_close_pack,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
