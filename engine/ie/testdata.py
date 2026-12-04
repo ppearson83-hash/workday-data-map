@@ -47,6 +47,11 @@ def guess(row, i, rnd, f=None):
     if 'middle' in c: return '' if i % 2 else MIDDLE[0]
     if 'last_name' in c or 'surname' in c: return LAST[i % len(LAST)]
     if 'title' in c and 'job' not in c: return ['Mr', 'Ms', 'Dr', 'Mx'][i % 4]
+    # INT-011: plainly synthetic bank details (sort codes 00-99-xx are not issued to any bank; masked in committed output)
+    if 'sort_code' in c: return f"00-99-{10 + i:02d}"
+    if 'account_number' in c: return f"9999{1000 + i:04d}"
+    if 'account_name' in c: return f"{FIRST[i % len(FIRST)]} {LAST[i % len(LAST)]}"
+    if 'net_pay' in c: return f"{round(rnd.uniform(900, 4200), 2):.2f}" if i != 5 else '1234.5'
     if 'national_insurance' in c or 'nino' in c: return f"QQ {12 + i:02d} 34 56 {'ABCD'[i % 4]}"
     if 'date_of_birth' in c: return f"{1960 + i * 5}-0{1 + i % 9}-1{i % 9}"
     if any(k in c for k in ('termination', 'leav', 'opt_out', 'exit', 'deferral', 'postponement')): return '2026-11-15' if i == 2 else ''

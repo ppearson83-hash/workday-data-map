@@ -1,0 +1,190 @@
+{
+  "summary": {
+    "bound": 0,
+    "gap": 0,
+    "unbound": 4,
+    "workday_sourced_fields": 4
+  },
+  "fields": [
+    {
+      "record": "header",
+      "field": "RecordType",
+      "alias": "record_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "ProcessingDate",
+      "alias": "processing_date",
+      "concept": "payroll.pay_date",
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "OriginatingSortCode",
+      "alias": "originating_sort_code",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "OriginatingAccount",
+      "alias": "originating_account",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "OriginatorName",
+      "alias": "originator_name",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "FileSerial",
+      "alias": "file_serial",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "header",
+      "field": "HeaderFiller",
+      "alias": "header_filler",
+      "concept": null,
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "DestinationSortCode",
+      "alias": "destination_sort_code",
+      "concept": "bank.sort_code",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "credit",
+      "field": "DestinationAccount",
+      "alias": "destination_account",
+      "concept": "bank.account_number",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "credit",
+      "field": "AccountType",
+      "alias": "account_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "TransactionCode",
+      "alias": "transaction_code",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "OriginatingSortCode",
+      "alias": "credit_originating_sort_code",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "OriginatingAccount",
+      "alias": "credit_originating_account",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "FreeFormat",
+      "alias": "free_format",
+      "concept": null,
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "Amount",
+      "alias": "amount",
+      "concept": "payroll.net_pay",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "credit",
+      "field": "OriginatorName",
+      "alias": "originator_reference_name",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "PaymentReference",
+      "alias": "payment_reference",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "credit",
+      "field": "DestinationName",
+      "alias": "destination_name",
+      "concept": "bank.account_name",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "trailer",
+      "field": "RecordType",
+      "alias": "trailer_type",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "trailer",
+      "field": "CreditCount",
+      "alias": "credit_count",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "trailer",
+      "field": "CreditTotal",
+      "alias": "credit_total",
+      "concept": null,
+      "workday_source": "aggregate",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "trailer",
+      "field": "TrailerFiller",
+      "alias": "trailer_filler",
+      "concept": null,
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

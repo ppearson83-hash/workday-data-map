@@ -2,7 +2,7 @@
 Input: the custom report's RaaS XML (wd:Report_Data/wd:Report_Entry). Output: the supplier's csv/fixed file.
 XSLT 1.0 on purpose: libxslt can test it here, and Workday's Saxon runs 1.0 stylesheets unchanged."""
 from html import escape
-from .transforms import date_parts, UP, LO
+from .transforms import date_parts, UP, LO, ACCENTED, PLAIN
 from .runtime import layout, record_rows
 
 
@@ -42,6 +42,8 @@ def ops_xml(row, ind):
         elif op in ('upper', 'lower'):
             f, t = (LO, UP) if op == 'upper' else (UP, LO)
             out.append(f'<xsl:variable name="{n}" select="translate({p}, \'{f}\', \'{t}\')"/>')
+        elif op == 'unaccent':
+            out.append(f'<xsl:variable name="{n}" select="{a(f"translate({p}, {lit(ACCENTED)}, {lit(PLAIN)})")}"/>')
         elif op == 'remove_chars':
             out.append(f'<xsl:variable name="{n}" select="{a(f"translate({p}, {lit(o["chars"])}, {lit("")})")}"/>')
         elif op == 'truncate':

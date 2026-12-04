@@ -83,7 +83,7 @@ def file_name(integ, spec, params, now, seq=1):
 def render_checked(spec, mapping, entries, params, drop_invalid=False):
     """(text, validation report, entries dropped, entries sent). Dropping re-renders without each failing detail row's entry."""
     text = runtime.render(spec, mapping, entries, params)
-    rep = validate.validate(spec, text)
+    rep = validate.merge(validate.validate(spec, text), validate.fixed_values(spec, mapping, entries, params))
     dropped = 0
     if drop_invalid and rep['status'] == 'fail':
         # issue rows count from 1 after any title row: header records first, then one detail row per entry
@@ -94,7 +94,7 @@ def render_checked(spec, mapping, entries, params, drop_invalid=False):
         keep = [e for i, e in enumerate(entries) if i not in bad_entries]
         dropped = len(entries) - len(keep)
         text = runtime.render(spec, mapping, keep, params)
-        rep = validate.validate(spec, text)
+        rep = validate.merge(validate.validate(spec, text), validate.fixed_values(spec, mapping, keep, params))
     return text, rep, dropped, (keep if dropped else entries)
 
 

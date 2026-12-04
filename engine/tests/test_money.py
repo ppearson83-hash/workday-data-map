@@ -22,7 +22,7 @@ def test_the_spec_declares_its_control_source_amounts_and_period():
     assert any('surname, which is not a decimal or integer field' in p for p in probs)
     assert any('nope, which is not a detail field' in p for p in probs)
     assert any('money.period must list' in p for p in probs)
-    assert specmodel.validate(dict(spec, money={**spec['money'], 'extra': 1})) == ['money takes control_source, amounts and period only']
+    assert specmodel.validate(dict(spec, money={**spec['money'], 'extra': 1})) == ['money takes control_source, amounts, period and minor_units only']
 
 
 def test_the_build_writes_a_run_record_that_ties_the_file_to_the_extract():
