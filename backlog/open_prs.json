@@ -22,5 +22,11 @@
   "title": "HR-031: a load login cannot undo HR events (core 0059)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/452"
+ },
+ {
+  "number": 455,
+  "title": "FIN-009: close checklist and agent-drafted close pack",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/455"
  }
 ]
