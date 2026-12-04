@@ -1,0 +1,135 @@
+"""INT-026: every open Workday item at cutover lands on exactly one manager's list, with one outcome (cutover/inflight.py)."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from cutover import inflight  # noqa: E402
+
+import datetime as dt  # noqa: E402
+
+CUTOVER = dt.date(2026, 7, 1)
+ITEMS = [
+    # open approvals of each kind, awaiting M1 or M2
+    {'workday_id': 'REQ-1', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': 'M1', 'subject': 'DOC-1', 'initiated_on': '2026-06-20'},
+    {'workday_id': 'EXP-1', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M1', 'subject': 'DOC-2', 'initiated_on': '2026-06-25'},
+    {'workday_id': 'INV-1', 'kind': 'supplier_invoice', 'status': 'in_progress', 'awaiting': 'M2', 'subject': 'DOC-3', 'initiated_on': '2026-06-28'},
+    {'workday_id': 'JOB-1', 'kind': 'job_change', 'status': 'in_progress', 'awaiting': 'M2', 'subject': 'W-9', 'initiated_on': '2026-06-29'},
+    # already approved in Workday before cutover: closed, never re-raised
+    {'workday_id': 'REQ-2', 'kind': 'requisition', 'status': 'approved', 'decided_on': '2026-06-30', 'awaiting': 'M1', 'subject': 'DOC-4'},
+    {'workday_id': 'JOB-2', 'kind': 'job_change', 'status': 'in_progress', 'decided_on': '2026-06-15', 'awaiting': 'M2', 'subject': 'W-8'},
+    # delegations: M3 to M1 still in force, M2 to M3 ended before cutover
+    {'workday_id': 'DEL-1', 'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M3', 'delegate': 'M1', 'from': '2026-06-01', 'to': '2026-08-01'},
+    {'workday_id': 'DEL-2', 'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M2', 'delegate': 'M3', 'from': '2026-05-01', 'to': '2026-06-01'},
+    # an open approval for M3, covered by DEL-1; and one naming no manager
+    {'workday_id': 'EXP-2', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M3', 'subject': 'DOC-5'},
+    {'workday_id': 'EXP-3', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': None, 'subject': 'DOC-6'},
+]
+DOC = {'source': 'synthetic:int026', 'items': ITEMS}
+
+
+def run(target):
+    return inflight.plan(DOC, CUTOVER, target)
+
+
+def placed(lists):
+    return [x['workday_id'] for items in lists.values() for x in items]
+
+
+@pytest.mark.parametrize('target', inflight.TARGETS)
+def test_every_open_item_is_on_exactly_one_list_and_the_counts_balance(target):
+    report, lists, _ = run(target)
+    ids = placed(lists)
+    assert sorted(ids) == sorted(i['workday_id'] for i in ITEMS) and len(ids) == len(set(ids))
+    assert report['extracted'] == report['listed'] == len(ITEMS) and report['balanced']
+    assert sum(report['by_outcome'].values()) == len(ITEMS)
+    assert {x['outcome'] for items in lists.values() for x in items} <= {'carried', 're_raise', 'closed'}
+    assert set(report['by_kind']) == inflight.KINDS
+    assert report['unassigned'] == 1 and [x['workday_id'] for x in lists[inflight.UNASSIGNED]] == ['EXP-3']
+
+
+@pytest.mark.parametrize('target', inflight.TARGETS)
+def test_an_item_approved_before_cutover_is_never_re_raised(target):
+    _, lists, landing = run(target)
+    by_id = {x['workday_id']: x for items in lists.values() for x in items}
+    for wid in ('REQ-2', 'JOB-2'):
+        assert by_id[wid]['outcome'] == 'closed'
+    assert by_id['DEL-2']['outcome'] == 'closed'
+    assert not {r['workday_id'] for r in landing['bp_instance']} & {'REQ-2', 'JOB-2'}
+
+
+def test_a_manager_sees_only_their_own_items_and_what_was_delegated_to_them():
+    _, lists, _ = run('blueprint')
+    see = {m: {x['workday_id'] for x in inflight.manager_list(lists, m)} for m in ('M1', 'M2', 'M3')}
+    assert see['M1'] == {'REQ-1', 'EXP-1', 'REQ-2', 'DEL-1', 'EXP-2'}   # EXP-2 awaits M3, who delegated to M1
+    assert see['M2'] == {'INV-1', 'JOB-1', 'JOB-2', 'DEL-2'}
+    assert see['M3'] == {'DEL-1', 'EXP-2', 'DEL-2'}                   # DEL-2 ended: M2's items stay with M2
+    assert not see['M1'] & see['M2'] and not see['M2'] & {'REQ-1', 'EXP-1'}
+    assert inflight.manager_list(lists, 'M9') == []
+
+
+def test_blueprint_target_lands_carried_items_as_bp_instance_and_bp_task_rows():
+    report, lists, landing = run('blueprint')
+    carried = {x['workday_id'] for items in lists.values() for x in items if x['outcome'] == 'carried'}
+    assert carried == {'REQ-1', 'EXP-1', 'INV-1', 'JOB-1', 'DEL-1', 'EXP-2', 'EXP-3'}
+    inst = {r['workday_id']: r for r in landing['bp_instance']}
+    assert set(inst) == carried - {'DEL-1'}
+    assert inst['JOB-1']['bp_type'] == 'change_job' and inst['REQ-1']['bp_type'] == 'fin_document_approval'
+    tasks = {t['bp_instance_id']: t for t in landing['bp_task']}
+    assert set(tasks) == {r['id'] for r in inst.values()}
+    assert tasks[inst['JOB-1']['id']]['step_key'] == 'manager_approval' and tasks[inst['JOB-1']['id']]['assignee_workday_id'] == 'M2'
+    assert tasks[inst['INV-1']['id']]['step_key'] == 'line_approval' and all(t['status'] == 'open' for t in tasks.values())
+    assert tasks[inst['EXP-3']['id']]['assignee_workday_id'] is None
+    assert [d['id_key'] for d in landing['task_delegation']] == ['DEL-1'] and landing['task_delegation'][0]['valid_from'] == '2026-07-01'
+    assert run('blueprint')[2] == landing        # ids are stable across reruns
+
+
+def test_business_central_target_is_a_re_raise_list():
+    report, lists, landing = run('business_central')
+    outcomes = {x['workday_id']: x['outcome'] for items in lists.values() for x in items}
+    assert {k for k, v in outcomes.items() if v == 're_raise'} == {'REQ-1', 'EXP-1', 'INV-1', 'JOB-1', 'DEL-1', 'EXP-2', 'EXP-3'}
+    assert report['by_outcome']['carried'] == 0 and landing == {'bp_instance': [], 'bp_task': [], 'task_delegation': []}
+
+
+def test_bad_extracts_are_refused():
+    for doc in ({}, {'items': [{'workday_id': 'X', 'kind': 'timesheet'}]},
+                {'items': [{'workday_id': 'X', 'kind': 'requisition'}, {'workday_id': 'X', 'kind': 'requisition'}]},
+                {'items': [{'workday_id': 'X', 'kind': 'requisition', 'decided_on': 'yesterday'}]}):
+        with pytest.raises(inflight.Refused):
+            inflight.plan(doc, CUTOVER, 'blueprint')
+
+
+def cli(tmp_path, source, *where, env=None):
+    extract = tmp_path / 'open_items.json'
+    extract.write_text(json.dumps({**DOC, 'source': source}))
+    return subprocess.run([sys.executable, '-m', 'cutover.inflight', str(extract), '--cutover', '2026-07-01', '--target', 'blueprint', *where],
+                          cwd=ROOT, capture_output=True, text=True, env={**os.environ, **(env or {})})
+
+
+def test_lists_from_tenant_data_stay_in_the_private_store(tmp_path):
+    # Inside the repository: refused for a tenant extract, before anything is written.
+    inside = ROOT / 'cutover' / 'out-should-not-exist'
+    r = cli(tmp_path, 'workday:open_items', '--out', str(inside))
+    assert r.returncode == 2 and 'private store' in r.stderr and not inside.exists()
+    # The default: <WDMAP_SNAPSHOT_DIR>/cutover/<run id>, private to its owner.
+    store = tmp_path / 'store'
+    store.mkdir()
+    r = cli(tmp_path, 'workday:open_items', '--run-id', 'go-live', env={'WDMAP_SNAPSHOT_DIR': str(store)})
+    assert r.returncode == 0, r.stderr
+    out = store / 'cutover' / 'go-live'
+    report = json.loads((out / 'report.json').read_text())
+    assert report['balanced'] and report['extracted'] == len(ITEMS)
+    assert (out.stat().st_mode & 0o077) == 0
+    files = sorted(p.name for p in (out / 'lists').iterdir())
+    assert len(files) == 4 and 'unassigned.json' in files and not any(m in f for f in files for m in ('M1', 'M2', 'M3'))
+    assert json.loads((out / 'landing.json').read_text())['bp_instance']
+
+
+def test_nothing_from_a_list_is_committed():
+    ignored = subprocess.run(['git', 'ls-files', 'cutover'], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert all(f.endswith('.py') or f.endswith('.md') for f in ignored)
