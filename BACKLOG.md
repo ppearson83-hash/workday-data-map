@@ -911,7 +911,7 @@ Personas: cio, caio. From wishes: . Depends on: MAP-002, MAP-005, SEC-003. Evide
 
 ### MAP-016 Derive a dependency-ordered extraction plan from the map
 
-P3 · value 3 · effort M · research · status proposed
+P3 · value 3 · effort M · research · status picked
 
 **Problem.** A resumable Workday extraction kit is wanted but is XL and crosses areas. Its first input, which Get_* operations to call in which order for which target tables, can be derived from the map now and verified without tenant access. INT-019 (the engine as migration extractor) is the runner that will consume this plan; it is not needed to produce it.
 

@@ -36,8 +36,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
-| 2 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 3 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | yes |
+| 2 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | picked | yes |
+| 3 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 
 ## MCP and AI platform
 
