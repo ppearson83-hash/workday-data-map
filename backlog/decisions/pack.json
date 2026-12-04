@@ -58,6 +58,7 @@
         "INT-026"
       ],
       "blocks": [
+        "FIN-034",
         "INT-023",
         "INT-024",
         "INT-025",
@@ -66,7 +67,7 @@
         "INT-040",
         "INT-041"
       ],
-      "blocks_count": 7
+      "blocks_count": 8
     },
     {
       "key": "ai-platform#1",

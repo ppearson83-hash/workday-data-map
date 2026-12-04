@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-371 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+372 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5363,6 +5363,23 @@ P1 · value 2 · effort S · build · status done
 - [ ] An app session cannot choose or change a document's created_by or created_by_type.
 
 Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3
+
+### FIN-034 Least-privilege finance loader login
+
+P2 · value 5 · effort S · feature · status proposed
+
+**Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
+
+**Outcome.** A finance loader login that can write only the finance load tables, so staged tenant runs can load for real.
+
+**Acceptance criteria**
+
+- [ ] A finance load login modelled on HR-028 with rights limited to the finance load path
+- [ ] The leak suite shows it cannot read or write outside that path
+- [ ] blueprint/finance/load/accounts.py loads a staged run with it, dry run still the default
+- [ ] Security reviews it
+
+Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: HR-028, INT-023. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
