@@ -51,8 +51,12 @@ const KEYWORDS = new Set(`select from where and or not in exists any all some as
   first last true false`.split(/\s+/).filter(Boolean));
 const DENY = /\b(insert|update|delete|merge|create|alter|drop|truncate|grant|revoke|copy|call|do|execute|prepare|listen|notify|lock|set|reset|begin|commit|rollback|savepoint|vacuum|analyze|refresh|security|import|load|into|share|nowait|skip)\b/i;
 
-// Blank out comments and string literals so the checks only see SQL. Quoted identifiers are refused outright.
-const code = (sql) => sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'(?:[^']|'')*'/g, "''");
+// Blank out comments and string literals in ONE left-to-right pass, as Postgres reads them: a comment marker inside a
+// string is part of the string, and a quote inside a comment is part of the comment. Two passes (comments, then
+// strings) let '--' hide the rest of a line from the checks while Postgres runs it. Backslashes, E'' and U&'' strings,
+// $ (dollar quoting) and quoted identifiers are refused before this runs, so plain '...' with '' is the only string
+// form left. Nested /* */ comments only make Postgres hide more than this does, which fails closed.
+const code = (sql) => sql.replace(/--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^']|'')*'?/g, (m) => (m[0] === "'" ? "''" : ' '));
 
 /**
  * Guard model or person SQL. `relations` is every table and view name in the database, so a name that is one of
@@ -60,12 +64,18 @@ const code = (sql) => sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/'(
  * dotted name like h.fn is fn(h) in Postgres, so a second part that names one is refused. Returns { ok, sql, views, functions } or
  * { ok: false, reason }.
  */
-export function guardQuestionSql(raw, relations = [], routines = []) {
+export function guardQuestionSql(raw, relations = [], routines = [], schemas = []) {
   const sql = String(raw ?? '').trim().replace(/;\s*$/, '').trim();
   if (!sql) return { ok: false, reason: 'no query' };
   if (sql.length > MAX_SQL) return { ok: false, reason: 'the query is too long' };
-  if (/[$"\\]/.test(code(sql))) return { ok: false, reason: 'uses $, a quoted name or a backslash, which is not allowed' };
+  if (/[$\\]/.test(sql)) return { ok: false, reason: 'uses $ or a backslash, which is not allowed' };
+  if (/(^|[^a-z0-9_])(e|u&|b|x|n)'/i.test(sql.replace(/'(?:[^']|'')*'/g, "''")))
+    return { ok: false, reason: "uses an E'', U&'', B'', X'' or N'' string, which is not allowed" };
   const c = code(sql);
+  if (/"/.test(c)) return { ok: false, reason: 'uses a quoted name, which is not allowed' };
+  let depth = 0;
+  for (const ch of c) { depth += ch === '(' ? 1 : ch === ')' ? -1 : 0; if (depth < 0) return { ok: false, reason: 'closes a bracket it did not open' }; }
+  if (depth) return { ok: false, reason: 'leaves a bracket open' };
   if (c.includes(';')) return { ok: false, reason: 'more than one statement' };
   if (!/^\s*\(*\s*(select|with)\b/i.test(c)) return { ok: false, reason: 'not a SELECT query' };
   const bad = c.match(DENY);
@@ -74,12 +84,14 @@ export function guardQuestionSql(raw, relations = [], routines = []) {
   const other = new Set(relations.map((r) => String(r).toLowerCase()).filter((r) => !allowed.has(r)));
   const views = new Set(), functions = new Set();
   const fns = new Set(routines.map((r) => String(r).toLowerCase()));
+  const spaces = new Set(['pg_catalog', 'information_schema', 'public', 'psa', 'pg_temp', 'pg_toast', ...schemas.map((x) => String(x).toLowerCase())]);
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)(\s*\.\s*[a-z_][a-z0-9_]*)?(\s*\()?/gi)) {
     const word = m[1].toLowerCase();
-    if (m[2] && /^(pg_catalog|information_schema|public|psa|pg_temp|pg_toast)$/.test(word))
+    if (m[2] && spaces.has(word))
       return { ok: false, reason: `names the schema ${word}, which is not allowed` };
     if (word.startsWith('pg_') || word === 'information_schema') return { ok: false, reason: `reads ${word}, which is not allowed` };
     const second = m[2] ? m[2].replace(/[\s.]/g, '').toLowerCase() : null;
+    if (second && other.has(second)) return { ok: false, reason: `reads ${word}.${second}, which is not one of the people analytics views (rpt_*)` };
     if (second && (fns.has(second) || second.startsWith('pg_'))) return { ok: false, reason: `uses ${word}.${second}, which calls ${second}(), and that is not allowed` };
     if (m[2] && m[3]) return { ok: false, reason: `calls ${word}${m[2].replace(/\s/g, '')}(), which is not allowed` };
     if (m[3] && !m[2]) {
@@ -137,7 +149,8 @@ async function relationNames(db) {
       where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.relname);
     const routines = (await db.query(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
-    nameCache.set(db, { relations, routines });
+    const schemas = (await db.query('select nspname from pg_namespace')).rows.map((r) => r.nspname);
+    nameCache.set(db, { relations, routines, schemas });
   }
   return nameCache.get(db);
 }
@@ -180,13 +193,18 @@ export async function answer(db, { person_id, question, sql = null, model = null
     sql = extractSql(reply);
   }
   const names = await relationNames(db);
-  const g = guardQuestionSql(sql, names.relations, names.routines);
+  const g = guardQuestionSql(sql, names.relations, names.routines, names.schemas);
   const model_ = route_ ? { tier: route_.tier, model: route_.model } : null;
   if (!g.ok) return out('out_of_scope', { question, sql, reason: `The query was not run: it ${g.reason}.`, model: model_ });
 
   const named = [...g.views, ...g.functions.filter((f) => RPT_FUNCTIONS[f])];
   const run = await asPerson(db, person_id, async (tx) => {
+    const who = async () => (await tx.query("select current_user as u, current_setting('request.jwt.claims', true) as c")).rows[0];
+    const before = await who();
     const r = await tx.query(`select * from (${g.sql}) as answer limit ${MAX_ROWS + 1}`);
+    // Defence in depth: the query must not have changed who it ran as. If it did, nothing it returned is used.
+    const after = await who();
+    if (after.u !== before.u || after.c !== before.c) throw new Error('the query changed who it runs as, so its result was discarded');
     const visible = {}, dates = {};
     for (const v of g.views.filter((v) => v in VIEWS)) {
       const col = VIEWS[v];

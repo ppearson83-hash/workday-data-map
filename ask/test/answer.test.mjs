@@ -90,6 +90,7 @@ test('the model writes the SQL only when text_to_sql has a tier, and its answer 
 
 test('model SQL that leaves the people analytics views is refused before it runs', async () => {
   const relations = (await db.query(`select relname from pg_class where relkind in ('r', 'v')`)).rows.map((r) => r.relname);
+  const schemas = (await db.query('select nspname from pg_namespace')).rows.map((r) => r.nspname);
   const routines = (await db.query(`select distinct proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
   const refused = {
@@ -111,9 +112,19 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'select employment_id from rpt_headcount for update skip locked': /UPDATE|SKIP/,
     'select h.rpt_status_backfill_at from rpt_headcount h': /calls rpt_status_backfill_at/,
     'select h.core_writer_kind from rpt_headcount h': /calls core_writer_kind/,
+    // Security review of #431: a comment marker inside a string must not hide the rest of the line from the guard
+    "select '--' as a, x.* from (select set_config('request.jwt.claims', '{}', true) as s) s, rpt_headcount x": /calls set_config/,
+    "select '--' as a from rpt_headcount\n, person": /reads person/,
+    "select '/*' as a, current_setting('role') as b, '*/' as c from rpt_headcount": /calls current_setting/,
+    "select e'\\'' from rpt_headcount": /backslash/,
+    "select E'x' from rpt_headcount": /E''/,
+    "select U&'x' from rpt_headcount": /U&''/,
+    'select count(*) from rpt_headcount, core_log.may_read': /schema core_log|reads core_log/,
+    'select 1 from rpt_headcount) as a, (select 1': /closes a bracket/,
+    'select (1 from rpt_headcount': /bracket open/,
   };
   for (const [sql, why] of Object.entries(refused)) {
-    const g = guardQuestionSql(sql, relations, routines);
+    const g = guardQuestionSql(sql, relations, routines, schemas);
     assert.equal(g.ok, false, sql); assert.match(g.reason, why, sql);
   }
   for (const sql of [
@@ -122,7 +133,8 @@ test('model SQL that leaves the people analytics views is refused before it runs
     "select count(*) from rpt_headcount_on(date '2026-01-31', now())",
     'with t as (select supervisory_org_id, avg(fte) as f from rpt_headcount group by 1) select * from t order by f desc limit 3',
     "select code, definition from rpt_metric where code = 'turnover'",
-  ]) assert.equal(guardQuestionSql(sql, relations, routines).ok, true, sql);
+    "select status, count(*) from rpt_headcount where status <> '--' and worker_type <> '/*' group by status",
+  ]) assert.equal(guardQuestionSql(sql, relations, routines, schemas).ok, true, sql);
   // refused model SQL is reported, not run
   const r = await answer(db, { person_id: EMPLOYEE, question: 'Everyone\'s pay', model: async () => 'select * from compensation' });
   assert.equal(r.status, 'out_of_scope'); assert.match(r.reason, /The query was not run: it reads compensation/);
