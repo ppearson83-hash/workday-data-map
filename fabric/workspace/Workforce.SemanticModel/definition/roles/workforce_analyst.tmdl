@@ -1,0 +1,28 @@
+/// Totals of people figures, never rows: headcount, FTE, service and pay through rpt_aggregate (SEC-050). Classes it can see: public. Generated from the core access model.
+role workforce_analyst
+	modelPermission: read
+
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
+	tablePermission dim_worker
+		metadataPermission: none
+
+	tablePermission fact_assignment
+		metadataPermission: none
+
+	tablePermission fact_leave_request
+		metadataPermission: none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = public
