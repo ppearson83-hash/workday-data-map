@@ -114,6 +114,8 @@ def outcome(item, cutover, target):
         return 'closed', 'decided in Workday before cutover'
     if target == 'business_central':
         return 're_raise', 'Business Central has no API that starts an approval workflow'
+    if kind != 'job_change' and not item['requester']:
+        return 're_raise', 'the extract does not name who raised it, so the inbox could not stop them approving their own'
     if kind == 'job_change' and not isinstance(item.get('request'), dict):
         return 're_raise', 'the extract does not carry the proposed change, so approving it could apply nothing'
     return 'carried', f'continues as {PROCESS[kind][0]} awaiting the same manager'
@@ -166,7 +168,7 @@ def plan(doc, cutover, target):
                 else:
                     # As finance starts it (FIN-021): the requester is the subject, so the inbox stops them approving
                     # their own document; input.document_id is filled by the loader from document_workday_id.
-                    subj_type, subj, inp = ('person' if it['requester'] else None), it['requester'], {'document_workday_id': it['subject']}
+                    subj_type, subj, inp = 'person', it['requester'], {'document_workday_id': it['subject']}
                 landing['bp_instance'].append({'id': inst, 'bp_type': bp_type, 'bp_version': version, 'status': 'in_progress',
                                                'subject_type': subj_type, 'subject_workday_id': subj, 'initiator_workday_id': it['requester'],
                                                'workday_id': wid, 'workday_kind': it['kind'], 'input': inp, 'effective_date': cutover.isoformat()})

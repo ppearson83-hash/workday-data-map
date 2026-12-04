@@ -16,9 +16,9 @@ import datetime as dt  # noqa: E402
 CUTOVER = dt.date(2026, 7, 1)
 ITEMS = [
     # open approvals of each kind, awaiting M1 or M2
-    {'workday_id': 'REQ-1', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': 'M1', 'subject': 'DOC-1', 'initiated_on': '2026-06-20'},
+    {'workday_id': 'REQ-1', 'requester': 'E1', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': 'M1', 'subject': 'DOC-1', 'initiated_on': '2026-06-20'},
     {'workday_id': 'EXP-1', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M1', 'subject': 'DOC-2', 'requester': 'E7', 'initiated_on': '2026-06-25'},
-    {'workday_id': 'INV-1', 'kind': 'supplier_invoice', 'status': 'in_progress', 'awaiting': 'M2', 'subject': 'DOC-3', 'initiated_on': '2026-06-28'},
+    {'workday_id': 'INV-1', 'requester': 'E1', 'kind': 'supplier_invoice', 'status': 'in_progress', 'awaiting': 'M2', 'subject': 'DOC-3', 'initiated_on': '2026-06-28'},
     {'workday_id': 'JOB-1', 'kind': 'job_change', 'status': 'in_progress', 'awaiting': 'M2', 'subject': 'W-9', 'requester': 'M2',
      'request': {'job_profile': 'JP-2'}, 'initiated_on': '2026-06-29'},
     # already approved in Workday before cutover: closed, never re-raised
@@ -28,8 +28,8 @@ ITEMS = [
     {'workday_id': 'DEL-1', 'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M3', 'delegate': 'M1', 'from': '2026-06-01', 'to': '2026-08-01'},
     {'workday_id': 'DEL-2', 'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M2', 'delegate': 'M3', 'from': '2026-05-01', 'to': '2026-06-01'},
     # an open approval for M3, covered by DEL-1; and one naming no manager
-    {'workday_id': 'EXP-2', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M3', 'subject': 'DOC-5'},
-    {'workday_id': 'EXP-3', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': None, 'subject': 'DOC-6'},
+    {'workday_id': 'EXP-2', 'requester': 'E1', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M3', 'subject': 'DOC-5'},
+    {'workday_id': 'EXP-3', 'requester': 'E1', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': None, 'subject': 'DOC-6'},
 ]
 DOC = {'source': 'synthetic:int026', 'items': ITEMS}
 
@@ -90,7 +90,8 @@ def test_blueprint_target_lands_carried_items_as_bp_instance_and_bp_task_rows():
     assert tasks[inst['REQ-1']['id']]['assignee_role'] == 'dimension_holder' and tasks[inst['JOB-1']['id']]['assignee_role'] == 'manager'
     assert inst['JOB-1']['subject_type'] == 'employment' and inst['JOB-1']['input'] == {'request': {'job_profile': 'JP-2'}}
     assert (inst['EXP-1']['subject_type'], inst['EXP-1']['subject_workday_id'], inst['EXP-1']['initiator_workday_id']) == ('person', 'E7', 'E7')
-    assert inst['INV-1']['subject_type'] is None and inst['INV-1']['input'] == {'document_workday_id': 'DOC-3'}
+    assert inst['INV-1']['input'] == {'document_workday_id': 'DOC-3'}
+    assert one({'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M'})[0]['outcome'] == 're_raise'   # no requester
     assert {f['bp_instance_id'] for f in landing['fin_document_approval']} == {inst[w]['id'] for w in ('REQ-1', 'EXP-1', 'INV-1', 'EXP-2', 'EXP-3')}
     assert run('blueprint')[2] == landing        # ids are stable across reruns
 
@@ -119,13 +120,13 @@ def test_delegations_the_inbox_cannot_hold_are_re_raised_or_closed():
 
 
 def test_ids_are_trimmed_so_the_manager_sees_what_is_filed_under_them():
-    _, lists, _ = inflight.plan({'items': [{'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': ' A '}]}, CUTOVER, 'blueprint')
+    _, lists, _ = inflight.plan({'items': [{'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': ' A ', 'requester': 'B'}]}, CUTOVER, 'blueprint')
     assert [x['workday_id'] for x in inflight.manager_list(lists, 'A')] == ['X']
 
 
 def test_a_delegate_sees_approvals_only_under_a_delegation_in_force_at_cutover():
     items = [{'workday_id': 'D', 'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M', 'delegate': 'E', 'from': '2026-12-01', 'to': '2026-12-31'},
-             {'workday_id': 'R', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M'}]
+             {'workday_id': 'R', 'kind': 'expense_report', 'status': 'in_progress', 'awaiting': 'M', 'requester': 'X'}]
     _, lists, _ = inflight.plan({'items': items}, CUTOVER, 'blueprint')
     assert [x['workday_id'] for x in inflight.manager_list(lists, 'E')] == ['D']
 

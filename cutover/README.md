@@ -14,6 +14,7 @@ Each open item goes on exactly one manager's list, with one outcome:
 |---|---|
 | closed | decided in Workday before cutover (never re-raised), or a delegation that ended before cutover |
 | re_raise (delegation) | a delegation with no end date, one that starts after it ends, or one not naming two different people: the approvals inbox holds only dated delegations between two people |
+| re_raise (finance item) | the extract does not name who raised it, so the inbox could not stop them approving their own |
 | re_raise (job change) | the extract does not carry the proposed change (`request`), so approving it in the blueprint could apply nothing |
 | carried | blueprint target: continues as a `bp_instance` with its open approval `bp_task` (job change: `change_job` / `manager_approval`; requisition, expense report, supplier invoice: `fin_document_approval` / `line_approval`), or as a dated `task_delegation` from cutover (Workday's end date is the last day, so the range is `[from, to + 1 day)`) |
 | re_raise | Business Central target: the requester raises it again, because Business Central has no API that starts an approval workflow |
