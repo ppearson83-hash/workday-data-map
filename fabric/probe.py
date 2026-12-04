@@ -142,10 +142,12 @@ def alive(cur):
 
 
 def probe_sql(host, token, tables, tries=6, wait_s=30):
-    """Retries only while the endpoint is still syncing metadata after the load (3961), then fails closed."""
+    """Retries only while the endpoint is still syncing metadata after the load (3961), then fails closed. Leaks
+    found by an interrupted attempt are kept: a later clean attempt never erases them."""
+    found = []
     for attempt in range(1, tries + 1):
         try:
-            return probe_sql_once(host, token, tables)
+            return found + probe_sql_once(host, token, tables, found)
         except MetadataBusy:
             print(f'sql: endpoint metadata still syncing after the load (attempt {attempt} of {tries})')
             if attempt < tries:
@@ -153,7 +155,7 @@ def probe_sql(host, token, tables, tries=6, wait_s=30):
     sys.exit('sql probe: the endpoint never finished syncing metadata; refusing to count it as a denial')
 
 
-def probe_sql_once(host, token, tables):
+def probe_sql_once(host, token, tables, found):
     """A recognised login denial (18456) passes. Any other connect error fails: a missing driver, DNS, a timeout or
     TLS must never look like a denial. Once connected, nothing may be visible, and every refused SELECT must be a
     permission or unknown-object refusal on a live connection."""
@@ -165,9 +167,12 @@ def probe_sql_once(host, token, tables):
             return []
         sys.exit(f'sql probe could not run ({type(e).__name__}); refusing to count it as a denial')
     try:
-        return run_queries(conn, tables)
+        leaks = []
+        run_queries(conn, tables, leaks)
+        return leaks
     except Exception as e:  # noqa: BLE001
         if is_metadata_busy(e):
+            found += leaks
             raise MetadataBusy() from None
         raise
     finally:
@@ -177,8 +182,8 @@ def probe_sql_once(host, token, tables):
             pass
 
 
-def run_queries(conn, tables):
-    leaks = []
+def run_queries(conn, tables, leaks):
+    """Appends to `leaks` as it goes, so an interrupted run still reports what it found."""
     cur = conn.cursor()
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
     n = cur.fetchone()[0]

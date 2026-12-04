@@ -214,3 +214,23 @@ def test_metadata_busy_on_a_select_is_retried_not_counted(monkeypatch):
     monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
     assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
     assert not curs
+
+
+def test_leak_found_before_a_retry_is_kept(monkeypatch):
+    # attempt 1: the first SELECT succeeds (a leak), the next hits 3961; attempt 2 is clean. The leak must survive.
+    class LeakThenBusy(Cur):
+        def __init__(self):
+            super().__init__((0, 0), True)
+            self.selects = 0
+
+        def execute(self, q):
+            if q.startswith('SELECT TOP'):
+                self.selects += 1
+                if self.selects > 1:
+                    raise RuntimeError(BUSY)
+            super().execute(q)
+    curs = [LeakThenBusy(), Cur((0, 0), False)]
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
+    leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert any('SELECT on a lakehouse table succeeded' in x for x in leaks)
+    assert not curs
