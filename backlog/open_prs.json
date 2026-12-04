@@ -2,7 +2,7 @@
  {
   "number": 419,
   "title": "PSA-014: draft contracts and rate cards by command (first slice)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/419"
  },
  {
@@ -30,9 +30,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
  },
  {
-  "number": 424,
-  "title": "AI-013: models-off test takes every command through approval",
+  "number": 425,
+  "title": "Fabric: send the item type to the admin item access API (FAB-009 fix)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/424"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/425"
+ },
+ {
+  "number": 426,
+  "title": "INT-017: money files tie to source totals, one file per period, bank and NI masked",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/426"
+ },
+ {
+  "number": 427,
+  "title": "PSA-008: revenue recognition with a contract asset and liability roll-forward",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/427"
  }
 ]
