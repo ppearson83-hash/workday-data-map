@@ -90,6 +90,17 @@ def test_a_small_cell_is_null_unless_the_caller_may_read_every_pay(mb):
     assert headroom(mb, PAIR) == 2 * 150 * 12
 
 
+def test_through_core_merit_budget_a_small_cell_stays_null_for_someone_who_may_not_read_the_pay(mb):
+    # End to end: core's merit_budget (definer) runs the hook, which still judges the signed-in person.
+    mb.run("grant execute on function merit_budget(uuid, date, text) to core_app")
+    try:
+        r = mb.as_person('ctrl', f"select coalesce(amount::text, 'null') || '|' || source from merit_budget('{PAIR}', '2026-11-01', 'USD')")
+        assert r.stdout.strip().startswith('null|') and r.stdout.strip().endswith('no budget for this org')
+        r = mb.as_person('ctrl', f"select amount from merit_budget('{TEAM}', '2026-11-01', 'USD')")
+        assert float(r.stdout) == 6 * 150 * 12
+    finally:
+        mb.run("revoke execute on function merit_budget(uuid, date, text) from core_app")
+
 def test_only_core_calls_it(mb):
     mb.run("revoke execute on function fin_merit_budget(uuid, date, text) from core_app")
     r = mb.as_person('ctrl', f"select fin_merit_budget('{TEAM}', '2026-11-01', 'USD')", check=False)
