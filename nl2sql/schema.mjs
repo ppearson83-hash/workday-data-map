@@ -1590,7 +1590,7 @@ export default {
   {
    "name": "mig",
    "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none",
-   "rows": 1373,
+   "rows": 1430,
    "columns": [
     {
      "name": "area",
