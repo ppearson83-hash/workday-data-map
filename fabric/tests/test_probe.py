@@ -247,3 +247,13 @@ def test_unexpected_sql_error_names_the_server_message_without_ids(monkeypatch):
     with pytest.raises(SystemExit) as e:
         probe.probe_sql('h', 't', TABLES, wait_s=0)
     assert 'Something new on <id> (24000)' in str(e.value) and '1111' not in str(e.value)
+
+
+def test_sql_error_hides_logins_and_hosts():
+    e = RuntimeError("DDBC Error: [Microsoft][SQL Server]Login failed for user 'Reader@Contoso.onmicrosoft.com'. "
+                     "The server principal \"svc-x\" on abc-123.DataWarehouse.Fabric.Microsoft.com, "
+                     "also x.database.windows.net and bob@example.test")
+    out = probe.sql_error(e)
+    for leak in ('Reader', 'Contoso', 'svc-x', 'abc-123', 'DataWarehouse', 'database.windows', 'bob@'):
+        assert leak not in out, out
+    assert "user '<user>'" in out and '<host>' in out
