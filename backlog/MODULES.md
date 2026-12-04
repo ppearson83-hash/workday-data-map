@@ -79,8 +79,8 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
-| 2 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011 |
+| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | picked | yes |
+| 2 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 3 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
@@ -135,11 +135,10 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 2 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | in_progress | yes |
-| 3 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
-| 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
-| 6 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | proposed | waits on INT-037, INT-025 |
+| 2 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
+| 3 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 4 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 5 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | proposed | waits on INT-037, INT-025 |
 
 ## Dynamics migration
 

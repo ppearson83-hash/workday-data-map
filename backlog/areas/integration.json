@@ -314,7 +314,7 @@
     "INT-017"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-012",

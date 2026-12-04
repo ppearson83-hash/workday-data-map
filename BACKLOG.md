@@ -5401,7 +5401,7 @@ Personas: cfo. From wishes: CFO-05. Depends on: FIN-006, PSA-005, PSA-007, AI-00
 
 ### FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation. The money-file control record (totals tied to source, duplicate period refused) is INT-017 and the named owner sign-off on the mapping is INT-015 (CFO-21).
 
@@ -7703,7 +7703,7 @@ Personas: chro, cfo, cio. From wishes: CFO-21. Depends on: INT-001, ASM-006. Evi
 
 ### INT-011 Add a third example: a fixed-width benefits carrier or bank file
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Both examples are delimited or JSON; fixed-width files are the common hard case.
 
