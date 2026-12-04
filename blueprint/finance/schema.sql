@@ -4932,14 +4932,16 @@ begin
         from jsonb_array_elements(p -> 'lines') q
         join ledger_account a on a.code = q ->> 'account'
         join fiscal_period fp on fp.company_id = co.id and fp.year = yr and fp.period = (q ->> 'period')::int
-        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center';
+        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center'
+                               and (dv.company_id is null or dv.company_id = co.id);
   else
     insert into fin_position_budget (budget_id, version, position_id, fiscal_period_id, cost_center_id, fte, amount)
       select b.id, v, ps.id, fp.id, dv.id, (q ->> 'fte')::numeric, (q ->> 'amount')::numeric
         from jsonb_array_elements(p -> 'lines') q
         join position ps on ps.public_id = q ->> 'position'
         join fiscal_period fp on fp.company_id = co.id and fp.year = yr and fp.period = (q ->> 'period')::int
-        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center';
+        join dimension_value dv on dv.dimension_type = 'cost_center' and dv.code = q ->> 'cost_center'
+                               and (dv.company_id is null or dv.company_id = co.id);
   end if;
   if core_writer_kind() = 'app' then
     ev := core_append_event('finance.budget_versioned', 'budget', b.id, current_date,
@@ -4951,10 +4953,13 @@ end $$;
 comment on function fin_budget_set(jsonb, boolean) is 'FIN-014: records a budget (operating or position) as its next version; earlier versions stay. Finance controller; agents dry-run only.';
 
 -- The lines of one version, for any version.
+-- A filled position's budgeted cost is close to its incumbent's pay, so it shows only to a reader who may read that
+-- pay (the read is logged, SEC-008); open and frozen positions show as they are.
 create function fin_budget_lines(p_budget uuid, p_version int default null)
 returns table (version int, kind text, period int, cost_center text, account text, position_public_id text, fte numeric, amount numeric)
-language plpgsql stable security definer as $$
+language plpgsql volatile security definer as $$
 declare b budget; v int;
+        aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
 begin
   select * into b from budget where id = p_budget;
   perform fin_require_finance_role(b.company_id, 'budget');
@@ -4969,9 +4974,13 @@ begin
     join dimension_value dv on dv.id = o.cost_center_id
    where o.budget_id = p_budget and o.version = v
   union all
-  select v, b.kind, fp.period, dv.code, null, ps.public_id, x.fte, x.amount
+  select v, b.kind, fp.period, dv.code, null, ps.public_id, x.fte, case when inc.ok then x.amount end
     from fin_position_budget x join position ps on ps.id = x.position_id join fiscal_period fp on fp.id = x.fiscal_period_id
     join dimension_value dv on dv.id = x.cost_center_id
+    cross join lateral (
+      select coalesce(bool_and(aud or core_log.core_note_read_employment(a.employment_id, 'compensation')), true) ok
+        from assignment a where a.position_id = x.position_id and a.valid_during && daterange(fp.starts_on, fp.ends_on, '[]')
+         and a.recorded_during @> now()) inc
    where x.budget_id = p_budget and x.version = v
   order by 3, 4, 5, 6;
 end $$;
@@ -4994,6 +5003,7 @@ returns table (cost_center text, budget_positions int, budget_fte numeric, fille
                cost_suppressed boolean, position_version int, operating_version int)
 language plpgsql stable security definer as $$
 declare per fiscal_period; d date; pb uuid; ob uuid; pv int; ov int; n int;
+        aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
 begin
   perform fin_require_finance_role(p_company, 'budget against actual');
   select * into per from fiscal_period where company_id = p_company and year = p_year and period = p_period;
@@ -5060,16 +5070,23 @@ begin
            coalesce((select pay.amt from pay where pay.cc is not distinct from c.cc), 0) apc,
            coalesce((select bud.amt from bud where bud.cc is not distinct from c.cc), 0) ba,
            coalesce((select act.amt from act where act.cc is not distinct from c.cc), 0) aa,
+           (select count(distinct behind.employment_id)::int from behind where behind.cc is not distinct from c.cc) bn,
            exists (select 1 from behind where behind.cc is not distinct from c.cc
-                     and not (core_writer_kind() = 'owner' or core_can_employment_read(behind.employment_id, 'compensation'))) hidden_pay
-      from ccs c)
+                     and not (aud or core_can_employment_read(behind.employment_id, 'compensation'))) hidden_pay
+      from ccs c),
+  -- SEC-010 small cells with complementary suppression: among the cost centers whose pay the reader may not read in
+  -- full, rpt_suppress hides those under five people (counted and paid there) and then the next smallest, so a
+  -- hidden one cannot be worked out from the company's total payroll expense and the cost centers shown.
+  sup as (select rpt_suppress(coalesce(jsonb_agg(jsonb_build_object('cc', coalesce(r.cc, '~none'), 'n', r.bn)), '[]')) cells
+            from r where r.hidden_pay),
+  hid as (select c ->> 'cc' cc from sup cross join jsonb_array_elements(sup.cells) c where (c ->> 'suppressed')::boolean)
   select r.cc, r.bp, r.bf, r.fi, r.op, r.fr, r.h,
          case when s then null else r.bpc end, case when s then null else r.apc end,
          case when s then null else r.ba end, case when s then null else r.aa end, s, pv, ov
-    from r cross join lateral (select r.h < core_suppression_min() and r.hidden_pay as s) z
+    from r cross join lateral (select exists (select 1 from hid where hid.cc = coalesce(r.cc, '~none')) as s) z
    order by r.cc nulls last;
 end $$;
-comment on function fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) is 'FIN-014: per cost center for one period, as known at a moment: budgeted, filled, open and frozen positions, HR headcount, budgeted against payroll people cost, and operating budget against ledger expense. Money of a cost center under five people is null unless the reader may read the pay of everyone behind it.';
+comment on function fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) is 'FIN-014: per cost center for one period, as known at a moment: budgeted, filled, open and frozen positions, HR headcount, budgeted against payroll people cost, and operating budget against ledger expense. Money of a cost center under five people, and of complementary cost centers, is null unless the reader may read the pay of everyone behind it (SEC-010).';
 
 do $$
 declare t text;

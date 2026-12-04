@@ -94,8 +94,8 @@ def test_a_budget_change_is_a_new_version_and_the_earlier_one_still_reports(bv):
     set_budget(bv, 'ctrl', budget('operating', [{'account': '6400', 'period': 12, 'cost_center': 'CC100', 'amount': 500}]))
     v2 = set_budget(bv, 'ctrl', budget('position', positions(1300), reason='Pay rise from December'))
     assert (v1['version'], v2['version']) == (1, 2) and v1['budget_id'] == v2['budget_id']
-    old = bv.as_person('acct', f"select sum(amount) from fin_budget_lines('{v1['budget_id']}', 1)").stdout.strip()
-    new = bv.as_person('acct', f"select sum(amount) from fin_budget_lines('{v1['budget_id']}')").stdout.strip()
+    old = bv.as_person('ctrl', f"select sum(amount) from fin_budget_lines('{v1['budget_id']}', 1)").stdout.strip()
+    new = bv.as_person('ctrl', f"select sum(amount) from fin_budget_lines('{v1['budget_id']}')").stdout.strip()
     assert float(old) == 1200 * 11 + 600 and float(new) == 1300 * 11 + 650
     r = bv.run(f"update fin_position_budget set amount = 0 where budget_id = '{v1['budget_id']}'", check=False)
     assert r.returncode != 0 and 'new version' in r.stderr
@@ -143,8 +143,21 @@ def test_a_cost_center_under_five_people_hides_pay_from_a_reader_without_the_com
     assert acct['CC100']['cost_suppressed'] and acct['CC100']['actual_people_cost'] is None
     assert acct['CC100']['budget_people_cost'] is None and acct['CC100']['actual_amount'] is None
     assert acct['CC100']['headcount'] == 2
-    assert not acct['CC300']['cost_suppressed'] and float(acct['CC300']['actual_people_cost']) == 6 * 1150.0
+    # Complementary: with CC100 hidden, CC300 would give it away against the company's payroll total, so it hides too.
+    assert acct['CC300']['cost_suppressed'] and acct['CC300']['actual_people_cost'] is None and acct['CC300']['headcount'] == 7
     ctrl = bva(bv, who='ctrl')      # ctrl holds payroll_admin, the compensation grant
     assert not ctrl['CC100']['cost_suppressed'] and float(ctrl['CC100']['actual_people_cost']) == 2 * 1150.0
     r = bv.as_person('buyer', f"select * from fin_budget_vs_actual('{CO}', 2026, 12)", check=False)
     assert r.returncode != 0 and 'finance_accountant or finance_controller' in r.stderr
+
+
+def test_a_filled_positions_budgeted_cost_shows_only_with_the_incumbents_pay_grant_and_the_read_is_logged(bv):
+    b = bv.run("select id from budget where kind = 'position'")
+    q = f"select position_public_id || '|' || coalesce(amount::text, 'hidden') from fin_budget_lines('{b}') order by 1"
+    acct = dict(r.split('|') for r in bv.as_person('acct', q).stdout.split())
+    assert acct['POS-BV-0'] == 'hidden' and acct['POS-BV-8'] == 'hidden'
+    assert float(acct['POS-BV-OPEN1']) == 1300 and float(acct['POS-BV-FROZEN']) == 1300
+    before = int(bv.run("select count(*) from read_log where class = 'compensation'"))
+    ctrl = dict(r.split('|') for r in bv.as_person('ctrl', q).stdout.split())
+    assert float(ctrl['POS-BV-0']) == 1300
+    assert int(bv.run("select count(*) from read_log where class = 'compensation'")) >= before + 9
