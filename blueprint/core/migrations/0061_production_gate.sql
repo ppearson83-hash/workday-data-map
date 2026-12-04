@@ -214,7 +214,8 @@ begin
     select pol.tablename || '.' || pol.policyname as x
       from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
      where pol.schemaname = current_schema() and pol.cmd in ('SELECT', 'ALL') and pol.permissive = 'PERMISSIVE'
-       and exists (select 1 from unnest(pol.roles) ro where case when ro = 'public' then true else pg_has_role('core_app', ro, 'member') end)
+       and exists (select 1 from unnest(pol.roles) ro where case when ro = 'public' then true
+                                                              else pg_has_role('core_app', ro, 'member') or pg_has_role(ro, 'core_app', 'member') end)
        and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
        and pol.tablename || '.' || pol.policyname <> 'person_pronouns.person_pronouns_shown'
        and not (coalesce(pol.qual, pol.with_check, '') ~ ('^\s*CASE\s+WHEN .* THEN core_log\.core_note_read(_employment)?\([a-z_]+, ''[a-z_]+''::text\)'

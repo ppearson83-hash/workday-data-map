@@ -266,6 +266,9 @@ def test_read_log_check_sees_through_disguised_policies(db):
     # A policy for a role core_app inherits.
     assert not check("""create role sec014_inherited_%s; grant sec014_inherited_%s to core_app;
       create policy x on person_bank_account for select to sec014_inherited_%s using (true)""" % (TAG, TAG, TAG))
+    # A policy for a role that is itself core_app (as Supabase's authenticated is).
+    assert not check("""create role sec014_member_%s; grant core_app to sec014_member_%s;
+      create policy x on person_bank_account for select to sec014_member_%s using (true)""" % (TAG, TAG, TAG))
     # FOR ALL and TO PUBLIC.
     assert not check("create policy x on person_bank_account for all to core_app using (true)")
     assert not check("create policy x on person_bank_account for select to public using (core_log.core_note_read(person_id, 'bank') or true)")
