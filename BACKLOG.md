@@ -1,8 +1,8 @@
 # Backlog
 
-Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-04 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-368 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+369 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4372,6 +4372,24 @@ P1 · value 4 · effort S · build · status done
 - [ ] The seed stays synthetic and deterministic: two runs on empty databases give identical row counts and identical ids for the named cases, and the README tells PSA-001 and AI-014 to extend this seed and not rebuild it.
 
 Personas: chro, manager, caio. From wishes: CHRO-28, MGR-27. Depends on: HR-001, HR-022, HR-026. Evidence: blueprint/core/seed/seed.sql (every employment 'active', manager_k = 18 + (n - 42) / 7, no matrix, vacancy, delegation or leave case); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); blueprint/core/tests/test_core.py; AI-014, PSA-001, ASM-001, SEC-005 acceptance (project manager who is not line manager).
+
+### HR-029 HR admins set up only the teams and positions in their own org scope
+
+P1 · value 4 · effort S · hardening · status in_progress
+
+**Problem.** Core 0009 let any HR admin insert or update any org unit and any position whatever the scope on their role, so a branch-scoped admin could restructure outside HR-014's rule that a structure change needs rights over every team it touches (found in Platform's review of #398).
+
+**Outcome.** A scoped HR admin changes only supervisory teams and positions inside their branch; anything wider needs scope all, and agents set up no structure directly.
+
+**Acceptance criteria**
+
+- [ ] Org unit and position write policies follow the admin's org or branch scope; scope all is unchanged
+- [ ] Moving a unit needs every unit below it in scope; HR-014's scope check counts them too
+- [ ] Manager seats, company and org type cannot be used to reach outside scope
+- [ ] An agent session cannot insert or change org units or positions
+- [ ] Tests cover each case; core migration number comes from the Platform register
+
+Personas: chro, cio. From wishes: . Depends on: HR-014. Evidence: Platform core review of PR #398 (2026-12-03)
 
 ### HR-004 Make correct and rescind one-step actions with an as-known timeline
 
