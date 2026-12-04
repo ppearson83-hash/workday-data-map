@@ -1,11 +1,5 @@
 [
  {
-  "number": 423,
-  "title": "SEC-050: aggregate-only grant and rpt_aggregate, totals without rows (core 0057)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/423"
- },
- {
   "number": 427,
   "title": "PSA-008: revenue recognition with a contract asset and liability roll-forward",
   "state": "Ready for review",
@@ -18,21 +12,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
  },
  {
-  "number": 437,
-  "title": "INT-038: Salesforce load request file (audit trail)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/437"
- },
- {
   "number": 438,
   "title": "MAP-016: dependency-ordered extraction plan from the public map",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/438"
  },
  {
-  "number": 439,
-  "title": "Fabric probe: show which SQL error stopped it (FAB-009)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/439"
+  "number": 440,
+  "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
+ },
+ {
+  "number": 441,
+  "title": "AI-008: evals SQL guard refuses functional notation and non-built-in operators",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/441"
  }
 ]
