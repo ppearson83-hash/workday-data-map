@@ -79,7 +79,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 |---|---|---|---|---|
 | 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
 | 2 | FIN-034 Least-privilege finance loader login | P2 | picked | yes |
-| 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
+| 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012 |
 | 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
@@ -88,11 +88,10 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | in_progress | yes |
-| 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
-| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
-| 4 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
-| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
+| 1 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
+| 2 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
+| 3 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
+| 4 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 
 ## Tenant health
 

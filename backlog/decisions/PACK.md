@@ -52,12 +52,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
 - **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
-### Revenue recognition in the first PSA release (psa#1)
-- **Blocks 2** (1 directly: PSA-008)
-- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
-
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
+
+### Revenue recognition in the first PSA release (psa#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 0** (0 directly: none)
