@@ -132,6 +132,7 @@ core,employment,hire_date,employment,Employment record.,blueprint/core/migration
 core,employment,original_hire_date,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
 core,employment,termination_date,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
 core,employment,is_primary,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
+core,employment,business_title,employment,"The title a worker shows on their profile, work identity only (INT-042).",blueprint/core/migrations/0060_employment_business_title.sql
 core,bp_definition,bp_type,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_definition,version,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_definition,active,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql

@@ -1012,6 +1012,7 @@ do $catalog$ begin
 ["public", "document_line", "source_line_id", "internal"],
 ["public", "document_line", "tax_code", "internal"],
 ["public", "document_line", "unit_price", "internal"],
+["public", "employment", "business_title", "employment"],
 ["public", "employment", "hire_date", "employment"],
 ["public", "employment", "id", "employment"],
 ["public", "employment", "is_primary", "employment"],

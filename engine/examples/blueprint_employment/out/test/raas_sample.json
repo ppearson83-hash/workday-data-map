@@ -8,7 +8,8 @@
       "status": "true",
       "hire_date": "2010-01-01",
       "original_hire_date": "2010-01-01",
-      "termination_date": ""
+      "termination_date": "",
+      "business_title": "Analyst"
     },
     {
       "id": "afb346a1-7e79-bced-e0e0-0b6816d96673",
@@ -18,7 +19,8 @@
       "status": "1",
       "hire_date": "2011-02-01",
       "original_hire_date": "2011-02-01",
-      "termination_date": ""
+      "termination_date": "",
+      "business_title": "Payroll Manager"
     },
     {
       "id": "1c817e6f-dc58-2a03-1582-521ea3449469",
@@ -28,7 +30,8 @@
       "status": "false",
       "hire_date": "2012-03-01",
       "original_hire_date": "2012-03-01",
-      "termination_date": "2026-11-15"
+      "termination_date": "2026-11-15",
+      "business_title": "Consultant"
     },
     {
       "id": "220ce047-73ce-5e7d-32bc-0fdf745c08af",
@@ -38,7 +41,8 @@
       "status": "Not Known Value",
       "hire_date": "2013-04-01",
       "original_hire_date": "2013-04-01",
-      "termination_date": ""
+      "termination_date": "",
+      "business_title": "Analyst"
     },
     {
       "id": "4254a4ee-96c2-4900-d077-389872ae2366",
@@ -48,7 +52,8 @@
       "status": "true",
       "hire_date": "2014-05-01",
       "original_hire_date": "2014-05-01",
-      "termination_date": ""
+      "termination_date": "",
+      "business_title": "Payroll Manager"
     },
     {
       "id": "c3ab096d-9215-e75a-9f7c-fcff77f1ccbe",
@@ -58,7 +63,8 @@
       "status": "1",
       "hire_date": "2015-06-01",
       "original_hire_date": "2015-06-01",
-      "termination_date": ""
+      "termination_date": "",
+      "business_title": "Consultant"
     }
   ]
 }

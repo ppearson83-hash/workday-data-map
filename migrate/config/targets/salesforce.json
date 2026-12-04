@@ -116,6 +116,18 @@
           "omit_empty": true
         },
         {
+          "dst": "Title",
+          "src": "business_title",
+          "ops": [
+            [
+              "truncate",
+              128
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
           "dst": "Workday_Active__c",
           "src": "status",
           "ops": [
@@ -169,7 +181,7 @@
   ],
   "cannot": [
     "Salesforce users and licences: workers become contacts, not users",
-    "Job title, manager and department: not in the staged worker rows yet",
+    "Manager and department: not in the staged worker rows yet",
     "Deleting records: a leaver or a closed customer is updated, never removed",
     "Opportunities, cases and anything Salesforce owns",
     "Account links for workers: contacts load without an Account, so they are private to their owner and admins until the org shares them or a person assigns an Account"
@@ -220,15 +232,11 @@
           "FirstName": "core.person.legal_name",
           "LastName": "core.person.legal_name",
           "Email": "core.person.work_email",
-          "Workday_Active__c": "core.employment.status"
+          "Workday_Active__c": "core.employment.status",
+          "Title": "core.employment.business_title"
         }
       }
     },
-    "sign_off": {
-      "by": "Project owner, acting as HR owner for the demo tenant",
-      "date": "2026-12-04",
-      "scope": "80624b1db3bcde58",
-      "record": "Decision card in the project thread, 2026-12-04 17:11 UTC: Sign off and load (66 workers and 13 customers into the Salesforce Developer Edition org)."
-    }
+    "sign_off": null
   }
 }

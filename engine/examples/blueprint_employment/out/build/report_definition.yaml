@@ -63,5 +63,12 @@ columns:
   reference_field: false
   calculated_field: null
   domain: 'Worker Data: Current Staffing Information'
+- xml_alias: business_title
+  field: Business Title
+  catalog: position.business_title
+  path: Worker > Position
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: All Positions'
 raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound?format=json
 raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound

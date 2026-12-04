@@ -37,3 +37,4 @@ migration,table,reason
 0049_reorg_scenario.sql,bp_definition,HR-014 registers the reorganization process (HR partner then CHRO)
 0049_reorg_scenario.sql,bp_action_policy,HR-014 lets HR partners and HR admins start a reorganization
 0053_read_log.sql,sensitivity_register,SEC-008 registers read_log and read_query (internal)
+0060_employment_business_title.sql,sensitivity_register,INT-042 registers employment.business_title (employment)
