@@ -4888,7 +4888,7 @@ Personas: cfo, manager. From wishes: . Depends on: FIN-005, PSA-001. Evidence: b
 
 ### PSA-009 Forecast estimate at completion with what-if and drift alerts
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Project managers and the CFO hear about a failing project at invoice or quarter end; nobody sees estimate at completion drift while there is time to act.
 
@@ -4974,7 +4974,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
-P2 · value 3 · effort L · build · status picked
+P2 · value 3 · effort L · build · status in_progress
 
 **Problem.** Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.
 
