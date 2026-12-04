@@ -85,7 +85,10 @@ def test_blueprint_target_lands_carried_items_as_bp_instance_and_bp_task_rows():
     assert tasks[inst['JOB-1']['id']]['step_key'] == 'manager_approval' and tasks[inst['JOB-1']['id']]['assignee_workday_id'] == 'M2'
     assert tasks[inst['INV-1']['id']]['step_key'] == 'line_approval' and all(t['status'] == 'open' for t in tasks.values())
     assert tasks[inst['EXP-3']['id']]['assignee_workday_id'] is None
-    assert [d['id_key'] for d in landing['task_delegation']] == ['DEL-1'] and landing['task_delegation'][0]['valid_from'] == '2026-07-01'
+    assert [d['id_key'] for d in landing['task_delegation']] == ['DEL-1'] and landing['task_delegation'][0]['valid_during'] == '[2026-07-01,2026-08-02)'
+    assert tasks[inst['REQ-1']['id']]['assignee_role'] == 'dimension_holder' and tasks[inst['JOB-1']['id']]['assignee_role'] == 'manager'
+    assert inst['JOB-1']['subject_type'] == 'employment' and inst['INV-1']['subject_type'] == 'document'
+    assert {f['bp_instance_id'] for f in landing['fin_document_approval']} == {inst[w]['id'] for w in ('REQ-1', 'EXP-1', 'INV-1', 'EXP-2', 'EXP-3')}
     assert run('blueprint')[2] == landing        # ids are stable across reruns
 
 
@@ -93,13 +96,42 @@ def test_business_central_target_is_a_re_raise_list():
     report, lists, landing = run('business_central')
     outcomes = {x['workday_id']: x['outcome'] for items in lists.values() for x in items}
     assert {k for k, v in outcomes.items() if v == 're_raise'} == {'REQ-1', 'EXP-1', 'INV-1', 'JOB-1', 'DEL-1', 'EXP-2', 'EXP-3'}
-    assert report['by_outcome']['carried'] == 0 and landing == {'bp_instance': [], 'bp_task': [], 'task_delegation': []}
+    assert report['by_outcome']['carried'] == 0 and not any(landing.values())
+
+
+def one(item, target='blueprint'):
+    _, lists, landing = inflight.plan({'items': [{'workday_id': 'X', **item}]}, CUTOVER, target)
+    return [x for v in lists.values() for x in v][0], landing
+
+
+def test_delegations_the_inbox_cannot_hold_are_re_raised_or_closed():
+    base = {'kind': 'delegation', 'status': 'in_progress', 'delegator': 'M1', 'delegate': 'M2', 'from': '2026-06-01'}
+    assert one({**base})[0]['outcome'] == 're_raise'                                   # no end date
+    assert one({**base, 'delegator': None, 'to': '2026-08-01'})[0]['outcome'] == 're_raise'
+    assert one({**base, 'delegate': 'M1', 'to': '2026-08-01'})[0]['outcome'] == 're_raise'
+    line, landing = one({**base, 'to': '2026-07-01'})                                   # the last day is cutover day
+    assert line['outcome'] == 'carried' and landing['task_delegation'][0]['valid_during'] == '[2026-07-01,2026-07-02)'
+    assert one({**base, 'to': '2026-06-30'})[0]['outcome'] == 'closed'
+
+
+def test_ids_are_trimmed_so_the_manager_sees_what_is_filed_under_them():
+    _, lists, _ = inflight.plan({'items': [{'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress', 'awaiting': ' A '}]}, CUTOVER, 'blueprint')
+    assert [x['workday_id'] for x in inflight.manager_list(lists, 'A')] == ['X']
+
+
+def test_hr_operations_read_the_unassigned_list():
+    _, lists, _ = run('blueprint')
+    assert [x['workday_id'] for x in inflight.manager_list(lists, inflight.UNASSIGNED)] == ['EXP-3']
 
 
 def test_bad_extracts_are_refused():
+    for item in ({'kind': 'requisition', 'status': 'Approved'}, {'kind': 'requisition'},
+                 {'kind': 'requisition', 'status': 'in_progress', 'awaiting': 12345}):
+        with pytest.raises(inflight.Refused):
+            one(item)
     for doc in ({}, {'items': [{'workday_id': 'X', 'kind': 'timesheet'}]},
-                {'items': [{'workday_id': 'X', 'kind': 'requisition'}, {'workday_id': 'X', 'kind': 'requisition'}]},
-                {'items': [{'workday_id': 'X', 'kind': 'requisition', 'decided_on': 'yesterday'}]}):
+                {'items': [{'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress'}, {'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress'}]},
+                {'items': [{'workday_id': 'X', 'kind': 'requisition', 'status': 'in_progress', 'decided_on': 'yesterday'}]}):
         with pytest.raises(inflight.Refused):
             inflight.plan(doc, CUTOVER, 'blueprint')
 
@@ -124,7 +156,9 @@ def test_lists_from_tenant_data_stay_in_the_private_store(tmp_path):
     out = store / 'cutover' / 'go-live'
     report = json.loads((out / 'report.json').read_text())
     assert report['balanced'] and report['extracted'] == len(ITEMS)
-    assert (out.stat().st_mode & 0o077) == 0
+    assert (out.stat().st_mode & 0o077) == 0 and (out.parent.stat().st_mode & 0o077) == 0
+    r = cli(tmp_path, 'workday:open_items', '--run-id', 'go-live', env={'WDMAP_SNAPSHOT_DIR': str(store)})   # a rerun replaces
+    assert r.returncode == 0 and json.loads((out / 'report.json').read_text())['listed'] == len(ITEMS)
     files = sorted(p.name for p in (out / 'lists').iterdir())
     assert len(files) == 4 and 'unassigned.json' in files and not any(m in f for f in files for m in ('M1', 'M2', 'M3'))
     assert json.loads((out / 'landing.json').read_text())['bp_instance']

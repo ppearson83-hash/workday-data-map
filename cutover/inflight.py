@@ -45,14 +45,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from staging.location import RUN_ID, LocationError, require_private, store  # noqa: E402
 
-# Workday kind -> the blueprint process that carries it (bp_type, version, approval step), or None.
+# Workday kind -> the blueprint process that carries it: (bp_type, version, approval step, assignee role, owning role,
+# subject type). The steps and roles are the ones the blueprint processes define (core 0026, finance FIN-021).
 PROCESS = {
-    'requisition': ('fin_document_approval', 1, 'line_approval'),
-    'expense_report': ('fin_document_approval', 1, 'line_approval'),
-    'supplier_invoice': ('fin_document_approval', 1, 'line_approval'),
-    'job_change': ('change_job', 1, 'manager_approval'),
+    'requisition': ('fin_document_approval', 1, 'line_approval', 'dimension_holder', 'finance_partner', 'document'),
+    'expense_report': ('fin_document_approval', 1, 'line_approval', 'dimension_holder', 'finance_partner', 'document'),
+    'supplier_invoice': ('fin_document_approval', 1, 'line_approval', 'dimension_holder', 'finance_partner', 'document'),
+    'job_change': ('change_job', 1, 'manager_approval', 'manager', 'manager', 'employment'),
 }
 KINDS = set(PROCESS) | {'delegation'}
+OPEN = {'in_progress'}
 DECIDED = {'approved', 'completed', 'denied', 'cancelled', 'rescinded'}
 TARGETS = ('blueprint', 'business_central')
 UNASSIGNED = 'unassigned'   # an open item naming no manager goes to HR operations, never dropped
@@ -75,23 +77,36 @@ def _id(kind, key):
     return str(uuid.UUID(hashlib.sha1(json.dumps(['int026', kind, key]).encode()).hexdigest()[:32], version=5))
 
 
+def _who(item, field, i):
+    """A person's Workday id, trimmed; None when absent. Anything but text is refused, never filed by guesswork."""
+    v = item.get(field)
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise Refused(f'item {i}: {field} is not a Workday id')
+    return v.strip() or None
+
+
 def owner(item):
-    """The one manager whose list the item goes on."""
-    who = item.get('delegator') if item.get('kind') == 'delegation' else item.get('awaiting')
-    return str(who).strip() if isinstance(who, str) and who.strip() else UNASSIGNED
+    """The one manager whose list the item goes on: the delegator of a delegation, else the manager it awaits."""
+    return (item['delegator'] if item['kind'] == 'delegation' else item['awaiting']) or UNASSIGNED
 
 
 def outcome(item, cutover, target):
-    """(outcome, reason) for one open item."""
-    kind, status = item['kind'], item.get('status')
-    decided = _day(item.get('decided_on'))
+    """(outcome, reason) for one checked open item."""
+    kind, status = item['kind'], item['status']
     if kind == 'delegation':
         ends = _day(item.get('to'))
         if status in DECIDED - {'approved', 'completed'} or (ends is not None and ends < cutover):
             return 'closed', 'the delegation ended before cutover'
+        if not item['delegator'] or not item['delegate'] or item['delegator'] == item['delegate']:
+            return 're_raise', 'the delegation does not name two different people'
+        if ends is None:
+            return 're_raise', 'the delegation has no end date; the approvals inbox takes dated delegations only'
         if target == 'business_central':
             return 're_raise', 'Business Central approval substitutes are set up by a person'
         return 'carried', 'continues as a dated delegation in the approvals inbox'
+    decided = _day(item.get('decided_on'))
     if status in DECIDED or (decided is not None and decided < cutover):
         return 'closed', 'decided in Workday before cutover'
     if target == 'business_central':
@@ -105,7 +120,7 @@ def plan(doc, cutover, target):
     items = doc.get('items') if isinstance(doc, dict) else None
     if not isinstance(items, list):
         raise Refused('the extract has no items list')
-    lists, landing, seen = {}, {'bp_instance': [], 'bp_task': [], 'task_delegation': []}, set()
+    lists, landing, seen = {}, {'bp_instance': [], 'bp_task': [], 'task_delegation': [], 'fin_document_approval': []}, set()
     by = {}
     for i, it in enumerate(items, 1):
         if not isinstance(it, dict) or it.get('kind') not in KINDS or not isinstance(it.get('workday_id'), str) or not it['workday_id'].strip():
@@ -114,30 +129,40 @@ def plan(doc, cutover, target):
         if wid in seen:
             raise Refused(f'item {i}: the same Workday id twice')
         seen.add(wid)
+        if it.get('status') not in OPEN | DECIDED:
+            raise Refused(f'item {i}: status must be one of {", ".join(sorted(OPEN | DECIDED))}')
+        it = {**it, **{f: _who(it, f, i) for f in ('awaiting', 'delegator', 'delegate')}}
         what, why = outcome(it, cutover, target)
         who = owner(it)
         line = {'workday_id': wid, 'kind': it['kind'], 'outcome': what, 'reason': why,
                 'workday_status': it.get('status'), 'initiated_on': it.get('initiated_on'), 'subject': it.get('subject')}
         if it['kind'] == 'delegation':
-            line.update({'delegator': it.get('delegator'), 'delegate': it.get('delegate'), 'from': it.get('from'), 'to': it.get('to')})
+            line.update({'delegator': it['delegator'], 'delegate': it['delegate'], 'from': it.get('from'), 'to': it.get('to')})
         else:
-            line['awaiting'] = it.get('awaiting')
+            line['awaiting'] = it['awaiting']
         lists.setdefault(who, []).append(line)
         by.setdefault(it['kind'], {}).setdefault(what, 0)
         by[it['kind']][what] += 1
         if what == 'carried':
             if it['kind'] == 'delegation':
-                landing['task_delegation'].append({'id_key': wid, 'delegator_workday_id': it.get('delegator'), 'delegate_workday_id': it.get('delegate'),
-                                                   'valid_from': max(_day(it.get('from')) or cutover, cutover).isoformat(),
-                                                   'valid_to': it.get('to'), 'bp_types': None})
+                # Workday's end date is the last day of the delegation; the inbox range is [from, to + 1 day).
+                start = max(_day(it.get('from')) or cutover, cutover)
+                landing['task_delegation'].append({'id_key': wid, 'delegator_workday_id': it['delegator'], 'delegate_workday_id': it['delegate'],
+                                                   'valid_during': f"[{start.isoformat()},{(_day(it['to']) + dt.timedelta(days=1)).isoformat()})",
+                                                   'bp_types': None})
             else:
-                bp_type, version, step = PROCESS[it['kind']]
+                bp_type, version, step, role, owning, subject_type = PROCESS[it['kind']]
                 inst = _id('bp_instance', wid)
                 landing['bp_instance'].append({'id': inst, 'bp_type': bp_type, 'bp_version': version, 'status': 'in_progress',
-                                               'subject_workday_id': it.get('subject'), 'workday_id': wid,
+                                               'subject_type': subject_type, 'subject_workday_id': it.get('subject'), 'workday_id': wid,
                                                'input': {'workday_id': wid, 'workday_kind': it['kind']}, 'effective_date': cutover.isoformat()})
                 landing['bp_task'].append({'id': _id('bp_task', wid), 'bp_instance_id': inst, 'step_key': step, 'step_type': 'approval',
-                                           'status': 'open', 'assignee_workday_id': None if who == UNASSIGNED else who})
+                                           'assignee_role': role, 'owning_role': owning, 'waiting_on': 'approver',
+                                           'status': 'open', 'assignee_workday_id': it['awaiting']})
+                if bp_type == 'fin_document_approval':
+                    # Only this row lets the process move its document (finance FIN-021). The document must be loaded
+                    # first; the loader re-raises the item when it is not.
+                    landing['fin_document_approval'].append({'bp_instance_id': inst, 'document_workday_id': it.get('subject')})
     listed = sum(len(v) for v in lists.values())
     report = {'cutover': cutover.isoformat(), 'target': target, 'source': doc.get('source'), 'extracted': len(items),
               'listed': listed, 'balanced': listed == len(items), 'managers': len([k for k in lists if k != UNASSIGNED]),
@@ -149,6 +174,8 @@ def plan(doc, cutover, target):
 def manager_list(lists, viewer):
     """What one manager sees: items awaiting them, delegations they gave or received, and the open approvals of a
     manager who delegated to them (a delegation still in force at cutover). Nothing else, from any list."""
+    if viewer == UNASSIGNED:                                  # HR operations' list: items naming no manager
+        return list(lists.get(UNASSIGNED, []))
     own = [x for x in lists.get(viewer, []) if viewer in (x.get('awaiting'), x.get('delegator'))]
     given_to_me = [x for who, items in lists.items() if who != viewer for x in items
                    if x['kind'] == 'delegation' and x.get('delegate') == viewer]
@@ -173,7 +200,10 @@ def main(argv=None):
             if not RUN_ID.fullmatch(a.run_id):
                 raise Refused('bad run id')
             try:
-                a.out = store.root() / 'cutover' / a.run_id
+                parent = store.root() / 'cutover'
+                parent.mkdir(exist_ok=True)
+                parent.chmod(0o700)
+                a.out = parent / a.run_id
             except store.StoreError as e:
                 raise LocationError(str(e)) from None
         a.out = require_private(a.out, [doc.get('source') if isinstance(doc, dict) else None])
@@ -182,10 +212,15 @@ def main(argv=None):
         print(f'cutover: {e}', file=sys.stderr)
         return 2
     (a.out / 'lists').mkdir(parents=True, exist_ok=True)
+    for old in (a.out / 'lists').glob('*.json'):            # a rerun replaces the lists, never adds to them
+        old.unlink()
     a.out.chmod(0o700)
     for who, items in lists.items():
         name = hashlib.sha256(who.encode()).hexdigest()[:16] if who != UNASSIGNED else UNASSIGNED
         (a.out / 'lists' / f'{name}.json').write_text(json.dumps({'manager_workday_id': who, 'items': items}, indent=1) + '\n')
+    # The listed count is what the files hold, read back, not the count the plan made.
+    report['listed'] = sum(len(json.loads(f.read_text())['items']) for f in (a.out / 'lists').glob('*.json'))
+    report['balanced'] = report['listed'] == report['extracted']
     (a.out / 'landing.json').write_text(json.dumps(landing, indent=1, sort_keys=True) + '\n')
     (a.out / 'report.json').write_text(json.dumps(report, indent=1, sort_keys=True) + '\n')
     print(json.dumps({k: report[k] for k in ('extracted', 'listed', 'balanced', 'by_outcome')}, sort_keys=True))

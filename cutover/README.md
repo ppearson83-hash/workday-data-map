@@ -13,11 +13,12 @@ Each open item goes on exactly one manager's list, with one outcome:
 | Outcome | When |
 |---|---|
 | closed | decided in Workday before cutover (never re-raised), or a delegation that ended before cutover |
-| carried | blueprint target: continues as a `bp_instance` with its open approval `bp_task` (job change: `change_job` / `manager_approval`; requisition, expense report, supplier invoice: `fin_document_approval` / `line_approval`), or as a dated `task_delegation` from cutover |
+| re_raise (delegation) | a delegation with no end date, or not naming two different people: the approvals inbox holds only dated delegations between two people |
+| carried | blueprint target: continues as a `bp_instance` with its open approval `bp_task` (job change: `change_job` / `manager_approval`; requisition, expense report, supplier invoice: `fin_document_approval` / `line_approval`), or as a dated `task_delegation` from cutover (Workday's end date is the last day, so the range is `[from, to + 1 day)`) |
 | re_raise | Business Central target: the requester raises it again, because Business Central has no API that starts an approval workflow |
 
 Approvals go on the list of the manager they await, delegations on the delegator's list, and an item naming no
-manager on the `unassigned` list for HR operations. A manager sees (`manager_list`) the items awaiting them, the
+manager on the `unassigned` list for HR operations (`manager_list(lists, 'unassigned')`). An unknown status, or a person id that is not text, stops the run rather than filing an item by guesswork. A manager sees (`manager_list`) the items awaiting them, the
 delegations they gave or received, and the open approvals of a manager who delegated to them, nothing else.
 
 ## Output
@@ -26,10 +27,13 @@ Written to `<WDMAP_SNAPSHOT_DIR>/cutover/<run id>` (the private store, ASM-005),
 another folder; for tenant data it may not be inside this repository, a git work tree or a `public/` folder
 (`staging/location.py`). Lists are never committed or published.
 
-- `report.json`: items extracted and listed (they must be equal: the run exits 1 otherwise), outcomes by kind
+- `report.json`: items extracted, and items listed counted back from the list files written (they must be equal: the run exits 1 otherwise), outcomes by kind
 - `lists/<hash>.json`: one per manager, named by a hash of the manager's Workday id
-- `landing.json`: the `bp_instance`, `bp_task` and `task_delegation` rows carried items become, with ids stable across
-  reruns. People are still Workday ids; the loader resolves them through `external_ref` (a later slice).
+- `landing.json`: the `bp_instance`, `bp_task` (with the process's assignee role, owning role and `waiting_on`),
+  `task_delegation` and `fin_document_approval` rows carried items become, with ids stable across reruns. People and
+  documents are still Workday ids. The loader (the next slice) resolves them through `external_ref`. It turns an
+  item into re_raise when its document or person was not loaded, because only a `fin_document_approval` row lets
+  the process move its document.
 
 The extract is JSON: `{"source": ..., "items": [...]}`; the fields are listed in `cutover/inflight.py`. A source
 starting `synthetic:` may be written anywhere. Tests: `tests/test_cutover_inflight.py`.
