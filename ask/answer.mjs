@@ -42,6 +42,9 @@ export const PAY_COLUMNS = ['annual_base_pay', 'compa_ratio', 'range_position'];
 export const MAX_ROWS = 500;
 export const MAX_SQL = 4000;
 export const MAX_READS = 4;
+/** View columns that share a name with a catalog function, and are safe as x.col: name(x) is only a cast to the name
+ * type. A test fails if any other allowed column is named like a function. */
+export const DOT_SAFE = new Set(['name']);
 
 // Functions a query may call: aggregates, arithmetic, dates and text. Anything else, including every core function,
 // set_config and current_setting (either could change who the query runs as), is refused.
@@ -75,8 +78,8 @@ const lexProblems = (sql) => {
 
 /**
  * Guard model or person SQL. `relations` is every table and view name in the database, so a name that is one of
- * them but not an allowed view is refused wherever it appears. `routines` is every function outside pg_catalog: a
- * dotted name like h.fn is fn(h) in Postgres, so a second part that names one is refused. `columns` is every column
+ * them but not an allowed view is refused wherever it appears. `routines` is every function name, catalog ones
+ * included: a dotted name like h.fn or (expr).fn is fn(h) in Postgres, so a second part that names one is refused. `columns` is every column
  * name of the allowed views and tables: such a name is not taken for a read of the table it shares a name with. Returns { ok, sql, views, functions } or
  * { ok: false, reason }.
  */
@@ -105,6 +108,14 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   // A column of an allowed view may share its name with a table (pay_grade): the word alone does not refuse it, and
   // Postgres' own parser then decides what the query reads (readsOf).
   const cols = new Set(columns.map((x) => String(x).toLowerCase()));
+  // x.fn and (expr).fn are fn(x) in Postgres, for any one-argument function, catalog ones included (ts_stat runs its
+  // text argument as a query; lo_create writes). Catalog functions are pinned, so readsOf cannot see them: the second
+  // part of every dotted name must not name a function, unless it is a column of an allowed relation in DOT_SAFE.
+  for (const m of c.matchAll(/(?:([a-z_][a-z0-9_]*)|\))\s*\.\s*([a-z_][a-z0-9_]*)/gi)) {
+    const second = m[2].toLowerCase();
+    if ((fns.has(second) || second.startsWith('pg_')) && !(cols.has(second) && DOT_SAFE.has(second)))
+      return { ok: false, reason: `uses ${m[1] ?? '(...)'}.${second}, which calls ${second}(), and that is not allowed` };
+  }
   let reads = 0;
   const spaces = new Set(['pg_catalog', 'information_schema', 'public', 'psa', 'pg_temp', 'pg_toast', ...schemas.map((x) => String(x).toLowerCase())]);
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)(\s*\.\s*[a-z_][a-z0-9_]*)?(\s*\()?/gi)) {
@@ -114,7 +125,6 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
     if (word.startsWith('pg_') || word === 'information_schema') return { ok: false, reason: `reads ${word}, which is not allowed` };
     const second = m[2] ? m[2].replace(/[\s.]/g, '').toLowerCase() : null;
     if (second && other.has(second) && !cols.has(second)) return { ok: false, reason: `reads ${word}.${second}, which is not one of the people analytics views (rpt_*)` };
-    if (second && (fns.has(second) || second.startsWith('pg_'))) return { ok: false, reason: `uses ${word}.${second}, which calls ${second}(), and that is not allowed` };
     if (m[2] && m[3]) return { ok: false, reason: `calls ${word}${m[2].replace(/\s/g, '')}(), which is not allowed` };
     if (m[3] && !m[2]) {
       if (Object.hasOwn(RPT_FUNCTIONS, word)) { functions.add(word); reads++; continue; }
@@ -171,8 +181,8 @@ async function relationNames(db) {
   if (!nameCache.has(db)) {
     const relations = (await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where c.relkind in ('r', 'v', 'm', 'p', 'f') and n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.relname);
-    const routines = (await db.query(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
+    // every function name, catalog ones included: a dotted name x.fn calls fn(x) (see guardQuestionSql)
+    const routines = (await db.query('select distinct proname from pg_proc')).rows.map((r) => r.proname);
     const schemas = (await db.query('select nspname from pg_namespace')).rows.map((r) => r.nspname);
     const columns = (await db.query(`select distinct a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid
       join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = any($1) and a.attnum > 0
@@ -229,7 +239,12 @@ export async function readsOf(db, sql) {
         left join pg_proc p on d.refclassid = 'pg_proc'::regclass and p.oid = d.refobjid
         left join pg_namespace pn on pn.oid = p.pronamespace
         where d.classid = 'pg_rewrite'::regclass and v.relname = 'ask_probe' and v.relpersistence = 't'
-          and d.refclassid in ('pg_class'::regclass, 'pg_proc'::regclass) and d.refobjid <> v.oid`)).rows;
+          and d.refclassid in ('pg_class'::regclass, 'pg_proc'::regclass) and d.refobjid <> v.oid
+        union all
+        select 'op', o.oprname, n.nspname from pg_depend d join pg_rewrite w on w.oid = d.objid join pg_class v on v.oid = w.ev_class
+          join pg_operator o on d.refclassid = 'pg_operator'::regclass and o.oid = d.refobjid
+          join pg_namespace n on n.oid = o.oprnamespace
+        where d.classid = 'pg_rewrite'::regclass and v.relname = 'ask_probe' and v.relpersistence = 't'`)).rows;
     } catch (e) { error = String(e.message).split('\n')[0]; }
     await tx.rollback();
   }).catch((e) => { if (!/rollback/i.test(e.message)) error ??= String(e.message).split('\n')[0]; });
@@ -238,6 +253,8 @@ export async function readsOf(db, sql) {
   for (const x of found) {
     if (x.kind === 'rel' && !(x.schema === 'public' && allowed.has(x.name))) return `reads ${x.schema}.${x.name}, which is not one of the people analytics views (rpt_*)`;
     if (x.kind === 'fn' && !(x.schema === 'public' && Object.hasOwn(RPT_FUNCTIONS, x.name))) return `calls ${x.schema}.${x.name}(), which is not allowed`;
+    // an operator outside pg_catalog runs a database function that pg_depend records against the operator only
+    if (x.kind === 'op' && x.schema !== 'pg_catalog') return `uses the operator ${x.schema}.${x.name}, which is not allowed`;
   }
   return null;
 }
