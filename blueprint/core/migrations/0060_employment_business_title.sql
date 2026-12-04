@@ -11,7 +11,7 @@ alter table employment add column business_title text check (char_length(busines
 comment on column employment.business_title is 'The title the worker shows on their profile. Null when none is recorded.';
 
 -- The HR loader may write the title too: the allowlist from 0047, with business_title added to employment.
-create or replace function @s.hr_load_columns(p_table text) returns text[] language sql immutable
+create or replace function hr_load_columns(p_table text) returns text[] language sql immutable
 set search_path = pg_catalog, pg_temp as $f$
   select case p_table
     when 'company' then array['code', 'name', 'base_currency', 'country', 'parent_id', 'valid_during', 'attributes']
