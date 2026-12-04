@@ -11895,7 +11895,7 @@
     "FIN-009"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },

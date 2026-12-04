@@ -5591,7 +5591,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Eviden
 
 ### FIN-035 Per-company close controls: second controller and no skipping checked tasks
 
-P3 · value 5 · effort S · feature · status proposed
+P3 · value 5 · effort S · feature · status in_progress
 
 **Problem.** FIN-009's close lets one non-drafting controller close, and a checked task can be marked not applicable. Some companies will want stricter control. Raised as an optional low finding in Security's review of #455.
 

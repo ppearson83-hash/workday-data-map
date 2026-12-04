@@ -76,8 +76,8 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
-| 2 | FIN-035 Per-company close controls: second controller and no skipping checked tasks | P3 | proposed | yes |
+| 1 | FIN-035 Per-company close controls: second controller and no skipping checked tasks | P3 | in_progress | yes |
+| 2 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
 
