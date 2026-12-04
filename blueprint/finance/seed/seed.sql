@@ -28,6 +28,7 @@ insert into ledger_account (code, name, account_type, parent_id, is_retained_ear
   from (values
     ('1100', 'Cash at bank', 'asset', '1000', false, '11100'),
     ('1200', 'Accounts receivable', 'asset', '1000', false, '13100'),
+    ('1250', 'Contract assets (unbilled revenue)', 'asset', '1000', false, '13500'),
     ('2000', 'Accounts payable', 'liability', '2000S', false, '22100'),
     ('2100', 'Net pay payable', 'liability', '2000S', false, '23100'),
     ('2110', 'Employee withholdings payable', 'liability', '2000S', false, '23200'),
@@ -35,6 +36,7 @@ insert into ledger_account (code, name, account_type, parent_id, is_retained_ear
     ('2130', 'Pension contributions payable', 'liability', '2000S', false, '23400'),
     ('2200', 'VAT output tax', 'liability', '2000S', false, '24100'),
     ('2210', 'VAT input tax', 'liability', '2000S', false, '24200'),
+    ('2350', 'Contract liabilities (deferred revenue)', 'liability', '2000S', false, '25500'),
     ('3100', 'Retained earnings', 'equity', '3000', true, '31100'),
     ('4000', 'Services revenue', 'revenue', '4000S', false, '44100'),
     ('6000', 'Salaries', 'expense', '6000S', false, '61100'),
@@ -118,5 +120,15 @@ insert into fin_posting_rule (rule_code, version, event_type, basis, condition, 
   ('pr_er_pension_payable', 1, 'payroll_result.imported', 'line', '{"category": "employer_pension_payable"}', 'credit', '2130', '{}', 'Seed: pension owed'),
   ('pr_project_labour', 1, 'payroll_result.allocated', 'line', '{"category": "project_labour"}', 'debit', '6050', '{cost_center,project}', 'Seed: labour cost to projects'),
   ('pr_labour_allocated', 1, 'payroll_result.allocated', 'line', '{"category": "labour_allocated"}', 'credit', '6055', '{cost_center}', 'Seed: labour cost out of cost centers');
+
+-- PSA-008: revenue.recognized moves the difference between billed and recognised revenue into the contract asset or
+-- liability. Each event line is one entry: which balance it moves and in which direction.
+insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
+  ('rev_asset_up', 1, 'revenue.recognized', 'line', '{"entry": "contract_asset", "direction": "increase"}', 'debit', '1250', '{project}', 'Seed: recognised ahead of billing'),
+  ('rev_asset_down', 1, 'revenue.recognized', 'line', '{"entry": "contract_asset", "direction": "decrease"}', 'credit', '1250', '{project}', 'Seed: unbilled revenue now billed'),
+  ('rev_liability_up', 1, 'revenue.recognized', 'line', '{"entry": "contract_liability", "direction": "increase"}', 'credit', '2350', '{project}', 'Seed: billed ahead of recognition'),
+  ('rev_liability_down', 1, 'revenue.recognized', 'line', '{"entry": "contract_liability", "direction": "decrease"}', 'debit', '2350', '{project}', 'Seed: deferred revenue now earned'),
+  ('rev_revenue_up', 1, 'revenue.recognized', 'line', '{"entry": "revenue", "direction": "increase"}', 'credit', '4000', '{project}', 'Seed: revenue recognised beyond billing'),
+  ('rev_revenue_down', 1, 'revenue.recognized', 'line', '{"entry": "revenue", "direction": "decrease"}', 'debit', '4000', '{project}', 'Seed: billing not yet earned');
 
 commit;

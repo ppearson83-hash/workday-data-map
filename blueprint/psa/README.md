@@ -162,6 +162,16 @@ Migration `0013_draft_invoices.sql`.
 Not yet: sending, credit notes for part of an invoice, more than one tax rate per code, and multi-currency invoices.
 Tests: `blueprint/psa/tests/test_draft_invoices.py`.
 
+## Revenue recognition and the contract asset and liability (PSA-008)
+
+Billing and revenue are separate books on the same contract line. Billing is the approved invoices (PSA-005); revenue is the approved rows of `revenue_recognition`. Neither changes the other.
+
+- A line recognises by its `revenue_treatment`. `straight_line` spreads the amount by days from start to end through a monthly revenue schedule on the PSA-007 engine (template `STRAIGHT_LINE_MONTHLY`), made at the first recognition unless activation already made one. `milestone` takes the revenue schedule's installments as they fall due. `as_delivered` (time and materials) takes the priced value of time worked by the period end, billed or not. `percent_complete` takes the line amount times actual over EAC from `forecast_figures` at standard cost, on cost or on hours (`attributes.percent_complete_basis`), with the inputs kept beside the result; every percent-complete line of a project takes the project's percent of its own amount. `as_billed` and `manual` are not recognised by PSA.
+- `recognize_revenue(contract, period end, apply)` drafts one row per line for the calendar month holding the date: the cumulative figure less what earlier periods recognised (negative for a percent-complete catch-down). It is a dry run by default. A revenue accountant or a billing admin drafts; their agent can only dry-run.
+- `decide_revenue(contract, period end, approve, reason)` is a revenue accountant, as a person and not an agent, who drafted none of the period's rows. Approval moves the recognised installments out of `scheduled`, so `amend_line_amount` cannot re-project revenue already recognised. Time and materials and percent complete add one installment per period with revenue. It then writes one `revenue.recognized` event and outbox message in the FIN-007 envelope. Invoices have already posted billing to revenue, so that journal moves the difference between billed and recognised into the contract asset (recognised ahead of billing) or the contract liability (billed ahead). Finance's intake posts it to 1250, 2350 and 4000, or an external ledger takes it from the outbox.
+- A period is refused before it has ended, when Finance has it closed (when Finance runs in the same database), and once a later period of the contract is approved.
+- `get_revenue_rollforward(contract, from, to)` gives each line and month: opening, billed, recognised and closing, with closing split into contract asset and contract liability. It also returns a difference column (opening plus recognised minus billed minus closing), which the tests hold at zero. The contract asset and liability are worked out per line, as the report shows. IFRS 15 presents them net per contract, which is the contract's total of the same columns.
+
 ## Project budget, actuals and margin (PSA-006)
 
 Migration `0014_project_financials.sql`. Every project gets one page of budget, actuals and margin, built on one ledger.

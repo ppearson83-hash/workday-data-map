@@ -584,7 +584,8 @@ begin
   if d is null then errs := errs || 'header.accounting_date is missing or not a date'::text; end if;
   if coalesce(h ->> 'company_code', '') = '' then errs := errs || 'header.company_code is missing'::text; end if;
   if coalesce(h ->> 'journal_source', 'manual') not in ('manual', 'customer_invoice', 'supplier_invoice', 'payroll', 'settlement',
-                                                        'depreciation', 'allocation', 'revaluation', 'reversal', 'opening_balance') then
+                                                        'depreciation', 'allocation', 'revaluation', 'reversal', 'opening_balance',
+                                                        'revenue_recognition') then
     errs := errs || format('header.journal_source %s is not a known source', left(h ->> 'journal_source', 40));
   end if;
   if length(h ->> 'memo') > 500 then errs := errs || 'header.memo is longer than 500 characters'::text; end if;
@@ -793,8 +794,8 @@ begin
   -- People post general journals and loads post imports. Sub-ledger journals (customer and supplier invoices) come
   -- only through fin_post_subledger_events (FIN-007), which passes p_subledger; that flag is not reachable from any
   -- granted function.
-  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement', 'payroll', 'allocation') then
-    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts and payroll (FIN-013)' using errcode = 'check_violation';
+  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement', 'payroll', 'allocation', 'revenue_recognition') then
+    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts, payroll (FIN-013) and revenue recognition (PSA-008)' using errcode = 'check_violation';
   end if;
   if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
                                                   when 'loader' then array['manual', 'payroll', 'opening_balance']
@@ -2029,7 +2030,7 @@ end $$;
 create table fin_posting_rule (
   rule_code text not null check (rule_code ~ '^[a-z0-9_]{1,60}$'),
   version int not null check (version > 0),
-  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'payroll_result')
+  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'payroll_result', 'revenue')
                                    and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
   basis text not null check (basis in ('line', 'total', 'tax')),   -- tax (FIN-020): a line's tax_amount
   condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
@@ -2174,8 +2175,8 @@ begin
      or length(ce ->> 'id') > 200 or length(ce ->> 'source') > 200 then
     raise exception 'sub-ledger event: a CloudEvents 1.0 envelope with id, source, type and object data is needed' using errcode = 'check_violation';
   end if;
-  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice', 'customer_payment') then
-    raise exception 'sub-ledger event: Finance posts customer_invoice.*, supplier_invoice.* and customer_payment.* events, not %', left(ce ->> 'type', 60)
+  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'revenue') then
+    raise exception 'sub-ledger event: Finance posts customer_invoice.*, supplier_invoice.*, customer_payment.* and revenue.* events, not %', left(ce ->> 'type', 60)
       using errcode = 'check_violation';
   end if;
   -- The document is named canonically: its kind is the event type's prefix and its id a uuid, so the same invoice
@@ -2370,6 +2371,7 @@ declare
 begin
   src := split_part(p_event.event_type, '.', 1);
   if src = 'customer_payment' then src := 'settlement'; end if;   -- FIN-010: a customer receipt is a settlement journal
+  if src = 'revenue' then src := 'revenue_recognition'; end if;   -- PSA-008: a reclassification, every entry from a line rule
   for l in select value from jsonb_array_elements(d -> 'lines') loop
     n := n + 1;
     -- FIN-020: tax checked against the code's rate on the accounting date, then posted by a 'tax' rule.
@@ -2418,7 +2420,9 @@ begin
   select x into r from jsonb_array_elements(p_rules) x
    where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'total' and head @> (x -> 'condition')
    order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
-  if r is null then
+  if r is null and src = 'revenue_recognition' then
+    null;   -- PSA-008: revenue.recognized has no control account; its line entries balance among themselves
+  elsif r is null then
     errs := errs || format('no posting rule for the %s total (control account)', p_event.event_type);
   else
     used := used || jsonb_build_object('rule_code', r ->> 'rule_code', 'version', (r ->> 'version')::int);
@@ -3677,7 +3681,8 @@ begin
   return jsonb_build_object('rate', r, 'tax', t, 'recoverable', rec, 'nonrecoverable', t - rec);
 end $$;
 
--- The relay: PSA writes customer_invoice.approved and .voided envelopes to core.outbox (PSA-005); the poster hands each
+-- The relay: PSA writes customer_invoice.approved and .voided envelopes (PSA-005) and revenue.recognized envelopes
+-- (PSA-008, the contract asset and liability reclassification) to core.outbox; the poster hands each
 -- one not yet accepted to the intake, in outbox order. A payload the intake refuses is recorded in fin_relay_refusal
 -- and not retried. It reads the outbox only; it never marks rows processed, so other consumers are unaffected.
 create function fin_relay_psa_invoices(p_limit int default 500) returns jsonb language plpgsql volatile security definer as $$
@@ -3688,11 +3693,12 @@ begin
   -- queue outbox rows (0028) cannot put an invoice into the ledger.
   for o in select x.id, x.topic, x.payload,
                   exists (select 1 from event_log v
-                           where v.id = x.event_id and v.event_type = x.topic and v.subject_type = 'invoice'
+                           where v.id = x.event_id and v.event_type = x.topic
+                             and v.subject_type = case when x.topic = 'revenue.recognized' then 'customer_contract' else 'invoice' end
                              and v.subject_id = x.subject_id and v.payload = x.payload
                              and v.actor_service is null and v.actor_person_id is not null) as trusted
              from outbox x
-            where x.topic in ('customer_invoice.approved', 'customer_invoice.voided')
+            where x.topic in ('customer_invoice.approved', 'customer_invoice.voided', 'revenue.recognized')
               and not exists (select 1 from fin_relay_refusal f where f.outbox_id = x.id)
               and not exists (select 1 from fin_subledger_event e where e.source = x.payload ->> 'source' and e.ce_id = x.payload ->> 'id')
             order by x.id limit greatest(least(p_limit, 2000), 1) loop

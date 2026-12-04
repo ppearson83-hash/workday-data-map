@@ -37,8 +37,8 @@ time_approval,270
 billable_transaction,1890
 project_transaction,1890
 billable_action,0
-schedule_template,2
-schedule_template_line,7
+schedule_template,4
+schedule_template_line,9
 schedule,0
 schedule_installment,0
 tax_code,2

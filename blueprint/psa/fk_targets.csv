@@ -142,3 +142,6 @@ forecast_threshold,project_id,psa.project,psa.project.id (unchanged),PSA-009
 forecast_threshold,set_by,core.person,core.person.id (unchanged),PSA-009
 forecast_alert_state,project_id,psa.project,psa.project.id (unchanged),PSA-009
 forecast_alert_state,event_id,core.event_log,core.event_log.id (unchanged),PSA-009
+revenue_recognition,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-008
+revenue_recognition,drafted_by,core.person,core.person.id (unchanged),PSA-008
+revenue_recognition,decided_by,core.person,core.person.id (unchanged),PSA-008
