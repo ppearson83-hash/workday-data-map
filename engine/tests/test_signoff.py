@@ -22,8 +22,21 @@ def sign(d, names=None):
     return doc
 
 
+def control(d):
+    """INT-017: a money file also needs the source's figures and a runs folder; here the synthetic extract's own."""
+    spec = yaml.safe_load(open(os.path.join(d, 'spec.yaml')))
+    if not spec.get('money'):
+        return []
+    rec = json.load(open(os.path.join(d, 'out', 'test', 'run_record.json')))
+    p = os.path.join(d, 'control.json')
+    json.dump({**rec['source'], 'ref': 'synthetic pay run'}, open(p, 'w'))
+    prm = os.path.join(d, 'params.yaml')   # the launch parameters name the period
+    yaml.safe_dump(yaml.safe_load(open(os.path.join(d, 'decisions.yaml')))['test_parameters'], open(prm, 'w'))
+    return ['--control', p, '--runs', os.path.join(d, 'runs'), '--params', prm]
+
+
 def run(d, *extra, capsys=None):
-    rc = run_integration.main([d, os.path.join(d, 'out', 'test', 'raas_sample.json'), '-o', os.path.join(d, 'live.out'), *extra])
+    rc = run_integration.main([d, os.path.join(d, 'out', 'test', 'raas_sample.json'), '-o', os.path.join(d, 'live.out'), *control(d), *extra])
     return rc, (capsys.readouterr().err if capsys else '')
 
 

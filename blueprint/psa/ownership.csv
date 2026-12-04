@@ -63,4 +63,6 @@ budget_version,psa-owned,psa,,yes,,,PSA-006
 time_pull_back,psa-owned,psa,,yes,,,PSA-019
 forecast_threshold,psa-owned,psa,,yes,,,"PSA-009: the share of budget at which EAC raises budget.threshold_crossed, per project or the default."
 forecast_alert_state,psa-owned,psa,,yes,,,"PSA-009: whether a project is over its threshold, so the alert fires once per crossing."
+contract_margin_floor,psa-owned,psa,,yes,,,"PSA-014: the floor margin bill rates are checked against, per role or the default."
+contract_version,psa-owned,psa,,yes,,,"PSA-014: a contract as it stood before each amendment, readable as of its dates."
 revenue_recognition,psa-owned,psa,,yes,,,"PSA-008: revenue recognised per contract line and period, drafted then approved by a revenue accountant."

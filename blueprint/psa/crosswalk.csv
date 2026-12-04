@@ -120,4 +120,6 @@ budget_version,plan_structure,merged,PSA-006: one row per budget version (Assign
 time_pull_back,time_block,merged,PSA-019: a rule-approved time block pulled back for a person to decide (Workday has no such record: gap).
 forecast_threshold,,gap,PSA-009: alert thresholds are not stored in the catalog
 forecast_alert_state,,gap,PSA-009: drift alert state is not stored in the catalog
+contract_margin_floor,,gap,PSA-014: floor margins are not stored in the catalog
+contract_version,customer_contract,merged,PSA-014: prior versions of a contract (Workday keeps amendment history on the contract)
 revenue_recognition,revenue_recognition_installment,merged,PSA-008: revenue recognised per contract line and period; the installments it recognises are on the schedule engine

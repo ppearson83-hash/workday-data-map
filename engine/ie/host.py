@@ -25,13 +25,18 @@ from the extract, the target's host or path, or an error message that could quot
 <folder>/<integration>.json and only adds, changes and the spec's leaver records are sent; the folder must be outside
 any git checkout (ie/delta.py, engine/host/README.md).
 
+--control <control.json> --runs <folder> [--reissue-by NAME --reissue-reason TEXT] (INT-017): required for a money
+file (a spec with a money block). The file is delivered only when its record count and amount totals equal the source's
+figures and the period has no released run; the run record (with the totals) goes to the runs folder, which must be
+outside any git checkout. The run log gets the run id and whether the figures tied, never an amount.
+
 --drop-invalid-synthetic-rows (only with --synthetic): the engine's synthetic extracts deliberately carry edge cases,
 including a blank mandatory field, so the validator has something to catch. A reference run that should succeed
 drops the entries whose rows fail validation and records how many it dropped. A real extract never gets this.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 import yaml
-from . import delta, runtime, signoff, validate
+from . import delta, money, runtime, signoff, validate
 
 EXIT_REFUSED, EXIT_INVALID, EXIT_DELIVERY = 2, 3, 4
 
@@ -76,21 +81,21 @@ def file_name(integ, spec, params, now, seq=1):
 
 
 def render_checked(spec, mapping, entries, params, drop_invalid=False):
-    """(text, validation report, entries dropped). Dropping re-renders without each failing detail row's entry."""
+    """(text, validation report, entries dropped, entries sent). Dropping re-renders without each failing detail row's entry."""
     text = runtime.render(spec, mapping, entries, params)
-    rep = validate.validate(spec, text)
+    rep = validate.merge(validate.validate(spec, text), validate.fixed_values(spec, mapping, entries, params))
     dropped = 0
     if drop_invalid and rep['status'] == 'fail':
         # issue rows count from 1 after any title row: header records first, then one detail row per entry
         nh = len(runtime.layout(spec)[0])
         bad_entries = {i['row'] - 1 - nh for i in rep['issues'] if i['row'] > 0}
         if any(r < 0 or r >= len(entries) for r in bad_entries) or any(i['row'] == 0 for i in rep['issues']):
-            return text, rep, 0          # a file-level, header or trailer problem: dropping rows cannot fix it
+            return text, rep, 0, entries   # a file-level, header or trailer problem: dropping rows cannot fix it
         keep = [e for i, e in enumerate(entries) if i not in bad_entries]
         dropped = len(entries) - len(keep)
         text = runtime.render(spec, mapping, keep, params)
-        rep = validate.validate(spec, text)
-    return text, rep, dropped
+        rep = validate.merge(validate.validate(spec, text), validate.fixed_values(spec, mapping, keep, params))
+    return text, rep, dropped, (keep if dropped else entries)
 
 
 # ---------- delivery ----------
@@ -185,7 +190,7 @@ class _NothingToSend(Exception):
 
 
 def run(folder, extract, target, log_path, params_path=None, synthetic=False, drop_invalid=False, now=None, env=None, seq=1,
-        state=None, allow_mass_leavers=False):
+        state=None, allow_mass_leavers=False, control=None, runs=None, reissue=None):
     started = time.monotonic()
     now = now or datetime.datetime.now(datetime.timezone.utc)
     integration = os.path.basename(os.path.normpath(folder))
@@ -205,7 +210,7 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
         if synthetic and os.path.realpath(extract) != sample:
             raise RunError('refused', '--synthetic runs only on the engine\'s own out/test/raas_sample.json', EXIT_REFUSED)
         if not synthetic:
-            probs = signoff.check(mapping, signoff.load(folder), spec)
+            probs = signoff.check(mapping, signoff.load(folder), spec, folder)
             if probs:
                 raise RunError('refused', f'sign-off not valid ({len(probs)} problems): run python -m ie signoff', EXIT_REFUSED)
         raw = open(extract, 'rb').read()
@@ -232,16 +237,30 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
             if not entries:
                 entry.update({'status': 'no_changes', 'rows': 0})
                 raise _NothingToSend()
-        text, rep, dropped = render_checked(spec, mapping, entries, params or {}, drop_invalid)
+        text, rep, dropped, entries = render_checked(spec, mapping, entries, params or {}, drop_invalid)
         body = text.encode('utf-8')
         entry.update({'rows': rep.get('records'), 'validation': rep['status'], 'issues': len(rep.get('issues', [])),
                       'issue_fields': sorted({i['field'] for i in rep.get('issues', [])}), 'dropped_synthetic_entries': dropped,
                       'bytes': len(body), 'output_sha256': sha256(body)})
         if rep['status'] != 'pass':   # 'not_checked' (no validator for the format yet) is refused too
             raise RunError('invalid', f'the file was not delivered: validation {rep["status"]}', EXIT_INVALID)
+        if spec.get('money'):   # INT-017: tie to the source and refuse a second file for the period
+            try:
+                if not (control and runs):
+                    raise money.MoneyRefused('a money file needs --control and --runs')
+                rec = money.release(spec, mapping, entries, params or {}, money.read_control(control, spec), runs, reissue,
+                                    entry['mapping_sha256'], synthetic=synthetic)
+            except money.MoneyRefused as e:
+                raise RunError('refused', str(e), EXIT_REFUSED)
+            entry['money'] = {'run_id': rec['run_id'], 'status': rec['status'], 'reissue': bool(rec.get('reissue'))}
+            if rec['status'] != 'cleared':
+                raise RunError('refused', f"money run {rec['run_id']} refused ({len(rec['reasons'])} reasons in its run record): not delivered", EXIT_INVALID)
         name = file_name(integ, spec, params or {}, now, seq)
         entry['file_name'] = name if synthetic else None   # a real name can carry an employer id
         entry['delivered_by'] = deliver(target, name, body, env)
+        if spec.get('money'):   # a failed delivery leaves the run cleared, not released, so a plain retry is allowed
+            money.released(runs, rec, f"host:{entry['target']}")
+            entry['money']['status'] = 'released'
         if snap_path:
             delta.save(snap_path, new_snap)   # only after the supplier has the file, so a failed delivery is resent
         entry['status'] = 'ok'
@@ -274,11 +293,16 @@ def main(argv=None):
                                     'Must be outside any git checkout; see engine/host/README.md')
     ap.add_argument('--allow-mass-leavers', action='store_true',
                     help='send leavers even when more than half of the last run has gone (a short extract is refused otherwise)')
+    ap.add_argument('--control', help='INT-017: the source figures a money file must tie to (JSON)')
+    ap.add_argument('--runs', help='INT-017: run records folder, outside any git checkout')
+    ap.add_argument('--reissue-by')
+    ap.add_argument('--reissue-reason')
     a = ap.parse_args(argv)
     if a.synthetic:
         print('SYNTHETIC RUN: exempt from sign-off (INT-015); not for real data', file=sys.stderr)
     code, entry = run(a.folder, a.extract, a.deliver, a.log, a.params, a.synthetic, a.drop_invalid_synthetic_rows, seq=a.seq,
-                      state=a.state, allow_mass_leavers=a.allow_mass_leavers)
+                      state=a.state, allow_mass_leavers=a.allow_mass_leavers, control=a.control, runs=a.runs,
+                      reissue={'by': a.reissue_by, 'reason': a.reissue_reason} if (a.reissue_by or a.reissue_reason) else None)
     print(json.dumps(entry, sort_keys=True))
     return code
 

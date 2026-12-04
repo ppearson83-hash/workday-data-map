@@ -15,6 +15,7 @@ FABRIC_WORKSPACE_ID, FABRIC_READER_CLIENT_ID, FABRIC_READER_CLIENT_SECRET.
 import os
 import struct
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -35,15 +36,35 @@ def list_paths(api, ws, directory, scope=STORAGE, ok=(200,)):
 
 
 def table_folders(admin, ws, lh):
-    """Every table folder in the lakehouse (schema-enabled: Tables/<schema>/<table>), seen by the deploy app."""
-    _, schemas = list_paths(admin, ws, f'{lh}/Tables')
+    """Every table folder in the lakehouse, seen by the deploy app. Works for both layouts: Tables/<table> (the
+    default lakehouse, where the SQL endpoint shows dbo.<table>) and Tables/<schema>/<table> (schema-enabled). A
+    folder is a table when it holds a _delta_log; any other folder under Tables is a schema."""
+    _, top = list_paths(admin, ws, f'{lh}/Tables')
     tables = []
-    for s in schemas:
-        _, names = list_paths(admin, ws, s)
-        tables += names
+    for entry in top:
+        _, kids = list_paths(admin, ws, entry)
+        if any(k.rsplit('/', 1)[-1] == '_delta_log' for k in kids):
+            tables.append(entry)
+        else:
+            for k in kids:
+                _, inner = list_paths(admin, ws, k)
+                if any(i.rsplit('/', 1)[-1] == '_delta_log' for i in inner):
+                    tables.append(k)
     if not tables:
         sys.exit('the deploy app sees no tables in the lakehouse; refusing to pass a probe with nothing to try')
     return tables
+
+
+def sql_name(table_path):
+    """The SQL endpoint name of a table folder: Tables/<t> is dbo.<t>, Tables/<schema>/<t> is <schema>.<t>."""
+    parts = table_path.split('/')
+    i = parts.index('Tables')
+    rest = parts[i + 1:]
+    if len(rest) == 1:
+        return 'dbo', rest[0]
+    if len(rest) == 2:
+        return rest[0], rest[1]
+    sys.exit('a table folder has an unexpected depth; refusing to guess its SQL name')
 
 
 def endpoint_host(admin, ws, lh):
@@ -96,6 +117,15 @@ def probe_onelake(reader, ws, lh, tables, files=()):
     return leaks
 
 
+class MetadataBusy(Exception):
+    """The SQL endpoint is still syncing table metadata after the load (error 3961); the whole SQL probe is retried."""
+
+
+def is_metadata_busy(e):
+    m = str(e).lower()
+    return '3961' in m or 'snapshot isolation transaction failed' in m
+
+
 def sql_connect(host, token):
     from mssql_python import connect
     raw = token.encode('utf-16-le')
@@ -111,7 +141,21 @@ def alive(cur):
         return False
 
 
-def probe_sql(host, token, tables):
+def probe_sql(host, token, tables, tries=6, wait_s=30):
+    """Retries only while the endpoint is still syncing metadata after the load (3961), then fails closed. Leaks
+    found by an interrupted attempt are kept: a later clean attempt never erases them."""
+    found = []
+    for attempt in range(1, tries + 1):
+        try:
+            return found + probe_sql_once(host, token, tables, found)
+        except MetadataBusy:
+            print(f'sql: endpoint metadata still syncing after the load (attempt {attempt} of {tries})')
+            if attempt < tries:
+                time.sleep(wait_s)
+    sys.exit('sql probe: the endpoint never finished syncing metadata; refusing to count it as a denial')
+
+
+def probe_sql_once(host, token, tables, found):
     """A recognised login denial (18456) passes. Any other connect error fails: a missing driver, DNS, a timeout or
     TLS must never look like a denial. Once connected, nothing may be visible, and every refused SELECT must be a
     permission or unknown-object refusal on a live connection."""
@@ -122,7 +166,24 @@ def probe_sql(host, token, tables):
             print('sql: login refused for the reader (18456), so no table is reachable')
             return []
         sys.exit(f'sql probe could not run ({type(e).__name__}); refusing to count it as a denial')
-    leaks = []
+    try:
+        leaks = []
+        run_queries(conn, tables, leaks)
+        return leaks
+    except Exception as e:  # noqa: BLE001
+        if is_metadata_busy(e):
+            found += leaks
+            raise MetadataBusy() from None
+        raise
+    finally:
+        try:
+            conn.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def run_queries(conn, tables, leaks):
+    """Appends to `leaks` as it goes, so an interrupted run still reports what it found."""
     cur = conn.cursor()
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
     n = cur.fetchone()[0]
@@ -131,22 +192,23 @@ def probe_sql(host, token, tables):
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
     if cur.fetchone()[0]:
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
-    outcomes = {'denied': 0}
+    denied = 0
     for t in tables:
-        schema, name = t.split('/')[-2:]
+        schema, name = sql_name(t)
         try:
             cur.execute(f'SELECT TOP 1 * FROM [{schema}].[{name}]')
             cur.fetchall()
             leaks.append('a SELECT on a lakehouse table succeeded for the reader')
             continue
         except Exception as e:  # noqa: BLE001
+            if is_metadata_busy(e):
+                raise
             if not is_select_denied(e):
                 sys.exit(f'sql probe got an unexpected error ({type(e).__name__}); refusing to count it as a denial')
         if not alive(cur):
             sys.exit('sql probe lost its connection mid-run; refusing to count the remaining tables as denied')
-        outcomes['denied'] += 1
-    conn.close()
-    print(f'sql: {len(tables)} table(s) tried as the reader, {outcomes["denied"]} refused')
+        denied += 1
+    print(f'sql: {len(tables)} table(s) tried as the reader, {denied} refused')
     return leaks
 
 
