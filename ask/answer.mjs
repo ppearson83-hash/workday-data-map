@@ -104,7 +104,9 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
   if (c.includes(';')) return { ok: false, reason: 'more than one statement' };
   // An array literal is allowed (rpt_aggregate's dimensions: array['job_profile']); a subscript is not, since x[1].fn is
   // one more way to call fn (review of #435). Every [ must open an ARRAY[...] constructor.
-  if ([...c.matchAll(/\[/g)].some((m) => !/\barray\s*$/i.test(c.slice(0, m.index))) || /\]\s*[[.]/.test(c))
+  // "array" after a dot or as an alias is a column name, so s.array[1] would be a subscript: refuse both forms.
+  if ([...c.matchAll(/\[/g)].some((m) => !/\barray\s*$/i.test(c.slice(0, m.index)) || /\.\s*array\s*$/i.test(c.slice(0, m.index)))
+      || /\]\s*[[.]/.test(c) || /\bas\s+array\b/i.test(c))
     return { ok: false, reason: 'uses square brackets other than an array[...] list, which is not allowed' };
   if (!/^\s*\(*\s*(select|with)\b/i.test(c)) return { ok: false, reason: 'not a SELECT query' };
   const bad = c.match(DENY);
@@ -154,6 +156,9 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
  * transaction: SEC-008 logs every read of pay and other sensitive data in the same transaction. The guard keeps the
  * statement to one SELECT with no writing function, and core_app's grants and row security decide the rest.
  */
+/** The question as a claims value: no NUL (jsonb refuses \u0000) and cut by code point, so no emoji is split in two. */
+const cleanPurpose = (q) => Array.from(String(q).replace(/\u0000/g, '').replace(/[\uD800-\uDFFF]/gu, '')).slice(0, 200).join('');
+
 export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null } = {}) {
   if (login != null && !/^[a-z_][a-z0-9_]*$/.test(login)) throw new Error('login must be a plain role name');
   return db.transaction(async (tx) => {
@@ -161,7 +166,7 @@ export async function asPerson(db, person_id, fn, { login = null, via_agent = nu
     if (!sub) throw new Error('that person has no sign-in');
     // An agent asking on the person's behalf says so: the SEC-010 wall and rpt_aggregate suppression key off it.
     await tx.query("select set_config('request.jwt.claims', $1, true)",
-      [JSON.stringify({ sub, channel: 'ai-009', ...(purpose ? { purpose: String(purpose).slice(0, 200) } : {}), ...(via_agent ? { via_agent, task } : {}) })]);
+      [JSON.stringify({ sub, channel: 'ai-009', ...(purpose ? { purpose: cleanPurpose(purpose) } : {}), ...(via_agent ? { via_agent, task } : {}) })]);
     // Production connects as a non-superuser login, so session_user checks (core_writer_kind, pg_has_role) never see
     // an owner; the PGlite test database has only its default user.
     if (login) await tx.exec(`set local session authorization ${login}`);
