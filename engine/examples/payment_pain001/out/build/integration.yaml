@@ -1,0 +1,35 @@
+integration: INT_SUPPLIER_PAYMENT_PAIN001_Outbound
+spec: supplier-payment-pain001
+pattern: eib_outbound
+add_ons:
+- document_transformation
+source:
+  raas_report: INT_SUPPLIER_PAYMENT_PAIN001_Outbound
+  format: json
+launch_parameters:
+- created_at
+- debtor_bic
+- debtor_iban
+- debtor_name
+- execution_date
+- payment_run_id
+output:
+  format:
+    type: xml
+    encoding: utf-8
+    line_ending: lf
+    namespace: urn:iso:std:iso:20022:tech:xsd:pain.001.001.09
+    root: Document/CstmrCdtTrfInitn
+    xsd: iso20022/pain.001.001.09.xsd
+  file_name_pattern: PAIN001_{payment_run_id}.xml
+transport:
+  method: portal_upload
+  frequency: per released payment run
+  file_name_pattern: PAIN001_{payment_run_id}.xml
+security:
+  issg: ISSG_INT_SUPPLIER_PAYMENT_PAIN001_Outbound
+  group: constrained
+  domains: []
+  summary: security/summary.json
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)

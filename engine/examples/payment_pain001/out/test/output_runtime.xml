@@ -1,0 +1,148 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>PRUN-SYN-2026-11-001</MsgId>
+      <CreDtTm>2026-11-26T09:30:00</CreDtTm>
+      <NbOfTxs>6</NbOfTxs>
+      <CtrlSum>8593.50</CtrlSum>
+      <InitgPty>
+        <Nm>Example Company Ltd</Nm>
+      </InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>PRUN-SYN-2026-11-001</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <ReqdExctnDt>
+        <Dt>2026-11-27</Dt>
+      </ReqdExctnDt>
+      <Dbtr>
+        <Nm>Example Company Ltd</Nm>
+      </Dbtr>
+      <DbtrAcct>
+        <Id>
+          <IBAN>********************99</IBAN>
+        </Id>
+      </DbtrAcct>
+      <DbtrAgt>
+        <FinInstnId>
+          <BICFI>******00</BICFI>
+        </FinInstnId>
+      </DbtrAgt>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0001</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">1329.14</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>Northwind Office Supplies Ltd</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>****************00</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4100</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0002</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">645.85</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>O'Neill &amp; Sons Haulage</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>**************01</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4101</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0003</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">2621.19</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>Café Zoë SARL</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>****************00</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4102</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0004</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">336.12</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>Example Facilities GmbH</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>**************03</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4103</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0005</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">2166.73</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>Northwind Office Supplies Ltd</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>****************00</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4104; INV-5000; INV-5001; INV-5002; INV-5003; INV-5004; INV-5005; INV-5006; INV-5007; INV-5008; INV-5009; INV-5010; INV-5011; INV-5012;</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId>
+          <EndToEndId>PRUN-SYN-0006</EndToEndId>
+        </PmtId>
+        <Amt>
+          <InstdAmt Ccy="EUR">1494.47</InstdAmt>
+        </Amt>
+        <Cdtr>
+          <Nm>O'Neill &amp; Sons Haulage</Nm>
+        </Cdtr>
+        <CdtrAcct>
+          <Id>
+            <IBAN>**************05</IBAN>
+          </Id>
+        </CdtrAcct>
+        <RmtInf>
+          <Ustrd>INV-4105</Ustrd>
+        </RmtInf>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

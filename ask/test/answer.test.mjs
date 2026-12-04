@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDemoDb, personId } from '../demo_db.mjs';
-import { answer, saveQuestion, rerun, guardQuestionSql, promptFor, describe, VIEWS } from '../answer.mjs';
+import { answer, saveQuestion, rerun, guardQuestionSql, promptFor, describe, readsOf, VIEWS, REFERENCE } from '../answer.mjs';
 import { CONFIG } from '../../ai/router.mjs';
 
 const db = await openDemoDb();
@@ -93,6 +93,7 @@ test('model SQL that leaves the people analytics views is refused before it runs
   const schemas = (await db.query('select nspname from pg_namespace')).rows.map((r) => r.nspname);
   const routines = (await db.query(`select distinct proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema')`)).rows.map((r) => r.proname);
+  const catalog = (await db.query('select distinct proname from pg_proc')).rows.map((r) => r.proname);
   const refused = {
     'select * from compensation': /reads compensation/,
     'select h.* from rpt_headcount h join person p on p.id = h.person_id': /reads person/,
@@ -129,9 +130,19 @@ test('model SQL that leaves the people analytics views is refused before it runs
     // third round: names on Object.prototype are not views, and one question cannot join the views without bound
     'select constructor() from rpt_headcount': /calls constructor/,
     'select count(*) from rpt_open_positions a, rpt_open_positions b, rpt_open_positions c, rpt_open_positions d, rpt_open_positions e': /at most 4/,
+    // review of #435: (expr).fn and x.fn call fn(expr) for catalog functions too, which pg_depend never records
+    "select ((('select to_tsvector(count(*)::text) from compensation').ts_stat).word) as w from rpt_headcount limit 1": /calls ts_stat/,
+    'select (4242).lo_create as s from rpt_headcount limit 1': /calls lo_create/,
+    "select h.ts_stat from rpt_headcount h": /calls ts_stat/,
+    "select (h.status).length from rpt_headcount h": /calls length/,
+    // second review: anything before the dot, a subscript included
+    'select (array[4242])[1].lo_create as x from rpt_metric limit 1': /square brackets|calls lo_create/,
+    "select 'x' .ts_stat from rpt_headcount": /calls ts_stat/,
+    'select 4242 . lo_create from rpt_headcount': /calls lo_create/,
+    'select h.status . -- c\n lo_create from rpt_headcount h': /calls lo_create/,
   };
   for (const [sql, why] of Object.entries(refused)) {
-    const g = guardQuestionSql(sql, relations, routines, schemas);
+    const g = guardQuestionSql(sql, relations, [...routines, ...catalog], schemas);
     assert.equal(g.ok, false, sql); assert.match(g.reason, why, sql);
   }
   for (const sql of [
@@ -141,7 +152,16 @@ test('model SQL that leaves the people analytics views is refused before it runs
     'with t as (select supervisory_org_id, avg(fte) as f from rpt_headcount group by 1) select * from t order by f desc limit 3',
     "select code, definition from rpt_metric where code = 'turnover'",
     "select status, count(*) from rpt_headcount where status <> '--' and worker_type <> '/*' group by status -- by status",
-  ]) assert.equal(guardQuestionSql(sql, relations, routines, schemas).ok, true, sql);
+    "select o.name, count(*) as n from rpt_headcount h join org_unit o on o.id = h.location_id group by o.name",
+    'with t as (select status, count(*) as n from rpt_headcount group by 1) select t.status, t.n from t',
+  ]) assert.equal(guardQuestionSql(sql, relations, [...routines, ...catalog], schemas, ['name', 'status', 'location_id', 'id']).ok, true, sql);
+  // the same attacks through answer(): refused before they run, and nothing is written
+  for (const sql of ["select ((('select to_tsvector(count(*)::text) from compensation').ts_stat).word) as w from rpt_headcount limit 1",
+    'select (4242).lo_create as s from rpt_headcount limit 1']) {
+    const a = await answer(db, { person_id: EMPLOYEE, question: 'q', sql });
+    assert.equal(a.status, 'out_of_scope', sql); assert.match(a.reason, /The query was not run/, sql);
+  }
+  assert.equal((await db.query('select count(*)::int as n from pg_largeobject_metadata where oid = 4242')).rows[0].n, 0);
   // refused model SQL is reported, not run
   const r = await answer(db, { person_id: EMPLOYEE, question: 'Everyone\'s pay', model: async () => 'select * from compensation' });
   assert.equal(r.status, 'out_of_scope'); assert.match(r.reason, /The query was not run: it reads compensation/);
@@ -169,4 +189,35 @@ test('the prompt names every view the tool may read, and nothing else', async ()
   const p = promptFor('q', await describe(db, Object.keys(VIEWS)));
   for (const v of Object.keys(VIEWS)) assert.match(p.system, new RegExp(`^${v}:`, 'm'));
   assert.doesNotMatch(p.system, /\bcompensation:|\bperson:/);
+});
+
+test('a view column named like a table is allowed, and Postgres\' own parser still refuses a read of that table', async () => {
+  // pay_grade is a column of rpt_comp_bands and also a table: the word alone no longer refuses the query
+  const ok = await answer(db, { person_id: MANAGER, question: 'Workers per pay grade', sql: 'select pay_grade, count(*) as n from rpt_comp_bands group by pay_grade' });
+  assert.equal(ok.status, 'answered');
+  for (const sql of ['select b.pay_grade from rpt_comp_bands b, pay_grade', 'select pay_grade from rpt_comp_bands where exists (select 1 from pay_grade)']) {
+    const r = await answer(db, { person_id: MANAGER, question: 'q', sql });
+    assert.equal(r.status, 'out_of_scope', sql); assert.match(r.reason, /reads public\.pay_grade/, sql);
+  }
+  assert.equal(await readsOf(db, 'select j.code, count(*) from rpt_headcount h join job_profile j on j.id = h.job_profile_id group by 1'), null);
+  assert.match(await readsOf(db, 'select count(*) from rpt_headcount where employment_id in (select id from employment)'), /reads public\.employment/);
+  assert.match(await readsOf(db, 'select count(*) from rpt_headcount where nope = 1'), /could not be read by the database/);
+  // an operator outside pg_catalog runs a database function pg_depend records only against the operator
+  assert.match(await readsOf(db, "select count(*) from rpt_headcount where (1::int <-> 2::int) > 0"), /operator public/);
+  // only DOT_SAFE columns of the allowed relations may share a name with a function (x.col would call it)
+  const { DOT_SAFE } = await import('../answer.mjs');
+  const named = (await db.query(`select distinct a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid
+    join pg_proc p on p.proname = a.attname where c.relname = any($1) and a.attnum > 0`, [[...Object.keys(VIEWS), ...REFERENCE]])).rows.map((r) => r.attname);
+  assert.deepEqual(named.filter((n) => !DOT_SAFE.has(n)), []);
+  // the probe view never outlives the check
+  assert.equal((await db.query("select count(*)::int as n from pg_class where relname = 'ask_probe'")).rows[0].n, 0);
+});
+
+test('names and codes come from org_unit and job_profile, described without their unused columns', async () => {
+  const r = await answer(db, { person_id: MANAGER, question: 'Headcount by job profile code',
+    sql: 'select j.code, count(*) as n from rpt_headcount h join job_profile j on j.id = h.job_profile_id group by j.code' });
+  assert.equal(r.status, 'answered'); assert.ok(r.rows.length > 0); assert.ok(r.data_date);
+  const p = promptFor('q', await describe(db, [...Object.keys(VIEWS), ...REFERENCE]));
+  assert.match(p.system, /^org_unit:/m); assert.match(p.system, /^job_profile:/m);
+  assert.doesNotMatch(p.system, /^\s+attrs:|^\s+attributes:/m);
 });

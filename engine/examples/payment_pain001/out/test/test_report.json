@@ -1,0 +1,49 @@
+{
+  "map_version": "map-5158ae5021",
+  "rows": 6,
+  "runtime_vs_xslt": "n/a (no XSLT for this format)",
+  "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 0,
+    "gap": 0,
+    "unbound": 0,
+    "workday_sourced_fields": 0
+  },
+  "validation": {
+    "format": "xml",
+    "status": "pass",
+    "records": 6,
+    "issues": []
+  },
+  "money": {
+    "run_record": "test/run_record.json",
+    "status": "released",
+    "reasons": []
+  },
+  "masked": {
+    "classes": [
+      "bank",
+      "gov_id"
+    ],
+    "values": 8
+  },
+  "signoff": {
+    "status": "unsigned",
+    "mapping_sha256": "96775f74dd9f0a3bd4b9d2f9db970a5efa43c62c2c47ca7542475598f317637c",
+    "required_roles": [
+      "hr_owner",
+      "finance_owner"
+    ],
+    "signed": [],
+    "problems": [
+      "no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it"
+    ],
+    "test_run": "synthetic data: exempt from sign-off"
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [],
+    "sent_without_reason": []
+  },
+  "decisions": []
+}

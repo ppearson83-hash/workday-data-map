@@ -2,8 +2,10 @@
 # CI-004 refresh bot, step 1 (no secrets). Usage: refresh_merge.sh PR_CHECKOUT MAIN_SHA
 # Runs from main's checkout against the pull request's checkout: merges MAIN_SHA in and rebuilds what the pipeline
 # generates, the routine a thread runs by hand (CI_GATE.md, "Behind main").
-# Conflicts in generated files (`generated` in .github/ci/suites.json) take main's copy, or follow main's delete, and
-# the rebuild regenerates them from the merged sources. A conflict anywhere else needs a person: the files go to
+# Conflicts in the shared registers (architecture/modules.json, security/sensitivity/register.csv) are merged row by
+# row by merge_registers.py (CI-006); one it cannot merge stays a conflict. Conflicts in generated files (`generated`
+# in .github/ci/suites.json) take main's copy, or follow main's delete, and the rebuild regenerates them from the
+# merged sources. A conflict anywhere else needs a person: the files go to
 # $GITHUB_OUTPUT (conflicts=) and the script exits 1. So does a rebuild that changes anything but generated files.
 set -euo pipefail
 TOOLS=$(cd "$(dirname "$0")" && pwd)
@@ -15,6 +17,7 @@ git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git fetch -q --no-tags origin "$MAIN_SHA"
 
 if ! git merge -q --no-edit "$MAIN_SHA"; then
+  python3 "$TOOLS/merge_registers.py" || true
   conflicted=$(git diff --name-only --diff-filter=U)
   if bad=$(outside <<<"$conflicted"); then
     while IFS= read -r f; do

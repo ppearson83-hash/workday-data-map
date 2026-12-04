@@ -60,8 +60,12 @@ def validate(spec):
         p.append('records is empty')
     if sum(1 for r in recs if r.get('occurs', 'per_worker') != 'once') != 1 and recs:
         p.append('exactly one record must repeat (occurs per_worker or per_worker_per_period)')
-    rec_ids = set()
+    rec_ids, once_els = set(), set()
     for r in recs:
+        if fmt == 'xml' and r.get('xml_parent') and r['xml_parent'] not in once_els:
+            p.append(f"{r.get('id')}: xml_parent {r['xml_parent']} must be the element of a record that occurs once, earlier in the spec")
+        if r.get('occurs', 'per_worker') == 'once':
+            once_els.add(r.get('xml_element') or r.get('id'))
         rid = r.get('id')
         if not rid or rid in rec_ids:
             p.append(f'record id {rid!r} missing or repeated')
