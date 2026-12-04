@@ -141,7 +141,7 @@ def test_sql_unexpected_select_error_fails(monkeypatch):
         def execute(self, q):
             self.last = q
             if q.startswith('SELECT TOP'):
-                raise RuntimeError('Communication link failure')
+                raise RuntimeError('Something the probe has never seen (24000)')
     monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Odd((0, 0), False)))
     with pytest.raises(SystemExit, match='unexpected error'):
         probe.probe_sql('h', 't', TABLES)
@@ -200,7 +200,7 @@ def test_sql_never_settles_fails_closed(monkeypatch):
         c.execute = lambda q: (_ for _ in ()).throw(RuntimeError(BUSY))
         return Conn(c)
     monkeypatch.setattr(probe, 'sql_connect', connect)
-    with pytest.raises(SystemExit, match='never finished syncing'):
+    with pytest.raises(SystemExit, match='never settled'):
         probe.probe_sql('h', 't', TABLES, tries=3, wait_s=0)
 
 
@@ -257,3 +257,28 @@ def test_sql_error_hides_logins_and_hosts():
     for leak in ('Reader', 'Contoso', 'svc-x', 'abc-123', 'DataWarehouse', 'database.windows', 'bob@'):
         assert leak not in out, out
     assert "user '<user>'" in out and '<host>' in out
+
+
+def test_server_disconnect_is_retried_and_leaks_kept(monkeypatch):
+    # run 47419781967: "Unspecified error occurred on SQL Server. Connection may have been terminated by the server."
+    class Drop(Cur):
+        def execute(self, q):
+            raise RuntimeError('DDBC Error: [Microsoft]Unspecified error occurred on SQL Server. '
+                               'Connection may have been terminated by the server.')
+    curs = [Drop((0, 0), False), Cur((0, 0), False)]
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(curs.pop(0)))
+    assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
+    assert not curs
+
+
+def test_link_failure_on_a_select_is_never_a_denial(monkeypatch):
+    def connect(h, t):
+        class Link(Cur):
+            def execute(self, q):
+                if q.startswith('SELECT TOP'):
+                    raise RuntimeError('Communication link failure')
+                super().execute(q)
+        return Conn(Link((0, 0), False))
+    monkeypatch.setattr(probe, 'sql_connect', connect)
+    with pytest.raises(SystemExit, match='never settled'):
+        probe.probe_sql('h', 't', TABLES, tries=2, wait_s=0)

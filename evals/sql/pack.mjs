@@ -76,6 +76,12 @@ export function guardReaderSql(raw) {
   if (/"\s*pg_/i.test(sql)) return { ok: false, sql, reason: 'names a pg_ object' };
   const c = blank(sql);
   if (/\bpg_[a-z0-9_]*/i.test(c)) return { ok: false, sql, reason: 'names a pg_ object' };
+  // Functional notation calls a function with no "name(" in the text: ('select ...').ts_stat runs a query and
+  // (4242).lo_create writes (found on AI-009, #435). Only name.name is allowed, and relationsOf checks the second name
+  // is a column; a dot after a bracket, a number or a string, or before a quoted name, is refused.
+  const strs = sql.replace(/'(?:[^']|'')*'|--[^\n]*/g, ' ');   // strings and comments out, quoted names kept
+  if (/\.\s*"/.test(strs) || [...c.matchAll(/(\S*)\s*\.\s*[a-z_]/gi)].some((m) => !/(^|[^a-z0-9_])[a-z_][a-z0-9_]*$/i.test(m[1]) || /\s\./.test(m[0])))
+    return { ok: false, sql, reason: 'uses a dotted name on something other than a table or alias (functional notation)' };
   if (/\binto\b/i.test(c)) return { ok: false, sql, reason: 'uses INTO, which is not allowed' };
   if (/\bfor\s+(update|share|no\s+key|key)\b/i.test(c)) return { ok: false, sql, reason: 'takes row locks' };
   for (const m of c.matchAll(/([a-z_][a-z0-9_]*)\s*\(/gi)) {
@@ -127,9 +133,24 @@ export async function relationsOf(db, sql) {
     `select 'rel' as kind, c.relname as name, n.nspname as schema from pg_rewrite w join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = w.oid and d.refclassid = 'pg_class'::regclass
        join pg_class c on c.oid = d.refobjid join pg_namespace n on n.oid = c.relnamespace where w.ev_class = 'ai008_reads'::regclass and c.oid <> w.ev_class
      union select 'fn', p.proname, n.nspname from pg_rewrite w join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = w.oid and d.refclassid = 'pg_proc'::regclass
-       join pg_proc p on p.oid = d.refobjid join pg_namespace n on n.oid = p.pronamespace where w.ev_class = 'ai008_reads'::regclass`, 'rollback']);
+       join pg_proc p on p.oid = d.refobjid join pg_namespace n on n.oid = p.pronamespace where w.ev_class = 'ai008_reads'::regclass
+     union select 'op', o.oprname, n.nspname from pg_rewrite w join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = w.oid and d.refclassid = 'pg_operator'::regclass
+       join pg_operator o on o.oid = d.refobjid join pg_namespace n on n.oid = o.oprnamespace where w.ev_class = 'ai008_reads'::regclass`, 'rollback']);
   if (!r.ok) return { ok: false, reason: `Postgres refused it: ${r.error}` };
   const reads = parseCsv(r.stdout).slice(1).map(([kind, name, schema]) => ({ kind, name, schema }));
+  const op = reads.find((x) => x.kind === 'op');
+  if (op) return { ok: false, reads, reason: `uses the operator ${op.schema}.${op.name}, which is not built in` };
+  // Functional notation (#435): t.f calls f(t) and (x).f calls f(x), and pg_depend never records a pinned catalog function, so every dotted
+  // second name must be a column of a card relation, never a function.
+  const dotted = [...new Set([...blank(sql).matchAll(/\.\s*([a-z_][a-z0-9_]*)/gi)].map((m) => m[1].toLowerCase()))];
+  if (dotted.length) {
+    const list = dotted.map((d) => `'${d}'`).join(', ');
+    const rels = CARD.relations.map((x) => `'${x}'`).join(', ');
+    const bad = await ownerRows(db, `select n from unnest(array[${list}]) n where exists (select 1 from pg_proc where proname = n)
+      and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name in (${rels}) and column_name = n)
+      and n not in (${rels})`);
+    if (bad.length) return { ok: false, reads, reason: `${bad[0][0]} after a dot names a function, not a column (functional notation)` };
+  }
   for (const x of reads) {
     const allowed = x.schema === 'public' && (x.kind === 'rel' ? CARD.relations : CARD.functions).includes(x.name);
     if (!allowed) return { ok: false, reads, reason: `reads ${x.schema}.${x.name}, which is not on the schema card` };

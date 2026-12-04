@@ -50,8 +50,13 @@ node migrate/cli.mjs history --from 2020-01 --to 2020-01 --apply
 node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node migrate/cli.mjs approvals                     # plan only: approval workflows and a cannot-map report
 node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
+node migrate/cli.mjs stage --entity account --run-id <id>     # INT-023: extract once into the private staging store
+node migrate/cli.mjs setup --from-run <staging run>             # the chart of accounts from that staged copy
 node --test migrate/test/migrate.test.js
 ```
+
+`workday.js` is the one migration extract client in the repository (INT-023): a staged copy kept in the private store
+is read by this pipeline and the blueprint loaders alike, with the same reconciliation report (`staging/ENTITIES.md`).
 
 In GitHub Actions, push a new file under `migrate/requests/` on a working branch to run one command. The `migrate`
 workflow (the branch's code, no secrets) hands the request file to `migrate-run`, which runs main's pipeline code with

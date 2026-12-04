@@ -149,3 +149,6 @@ contract_margin_floor,set_by,core.person,core.person.id (unchanged),PSA-014
 contract_version,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-014
 contract_version,replaced_by_amendment,psa.contract_amendment,psa.contract_amendment.id (unchanged),PSA-014
 contract_version,amended_by,core.person,core.person.id (unchanged),PSA-014
+revenue_recognition,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-008
+revenue_recognition,drafted_by,core.person,core.person.id (unchanged),PSA-008
+revenue_recognition,decided_by,core.person,core.person.id (unchanged),PSA-008

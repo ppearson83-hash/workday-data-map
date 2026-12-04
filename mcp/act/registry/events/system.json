@@ -1179,5 +1179,57 @@
     "example": {
       "pct": 35
     }
+  },
+  {
+    "type": "revenue.recognized",
+    "version": 1,
+    "emitted_by": "psa 0019 revenue recognition (decide_revenue)",
+    "subject_type": "customer_contract",
+    "description": "A revenue accountant approved a contract's revenue for a period (PSA-008). The payload is the FIN-007 CloudEvents envelope of the reclassification journal: each line moves the contract asset, the contract liability or revenue by the difference between what was billed and what was recognised; also written once to the outbox for Finance or an external ledger.",
+    "example": {
+      "specversion": "1.0",
+      "id": "…",
+      "source": "/psa/revenue",
+      "type": "revenue.recognized",
+      "subject": "contract/…",
+      "data": {
+        "company_code": "DEMO-US",
+        "accounting_date": "2026-09-30",
+        "currency": "USD",
+        "memo": "Revenue recognition CC-0001 to 2026-09-30",
+        "document": {
+          "kind": "revenue",
+          "id": "…",
+          "number": "CC-0001-202609"
+        },
+        "party": {
+          "kind": "customer",
+          "code": "C-P000001",
+          "name": "…"
+        },
+        "lines": [
+          {
+            "amount": 6100.0,
+            "entry": "contract_liability",
+            "direction": "increase",
+            "contract_line": 5,
+            "description": "contract liability, line 5 PRJ-004",
+            "dimensions": {
+              "project": "PRJ-004"
+            }
+          },
+          {
+            "amount": 6100.0,
+            "entry": "revenue",
+            "direction": "decrease",
+            "contract_line": 5,
+            "description": "revenue, line 5 PRJ-004",
+            "dimensions": {
+              "project": "PRJ-004"
+            }
+          }
+        ]
+      }
+    }
   }
 ]
