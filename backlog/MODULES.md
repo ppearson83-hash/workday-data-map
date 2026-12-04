@@ -60,9 +60,9 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 3 | HR-031 A load login cannot undo HR events by inserting rescind or correction rows | P1 | proposed | yes |
+| 1 | HR-031 A load login cannot undo HR events by inserting rescind or correction rows | P1 | in_progress | yes |
+| 2 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
+| 3 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
 | 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
 | 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |

@@ -4230,7 +4230,7 @@ Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/doc
 
 ### HR-031 A load login cannot undo HR events by inserting rescind or correction rows
 
-P1 · value 5 · effort S · bug · status proposed
+P1 · value 5 · effort S · bug · status in_progress
 
 **Problem.** A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.
 
