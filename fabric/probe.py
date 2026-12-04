@@ -85,6 +85,8 @@ def is_login_denied(e):
 
 def is_select_denied(e):
     m = str(e).lower()
+    if re.search(r"the select permission( or external policy action '[^']*')? was denied on the object", m):
+        return True  # 229, as the Fabric SQL endpoint words it (run 47428333154)
     return any(k in m for k in ('(229)', ' 229', 'permission was denied', '(208)', ' 208', 'invalid object name'))
 
 

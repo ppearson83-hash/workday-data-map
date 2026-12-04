@@ -282,3 +282,13 @@ def test_link_failure_on_a_select_is_never_a_denial(monkeypatch):
     monkeypatch.setattr(probe, 'sql_connect', connect)
     with pytest.raises(SystemExit, match='never settled'):
         probe.probe_sql('h', 't', TABLES, tries=2, wait_s=0)
+
+
+@pytest.mark.parametrize('text, denied', [
+    ("The SELECT permission or external policy action 'Microsoft.Sql/Sqlservers/Databases/Schemas/Tables/Rows/Select' "
+     "was denied on the object 'core_agent_run', database 'WorkdayLakehouse', schema 'dbo'.", True),
+    ("The SELECT permission was denied on the object 'x', database 'y', schema 'dbo'.", True),
+    ("Something the probe has never seen", False),
+])
+def test_fabric_select_denial_wording(text, denied):
+    assert probe.is_select_denied(RuntimeError(text)) is denied
