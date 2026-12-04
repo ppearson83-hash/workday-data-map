@@ -276,6 +276,8 @@ def test_the_auditor_reads_journals_period_history_and_reconciliations_and_canno
     assert int(auditor("select count(*) from fin_tb_seal")) > 0
     assert int(auditor("select count(*) from fin_cutover_recon_line")) > 0
     assert auditor(f"select count(*) from fin_tb_seal_check('{CO}')") == '0'
+    # Core 0055: the auditor is its own writer kind, and still checks every company's seal chain at once (SEC-007).
+    assert auditor("select count(*) from fin_tb_seal_check()") == '0'
     pack = json.loads(auditor(f"select fin_audit_pack('{CO}', 2026)"))
     assert len(pack['periods']) == 12 and pack['seal_check'] == [] and pack['periods'][10]['seal']['seq'] == 3
     assert [o['workday_id'] for o in pack['opening_balances']] == ['JOURNAL_ENTRY-6-1001']

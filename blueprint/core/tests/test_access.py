@@ -841,6 +841,25 @@ def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_ga
         db.sql(f'drop role if exists {aud};', check=False)
 
 
+def test_an_auditor_login_is_never_the_owner(world):
+    # Core 0055: core_writer_kind used to end in `else 'owner'`, so an auditor login counted as the owner in every
+    # owner check. It is now 'auditor'; a login that is also core_app stays 'app'. The probe signs in as the login
+    # itself (core_writer_kind reads session_user) and is granted the internal function for the check only.
+    db = world.db
+    aud = f'core_auditor_kind_{uuid.uuid4().hex[:8]}'
+    db.sql(f'create role {aud} nologin; grant core_auditor to {aud}; grant execute on function core_writer_kind() to {aud};')
+    kind = lambda: last(db.sql(f'set session authorization {aud};\nselect core_writer_kind();'))
+    try:
+        assert kind() == 'auditor'
+        db.sql(f'grant core_app to {aud};')
+        assert kind() == 'app'
+        db.sql(f'revoke core_app from {aud}; grant core_loader to {aud};')
+        assert kind() == 'loader'
+    finally:
+        db.sql(f'revoke execute on function core_writer_kind() from {aud}; drop role if exists {aud};', check=False)
+    assert db.val("select has_function_privilege('public', 'core_writer_kind()', 'execute')") == 'f'
+
+
 def test_rpt_views_follow_the_employment_and_pay_grants(world):
     # HR-007 (0044): the rpt views run as the reader. A row shows exactly where the employment does, and pay only
     # where compensation does; a manager's headcount is their subtree.
