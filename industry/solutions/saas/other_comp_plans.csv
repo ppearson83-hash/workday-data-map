@@ -1,0 +1,8 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+SAAS_SAL_US,Salary,US base salary,USD,Pay range of the grade,Regular and fixed-term employees in Example Cloud Inc
+SAAS_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees in Example Cloud UK Ltd
+SAAS_SAL_AU,Salary,AU base salary,AUD,Pay range of the grade,Employees in Example Cloud Pty Ltd
+SAAS_HR_INTERN,Hourly,Intern hourly rate,USD,35 per hour,Interns
+SAAS_COM_AE,Commission,Account executive commission,USD,50/50 base and variable; 10% of first-year ARR,Account executives and sales directors
+SAAS_ALW_HOME,Allowance,Home office allowance,USD,75 per month,Remote employees
+SAAS_ALW_ONCALL,Allowance,On-call allowance,USD,500 per on-call week,Site reliability engineers on the rota

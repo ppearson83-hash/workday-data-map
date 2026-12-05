@@ -1,0 +1,7 @@
+Rule ID,Kind,Country,Value,Notes
+SAAS_PR_US,Probation,US,None (at-will employment),
+SAAS_PR_UK,Probation,GB,6 months,One week notice either side during probation
+SAAS_PR_AU,Probation,AU,6 months,Matches the minimum employment period for unfair dismissal
+SAAS_NT_UK,Notice,GB,"1 month (IC1-IC3), 3 months (IC4 and above, managers)",Statutory minimum applies if longer
+SAAS_NT_AU,Notice,AU,"4 weeks, plus 1 week over age 45 with 2 years of service",Fair Work minimum or more
+SAAS_NT_US,Notice,US,"2 weeks requested, not required",

@@ -2,13 +2,16 @@
  "_comment": "IND-003. Software and SaaS industry solution: a complete Workday build for an invented three-company SaaS group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
  "industry": "saas",
  "name": "Example Cloud: software and SaaS solution",
- "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine.",
+ "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine. The people side is built too: job catalogue, grades and pay, time off and leave by country, the security and privacy training the SaaS controls require, and the HR processes.",
  "scenario": [
   "Customers sign order forms in the CRM; the deal desk checks them and the CRM integration creates the customer and the customer contract in Workday.",
   "Subscription lines bill annually or monthly in advance and are recognised ratably; usage above plan is imported daily and recognised in the month it happens; services are recognised as hours are delivered or milestones accepted.",
   "Sales commissions on new contracts are capitalised and released over the contract term; development time on new features is capitalised from project time.",
   "The UK and Australian companies buy the platform from the parent at cost plus a mark-up; the fee is eliminated in the eliminations company at consolidation.",
-  "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall."
+  "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall.",
+  "About 600 people in the US, UK and Australia under position management; engineers, sales and support carry the most head count.",
+  "SOC 2, ISO 27001, GDPR and PCI DSS shape the people side: security and privacy training on hire and every year, secure coding before production access, card data training for anyone who sees payment details.",
+  "Payroll and benefits are run by outside providers in each country; Workday holds the pay groups and benefit groups and sends the changes each pay period."
  ],
  "components": [
   {
@@ -41,7 +44,10 @@
      "End": "fiscal_period.fiscal_period_end_date",
      "Kind": null
     }
-   }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
   },
   {
    "id": "currencies",
@@ -61,7 +67,10 @@
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "covers": [
+    "FIN-ENT"
+   ]
   },
   {
    "id": "companies",
@@ -106,7 +115,10 @@
      "Companies": "company.subordinate_organizations"
     }
    },
-   "operation": "Financial_Management.Put_Company_Organization"
+   "operation": "Financial_Management.Put_Company_Organization",
+   "covers": [
+    "FIN-ENT"
+   ]
   },
   {
    "id": "locations",
@@ -147,7 +159,11 @@
      "Inactive": "location.inactive"
     }
    },
-   "operation": "Human_Resources.Put_Location"
+   "operation": "Human_Resources.Put_Location",
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ]
   },
   {
    "id": "location_hierarchy",
@@ -182,7 +198,10 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
-   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "HR-ORG"
+   ]
   },
   {
    "id": "cost_centers",
@@ -217,7 +236,10 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
-   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "cost_center_hierarchy",
@@ -247,7 +269,10 @@
      "Cost centers": "cost_center.organization_and_superiors",
      "P&L line": null
     }
-   }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "supervisory_orgs",
@@ -284,7 +309,10 @@
      "Available from": "supervisory_organization.availability_date"
     }
    },
-   "operation": "Human_Resources.Add_Update_Organization"
+   "operation": "Human_Resources.Add_Update_Organization",
+   "covers": [
+    "HR-ORG"
+   ]
   },
   {
    "id": "worktag_types",
@@ -314,7 +342,10 @@
      "Values file": null,
      "Required on": null
     }
-   }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "account_summaries",
@@ -342,7 +373,10 @@
      "Statement": null
     }
    },
-   "operation": "Financial_Management.Put_Ledger_Account_Summary"
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "covers": [
+    "FIN-COA"
+   ]
   },
   {
    "id": "ledger_accounts",
@@ -381,7 +415,10 @@
      "Decision": null,
      "Notes": null
     }
-   }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
   },
   {
    "id": "account_sets",
@@ -411,7 +448,10 @@
      "Notes": null
     }
    },
-   "operation": "Financial_Management.Put_Account_Set"
+   "operation": "Financial_Management.Put_Account_Set",
+   "covers": [
+    "FIN-COA"
+   ]
   },
   {
    "id": "books",
@@ -441,7 +481,10 @@
      },
      "What goes in it": null
     }
-   }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
   },
   {
    "id": "regions",
@@ -469,7 +512,10 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
-   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "divisions",
@@ -497,7 +543,10 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
-   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "plan_tiers",
@@ -524,7 +573,10 @@
      "Notes": null
     }
    },
-   "operation": "Financial_Management.Put_Custom_Worktag"
+   "operation": "Financial_Management.Put_Custom_Worktag",
+   "covers": [
+    "FIN-WT"
+   ]
   },
   {
    "id": "revenue_categories",
@@ -563,6 +615,9 @@
    "operation": [
     "Revenue_Management.Put_Revenue_Category",
     "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-REV"
    ]
   },
   {
@@ -600,6 +655,9 @@
    "operation": [
     "Resource_Management.Put_Resource_Category",
     "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-SPEND"
    ]
   },
   {
@@ -644,6 +702,9 @@
    "operation": [
     "Revenue_Management.Put_Sales_Item",
     "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "covers": [
+    "FIN-REV"
    ]
   },
   {
@@ -693,7 +754,10 @@
      "Name": null,
      "Used for": null
     }
-   }
+   },
+   "covers": [
+    "FIN-REV"
+   ]
   },
   {
    "id": "posting_rules",
@@ -723,7 +787,10 @@
      "Ledger account": null
     }
    },
-   "operation": "Financial_Management.Put_Account_Posting_Rule_Set"
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "covers": [
+    "FIN-RULES"
+   ]
   },
   {
    "id": "job_families",
@@ -770,7 +837,120 @@
    "operation": [
     "Human_Resources.Put_Job_Family",
     "Human_Resources.Put_Job_Family_Group"
+   ],
+   "covers": [
+    "HR-JOB"
    ]
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Who works here and on what terms: regular, fixed-term and intern employees, and contractors and partner consultants as contingent workers. Each type carries its own rules: fixed terms and contracts need an end date, contingent workers need a supplier and get no equity.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades and pay ranges",
+   "file": "pay_ranges.csv",
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Eight grades (IC1 to IC5, M1, M2, E1), each with a grade profile per company currency. The range runs 80% to 120% of the midpoint; the midpoint follows the market for each country. Grades drive the job levels, packages and the pay-in-range report.",
+   "tables": [
+    "compensation_pay_range"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Guidelines"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    }
+   }
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Two ladders of job levels, individual contributor and management, each tied to a grade; and four job categories that follow the income statement (research and development, go to market, cost of revenue, general and administrative), so headcount cost lands on the right line.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   }
   },
   {
    "id": "job_profiles",
@@ -805,7 +985,447 @@
      "Inactive": "job_profile.inactive"
     }
    },
-   "operation": "Human_Resources.Submit_Job_Profile"
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "covers": [
+    "HR-JOB"
+   ]
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "bonus_plans.csv",
+    "merit_plans.csv",
+    "stock_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Base salary per company, an hourly plan for interns, a commission plan for quota-carrying sales, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
+   "tables": [
+    "bonus_plan",
+    "merit_plan",
+    "stock_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus",
+    "Set Up: Stock"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "bonus_plans.csv": {
+     "Bonus plan ID": "bonus_plan.id",
+     "Name": null,
+     "Target": null,
+     "Paid": null,
+     "Eligibility": null,
+     "Notes": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    },
+    "stock_plans.csv": {
+     "Stock plan ID": "stock_plan.id",
+     "Name": null,
+     "Vesting": null,
+     "Eligibility": null
+    }
+   }
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "Five packages that put the grades and plans together for each group of people, and the eligibility rules that pick the package on hire and job change.",
+   "tables": [
+    "compensation_package"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   }
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Standard weeks for each country, the site reliability on-call rota, and a holiday calendar per country, so time off is counted in working days and on-call pay has a schedule behind it.",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Flexible time off in the US with state-level sick time, statutory-plus annual leave and sick pay in the UK, accrued annual and personal leave in Australia, volunteer days everywhere; and the leave types each country needs, with company parental pay on top of statutory pay.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   }
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups",
+   "file": "benefit_groups.csv",
+   "method": "guided",
+   "what": "Benefits are bought through a broker in each country; Workday holds the benefit groups that decide who gets what, and the payroll integration sends pension and superannuation contributions.",
+   "tables": [
+    "benefit_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    }
+   }
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": "Payroll_Interface.Put_External_Pay_Group",
+   "what": "One pay group per company for the outside payroll providers, so the payroll integration sends each provider only its own workers each pay period.",
+   "tables": [
+    "pay_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Payroll provider": null
+    }
+   }
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "staffing_rules.csv",
+   "also": [
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "Probation and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it.",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "staffing_rules.csv": {
+     "Rule ID": "notice_period.id",
+     "Kind": null,
+     "Country": null,
+     "Value": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   }
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "A first-30-days plan for everyone and extra plans by audience. Security awareness and data protection come first; engineers get production access only after secure coding, and sales and support only after product and card data training.",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "The certifications the jobs need and how often they renew: security awareness and data protection for everyone (SOC 2, ISO 27001, GDPR), secure coding before production access, card data handling for anyone who sees payment details, and the professional qualifications finance and legal roles carry.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "job_profiles",
+      "why": "Added to each job profile's required certifications"
+     },
+     "Why": null
+    }
+   }
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "The skills that matter for staffing and growth here, tied to the job families that use them.",
+   "tables": [
+    "skill"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "title": "Goals and review templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Goal categories for company objectives, team key results and personal growth, and three review templates: the annual review that feeds merit and bonus, the end-of-probation review in the UK and Australia, and the 30-day check-in.",
+   "tables": [
+    "goal_category",
+    "performance_review"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   }
   },
   {
    "id": "assignable_roles",
@@ -831,7 +1451,10 @@
      "Assigned on": null,
      "Who holds it": null
     }
-   }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
   },
   {
    "id": "security_groups",
@@ -859,7 +1482,10 @@
      "Role": "security_group.assignable_role",
      "Comment": "security_group.comment"
     }
-   }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
   },
   {
    "id": "domain_policies",
@@ -889,7 +1515,10 @@
      "Report and task access": null,
      "Integration access": null
     }
-   }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
   },
   {
    "id": "business_processes",
@@ -924,7 +1553,10 @@
      },
      "Notes": null
     }
-   }
+   },
+   "covers": [
+    "HR-BP"
+   ]
   },
   {
    "id": "calculated_fields",
@@ -949,7 +1581,10 @@
      "What it works out": null,
      "Used by": null
     }
-   }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
   },
   {
    "id": "reports",
@@ -980,7 +1615,10 @@
       "why": "The report is shared with the group on its definition"
      }
     }
-   }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
   },
   {
    "id": "integrations",
@@ -1021,7 +1659,10 @@
      "How": null,
      "Schedule": null
     }
-   }
+   },
+   "covers": [
+    "HR-PAY"
+   ]
   },
   {
    "id": "journal_sources",
@@ -1055,7 +1696,10 @@
      }
     }
    },
-   "operation": "Financial_Management.Put_Journal_Source"
+   "operation": "Financial_Management.Put_Journal_Source",
+   "covers": [
+    "FIN-RULES"
+   ]
   },
   {
    "id": "customers",
@@ -1095,7 +1739,10 @@
      "Category": "customer.customer_category"
     }
    },
-   "operation": "Revenue_Management.Submit_Customer"
+   "operation": "Revenue_Management.Submit_Customer",
+   "covers": [
+    "FIN-REV"
+   ]
   },
   {
    "id": "customer_contracts",
@@ -1135,7 +1782,10 @@
      "Billing": null
     }
    },
-   "operation": "Revenue_Management.Submit_Customer_Contract"
+   "operation": "Revenue_Management.Submit_Customer_Contract",
+   "covers": [
+    "FIN-REV"
+   ]
   },
   {
    "id": "projects",
@@ -1180,7 +1830,93 @@
      "End": null
     }
    },
-   "operation": "Resource_Management.Submit_Project"
+   "operation": "Resource_Management.Submit_Project",
+   "covers": [
+    "FIN-PROJ"
+   ]
+  },
+  {
+   "id": "positions",
+   "title": "Positions",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "what": "Twelve positions across the organisations, so the invented workers can be hired into them under position management.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type"
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "what": "Twelve invented employees hired into the positions, so the headcount, pay-in-range, certification and onboarding reports have people to show.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   }
   }
  ],
  "recipes": {
@@ -1299,6 +2035,8 @@
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
   "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
   "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
  },
  "keys": [
@@ -1401,6 +2139,110 @@
   [
    "contract_types.csv",
    "Name"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "bonus_plans.csv",
+   "Bonus plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "stock_plans.csv",
+   "Stock plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "staffing_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
   ]
  ],
  "refs": [
@@ -1842,6 +2684,208 @@
     ]
    ],
    "what": "contract type"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "bonus_plans.csv",
+     "Bonus plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ],
+    [
+     "stock_plans.csv",
+     "Stock plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
   }
  ],
  "account_text": [
@@ -1853,5 +2897,8 @@
    "projects.csv",
    "Capitalise to"
   ]
- ]
+ ],
+ "not_applicable": {
+  "HR-ER": "Example Cloud has no unions, works councils or collective agreements in the US, UK or Australia; the people team keeps grievance and disciplinary cases in a case tool outside Workday."
+ }
 }
