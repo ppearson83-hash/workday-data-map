@@ -22,12 +22,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
-### What the Business Central route is for (integration#3)
-- **Blocks 6** (3 directly: INT-024, INT-025, INT-026)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
-
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 5** (1 directly: SEC-011)
 - **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
@@ -40,11 +34,11 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### Real PSA data for migration tests (psa#2)
-- **Blocks 2** (2 directly: PSA-015, PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
+### What the Business Central route is for (integration#3)
+- **Blocks 4** (2 directly: INT-024, INT-025)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
@@ -57,6 +51,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 1** (1 directly: PSA-016)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)

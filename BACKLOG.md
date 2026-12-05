@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-414 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4951,7 +4951,7 @@ Personas: employee, manager. From wishes: EMP-13, EMP-12. Depends on: PSA-001, H
 
 ### PSA-015 Publish the PSA migration source map: which target fields have a Workday source
 
-P1 · value 4 · effort S · research · status in_progress
+P1 · value 4 · effort S · research · status done
 
 **Problem.** The catalog is structure, not content: project has ids only, time_block has no worker or project link, and there is no bulk read API for billable transactions, invoice proposals or budget vs actual. Custom reports must be built while Workday admins are still available.
 
@@ -5036,7 +5036,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
@@ -7804,7 +7804,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
@@ -8804,6 +8804,22 @@ P1 · value 5 · effort M · build · status done
 - [ ] The architecture view lists the operating model module in the Build section
 
 Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
+
+### OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes
+
+P2 · value 4 · effort S · build · status done
+
+**Problem.** Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.
+
+**Outcome.** Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Persona groups are in the catalogue and held by a team; the build fails otherwise
+- [ ] A persona that both proposes and releases payments shows the clash
+- [ ] Invented and role level: no person or company
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-008. Evidence: Asked for by the owner on 2026-12-05 (persona views)
 
 ### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
 
