@@ -1,0 +1,29 @@
+Rule set,Posting rule type,When,Ledger account
+LS_PR_STANDARD,Revenue category to revenue,Revenue category is any LS_RC_ value,Revenue account on revenue_categories.csv
+LS_PR_STANDARD,Revenue category to deferred revenue,Revenue category is LS_RC_MILESTONE or LS_RC_CMO,Deferred revenue account on revenue_categories.csv
+LS_PR_STANDARD,Spend category to expense,Spend category is any LS_SC_ value,Expense account on spend_categories.csv
+LS_PR_STANDARD,Receivables,Every customer invoice,1100
+LS_PR_STANDARD,Unbilled receivable,Milestone or royalty recognised before the invoice,1120
+LS_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
+LS_PR_STANDARD,Payables,Every supplier invoice,2000
+LS_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+LS_PR_STANDARD,Clinical trial accrual,"CRO activity file line by study, compound and phase (journal source LS_JS_CRO)",2030 against 6100 or 6110; reversed when the CRO invoice arrives
+LS_PR_STANDARD,CRO prepayment,Supplier invoice with spend category LS_SC_CRO marked as an advance,"1210, released to 6100 as work is reported"
+LS_PR_STANDARD,Rebate and chargeback accrual,Every product sale (journal source LS_JS_GTN),2040 against 4010
+LS_PR_STANDARD,Returns provision,Every product sale (journal source LS_JS_GTN),2050 against 4020
+LS_PR_STANDARD,Inventory and cost of goods,Batch and shipment events from the manufacturing ERP (journal source LS_JS_ERP),"1300 to 1340, 5000 and 5010"
+LS_PR_STANDARD,Batch rejection,Batch refused by the qualified person (journal source LS_JS_ERP),5020 against 1340
+LS_PR_STANDARD,R&D expenditure credit,Approved UK or Irish R&D claim,1150 against 7040
+LS_PR_STANDARD,Expense report payable,Every expense report,2070
+LS_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+LS_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
+LS_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1160
+LS_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+LS_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+LS_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+LS_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+LS_PR_STANDARD,Translation adjustment,Translation of LS_CO_UK and LS_CO_IE,3200
+LS_PR_STANDARD,Retained earnings,Year-end close,3100
+LS_PR_STANDARD,Bad debt write-off,Customer write-off,6460
+LS_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5100 for cost centers in the cost of goods sold hierarchy)
+LS_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010

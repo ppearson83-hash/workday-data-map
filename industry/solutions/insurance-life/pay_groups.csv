@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+LIFE_PG_US,US semi-monthly,LIFE_CO_SVC,Semi-monthly,External payroll provider (US)
+LIFE_PG_AGENT,US career agents weekly,LIFE_CO_SVC,Weekly,External payroll provider (US): commission and allowance from the commission system
+LIFE_PG_UK,UK monthly,LIFE_CO_UK,Monthly,External payroll provider (UK)

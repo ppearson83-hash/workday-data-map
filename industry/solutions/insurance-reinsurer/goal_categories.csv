@@ -1,0 +1,4 @@
+Goal category ID,Name,Used for
+XRE_GC_PLAN,Underwriting plan,"Premium, margin and risk appetite by line and underwriting year, cascaded from the business plan"
+XRE_GC_RISK,Risk and conduct,"Required for regulated roles and material risk takers: controls, audit actions and conduct"
+XRE_GC_GROWTH,Personal growth and exams,Development goals and the professional exam plan

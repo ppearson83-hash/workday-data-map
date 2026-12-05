@@ -1,0 +1,5 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+XRE_CT_TPC_27,XRE_CU_006,XRE_CO_BM,Third-party capital management agreement,1,XRE_SI_MGMT_FEE,1,3000000,USD,2027-01-01,2027-12-31,Quarterly in advance (1.5 percent of USD 200m committed)
+XRE_CT_TPC_27,XRE_CU_006,XRE_CO_BM,Third-party capital management agreement,2,XRE_SI_PERF_FEE,1,0,USD,2027-01-01,2029-12-31,When the UY 2027 result is certified
+XRE_CT_IC_UK,XRE_CO_UK,XRE_CO_BM,Intercompany services agreement,1,XRE_SI_IC_UW,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 5 percent
+XRE_CT_IC_CH,XRE_CO_CH,XRE_CO_BM,Intercompany services agreement,1,XRE_SI_IC_UW,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 5 percent

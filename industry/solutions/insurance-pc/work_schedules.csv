@@ -1,0 +1,6 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+EXC_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US office staff
+EXC_WS_CA375,Canada standard 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",Canadian employees
+EXC_WS_FNOL,First notice of loss contact centre,40,"24/7 rota of four 10-hour shifts, nights and weekends rotating every four weeks",Desk adjusters and customer service on the claims line
+EXC_WS_CAT,Catastrophe deployment,84,"Seven days a week, 12 hours a day, for up to 21 days, then 7 days off",Adjusters while deployed to a declared catastrophe
+EXC_WS_FIELD,Field adjuster flexible week,40,"Monday to Saturday, hours set by the inspection diary",Field adjusters and loss control consultants

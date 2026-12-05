@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+HC_ET_REGULAR,Employee,Regular,"Benefited staff on a set schedule, full time or part time (0.5 FTE and above)",Most clinical staff work three 12-hour shifts a week
+HC_ET_FIXED,Employee,Fixed term,Nurse residents in their first-year programme and cover for leave,End date required
+HC_ET_PRN,Employee,Temporary,Per diem (PRN) pool: works shifts as needed with no set hours and no benefits,Must work at least two shifts a month and one holiday a year to stay active
+HC_CW_AGENCY,Contingent worker,Agency nurse,Nurses supplied shift by shift by a staffing agency,Supplier required; licence and competencies verified before the first shift; no Workday pay
+HC_CW_TRAVEL,Contingent worker,Travel nurse,Nurses on 13-week assignments through a travel agency,Supplier and contract end date required; orientation and credentialing as for employees
+HC_CW_LOCUM,Contingent worker,Locum tenens physician,Temporary physicians covering vacancies,Supplier required; medical staff privileges granted before the first shift

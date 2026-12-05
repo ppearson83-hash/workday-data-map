@@ -1,0 +1,27 @@
+Group name,Type,Role,Comment
+LS Accountant,Role-based constrained,LS Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+LS Controller,Role-based constrained,LS Controller,Approves journals and closes periods for their companies
+LS Revenue Accountant,Role-based constrained,LS Revenue Accountant,Sets up contracts and books gross-to-net and licence revenue for their companies
+LS Billing Specialist,Role-based constrained,LS Billing Specialist,Creates invoices and chargeback credits for their companies
+LS Collections Specialist,Role-based constrained,LS Collections Specialist,Applies payments and resolves wholesaler deductions
+LS AP Specialist,Role-based constrained,LS AP Specialist,Enters supplier and investigator invoices and runs payments for their companies
+LS Clinical Finance,Role-based constrained,LS Clinical Finance,Sets up study projects and signs off the monthly CRO accruals
+LS Cost Center Manager,Role-based constrained,LS Cost Center Manager,Approves spend for their cost centers
+LS CFO,User-based,,Final approver above the thresholds on the business processes
+LS Tax Manager,User-based,,Prepares R&D credit claims and keeps the tax book
+LS Finance Auditor,User-based,,Read-only access to accounting for auditors
+LS Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
+LS Finance Integrations,Integration system,,"Integration accounts for the CRO, ERP, gross-to-net, bank and rate feeds"
+LS Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+LS Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+LS Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+LS HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, unions and agreements after go-live"
+LS Learning Administrator,User-based,,"GxP training coordinators: keep curricula, certification rules and the training matrix"
+LS GxP Inspection Viewer,User-based,,Read-only access to training records for regulators and auditors during an inspection; emptied when it ends
+LS HR Partner,Role-based constrained,LS HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+LS Compensation Partner,Role-based constrained,LS Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+LS Absence Partner,Role-based constrained,LS Absence Partner,Approves leave of absence and corrects time off for their organisations
+LS Quality Assurance,Role-based constrained,LS Quality Assurance,Reviews training compliance and regulated role holders for their organisations
+LS Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+LS People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning and the background check vendor"
+LS Quality Integrations,Integration system,,Integration account for the quality management system: reads training records and loads new SOP versions

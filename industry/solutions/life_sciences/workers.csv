@@ -1,0 +1,21 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+LS_EMP_0001,Avery,Example,US,2027-01-03,New hire,LS_SUP_CEO,LS_POS_0001,LS_JP_CFO,LS_LOC_BOS,Regular,Full time
+LS_EMP_0002,Blake,Sample,IE,2027-01-04,New hire,LS_SUP_QUALITY,LS_POS_0002,LS_JP_QP,LS_LOC_COR,Regular,Full time
+LS_EMP_0003,Casey,Placeholder,IE,2027-01-05,New hire,LS_SUP_QUALITY,LS_POS_0003,LS_JP_QAMGR,LS_LOC_COR,Regular,Full time
+LS_EMP_0004,Devon,Testperson,IE,2027-01-06,New hire,LS_SUP_QUALITY,LS_POS_0004,LS_JP_TRAINCOORD,LS_LOC_COR,Regular,Full time
+LS_EMP_0005,Emery,Example,IE,2027-01-07,New hire,LS_SUP_QUALITY,LS_POS_0005,LS_JP_QCANALYST,LS_LOC_COR,Regular,Full time
+LS_EMP_0006,Finley,Sample,IE,2027-01-08,New hire,LS_SUP_MFG,LS_POS_0006,LS_JP_PRODSUP,LS_LOC_COR,Regular,Full time
+LS_EMP_0007,Gray,Placeholder,IE,2027-01-09,New hire,LS_SUP_MFG,LS_POS_0007,LS_JP_PRODOP,LS_LOC_COR,Regular,Full time
+LS_EMP_0008,Harper,Testperson,IE,2027-01-10,New hire,LS_SUP_MFG,LS_POS_0008,LS_JP_PRODOP,LS_LOC_COR,Fixed term,Full time
+LS_EMP_0009,Indigo,Example,IE,2027-01-11,New hire,LS_SUP_REGSAFE,LS_POS_0009,LS_JP_QPPV,LS_LOC_COR,Regular,Full time
+LS_EMP_0010,Jordan,Sample,US,2027-01-12,New hire,LS_SUP_CLINDEV,LS_POS_0010,LS_JP_MEDMON,LS_LOC_NJ,Regular,Full time
+LS_EMP_0011,Kai,Placeholder,US,2027-01-13,New hire,LS_SUP_CLINDEV,LS_POS_0011,LS_JP_CTM,LS_LOC_NJ,Regular,Full time
+LS_EMP_0012,Logan,Testperson,US,2027-01-14,New hire,LS_SUP_CLINDEV,LS_POS_0012,LS_JP_CRA,LS_LOC_REMOTE_US,Regular,Full time
+LS_EMP_0013,Morgan,Example,GB,2027-01-15,New hire,LS_SUP_DISC,LS_POS_0013,LS_JP_SCIENTIST,LS_LOC_CAM,Regular,Full time
+LS_EMP_0014,Noel,Sample,GB,2027-01-16,New hire,LS_SUP_PRECLIN,LS_POS_0014,LS_JP_STUDYDIR,LS_LOC_CAM,Regular,Full time
+LS_EMP_0015,Oakley,Placeholder,GB,2027-01-17,New hire,LS_SUP_DISC,LS_POS_0015,LS_JP_LABTECH,LS_LOC_CAM,Fixed term,Part time
+LS_EMP_0016,Parker,Testperson,US,2027-01-18,New hire,LS_SUP_SALES,LS_POS_0016,LS_JP_SALESREP,LS_LOC_REMOTE_US,Regular,Full time
+LS_EMP_0017,Quinn,Example,US,2027-01-19,New hire,LS_SUP_FPA,LS_POS_0017,LS_JP_CLINFIN,LS_LOC_BOS,Regular,Full time
+LS_EMP_0018,Reese,Sample,US,2027-01-20,New hire,LS_SUP_ACCT,LS_POS_0018,LS_JP_CONTROLLER,LS_LOC_BOS,Regular,Full time
+LS_EMP_0019,Sawyer,Placeholder,US,2027-01-21,New hire,LS_SUP_ACCT,LS_POS_0019,LS_JP_TAX,LS_LOC_BOS,Regular,Full time
+LS_EMP_0020,Taylor,Testperson,US,2027-01-22,New hire,LS_SUP_PEOPLE,LS_POS_0020,LS_JP_HRBP,LS_LOC_BOS,Regular,Part time

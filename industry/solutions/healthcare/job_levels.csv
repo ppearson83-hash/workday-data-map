@@ -1,0 +1,14 @@
+Job level ID,Name,Ladder,Grade
+HC_JL_H1,H1 Support,Hourly,HC_GR_H1
+HC_JL_H2,H2 Clinical support,Hourly,HC_GR_H2
+HC_JL_H3,H3 Technologist,Licensed and certified,HC_GR_H3
+HC_JL_H4,H4 Licensed practical nurse,Licensed and certified,HC_GR_H4
+HC_JL_RN,RN Registered nurse,Licensed and certified,HC_GR_RN
+HC_JL_P1,P1 Professional,Professional,HC_GR_P1
+HC_JL_P2,P2 Senior professional,Professional,HC_GR_P2
+HC_JL_P3,P3 Advanced practice and pharmacy,Licensed and certified,HC_GR_P3
+HC_JL_M1,M1 Manager,Management,HC_GR_M1
+HC_JL_M2,M2 Director,Management,HC_GR_M2
+HC_JL_E1,E1 Executive,Management,HC_GR_E1
+HC_JL_PHY1,PHY1 Physician,Physician,HC_GR_PHY1
+HC_JL_PHY2,PHY2 Procedural physician,Physician,HC_GR_PHY2

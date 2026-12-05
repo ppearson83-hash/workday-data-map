@@ -1,0 +1,4 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_TR_HCC,High-cost claimant excess of loss,Treaty,"Covers each member's claims above 750,000 USD a year for the commercial insurer"
+HLT_TR_STATE_AGG,State managed care aggregate excess,Treaty,Protects the health plan if state programme claims exceed 105 percent of expected
+HLT_TR_NONE,No treaty,Treaty,Business kept in full

@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+LS_CCH_ALL,All cost centers,,,
+LS_CCH_COGS,Cost of goods sold,LS_CCH_ALL,LS_CC_MFG;LS_CC_QA;LS_CC_QC;LS_CC_SUPPLY,Cost of goods sold
+LS_CCH_RD,Research and development,LS_CCH_ALL,LS_CC_DISC;LS_CC_PRECLIN;LS_CC_CLINOPS;LS_CC_BIOSTAT;LS_CC_REGAFF;LS_CC_PV,Research and development
+LS_CCH_SM,Selling and medical affairs,LS_CCH_ALL,LS_CC_SALES;LS_CC_MKT;LS_CC_ACCESS;LS_CC_MEDAFF,"Selling, general and administrative"
+LS_CCH_GA,General and administrative,LS_CCH_ALL,LS_CC_EXEC;LS_CC_FIN;LS_CC_PEOPLE;LS_CC_LEGAL;LS_CC_IT,"Selling, general and administrative"

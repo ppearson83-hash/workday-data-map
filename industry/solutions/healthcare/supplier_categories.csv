@@ -1,0 +1,4 @@
+Supplier category ID,Name,Used for
+HC_SUC_STAFFING,Clinical staffing agencies,"Agency, travel and locum tenens suppliers; their workers are set up as contingent workers"
+HC_SUC_MEDSURG,Medical and surgical distributors,Par-level supplies and implants
+HC_SUC_PHARMA,Pharmaceutical wholesalers,Pharmacy stock

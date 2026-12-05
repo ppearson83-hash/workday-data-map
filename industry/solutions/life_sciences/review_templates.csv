@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+LS_RT_ANNUAL,Annual performance review,November to December; ratings feed the merit and bonus cycle,Goals; values; quality and compliance behaviours; manager rating; calibration,1 to 5
+LS_RT_PROBATION,End of probation review,Two weeks before probation ends (UK and Ireland),Goals; GxP qualification signed off; outcome: confirm or extend or end,Confirm / extend / end
+LS_RT_QUAL,On-the-job qualification sign-off,When the trainee finishes supervised executions,Steps observed; trainer and QA signatures; qualified or more training,Qualified / not yet
+LS_RT_30DAY,30-day check-in,30 days after hire,Ramp progress; training matrix status; support needed,None

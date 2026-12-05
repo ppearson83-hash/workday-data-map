@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+EXC_ET_REGULAR,Employee,Regular,Permanent staff in Example Claims Services and the Canadian company,
+EXC_ET_FIXED,Employee,Fixed term,Catastrophe season adjusters and cover for leave; end date required,Must hold the same licences as regular adjusters
+EXC_ET_INTERN,Employee,Intern,Actuarial and underwriting interns for 10 to 12 weeks,Paid hourly
+EXC_CW_IA,Contingent worker,Independent adjuster,Adjusters supplied by independent adjusting firms during catastrophes,"Supplier and contract end date required; licence checked like an employee's; paid by the firm through supplier invoices on spend category EXC_SC_CAT_IA"
+EXC_CW_AGENCY,Contingent worker,Agency temporary,Staffing agency temps in policy services and the contact centre,Unlicensed tasks only; supplier required
+EXC_CW_CONTRACTOR,Contingent worker,Contractor,Technology and actuarial consultants,Supplier and statement of work required

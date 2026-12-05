@@ -1,0 +1,6 @@
+Organization ID,Name,Custom organization type,Superior
+LS_TA_ALL,All therapeutic areas,Therapeutic area,
+LS_TA_ONC,Oncology,Therapeutic area,LS_TA_ALL
+LS_TA_IMM,Immunology,Therapeutic area,LS_TA_ALL
+LS_TA_RARE,Rare diseases,Therapeutic area,LS_TA_ALL
+LS_TA_PLATFORM,Platform and not area-specific,Therapeutic area,LS_TA_ALL

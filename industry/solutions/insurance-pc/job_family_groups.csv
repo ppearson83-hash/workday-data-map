@@ -1,0 +1,4 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+EXC_JFG_INSOPS,Insurance operations,"Underwriting, claims, actuarial and policy services jobs.",EXC_JF_UW;EXC_JF_CLAIMS;EXC_JF_ACT;EXC_JF_POLSVC,2000-01-01,no
+EXC_JFG_DIST,Distribution,Agency management and licensed sales jobs.,EXC_JF_DIST,2000-01-01,no
+EXC_JFG_CORP,Corporate,"Finance, investments, risk, technology, people and leadership jobs.",EXC_JF_RISK;EXC_JF_FIN;EXC_JF_INVEST;EXC_JF_TECH;EXC_JF_PEOPLE;EXC_JF_EXEC,2000-01-01,no

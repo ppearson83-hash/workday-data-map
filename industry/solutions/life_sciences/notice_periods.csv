@@ -1,0 +1,5 @@
+Notice period ID,Country,Length,Notes
+LS_NT_UK,GB,"1 month (IC1-IC3), 3 months (IC4 and above, managers)",Statutory minimum applies if longer
+LS_NT_IE,IE,1 month salaried; operators as the collective agreement says (2 to 4 weeks by service),Statutory minimum notice applies if longer
+LS_NT_REG,All,6 months,Qualified person and QPPV: long enough to name a successor on the licence or authorisation
+LS_NT_US,US,"2 weeks requested, not required",

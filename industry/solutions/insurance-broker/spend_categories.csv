@@ -1,0 +1,23 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+IB_SC_PLATFORM,Broking platform subscriptions,Technology,6210,no,yes
+IB_SC_RATING,Rating and data services,Technology,6210,no,yes
+IB_SC_LAPTOPS,Laptops and computer equipment,Technology,1400,yes,no
+IB_SC_MARKETFEES,Market access and bureau charges,Market,6220,no,no
+IB_SC_INTRODUCER,Introducer and referral fees,Distribution,5010,no,no
+IB_SC_LOSSADJ,Loss adjusters and claims experts,Claims,5030,no,no
+IB_SC_TPA,Third-party claims administration,Claims,5030,no,no
+IB_SC_ACTUARIAL,Actuarial services,Professional fees,6260,no,no
+IB_SC_LEGAL,Legal services,Professional fees,6260,no,no
+IB_SC_AUDIT,Statutory and client money audit,Professional fees,6250,no,no
+IB_SC_PI,Professional indemnity insurance (own cover),Insurance,1210,no,yes
+IB_SC_REGFEES,Regulatory fees and levies,Regulatory,6240,no,no
+IB_SC_LICENCES,Producer licence and appointment fees,People,6070,no,no
+IB_SC_EXAMS,Qualification exams and CPD,People,6070,no,no
+IB_SC_TRAINING,Training and courses,People,6340,no,no
+IB_SC_RECRUIT,Recruiting fees,People,6080,no,no
+IB_SC_TEMPS,Temporary staff,People,6090,no,no
+IB_SC_RENT,Rent and service charges,Facilities,6200,no,yes
+IB_SC_FITOUT,Office fit-out,Facilities,1400,yes,no
+IB_SC_TRAVEL,Travel and accommodation,Travel,6270,no,no
+IB_SC_HOSPITALITY,Client hospitality,Travel,6270,no,no
+IB_SC_MARKETING,Marketing and events,Marketing,6280,no,no

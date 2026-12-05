@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+EXC_BK_PRIMARY,Primary (US GAAP),Primary,EXC_CO_HOLD;EXC_CO_PC;EXC_CO_ES;EXC_CO_CA;EXC_CO_SVC;EXC_CO_ELIM,"Every operational transaction from the policy, claims, reinsurance and investment feeds; group reporting basis"
+EXC_BK_STAT,Local GAAP adjustments - US statutory accounting,Adjustment,EXC_CO_PC;EXC_CO_ES,"Statutory basis for the annual statement: non-admitted assets, acquisition costs expensed as incurred, provision for reinsurance, bonds at amortised cost; surplus items post to 3030 to 3050"
+EXC_BK_IFRS17,IFRS 17 adjustments,Adjustment,EXC_CO_CA,"Premium allocation approach for the Canadian company: liability for remaining coverage, liability for incurred claims with discounting and the risk adjustment, by group of contracts"
+EXC_BK_TAX,Tax adjustments,Adjustment,EXC_CO_HOLD;EXC_CO_PC;EXC_CO_ES;EXC_CO_CA;EXC_CO_SVC,"Discounted loss reserves and the 20% unearned premium reduction for US tax, and Canadian tax differences"
+EXC_BK_MGMT,Management adjustments,Adjustment,EXC_CO_HOLD;EXC_CO_PC;EXC_CO_ES;EXC_CO_CA;EXC_CO_SVC;EXC_CO_ELIM,"Catastrophe load normalisation and reserve releases shown by accident year for the board"

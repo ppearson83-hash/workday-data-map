@@ -1,0 +1,12 @@
+Worktag value ID,Name,Custom worktag,Notes
+LIFE_PR_TERM,Term life,Product,"Level term 10, 20 and 30 years; US individual life"
+LIFE_PR_WL,Participating whole life,Product,Pays policyholder dividends; carries policy loans
+LIFE_PR_UL,Universal life,Product,Account value with cost of insurance charges and credited interest
+LIFE_PR_VA,Variable annuity,Product,Separate account funds with guaranteed minimum death and withdrawal benefits
+LIFE_PR_FA,Fixed deferred annuity,Product,General account; policyholder account balance
+LIFE_PR_PENSION,UK unit-linked personal pension,Product,Unit-linked funds; annual management charge
+LIFE_PR_PROTECT,UK individual protection,Product,Level and decreasing term and critical illness
+LIFE_PR_GTL,Group term life,Product,Employer schemes billed from Workday customer contracts
+LIFE_PR_GIP,Group income protection,Product,Employer schemes
+LIFE_PR_GCI,Group critical illness,Product,Employer schemes
+LIFE_PR_NONE,Not product-based,Product,Corporate costs and intercompany fees

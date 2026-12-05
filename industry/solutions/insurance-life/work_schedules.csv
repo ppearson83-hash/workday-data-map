@@ -1,0 +1,6 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+LIFE_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US salaried staff
+LIFE_WS_UK35,UK standard 35 hours,35,"Monday to Friday, 7 hours a day",UK staff
+LIFE_WS_CONTACT,Contact centre rota,37.5,"Shifts between 8:00 and 20:00 on weekdays and 9:00 to 13:00 on Saturdays, rotating every four weeks",Policy service associates in Omaha and UK operations
+LIFE_WS_CLOSE,Quarter-end valuation close,40,"Standard week, plus the first weekend after quarter end on a rota",Valuation actuaries and accountants
+LIFE_WS_AGENT,Field agent (no fixed hours),40,Self-scheduled client appointments; hours recorded for wage and hour checks only,Career agents

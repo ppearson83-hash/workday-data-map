@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+XRE_AS_CHART,Example Re chart of accounts,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US;XRE_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+XRE_AS_UW,Underwriting result view,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US;XRE_CO_ELIM,"Alternate summaries for the board: gross and net premium, claims, acquisition costs and the combined ratio"

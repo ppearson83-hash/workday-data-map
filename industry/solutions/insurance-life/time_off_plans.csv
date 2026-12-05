@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+LIFE_TO_US_PTO,US paid time off,US,Hours,"160 hours a year rising to 200 after 5 years, accrued each pay period",Up to 80 hours,US salaried and hourly employees
+LIFE_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year",Up to 40 hours,All US employees including career agents
+LIFE_TO_UK_HOL,UK annual leave,GB,Days,"27 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+LIFE_TO_UK_SICK,UK company sick pay,GB,Days,"4 weeks full pay then 4 weeks half pay a year, after probation; statutory sick pay before",None,UK employees
+LIFE_TO_STUDY_US,Actuarial exam study time (US),US,Hours,"100 hours for each exam sitting, more for the longer fellowship exams",None; lost if the sitting is missed,Actuarial job family on the exam programme
+LIFE_TO_STUDY_UK,Actuarial exam study leave (UK),GB,Days,"10 days for each exam, plus the exam days",None,Actuarial job family on the exam programme
+LIFE_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Regular employees in every company

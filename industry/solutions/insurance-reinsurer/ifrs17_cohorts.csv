@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+XRE_COH_27_PC_PROFIT,IFRS 17 cohort UY 2027 non-life no significant risk of onerous,IFRS 17 cohort,Annual cohort; profitability group set at initial recognition
+XRE_COH_27_PC_OTHER,IFRS 17 cohort UY 2027 non-life other,IFRS 17 cohort,
+XRE_COH_27_PC_ONEROUS,IFRS 17 cohort UY 2027 non-life onerous,IFRS 17 cohort,Loss component recognised at once
+XRE_COH_27_LH_OTHER,IFRS 17 cohort UY 2027 life and health other,IFRS 17 cohort,General measurement model
+XRE_COH_26_PC_OTHER,IFRS 17 cohort UY 2026 non-life other,IFRS 17 cohort,
+XRE_COH_27_RETRO,IFRS 17 cohort UY 2027 reinsurance held,IFRS 17 cohort,Retrocession contracts held are their own group

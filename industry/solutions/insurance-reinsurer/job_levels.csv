@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+XRE_JL_IC1,IC1 Analyst,Individual contributor,XRE_GR_IC1
+XRE_JL_IC2,IC2 Associate,Individual contributor,XRE_GR_IC2
+XRE_JL_IC3,IC3 Senior,Individual contributor,XRE_GR_IC3
+XRE_JL_IC4,IC4 Lead,Individual contributor,XRE_GR_IC4
+XRE_JL_IC5,IC5 Principal,Individual contributor,XRE_GR_IC5
+XRE_JL_M1,M1 Manager,Management,XRE_GR_M1
+XRE_JL_M2,M2 Head of function,Management,XRE_GR_M2
+XRE_JL_E1,E1 Executive,Management,XRE_GR_E1

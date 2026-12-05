@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+HC_JS_PATIENT_REV,Patient accounting charges and revenue,Daily charge and revenue summary from the patient accounting system,"One line per facility, department, service line, payer financial class and patient type per day",HC_INT_PATACCT
+HC_JS_PATIENT_CASH,Patient accounting cash posting,Daily payer remittance and patient payment summary,One line per facility and payer financial class per deposit,HC_INT_PATACCT
+HC_JS_ALLOWANCE,Revenue cycle contractual allowance true-up,Month-end allowance and implicit price concession model,One line per facility and payer financial class,HC_INT_PATACCT
+HC_JS_SUPPLY,Supply chain par level consumption,Daily issues from the storerooms and the point-of-use cabinets,One line per department and spend category per day,HC_INT_SUPPLY
+HC_JS_PHYSCOMP,Physician compensation productivity accrual,Monthly work RVUs and quality scores from the physician compensation system,One line per provider group and department,HC_INT_PHYSCOMP
+HC_JS_COSTRPT,Cost report allocation,Step-down allocation from the cost report software,One line per cost report cost center,HC_INT_COSTRPT
+HC_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+HC_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

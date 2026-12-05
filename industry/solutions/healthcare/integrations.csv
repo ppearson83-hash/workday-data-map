@@ -1,0 +1,13 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+HC_INT_PATACCT,Inbound,Patient accounting system,"Daily charges, contractual allowance estimates, payer remittances and patient payments summarised by facility, department, service line and payer financial class",Accounting Center batches (journal sources HC_JS_PATIENT_REV; HC_JS_PATIENT_CASH; HC_JS_ALLOWANCE),Accounting Center import with control totals tied to the patient accounting daily close,Daily
+HC_INT_SUPPLY,Inbound,Supply chain and point-of-use cabinets,Supplies issued from par stock to departments,Accounting Center batch (journal source HC_JS_SUPPLY),Accounting Center import,Daily
+HC_INT_PHYSCOMP,Inbound,Physician compensation system,Work RVUs and quality scores with the productivity accrual,Accounting Center batch (journal source HC_JS_PHYSCOMP),Accounting Center import,Monthly
+HC_INT_COSTRPT,Inbound,Cost report software,Step-down allocations and settlement estimates,Accounting Center batch (journal source HC_JS_COSTRPT),Accounting Center import into the cost report book,Quarterly
+HC_INT_BANK,Inbound,Banks,"Statements for the operating, lockbox and payroll accounts",Bank statement,Bank statement file load,Daily
+HC_INT_FXRATES,Inbound,Rate provider,Month-end and average euro rates for imported equipment invoices,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+HC_INT_PAYROLL,Outbound,Payroll provider,"Workers, pay rates, shift premiums, on-call and time worked, paid time off and union dues for each pay group",Pay group; worker,Payroll interface (pay group specific),Biweekly
+HC_INT_SCHED,Bidirectional,Nurse scheduling system,"Workers, positions, work shifts and certifications out; scheduled and worked shifts back for pay",Worker; work shift,Web service,Hourly
+HC_INT_IDENTITY,Outbound,Identity and clinical system access,"Joiners, movers and leavers; clinical system role from the job profile",Worker,Web service,Hourly
+HC_INT_BGCHECK,Bidirectional,Background check vendor,"Background check, exclusion list and drug screen orders and results",Worker,Web service,On hire
+HC_INT_LICENSE,Inbound,Licence verification service,Licence status and expiry from the state boards for every licensed worker,"Worker licence (number, state, expiry) and the matching certification",Web service; a lapse opens a task for the credentialing specialist,Daily
+HC_INT_VMS,Inbound,Agency vendor management system,"Agency and travel assignments, rates and hours for invoice matching",Contingent worker; supplier invoice,Web service,Daily

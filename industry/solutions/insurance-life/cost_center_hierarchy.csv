@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+LIFE_CCH_ALL,All cost centers,,,
+LIFE_CCH_ACQ,Acquisition (directly attributable),LIFE_CCH_ALL,LIFE_CC_DIST;LIFE_CC_UW;LIFE_CC_MKT,"Acquisition expenses: under US GAAP only the incremental direct cost of policies actually issued (first-year commission, medical evidence and underwriting of issued policies) is deferred to 1400; marketing and distribution overhead is expensed. IFRS 17 puts directly attributable acquisition cash flows in the contractual service margin"
+LIFE_CCH_MAINT,Maintenance and claims (directly attributable),LIFE_CCH_ALL,LIFE_CC_POLSVC;LIFE_CC_CLAIMS;LIFE_CC_CONTACT;LIFE_CC_ACT_VAL,Insurance service expenses
+LIFE_CCH_INV,Investment management,LIFE_CCH_ALL,LIFE_CC_INV,"Investment expenses, netted against investment income"
+LIFE_CCH_OVH,Non-attributable overhead,LIFE_CCH_ALL,LIFE_CC_ACT_PRICE;LIFE_CC_RISK;LIFE_CC_EXEC;LIFE_CC_FIN;LIFE_CC_PEOPLE;LIFE_CC_IT;LIFE_CC_LEGAL,"Other operating expenses, outside the insurance contract measurement"
