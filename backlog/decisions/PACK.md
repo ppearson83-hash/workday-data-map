@@ -29,7 +29,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Paid tier and privacy regime for real data (security#1)
-- **Blocks 7** (2 directly: SEC-011, SEC-014)
+- **Blocks 5** (1 directly: SEC-011)
 - **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low before real data is loaded; high after.
@@ -45,12 +45,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Consent to read later only adds a source.
-
-### Events that end free hosting, and the paid plan (finance#3)
-- **Blocks 2** (1 directly: SEC-014)
-- **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
-- **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
@@ -123,6 +117,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
+### Events that end free hosting, and the paid plan (finance#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
+- **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
 ### First HR slice (hr#1)
 - **Blocks 0** (0 directly: none)

@@ -2954,7 +2954,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -5255,7 +5255,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -5338,7 +5338,7 @@
    "depends_on": [
     "INT-033"
    ],
-   "status": "picked",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8470,7 +8470,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

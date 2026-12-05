@@ -3408,7 +3408,7 @@ Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAI
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
-P2 · value 5 · effort M · safeguard · status in_progress
+P2 · value 5 · effort M · safeguard · status done
 
 **Problem.** Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.
 
@@ -4400,7 +4400,7 @@ Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence:
 
 ### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
 
@@ -7484,7 +7484,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence:
 
 ### INT-032 Run the migration one company at a time
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
 
@@ -7534,7 +7534,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by 
 
 ### INT-044 Seal migrate-sync results and stop exact counts reaching the public log
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).
 

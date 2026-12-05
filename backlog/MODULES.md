@@ -10,10 +10,9 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | in_progress | yes |
-| 2 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 3 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 4 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
+| 1 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
+| 2 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
+| 3 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
 
 ## Security and trust
 
@@ -64,10 +63,10 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
 | 2 | HR-032 Pay-bearing HR corrections need approval and the pay-change guards | P1 | in_progress | waits on HR-012 |
-| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
-| 4 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 5 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | picked | waits on HR-012 |
-| 6 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
+| 3 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | in_progress | waits on HR-012 |
+| 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
+| 5 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
+| 6 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012 |
 | 7 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 8 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
 | 9 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
@@ -134,10 +133,9 @@ Owns: `engine/`.
 |---|---|---|---|---|
 | 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | yes |
 | 2 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | in_progress | waits on INT-037, INT-025 |
-| 3 | INT-044 Seal migrate-sync results and stop exact counts reaching the public log | P1 | picked | waits on INT-033 |
-| 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
-| 6 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | proposed | waits on INT-026 |
+| 3 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 4 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 5 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | proposed | waits on INT-026 |
 
 ## Dynamics migration
 
@@ -148,9 +146,9 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | yes |
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | yes |
-| 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
-| 5 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | in_progress | yes |
-| 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-024 |
+| 4 | INT-032 Run the migration one company at a time | P1 | in_progress | waits on INT-024 |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
+| 6 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | in_progress | yes |
 
 ## Fabric and analytics
 
