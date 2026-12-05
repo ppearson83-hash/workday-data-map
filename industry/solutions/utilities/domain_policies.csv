@@ -152,7 +152,9 @@ Worker Data: Collective Agreements,UTIL Labour Relations,View and modify,None
 Worker Data: Collective Agreements,UTIL Tenant Build Team,View and modify,None
 Worker Data: Collective Agreements,UTIL HR Partner,View only,None
 Worker Data: Work Shifts,UTIL Manager,View only,None
-Worker Data: Work Shifts,UTIL People Integrations,None,Get and put
+Worker Data: Work Shifts,UTIL People Integrations,None,Get only
+Worker Data: Time Tracking High Volume Enter Time,UTIL People Integrations,None,Get and put
+Worker Data: Time Tracking High Volume Enter Time,UTIL Manager,View and modify,None
 Worker Data: Terminations,UTIL HR Partner,View and modify,None
 Worker Data: Terminations,UTIL HR Administrator,View and modify,None
 Worker Data: Terminations,UTIL Tenant Build Team,View and modify,None
@@ -180,6 +182,7 @@ Worker Data: Skills and Experience,UTIL Safety and Training,View and modify,None
 Person Data: Certifications,UTIL Safety and Training,View and modify,None
 Person Data: Certifications,UTIL Manager,View only,None
 Person Data: Certifications,UTIL Tenant Build Team,View and modify,None
+Person Data: Certifications,UTIL People Integrations,None,Get only
 Person Data: Learning,UTIL Safety and Training,View and modify,None
 Person Data: Learning,UTIL Manager,View only,None
 Worker Data: Performance Reviews,UTIL Manager,View and modify,None

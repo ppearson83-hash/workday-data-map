@@ -3,6 +3,6 @@ UTIL_CO_HOLD,Example Grid Holdings Inc,1000,USD,US,UTIL_FY_CAL,UTIL_CH_GROUP,"Ho
 UTIL_CO_ELEC,Example Grid Electric Company,2000,USD,US,UTIL_FY_CAL,UTIL_CH_REG,"Regulated electric utility: generation, transmission and distribution in two states, each with its own commission and rates"
 UTIL_CO_GAS,Example Grid Gas Company,3000,USD,US,UTIL_FY_CAL,UTIL_CH_REG,Regulated gas distribution utility in State A: buys gas for its sales customers and transports gas for others
 UTIL_CO_WATER,Example Grid Water Company,4000,USD,US,UTIL_FY_CAL,UTIL_CH_REG,Regulated water utility in State B: treatment plant and distribution mains
-UTIL_CO_SERV,Example Grid Service Company LLC,5000,USD,US,UTIL_FY_CAL,UTIL_CH_GROUP,"Service company: employs the shared staff (finance, people, IT, customer operations) and charges the utilities at cost under the affiliate rules"
+UTIL_CO_SERV,Example Grid Service Company LLC,5000,USD,US,UTIL_FY_CAL,UTIL_CH_GROUP,"Service company: employs the shared staff (finance, people, IT, customer operations, engineering and the control room) and charges the utilities at cost under the affiliate rules; field and plant crews are employed by the utility they work for"
 UTIL_CO_HYDRO,Example Grid Hydro Canada Ltd,6000,CAD,CA,UTIL_FY_CAL,UTIL_CH_GROUP,Unregulated run-of-river hydro plant in Canada selling all its output under a long-term power purchase agreement
 UTIL_CO_ELIM,Example Grid Eliminations,9000,USD,US,UTIL_FY_CAL,UTIL_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

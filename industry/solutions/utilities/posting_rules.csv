@@ -15,16 +15,17 @@ UTIL_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other t
 UTIL_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
 UTIL_PR_STANDARD,Translation adjustment,Translation of UTIL_CO_HYDRO,3200
 UTIL_PR_STANDARD,Retained earnings,Year-end close,3100
-UTIL_PR_STANDARD,Payroll salaries,Pay results earnings,6000
-UTIL_PR_STANDARD,Payroll premiums,Shift differential and overtime earnings,6005
-UTIL_PR_STANDARD,Payroll standby,Standby allowance and call-out earnings,6006
-UTIL_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+UTIL_PR_STANDARD,Payroll salaries,Earnings from UTIL_JS_PAYROLL,6000
+UTIL_PR_STANDARD,Payroll premiums,Shift differential and overtime earnings from UTIL_JS_PAYROLL,6005
+UTIL_PR_STANDARD,Payroll standby,Standby allowance and call-out earnings from UTIL_JS_PAYROLL,6006
+UTIL_PR_STANDARD,Payroll employer taxes,Employer taxes from UTIL_JS_PAYROLL,6010
 UTIL_PR_STANDARD,Payroll deductions,Union dues and other deductions,2260
 UTIL_PR_STANDARD,Capital labour and overheads,Time and loaded overheads on a work order whose project is capital,1320 debit and 6040 credit
 UTIL_PR_STANDARD,Stores issue to work order,Materials issued from 1260 to a capital work order,1320 debit and 1260 credit
 UTIL_PR_STANDARD,AFUDC,Monthly AFUDC on eligible work orders from UTIL_JS_AFUDC,1320 debit; 7015 credit (borrowed) and 7016 credit (equity)
 UTIL_PR_STANDARD,Work order in service,Work order closed to plant in service,1300 (or 1301 or 1302) debit and 1320 credit; 1306 until unitised
-UTIL_PR_STANDARD,Retirement,Retirement work order closed,1310 debit at original cost; 1325 cleared to 1310
+UTIL_PR_STANDARD,Retirement,Retirement work order closed,1310 debit and 1300 (or 1301 or 1302) credit at original cost; 1325 cleared to 1310
+UTIL_PR_STANDARD,Capital spend on a work order,Supplier invoice or contractor line whose project is capital,1320 in place of the spend category account (6060 and the stores categories)
 UTIL_PR_STANDARD,Fuel and gas cost deferral,Monthly true-up of clause revenue to actual fuel and gas cost,5040 against 1420 (under-recovered) or 2150 (over-recovered)
 UTIL_PR_STANDARD,Storm cost deferral,Major storm costs above the rate order threshold,1410 debit and 5160 credit
 UTIL_PR_STANDARD,Unbilled revenue,"Monthly estimate from UTIL_JS_MDM, reversed on day one of the next period",1120 debit and 4050 credit

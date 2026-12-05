@@ -19,6 +19,7 @@ accounting_journal_event,2,Approve,UTIL Controller,,Separation of duties: set on
 accounting_journal_intercompany_event,1,Initiate,UTIL Accountant,,
 accounting_journal_intercompany_event,2,Approve,UTIL Controller,,
 accounting_center_detailed_journal_approval_event,1,Approve,UTIL Accountant,Batch from UTIL_JS_CIS or UTIL_JS_MDM fails its control total against the billing register,
+accounting_center_batch_initiation_event,1,Initiate,UTIL Utility Integrations,,Each feed starts its own batch under its journal source
 recurring_journal_generation,1,Initiate,UTIL Plant Accountant,,ARO accretion and regulatory amortisation each month
 revaluation_run_event,1,Initiate,UTIL Accountant,,
 cta_run_event,1,Initiate,UTIL Accountant,,
@@ -66,7 +67,7 @@ compensation_review,1,Initiate,UTIL Compensation Partner,,"Merit for non-represe
 request_one_time_payment,1,Initiate,UTIL Manager,,Storm meal allowances and crew safety awards
 request_one_time_payment,2,Approve,UTIL Compensation Partner,,
 request_time_off,1,Initiate,UTIL Manager,,Employees request for themselves; vacation on a 24/7 rotation is granted by seniority from the yearly bid
-request_time_off,2,Approve,UTIL Manager,Leaves the shift below minimum staffing,
+request_time_off,2,Approve,UTIL Manager,"More than 3 consecutive shifts, or any day in the storm season",The supervisor checks the request against the shift roster and minimum staffing before approving
 correct_time_off,1,Initiate,UTIL Absence Partner,,
 place_worker_on_leave,1,Initiate,UTIL Absence Partner,,
 place_worker_on_leave,2,Approve,UTIL HR Partner,,
@@ -82,4 +83,5 @@ end_contingent_worker_contract,1,Initiate,UTIL Manager,,Mutual assistance crews 
 termination,1,Initiate,UTIL HR Partner,,
 termination,2,Approve,UTIL Labour Relations,Worker is represented and the reason is involuntary,The agreement's discipline steps must be complete; the union is notified
 termination,3,Approve,UTIL Compensation Partner,Severance above the policy,
-offboarding,1,To do,UTIL People Integrations,,"Physical and electronic access removed within 24 hours, tools and trucks returned, final pay to the payroll provider"
+offboarding,1,To do,UTIL People Integrations,,Physical and electronic access removed within 24 hours; final pay to the payroll provider
+offboarding,2,To do,UTIL Manager,,"Tools, keys, radio and company truck returned"

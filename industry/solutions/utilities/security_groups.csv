@@ -1,7 +1,7 @@
 Group name,Type,Role,Comment
 UTIL Accountant,Role-based constrained,UTIL Accountant,Posts journals and reconciles accounts for the companies they are assigned to
 UTIL Plant Accountant,Role-based constrained,UTIL Plant Accountant,"Keeps work orders, AFUDC, unitisation, retirements and depreciation for their companies"
-UTIL Regulatory Accountant,Role-based constrained,UTIL Regulatory Accountant,Books regulatory deferrals and keeps the regulatory book for their companies
+UTIL Regulatory Accountant,Role-based constrained,UTIL Regulatory Accountant,Keeps the deferral and amortisation schedules each rate order sets and reviews the regulatory book; the journals go through the accounting journal process
 UTIL Controller,Role-based constrained,UTIL Controller,Approves journals and closes periods for their companies
 UTIL Billing Specialist,Role-based constrained,UTIL Billing Specialist,Bills and collects non-tariff customers for their companies
 UTIL AP Specialist,Role-based constrained,UTIL AP Specialist,Enters supplier invoices and runs payments for their companies

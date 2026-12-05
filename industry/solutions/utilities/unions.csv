@@ -1,4 +1,4 @@
 Union ID,Name,Country,Represents,Dues
-UTIL_UN_L101,Electrical workers local 101 (example),US,"Line, substation, generation, meter (electric) and control room crafts","1.5% of base wages, deducted weekly and paid to the local monthly"
-UTIL_UN_L202,Gas and water workers local 202 (example),US,"Gas field, gas control, water treatment and water meter crafts",42 per month
+UTIL_UN_L101,Electrical workers local 101 (example),US,"Line, substation, generation, meter (electric) and control room crafts, including gas control","1.5% of base wages, deducted weekly and paid to the local monthly"
+UTIL_UN_L202,Gas and water workers local 202 (example),US,"Gas field, water treatment and water meter crafts",42 per month
 UTIL_UN_HYDRO,"Hydro plant workers union (Canada, example)",CA,Operators and maintainers at the hydro plant,1.2% of base wages

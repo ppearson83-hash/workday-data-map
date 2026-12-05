@@ -10,6 +10,8 @@ UTIL_RA_173,173 Accrued utility revenues,Regulatory account,Not in rate base
 UTIL_RA_1823,182.3 Other regulatory assets,Regulatory account,Rate base where the order allows a return
 UTIL_RA_230,230 Asset retirement obligations,Regulatory account,Excluded from rate base
 UTIL_RA_235,235 Customer deposits,Regulatory account,Rate base (deduction)
+UTIL_RA_252,252 Customer advances for construction,Regulatory account,Rate base (deduction)
+UTIL_RA_282,190 and 282-283 Accumulated deferred income taxes,Regulatory account,Rate base (deduction)
 UTIL_RA_254,254 Other regulatory liabilities,Regulatory account,Rate base (deduction)
 UTIL_RA_403,403 Depreciation expense,Regulatory account,Cost of service
 UTIL_RA_4191,419.1 Allowance for other funds used during construction,Regulatory account,Below the line

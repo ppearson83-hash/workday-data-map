@@ -6,7 +6,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1100,Trade receivables - non-tariff customers,Asset,UTIL_S_AR,Customer,D6,"Workday customer invoices: power purchase agreement, pole attachments, transmission service and damage claims"
 1105,Accounts receivable - utility billing,Asset,UTIL_S_AR,Revenue category;Rate class;Jurisdiction,D6,"Retail customer balances from the billing system, posted in summary by rate class; the billing system keeps the customer detail"
 1110,Allowance for doubtful accounts,Asset,UTIL_S_AR,Rate class;Jurisdiction,D5,Contra asset; ageing-based estimate from the billing system each month
-1120,Unbilled revenue receivable,Asset,UTIL_S_AR,Revenue category;Rate class;Jurisdiction,D5,"Energy, gas and water delivered after the last meter read; estimated from meter data and reversed next month"
+1120,Unbilled revenue receivable,Asset,UTIL_S_AR,Revenue category;Rate class;Regulatory account;Jurisdiction,D5,"Energy, gas and water delivered after the last meter read; estimated from meter data and reversed next month"
 1130,Unapplied customer cash,Asset,UTIL_S_AR,Customer,D6,
 1150,Other receivables,Asset,UTIL_S_AR,,D6,
 1200,Prepaid expenses,Asset,UTIL_S_PREPAID,Cost center;Spend category,D5,
@@ -41,8 +41,8 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2040,Accrued payroll and overtime,Liability,UTIL_S_AP,Cost center,D5,Hours worked by weekly-paid crews after the last pay date
 2050,Accrued incentive pay,Liability,UTIL_S_AP,Cost center,D5,
 2060,Expense reports payable,Liability,UTIL_S_AP,,D6,
-2100,Customer deposits,Liability,UTIL_S_CUSTL,Rate class;Jurisdiction,D6,Security deposits held under the tariff and refunded with interest; the billing system keeps the detail
-2110,Customer advances for construction,Liability,UTIL_S_CUSTL,Project,D6,"Developer payments for line extensions, refundable as customers connect"
+2100,Customer deposits,Liability,UTIL_S_CUSTL,Rate class;Regulatory account;Jurisdiction,D6,Security deposits held under the tariff and refunded with interest; the billing system keeps the detail
+2110,Customer advances for construction,Liability,UTIL_S_CUSTL,Project;Regulatory account;Jurisdiction,D6,"Developer payments for line extensions, refundable as customers connect"
 2120,Deferred revenue - contracts,Liability,UTIL_S_CUSTL,Customer;Revenue category,D5,Pole attachment rent billed annually in advance
 2150,Regulatory liabilities - current,Liability,UTIL_S_REGL,Regulatory account;Jurisdiction,D3,Over-recovered fuel and purchased gas to be refunded through the clause
 2160,Regulatory liabilities - non-current,Liability,UTIL_S_REGL,Regulatory account;Jurisdiction,D3,"Cost of removal collected in depreciation rates, excess deferred taxes and refunds owed under rate orders"
@@ -55,7 +55,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2260,Union dues and payroll deductions payable,Liability,UTIL_S_TAXL,,D6,Dues deducted under the collective agreements and paid to each local monthly
 2300,Lease liabilities - current,Liability,UTIL_S_AP,,D3,
 2310,Lease liabilities - non-current,Liability,UTIL_S_NCL,,D3,
-2320,Accumulated deferred income taxes,Liability,UTIL_S_NCL,Jurisdiction,D3,
+2320,Accumulated deferred income taxes,Liability,UTIL_S_NCL,Regulatory account;Jurisdiction,D3,
 2330,Asset retirement obligations,Liability,UTIL_S_NCL,Cost center;Regulatory account,D5,"Present value of legal obligations to retire plant (ash ponds, hydro dam, gas wells); engineering certifies the estimates"
 2340,Pension and post-retirement benefit obligations,Liability,UTIL_S_NCL,,D5,"Defined benefit pension and retiree medical, from the actuary each year"
 2350,Long-term debt - first mortgage bonds,Liability,UTIL_S_NCL,,D6,
@@ -71,7 +71,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 4020,Gas distribution revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
 4030,Gas transportation revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
 4040,Water service revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
-4050,Unbilled revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Jurisdiction,D5,Monthly estimate of delivered but unbilled service; reverses on the first day of the next period
+4050,Unbilled revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction,D5,Monthly estimate of delivered but unbilled service; reverses on the first day of the next period
 4060,Alternative revenue programme revenue,Revenue,UTIL_S_REV,Rate class;Jurisdiction,D3,Decoupling true-ups the commission has approved; shown apart from customer revenue
 4070,Other operating revenue,Revenue,UTIL_S_REV,Customer;Revenue category;Rate class;Regulatory account;Jurisdiction,D1,"Pole attachments, connection fees, late payment charges and damage claims"
 4080,Hydro energy sales revenue,Revenue,UTIL_S_REV,Customer;Revenue category,D1,"Energy delivered under the power purchase agreement, billed monthly in arrears"
@@ -129,7 +129,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 8000,Current income tax expense,Expense,UTIL_S_TAX,,D8,
 8010,Deferred income tax expense,Expense,UTIL_S_TAX,,D3,
 9000,Headcount (statistical),Statistical,UTIL_S_STAT,Cost center,D4,Drives the service company allocation
-9010,Customers served (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,From the billing system each month; drives cost per customer
+9010,Customers served (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,From meter data management each month; drives cost per customer
 9020,Energy delivered in MWh (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,
 9030,Gas delivered in dekatherms (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,
 9040,Rate base (statistical),Statistical,UTIL_S_STAT,Jurisdiction;Regulatory account,D7,"Period-end rate base by jurisdiction from the rate base report, for the commission filings"

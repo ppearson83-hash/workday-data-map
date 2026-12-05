@@ -1,5 +1,6 @@
 Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
 UTIL_SAL_US,Salary,US base salary,USD,Pay range of the grade,Non-represented US employees
+UTIL_SAL_CA,Salary,Canada base salary,CAD,Pay range of the grade,Non-represented employees of the hydro company
 UTIL_HR_L101,Hourly,Local 101 wage scale,USD,Step rate in the agreement for the classification and step,Employees covered by local 101
 UTIL_HR_L202,Hourly,Local 202 wage scale,USD,Step rate in the agreement for the classification and step,Employees covered by local 202
 UTIL_HR_HYDRO,Hourly,Hydro plant wage scale (Canada),CAD,Step rate in the hydro agreement,Sample River hydro employees

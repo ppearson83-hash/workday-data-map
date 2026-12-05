@@ -7,7 +7,7 @@
   "Retail customers are billed by the billing system; it sends a daily summary by company, rate class, jurisdiction and regulatory account, and meter data management sends the month-end unbilled estimate. Only non-tariff customers (the power purchaser, wholesale and joint use customers, damage claims) are invoiced from Workday.",
   "The capital programme runs through work orders raised in the work management system. Crews book time to work orders in the field time system; stores issues, fleet and overheads follow, and eligible work orders earn AFUDC until they go in service.",
   "Each commission sets rates for its state. Plant, CWIP, revenue and O&M carry the regulatory account and jurisdiction worktags so the rate base and cost of service come straight from the ledger; deferrals the rate orders allow sit in regulatory assets and liabilities.",
-  "The service company employs the shared staff and charges the utilities at cost each month under the affiliate rules; the eliminations company removes the charges at consolidation. The Canadian hydro company is translated from CAD.",
+  "Field and plant crews are employed by the utility they work for, so their labour charges its own work orders and O&M; the service company employs the shared staff (including the control room) and charges the utilities at cost each month under the affiliate rules; the eliminations company removes the charges at consolidation. The Canadian hydro company is translated from CAD.",
   "About 1,800 people. Most field, plant and control room staff are represented by one of three unions; the agreements set wage scales, overtime, call-out and standby pay, shift bids by seniority and the grievance procedure.",
   "The control room and the plants run 24/7 on rotating 12-hour and 8-hour shifts; line and gas crews work four tens with a standby rota for nights and weekends, and everyone joins the storm roster when a major storm is declared.",
   "Safety rules shape the people side: switching authority, electrical safety, pole-top rescue, commercial licences, pipeline operator qualification, the water operator licence and critical infrastructure training are tracked per person, and a lapse takes the person off that work the same day.",
@@ -1171,7 +1171,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages, one per bargaining unit, the 24/7 control room, non-represented staff and Canada, with the eligibility rules that pick the package from the job classification, the schedule or the company.",
+   "what": "Six packages (local 101 field and plant, local 101 control room, local 202, non-represented US, and represented and non-represented Canada), with the eligibility rules that pick the package from the job classification, the schedule or the company.",
    "tables": [
     "compensation_package"
    ],
@@ -1265,7 +1265,7 @@
      },
      "Company": {
       "via": "collective_agreements",
-      "why": "Put_Collective_Agreement names the employing company"
+      "why": "Put_Collective_Agreement names the employing companies"
      },
      "Start": null,
      "End": null,
@@ -1431,7 +1431,7 @@
    "file": "pay_groups.csv",
    "method": "api",
    "operation": "Payroll_Interface.Put_External_Pay_Group",
-   "what": "Weekly for hourly crafts (overtime, differentials and standby from the time system), biweekly for salaried staff, and biweekly in Canada.",
+   "what": "A weekly pay group for the hourly crafts of each employing company (overtime, differentials and standby from the time system), biweekly for salaried staff, and biweekly in Canada. Pay results come back to the ledger through UTIL_JS_PAYROLL.",
    "tables": [
     "pay_group"
    ],
@@ -1906,7 +1906,7 @@
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
     "Worker Data: Compensation Management",
-    "Worker Data: Work Shifts"
+    "Worker Data: Time Tracking High Volume Enter Time"
    ],
    "decisions": [
     "D2",
@@ -2250,7 +2250,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "A capital work order (UTIL_WO_FEEDER_N12) collects crew time from the field time system, stores issues from 1260 and contractor invoices in 1320 with the regulatory account and jurisdiction worktags; when the crew reports it in service the plant accountant closes the work order to 1306 and then 1300, and registers the assets with the work order on them. Retirement work order UTIL_WO_RET_N12 charges removal cost to 1325 and retires the old plant against 1310 at original cost.",
+   "how": "A capital work order (UTIL_WO_FEEDER_N12) collects crew time from the field time system, stores issues from 1260 and contractor invoices in 1320 with the regulatory account and jurisdiction worktags; when the crew reports it in service the plant accountant closes the work order to 1306 and then 1300, and registers the assets with the work order on them. Retirement work order UTIL_WO_RET_N12 charges removal cost to 1325 and retires the old plant at original cost (1310 debit, 1300 credit), with removal cost cleared to 1310.",
    "bps": [
     "create_project",
     "enter_time",
@@ -3005,7 +3005,20 @@
      "Company ID"
     ]
    ],
-   "what": "company"
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Required for",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile",
+   "many": true
   },
   {
    "file": "collective_agreements.csv",

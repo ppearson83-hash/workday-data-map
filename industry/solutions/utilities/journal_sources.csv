@@ -4,5 +4,6 @@ UTIL_JS_MDM,Meter data unbilled estimate,"Month-end usage since each customer's 
 UTIL_JS_WAM,Work and asset management charges,"Stores issues, fleet charges and overheads charged to work orders","One line per work order, task and cost type",UTIL_INT_WAM
 UTIL_JS_MARKET,Wholesale market and fuel settlements,Market settlement statements and fuel supplier nominations,By settlement day and charge type,UTIL_INT_MARKET
 UTIL_JS_AFUDC,AFUDC calculation,Monthly AFUDC on eligible work orders at the approved rate,One line per work order,UTIL_INT_AFUDC
+UTIL_JS_PAYROLL,Payroll cost from the payroll providers,"Pay results after each pay run: earnings by type, employer taxes, deductions and net pay","By company, cost center and work order (crew hours charged to work orders carry the project)",UTIL_INT_PAYROLL_GL
 UTIL_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
 UTIL_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

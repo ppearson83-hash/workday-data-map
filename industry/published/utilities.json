@@ -10,7 +10,7 @@
   "Retail customers are billed by the billing system; it sends a daily summary by company, rate class, jurisdiction and regulatory account, and meter data management sends the month-end unbilled estimate. Only non-tariff customers (the power purchaser, wholesale and joint use customers, damage claims) are invoiced from Workday.",
   "The capital programme runs through work orders raised in the work management system. Crews book time to work orders in the field time system; stores issues, fleet and overheads follow, and eligible work orders earn AFUDC until they go in service.",
   "Each commission sets rates for its state. Plant, CWIP, revenue and O&M carry the regulatory account and jurisdiction worktags so the rate base and cost of service come straight from the ledger; deferrals the rate orders allow sit in regulatory assets and liabilities.",
-  "The service company employs the shared staff and charges the utilities at cost each month under the affiliate rules; the eliminations company removes the charges at consolidation. The Canadian hydro company is translated from CAD.",
+  "Field and plant crews are employed by the utility they work for, so their labour charges its own work orders and O&M; the service company employs the shared staff (including the control room) and charges the utilities at cost each month under the affiliate rules; the eliminations company removes the charges at consolidation. The Canadian hydro company is translated from CAD.",
   "About 1,800 people. Most field, plant and control room staff are represented by one of three unions; the agreements set wage scales, overtime, call-out and standby pay, shift bids by seniority and the grievance procedure.",
   "The control room and the plants run 24/7 on rotating 12-hour and 8-hour shifts; line and gas crews work four tens with a standby rota for nights and weekends, and everyone joins the storm roster when a major storm is declared.",
   "Safety rules shape the people side: switching authority, electrical safety, pole-top rescue, commercial licences, pipeline operator qualification, the water operator licence and critical infrastructure training are tracked per person, and a lapse takes the person off that work the same day.",
@@ -562,7 +562,7 @@
        "US",
        "UTIL_FY_CAL",
        "UTIL_CH_GROUP",
-       "Service company: employs the shared staff (finance, people, IT, customer operations) and charges the utilities at cost under the affiliate rules"
+       "Service company: employs the shared staff (finance, people, IT, customer operations, engineering and the control room) and charges the utilities at cost under the affiliate rules; field and plant crews are employed by the utility they work for"
       ],
       [
        "UTIL_CO_HYDRO",
@@ -2054,7 +2054,7 @@
        "Unbilled revenue receivable",
        "Asset",
        "UTIL_S_AR",
-       "Revenue category;Rate class;Jurisdiction",
+       "Revenue category;Rate class;Regulatory account;Jurisdiction",
        "D5",
        "Energy, gas and water delivered after the last meter read; estimated from meter data and reversed next month"
       ],
@@ -2369,7 +2369,7 @@
        "Customer deposits",
        "Liability",
        "UTIL_S_CUSTL",
-       "Rate class;Jurisdiction",
+       "Rate class;Regulatory account;Jurisdiction",
        "D6",
        "Security deposits held under the tariff and refunded with interest; the billing system keeps the detail"
       ],
@@ -2378,7 +2378,7 @@
        "Customer advances for construction",
        "Liability",
        "UTIL_S_CUSTL",
-       "Project",
+       "Project;Regulatory account;Jurisdiction",
        "D6",
        "Developer payments for line extensions, refundable as customers connect"
       ],
@@ -2495,7 +2495,7 @@
        "Accumulated deferred income taxes",
        "Liability",
        "UTIL_S_NCL",
-       "Jurisdiction",
+       "Regulatory account;Jurisdiction",
        "D3",
        ""
       ],
@@ -2639,7 +2639,7 @@
        "Unbilled revenue",
        "Revenue",
        "UTIL_S_REV",
-       "Revenue category;Rate class;Jurisdiction",
+       "Revenue category;Rate class;Regulatory account;Jurisdiction",
        "D5",
        "Monthly estimate of delivered but unbilled service; reverses on the first day of the next period"
       ],
@@ -3163,7 +3163,7 @@
        "UTIL_S_STAT",
        "Rate class;Jurisdiction",
        "D7",
-       "From the billing system each month; drives cost per customer"
+       "From meter data management each month; drives cost per customer"
       ],
       [
        "9020",
@@ -3605,6 +3605,18 @@
       [
        "UTIL_RA_235",
        "235 Customer deposits",
+       "Regulatory account",
+       "Rate base (deduction)"
+      ],
+      [
+       "UTIL_RA_252",
+       "252 Customer advances for construction",
+       "Regulatory account",
+       "Rate base (deduction)"
+      ],
+      [
+       "UTIL_RA_282",
+       "190 and 282-283 Accumulated deferred income taxes",
        "Regulatory account",
        "Rate base (deduction)"
       ],
@@ -4287,7 +4299,7 @@
        "UTIL_JUR_NONREG",
        "MWh",
        "62",
-       "As energy is delivered at the meter; billed monthly in arrears from the settlement meter"
+       "Contract price is in CAD (84 per MWh); as energy is delivered at the meter; billed monthly in arrears from the settlement meter"
       ],
       [
        "UTIL_SI_TRANS_SVC",
@@ -4494,6 +4506,11 @@
        "Relocations and damage repairs billed at cost"
       ],
       [
+       "UTIL_CTT_BULK",
+       "Bulk water agreement",
+       "Wholesale water sales to neighbouring systems at the commission-approved rate"
+      ],
+      [
        "UTIL_CTT_IC",
        "Affiliate service agreement",
        "Service company charges to the utilities, approved by the commissions"
@@ -4646,25 +4663,25 @@
       [
        "UTIL_PR_STANDARD",
        "Payroll salaries",
-       "Pay results earnings",
+       "Earnings from UTIL_JS_PAYROLL",
        "6000"
       ],
       [
        "UTIL_PR_STANDARD",
        "Payroll premiums",
-       "Shift differential and overtime earnings",
+       "Shift differential and overtime earnings from UTIL_JS_PAYROLL",
        "6005"
       ],
       [
        "UTIL_PR_STANDARD",
        "Payroll standby",
-       "Standby allowance and call-out earnings",
+       "Standby allowance and call-out earnings from UTIL_JS_PAYROLL",
        "6006"
       ],
       [
        "UTIL_PR_STANDARD",
        "Payroll employer taxes",
-       "Pay results employer taxes",
+       "Employer taxes from UTIL_JS_PAYROLL",
        "6010"
       ],
       [
@@ -4701,7 +4718,13 @@
        "UTIL_PR_STANDARD",
        "Retirement",
        "Retirement work order closed",
-       "1310 debit at original cost; 1325 cleared to 1310"
+       "1310 debit and 1300 (or 1301 or 1302) credit at original cost; 1325 cleared to 1310"
+      ],
+      [
+       "UTIL_PR_STANDARD",
+       "Capital spend on a work order",
+       "Supplier invoice or contractor line whose project is capital",
+       "1320 in place of the spend category account (6060 and the stores categories)"
       ],
       [
        "UTIL_PR_STANDARD",
@@ -5175,9 +5198,9 @@
      "lines": [
       [
        "UTIL_GR_U1",
-       "UTIL_GP_U1_USD",
-       "Apprentice craft (hourly)",
-       "UTIL_CO_SERV",
+       "UTIL_GP_U1_ELEC",
+       "Apprentice craft, local 101 (hourly)",
+       "UTIL_CO_ELEC",
        "USD",
        "26",
        "33",
@@ -5186,9 +5209,9 @@
       ],
       [
        "UTIL_GR_U2",
-       "UTIL_GP_U2_USD",
-       "Journeyman craft (hourly)",
-       "UTIL_CO_SERV",
+       "UTIL_GP_U2_ELEC",
+       "Journeyman craft, local 101 (hourly)",
+       "UTIL_CO_ELEC",
        "USD",
        "44",
        "47",
@@ -5197,9 +5220,9 @@
       ],
       [
        "UTIL_GR_U3",
-       "UTIL_GP_U3_USD",
-       "Crew lead and foreman (hourly)",
-       "UTIL_CO_SERV",
+       "UTIL_GP_U3_ELEC",
+       "Crew lead and foreman, local 101 (hourly)",
+       "UTIL_CO_ELEC",
        "USD",
        "50",
        "53",
@@ -5208,8 +5231,8 @@
       ],
       [
        "UTIL_GR_U4",
-       "UTIL_GP_U4_USD",
-       "Certified system operator (hourly)",
+       "UTIL_GP_U4_SERV",
+       "Certified system operator, local 101 (hourly)",
        "UTIL_CO_SERV",
        "USD",
        "52",
@@ -5218,9 +5241,64 @@
        "Hourly"
       ],
       [
+       "UTIL_GR_U1",
+       "UTIL_GP_U1_GAS",
+       "Apprentice craft, local 202 gas (hourly)",
+       "UTIL_CO_GAS",
+       "USD",
+       "25",
+       "31",
+       "37",
+       "Hourly"
+      ],
+      [
+       "UTIL_GR_U2",
+       "UTIL_GP_U2_GAS",
+       "Journeyman craft, local 202 gas (hourly)",
+       "UTIL_CO_GAS",
+       "USD",
+       "41",
+       "44",
+       "47",
+       "Hourly"
+      ],
+      [
+       "UTIL_GR_U3",
+       "UTIL_GP_U3_GAS",
+       "Crew lead, local 202 gas (hourly)",
+       "UTIL_CO_GAS",
+       "USD",
+       "47",
+       "50",
+       "53",
+       "Hourly"
+      ],
+      [
+       "UTIL_GR_U2",
+       "UTIL_GP_U2_WATER",
+       "Licensed operator, local 202 water (hourly)",
+       "UTIL_CO_WATER",
+       "USD",
+       "36",
+       "40",
+       "44",
+       "Hourly"
+      ],
+      [
+       "UTIL_GR_U3",
+       "UTIL_GP_U3_WATER",
+       "Chief operator, local 202 water (hourly)",
+       "UTIL_CO_WATER",
+       "USD",
+       "42",
+       "45",
+       "48",
+       "Hourly"
+      ],
+      [
        "UTIL_GR_U2",
        "UTIL_GP_U2_CAD",
-       "Journeyman craft (hourly, Canada)",
+       "Journeyman craft, hydro (hourly, Canada)",
        "UTIL_CO_HYDRO",
        "CAD",
        "48",
@@ -6235,6 +6313,14 @@
        "Non-represented US employees"
       ],
       [
+       "UTIL_SAL_CA",
+       "Salary",
+       "Canada base salary",
+       "CAD",
+       "Pay range of the grade",
+       "Non-represented employees of the hydro company"
+      ],
+      [
        "UTIL_HR_L101",
        "Hourly",
        "Local 101 wage scale",
@@ -6363,7 +6449,7 @@
       [
        "UTIL_MP_GWI",
        "General wage increase under the agreement",
-       "3.0% on 1 June each year of the agreement, applied to every step",
+       "3.0% a year on each agreement's anniversary (1 June for local 101, 1 April for local 202, 1 January for the hydro agreement), applied to every step",
        "Represented employees; no individual discretion"
       ]
      ]
@@ -6378,7 +6464,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages, one per bargaining unit, the 24/7 control room, non-represented staff and Canada, with the eligibility rules that pick the package from the job classification, the schedule or the company.",
+   "what": "Six packages (local 101 field and plant, local 101 control room, local 202, non-represented US, and represented and non-represented Canada), with the eligibility rules that pick the package from the job classification, the schedule or the company.",
    "tables": [
     "compensation_package"
    ],
@@ -6428,38 +6514,45 @@
      "lines": [
       [
        "UTIL_PKG_L101",
-       "Local 101 craft",
+       "Local 101 field and plant",
        "UTIL_GR_U1;UTIL_GR_U2;UTIL_GR_U3",
-       "UTIL_HR_L101;UTIL_ALW_STANDBY;UTIL_ALW_TOOLS;UTIL_ALW_STORM_MEAL;UTIL_BP_SAFETY;UTIL_MP_GWI",
+       "UTIL_HR_L101;UTIL_ALW_STANDBY;UTIL_ALW_TOOLS;UTIL_ALW_SHIFT_EVE;UTIL_ALW_SHIFT_NIGHT;UTIL_ALW_STORM_MEAL;UTIL_BP_SAFETY;UTIL_MP_GWI",
        "UTIL_ER_L101"
       ],
       [
-       "UTIL_PKG_CONTROL",
-       "Control room (local 101, 24/7)",
+       "UTIL_PKG_L101_CTRL",
+       "Local 101 control room (24/7)",
        "UTIL_GR_U4",
        "UTIL_HR_L101;UTIL_ALW_SHIFT_EVE;UTIL_ALW_SHIFT_NIGHT;UTIL_ALW_CERT;UTIL_BP_SAFETY;UTIL_MP_GWI",
-       "UTIL_ER_SHIFT"
+       "UTIL_ER_L101_CTRL"
       ],
       [
        "UTIL_PKG_L202",
-       "Local 202 craft",
+       "Local 202 gas and water",
        "UTIL_GR_U1;UTIL_GR_U2;UTIL_GR_U3",
        "UTIL_HR_L202;UTIL_ALW_STANDBY;UTIL_ALW_TOOLS;UTIL_ALW_SHIFT_EVE;UTIL_ALW_SHIFT_NIGHT;UTIL_ALW_CERT;UTIL_BP_SAFETY;UTIL_MP_GWI",
        "UTIL_ER_L202"
       ],
       [
        "UTIL_PKG_NONREP",
-       "Non-represented",
+       "Non-represented US",
        "UTIL_GR_N1;UTIL_GR_N2;UTIL_GR_N3;UTIL_GR_M1;UTIL_GR_M2;UTIL_GR_E1",
        "UTIL_SAL_US;UTIL_BP_AIP;UTIL_MP_ANNUAL;UTIL_ALW_STORM_MEAL",
        "UTIL_ER_NONREP"
       ],
       [
        "UTIL_PKG_HYDRO",
-       "Hydro plant (Canada)",
-       "UTIL_GR_U2;UTIL_GR_M1",
-       "UTIL_HR_HYDRO;UTIL_BP_SAFETY",
-       "UTIL_ER_HYDRO"
+       "Hydro plant represented (Canada)",
+       "UTIL_GR_U2",
+       "UTIL_HR_HYDRO;UTIL_BP_SAFETY;UTIL_MP_GWI",
+       "UTIL_ER_HYDRO_REP"
+      ],
+      [
+       "UTIL_PKG_CA_NONREP",
+       "Hydro plant non-represented (Canada)",
+       "UTIL_GR_M1",
+       "UTIL_SAL_CA;UTIL_BP_AIP;UTIL_MP_ANNUAL",
+       "UTIL_ER_CA_NONREP"
       ]
      ]
     },
@@ -6473,28 +6566,33 @@
      "lines": [
       [
        "UTIL_ER_L101",
-       "Local 101 members",
-       "Job classification is UTIL_JCL_LOCAL101"
+       "Local 101 field and plant",
+       "Job classification is UTIL_JCL_LOCAL101 and the work schedule is not UTIL_WS_CTRL_ROT"
+      ],
+      [
+       "UTIL_ER_L101_CTRL",
+       "Local 101 control room (24/7)",
+       "Job classification is UTIL_JCL_LOCAL101 and the work schedule is UTIL_WS_CTRL_ROT"
       ],
       [
        "UTIL_ER_L202",
        "Local 202 members",
-       "Job classification is UTIL_JCL_LOCAL202"
+       "Job classification is UTIL_JCL_LOCAL202 (gas field, water treatment and water meters)"
       ],
       [
-       "UTIL_ER_HYDRO",
-       "Hydro plant (Canada)",
-       "Company is Example Grid Hydro Canada Ltd"
+       "UTIL_ER_HYDRO_REP",
+       "Hydro plant represented (Canada)",
+       "Company is UTIL_CO_HYDRO and job classification is UTIL_JCL_HYDRO_CA"
+      ],
+      [
+       "UTIL_ER_CA_NONREP",
+       "Hydro plant non-represented (Canada)",
+       "Company is UTIL_CO_HYDRO and job classification is UTIL_JCL_NONREP"
       ],
       [
        "UTIL_ER_NONREP",
        "Non-represented US",
        "Job classification is UTIL_JCL_NONREP and the country is the US"
-      ],
-      [
-       "UTIL_ER_SHIFT",
-       "On a 24/7 rotation",
-       "Work schedule is UTIL_WS_CTRL_ROT or UTIL_WS_PLANT_3X8"
       ]
      ]
     }
@@ -6543,14 +6641,14 @@
        "UTIL_UN_L101",
        "Electrical workers local 101 (example)",
        "US",
-       "Line, substation, generation, meter (electric) and control room crafts",
+       "Line, substation, generation, meter (electric) and control room crafts, including gas control",
        "1.5% of base wages, deducted weekly and paid to the local monthly"
       ],
       [
        "UTIL_UN_L202",
        "Gas and water workers local 202 (example)",
        "US",
-       "Gas field, gas control, water treatment and water meter crafts",
+       "Gas field, water treatment and water meter crafts",
        "42 per month"
       ],
       [
@@ -6593,7 +6691,7 @@
      },
      "Company": {
       "via": "collective_agreements",
-      "why": "Put_Collective_Agreement names the employing company"
+      "why": "Put_Collective_Agreement names the employing companies"
      },
      "Start": null,
      "End": null,
@@ -6623,7 +6721,7 @@
        "UTIL_CA_L101_2027",
        "Local 101 agreement 2027-2030",
        "UTIL_UN_L101",
-       "UTIL_CO_SERV",
+       "UTIL_CO_ELEC;UTIL_CO_SERV",
        "2027-06-01",
        "2030-05-31",
        "UTIL_JCL_LOCAL101",
@@ -6633,7 +6731,7 @@
        "UTIL_CA_L202_2026",
        "Local 202 agreement 2026-2029",
        "UTIL_UN_L202",
-       "UTIL_CO_SERV",
+       "UTIL_CO_GAS;UTIL_CO_WATER",
        "2026-04-01",
        "2029-03-31",
        "UTIL_JCL_LOCAL202",
@@ -7152,7 +7250,7 @@
    "file": "pay_groups.csv",
    "method": "api",
    "operation": "Payroll_Interface.Put_External_Pay_Group",
-   "what": "Weekly for hourly crafts (overtime, differentials and standby from the time system), biweekly for salaried staff, and biweekly in Canada.",
+   "what": "A weekly pay group for the hourly crafts of each employing company (overtime, differentials and standby from the time system), biweekly for salaried staff, and biweekly in Canada. Pay results come back to the ledger through UTIL_JS_PAYROLL.",
    "tables": [
     "pay_group"
    ],
@@ -7190,15 +7288,36 @@
      ],
      "lines": [
       [
-       "UTIL_PG_US_WEEKLY",
-       "US weekly (hourly crafts)",
-       "UTIL_CO_SERV",
+       "UTIL_PG_ELEC_WEEKLY",
+       "Electric weekly (hourly crafts)",
+       "UTIL_CO_ELEC",
        "Weekly",
        "External payroll provider (US); overtime, differentials and standby from the time system"
       ],
       [
-       "UTIL_PG_US_BIWEEKLY",
-       "US biweekly (salaried)",
+       "UTIL_PG_GAS_WEEKLY",
+       "Gas weekly (hourly crafts)",
+       "UTIL_CO_GAS",
+       "Weekly",
+       "External payroll provider (US)"
+      ],
+      [
+       "UTIL_PG_WATER_WEEKLY",
+       "Water weekly (hourly crafts)",
+       "UTIL_CO_WATER",
+       "Weekly",
+       "External payroll provider (US)"
+      ],
+      [
+       "UTIL_PG_SERV_WEEKLY",
+       "Service company weekly (control room)",
+       "UTIL_CO_SERV",
+       "Weekly",
+       "External payroll provider (US)"
+      ],
+      [
+       "UTIL_PG_SERV_BIWEEKLY",
+       "Service company biweekly (salaried)",
        "UTIL_CO_SERV",
        "Biweekly",
        "External payroll provider (US)"
@@ -7586,6 +7705,10 @@
        "First aid training provider (example)"
       ],
       [
+       "UTIL_CI_ENGBOARD",
+       "State engineering licensing board (example)"
+      ],
+      [
        "UTIL_CI_CRANE",
        "Crane operator certification body (example)"
       ]
@@ -7608,7 +7731,7 @@
        "Company safety rules and hazard awareness",
        "UTIL_CI_INTERNAL",
        "12",
-       "All job profiles",
+       "UTIL_JP_APPR_LINE;UTIL_JP_LINEWORKER;UTIL_JP_LINE_FOREMAN;UTIL_JP_SUBSTN_TECH;UTIL_JP_RELAY_TECH;UTIL_JP_SYS_OPERATOR;UTIL_JP_DIST_DISPATCH;UTIL_JP_GAS_CONTROLLER;UTIL_JP_SHIFT_SUPV;UTIL_JP_PLANT_OPERATOR;UTIL_JP_HYDRO_OPERATOR;UTIL_JP_PLANT_MANAGER;UTIL_JP_GAS_TECH;UTIL_JP_GAS_WELDER;UTIL_JP_WATER_OPERATOR;UTIL_JP_METER_TECH;UTIL_JP_OPS_MANAGER;UTIL_JP_PROT_ENGINEER;UTIL_JP_ASSET_PLANNER;UTIL_JP_CSR;UTIL_JP_SAFETY_ADVISOR;UTIL_JP_PLANT_ACCT;UTIL_JP_GLACCT;UTIL_JP_AP;UTIL_JP_BILLING;UTIL_JP_CONTROLLER;UTIL_JP_REG_ANALYST;UTIL_JP_HRBP;UTIL_JP_LABOR_REL;UTIL_JP_CFO",
        "Everyone, every year",
        "Worker is blocked from field sites until retrained"
       ],
@@ -7653,7 +7776,7 @@
        "First aid and CPR",
        "UTIL_CI_FIRSTAID",
        "24",
-       "All field and plant job profiles",
+       "UTIL_JP_APPR_LINE;UTIL_JP_LINEWORKER;UTIL_JP_LINE_FOREMAN;UTIL_JP_SUBSTN_TECH;UTIL_JP_RELAY_TECH;UTIL_JP_SYS_OPERATOR;UTIL_JP_DIST_DISPATCH;UTIL_JP_GAS_CONTROLLER;UTIL_JP_SHIFT_SUPV;UTIL_JP_PLANT_OPERATOR;UTIL_JP_HYDRO_OPERATOR;UTIL_JP_GAS_TECH;UTIL_JP_GAS_WELDER;UTIL_JP_WATER_OPERATOR;UTIL_JP_METER_TECH",
        "At least two on every crew and every shift",
        "Shift supervisor checks crew cover; the worker is not counted as a first aider"
       ],
@@ -7741,7 +7864,7 @@
       [
        "UTIL_CERT_PE",
        "Professional engineer licence",
-       "UTIL_CI_ENVIRO",
+       "UTIL_CI_ENGBOARD",
        "24",
        "UTIL_JP_PROT_ENGINEER",
        "Signs protection designs; renewed with continuing education",
@@ -8249,7 +8372,7 @@
        "UTIL Regulatory Accountant",
        "Role-based constrained",
        "UTIL Regulatory Accountant",
-       "Books regulatory deferrals and keeps the regulatory book for their companies"
+       "Keeps the deferral and amortisation schedules each rate order sets and reviews the regulatory book; the journals go through the accounting journal process"
       ],
       [
        "UTIL Controller",
@@ -9340,7 +9463,19 @@
        "Worker Data: Work Shifts",
        "UTIL People Integrations",
        "None",
+       "Get only"
+      ],
+      [
+       "Worker Data: Time Tracking High Volume Enter Time",
+       "UTIL People Integrations",
+       "None",
        "Get and put"
+      ],
+      [
+       "Worker Data: Time Tracking High Volume Enter Time",
+       "UTIL Manager",
+       "View and modify",
+       "None"
       ],
       [
        "Worker Data: Terminations",
@@ -9503,6 +9638,12 @@
        "UTIL Tenant Build Team",
        "View and modify",
        "None"
+      ],
+      [
+       "Person Data: Certifications",
+       "UTIL People Integrations",
+       "None",
+       "Get only"
       ],
       [
        "Person Data: Learning",
@@ -9795,6 +9936,14 @@
        "UTIL Accountant",
        "Batch from UTIL_JS_CIS or UTIL_JS_MDM fails its control total against the billing register",
        ""
+      ],
+      [
+       "accounting_center_batch_initiation_event",
+       "1",
+       "Initiate",
+       "UTIL Utility Integrations",
+       "",
+       "Each feed starts its own batch under its journal source"
       ],
       [
        "recurring_journal_generation",
@@ -10177,8 +10326,8 @@
        "2",
        "Approve",
        "UTIL Manager",
-       "Leaves the shift below minimum staffing",
-       ""
+       "More than 3 consecutive shifts, or any day in the storm season",
+       "The supervisor checks the request against the shift roster and minimum staffing before approving"
       ],
       [
        "correct_time_off",
@@ -10306,7 +10455,15 @@
        "To do",
        "UTIL People Integrations",
        "",
-       "Physical and electronic access removed within 24 hours, tools and trucks returned, final pay to the payroll provider"
+       "Physical and electronic access removed within 24 hours; final pay to the payroll provider"
+      ],
+      [
+       "offboarding",
+       "2",
+       "To do",
+       "UTIL Manager",
+       "",
+       "Tools, keys, radio and company truck returned"
       ]
      ]
     }
@@ -10639,7 +10796,7 @@
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
     "Worker Data: Compensation Management",
-    "Worker Data: Work Shifts"
+    "Worker Data: Time Tracking High Volume Enter Time"
    ],
    "decisions": [
     "D2",
@@ -10765,6 +10922,15 @@
        "Each pay period"
       ],
       [
+       "UTIL_INT_PAYROLL_GL",
+       "Inbound",
+       "Payroll providers",
+       "Pay results after each pay run: earnings by type, employer taxes and deductions, with the work order on hours charged to capital",
+       "Accounting Center batch (journal source UTIL_JS_PAYROLL)",
+       "Accounting Center import with control totals per pay run",
+       "Each pay period"
+      ],
+      [
        "UTIL_INT_ACCESS",
        "Outbound",
        "Identity and physical access systems",
@@ -10868,6 +11034,13 @@
        "Monthly AFUDC on eligible work orders at the approved rate",
        "One line per work order",
        "UTIL_INT_AFUDC"
+      ],
+      [
+       "UTIL_JS_PAYROLL",
+       "Payroll cost from the payroll providers",
+       "Pay results after each pay run: earnings by type, employer taxes, deductions and net pay",
+       "By company, cost center and work order (crew hours charged to work orders carry the project)",
+       "UTIL_INT_PAYROLL_GL"
       ],
       [
        "UTIL_JS_MANUAL",
@@ -11113,7 +11286,7 @@
        "UTIL_CT_005",
        "UTIL_CU_005",
        "UTIL_CO_WATER",
-       "Billable work agreement",
+       "Bulk water agreement",
        "1",
        "UTIL_SI_BULK_WATER",
        "0",
@@ -11460,25 +11633,25 @@
        "UTIL_AST_0003",
        "Bucket truck 55 ft (North crews)",
        "UTIL_CO_ELEC",
-       "UTIL_WO_FEEDER_N12",
+       "",
        "UTIL_SC_VEHICLES",
        "UTIL_RA_101",
        "UTIL_LOC_NORTH",
-       "2027-03-01",
+       "2027-02-15",
        "310000",
-       "General plant, 10 years straight line"
+       "General plant bought direct to 1340, 10 years straight line"
       ],
       [
        "UTIL_AST_0004",
        "Digger derrick (gas and line crews)",
        "UTIL_CO_GAS",
-       "UTIL_WO_MAIN_REPL",
+       "",
        "UTIL_SC_VEHICLES",
        "UTIL_RA_101",
        "UTIL_LOC_GASOPS",
-       "2027-04-01",
+       "2027-03-15",
        "280000",
-       "General plant, 10 years straight line"
+       "General plant bought direct to 1340, 10 years straight line"
       ]
      ]
     }
@@ -11938,7 +12111,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "A capital work order (UTIL_WO_FEEDER_N12) collects crew time from the field time system, stores issues from 1260 and contractor invoices in 1320 with the regulatory account and jurisdiction worktags; when the crew reports it in service the plant accountant closes the work order to 1306 and then 1300, and registers the assets with the work order on them. Retirement work order UTIL_WO_RET_N12 charges removal cost to 1325 and retires the old plant against 1310 at original cost.",
+   "how": "A capital work order (UTIL_WO_FEEDER_N12) collects crew time from the field time system, stores issues from 1260 and contractor invoices in 1320 with the regulatory account and jurisdiction worktags; when the crew reports it in service the plant accountant closes the work order to 1306 and then 1300, and registers the assets with the work order on them. Retirement work order UTIL_WO_RET_N12 charges removal cost to 1325 and retires the old plant at original cost (1310 debit, 1300 credit), with removal cost cleared to 1310.",
    "bps": [
     "create_project",
     "enter_time",
@@ -12041,11 +12214,11 @@
    "components": 58,
    "tables": 96,
    "fields": 186,
-   "relationships": 127,
+   "relationships": 128,
    "operations": 47,
    "domains": 87,
    "business_processes": 14,
-   "dry_run_rows": 329,
+   "dry_run_rows": 332,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12335,6 +12508,6 @@
  "counts": {
   "components": 58,
   "files": 73,
-  "lines": 1105
+  "lines": 1128
  }
 }
