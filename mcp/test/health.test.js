@@ -325,7 +325,7 @@ test('run: POST JSON from this origin only, 401 from Workday ends the session', 
   const b = JSON.parse(r.body);
   assert.deepEqual([b.answered, b.unauthorized_calls, b.results['HC-D-001'].status, b.results['HC-D-001'].detail], [0, 1, 'error', 'ToolError']);
   const page = (await H('page', { headers: { cookie: other } })).body;
-  assert.ok(page.includes("unauthorized > 0 && answered === 0") && page.includes("fetch('/health/signout'"));
+  assert.ok(page.includes("unauthorized > 0 && answered === 0") && page.includes("fetch(HB + '/health/signout'"));
   // once Workday refused the session itself (TenantError 401), no further call is made
   const { tenantCall } = await import('../../health/server.mjs');
   const state = { deadline: Date.now() + 1000, budget: 45, calls: 0, expired: true, unauthorized: 0, answered: 0 };
@@ -840,4 +840,31 @@ test('page script: importing runs keeps today\'s run on the trend, sends the new
   const script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
   for (const words of ['The server could not read that file as snapshots.', 'That file is too large to import in one go.', 'Too many requests in the last few minutes. Wait a little, then choose the file again.', 'The import failed'])
     assert.ok(script.includes(words), words);
+});
+
+// CONN-003: Tenant health for a connection chosen on /connections, at /t/<id>/health.
+test('a connection\'s health page signs in under its own prefix, and its cookie opens nowhere else', async () => {
+  const CONN = 'c_0123456789ab', CE = { ...ENV, LIVE_CONNECTION: CONN, HEALTH_TENANT_SETTINGS: '{"x":1}' }, CC = config(CE);
+  const CH = (route, extra = {}) => handleHealth({ method: 'GET', route, query: {}, headers: {}, ip: 't', ...extra }, CE);
+  const start = await CH('page');
+  assert.equal(start.status, 302);
+  const st = new URL(start.headers.Location).searchParams.get('state');
+  assert.ok(st.startsWith(`${CONN}.`), 'the shared callback can route it back');
+  const inner = st.slice(CONN.length + 1);
+  assert.equal(isHealthState(CFG, inner), false, 'the Worker\'s own health cannot open it');
+  assert.equal(isHealthState(CC, inner), true);
+  const bind = cookieOf(start, BIND_COOKIE).split(';')[0];
+  const cb = await healthCallback({ query: { code: 'wdcode', state: inner }, headers: { cookie: bind }, ip: 't' }, CC);
+  assert.equal(cb.status, 302);
+  assert.equal(cb.headers.Location, `/t/${CONN}/health`);
+  const set = cookieOf(cb, SESSION_COOKIE);
+  assert.match(set, new RegExp(`Path=/t/${CONN}/health;`));
+  const cookie = set.split(';')[0];
+  const page = await CH('page', { headers: { cookie } });
+  assert.equal(page.status, 200);
+  assert.ok(page.body.includes(`action="/t/${CONN}/health/signout"`));
+  assert.equal((await H('page', { headers: { cookie } })).status, 302, 'the cookie does not sign in to the Worker\'s own health');
+  const out = await CH('signout', { method: 'POST', headers: { cookie, origin: 'https://map.test' } });
+  assert.match(cookieOf(out, SESSION_COOKIE), new RegExp(`Path=/t/${CONN}/health;`));
+  assert.ok(out.body.includes(`href="/t/${CONN}/health"`));
 });

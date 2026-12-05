@@ -381,6 +381,10 @@ const SCRIPT = String.raw`
     { key: 'other', label: 'Other checks', areas: [], what: 'Checks whose impact area is not set in the catalogue.' }
   ];
   var PKEY = 'wdmap-health-progress';
+  // CONN-003: the same page serves a connection's tenant at /t/<id>/health; its calls and its browser history stay
+  // under that prefix, so snapshots of different tenants never mix.
+  var HB = ((typeof location !== 'undefined' && location.pathname || '').match(/^\/t\/c_[a-f0-9]{12}(?=\/health)/) || [''])[0];
+  KEY += HB; PKEY += HB;
   // The design system's DOM builders: badgeNode, insightNode, checkRowNode.
   __DSNODES__
   // The page's five statuses on the design system's status colours. Error and skipped are "not scored": neutral.
@@ -1281,14 +1285,14 @@ const SCRIPT = String.raw`
       if (!ids.length) return null;
       progress(packOf[ids[0]]);
       setStatus('Running checks: ' + Object.keys(results).length + ' of ' + plan.checks.length + ' done, now ' + (packOf[ids[0]] || 'checks') + '.');
-      return post('/health/run', { run: plan.run, checks: ids }).then(function (b) {
+      return post(HB + '/health/run', { run: plan.run, checks: ids }).then(function (b) {
         Object.keys(b.results).forEach(function (id) { results[id] = b.results[id]; });
         calls += b.calls; answered += b.answered; unauthorized += b.unauthorized_calls;
         if (!Array.isArray(b.remaining) || b.remaining.length >= ids.length) throw fail('The run failed: a batch made no progress.');
         return step(b.remaining);
       });
     }
-    post('/health/run', {})
+    post(HB + '/health/run', {})
       .then(function (p) {
         plan = p;
         p.packs.forEach(function (pk) { pk.checks.forEach(function (id) { if (!packOf[id]) packOf[id] = pk.title; }); });
@@ -1299,13 +1303,13 @@ const SCRIPT = String.raw`
         // Workday says 401 both for an expired sign-in and for a resource outside the client's scopes: if nothing at
         // all answered in the whole run, treat it as an expired sign-in and clear the session.
         if (unauthorized > 0 && answered === 0) {
-          fetch('/health/signout', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
+          fetch(HB + '/health/signout', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
           throw fail('Your Workday sign-in has expired. Reload the page to sign in again.');
         }
         setStatus('Scoring ' + Object.keys(results).length + ' checks.');
         var ordered = {};
         plan.checks.forEach(function (id) { if (results[id]) ordered[id] = results[id]; });
-        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }, true).results, history: hist.map(function (h) { return statusOnly(h); }) })
+        return post(HB + '/health/score', { run: plan.run, results: statusOnly({ results: ordered }, true).results, history: hist.map(function (h) { return statusOnly(h); }) })
           .then(function (sc) {
             var snap = {};
             Object.keys(sc.meta).forEach(function (k) { snap[k] = sc.meta[k]; });
@@ -1375,7 +1379,7 @@ const SCRIPT = String.raw`
       // today's run goes along even when the browser no longer holds it (history cleared, or storage blocked)
       var mine = loadHist().map(function (h) { return statusOnly(h); });
       if (!mine.some(function (h) { return h.run_id === last.snapshot.run_id; })) mine.push(statusOnly(last.snapshot));
-      return post('/health/score', { 'import': cut.rows, history: mine.slice(-MAX) }, IMPORT_ERR);
+      return post(HB + '/health/score', { 'import': cut.rows, history: mine.slice(-MAX) }, IMPORT_ERR);
     }).then(function (r) {
       saveHist(r.history);
       last.trend = r.trend || [];
@@ -1426,6 +1430,7 @@ ${PAGE_CSS}</style></head>${BODY}
 ${uiJs}
 ${SCRIPT}</script></body></html>`.split(MARK);
 
-export function pageHtml(nonce) {
-  return PAGE.join(nonce);
+export function pageHtml(nonce, prefix = '') {
+  const page = PAGE.join(nonce);
+  return prefix ? page.replaceAll('action="/health/signout"', `action="${prefix}/health/signout"`) : page;
 }
