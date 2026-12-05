@@ -26,7 +26,25 @@
  {
   "number": 468,
   "title": "IND-004: buildability check for industry solutions",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/468"
+ },
+ {
+  "number": 471,
+  "title": "NAV-003: On this page contents and previous/next on every page",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/471"
+ },
+ {
+  "number": 472,
+  "title": "OPM-006: roles, security groups and end-to-end cycles (swimlane, SIPOC, RACI, BPMN) linked to #flows",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/472"
+ },
+ {
+  "number": 473,
+  "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
  }
 ]
