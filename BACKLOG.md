@@ -8944,7 +8944,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-018 Generic baseline Workday solution
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** A company that fits no industry model still needs a starting build.
 
