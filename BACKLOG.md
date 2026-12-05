@@ -4462,7 +4462,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-19. Depends on: HR-002, HR-001, 
 
 ### HR-006 Ship Terminate with enforced onboarding and offboarding checklists
 
-P1 · value 4 · effort L · build · status proposed
+P1 · value 4 · effort L · build · status in_progress
 
 **Problem.** Workday 'To Do' steps are reminders it does not enforce, so starters arrive without equipment and leavers keep access and an approvals inbox. SEC-016 (role reassignment on leaver) consumes the termination event from this item.
 
