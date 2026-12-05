@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+LS_CMP_101,LSX-101 Examplinib,Compound,Oral kinase inhibitor; oncology; approved in the US and EU
+LS_CMP_204,LSX-204 Samplizumab,Compound,"Monoclonal antibody; immunology; approved in the US, new indication in development"
+LS_CMP_310,LSX-310,Compound,Enzyme replacement therapy; rare disease; in phase III and licensed to a partner for Japan
+LS_CMP_412,LSX-412,Compound,Second-generation kinase inhibitor; oncology; first-in-human study
+LS_CMP_DISC,Discovery pool,Compound,Early targets not yet nominated as development candidates
+LS_CMP_NONE,Not compound-specific,Compound,"Plant, platform and overhead costs that belong to no single compound"
