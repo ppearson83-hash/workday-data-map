@@ -23,12 +23,12 @@ RE_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7150
 RE_PR_STANDARD,Translation adjustment,Translation of RE_CO_UK,3200
 RE_PR_STANDARD,Retained earnings,Year-end close,3100
 RE_PR_STANDARD,Bad debt write-off,Tenant write-off,5110
-RE_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5070 for positions in the site operations hierarchy)
-RE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
-RE_PR_STANDARD,Union benefit fund contributions,Hours worked by union members times the hourly contribution rate,6020 and 2240
-RE_PR_STANDARD,Straight-line rent,Monthly straight-line run from the rent roll,1120 and 4010
+RE_PR_STANDARD,Payroll salaries,Payroll journal from RE_JS_PAYROLL: earnings by cost center and property,6000 (5070 for positions in the site operations hierarchy)
+RE_PR_STANDARD,Payroll employer taxes,Payroll journal from RE_JS_PAYROLL: employer taxes,6010 (5070 for site positions) and 2240
+RE_PR_STANDARD,Union benefit fund contributions,Payroll journal from RE_JS_PAYROLL: hours paid to union members times the hourly contribution rate,5070 by property and 2240
+RE_PR_STANDARD,Straight-line rent,Revenue recognition of base rent on its straight-line schedule: recognised less billed,1120 and 4010
 RE_PR_STANDARD,Deferred leasing commission,Leasing commission on a signed lease,1470
 RE_PR_STANDARD,Construction in progress,Project costs on capital projects,1400 (1410 for capitalised interest)
-RE_PR_STANDARD,Placed in service,Completed project registered as an asset,1320 or 1330 from 1400
+RE_PR_STANDARD,Placed in service,Completed project registered as an asset,1310 1320 or 1330 from 1400
 RE_PR_STANDARD,Fair value movement,Quarterly valuation in the fair value book,1350 and 7000
 RE_PR_STANDARD,Distribution to partners,Declared fund distribution,3310 and 2260

@@ -5,7 +5,8 @@ Set Up: Accounting Rules,RE Finance Setup Admin,View and modify,None
 Set Up: Ledger and Book,RE Finance Setup Admin,View and modify,None
 Set Up: Fiscal Schedule,RE Finance Setup Admin,View and modify,None
 Set Up: Currencies,RE Finance Setup Admin,View and modify,None
-Set Up: Currency Rates,RE Finance Setup Admin,View and modify,Get and put
+Set Up: Currency Rates,RE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,RE Property Integrations,None,Get and put
 Set Up: Company Accounting,RE Finance Setup Admin,View and modify,None
 Set Up: Maintain Custom Worktags,RE Finance Setup Admin,View and modify,None
 Set Up: Revenue Categories,RE Finance Setup Admin,View and modify,None

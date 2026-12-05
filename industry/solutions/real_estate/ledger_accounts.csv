@@ -2,7 +2,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1000,Cash - operating account,Asset,RE_S_CASH,,D6,One per bank account; bank statements reconcile against it
 1010,Cash - property rent collection accounts,Asset,RE_S_CASH,Property,D6,One lockbox or collection account per property; swept to operating weekly
 1020,Cash - payroll account,Asset,RE_S_CASH,,D6,
-1030,Restricted cash - tenant security deposits,Asset,RE_S_CASH,Property,D6,Residential deposits held in a separate account where state law requires it; must equal account 2300
+1030,Restricted cash - tenant security deposits,Asset,RE_S_CASH,Property,D6,Residential deposits held in a separate account where state law requires it; must equal the residential deposits in account 2300
 1040,Restricted cash - lender reserves,Asset,RE_S_CASH,Property,D6,"Tax, insurance and capital reserves the mortgage lender holds"
 1050,Cash in transit,Asset,RE_S_CASH,,D6,Payments sent but not yet on the statement
 1100,Tenant receivables,Asset,RE_S_AR,Property;Lease;Customer,D6,Control account for rent and recovery invoices; ties to the rent roll aged receivables by property
@@ -52,7 +52,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2230,Accrued salaries and wages,Liability,RE_S_TAXL,Cost center,D6,
 2240,Payroll taxes and union benefit contributions payable,Liability,RE_S_TAXL,Cost center,D6,Hourly contributions owed to the union health and pension funds each month
 2250,Income tax payable,Liability,RE_S_TAXL,,D8,Taxable REIT subsidiary and UK company only
-2260,Distributions payable,Liability,RE_S_TAXL,Fund;Investor,D6,Declared dividends and fund distributions not yet paid
+2260,Distributions payable,Liability,RE_S_AP,Fund;Investor,D6,Declared dividends and fund distributions not yet paid
 2400,Intercompany payable,Liability,RE_S_IC_L,Intercompany affiliate,D8,
 2410,Intercompany loan payable,Liability,RE_S_IC_L,Intercompany affiliate,D8,
 2500,Mortgage loans payable,Liability,RE_S_DEBT,Property;Fund,D6,One loan per property
@@ -90,7 +90,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 5040,Landscaping and snow removal,Expense,RE_S_OPEX_REC,Property;Spend category,D5,
 5050,Real estate taxes,Expense,RE_S_OPEX_REC,Property,D5,
 5060,Property insurance,Expense,RE_S_OPEX_REC,Property,D5,
-5070,Site staff payroll - recoverable,Expense,RE_S_OPEX_REC,Property;Cost center,D5,Building engineers and porters charged to their property; recovered through common area maintenance
+5070,Site staff payroll and union fund contributions - recoverable,Expense,RE_S_OPEX_REC,Property;Cost center,D5,"Building engineers, technicians and porters charged to their property, with their union health and pension contributions; recovered through common area maintenance"
 5080,Property management fee expense,Expense,RE_S_OPEX_REC,Property;Fund,D5,Fee charged by the management company; recoverable up to the cap in each lease
 5100,Non-recoverable repairs,Expense,RE_S_OPEX_NONREC,Property;Spend category,D5,
 5110,Bad debt expense,Expense,RE_S_OPEX_NONREC,Property;Customer,D5,
@@ -100,7 +100,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 5200,Cost of revenue - management services,Expense,RE_S_NOI,Cost center,D1,Management company site and service costs against fee revenue
 6000,Salaries and wages,Expense,RE_S_PEOPLE,Cost center,D1,Corporate staff; site staff go to 5070
 6010,Employer payroll taxes,Expense,RE_S_PEOPLE,Cost center,D1,
-6020,Benefits and union fund contributions,Expense,RE_S_PEOPLE,Cost center,D1,
+6020,Benefits - corporate staff,Expense,RE_S_PEOPLE,Cost center,D1,
 6030,Bonus and incentive compensation,Expense,RE_S_PEOPLE,Cost center,D5,
 6040,Leasing commissions - internal agents,Expense,RE_S_PEOPLE,Cost center;Lease,D5,Commission to own leasing agents that is not capitalised
 6050,Long-term incentive and promote,Expense,RE_S_PEOPLE,Cost center;Fund,D5,Restricted stock and carried interest units

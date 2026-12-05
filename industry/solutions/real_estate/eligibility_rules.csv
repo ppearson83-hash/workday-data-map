@@ -1,6 +1,6 @@
 Rule ID,Name,Condition
-RE_ER_US_SALARIED,US salaried employees,Company is Example Estates REIT Inc or Example Estates Management LLC and the worker has no collective agreement and is not a leasing agent or leasing director
-RE_ER_US_UNION,US union members,Worker's position carries collective agreement RE_CA_BLDG
-RE_ER_LEASING,Commissioned leasing staff,Job profile is leasing agent or leasing director
-RE_ER_PROPERTY,Property-based managers,"Job profile is property manager, assistant property manager or community manager"
+RE_ER_US_SALARIED,US corporate and investment staff,"Company is Example Estates REIT Inc or Example Estates Management LLC, the position carries no collective agreement, and the job profile is not leasing agent, leasing director, property manager, assistant property manager or community manager"
+RE_ER_US_UNION,US union members,Position carries collective agreement RE_CA_BLDG or RE_CA_RESI
+RE_ER_LEASING,US commissioned leasing staff,Company is Example Estates REIT Inc or Example Estates Management LLC and the job profile is leasing agent or leasing director
+RE_ER_PROPERTY,US property-based managers,"Company is Example Estates REIT Inc or Example Estates Management LLC and the job profile is property manager, assistant property manager or community manager"
 RE_ER_UK,UK employees,Company is Example Estates UK Ltd

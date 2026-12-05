@@ -11,7 +11,7 @@
   "Rent and estimated recoveries bill monthly in advance (quarterly in the UK); rent is recognised straight-line over the lease, and recoveries are reconciled to actual recoverable cost each year and certified by the asset manager before tenants are billed.",
   "Every property line carries the Property, Lease and Fund worktags, so net operating income, occupancy and yield are reported per property and per fund and tie to the rent roll.",
   "Investment property is held at depreciated cost in the primary US GAAP book; the external valuer's quarterly fair values post only to the fair value and IFRS book, which gives the UK statutory accounts and the fund's net asset value.",
-  "Value-Add Fund III has four outside limited partners and the REIT as general partner; income is allocated and distributions paid per investor, and the REIT earns asset management fees and a promote over an 8% preferred return.",
+  "Value-Add Fund III has three outside limited partners and the REIT as general partner; income is allocated and distributions paid per investor, and the REIT earns asset management fees and a promote over an 8% preferred return.",
   "The management company employs about 400 people in the US and the UK team sits in the UK company; building engineers, maintenance technicians and porters are union members under two collective agreements, work rotating 24/7 shifts and on-call rotas, and are paid weekly from the agreement's scale with hourly contributions to the union health and pension funds.",
   "Site staff positions are assigned to their property, so their pay lands in that property's recoverable operating expenses; the asset manager approves new site positions because they change the property budget and what tenants pay.",
   "Leasing agents need a state real estate licence and building engineers need refrigerant, stationary engineer and fire safety director certificates; a lapse stops the work and is tracked in Workday from the state licence look-up. Payroll and benefits are run by outside providers; Workday holds the pay groups and sends the changes each pay period."
@@ -1978,7 +1978,7 @@
     "Financial_Management.Put_Investor",
     "Financial_Management.Put_Custom_Worktag"
    ],
-   "what": "The fund's limited partners, the REIT as general partner and the joint venture partner. Each is a Workday investor (so distributions are paid to it) and a value of the Investor custom worktag (so partners' capital is kept per investor).",
+   "what": "The fund's limited partners, the REIT as general partner and the joint venture partner. Each is a Workday investor (the payee distributions are paid to) and a value of the Investor custom worktag, which the partners' capital accounts require on every line and which carries the investor's fund as a related worktag.",
    "tables": [
     "investor",
     "custom_worktag_02"
@@ -2762,7 +2762,7 @@
        "RE_S_CASH",
        "Property",
        "D6",
-       "Residential deposits held in a separate account where state law requires it; must equal account 2300"
+       "Residential deposits held in a separate account where state law requires it; must equal the residential deposits in account 2300"
       ],
       [
        "1040",
@@ -3209,7 +3209,7 @@
        "2260",
        "Distributions payable",
        "Liability",
-       "RE_S_TAXL",
+       "RE_S_AP",
        "Fund;Investor",
        "D6",
        "Declared dividends and fund distributions not yet paid"
@@ -3549,12 +3549,12 @@
       ],
       [
        "5070",
-       "Site staff payroll - recoverable",
+       "Site staff payroll and union fund contributions - recoverable",
        "Expense",
        "RE_S_OPEX_REC",
        "Property;Cost center",
        "D5",
-       "Building engineers and porters charged to their property; recovered through common area maintenance"
+       "Building engineers, technicians and porters charged to their property, with their union health and pension contributions; recovered through common area maintenance"
       ],
       [
        "5080",
@@ -3639,7 +3639,7 @@
       ],
       [
        "6020",
-       "Benefits and union fund contributions",
+       "Benefits - corporate staff",
        "Expense",
        "RE_S_PEOPLE",
        "Cost center",
@@ -4987,25 +4987,25 @@
       [
        "RE_PR_STANDARD",
        "Payroll salaries",
-       "Pay results earnings",
+       "Payroll journal from RE_JS_PAYROLL: earnings by cost center and property",
        "6000 (5070 for positions in the site operations hierarchy)"
       ],
       [
        "RE_PR_STANDARD",
        "Payroll employer taxes",
-       "Pay results employer taxes",
-       "6010"
+       "Payroll journal from RE_JS_PAYROLL: employer taxes",
+       "6010 (5070 for site positions) and 2240"
       ],
       [
        "RE_PR_STANDARD",
        "Union benefit fund contributions",
-       "Hours worked by union members times the hourly contribution rate",
-       "6020 and 2240"
+       "Payroll journal from RE_JS_PAYROLL: hours paid to union members times the hourly contribution rate",
+       "5070 by property and 2240"
       ],
       [
        "RE_PR_STANDARD",
        "Straight-line rent",
-       "Monthly straight-line run from the rent roll",
+       "Revenue recognition of base rent on its straight-line schedule: recognised less billed",
        "1120 and 4010"
       ],
       [
@@ -5024,7 +5024,7 @@
        "RE_PR_STANDARD",
        "Placed in service",
        "Completed project registered as an asset",
-       "1320 or 1330 from 1400"
+       "1310 1320 or 1330 from 1400"
       ],
       [
        "RE_PR_STANDARD",
@@ -5266,15 +5266,8 @@
        "RE_ET_REGULAR",
        "Employee",
        "Regular",
-       "Permanent salaried staff in every company",
-       ""
-      ],
-      [
-       "RE_ET_UNION",
-       "Employee",
-       "Regular - union",
-       "Building engineers, maintenance technicians and porters covered by a collective agreement",
-       "Paid hourly from the union scale; seniority and grievance rules come from the agreement"
+       "Permanent staff in every company, salaried or hourly",
+       "Union building staff are Regular employees whose position carries a collective agreement: paid hourly from the agreement's scale, with seniority and grievance rules from the agreement"
       ],
       [
        "RE_ET_SEASONAL",
@@ -5473,6 +5466,17 @@
       ],
       [
        "RE_GR_P3",
+       "RE_GP_P3_USD_REIT",
+       "P3 USD (REIT)",
+       "RE_CO_REIT",
+       "USD",
+       "100000",
+       "125000",
+       "150000",
+       "Annual"
+      ],
+      [
+       "RE_GR_P3",
        "RE_GP_P3_GBP",
        "P3 GBP",
        "RE_CO_UK",
@@ -5495,6 +5499,17 @@
       ],
       [
        "RE_GR_M1",
+       "RE_GP_M1_USD_REIT",
+       "M1 USD (REIT)",
+       "RE_CO_REIT",
+       "USD",
+       "124000",
+       "155000",
+       "186000",
+       "Annual"
+      ],
+      [
+       "RE_GR_M1",
        "RE_GP_M1_GBP",
        "M1 GBP",
        "RE_CO_UK",
@@ -5509,6 +5524,17 @@
        "RE_GP_M2_USD",
        "M2 USD",
        "RE_CO_REIT",
+       "USD",
+       "168000",
+       "210000",
+       "252000",
+       "Annual"
+      ],
+      [
+       "RE_GR_M2",
+       "RE_GP_M2_USD_MGMT",
+       "M2 USD (management company)",
+       "RE_CO_MGMT",
        "USD",
        "168000",
        "210000",
@@ -6266,7 +6292,7 @@
        "Union scale hourly rate",
        "USD",
        "Rate for the classification and step in the collective agreement; overtime at 1.5x after 40 hours, 2x on holidays",
-       "Union members under RE_CA_BLDG"
+       "Union members under RE_CA_BLDG or RE_CA_RESI"
       ],
       [
        "RE_HR_UK_SITE",
@@ -6500,23 +6526,23 @@
      "lines": [
       [
        "RE_ER_US_SALARIED",
-       "US salaried employees",
-       "Company is Example Estates REIT Inc or Example Estates Management LLC and the worker has no collective agreement and is not a leasing agent or leasing director"
+       "US corporate and investment staff",
+       "Company is Example Estates REIT Inc or Example Estates Management LLC, the position carries no collective agreement, and the job profile is not leasing agent, leasing director, property manager, assistant property manager or community manager"
       ],
       [
        "RE_ER_US_UNION",
        "US union members",
-       "Worker's position carries collective agreement RE_CA_BLDG"
+       "Position carries collective agreement RE_CA_BLDG or RE_CA_RESI"
       ],
       [
        "RE_ER_LEASING",
-       "Commissioned leasing staff",
-       "Job profile is leasing agent or leasing director"
+       "US commissioned leasing staff",
+       "Company is Example Estates REIT Inc or Example Estates Management LLC and the job profile is leasing agent or leasing director"
       ],
       [
        "RE_ER_PROPERTY",
-       "Property-based managers",
-       "Job profile is property manager, assistant property manager or community manager"
+       "US property-based managers",
+       "Company is Example Estates REIT Inc or Example Estates Management LLC and the job profile is property manager, assistant property manager or community manager"
       ],
       [
        "RE_ER_UK",
@@ -6995,8 +7021,8 @@
       [
        "RE_BG_US_UNION",
        "US union members",
-       "Employees whose position carries collective agreement RE_CA_BLDG",
-       "Health and pension through the union's multiemployer funds: the company pays the hourly contribution in the agreement for every hour paid, and Workday sends the hours to the fund administrator"
+       "Employees whose position carries collective agreement RE_CA_BLDG or RE_CA_RESI",
+       "Health and pension through the union's multiemployer funds: the company pays the hourly contribution in the agreement for every hour paid; the payroll provider sends the hours with the remittance, and Workday sends membership, classification and seniority"
       ],
       [
        "RE_BG_UK",
@@ -8214,6 +8240,12 @@
        "Set Up: Currency Rates",
        "RE Finance Setup Admin",
        "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Currency Rates",
+       "RE Property Integrations",
+       "None",
        "Get and put"
       ],
       [
@@ -9653,6 +9685,14 @@
        ""
       ],
       [
+       "accounting_center_batch_initiation_event",
+       "1",
+       "Initiate",
+       "RE Property Integrations",
+       "",
+       "Rent roll, recovery, valuation, investor and payroll feeds arrive as Accounting Center batches"
+      ],
+      [
        "accounting_center_detailed_journal_approval_event",
        "1",
        "Approve",
@@ -9887,7 +9927,7 @@
       [
        "hire",
        "4",
-       "To do",
+       "Integration",
        "RE People Integrations",
        "",
        "Background check ordered from the vendor (enhanced for residential roles); result comes back on the worker"
@@ -9992,8 +10032,8 @@
        "request_time_off",
        "2",
        "Approve",
-       "RE Manager",
-       "More than 5 consecutive days",
+       "RE Absence Partner",
+       "More than 5 consecutive days or requested by the manager for a team member",
        "Union vacation picks follow seniority order"
       ],
       [
@@ -10095,7 +10135,7 @@
       [
        "offboarding",
        "1",
-       "To do",
+       "Integration",
        "RE People Integrations",
        "",
        "Building badges and keys cancelled the same day, accounts removed, final pay and union hours sent to payroll"
@@ -10435,7 +10475,7 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "Finance: the property management system (tenants, leases, rent roll, receipts and recovery reconciliation), lease administration for straight-line schedules, the external valuer, the fund administrator and investor portal, banks with property lockboxes, and exchange rates. HR: payroll providers in the US and UK, the union benefit fund administrator, payroll costing back to properties, building access control, the background check vendor and the state licence look-up.",
+   "what": "Finance: the property management system (tenants, leases, rent roll, receipts and recovery reconciliation), lease administration for critical dates, the external valuer, the fund administrator and investor portal, banks with property lockboxes, and exchange rates. HR: payroll providers in the US and UK, the union benefit fund administrator, payroll costing back to properties, building access control, the background check vendor and the state licence look-up.",
    "tables": [
     "customer",
     "customer_contract",
@@ -10508,9 +10548,9 @@
        "RE_INT_LEASEADMIN",
        "Inbound",
        "Lease administration system",
-       "Straight-line schedules and lease incentive amortisation by lease",
-       "Accounting Center batch (journal source RE_JS_STRAIGHTLINE)",
-       "Accounting Center import with control totals",
+       "Lease abstracts and critical dates (renewal options, breaks, rent reviews) checked against the lease contract in Workday; Workday runs straight-line rent itself",
+       "Customer contract",
+       "Web service read and exception report",
        "Monthly"
       ],
       [
@@ -10571,17 +10611,17 @@
        "RE_INT_UNIONFUND",
        "Outbound",
        "Union benefit fund administrator",
-       "Hours worked and contribution base for each union member",
+       "Union membership, classification, seniority date and leaves for each member; the hours and contributions come from the payroll provider's remittance",
        "Worker",
-       "Monthly remittance file from the payroll results",
+       "Web service file",
        "Monthly"
       ],
       [
        "RE_INT_PAYROLLGL",
        "Inbound",
        "Payroll providers",
-       "Pay results by worker, cost center and property for the payroll journal",
-       "Accounting journal",
+       "Pay results by cost center and property for the payroll journal",
+       "Accounting Center batch (journal source RE_JS_PAYROLL)",
        "Accounting Center import with control totals",
        "Each pay period"
       ],
@@ -10621,7 +10661,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed (rent roll, recovery reconciliation, straight-line run, valuations, investor allocations) so each one can be proved against its system and reversed on its own.",
+   "what": "One source per external feed (rent roll, recovery reconciliation, valuations, investor allocations, payroll results) so each one can be proved against its system and reversed on its own.",
    "tables": [
     "accounting_center_event"
    ],
@@ -10679,13 +10719,6 @@
        "RE_INT_PMS"
       ],
       [
-       "RE_JS_STRAIGHTLINE",
-       "Straight-line rent run",
-       "Monthly straight-line schedule by lease from the lease administration system",
-       "One line per lease per month",
-       "RE_INT_LEASEADMIN"
-      ],
-      [
        "RE_JS_VALUATION",
        "Property valuations",
        "Quarterly fair values signed by the external valuer",
@@ -10698,6 +10731,13 @@
        "Quarterly allocation of fund income and capital to investors from the fund administrator",
        "One line per investor per fund per quarter",
        "RE_INT_FUNDADMIN"
+      ],
+      [
+       "RE_JS_PAYROLL",
+       "Payroll results",
+       "Pay results from the US and UK payroll providers each pay period",
+       "One line per cost center, property and pay component",
+       "RE_INT_PAYROLLGL"
       ],
       [
        "RE_JS_MANUAL",
@@ -10893,7 +10933,7 @@
      "Line": null,
      "Sales item": "customer_contract_line.sales_item",
      "Quantity": "customer_contract_line.quantity",
-     "Unit price": "customer_contract_line.list_unit_price",
+     "Unit price": "customer_contract_line.regular_installment_amount",
      "Currency": null,
      "Start": "customer_contract.effective_date",
      "End": null,
@@ -11976,7 +12016,7 @@
    ]
   },
   "RC-05": {
-   "how": "The fund administrator's quarterly notice allocates income to each investor on RE_JS_INVESTOR (3320 by Investor worktag); the declared distribution posts 3310 and 2260; the fund controller prepares an ad hoc payment to each Workday investor and the CFO releases it in the settlement run. The partners' capital statement proves each investor's balance.",
+   "how": "The fund administrator's quarterly notice allocates income to each investor on RE_JS_INVESTOR (3320 by Investor worktag); the declared distribution posts 3310 and 2260; the fund controller prepares an ad hoc payment to each Workday investor, the CFO approves it, and the controller approves the settlement run that pays it. The partners' capital statement proves each investor's balance.",
    "bps": [
     "ad_hoc_payment_event",
     "settlement_run_event"
@@ -12018,7 +12058,7 @@
    "operations": 46,
    "domains": 85,
    "business_processes": 13,
-   "dry_run_rows": 311,
+   "dry_run_rows": 312,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12301,6 +12341,6 @@
  "counts": {
   "components": 53,
   "files": 71,
-  "lines": 1082
+  "lines": 1086
  }
 }

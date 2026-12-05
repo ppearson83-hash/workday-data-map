@@ -8,7 +8,7 @@
   "Rent and estimated recoveries bill monthly in advance (quarterly in the UK); rent is recognised straight-line over the lease, and recoveries are reconciled to actual recoverable cost each year and certified by the asset manager before tenants are billed.",
   "Every property line carries the Property, Lease and Fund worktags, so net operating income, occupancy and yield are reported per property and per fund and tie to the rent roll.",
   "Investment property is held at depreciated cost in the primary US GAAP book; the external valuer's quarterly fair values post only to the fair value and IFRS book, which gives the UK statutory accounts and the fund's net asset value.",
-  "Value-Add Fund III has four outside limited partners and the REIT as general partner; income is allocated and distributions paid per investor, and the REIT earns asset management fees and a promote over an 8% preferred return.",
+  "Value-Add Fund III has three outside limited partners and the REIT as general partner; income is allocated and distributions paid per investor, and the REIT earns asset management fees and a promote over an 8% preferred return.",
   "The management company employs about 400 people in the US and the UK team sits in the UK company; building engineers, maintenance technicians and porters are union members under two collective agreements, work rotating 24/7 shifts and on-call rotas, and are paid weekly from the agreement's scale with hourly contributions to the union health and pension funds.",
   "Site staff positions are assigned to their property, so their pay lands in that property's recoverable operating expenses; the asset manager approves new site positions because they change the property budget and what tenants pay.",
   "Leasing agents need a state real estate licence and building engineers need refrigerant, stationary engineer and fire safety director certificates; a lapse stops the work and is tracked in Workday from the state licence look-up. Payroll and benefits are run by outside providers; Workday holds the pay groups and sends the changes each pay period."
@@ -457,7 +457,7 @@
     "Financial_Management.Put_Investor",
     "Financial_Management.Put_Custom_Worktag"
    ],
-   "what": "The fund's limited partners, the REIT as general partner and the joint venture partner. Each is a Workday investor (so distributions are paid to it) and a value of the Investor custom worktag (so partners' capital is kept per investor).",
+   "what": "The fund's limited partners, the REIT as general partner and the joint venture partner. Each is a Workday investor (the payee distributions are paid to) and a value of the Investor custom worktag, which the partners' capital accounts require on every line and which carries the investor's fund as a related worktag.",
    "tables": [
     "investor",
     "custom_worktag_02"
@@ -1801,7 +1801,7 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "Finance: the property management system (tenants, leases, rent roll, receipts and recovery reconciliation), lease administration for straight-line schedules, the external valuer, the fund administrator and investor portal, banks with property lockboxes, and exchange rates. HR: payroll providers in the US and UK, the union benefit fund administrator, payroll costing back to properties, building access control, the background check vendor and the state licence look-up.",
+   "what": "Finance: the property management system (tenants, leases, rent roll, receipts and recovery reconciliation), lease administration for critical dates, the external valuer, the fund administrator and investor portal, banks with property lockboxes, and exchange rates. HR: payroll providers in the US and UK, the union benefit fund administrator, payroll costing back to properties, building access control, the background check vendor and the state licence look-up.",
    "tables": [
     "customer",
     "customer_contract",
@@ -1853,7 +1853,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed (rent roll, recovery reconciliation, straight-line run, valuations, investor allocations) so each one can be proved against its system and reversed on its own.",
+   "what": "One source per external feed (rent roll, recovery reconciliation, valuations, investor allocations, payroll results) so each one can be proved against its system and reversed on its own.",
    "tables": [
     "accounting_center_event"
    ],
@@ -1963,7 +1963,7 @@
      "Line": null,
      "Sales item": "customer_contract_line.sales_item",
      "Quantity": "customer_contract_line.quantity",
-     "Unit price": "customer_contract_line.list_unit_price",
+     "Unit price": "customer_contract_line.regular_installment_amount",
      "Currency": null,
      "Start": "customer_contract.effective_date",
      "End": null,
@@ -2172,7 +2172,7 @@
    ]
   },
   "RC-05": {
-   "how": "The fund administrator's quarterly notice allocates income to each investor on RE_JS_INVESTOR (3320 by Investor worktag); the declared distribution posts 3310 and 2260; the fund controller prepares an ad hoc payment to each Workday investor and the CFO releases it in the settlement run. The partners' capital statement proves each investor's balance.",
+   "how": "The fund administrator's quarterly notice allocates income to each investor on RE_JS_INVESTOR (3320 by Investor worktag); the declared distribution posts 3310 and 2260; the fund controller prepares an ad hoc payment to each Workday investor, the CFO approves it, and the controller approves the settlement run that pays it. The partners' capital statement proves each investor's balance.",
    "bps": [
     "ad_hoc_payment_event",
     "settlement_run_event"

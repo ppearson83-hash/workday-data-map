@@ -1,6 +1,5 @@
 Type ID,Worker type,Name,Who,Notes
-RE_ET_REGULAR,Employee,Regular,Permanent salaried staff in every company,
-RE_ET_UNION,Employee,Regular - union,"Building engineers, maintenance technicians and porters covered by a collective agreement",Paid hourly from the union scale; seniority and grievance rules come from the agreement
+RE_ET_REGULAR,Employee,Regular,"Permanent staff in every company, salaried or hourly","Union building staff are Regular employees whose position carries a collective agreement: paid hourly from the agreement's scale, with seniority and grievance rules from the agreement"
 RE_ET_SEASONAL,Employee,Seasonal,Summer leasing assistants at the apartments and holiday-season retail centre staff,End date required; no bonus or long-term incentive
 RE_ET_FIXED,Employee,Fixed term,Cover for leave and staff for a single development project; end date required,UK fixed-term rules apply
 RE_CWT_AGENCY,Contingent worker,Agency site staff,Temporary porters and security officers from a staffing agency,Supplier and end date required; site access only to the named property
