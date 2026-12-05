@@ -320,7 +320,7 @@
    "title": "Worktag model and required worktags",
    "file": "worktag_types.csv",
    "method": "guided",
-   "what": "Which worktags exist, who owns their values, and which accounts require them. Product and issue-year cohort are required on every reserve, DAC, premium and benefit account, because the valuation and the IFRS 17 groups of contracts are measured at that grain; fund is required on the separate accounts; treaty and underwriting year on reinsurance.",
+   "what": "Which worktags exist, who owns their values, and which accounts require them. Product is required on every reserve, DAC, premium and benefit account, and issue-year cohort wherever the valuation and the IFRS 17 groups of contracts measure by cohort (reserves, DAC, the contractual service margin and the movements that change them); fund is required on the separate accounts; treaty and underwriting year on reinsurance.",
    "tables": [
     "accounting_worktag_type"
    ],
@@ -848,7 +848,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: categories to accounts, control accounts, DAC deferral, ceded premium and recovery, the separate account mirror, intercompany, exchange differences and retained earnings.",
+   "what": "One rule set for every company: categories to accounts, control accounts, DAC deferral, ceded premium and recovery, the separate account mirror, premium tax, intercompany, exchange differences and retained earnings.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -1339,7 +1339,7 @@
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation (six months in the UK, confirmed only after the first fit and proper assessment for certified roles; a production standard for US agents) and notice periods by country and seniority, and termination reasons that separate licence lapses, failed fit and proper assessments and conduct breaches from ordinary leavers.",
+   "what": "Probation (six months in the UK, with certified roles certified fit and proper before they start; a production standard for US agents) and notice periods by country and seniority, and termination reasons that separate licence lapses, failed fit and proper assessments and conduct breaches from ordinary leavers.",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -1887,7 +1887,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five group scheme contracts (term life, income protection and critical illness cover per member, scheme and member administration fees) and one intercompany services agreement from the services company to the US insurer.",
+   "what": "Four group policies (term life, income protection and critical illness cover per member), two administration services agreements (scheme and member fees) and one intercompany services agreement from the services company to the US insurer.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -2092,7 +2092,7 @@
    ]
   },
   "RC-04": {
-   "how": "Each month the valuation actuary sets IBNR (2040) from reporting lag and the claims handling true-up (5100); the LIFE_JS_RESERVES batch waits for the LIFE Actuarial Reviewer approval.",
+   "how": "Each month the valuation actuary sets IBNR (2040, with the change through 5000) from reporting lag, and claims handling cost is trued up on 5100 from the claims cost centers; the LIFE_JS_RESERVES batch waits for the LIFE Actuarial Reviewer approval.",
    "bps": [
     "accounting_center_detailed_journal_approval_event"
    ],

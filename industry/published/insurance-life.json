@@ -1081,7 +1081,7 @@
        "Acquisition (directly attributable)",
        "LIFE_CCH_ALL",
        "LIFE_CC_DIST;LIFE_CC_UW;LIFE_CC_MKT",
-       "Acquisition expenses: deferred to 1400 under US GAAP and part of the contractual service margin under IFRS 17"
+       "Acquisition expenses: under US GAAP only the incremental direct cost of policies actually issued (first-year commission, medical evidence and underwriting of issued policies) is deferred to 1400; marketing and distribution overhead is expensed. IFRS 17 puts directly attributable acquisition cash flows in the contractual service margin"
       ],
       [
        "LIFE_CCH_MAINT",
@@ -1414,7 +1414,7 @@
    "title": "Worktag model and required worktags",
    "file": "worktag_types.csv",
    "method": "guided",
-   "what": "Which worktags exist, who owns their values, and which accounts require them. Product and issue-year cohort are required on every reserve, DAC, premium and benefit account, because the valuation and the IFRS 17 groups of contracts are measured at that grain; fund is required on the separate accounts; treaty and underwriting year on reinsurance.",
+   "what": "Which worktags exist, who owns their values, and which accounts require them. Product is required on every reserve, DAC, premium and benefit account, and issue-year cohort wherever the valuation and the IFRS 17 groups of contracts measure by cohort (reserves, DAC, the contractual service margin and the movements that change them); fund is required on the separate accounts; treaty and underwriting year on reinsurance.",
    "tables": [
     "accounting_worktag_type"
    ],
@@ -2218,7 +2218,7 @@
        "LIFE_S_RES",
        "Product;Issue year cohort;Line of business",
        "D5",
-       "Net premium reserve for term and whole life by cohort; actual experience updates it each quarter and assumptions are unlocked once a year (LDTI)"
+       "Net premium reserve for term life by issue-year cohort, updated for actual experience each quarter with assumptions unlocked once a year (LDTI); participating whole life keeps its net level reserve and dividend accruals outside the assumption update"
       ],
       [
        "2010",
@@ -2294,7 +2294,7 @@
       ],
       [
        "2085",
-       "Non-financial risk margin (IFRS 17 book)",
+       "Risk adjustment for non-financial risk (IFRS 17 book)",
        "Liability",
        "LIFE_S_IFRS17",
        "Product;Issue year cohort",
@@ -2416,7 +2416,7 @@
        "LIFE_S_TAXL",
        "",
        "D8",
-       "State premium tax and UK insurance premium tax where it applies"
+       "State premium tax on premiums the US insurer receives, accrued monthly and paid with the state returns"
       ],
       [
        "2310",
@@ -2959,6 +2959,15 @@
        "State insurance department fees, guaranty association assessments and UK regulator levies"
       ],
       [
+       "6345",
+       "Premium tax expense",
+       "Expense",
+       "LIFE_S_GA",
+       "Product;Region",
+       "D8",
+       "State premium tax on US premiums received; the credit goes to 2300"
+      ],
+      [
        "6350",
        "Bank charges",
        "Expense",
@@ -3239,7 +3248,7 @@
        "IFRS 17 adjustments",
        "Adjustment",
        "LIFE_CO_UK;LIFE_CO_US",
-       "Replaces US GAAP reserves and DAC with the IFRS 17 liability for remaining coverage, contractual service margin, risk margin and liability for incurred claims (accounts 2070 to 2090)"
+       "Replaces US GAAP reserves and DAC with the IFRS 17 liability for remaining coverage, contractual service margin, risk adjustment for non-financial risk and liability for incurred claims (accounts 2070 to 2090)"
       ],
       [
        "LIFE_BK_STAT",
@@ -4488,7 +4497,7 @@
        "LIFE_PTERM_NET30",
        "Net 30",
        "30",
-       "Scheme administration fees and most employers"
+       "Scheme administration fee contract lines (the line overrides the customer default)"
       ],
       [
        "LIFE_PTERM_NET15",
@@ -4555,7 +4564,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: categories to accounts, control accounts, DAC deferral, ceded premium and recovery, the separate account mirror, intercompany, exchange differences and retained earnings.",
+   "what": "One rule set for every company: categories to accounts, control accounts, DAC deferral, ceded premium and recovery, the separate account mirror, premium tax, intercompany, exchange differences and retained earnings.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -4655,9 +4664,9 @@
       ],
       [
        "LIFE_PR_STANDARD",
-       "Premium tax",
-       "Premium tax on group scheme invoices",
-       "2300"
+       "Premium tax accrual",
+       "Premiums received by LIFE_CO_US each month, by state",
+       "6345 with the credit on 2300"
       ],
       [
        "LIFE_PR_STANDARD",
@@ -5375,7 +5384,7 @@
       [
        "LIFE_JC_ACQ",
        "Acquisition (directly attributable)",
-       "Selling, underwriting and issuing new policies; their cost is deferred under US GAAP and sits in the contractual service margin under IFRS 17"
+       "Selling, underwriting and issuing new policies; the incremental direct part of their cost is deferred under US GAAP, and directly attributable cost sits in the contractual service margin under IFRS 17"
       ],
       [
        "LIFE_JC_MAINT",
@@ -5827,7 +5836,7 @@
       [
        "LIFE_JP_REG_REP",
        "US",
-       "yes"
+       "no"
       ],
       [
        "LIFE_JP_MKT",
@@ -6514,8 +6523,8 @@
       [
        "LIFE_LV_DISABILITY",
        "Disability leave",
-       "All",
-       "Paid by the company's own group income protection after 26 weeks",
+       "GB",
+       "Paid by the UK company's own group income protection after 26 weeks of sick pay",
        "Until return or retirement",
        "None"
       ],
@@ -6673,7 +6682,7 @@
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation (six months in the UK, confirmed only after the first fit and proper assessment for certified roles; a production standard for US agents) and notice periods by country and seniority, and termination reasons that separate licence lapses, failed fit and proper assessments and conduct breaches from ordinary leavers.",
+   "what": "Probation (six months in the UK, with certified roles certified fit and proper before they start; a production standard for US agents) and notice periods by country and seniority, and termination reasons that separate licence lapses, failed fit and proper assessments and conduct breaches from ordinary leavers.",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -6730,7 +6739,7 @@
        "LIFE_PRB_UK",
        "GB",
        "6 months",
-       "Certified roles are not confirmed until the first fit and proper assessment passes"
+       "Certified roles are certified fit and proper before the person starts the role; probation confirms employment, and the yearly assessment renews the certificate"
       ]
      ]
     },
@@ -7088,9 +7097,9 @@
        "LIFE_CERT_REG_REP",
        "Registered representative (variable products)",
        "LIFE_CI_SECURITIES",
-       "36",
+       "12",
        "LIFE_JP_REG_REP;LIFE_JP_AGENT",
-       "Variable annuities are securities; regulatory continuing education every three years"
+       "Variable annuities are securities; registration needs regulatory continuing education every year"
       ],
       [
        "LIFE_CERT_AML",
@@ -7137,8 +7146,8 @@
        "Certified person: annual fit and proper certificate",
        "LIFE_CI_INTERNAL",
        "12",
-       "LIFE_JP_ADVISER;LIFE_JP_PM;LIFE_JP_UW_MGR",
-       "The firm certifies these roles itself every year; an expired certificate means the person must stop the role"
+       "LIFE_JP_ADVISER",
+       "The UK company certifies customer-facing advisers (and any UK material risk taker) itself before they act and every year after; an expired certificate means the person must stop the role"
       ],
       [
        "LIFE_CERT_CONDUCT",
@@ -10242,7 +10251,7 @@
        "LIFE_CO_UK",
        "LIFE_RG_UK_ENG",
        "GBP",
-       "Net 30",
+       "Monthly in advance",
        "Small and mid-sized employer scheme"
       ]
      ]
@@ -10255,7 +10264,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five group scheme contracts (term life, income protection and critical illness cover per member, scheme and member administration fees) and one intercompany services agreement from the services company to the US insurer.",
+   "what": "Four group policies (term life, income protection and critical illness cover per member), two administration services agreements (scheme and member fees) and one intercompany services agreement from the services company to the US insurer.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -10423,11 +10432,11 @@
        "Monthly in advance"
       ],
       [
-       "LIFE_CT_005",
+       "LIFE_CT_006",
        "LIFE_CU_004",
        "LIFE_CO_UK",
        "Administration services agreement",
-       "2",
+       "1",
        "LIFE_SI_ADMIN_MEMBER",
        "150",
        "15",
@@ -11064,7 +11073,7 @@
    ]
   },
   "RC-04": {
-   "how": "Each month the valuation actuary sets IBNR (2040) from reporting lag and the claims handling true-up (5100); the LIFE_JS_RESERVES batch waits for the LIFE Actuarial Reviewer approval.",
+   "how": "Each month the valuation actuary sets IBNR (2040, with the change through 5000) from reporting lag, and claims handling cost is trued up on 5100 from the claims cost centers; the LIFE_JS_RESERVES batch waits for the LIFE Actuarial Reviewer approval.",
    "bps": [
     "accounting_center_detailed_journal_approval_event"
    ],
@@ -11451,6 +11460,6 @@
  "counts": {
   "components": 52,
   "files": 71,
-  "lines": 1021
+  "lines": 1022
  }
 }

@@ -3,5 +3,5 @@ LIFE_LV_PARENTAL,Parental leave (company),All,16 weeks full pay,52 weeks,None
 LIFE_LV_US_FMLA,Family and medical leave,US,Unpaid; short-term disability pays where the employee is ill,12 weeks,12 months
 LIFE_LV_UK_MAT,Statutory maternity leave,GB,"Company parental pay, then statutory pay",52 weeks,None
 LIFE_LV_UK_SPL,Shared parental leave,GB,"Company parental pay, then statutory pay",50 weeks shared,26 weeks
-LIFE_LV_DISABILITY,Disability leave,All,Paid by the company's own group income protection after 26 weeks,Until return or retirement,None
+LIFE_LV_DISABILITY,Disability leave,GB,Paid by the UK company's own group income protection after 26 weeks of sick pay,Until return or retirement,None
 LIFE_LV_EXAM_BLOCK,Fellowship exam study block,All,Paid,4 weeks,12 months

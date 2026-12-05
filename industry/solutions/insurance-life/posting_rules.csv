@@ -9,7 +9,7 @@ LIFE_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2210
 LIFE_PR_STANDARD,Expense report payable,Every expense report,2250
 LIFE_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
 LIFE_PR_STANDARD,Premium collections clearing,Premium receipts before the policy administration system applies them,1010
-LIFE_PR_STANDARD,Premium tax,Premium tax on group scheme invoices,2300
+LIFE_PR_STANDARD,Premium tax accrual,"Premiums received by LIFE_CO_US each month, by state",6345 with the credit on 2300
 LIFE_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1700
 LIFE_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
 LIFE_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020

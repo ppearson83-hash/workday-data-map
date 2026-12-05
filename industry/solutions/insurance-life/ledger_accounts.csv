@@ -31,7 +31,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1680,Deferred tax asset,Asset,LIFE_S_NCA,,D3,
 1700,Intercompany receivable,Asset,LIFE_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
 1710,Investment in subsidiaries,Asset,LIFE_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
-2000,Future policy benefit reserves,Liability,LIFE_S_RES,Product;Issue year cohort;Line of business,D5,Net premium reserve for term and whole life by cohort; actual experience updates it each quarter and assumptions are unlocked once a year (LDTI)
+2000,Future policy benefit reserves,Liability,LIFE_S_RES,Product;Issue year cohort;Line of business,D5,"Net premium reserve for term life by issue-year cohort, updated for actual experience each quarter with assumptions unlocked once a year (LDTI); participating whole life keeps its net level reserve and dividend accruals outside the assumption update"
 2010,Policyholder account balances,Liability,LIFE_S_RES,Product;Issue year cohort,D5,"Universal life and fixed annuity account values: deposits, interest credited, charges and withdrawals"
 2020,Market risk benefits,Liability,LIFE_S_RES,Product;Issue year cohort;Fund,D5,Guaranteed minimum death and withdrawal benefits on variable annuities at fair value; own-credit changes go to other comprehensive income
 2030,Outstanding claims reserve - death claims in course of settlement,Liability,LIFE_S_RES,Product;Line of business,D5,"Reported death claims not yet paid, case by case from the claims system"
@@ -40,7 +40,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2060,Premium suspense,Liability,LIFE_S_RES,Product,D6,Premiums received before the policy is issued or that cannot yet be applied
 2070,Liability for remaining coverage (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,Posted only in the IFRS 17 book code; best estimate of future cash flows for coverage still to come
 2080,Contractual service margin (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,"Unearned profit by group of contracts (portfolio, issue-year cohort, profitability); released as coverage units are provided"
-2085,Non-financial risk margin (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,"Compensation for uncertainty in mortality, lapse and expense cash flows"
+2085,Risk adjustment for non-financial risk (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,"Compensation for uncertainty in mortality, lapse and expense cash flows"
 2090,Liability for incurred claims (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Line of business,D3,
 2100,Separate account liabilities,Liability,LIFE_S_SAL,Fund;Product,D3,Equal and opposite to 1500: policyholders bear the investment risk
 2110,Unit-linked policyholder liabilities,Liability,LIFE_S_SAL,Fund;Product,D3,Equal and opposite to 1510
@@ -53,7 +53,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2230,Accrued bonus,Liability,LIFE_S_AP,Cost center,D5,
 2240,Deferred bonus liability,Liability,LIFE_S_NCL,Cost center,D5,"Deferred awards for UK senior managers and material risk takers, vesting over three years and subject to malus"
 2250,Expense reports payable,Liability,LIFE_S_AP,,D6,
-2300,Premium taxes payable,Liability,LIFE_S_TAXL,,D8,State premium tax and UK insurance premium tax where it applies
+2300,Premium taxes payable,Liability,LIFE_S_TAXL,,D8,"State premium tax on premiums the US insurer receives, accrued monthly and paid with the state returns"
 2310,Payroll taxes payable,Liability,LIFE_S_TAXL,,D6,
 2320,Pension contributions payable,Liability,LIFE_S_TAXL,,D6,
 2330,Net wages payable,Liability,LIFE_S_TAXL,,D6,
@@ -114,6 +114,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6320,Legal fees,Expense,LIFE_S_GA,Cost center;Spend category,D1,
 6330,Audit and external actuarial review fees,Expense,LIFE_S_GA,Cost center;Spend category,D1,Includes the independent review of the reserve report
 6340,Regulatory fees and guaranty association assessments,Expense,LIFE_S_GA,Cost center;Spend category,D8,"State insurance department fees, guaranty association assessments and UK regulator levies"
+6345,Premium tax expense,Expense,LIFE_S_GA,Product;Region,D8,State premium tax on US premiums received; the credit goes to 2300
 6350,Bank charges,Expense,LIFE_S_GA,Cost center,D6,
 6360,Bad debt expense,Expense,LIFE_S_GA,Customer,D5,
 6370,Office supplies and sundry,Expense,LIFE_S_GA,Cost center;Spend category,D1,
