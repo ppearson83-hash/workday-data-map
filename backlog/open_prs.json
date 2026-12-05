@@ -152,7 +152,7 @@
  {
   "number": 501,
   "title": "IND-012: full manufacturing and distribution Workday solution",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/501"
  },
  {
@@ -169,7 +169,7 @@
  },
  {
   "number": 504,
-  "title": "CI: give the core DB job 35 minutes",
+  "title": "CI: core DB job gets 35 minutes; AI-046 eval pack slices",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/504"
  },
