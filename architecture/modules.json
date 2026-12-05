@@ -303,7 +303,7 @@
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
     { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
-    { "from": "capture", "to": "connections", "label": "read broker (planned): one checked read per call, no token in the job" },
+    { "from": "capture", "to": "connections", "label": "read broker: one checked read per call, no token in the job (tenant-read)" },
     { "from": "connections", "to": "tenant_access", "label": "broker reads use the shared read-only rules" },
     { "from": "connections", "to": "live_mcp", "label": "a chosen connection's tenant and API client for /t/<id>/live/mcp" },
     { "from": "health", "to": "wd_system", "label": "read-only checks" },

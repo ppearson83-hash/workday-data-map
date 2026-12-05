@@ -17,7 +17,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { seal, unseal } from '../mcp/live.js';
 import { verifyAccess, TEAM_DOMAIN, AUD_TAG } from './access.mjs';
-import { sealCreds, openCreds, logPseudonym, personTokenHash } from './seal.mjs';
+import { sealCreds, openCreds, logPseudonym, personTokenHash, tenantPin } from './seal.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { HOST, TENANT, CALLBACK_PATH, sameDataCentre, authorizeUrl, tokenCall, pkcePair, probe, WorkdayAuthError } from './workday.mjs';
 import { pageHtml, messagePage, signinPage, MESSAGES } from './page.mjs';
@@ -35,6 +35,7 @@ const CLEAR_BIND = `${BIND_COOKIE}=; Path=/oauth/workday; Max-Age=0; ${COOKIE_AT
 export const SECURITY_HEADERS = Object.freeze({ 'Cache-Control': 'no-store', Pragma: 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' });
 const CLIENT_ID = /^[A-Za-z0-9_.~-]{1,200}$/;
 const USERNAME = /^[A-Za-z0-9_.@+-]{1,128}$/;
+const REPORT_OWNER = /^[A-Za-z0-9_$~@-]{1,100}$/; // one URL segment, as the broker builds it
 const LABEL = /^[\p{L}\p{N} _.,()&/-]{1,80}$/u;
 const SECRET_MAX = 4096;
 const OWNER_OF_RECORD = /^[\p{L}\p{N} _.,()&/'-]{2,80}$/u;
@@ -268,6 +269,10 @@ async function save(cfg, store, f, email) {
     settings.service_account = f.service_account === 'on';
     // CONN-002: which main-branch workflows may read through the broker with this connection (none by default).
     settings.jobs = BROKER_WORKFLOWS.filter((w) => f['job_' + w] === 'on');
+    // CONN-002 step 2: the user name that owns the custom reports jobs run. Jobs send only {{tenant:report_owner}}.
+    const ro = String(f.report_owner ?? prevSettings.report_owner ?? '').trim();
+    if (ro && !REPORT_OWNER.test(ro)) return back('bad_report_owner', f.id);
+    if (ro) settings.report_owner = ro;
   }
   const secrets = { ...prev };
   if (method === 'isu_password') {
@@ -307,6 +312,7 @@ async function save(cfg, store, f, email) {
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
   if (!!settings.live !== !!prevSettings.live) notes.push(settings.live ? 'offered to the live tenant tools' : 'no longer offered to the live tenant tools');
   if (METHODS[method].use === 'unattended' && (settings.jobs || []).join(',') !== (prevSettings.jobs || []).join(',')) notes.push(`jobs that may read through the broker: ${(settings.jobs || []).join(', ') || 'none'}`);
+  if (METHODS[method].use === 'unattended' && (settings.report_owner || '') !== (prevSettings.report_owner || '')) notes.push(`report owner: ${settings.report_owner || 'none'}`);
   if (METHODS[method].use === 'unattended' && !!settings.service_account !== !!prevSettings.service_account) notes.push(settings.service_account ? 'attested: an Integration System User, not a person' : 'attestation removed');
   // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
   const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
@@ -440,7 +446,7 @@ export async function handleConnections(req, env) {
     const form = seal(cfg, 'cform', { e: email }, FORM_TTL);
     const m = MESSAGES[req.query?.m] ? req.query.m : null;
     const focus = /^c_[a-f0-9]{12}$/.test(String(req.query?.c || '')) ? req.query.c : null;
-    const body = pageHtml({ list: list.map((c) => ({ ...c, settings: parseSettings(c) })), history: await store.history(30), nonce, form, email: who_.display, message: m, focus,
+    const body = pageHtml({ list: list.map((c) => ({ ...c, settings: parseSettings(c), pin: METHODS[c.method]?.use === 'unattended' ? tenantPin(cfg.keys.current, c) : null })), history: await store.history(30), nonce, form, email: who_.display, message: m, focus,
       signout: who_.via === 'github',
       base: cfg.base, callback: cfg.base + CALLBACK_PATH, rotating: !!cfg.keys.old,
       workerClient: cfg.workerClient ? { ui_host: cfg.workerClient.ui_host, tenant: cfg.workerClient.tenant, services_host: cfg.workerClient.services_host } : null });

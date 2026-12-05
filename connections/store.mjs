@@ -37,6 +37,8 @@ export class ConnectionsCore {
     sql(`CREATE TABLE IF NOT EXISTS broker_runs (run TEXT NOT NULL, attempt INTEGER NOT NULL, conn TEXT NOT NULL, workflow TEXT NOT NULL,
       sha TEXT, tenant TEXT, first_at TEXT NOT NULL, last_at TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0,
       refusals INTEGER NOT NULL DEFAULT 0, last_refusal TEXT, PRIMARY KEY (run, attempt))`);
+    // Step 2: bytes passed through per run attempt (the per-run byte cap). Added to a table created before it.
+    if (!sql('PRAGMA table_info(broker_runs)').some((c) => c.name === 'bytes')) sql('ALTER TABLE broker_runs ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
     // One-time use of an Authorise sign-in state (hash only), kept until the state would have expired anyway.
     sql('CREATE TABLE IF NOT EXISTS used_states (h TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
     sql(`CREATE TABLE IF NOT EXISTS history (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, conn TEXT NOT NULL,
@@ -140,19 +142,19 @@ export class ConnectionsCore {
    * bound to the first connection it used; a call for another connection, or past the run's call cap, is refused and
    * counted as a refusal. Returns {ok: true} or {ok: false, code}.
    */
-  brokerBegin(r, cap) {
+  brokerBegin(r, cap, byteCap = Infinity) {
     const t = this.now();
     const bound = this.sql('SELECT conn FROM broker_runs WHERE run = ? LIMIT 1', r.run)[0];
-    const row = this.sql('SELECT calls FROM broker_runs WHERE run = ? AND attempt = ?', r.run, r.attempt)[0];
+    const row = this.sql('SELECT calls, bytes FROM broker_runs WHERE run = ? AND attempt = ?', r.run, r.attempt)[0];
     if (!row) this.sql('INSERT INTO broker_runs (run, attempt, conn, workflow, sha, tenant, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       r.run, r.attempt, bound ? bound.conn : r.conn, r.workflow, r.sha ?? null, r.tenant ?? null, t, t);
-    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : (row?.calls || 0) >= cap ? 'run_call_cap' : null;
+    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : (row?.calls || 0) >= cap ? 'run_call_cap' : (row?.bytes || 0) >= byteCap ? 'run_byte_cap' : null;
     if (code) { this.brokerRefuse(r, code); return { ok: false, code }; }
     this.sql('UPDATE broker_runs SET calls = calls + 1, last_at = ? WHERE run = ? AND attempt = ?', t, r.run, r.attempt);
     return { ok: true };
   }
-  brokerEnd(run, attempt, rows) {
-    this.sql('UPDATE broker_runs SET rows = rows + ?, last_at = ? WHERE run = ? AND attempt = ?', Math.max(0, Number(rows) || 0), this.now(), run, attempt);
+  brokerEnd(run, attempt, rows, bytes = 0) {
+    this.sql('UPDATE broker_runs SET rows = rows + ?, bytes = bytes + ?, last_at = ? WHERE run = ? AND attempt = ?', Math.max(0, Number(rows) || 0), Math.max(0, Number(bytes) || 0), this.now(), run, attempt);
   }
   /** A refused call: counted on the run's row (created if needed, under the connection it named). */
   brokerRefuse(r, code) {

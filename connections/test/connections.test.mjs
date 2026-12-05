@@ -3,14 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { sealCreds, openCreds, keyId } from '../seal.mjs';
+import { sealCreds, openCreds, keyId, tenantPin } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility, personHashes, isPersonToken } from '../server.mjs';
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 import { _setFetch as _setLiveFetch } from '../../mcp/live.js';
-import { handleBroker, refusal, verifyCaller, _setOidcVerifier, _resetBroker, BROKER_WORKFLOWS, RUN_CALL_CAP } from '../broker.mjs';
+import { handleBroker, refusal, verifyCaller, _setOidcVerifier, _resetBroker, BROKER_WORKFLOWS, RUN_CALL_CAP, RUN_BYTES_CAP, RAW_BYTES_MAX, _setRawFetch } from '../broker.mjs';
 import { splitConnectionPath, stateConnection, connectionEnv, liveOffered, _resetLiveCache, CACHE_MS } from '../live.mjs';
 
 // Tamper with a sealed value for certain: flip one bit inside the GCM tag (the last 16 decoded bytes). Editing the
@@ -76,16 +76,16 @@ class MemoryStore {
   }
   markPerson(id, by, hashes = [], action = 'person_detected') { this.pt ??= new Set(); for (const h of hashes) if (/^pt_[A-Za-z0-9_-]{43}$/.test(h)) this.pt.add(h); const r = this.rows.get(id); if (!r) return false; r.person_check = 'person'; this.log(id, action, by); return true; }
   isPersonToken(hashes = []) { return hashes.some((h) => this.pt?.has(h)); }
-  brokerBegin(r, cap) {
+  brokerBegin(r, cap, byteCap = Infinity) {
     this.br ??= new Map(); const k = r.run + '#' + r.attempt;
     const bound = [...this.br.values()].find((x) => x.run === r.run);
-    if (!this.br.has(k)) this.br.set(k, { run: r.run, attempt: r.attempt, conn: bound ? bound.conn : r.conn, workflow: r.workflow, calls: 0, rows: 0, refusals: 0, last_refusal: null });
+    if (!this.br.has(k)) this.br.set(k, { run: r.run, attempt: r.attempt, conn: bound ? bound.conn : r.conn, workflow: r.workflow, calls: 0, rows: 0, bytes: 0, refusals: 0, last_refusal: null });
     const row = this.br.get(k);
-    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : row.calls >= cap ? 'run_call_cap' : null;
+    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : row.calls >= cap ? 'run_call_cap' : row.bytes >= byteCap ? 'run_byte_cap' : null;
     if (code) { this.brokerRefuse(r, code); return { ok: false, code }; }
     row.calls++; return { ok: true };
   }
-  brokerEnd(run, attempt, rows) { const x = this.br?.get(run + '#' + attempt); if (x) x.rows += rows; }
+  brokerEnd(run, attempt, rows, bytes = 0) { const x = this.br?.get(run + '#' + attempt); if (x) { x.rows += rows; x.bytes = (x.bytes || 0) + bytes; } }
   brokerRefuse(r, code) { this.br ??= new Map(); const k = r.run + '#' + r.attempt; if (!this.br.has(k)) this.br.set(k, { run: r.run, attempt: r.attempt, conn: r.conn, workflow: r.workflow, calls: 0, rows: 0, refusals: 0 }); const x = this.br.get(k); x.refusals++; x.last_refusal = code; }
   brokerRuns(conn = null) { return [...(this.br?.values() || [])].filter((x) => !conn || x.conn === conn); }
   recordTest(id, status, note, by, person = null, expect = undefined) {
@@ -1202,4 +1202,109 @@ test('CONN-002 broker: refusal() holds person_check === not_worker on its own, e
   for (const pc of ['inconclusive', null, 'person', 'something_new']) {
     assert.equal(await refusal(cfg, t.store, { ...base, person_check: pc, method: 'refresh_token' }, 'capture.yml', B_SECRET, { skipEligibility: true }), 'not_eligible', String(pc));
   }
+});
+
+// ---- CONN-002 step 2: bulk pass-through tools, the tenant pin and report_owner (Security notes on step 2) ----
+function rawSetup(opts = {}, reply = () => new Response('{"total":1,"data":[{"workdayID":"p1"}]}', { status: 200, headers: { 'content-type': 'application/json', 'x-wd-internal': 'leak' } })) {
+  const t = bsetup({ settings: { report_owner: 'wd-owner01', ...(opts.settings || {}) }, ...opts });
+  const raw = [];
+  _setRawFetch(async (url, init) => { raw.push({ url: String(url), method: init.method, auth: init.headers?.Authorization }); return reply(String(url)); });
+  const rcall = (tool, args, extra = {}) => t.call({ tool, args, ...extra });
+  return { ...t, raw, rcall };
+}
+const WQ = 'SELECT workdayID FROM allWorkers';
+
+test('CONN-002 step 2: wql_data passes Workday\'s body through as JSON text with only the broker\'s headers, one GET, bytes counted', async () => {
+  const t = rawSetup();
+  const logs = []; const orig = console.log; console.log = (l) => logs.push(l);
+  let r; try { r = await t.rcall('wql_data', { query: WQ, limit: 1000, offset: 2000 }); } finally { console.log = orig; _setRawFetch(null); }
+  assert.equal(r.status, 200, r.body);
+  assert.equal(r.body, '{"total":1,"data":[{"workdayID":"p1"}]}');
+  assert.equal(r.headers['Content-Type'], 'application/json'); assert.equal(r.headers['Cache-Control'], 'no-store');
+  assert.ok(!Object.keys(r.headers).some((k) => k.toLowerCase().startsWith('x-wd')), 'no Workday header passes through');
+  assert.equal(t.raw.length, 1); assert.equal(t.raw[0].method, 'GET');
+  const u = new URL(t.raw[0].url);
+  assert.equal(u.host, B_C.services_host); assert.equal(u.pathname, `/ccx/api/wql/v1/${B_C.tenant}/data`);
+  assert.deepEqual([u.searchParams.get('query'), u.searchParams.get('limit'), u.searchParams.get('offset')], [WQ, '1000', '2000']);
+  const line = JSON.parse(logs.find((l) => String(l).includes('"audit":"broker"')));
+  assert.equal(line.bytes, r.body.length); assert.equal(line.source, 'wql:allWorkers');
+  assert.ok(!JSON.stringify(line).includes('p1') && !JSON.stringify(line).includes(B_C.tenant), 'no row or tenant in the log');
+  assert.equal(t.store.brokerRuns(B_C.id)[0].bytes, r.body.length);
+});
+
+test('CONN-002 step 2: every wql_data page passes checkRead, and limit/offset are integers in range', async () => {
+  const t = rawSetup();
+  try {
+    for (const args of [{ query: 'DELETE FROM x', limit: 10 }, { query: 'SELECT a FROM b; SELECT c FROM d', limit: 10 }, { query: WQ, limit: 0 }, { query: WQ, limit: 10001 },
+      { query: WQ, limit: '10' }, { query: WQ, limit: 1.5 }, { query: WQ, limit: 10, offset: -1 }, { query: WQ, limit: 10, extra: 1 }])
+      assert.equal(bcode(await t.rcall('wql_data', args)), 'rule', JSON.stringify(args));
+    assert.equal(t.raw.length, 0, 'nothing reached Workday');
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: wql_meta ids are one plain segment (no dots, slashes or %-escapes) and the path has its fixed shape', async () => {
+  const t = rawSetup();
+  try {
+    for (const id of ['..', '.', 'a/b', 'a.b', '%2e%2e', 'a%2Fb', 'a?b', 'x'.repeat(101), '']) assert.equal(bcode(await t.rcall('wql_meta', { id })), 'rule', id);
+    assert.equal(bcode(await t.rcall('wql_meta', { part: 'fields' })), 'rule', 'part needs an id');
+    assert.equal(bcode(await t.rcall('wql_meta', { id: 'abc', part: 'other' })), 'rule');
+    assert.equal(t.raw.length, 0);
+    assert.equal((await t.rcall('wql_meta', { id: 'f2a$9-x_~', part: 'fields', limit: 100, offset: 100 })).status, 200);
+    assert.equal((await t.rcall('wql_meta', { alias: 'allWorkers' })).status, 200);
+    assert.deepEqual(t.raw.map((x) => new URL(x.url).pathname + new URL(x.url).search), [
+      `/ccx/api/wql/v1/${B_C.tenant}/dataSources/f2a%249-x_~/fields?limit=100&offset=100`, `/ccx/api/wql/v1/${B_C.tenant}/dataSources?alias=allWorkers`]);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: report_data fills only the report_owner placeholder; a job-supplied other owner is refused', async () => {
+  const t = rawSetup();
+  try {
+    assert.equal((await t.rcall('report_data', { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { Effective_as_of: '2026-01-01' } })).status, 200);
+    assert.equal((await t.rcall('report_data', { owner: 'wd-owner01', report: 'TB_Org' })).status, 200, 'the same name is the same owner');
+    const u = new URL(t.raw[0].url);
+    assert.equal(u.pathname, `/ccx/service/customreport2/${B_C.tenant}/wd-owner01/TB_Org`);
+    assert.equal(u.searchParams.get('format'), 'json'); assert.equal(u.searchParams.get('Effective_as_of'), '2026-01-01');
+    for (const args of [{ owner: 'someone_else', report: 'TB_Org' }, { owner: '{{tenant:other}}', report: 'TB_Org' }, { owner: '{{tenant:report_owner}}', report: '../x' },
+      { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { format: 'csv' } }, { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { Format: 'csv' } }])
+      assert.equal(bcode(await t.rcall('report_data', args)), 'rule', JSON.stringify(args));
+    const none = rawSetup({ settings: { report_owner: undefined } });
+    assert.equal(bcode(await none.rcall('report_data', { owner: '{{tenant:report_owner}}', report: 'TB_Org' })), 'rule', 'no report_owner set: refused');
+    assert.equal(none.raw.length, 0);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: a Workday error or an oversized body returns a fixed code, never Workday\'s text; the per-run byte cap holds', async () => {
+  let t = rawSetup({}, () => new Response('Invalid tenant demo_t1 secret detail', { status: 400 }));
+  try {
+    const r = await t.rcall('wql_data', { query: WQ, limit: 10 });
+    assert.equal(r.status, 502); assert.deepEqual(JSON.parse(r.body), { error: 'workday_error', workday_status: 400 });
+    t = rawSetup({}, () => new Response('x'.repeat(RAW_BYTES_MAX + 1), { status: 200 }));
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'too_large');
+    t = rawSetup({}, () => new Response('{}', { status: 200, headers: { 'content-length': String(RAW_BYTES_MAX + 1) } }));
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'too_large');
+    t = rawSetup();
+    assert.equal((await t.rcall('wql_data', { query: WQ, limit: 10 })).status, 200);
+    t.store.brokerEnd('9001', 1, 0, RUN_BYTES_CAP);
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'run_byte_cap');
+    assert.equal(t.raw.length, 1);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: the tenant pin (current or old key) stands in for the tenant name; a wrong pin is refused', async () => {
+  const t = rawSetup();
+  try {
+    const c = t.store.get(B_C.id);
+    const pin = tenantPin(SEAL, c);
+    assert.match(pin, /^tp_[A-Za-z0-9_-]{22}$/);
+    assert.equal((await t.call({ tenant: undefined, pin, tool: 'wql_data', args: { query: WQ, limit: 10 } })).status, 200);
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: 'tp_' + 'A'.repeat(22), tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'tenant_mismatch');
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: tenantPin('z'.repeat(40), c), tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'tenant_mismatch');
+    assert.notEqual(tenantPin('n'.repeat(40), c), pin, 'a new sealing key gives a new pin');
+    // During a rotation the old key's pin is still accepted.
+    t.env.CONNECTIONS_SEALING_KEY_OLD = SEAL; t.env.CONNECTIONS_SEALING_KEY = 'n'.repeat(40);
+    t.store.upsert({ ...c, creds: sealCreds('n'.repeat(40), { ...B_C, method: 'refresh_token' }, B_SECRET) }, 'owner');
+    assert.equal((await t.call({ tenant: undefined, pin, tool: 'wql_data', args: { query: WQ, limit: 10 } }, { run_id: '9002' })).status, 200);
+    assert.equal((await t.call({ tenant: undefined, pin: tenantPin('n'.repeat(40), c), tool: 'wql_data', args: { query: WQ, limit: 10 } }, { run_id: '9003' })).status, 200);
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: 'nonsense', tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'bad_request');
+  } finally { _setRawFetch(null); }
 });

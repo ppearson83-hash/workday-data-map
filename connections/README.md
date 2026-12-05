@@ -193,9 +193,18 @@ call; the Worker checks it and makes that single Workday read itself, so no job 
   worker (`not_worker`; `person`, `inconclusive` and never-checked are refused), whose token is not on the person list,
   and for which the owner ticked that workflow under "Jobs on main that may read through the broker". An Authorise
   connection is refused by design. ISU (direct login) connections are not served yet.
-- **One run, one connection, one tenant.** The call names its tenant, which must be the connection's. A run (any
-  attempt) is bound to the first connection it used, and is capped at 3,000 calls.
-- **Read-only, enforced.** Only `wql`, `rest`, `report` and `soap_get` exist. Arguments pass the shared rules
+- **One run, one connection, one tenant.** The call names its tenant, or the connection's **tenant pin** (`pin`,
+  shown on the connection's card): a keyed hash of the connection's id, method, tenant and hosts, so a request file in
+  the public repository never names the tenant. The pin is compared in constant time, changes when the sealing key is
+  rotated, and both the current and old key's pin work during a rotation. A run (any attempt) is bound to the first
+  connection it used, and is capped at 3,000 calls and 500 MB.
+- **Bulk reads (step 2).** `wql_data` (a checked WQL query, every page; integer `limit` 1 to 10,000 and `offset`),
+  `wql_meta` (data sources, one source, its `fields` or `dataSourceFilters`; ids are one plain segment) and
+  `report_data` (a custom report as JSON) pass Workday's body through as text, at most 5 MB per call, with the
+  broker's own headers only. Every path is encoded and checked against its fixed shape before the one GET. A report's
+  owner is the connection's **report owner** setting: the job sends only `{{tenant:report_owner}}` (or that same
+  name), never another owner. Bytes are counted per run.
+- **Read-only, enforced.** Only these read tools and `wql`, `rest`, `report` and `soap_get` exist. Arguments pass the shared rules
   (`tenant_access/rules.mjs`), every URL is built from the connection's own services host, SOAP is a catalogue `Get_`
   whose envelope the Worker builds (inner XML: `wd:` elements only, no declarations), and nothing sends PUT, PATCH,
   DELETE or any other POST.
@@ -204,12 +213,22 @@ call; the Worker checks it and makes that single Workday read itself, so no job 
   its calls, rows and refusals.
 - **Replies hold tenant data.** A job's logs are public: the client must never print rows. Replies are `no-store`.
 - Refusals are fixed codes: `unauthorized`, `bad_request`, `not_eligible`, `method_not_served`,
-  `not_allowed_for_workflow`, `tenant_mismatch`, `run_bound_to_other_connection`, `run_call_cap`, `rule`,
-  `workday_error`, `workday_sign_in_failed`.
+  `not_allowed_for_workflow`, `tenant_mismatch`, `run_bound_to_other_connection`, `run_call_cap`, `run_byte_cap`,
+  `rule`, `too_large`, `workday_error` (with Workday's HTTP status, never its text), `workday_sign_in_failed`.
 
-Owner setup, once: create the GitHub environment `tenant-read` limited to `main` (it holds no secret), add a
-service-account connection here and tick the jobs it serves. Moving each job to the broker, and the list of GitHub
-secrets that can then be deleted, follow in later changes.
+**The job side** is `tenant_access/broker.py` (stdlib). It prints nothing; errors carry the HTTP status and the
+broker's fixed code only. The OIDC token is reused for at most 4 minutes and kept in memory. A 401 or 403 stops the job
+without a retry; only 502 and 503 are retried, with a capped backoff. **Capture** uses it when a request names
+`connection` and `pin` (capture/README.md): `capture.yml`'s route job picks `capture-broker` (environment
+`tenant-read`, permissions `id-token: write` and `contents: read`, no secret) for such a request and the old
+`tenant-write` job only for a request without them. A broker refusal fails the run; nothing falls back to the
+secrets. security/tests/test_broker_jobs.py holds these rules.
+
+Owner setup, once: create the GitHub environment `tenant-read` limited to `main` (it holds no secret; done
+2026-12-05), add a service-account connection here (an API Client for Integrations backed by an Integration System
+User), set its report owner and tick the jobs it serves. Until that connection exists, broker requests fail closed
+with `not_eligible`. Once capture runs through it, `WORKDAY_REFRESH_TOKEN` is no longer needed by capture; the owner
+deletes secrets by hand once every job has moved (migrate, migrate-sync and tenant-daily follow).
 
 ## What a connection does not do
 
@@ -221,7 +240,7 @@ secrets that can then be deleted, follow in later changes.
 
 ## Follow-ups
 
-- **CONN-002 next steps.** A client for jobs, then capture, migrate, migrate-sync and tenant-daily move to
-  `tenant-read` and the broker; ISU connections (SOAP and reports) after that. The owner then gets the list of GitHub
+- **CONN-002 next steps.** Capture is on the broker (step 2); migrate, migrate-sync and tenant-daily move to
+  `tenant-read` and the broker next; ISU connections (SOAP and reports) after that. The owner then gets the list of GitHub
   secrets that can go.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.
