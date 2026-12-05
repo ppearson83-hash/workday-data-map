@@ -41,6 +41,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from staging import reconciliation  # noqa: E402
+from staging.validate import ContractError, validate  # noqa: E402
 from staging.location import LocationError, manifest_sources, require_private_run, synthetic  # noqa: E402
 
 TABLE = 'ledger_account'
@@ -58,9 +59,10 @@ def psql(args, sql, stdin=None, variables=None):
 
 
 def staged(run: Path):
-    m = json.loads((run / 'manifest.json').read_text())
-    if m.get('contract_version') != 1:
-        sys.exit(f'{run}: staging contract version {m.get("contract_version")} is not 1')
+    try:
+        m = validate(run)   # INT-029: the one contract check
+    except ContractError as e:
+        sys.exit(f'staging: {e}')
     entry = ((m.get('schemas') or {}).get('finance') or {}).get('tables', {}).get(TABLE)
     if not entry:
         sys.exit(f'{run}: the run has no finance.{TABLE}')
