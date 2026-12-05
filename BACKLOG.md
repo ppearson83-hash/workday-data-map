@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-392 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+403 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3379,7 +3379,7 @@ Personas: ceo, cfo, chro, ciso, caio, manager, employee. From wishes: CISO-05, C
 
 ### SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status picked
 
 **Problem.** The design never updates event rows, yet the law requires leavers' and rejected candidates' data to be deleted on schedule and a subject access request answered within one month. Without a designed erasure path the event log is a liability.
 
@@ -4462,7 +4462,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-19. Depends on: HR-002, HR-001, 
 
 ### HR-006 Ship Terminate with enforced onboarding and offboarding checklists
 
-P1 · value 4 · effort L · build · status proposed
+P1 · value 4 · effort L · build · status in_progress
 
 **Problem.** Workday 'To Do' steps are reminders it does not enforce, so starters arrive without equipment and leavers keep access and an approvals inbox. SEC-016 (role reassignment on leaver) consumes the termination event from this item.
 
@@ -7010,7 +7010,7 @@ Personas: manager, chro, cio. From wishes: MGR-26, HC-D-022, HC-D-023, HC-D-021,
 
 ### TH-026 Trend the Tenant Health Score from the daily snapshots
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The score is computed from one capture, so it cannot show whether health is improving or why it moved.
 
@@ -8066,6 +8066,22 @@ P1 · value 4 · effort M · build · status done
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY
 
+### TB-015 Show tenant writes that failed their read-back check
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
+
+**Outcome.** Failed read-back records from the write ledger appear in the weekly review and as a count on the status page, each with what was written, what came back and why it matters.
+
+**Acceptance criteria**
+
+- [ ] Every tenant_write.verify_failed record in the SEC-025 ledger is listed with the object, the time, the expected value and what was read back.
+- [ ] The list is private: no tenant data reaches the public site (SEC-003).
+- [ ] A fixture ledger with two failed writes shows exactly two entries, and an empty ledger says there are none.
+
+Personas: ciso, cio. From wishes: . Depends on: TB-014, SEC-025. Evidence: Split from TB-005 by the tenant build thread, 2026-12-02
+
 ### TB-013 Order tenant build packages from the tenant's own build sequence report
 
 P2 · value 4 · effort M · build · status done
@@ -8677,7 +8693,7 @@ Personas: cfo, chro, cio. From wishes: . Depends on: OPM-001, FIN-009. Evidence:
 
 ### OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.
 
@@ -8762,6 +8778,22 @@ P2 · value 4 · effort M · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
+### IND-004 Buildability check for industry solutions
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** A solution can look complete and still not be loadable in order.
+
+**Outcome.** industry/validate.py checks each solution can be built in order and reports the gaps; each solution page shows the report.
+
+**Acceptance criteria**
+
+- [ ] The SaaS solution passes with 0 gaps.
+- [ ] A solution with a missing dependency is reported with the file and the reason.
+- [ ] Each solution page shows its report.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
 ### IND-016 Dry run an industry solution on the demo tenant with Tenant Build
 
 P2 · value 4 · effort M · build · status in_progress
@@ -8794,7 +8826,23 @@ P2 · value 4 · effort L · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
-### IND-004 Full Workday solution for professional services
+### IND-005 HR half of the SaaS solution and a 25-area coverage checklist
+
+P2 · value 4 · effort L · build · status done
+
+**Problem.** The first solution covers finance far more than HR, and nothing shows which areas of Workday a solution covers.
+
+**Outcome.** The SaaS solution gains its HR load files, and each solution shows a checklist of 25 areas with what is covered and what is not.
+
+**Acceptance criteria**
+
+- [ ] The HR load files pass the buildability check.
+- [ ] The checklist lists all 25 areas and marks each covered, partly covered or missing with the reason.
+- [ ] Invented names and IDs only (SEC-003).
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-017 Full Workday solution for professional services
 
 P2 · value 4 · effort L · build · status in_progress
 
@@ -8810,9 +8858,9 @@ P2 · value 4 · effort L · build · status in_progress
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
-### IND-005 Generic baseline Workday solution
+### IND-018 Generic baseline Workday solution
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** A company that fits no industry model still needs a starting build.
 
@@ -8826,13 +8874,13 @@ P2 · value 4 · effort L · build · status proposed
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
-### IND-006 Full Workday solution for insurance
+### IND-006 Full Workday solution for insurance (parent of the sub-sector solutions)
 
 P3 · value 3 · effort L · build · status proposed
 
 **Problem.** Companies in insurance have no ready build to start from.
 
-**Outcome.** A complete Workday build for an invented insurance organisation, kept as load files.
+**Outcome.** Every insurance sub-sector has its own solution: P&C (IND-025), life (IND-020), health (IND-021), brokers and MGAs (IND-022) and reinsurers (IND-023).
 
 **Acceptance criteria**
 
@@ -8840,15 +8888,15 @@ P3 · value 3 · effort L · build · status proposed
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
-Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+Personas: cfo, cio. From wishes: . Depends on: IND-020, IND-021, IND-022, IND-023, IND-025. Evidence: 
 
-### IND-007 Full Workday solution for banking and capital markets
+### IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions)
 
 P3 · value 3 · effort L · build · status proposed
 
 **Problem.** Companies in banking and capital markets have no ready build to start from.
 
-**Outcome.** A complete Workday build for an invented banking and capital markets organisation, kept as load files.
+**Outcome.** Every banking sub-sector has its own solution: retail bank (IND-026) and asset management (IND-024).
 
 **Acceptance criteria**
 
@@ -8856,11 +8904,11 @@ P3 · value 3 · effort L · build · status proposed
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
-Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+Personas: cfo, cio. From wishes: . Depends on: IND-024, IND-026. Evidence: 
 
 ### IND-008 Full Workday solution for healthcare providers
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in healthcare providers have no ready build to start from.
 
@@ -8876,7 +8924,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-009 Full Workday solution for higher education
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in higher education have no ready build to start from.
 
@@ -8892,7 +8940,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-010 Full Workday solution for public sector
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in public sector have no ready build to start from.
 
@@ -8908,7 +8956,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-011 Full Workday solution for not-for-profit
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in not-for-profit have no ready build to start from.
 
@@ -8924,7 +8972,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-012 Full Workday solution for manufacturing and distribution
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in manufacturing and distribution have no ready build to start from.
 
@@ -8940,7 +8988,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-013 Full Workday solution for retail and consumer
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in retail and consumer have no ready build to start from.
 
@@ -8956,7 +9004,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-014 Full Workday solution for energy and utilities
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in energy and utilities have no ready build to start from.
 
@@ -8972,7 +9020,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-015 Full Workday solution for real estate
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in real estate have no ready build to start from.
 
@@ -8981,6 +9029,135 @@ P3 · value 3 · effort L · build · status proposed
 **Acceptance criteria**
 
 - [ ] industry/solutions/real_estate/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-019 Full Workday solution for life sciences (pharma)
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.
+
+**Outcome.** An industry model and a complete Workday build for an invented life sciences company, kept as load files.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/life_sciences/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+- [ ] industry/frameworks.json gains a life sciences model answering the same eight decisions.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-020 Full Workday solution for life insurance
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.
+
+**Outcome.** A complete Workday build for an invented life insurer, kept as load files in industry/solutions/insurance-life/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-life/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-021 Full Workday solution for health insurers
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Health insurers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-health/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-health/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-022 Full Workday solution for insurance brokers and MGAs
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Insurance brokers and MGAs have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-broker/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-broker/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-023 Full Workday solution for reinsurers
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Reinsurers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-reinsurer/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-reinsurer/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-024 Full Workday solution for asset managers
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Asset managers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-asset_mgmt/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/banking-asset_mgmt/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-025 Full Workday solution for P&C insurance carriers
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** P&C insurance carriers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-pc/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-pc/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-026 Full Workday solution for retail banks
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Retail banks have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-bank/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/banking-bank/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
