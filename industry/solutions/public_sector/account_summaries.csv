@@ -1,0 +1,29 @@
+Summary ID,Name,Parent,Statement
+PS_S_BS,Statement of net position and balance sheet,,Balance sheet
+PS_S_ASSETS,Assets,PS_S_BS,Balance sheet
+PS_S_CASH,Pooled cash and investments,PS_S_ASSETS,Balance sheet
+PS_S_RECV,Receivables,PS_S_ASSETS,Balance sheet
+PS_S_OTHERCUR,Prepaid items and inventory,PS_S_ASSETS,Balance sheet
+PS_S_CAPITAL,Capital assets,PS_S_ASSETS,Balance sheet
+PS_S_DOUT,Deferred outflows of resources,PS_S_BS,Balance sheet
+PS_S_LIAB,Liabilities,PS_S_BS,Balance sheet
+PS_S_CURLIAB,Current liabilities,PS_S_LIAB,Balance sheet
+PS_S_LTLIAB,Long-term liabilities,PS_S_LIAB,Balance sheet
+PS_S_DIN,Deferred inflows of resources,PS_S_BS,Balance sheet
+PS_S_FB,Fund balance and net position,PS_S_BS,Balance sheet
+PS_S_IS,"Revenues, expenditures and changes in fund balance",,Operating statement
+PS_S_REV,Revenues,PS_S_IS,Operating statement
+PS_S_TAX,Taxes,PS_S_REV,Operating statement
+PS_S_LICPERM,Licences and permits,PS_S_REV,Operating statement
+PS_S_INTERGOV,Intergovernmental,PS_S_REV,Operating statement
+PS_S_CHARGES,Charges for services,PS_S_REV,Operating statement
+PS_S_FINES,Fines and forfeitures,PS_S_REV,Operating statement
+PS_S_OTHERREV,Investment earnings and other revenue,PS_S_REV,Operating statement
+PS_S_EXP,Expenditures and expenses,PS_S_IS,Operating statement
+PS_S_PERS,Personnel services,PS_S_EXP,Operating statement
+PS_S_OPS,Supplies and services,PS_S_EXP,Operating statement
+PS_S_CAPOUT,Capital outlay,PS_S_EXP,Operating statement
+PS_S_DEBTSVC,Debt service,PS_S_EXP,Operating statement
+PS_S_NONCASH,Depreciation and other full accrual expenses,PS_S_EXP,Operating statement
+PS_S_OFS,Other financing sources and uses,PS_S_IS,Operating statement
+PS_S_STAT,Statistical,,Statistical

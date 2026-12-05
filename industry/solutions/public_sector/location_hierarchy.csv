@@ -1,0 +1,6 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+PS_LH_COUNTY,Larkspur Vale County sites,Location hierarchy,Global region,,,,,
+PS_LH_GOV,Government campus,Location hierarchy,Region,PS_LH_COUNTY,,,,
+PS_LH_SAFETY,Public safety campus,Location hierarchy,Region,PS_LH_COUNTY,,,,
+PS_LH_FIELD,Field operations,Location hierarchy,Region,PS_LH_COUNTY,,,,
+PS_LH_LIBRARY,Library district,Location hierarchy,Region,PS_LH_COUNTY,,,,

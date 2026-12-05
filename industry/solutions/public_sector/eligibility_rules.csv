@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+PS_ER_GENERAL,Classified civilian staff,"Job category is Civilian classified and employee type is Regular or Fixed term (represented by the general or corrections unit, or non-represented classified)"
+PS_ER_SWORN,Sworn unit,Job category is Sworn public safety
+PS_ER_MGMT,Management and unclassified,"Job category is Management and confidential, or employee type is Unclassified"
+PS_ER_ELECTED,Elected officials,"Employee type is Elected official (the sheriff included, whose pension tier still follows the sworn benefit group)"
+PS_ER_TEMP,Temporary and seasonal,Employee type is Temporary
+PS_ER_LIBRARY,Library district,Company is Larkspur Vale Library District

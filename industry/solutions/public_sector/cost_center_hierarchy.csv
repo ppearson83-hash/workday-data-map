@@ -1,0 +1,9 @@
+Hierarchy ID,Name,Superior,Cost centers,Budget book section
+PS_CCH_ALL,All departments,,,
+PS_CCH_GEN,General government departments,PS_CCH_ALL,PS_CC_BOARD;PS_CC_CLERK;PS_CC_FIN;PS_CC_TREAS;PS_CC_HR;PS_CC_IT;PS_CC_NONDEPT,General government
+PS_CCH_SAFE,Public safety departments,PS_CCH_ALL,PS_CC_PATROL;PS_CC_JAIL;PS_CC_911,Public safety
+PS_CCH_PW,Public works departments,PS_CCH_ALL,PS_CC_ROADS;PS_CC_FLEET;PS_CC_ENG,Public works
+PS_CCH_UTIL,Utility departments,PS_CCH_ALL,PS_CC_WATER,Utility
+PS_CCH_CULT,Culture and recreation departments,PS_CCH_ALL,PS_CC_PARKS,Culture and recreation
+PS_CCH_HHS,Health and welfare departments,PS_CCH_ALL,PS_CC_HHS,Health and welfare
+PS_CCH_LIB,Library district departments,PS_CCH_ALL,PS_CC_LIBRARY,Library district

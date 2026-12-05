@@ -1,0 +1,8 @@
+Type ID,Worker type,Name,Who,Notes
+PS_ET_REGULAR,Employee,Regular,Classified civil service staff in budgeted establishment positions,"Probation, then just-cause protection under civil service rules and the union contract"
+PS_ET_UNCLASSIFIED,Employee,Unclassified,Department heads and appointees who serve at the pleasure of the board or an elected official,No civil service protection; not in a bargaining unit
+PS_ET_ELECTED,Employee,Elected official,"Sheriff, clerk and treasurer, paid the salary the board sets for the term","No probation, no time off accrual; term end date required"
+PS_ET_FIXED,Employee,Fixed term,Limited-term staff funded by a grant,End date equals the grant end date; the position closes when the grant does
+PS_ET_TEMP,Employee,Temporary,"Seasonal park aides, election judges and summer road crew","Under 1,000 hours a year, so no state retirement system membership; hourly"
+PS_CT_CONTRACTOR,Contingent worker,Contractor,Engineering inspectors and IT specialists from approved suppliers,Supplier and purchase order required; no access to criminal justice systems without a fingerprint check
+PS_CT_RESERVE,Contingent worker,Reserve deputy,Volunteer reserve deputies who keep their peace officer certification,Unpaid; tracked for certification and workers compensation cover only

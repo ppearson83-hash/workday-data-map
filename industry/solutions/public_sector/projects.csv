@@ -1,0 +1,5 @@
+Project ID,Name,Company,Cost center,Fund,Grant,Kind,Capitalise to,Start,End
+PS_PJ_RESURF,County Road 12 resurfacing,PS_CO_COUNTY,PS_CC_ENG,PS_FD_400,PS_GR_HWY,Capital (infrastructure),1350 then 1320,2027-08-01,2028-10-31
+PS_PJ_RADIO,Public safety radio system replacement,PS_CO_COUNTY,PS_CC_911,PS_FD_400,,Capital (equipment),1350 then 1330,2027-09-01,2028-12-31
+PS_PJ_WATERMAIN,"Water main replacement, phase 2",PS_CO_COUNTY,PS_CC_WATER,PS_FD_500,PS_GR_WATERLOAN,Capital (infrastructure),1350 then 1320,2027-09-01,2029-06-30
+PS_PJ_LIBBRANCH,North library branch fit-out,PS_CO_LIBRARY,PS_CC_LIBRARY,PS_FD_800,,Capital (building),1350 then 1310,2027-10-01,2028-09-30
