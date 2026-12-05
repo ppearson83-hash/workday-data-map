@@ -5434,7 +5434,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -8830,7 +8830,7 @@
     "OPM-008"
    ],
    "evidence": "Asked for by the owner on 2026-12-05 (persona views)",
-   "status": "in_progress",
+   "status": "done",
    "area": "operating-model",
    "recommended": false
   },
@@ -9682,7 +9682,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -9933,7 +9933,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
