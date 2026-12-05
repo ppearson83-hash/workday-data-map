@@ -1,5 +1,5 @@
 Fund ID,Name,Fund type,Hierarchy,Notes
-HE_FD_100,Unrestricted operating,HE_FT_UNRESTRICTED,HE_FH_WITHOUT,"Tuition, state appropriation and general spending"
+HE_FD_100,Unrestricted operating,HE_FT_UNRESTRICTED,HE_FH_WITHOUT,"Tuition, unrestricted gifts and general spending"
 HE_FD_110,Auxiliary enterprises,HE_FT_AUX,HE_FH_WITHOUT,"Housing, dining, bookstore and athletics; self-supporting"
 HE_FD_120,Service centres and recharges,HE_FT_UNRESTRICTED,HE_FH_WITHOUT,Core facilities; break even over a rolling two years
 HE_FD_150,Board-designated quasi-endowment,HE_FT_DESIGNATED,HE_FH_WITHOUT,Invested in the long-term pool; the board can reverse the designation

@@ -6,7 +6,6 @@ HE_RC_SCHOLAR,Institutional scholarship allowance,Tuition and fees,4010,
 HE_RC_GRANT_FED,Federal grant and contract revenue,Grants and contracts,4100,2110
 HE_RC_GRANT_STATE,State grant and contract revenue,Grants and contracts,4110,2110
 HE_RC_GRANT_PRIV,Private sponsor grant and contract revenue,Grants and contracts,4120,2110
-HE_RC_FA_RECOVERY,Indirect cost recovery,Grants and contracts,4130,
 HE_RC_GIFT_UNR,Gifts without donor restrictions,Contributions,4200,
 HE_RC_GIFT_RES,Gifts with donor restrictions,Contributions,4210,
 HE_RC_GIFT_ENDOW,Endowment gifts,Contributions,4220,

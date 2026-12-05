@@ -65,10 +65,10 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 3300,Cumulative translation adjustment - London study centre,Equity,HE_S_NA_WO,,D8,
 4000,Tuition and fees revenue,Revenue,HE_S_REV_TUITION,Academic unit;Program;Fund;Revenue category,D1,Recognised over each academic term
 4010,Scholarship allowance (contra tuition),Revenue,HE_S_REV_TUITION,Academic unit;Fund;Revenue category,D5,Institutional aid applied to student accounts
-4100,Federal grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,Recognised as allowable direct costs are spent
+4100,Federal grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,Recognised as allowable direct and F&A costs are spent
 4110,State and local grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,
 4120,Private grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,
-4130,Indirect cost recovery (facilities and administration),Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Revenue category,D5,F&A recovered at the negotiated rate on the modified total direct cost base
+6410,Indirect cost recovery (facilities and administration) - contra expense,Expense,HE_S_OPEX,Fund;Program,D5,"Credit side of the award costing run on the recovery cost centre; nets 6400 to nil in the statements, because the sponsor pays F&A through grant revenue"
 4200,Contributions without donor restrictions,Revenue,HE_S_REV_GIFTS,Fund;Revenue category,D3,
 4210,Contributions with donor restrictions,Revenue,HE_S_REV_GIFTS,Gift;Fund;Revenue category,D3,
 4220,Contributions for endowment,Revenue,HE_S_REV_GIFTS,Gift;Fund;Revenue category,D3,
@@ -94,7 +94,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6110,Participant support costs,Expense,HE_S_AID,Grant;Fund;Program,D1,Excluded from the F&A base
 6200,Laboratory and research supplies,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
 6210,Research animals and care,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
-6220,Subawards,Expense,HE_S_OPEX,Grant;Sponsor;Fund;Spend category,D1,"Only the first 25,000 of each subaward is in the F&A base"
+6220,Subawards,Expense,HE_S_OPEX,Grant;Sponsor;Fund;Spend category,D1,"Only the first 50,000 of each subaward is in the F&A base (Uniform Guidance from October 2024)"
 6230,Equipment below the capitalisation threshold,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
 6240,Library materials and subscriptions,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
 6250,Software and computing services,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
@@ -107,7 +107,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6360,Bad debt expense - student accounts,Expense,HE_S_OPEX,Academic unit;Fund,D6,
 6370,Office supplies and sundry,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
 6380,Internal recharges from service centres,Expense,HE_S_OPEX,Cost center;Program;Fund,D7,Core facility and print recharges; rates reviewed each year so they break even
-6400,Facilities and administration costs on sponsored awards,Expense,HE_S_OPEX,Grant;Fund;Program,D5,Posted by the award costing run; the matching recovery is 4130
+6400,Facilities and administration costs on sponsored awards,Expense,HE_S_OPEX,Grant;Fund;Program,D5,Posted by the award costing run on the grant; the matching credit is 6410
 6500,Depreciation expense - buildings,Expense,HE_S_DA,Cost center;Program;Fund,D1,Allocated to functions by square footage
 6510,Depreciation expense - equipment,Expense,HE_S_DA,Cost center;Program;Fund,D1,
 6520,Depreciation expense - right-of-use assets,Expense,HE_S_DA,Cost center;Program,D1,

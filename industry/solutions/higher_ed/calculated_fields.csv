@@ -4,7 +4,7 @@ HE CF Award Months Left,Award,Date difference,Whole months from today to the awa
 HE CF Burn Rate Flag,Award,Evaluate expression,"Over when the share of budget spent is more than 10 points above the share of time elapsed, Under when 25 points below",HE Award burn rate
 HE CF Effort Percent,Worker,Arithmetic,Salary charged to each grant in the term divided by total salary in the term,HE Effort certification
 HE CF Payout Amount,Gift,Arithmetic,"Units held times the average unit value of the last 12 quarters times 4.5%, divided by 4",HE Endowment unit value and payout
-HE CF Years To Tenure Review,Worker,Date difference,"Years from today to tenure-track start plus six years, plus any clock extensions","HE Faculty by rank, track and tenure status"
-HE CF Sabbatical Eligible Date,Worker,Date difference,Six years after the later of the tenure-track start and the last sabbatical return,HE Sabbatical eligibility
+HE CF Years To Tenure Review,Worker,Date difference,"Years from today to the tenure review in the autumn of the sixth year: tenure-track start plus five years, plus any clock extensions","HE Faculty by rank, track and tenure status"
+HE CF Sabbatical Eligible Date,Worker,Increment or decrement date,"Six years after the latest of the appointment start, the tenure-track start and the last sabbatical return",HE Sabbatical eligibility
 HE CF Certification Days To Expiry,Worker certification,Date difference,Days from today to the certification expiry date; negative when lapsed,HE Research training due or lapsed
 HE CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker grade,HE Pay position in range

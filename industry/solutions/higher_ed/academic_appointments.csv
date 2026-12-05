@@ -2,7 +2,7 @@ Employee ID,Academic unit,Track,Rank,Appointment start,Appointment end,Tenure tr
 HE_EMP_0001,HE_AU_ME,HE_TRK_TT,HE_RK_PROF,2026-07-01,,,yes,2026-07-01,Post-tenure review 2031
 HE_EMP_0002,HE_AU_BIO,HE_TRK_TT,HE_RK_ASST,2026-08-16,2029-08-15,2026-08-16,no,,Third-year review spring 2029; tenure review autumn 2031
 HE_EMP_0003,HE_AU_HIST,HE_TRK_TT,HE_RK_ASSOC,2026-08-16,,,yes,2026-08-16,Post-tenure review 2031
-HE_EMP_0004,HE_AU_ME,HE_TRK_TT,HE_RK_PROF,2026-08-16,,,yes,2026-08-16,Sabbatical eligible from 2032
+HE_EMP_0004,HE_AU_ME,HE_TRK_TT,HE_RK_PROF,2026-08-16,,,yes,2026-08-16,Sabbatical eligible from autumn 2032 (six years from appointment)
 HE_EMP_0005,HE_AU_NURS,HE_TRK_CLIN,HE_RK_CLIN_ASST,2026-08-16,2029-08-15,,no,,Renewal review spring 2029; licence check each renewal
 HE_EMP_0006,HE_AU_CHEM,HE_TRK_TEACH,HE_RK_LECT,2026-08-16,2027-08-15,,no,,Annual renewal
 HE_EMP_0007,HE_AU_HIST,HE_TRK_ADJ,HE_RK_ADJ,2026-08-23,2026-12-18,,no,,Each term

@@ -6,7 +6,7 @@
  "scenario": [
   "About 2,400 faculty and staff, 900 graduate assistants and 1,500 student workers at two campuses in Example City, a research park, a field station and a London study centre.",
   "The research administration system builds proposals and sends signed awards to Workday; grants accounting bills sponsors by letter of credit or invoice and runs F&A monthly at the negotiated rate.",
-  "The advancement system records gifts and pledges; the foundation holds the endowment in a long-term pool, pays out 4.5% of the 12-quarter average each quarter and transfers it to the university.",
+  "The advancement system records gifts and pledges; the foundation holds the endowment in a long-term pool, pays out 4.5% a year of the 12-quarter average market value, in quarterly instalments, and transfers it to the university.",
   "Students are charged tuition and fees by credit hour; institutional aid is a scholarship allowance against tuition; the bursar refunds credit balances.",
   "Budgets are checked when spending is committed and obligated; at year end award and capital encumbrances roll forward and operating ones lapse.",
   "Faculty hold academic appointments with a rank and track; tenure-track faculty are reviewed in year three and year six, and may take a sabbatical after six years.",
@@ -958,7 +958,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Sponsored cost types the F&A base and allowability depend on (subawards split at 25,000, participant support, equipment over and under the threshold, hospitality), plus laboratory, library, facilities, travel and resale categories.",
+   "what": "Sponsored cost types the F&A base and allowability depend on (subawards split at 50,000, participant support, equipment over and under the threshold, hospitality), plus laboratory, library, facilities, travel and resale categories.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -2272,7 +2272,10 @@
       "why": "Add_Academic_Appointment carries the track"
      },
      "Rank": "worker.academic_ranks",
-     "Appointment start": "worker.earliest_appointment_date",
+     "Appointment start": {
+      "via": "academic_appointments",
+      "why": "Add_Academic_Appointment carries the appointment start date"
+     },
      "Appointment end": null,
      "Tenure track start": "worker.academic_tenure_track_start_date",
      "Tenured": "worker.has_tenure",
@@ -2400,7 +2403,7 @@
    ]
   },
   "RC-02": {
-   "how": "The monthly award costing run applies the negotiated rate on fa_rates.csv to the modified total direct cost base (no equipment, participant support or subaward amounts over 25,000) and posts F&A cost 6400 on the grant and recovery 4130 to the research cost centre; the sponsor billing reconciliation proves billed equals spent plus F&A.",
+   "how": "The monthly award costing run applies the negotiated rate on fa_rates.csv to the modified total direct cost base (no equipment, participant support or subaward amounts over 50,000) and posts F&A cost 6400 on the grant and the contra-expense credit 6410 to the research cost centre, so the pair nets to nil; revenue 4100 is recognised on direct and F&A cost together, and the sponsor billing reconciliation proves billed equals spent plus F&A.",
    "bps": [
     "award_costing_indirect_cost_run",
     "award_billing"
@@ -2424,7 +2427,7 @@
    ]
   },
   "RC-04": {
-   "how": "Endowment gifts buy units in investment pool HE_IP_LTP at the month-end unit value; the custodian statement (HE_JS_INVEST) revalues the pool to 4410. Each quarter the recurring payout journal moves 4.5% of the 12-quarter average unit value per unit from the endowment fund to the gift spending fund through 4400 and the foundation transfers it to the university.",
+   "how": "Endowment gifts buy units in investment pool HE_IP_LTP at the month-end unit value; the custodian statement (HE_JS_INVEST) revalues the pool to 4410. Each quarter the recurring payout journal moves a quarter of the 4.5% annual rate times the 12-quarter average unit value, per unit held, from the endowment fund to the gift spending fund through 4400 and the foundation transfers it to the university.",
    "bps": [
     "recurring_journal_generation",
     "accounting_journal_intercompany_event",

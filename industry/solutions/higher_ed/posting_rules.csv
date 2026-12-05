@@ -12,7 +12,7 @@ HE_PR_STANDARD,Payroll salaries,Pay results earnings by job category,"6000 facul
 HE_PR_STANDARD,Payroll academic-year deferral,Nine-month faculty earnings paid over twelve months,2035
 HE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6060
 HE_PR_STANDARD,Fringe benefits,Benefit costs at the fringe rate on each salary line,6050
-HE_PR_STANDARD,Indirect cost recovery,Award costing run on the modified total direct cost base,6400 on the grant and 4130 to the recovery cost centre
+HE_PR_STANDARD,Indirect cost recovery,Award costing run on the modified total direct cost base,6400 on the grant and 6410 (contra expense) to the recovery cost centre
 HE_PR_STANDARD,Net assets released from restriction,Spending in a restricted gift or a gift-funded capital project placed in service,"4900 and 4910, one line in the restricted fund and one in the operating fund"
 HE_PR_STANDARD,Endowment payout,Quarterly payout on each gift in the long-term pool,"4400 in the spending fund, 4410 in the endowment fund"
 HE_PR_STANDARD,Pledge discount,Present value of pledges due after a year,1140 against 4210

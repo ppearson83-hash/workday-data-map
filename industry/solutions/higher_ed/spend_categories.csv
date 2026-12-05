@@ -1,8 +1,8 @@
 Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
 HE_SC_LABSUP,Laboratory supplies,Research and instruction,6200,no,no
 HE_SC_ANIMALS,Research animals and per diem care,Research and instruction,6210,no,no
-HE_SC_SUBAWARD_1,"Subaward - first 25,000",Sponsored,6220,no,no
-HE_SC_SUBAWARD_2,"Subaward - over 25,000",Sponsored,6220,no,no
+HE_SC_SUBAWARD_1,"Subaward - first 50,000",Sponsored,6220,no,no
+HE_SC_SUBAWARD_2,"Subaward - over 50,000",Sponsored,6220,no,no
 HE_SC_PARTICIPANT,Participant support costs,Sponsored,6110,no,no
 HE_SC_SCIEQUIP,"Scientific equipment (5,000 and over)",Capital,1420,yes,no
 HE_SC_SMALLEQUIP,"Equipment under 5,000",Research and instruction,6230,no,no

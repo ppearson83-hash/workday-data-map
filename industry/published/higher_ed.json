@@ -9,7 +9,7 @@
  "scenario": [
   "About 2,400 faculty and staff, 900 graduate assistants and 1,500 student workers at two campuses in Example City, a research park, a field station and a London study centre.",
   "The research administration system builds proposals and sends signed awards to Workday; grants accounting bills sponsors by letter of credit or invoice and runs F&A monthly at the negotiated rate.",
-  "The advancement system records gifts and pledges; the foundation holds the endowment in a long-term pool, pays out 4.5% of the 12-quarter average each quarter and transfers it to the university.",
+  "The advancement system records gifts and pledges; the foundation holds the endowment in a long-term pool, pays out 4.5% a year of the 12-quarter average market value, in quarterly instalments, and transfers it to the university.",
   "Students are charged tuition and fees by credit hour; institutional aid is a scholarship allowance against tuition; the bursar refunds credit balances.",
   "Budgets are checked when spending is committed and obligated; at year end award and capital encumbrances roll forward and operating ones lapse.",
   "Faculty hold academic appointments with a rank and track; tenure-track faculty are reviewed in year three and year six, and may take a sabbatical after six years.",
@@ -2962,7 +2962,7 @@
        "HE_S_REV_SPONS",
        "Grant;Sponsor;Fund;Program;Revenue category",
        "D1",
-       "Recognised as allowable direct costs are spent"
+       "Recognised as allowable direct and F&A costs are spent"
       ],
       [
        "4110",
@@ -2983,13 +2983,13 @@
        ""
       ],
       [
-       "4130",
-       "Indirect cost recovery (facilities and administration)",
-       "Revenue",
-       "HE_S_REV_SPONS",
-       "Grant;Sponsor;Fund;Revenue category",
+       "6410",
+       "Indirect cost recovery (facilities and administration) - contra expense",
+       "Expense",
+       "HE_S_OPEX",
+       "Fund;Program",
        "D5",
-       "F&A recovered at the negotiated rate on the modified total direct cost base"
+       "Credit side of the award costing run on the recovery cost centre; nets 6400 to nil in the statements, because the sponsor pays F&A through grant revenue"
       ],
       [
        "4200",
@@ -3223,7 +3223,7 @@
        "HE_S_OPEX",
        "Grant;Sponsor;Fund;Spend category",
        "D1",
-       "Only the first 25,000 of each subaward is in the F&A base"
+       "Only the first 50,000 of each subaward is in the F&A base (Uniform Guidance from October 2024)"
       ],
       [
        "6230",
@@ -3340,7 +3340,7 @@
        "HE_S_OPEX",
        "Grant;Fund;Program",
        "D5",
-       "Posted by the award costing run; the matching recovery is 4130"
+       "Posted by the award costing run on the grant; the matching credit is 6410"
       ],
       [
        "6500",
@@ -3772,7 +3772,7 @@
        "Unrestricted operating",
        "HE_FT_UNRESTRICTED",
        "HE_FH_WITHOUT",
-       "Tuition, state appropriation and general spending"
+       "Tuition, unrestricted gifts and general spending"
       ],
       [
        "HE_FD_110",
@@ -4912,13 +4912,6 @@
        "2110"
       ],
       [
-       "HE_RC_FA_RECOVERY",
-       "Indirect cost recovery",
-       "Grants and contracts",
-       "4130",
-       ""
-      ],
-      [
        "HE_RC_GIFT_UNR",
        "Gifts without donor restrictions",
        "Contributions",
@@ -4998,7 +4991,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Sponsored cost types the F&A base and allowability depend on (subawards split at 25,000, participant support, equipment over and under the threshold, hospitality), plus laboratory, library, facilities, travel and resale categories.",
+   "what": "Sponsored cost types the F&A base and allowability depend on (subawards split at 50,000, participant support, equipment over and under the threshold, hospitality), plus laboratory, library, facilities, travel and resale categories.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -5062,7 +5055,7 @@
       ],
       [
        "HE_SC_SUBAWARD_1",
-       "Subaward - first 25,000",
+       "Subaward - first 50,000",
        "Sponsored",
        "6220",
        "no",
@@ -5070,7 +5063,7 @@
       ],
       [
        "HE_SC_SUBAWARD_2",
-       "Subaward - over 25,000",
+       "Subaward - over 50,000",
        "Sponsored",
        "6220",
        "no",
@@ -5616,7 +5609,7 @@
        "HE_PR_STANDARD",
        "Indirect cost recovery",
        "Award costing run on the modified total direct cost base",
-       "6400 on the grant and 4130 to the recovery cost centre"
+       "6400 on the grant and 6410 (contra expense) to the recovery cost centre"
       ],
       [
        "HE_PR_STANDARD",
@@ -5976,11 +5969,11 @@
        "Appointment follows the academic term; enrolment checked for students"
       ],
       [
-       "HE_ET_EMERITUS",
-       "Employee",
+       "HE_CWT_EMERITUS",
+       "Contingent worker",
        "Emeritus (unpaid)",
        "Retired faculty who keep library, email and laboratory access",
-       "Zero pay; academic appointment only"
+       "No pay, benefits or payroll feed; the emeritus academic appointment carries the title"
       ],
       [
        "HE_CWT_VISITING",
@@ -7546,7 +7539,7 @@
       [
        "HE_PKG_RES12",
        "Research faculty and postdoctoral scholars",
-       "HE_GR_POSTDOC;HE_GR_FAC_ASST;HE_GR_FAC_ASSOC",
+       "HE_GR_POSTDOC;HE_GR_S5;HE_GR_S6",
        "HE_SAL_12M;HE_MP_STAFF",
        "HE_ER_RES12"
       ],
@@ -8962,9 +8955,9 @@
       ],
       [
        "HE_CA_POLICE",
-       "Police officers agreement 2027-2030",
+       "Police officers agreement 2026-2030",
        "HE_UN_POLICE",
-       "2027-01-01",
+       "2026-07-01",
        "2030-06-30",
        "Step scale; holiday premium; minimum staffing per shift; discipline review board"
       ]
@@ -10718,7 +10711,7 @@
        "award_proposal_event",
        "1",
        "Initiate",
-       "HE Principal Investigator",
+       "HE Finance Integrations",
        "",
        "Proposals come from the research administration system once the budget is built there"
       ],
@@ -10726,13 +10719,21 @@
        "award_proposal_event",
        "2",
        "Approve",
+       "HE Principal Investigator",
+       "",
+       "Named on the proposal; confirms scope and budget"
+      ],
+      [
+       "award_proposal_event",
+       "3",
+       "Approve",
        "HE Department Chair",
        "",
        "Confirms space, effort and any department cost share"
       ],
       [
        "award_proposal_event",
-       "3",
+       "4",
        "Approve",
        "HE Dean",
        "Cost share above 0 or new space needed",
@@ -10740,7 +10741,7 @@
       ],
       [
        "award_proposal_event",
-       "4",
+       "5",
        "Approve",
        "HE Sponsored Programs Officer",
        "",
@@ -10975,8 +10976,8 @@
        "1",
        "Approve",
        "HE Gift Accountant",
-       "Batch from HE_JS_GIFTS fails a control total",
-       ""
+       "Batch from HE_JS_GIFTS",
+       "Batches that fail a control total are sent back to the advancement system, never approved"
       ],
       [
        "accounting_center_detailed_journal_approval_event",
@@ -11365,18 +11366,10 @@
       [
        "request_time_off",
        "1",
-       "Initiate",
-       "HE Manager",
-       "",
-       "Employees start it themselves through the delivered Employee As Self initiator; this row adds managers"
-      ],
-      [
-       "request_time_off",
-       "2",
        "Approve",
        "HE Manager",
        "More than 5 consecutive days",
-       ""
+       "Employees start it themselves through the delivered Employee As Self initiator"
       ],
       [
        "place_worker_on_leave",
@@ -11628,14 +11621,14 @@
        "HE CF Years To Tenure Review",
        "Worker",
        "Date difference",
-       "Years from today to tenure-track start plus six years, plus any clock extensions",
+       "Years from today to the tenure review in the autumn of the sixth year: tenure-track start plus five years, plus any clock extensions",
        "HE Faculty by rank, track and tenure status"
       ],
       [
        "HE CF Sabbatical Eligible Date",
        "Worker",
-       "Date difference",
-       "Six years after the later of the tenure-track start and the last sabbatical return",
+       "Increment or decrement date",
+       "Six years after the latest of the appointment start, the tenure-track start and the last sabbatical return",
        "HE Sabbatical eligibility"
       ],
       [
@@ -12729,7 +12722,10 @@
       "why": "Add_Academic_Appointment carries the track"
      },
      "Rank": "worker.academic_ranks",
-     "Appointment start": "worker.earliest_appointment_date",
+     "Appointment start": {
+      "via": "academic_appointments",
+      "why": "Add_Academic_Appointment carries the appointment start date"
+     },
      "Appointment end": null,
      "Tenure track start": "worker.academic_tenure_track_start_date",
      "Tenured": "worker.has_tenure",
@@ -12800,7 +12796,7 @@
        "",
        "yes",
        "2026-08-16",
-       "Sabbatical eligible from 2032"
+       "Sabbatical eligible from autumn 2032 (six years from appointment)"
       ],
       [
        "HE_EMP_0005",
@@ -12901,7 +12897,7 @@
        "HE_EMP_0013",
        "HE_UN_POLICE",
        "HE_CA_POLICE",
-       "2027-01-01"
+       "2026-07-06"
       ]
      ]
     }
@@ -13086,7 +13082,7 @@
    ]
   },
   "RC-02": {
-   "how": "The monthly award costing run applies the negotiated rate on fa_rates.csv to the modified total direct cost base (no equipment, participant support or subaward amounts over 25,000) and posts F&A cost 6400 on the grant and recovery 4130 to the research cost centre; the sponsor billing reconciliation proves billed equals spent plus F&A.",
+   "how": "The monthly award costing run applies the negotiated rate on fa_rates.csv to the modified total direct cost base (no equipment, participant support or subaward amounts over 50,000) and posts F&A cost 6400 on the grant and the contra-expense credit 6410 to the research cost centre, so the pair nets to nil; revenue 4100 is recognised on direct and F&A cost together, and the sponsor billing reconciliation proves billed equals spent plus F&A.",
    "bps": [
     "award_costing_indirect_cost_run",
     "award_billing"
@@ -13110,7 +13106,7 @@
    ]
   },
   "RC-04": {
-   "how": "Endowment gifts buy units in investment pool HE_IP_LTP at the month-end unit value; the custodian statement (HE_JS_INVEST) revalues the pool to 4410. Each quarter the recurring payout journal moves 4.5% of the 12-quarter average unit value per unit from the endowment fund to the gift spending fund through 4400 and the foundation transfers it to the university.",
+   "how": "Endowment gifts buy units in investment pool HE_IP_LTP at the month-end unit value; the custodian statement (HE_JS_INVEST) revalues the pool to 4410. Each quarter the recurring payout journal moves a quarter of the 4.5% annual rate times the 12-quarter average unit value, per unit held, from the endowment fund to the gift spending fund through 4400 and the foundation transfers it to the university.",
    "bps": [
     "recurring_journal_generation",
     "accounting_journal_intercompany_event",
@@ -13198,7 +13194,7 @@
   "checked": {
    "components": 59,
    "tables": 101,
-   "fields": 212,
+   "fields": 211,
    "relationships": 147,
    "operations": 51,
    "domains": 91,
@@ -13494,6 +13490,6 @@
  "counts": {
   "components": 59,
   "files": 82,
-  "lines": 1222
+  "lines": 1221
  }
 }

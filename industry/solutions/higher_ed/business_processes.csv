@@ -1,8 +1,9 @@
 Business process,Order,Step,Who,Condition,Notes
-award_proposal_event,1,Initiate,HE Principal Investigator,,Proposals come from the research administration system once the budget is built there
-award_proposal_event,2,Approve,HE Department Chair,,"Confirms space, effort and any department cost share"
-award_proposal_event,3,Approve,HE Dean,Cost share above 0 or new space needed,
-award_proposal_event,4,Approve,HE Sponsored Programs Officer,,Institutional sign-off; every investigator must hold current conflict of interest and research conduct training
+award_proposal_event,1,Initiate,HE Finance Integrations,,Proposals come from the research administration system once the budget is built there
+award_proposal_event,2,Approve,HE Principal Investigator,,Named on the proposal; confirms scope and budget
+award_proposal_event,3,Approve,HE Department Chair,,"Confirms space, effort and any department cost share"
+award_proposal_event,4,Approve,HE Dean,Cost share above 0 or new space needed,
+award_proposal_event,5,Approve,HE Sponsored Programs Officer,,Institutional sign-off; every investigator must hold current conflict of interest and research conduct training
 award_event,1,Initiate,HE Sponsored Programs Officer,,"From the signed award notice: sponsor, grant, budget periods, F&A rate and billing"
 award_event,2,Approve,HE Grants Accountant,,"Checks the billing plan, F&A rate agreement and cost share worktags"
 award_event,3,Approve,HE Controller,"F&A rate below the negotiated rate without a sponsor policy, or cost share above 100000 USD",
@@ -31,7 +32,7 @@ accounting_journal_event,3,Approve,HE Sponsored Programs Officer,Cost transfer o
 accounting_journal_event,4,Approve,HE Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
 accounting_journal_intercompany_event,1,Initiate,HE Accountant,,Foundation payout and gift transfers to the university
 accounting_journal_intercompany_event,2,Approve,HE Controller,,
-accounting_center_detailed_journal_approval_event,1,Approve,HE Gift Accountant,Batch from HE_JS_GIFTS fails a control total,
+accounting_center_detailed_journal_approval_event,1,Approve,HE Gift Accountant,Batch from HE_JS_GIFTS,"Batches that fail a control total are sent back to the advancement system, never approved"
 accounting_center_detailed_journal_approval_event,2,Approve,HE Endowment Accountant,Batch from HE_JS_INVEST,Unit values and market values tie to the custodian statement
 recurring_journal_generation,1,Initiate,HE Endowment Accountant,,Quarterly endowment payout from the long-term pool to each gift spending fund
 revaluation_run_event,1,Initiate,HE Accountant,,
@@ -80,8 +81,7 @@ request_one_time_payment,2,Approve,HE Principal Investigator,Paid from a grant,S
 request_one_time_payment,3,Approve,HE Compensation Partner,,
 compensation_review,1,Initiate,HE Compensation Partner,,Faculty merit from the annual activity review; staff merit in May; union staff by the agreement steps
 compensation_review,2,Approve,HE Dean,,
-request_time_off,1,Initiate,HE Manager,,Employees start it themselves through the delivered Employee As Self initiator; this row adds managers
-request_time_off,2,Approve,HE Manager,More than 5 consecutive days,
+request_time_off,1,Approve,HE Manager,More than 5 consecutive days,Employees start it themselves through the delivered Employee As Self initiator
 place_worker_on_leave,1,Initiate,HE Absence Partner,,"Sabbatical, research, parental, family and medical leave"
 place_worker_on_leave,2,Approve,HE Department Chair,Sabbatical or research leave,Confirms the teaching cover plan
 place_worker_on_leave,3,Approve,HE Dean,Sabbatical or research leave,
