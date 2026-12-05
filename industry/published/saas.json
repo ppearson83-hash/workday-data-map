@@ -44,7 +44,7 @@
    "fields": {
     "fiscal_schedule.csv": {
      "Fiscal schedule ID": "fiscal_schedule.id",
-     "Fiscal year": "fiscal_period.monetary_year",
+     "Fiscal year": "fiscal_year.id",
      "Period": "fiscal_period.id",
      "Name": null,
      "Start": "fiscal_period.fiscal_period_start_date",
@@ -480,7 +480,7 @@
      "Role": null
     },
     "company_hierarchy.csv": {
-     "Hierarchy ID": "company.id",
+     "Hierarchy ID": null,
      "Name": null,
      "Superior": "company.superior_organization",
      "Companies": "company.subordinate_organizations"
@@ -726,7 +726,9 @@
     "location_hierarchy"
    ],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Manage: Location"
+   ],
    "decisions": [
     "D4"
    ],
@@ -745,6 +747,7 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "n": 5,
    "files": [
     {
@@ -842,6 +845,7 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "n": 6,
    "files": [
     {
@@ -1023,6 +1027,7 @@
    "method": "guided",
    "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
    "tables": [
+    "custom_organization",
     "cost_center"
    ],
    "bps": [],
@@ -1037,9 +1042,9 @@
    "kind": "setup",
    "fields": {
     "cost_center_hierarchy.csv": {
-     "Hierarchy ID": null,
+     "Hierarchy ID": "custom_organization.id",
      "Name": null,
-     "Superior": null,
+     "Superior": "custom_organization.superior_organization",
      "Cost centers": "cost_center.organization_and_superiors",
      "P&L line": null
     }
@@ -1122,7 +1127,10 @@
      "Subtype": "supervisory_organization.subtype",
      "Superior": "supervisory_organization.superior_organization",
      "Code": null,
-     "Primary location": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
      "Staffing model": null,
      "Available from": "supervisory_organization.availability_date"
     }
@@ -1791,7 +1799,10 @@
      "Name": "ledger_account.account_name",
      "Account type": "ledger_account.ledger_account_type",
      "Summary": "ledger_account.included_by_ledger_account_summary",
-     "Required worktags": null,
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
      "Decision": null,
      "Notes": null
     }
@@ -2825,7 +2836,10 @@
     "account_sets.csv": {
      "Account set ID": "account_set.id",
      "Name": null,
-     "Used by": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
      "Notes": null
     }
    },
@@ -2879,7 +2893,10 @@
      "Book code ID": "book.id",
      "Name": null,
      "Basis": null,
-     "Companies": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
      "What goes in it": null
     }
    },
@@ -2960,6 +2977,7 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "n": 14,
    "files": [
     {
@@ -3050,6 +3068,7 @@
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "n": 15,
    "files": [
     {
@@ -3172,8 +3191,14 @@
      "Revenue category ID": "revenue_category.id",
      "Name": "revenue_category.revenue_category_name",
      "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
-     "Revenue account": null,
-     "Deferred revenue account": null
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
     }
    },
    "operation": [
@@ -3276,7 +3301,10 @@
      "Spend category ID": "spend_category.id",
      "Name": null,
      "Hierarchy": null,
-     "Ledger account": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
      "Tracked as asset": "spend_category.spend_category_is_tracked",
      "Prepaid": null
     }
@@ -3512,8 +3540,14 @@
      "Name": "sales_item.item_name",
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
-     "Plan tier": null,
-     "Division": null,
+     "Plan tier": {
+      "via": "integrations",
+      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+     },
+     "Division": {
+      "via": "integrations",
+      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+     },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
      "How revenue is earned": null
@@ -3688,25 +3722,29 @@
   },
   {
    "id": "customer_setup",
-   "title": "Payment terms and customer categories",
+   "title": "Payment terms, customer categories and contract types",
    "file": "payment_terms.csv",
    "also": [
-    "customer_categories.csv"
+    "customer_categories.csv",
+    "contract_types.csv"
    ],
    "method": "api",
    "operation": [
     "Financial_Management.Put_Payment_Term",
-    "Revenue_Management.Put_Customer_Category"
+    "Revenue_Management.Put_Customer_Category",
+    "Revenue_Management.Put_Customer_Contract_Type"
    ],
-   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer.",
+   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer, plus the four contract types the order forms use.",
    "tables": [
     "payment_terms",
-    "customer_category"
+    "customer_category",
+    "customer_contract_type"
    ],
    "bps": [],
    "domains": [
     "Set Up: Customer Accounts",
-    "Set Up: Customer Categories"
+    "Set Up: Customer Categories",
+    "Set Up: Customer Contracts - Templates and Types"
    ],
    "decisions": [
     "D6"
@@ -3716,13 +3754,18 @@
     "payment_terms.csv": {
      "Payment terms ID": "payment_terms.id",
      "Name": "payment_terms.payment_terms_name",
-     "Days to pay": "payment_terms.grace_days",
+     "Days to pay": null,
      "Used by": null
     },
     "customer_categories.csv": {
      "Customer category ID": "customer_category.id",
-     "Name": "customer_category.customer_category_name_der",
+     "Name": null,
      "What it drives": null
+    },
+    "contract_types.csv": {
+     "Contract type ID": "customer_contract_type.id",
+     "Name": null,
+     "Used for": null
     }
    },
    "n": 20,
@@ -3778,6 +3821,36 @@
        "SAAS_CC_ENT",
        "Enterprise",
        "Invoice billing with purchase order numbers; named collections owner"
+      ]
+     ]
+    },
+    {
+     "name": "contract_types.csv",
+     "columns": [
+      "Contract type ID",
+      "Name",
+      "Used for"
+     ],
+     "lines": [
+      [
+       "SAAS_CTT_ORDER",
+       "Subscription order form",
+       "Enterprise and mid-market subscriptions signed through the CRM"
+      ],
+      [
+       "SAAS_CTT_SELF",
+       "Self-serve plan",
+       "Card-paying plans bought in the product"
+      ],
+      [
+       "SAAS_CTT_TERM",
+       "Term licence order form",
+       "On-premises term licences with a separate support line"
+      ],
+      [
+       "SAAS_CTT_IC",
+       "Intercompany reseller agreement",
+       "The UK and Australian companies reselling the US platform"
       ]
      ]
     }
@@ -3999,7 +4072,10 @@
      "Job family group ID": "job_family.id",
      "Name": "job_family.job_family_name",
      "Summary": null,
-     "Job families": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
      "Effective date": "job_family.created_effective_date",
      "Inactive": "job_family.inactive"
     }
@@ -4643,6 +4719,24 @@
        "User-based",
        "",
        "The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live"
+      ],
+      [
+       "SAAS Security Administrator",
+       "User-based",
+       "",
+       "Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+      ],
+      [
+       "SAAS Report Writer",
+       "User-based",
+       "",
+       "Builds and maintains custom reports and calculated fields"
+      ],
+      [
+       "SAAS HR Administrator",
+       "User-based",
+       "",
+       "Keeps locations, supervisory organisations and the job catalogue after go-live"
       ]
      ]
     }
@@ -4818,7 +4912,7 @@
        "Process: Customer Contract - View",
        "SAAS Revenue Integrations",
        "None",
-       "Get only"
+       "Get and put"
       ],
       [
        "Process: Revenue Schedule - View",
@@ -5119,6 +5213,114 @@
        "SAAS Controller",
        "View only",
        "None"
+      ],
+      [
+       "Manage: Company",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Manage: Cost Center",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Maintain: Org Designs",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Manage: Region",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Manage: Custom Organization",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Spend Categories",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Customer Accounts",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Customer Categories",
+       "SAAS Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Customer Contracts - Templates and Types",
+       "SAAS Tenant Build Team",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Security Configuration",
+       "SAAS Security Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Assignable Roles",
+       "SAAS Security Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Business Process Administration",
+       "SAAS Security Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Integration Configuration",
+       "SAAS Security Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Custom Report Creation",
+       "SAAS Report Writer",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Custom Field Management",
+       "SAAS Report Writer",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Manage: Location",
+       "SAAS HR Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Manage: Supervisory Organization",
+       "SAAS HR Administrator",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Job Information",
+       "SAAS HR Administrator",
+       "View and modify",
+       "None"
       ]
      ]
     }
@@ -5151,7 +5353,11 @@
      "Order": "workflow_step.order_1",
      "Step": "workflow_step.step_type",
      "Who": "workflow_step.security_groups",
-     "Condition": "workflow_step.entry_condition_rules"
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
     }
    },
    "n": 27,
@@ -5163,21 +5369,24 @@
       "Order",
       "Step",
       "Who",
-      "Condition"
+      "Condition",
+      "Notes"
      ],
      "lines": [
       [
        "customer_contract_event",
        "1",
        "Initiate",
-       "SAAS Deal Desk",
-       ""
+       "SAAS Revenue Integrations",
+       "",
+       "The CRM submits the order form once the deal desk approves it there"
       ],
       [
        "customer_contract_event",
        "2",
        "Approve",
        "SAAS Revenue Accountant",
+       "",
        ""
       ],
       [
@@ -5185,20 +5394,23 @@
        "3",
        "Approve",
        "SAAS Controller",
-       "Total contract value above 250000 USD or non-standard payment terms"
+       "Total contract value above 250000 USD or non-standard payment terms",
+       ""
       ],
       [
        "customer_contract_event",
        "4",
        "Approve",
        "SAAS CFO",
-       "Total contract value above 1000000 USD"
+       "Total contract value above 1000000 USD",
+       ""
       ],
       [
        "customer_contract_amendment_event",
        "1",
        "Initiate",
        "SAAS Deal Desk",
+       "",
        ""
       ],
       [
@@ -5206,6 +5418,7 @@
        "2",
        "Approve",
        "SAAS Revenue Accountant",
+       "",
        ""
       ],
       [
@@ -5213,13 +5426,15 @@
        "3",
        "Approve",
        "SAAS Controller",
-       "Amendment lowers contract value"
+       "Amendment lowers contract value",
+       ""
       ],
       [
        "billing_schedule_event",
        "1",
        "Initiate",
        "SAAS Billing Specialist",
+       "",
        ""
       ],
       [
@@ -5227,6 +5442,7 @@
        "2",
        "Approve",
        "SAAS Revenue Accountant",
+       "",
        ""
       ],
       [
@@ -5234,6 +5450,7 @@
        "1",
        "Initiate",
        "SAAS Revenue Accountant",
+       "",
        ""
       ],
       [
@@ -5241,13 +5458,15 @@
        "2",
        "Approve",
        "SAAS Controller",
-       "Schedule differs from the contract line's default treatment"
+       "Schedule differs from the contract line's default treatment",
+       ""
       ],
       [
        "recognize_revenue",
        "1",
        "Initiate",
        "SAAS Revenue Accountant",
+       "",
        ""
       ],
       [
@@ -5255,6 +5474,7 @@
        "1",
        "Initiate",
        "SAAS Billing Specialist",
+       "",
        ""
       ],
       [
@@ -5262,20 +5482,23 @@
        "2",
        "Approve",
        "SAAS Revenue Accountant",
-       "Manual invoice not created from a billing schedule"
+       "Manual invoice not created from a billing schedule",
+       ""
       ],
       [
        "customer_invoice_event",
        "3",
        "Approve",
        "SAAS Controller",
-       "Credit note above 10000 USD"
+       "Credit note above 10000 USD",
+       ""
       ],
       [
        "customer_payment_event",
        "1",
        "Initiate",
        "SAAS Collections Specialist",
+       "",
        ""
       ],
       [
@@ -5283,6 +5506,7 @@
        "1",
        "Initiate",
        "SAAS Collections Specialist",
+       "",
        ""
       ],
       [
@@ -5290,6 +5514,7 @@
        "1",
        "Initiate",
        "SAAS Collections Specialist",
+       "",
        ""
       ],
       [
@@ -5297,6 +5522,7 @@
        "2",
        "Approve",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5304,13 +5530,15 @@
        "3",
        "Approve",
        "SAAS CFO",
-       "Write-off above 50000 USD"
+       "Write-off above 50000 USD",
+       ""
       ],
       [
        "supplier_invoice_event",
        "1",
        "Initiate",
        "SAAS AP Specialist",
+       "",
        ""
       ],
       [
@@ -5318,6 +5546,7 @@
        "2",
        "Approve",
        "SAAS Cost Center Manager",
+       "",
        ""
       ],
       [
@@ -5325,13 +5554,15 @@
        "3",
        "Approve",
        "SAAS Controller",
-       "Invoice above 100000 USD"
+       "Invoice above 100000 USD",
+       ""
       ],
       [
        "settlement_run_event",
        "1",
        "Initiate",
        "SAAS AP Specialist",
+       "",
        ""
       ],
       [
@@ -5339,6 +5570,7 @@
        "2",
        "Approve",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5346,6 +5578,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5353,13 +5586,15 @@
        "2",
        "Approve",
        "SAAS Controller",
-       "Initiator cannot approve their own journal"
+       "",
+       "Separation of duties: set on the process so the initiator cannot approve their own journal"
       ],
       [
        "accounting_journal_intercompany_event",
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5367,6 +5602,7 @@
        "2",
        "Approve",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5374,13 +5610,15 @@
        "1",
        "Approve",
        "SAAS Accountant",
-       "Batch from SAAS_JS_USAGE or SAAS_JS_HOSTING fails a control total"
+       "Batch from SAAS_JS_USAGE or SAAS_JS_HOSTING fails a control total",
+       ""
       ],
       [
        "revaluation_run_event",
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5388,6 +5626,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5395,6 +5634,7 @@
        "1",
        "Initiate",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5402,6 +5642,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5409,6 +5650,7 @@
        "2",
        "Approve",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5416,6 +5658,7 @@
        "1",
        "Initiate",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5423,6 +5666,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5430,6 +5674,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5437,6 +5682,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5444,6 +5690,7 @@
        "1",
        "Initiate",
        "SAAS Revenue Integrations",
+       "",
        ""
       ],
       [
@@ -5451,6 +5698,7 @@
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5458,6 +5706,7 @@
        "1",
        "Initiate",
        "SAAS Finance Setup Admin",
+       "",
        ""
       ],
       [
@@ -5465,6 +5714,7 @@
        "2",
        "Approve",
        "SAAS Controller",
+       "",
        ""
       ],
       [
@@ -5472,20 +5722,23 @@
        "1",
        "Initiate",
        "SAAS Revenue Integrations",
+       "",
        "New customer arrives from the CRM after deal desk approval"
       ],
       [
        "customer_event",
        "2",
        "Approve",
-       "SAAS Revenue Accountant",
-       "Customer category is Enterprise or payment terms are longer than Net 30"
+       "SAAS Deal Desk",
+       "Customer category is Enterprise or payment terms are longer than Net 30",
+       ""
       ],
       [
        "create_project",
        "1",
        "Initiate",
        "SAAS Accountant",
+       "",
        ""
       ],
       [
@@ -5493,7 +5746,8 @@
        "2",
        "Approve",
        "SAAS Controller",
-       "Project is capital (its costs go to the balance sheet)"
+       "Project is capital (its costs go to the balance sheet)",
+       ""
       ]
      ]
     }
@@ -5619,7 +5873,10 @@
      "Business object": null,
      "Prompts": null,
      "Columns": null,
-     "Who runs it": null
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
     }
    },
    "n": 29,
@@ -5876,7 +6133,10 @@
      "Name": null,
      "Feed": null,
      "Grain": null,
-     "Integration": null
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
     }
    },
    "operation": "Financial_Management.Put_Journal_Source",
@@ -5953,6 +6213,7 @@
     "customer_event"
    ],
    "domains": [
+    "Customer Central Webservice",
     "Reports: Customer"
    ],
    "decisions": [
@@ -5962,9 +6223,15 @@
     "customers.csv": {
      "Customer ID": "customer.customer_id",
      "Name": null,
-     "Company": null,
+     "Company": {
+      "via": "customer_contracts",
+      "why": "A customer belongs to no company; its contracts and invoices carry the company"
+     },
      "Region": "customer.region",
-     "Currency": "customer.customer_default_currency_der",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
      "Payment terms": "customer.default_payment_terms",
      "Category": "customer.customer_category"
     }
@@ -6062,7 +6329,7 @@
      "Company": "customer_contract.company",
      "Contract type": "customer_contract.contract_type",
      "Line": null,
-     "Sales item": null,
+     "Sales item": "customer_contract_line.sales_item",
      "Quantity": "customer_contract_line.quantity",
      "Unit price": "customer_contract_line.list_unit_price",
      "Currency": null,
@@ -6302,11 +6569,20 @@
     "projects.csv": {
      "Project ID": "project.id",
      "Name": null,
-     "Company": null,
-     "Cost center": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
      "Kind": null,
      "Capitalise to": null,
-     "Sales item": null,
+     "Sales item": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
      "Start": null,
      "End": null
     }
@@ -6479,28 +6755,32 @@
   "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
  },
  "validation": {
   "checked": {
    "components": 34,
-   "tables": 58,
-   "fields": 122,
+   "tables": 60,
+   "fields": 121,
    "relationships": 78,
-   "operations": 26,
-   "domains": 43,
+   "operations": 27,
+   "domains": 46,
    "business_processes": 9,
-   "dry_run_rows": 165
+   "dry_run_rows": 186
   },
   "gaps": [],
   "notes": [
    "fiscal_schedule: guided, though financial_management_put_fiscal_year also writes fiscal_year",
-   "location_hierarchy: operation Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas, none of the component tables",
-   "cost_centers: operation Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas, none of the component tables",
+   "location_hierarchy: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "cost_centers: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "cost_center_hierarchy: guided, though financial_management_put_cost_center also writes cost_center",
    "ledger_accounts: guided, though financial_management_put_ledger_account_summary also writes ledger_account_summary",
-   "regions: operation Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas, none of the component tables",
-   "divisions: operation Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas, none of the component tables",
+   "ledger_accounts: method guided, while Tenant Build step finance_core.ledger_accounts is eib",
+   "regions: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "divisions: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "assignable_roles: guided, though human_resources_add_update_organization also writes assignable_role",
    "security_groups: guided, though human_resources_put_assign_user-based_security_group also writes security_group",
    "domain_policies: guided, though human_resources_put_assign_user-based_security_group also writes security_group",
@@ -6510,7 +6790,7 @@
  },
  "counts": {
   "components": 34,
-  "files": 36,
-  "lines": 568
+  "files": 37,
+  "lines": 593
  }
 }

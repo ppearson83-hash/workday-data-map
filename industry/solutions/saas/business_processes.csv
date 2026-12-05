@@ -1,48 +1,48 @@
-Business process,Order,Step,Who,Condition
-customer_contract_event,1,Initiate,SAAS Deal Desk,
-customer_contract_event,2,Approve,SAAS Revenue Accountant,
-customer_contract_event,3,Approve,SAAS Controller,Total contract value above 250000 USD or non-standard payment terms
-customer_contract_event,4,Approve,SAAS CFO,Total contract value above 1000000 USD
-customer_contract_amendment_event,1,Initiate,SAAS Deal Desk,
-customer_contract_amendment_event,2,Approve,SAAS Revenue Accountant,
-customer_contract_amendment_event,3,Approve,SAAS Controller,Amendment lowers contract value
-billing_schedule_event,1,Initiate,SAAS Billing Specialist,
-billing_schedule_event,2,Approve,SAAS Revenue Accountant,
-revenue_recognition_schedule_event,1,Initiate,SAAS Revenue Accountant,
-revenue_recognition_schedule_event,2,Approve,SAAS Controller,Schedule differs from the contract line's default treatment
-recognize_revenue,1,Initiate,SAAS Revenue Accountant,
-customer_invoice_event,1,Initiate,SAAS Billing Specialist,
-customer_invoice_event,2,Approve,SAAS Revenue Accountant,Manual invoice not created from a billing schedule
-customer_invoice_event,3,Approve,SAAS Controller,Credit note above 10000 USD
-customer_payment_event,1,Initiate,SAAS Collections Specialist,
-customer_payment_application_event,1,Initiate,SAAS Collections Specialist,
-bad_debt_write_off_event,1,Initiate,SAAS Collections Specialist,
-bad_debt_write_off_event,2,Approve,SAAS Controller,
-bad_debt_write_off_event,3,Approve,SAAS CFO,Write-off above 50000 USD
-supplier_invoice_event,1,Initiate,SAAS AP Specialist,
-supplier_invoice_event,2,Approve,SAAS Cost Center Manager,
-supplier_invoice_event,3,Approve,SAAS Controller,Invoice above 100000 USD
-settlement_run_event,1,Initiate,SAAS AP Specialist,
-settlement_run_event,2,Approve,SAAS Controller,
-accounting_journal_event,1,Initiate,SAAS Accountant,
-accounting_journal_event,2,Approve,SAAS Controller,Initiator cannot approve their own journal
-accounting_journal_intercompany_event,1,Initiate,SAAS Accountant,
-accounting_journal_intercompany_event,2,Approve,SAAS Controller,
-accounting_center_detailed_journal_approval_event,1,Approve,SAAS Accountant,Batch from SAAS_JS_USAGE or SAAS_JS_HOSTING fails a control total
-revaluation_run_event,1,Initiate,SAAS Accountant,
-cta_run_event,1,Initiate,SAAS Accountant,
-consolidation,1,Initiate,SAAS Controller,
-account_certification_event,1,Initiate,SAAS Accountant,
-account_certification_event,2,Approve,SAAS Controller,
-period_close_event,1,Initiate,SAAS Controller,
-asset_registration_event,1,Initiate,SAAS Accountant,
-depreciate_assets,1,Initiate,SAAS Accountant,
-prepaid_spend_amortization_event,1,Initiate,SAAS Accountant,
-bank_statement_load,1,Initiate,SAAS Revenue Integrations,
-bank_reconciliation,1,Initiate,SAAS Accountant,
-ledger_account_event,1,Initiate,SAAS Finance Setup Admin,
-ledger_account_event,2,Approve,SAAS Controller,
-customer_event,1,Initiate,SAAS Revenue Integrations,New customer arrives from the CRM after deal desk approval
-customer_event,2,Approve,SAAS Revenue Accountant,Customer category is Enterprise or payment terms are longer than Net 30
-create_project,1,Initiate,SAAS Accountant,
-create_project,2,Approve,SAAS Controller,Project is capital (its costs go to the balance sheet)
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,SAAS Revenue Integrations,,The CRM submits the order form once the deal desk approves it there
+customer_contract_event,2,Approve,SAAS Revenue Accountant,,
+customer_contract_event,3,Approve,SAAS Controller,Total contract value above 250000 USD or non-standard payment terms,
+customer_contract_event,4,Approve,SAAS CFO,Total contract value above 1000000 USD,
+customer_contract_amendment_event,1,Initiate,SAAS Deal Desk,,
+customer_contract_amendment_event,2,Approve,SAAS Revenue Accountant,,
+customer_contract_amendment_event,3,Approve,SAAS Controller,Amendment lowers contract value,
+billing_schedule_event,1,Initiate,SAAS Billing Specialist,,
+billing_schedule_event,2,Approve,SAAS Revenue Accountant,,
+revenue_recognition_schedule_event,1,Initiate,SAAS Revenue Accountant,,
+revenue_recognition_schedule_event,2,Approve,SAAS Controller,Schedule differs from the contract line's default treatment,
+recognize_revenue,1,Initiate,SAAS Revenue Accountant,,
+customer_invoice_event,1,Initiate,SAAS Billing Specialist,,
+customer_invoice_event,2,Approve,SAAS Revenue Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,SAAS Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,SAAS Collections Specialist,,
+customer_payment_application_event,1,Initiate,SAAS Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,SAAS Collections Specialist,,
+bad_debt_write_off_event,2,Approve,SAAS Controller,,
+bad_debt_write_off_event,3,Approve,SAAS CFO,Write-off above 50000 USD,
+supplier_invoice_event,1,Initiate,SAAS AP Specialist,,
+supplier_invoice_event,2,Approve,SAAS Cost Center Manager,,
+supplier_invoice_event,3,Approve,SAAS Controller,Invoice above 100000 USD,
+settlement_run_event,1,Initiate,SAAS AP Specialist,,
+settlement_run_event,2,Approve,SAAS Controller,,
+accounting_journal_event,1,Initiate,SAAS Accountant,,
+accounting_journal_event,2,Approve,SAAS Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,SAAS Accountant,,
+accounting_journal_intercompany_event,2,Approve,SAAS Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,SAAS Accountant,Batch from SAAS_JS_USAGE or SAAS_JS_HOSTING fails a control total,
+revaluation_run_event,1,Initiate,SAAS Accountant,,
+cta_run_event,1,Initiate,SAAS Accountant,,
+consolidation,1,Initiate,SAAS Controller,,
+account_certification_event,1,Initiate,SAAS Accountant,,
+account_certification_event,2,Approve,SAAS Controller,,
+period_close_event,1,Initiate,SAAS Controller,,
+asset_registration_event,1,Initiate,SAAS Accountant,,
+depreciate_assets,1,Initiate,SAAS Accountant,,
+prepaid_spend_amortization_event,1,Initiate,SAAS Accountant,,
+bank_statement_load,1,Initiate,SAAS Revenue Integrations,,
+bank_reconciliation,1,Initiate,SAAS Accountant,,
+ledger_account_event,1,Initiate,SAAS Finance Setup Admin,,
+ledger_account_event,2,Approve,SAAS Controller,,
+customer_event,1,Initiate,SAAS Revenue Integrations,,New customer arrives from the CRM after deal desk approval
+customer_event,2,Approve,SAAS Deal Desk,Customer category is Enterprise or payment terms are longer than Net 30,
+create_project,1,Initiate,SAAS Accountant,,
+create_project,2,Approve,SAAS Controller,Project is capital (its costs go to the balance sheet),

@@ -34,7 +34,7 @@
    "fields": {
     "fiscal_schedule.csv": {
      "Fiscal schedule ID": "fiscal_schedule.id",
-     "Fiscal year": "fiscal_period.monetary_year",
+     "Fiscal year": "fiscal_year.id",
      "Period": "fiscal_period.id",
      "Name": null,
      "Start": "fiscal_period.fiscal_period_start_date",
@@ -100,7 +100,7 @@
      "Role": null
     },
     "company_hierarchy.csv": {
-     "Hierarchy ID": "company.id",
+     "Hierarchy ID": null,
      "Name": null,
      "Superior": "company.superior_organization",
      "Companies": "company.subordinate_organizations"
@@ -161,7 +161,9 @@
     "location_hierarchy"
    ],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Manage: Location"
+   ],
    "decisions": [
     "D4"
    ],
@@ -179,7 +181,8 @@
      "Available from": "location_hierarchy.availability_date"
     }
    },
-   "operation": "Human_Resources.Add_Update_Organization"
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
   },
   {
    "id": "cost_centers",
@@ -213,7 +216,8 @@
      "Available from": "cost_center.availability_date"
     }
    },
-   "operation": "Human_Resources.Add_Update_Organization"
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
   },
   {
    "id": "cost_center_hierarchy",
@@ -222,6 +226,7 @@
    "method": "guided",
    "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
    "tables": [
+    "custom_organization",
     "cost_center"
    ],
    "bps": [],
@@ -236,9 +241,9 @@
    "kind": "setup",
    "fields": {
     "cost_center_hierarchy.csv": {
-     "Hierarchy ID": null,
+     "Hierarchy ID": "custom_organization.id",
      "Name": null,
-     "Superior": null,
+     "Superior": "custom_organization.superior_organization",
      "Cost centers": "cost_center.organization_and_superiors",
      "P&L line": null
     }
@@ -271,7 +276,10 @@
      "Subtype": "supervisory_organization.subtype",
      "Superior": "supervisory_organization.superior_organization",
      "Code": null,
-     "Primary location": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
      "Staffing model": null,
      "Available from": "supervisory_organization.availability_date"
     }
@@ -366,7 +374,10 @@
      "Name": "ledger_account.account_name",
      "Account type": "ledger_account.ledger_account_type",
      "Summary": "ledger_account.included_by_ledger_account_summary",
-     "Required worktags": null,
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
      "Decision": null,
      "Notes": null
     }
@@ -393,7 +404,10 @@
     "account_sets.csv": {
      "Account set ID": "account_set.id",
      "Name": null,
-     "Used by": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
      "Notes": null
     }
    },
@@ -421,7 +435,10 @@
      "Book code ID": "book.id",
      "Name": null,
      "Basis": null,
-     "Companies": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
      "What goes in it": null
     }
    }
@@ -451,7 +468,8 @@
      "Parent": "region.superior_organization"
     }
    },
-   "operation": "Human_Resources.Add_Update_Organization"
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
   },
   {
    "id": "divisions",
@@ -478,7 +496,8 @@
      "Superior": "custom_organization.superior_organization"
     }
    },
-   "operation": "Human_Resources.Add_Update_Organization"
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back"
   },
   {
    "id": "plan_tiers",
@@ -531,8 +550,14 @@
      "Revenue category ID": "revenue_category.id",
      "Name": "revenue_category.revenue_category_name",
      "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
-     "Revenue account": null,
-     "Deferred revenue account": null
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
     }
    },
    "operation": [
@@ -564,7 +589,10 @@
      "Spend category ID": "spend_category.id",
      "Name": null,
      "Hierarchy": null,
-     "Ledger account": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
      "Tracked as asset": "spend_category.spend_category_is_tracked",
      "Prepaid": null
     }
@@ -600,8 +628,14 @@
      "Name": "sales_item.item_name",
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
-     "Plan tier": null,
-     "Division": null,
+     "Plan tier": {
+      "via": "integrations",
+      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+     },
+     "Division": {
+      "via": "integrations",
+      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+     },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
      "How revenue is earned": null
@@ -614,25 +648,29 @@
   },
   {
    "id": "customer_setup",
-   "title": "Payment terms and customer categories",
+   "title": "Payment terms, customer categories and contract types",
    "file": "payment_terms.csv",
    "also": [
-    "customer_categories.csv"
+    "customer_categories.csv",
+    "contract_types.csv"
    ],
    "method": "api",
    "operation": [
     "Financial_Management.Put_Payment_Term",
-    "Revenue_Management.Put_Customer_Category"
+    "Revenue_Management.Put_Customer_Category",
+    "Revenue_Management.Put_Customer_Contract_Type"
    ],
-   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer.",
+   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer, plus the four contract types the order forms use.",
    "tables": [
     "payment_terms",
-    "customer_category"
+    "customer_category",
+    "customer_contract_type"
    ],
    "bps": [],
    "domains": [
     "Set Up: Customer Accounts",
-    "Set Up: Customer Categories"
+    "Set Up: Customer Categories",
+    "Set Up: Customer Contracts - Templates and Types"
    ],
    "decisions": [
     "D6"
@@ -642,13 +680,18 @@
     "payment_terms.csv": {
      "Payment terms ID": "payment_terms.id",
      "Name": "payment_terms.payment_terms_name",
-     "Days to pay": "payment_terms.grace_days",
+     "Days to pay": null,
      "Used by": null
     },
     "customer_categories.csv": {
      "Customer category ID": "customer_category.id",
-     "Name": "customer_category.customer_category_name_der",
+     "Name": null,
      "What it drives": null
+    },
+    "contract_types.csv": {
+     "Contract type ID": "customer_contract_type.id",
+     "Name": null,
+     "Used for": null
     }
    }
   },
@@ -716,7 +759,10 @@
      "Job family group ID": "job_family.id",
      "Name": "job_family.job_family_name",
      "Summary": null,
-     "Job families": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
      "Effective date": "job_family.created_effective_date",
      "Inactive": "job_family.inactive"
     }
@@ -872,7 +918,11 @@
      "Order": "workflow_step.order_1",
      "Step": "workflow_step.step_type",
      "Who": "workflow_step.security_groups",
-     "Condition": "workflow_step.entry_condition_rules"
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
     }
    }
   },
@@ -925,7 +975,10 @@
      "Business object": null,
      "Prompts": null,
      "Columns": null,
-     "Who runs it": null
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
     }
    }
   },
@@ -996,7 +1049,10 @@
      "Name": null,
      "Feed": null,
      "Grain": null,
-     "Integration": null
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
     }
    },
    "operation": "Financial_Management.Put_Journal_Source"
@@ -1016,6 +1072,7 @@
     "customer_event"
    ],
    "domains": [
+    "Customer Central Webservice",
     "Reports: Customer"
    ],
    "decisions": [
@@ -1025,9 +1082,15 @@
     "customers.csv": {
      "Customer ID": "customer.customer_id",
      "Name": null,
-     "Company": null,
+     "Company": {
+      "via": "customer_contracts",
+      "why": "A customer belongs to no company; its contracts and invoices carry the company"
+     },
      "Region": "customer.region",
-     "Currency": "customer.customer_default_currency_der",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
      "Payment terms": "customer.default_payment_terms",
      "Category": "customer.customer_category"
     }
@@ -1063,7 +1126,7 @@
      "Company": "customer_contract.company",
      "Contract type": "customer_contract.contract_type",
      "Line": null,
-     "Sales item": null,
+     "Sales item": "customer_contract_line.sales_item",
      "Quantity": "customer_contract_line.quantity",
      "Unit price": "customer_contract_line.list_unit_price",
      "Currency": null,
@@ -1099,11 +1162,20 @@
     "projects.csv": {
      "Project ID": "project.id",
      "Name": null,
-     "Company": null,
-     "Cost center": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
      "Kind": null,
      "Capitalise to": null,
-     "Sales item": null,
+     "Sales item": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
      "Start": null,
      "End": null
     }
@@ -1224,6 +1296,562 @@
   "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
- }
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "regions.csv",
+   "Region ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "divisions.csv",
+   "Organization ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "plan_tiers.csv",
+   "Worktag value ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "contract_types.csv",
+   "Contract type ID"
+  ],
+  [
+   "contract_types.csv",
+   "Name"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "regions.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "divisions.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "divisions.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "division"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Plan tier",
+   "to": [
+    [
+     "plan_tiers.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "plan tier"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Division",
+   "to": [
+    [
+     "divisions.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "division"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "cost center hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Customer",
+   "to": [
+    [
+     "customers.csv",
+     "Customer ID"
+    ],
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "customer"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Sales item",
+   "to": [
+    [
+     "sales_items.csv",
+     "Sales item ID"
+    ]
+   ],
+   "what": "sales item"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Sales item",
+   "to": [
+    [
+     "sales_items.csv",
+     "Sales item ID"
+    ]
+   ],
+   "what": "sales item"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Contract type",
+   "to": [
+    [
+     "contract_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "contract type"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ],
+  [
+   "projects.csv",
+   "Capitalise to"
+  ]
+ ]
 }

@@ -52,9 +52,17 @@ template; copy its folder to start another.
   `delivered` or `integration`), `operation` (the write web service, one or a list; required for `api` and `eib`),
   `tb` (the Tenant Build step, if one exists), `kind` (`setup`, or `proof` for invented customers, contracts and projects
   that let the proof reports show something), `tables`, `bps`, `domains`, `decisions` (D1-D8) and `fields`.
-- `fields` maps every column of every file the component loads: `{"file.csv": {"Column": "table.column" | null}}`. Null
-  marks a guidance column a person reads but nothing loads. A mapped field must be a real column of one of the
-  component's tables in `data/columns.parquet`.
+- `fields` maps every column of every file the component loads: `{"file.csv": {"Column": "table.column" | null |
+  {"via": "<component id>", "why": "..."}}}`. A mapped field must be a real, writable (not `_der`) column of one of the
+  component's tables in `data/columns.parquet`. Null marks a guidance column nothing loads. `via` says which step
+  loads a value the catalog has no field for here (a revenue category's account goes in through the posting rules).
+  A column listed in `refs` points at other objects, so it may not be null.
+- `operation_why` explains an operation Atlas maps to other tables (Add_Update_Organization loads any organization type).
+- `keys` lists the ID columns that must be unique; `refs` lists every cross-file reference
+  (`{"file", "column", "to": [[file, ID column]], "what", "many"}`), each checked for known values and build order;
+  `account_text` lists free-text columns whose four-digit numbers must be accounts in the chart; `templates` adds
+  Tenant Build template files beyond the standard ones. All of these live in the solution, so a new industry with new
+  files never edits shared code.
 - `worktag_types.csv` lists the worktags (`Worktag, Workday object, Type ID, Delivered or custom, Value owner, Values
   file, Required on`); `score.py` counts each worktag's values from its values file, so the solution scores like a tenant.
 
@@ -70,13 +78,17 @@ fails on any gap; the page shows the counts, the prerequisites and the notes.
 - Tables: every table is in the Atlas catalog (or Tenant Build's setup tables).
 - Fields: every file column is mapped to a real catalog field, or marked null as guidance.
 - Relationships: every mapped field that points at another object (its `ref_tables`) points at something an earlier
-  (or the same) component builds, or a listed prerequisite. Every cross-file reference `solutions.py` follows (a
+  (or the same) component builds, or a listed prerequisite. A component builds a table only when it maps a field into
+  it or its write operation covers it; listing the table is not enough, and integration or delivered steps build
+  nothing (delivered tables must be prerequisites). Every cross-file reference `solutions.py` follows (a
   company's fiscal schedule, a sales item's revenue category) must point backwards in the build order.
 - Load route: `api` and `eib` components name a write operation that exists in `data/apis.parquet` and is not
   read-only; `guided` components name the security domain a person needs, and get a note when a write service exists;
   a `tb` step must exist in `tenantbuild/packages/catalogue.json` with the same operation.
-- Security and processes: every domain a component names exists and is granted to a group in `domain_policies.csv`
-  (an implementation group holds the set-up domains during the build); every business process a proof component runs
+- Security and processes: every domain a component names exists and is granted to a group in `domain_policies.csv`,
+  and at least one of a buildable step's domains is granted with modify or put access (an implementation group holds
+  the set-up domains during the build; a named group keeps each one after go-live); `domain_policies.csv`,
+  `business_processes.csv` and a security step are required; every business process a proof component runs
   is configured in `business_processes.csv`; security and business processes come before any proof data.
 - Dry run: files Tenant Build loads with its own templates (locations, organisations, jobs, security groups, domain
   policies, workers) go through its template reader row by row with no rejected row.

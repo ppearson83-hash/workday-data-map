@@ -135,6 +135,11 @@ def _problems(sol):
         # A column a solution does not use (an industry without plan tiers, say) is skipped; a file it names is checked.
         # refs: the (file, ID column) pairs a value may point at; each is kept as a build-order edge for validate.py.
         if f not in files or col not in files[f][0]:
+            out.append(f'refs: {f} has no column {col}')
+            return
+        missing = [rf for rf, rc in refs if rf not in files or rc not in files[rf][0]]
+        if missing:
+            out.append(f'refs: {f} {col} points at {missing}, which the solution does not have')
             return
         allowed = set().union(*(ids(rf, rc) for rf, rc in refs))
         for rf, _ in refs:
@@ -146,7 +151,8 @@ def _problems(sol):
                     out.append(f'{f}: {col} {v} is not a known {what}')
 
     def unique(f, col):
-        if f not in files:
+        if f not in files or col not in files[f][0]:
+            out.append(f'keys: {f} has no column {col}')
             return
         seen = set()
         for r in D.get(f, []):
@@ -154,72 +160,29 @@ def _problems(sol):
                 out.append(f'{f}: {col} {r[col]} appears twice')
             seen.add(r[col])
 
-    companies = ids('companies.csv', 'Company ID')
     accounts = ids('ledger_accounts.csv', 'Account number')
-    summaries = ids('account_summaries.csv', 'Summary ID')
     groups = ids('security_groups.csv', 'Group name')
-    worktags = ids('worktag_types.csv', 'Worktag')
-    for f, col in [('companies.csv', 'Company ID'), ('ledger_accounts.csv', 'Account number'), ('account_summaries.csv', 'Summary ID'),
-                   ('security_groups.csv', 'Group name'), ('sales_items.csv', 'Sales item ID'), ('spend_categories.csv', 'Spend category ID'),
-                   ('revenue_categories.csv', 'Revenue category ID'), ('job_profiles.csv', 'Job profile ID'), ('locations.csv', 'Location ID'),
-                   ('cost_centers.csv', 'Organisation ID'), ('supervisory_orgs.csv', 'Organisation ID'), ('regions.csv', 'Region ID'),
-                   ('customers.csv', 'Customer ID'), ('divisions.csv', 'Organization ID'), ('integrations.csv', 'Integration ID'),
-                   ('plan_tiers.csv', 'Worktag value ID'), ('job_families.csv', 'Job family ID'), ('journal_sources.csv', 'Journal source ID'),
-                   ('payment_terms.csv', 'Payment terms ID'), ('payment_terms.csv', 'Name'), ('customer_categories.csv', 'Customer category ID'),
-                   ('customer_categories.csv', 'Name'), ('assignable_roles.csv', 'Role ID')]:
+    for f, col in meta.get('keys', []):
         unique(f, col)
-    need('companies.csv', 'Fiscal schedule', [('fiscal_schedule.csv', 'Fiscal schedule ID')], 'fiscal schedule')
-    need('companies.csv', 'Company hierarchy', [('company_hierarchy.csv', 'Hierarchy ID')], 'company hierarchy')
-    need('company_hierarchy.csv', 'Companies', [('companies.csv', 'Company ID')], 'company', many=True)
-    need('account_summaries.csv', 'Parent', [('account_summaries.csv', 'Summary ID')], 'summary')
-    need('ledger_accounts.csv', 'Summary', [('account_summaries.csv', 'Summary ID')], 'summary')
-    need('ledger_accounts.csv', 'Required worktags', [('worktag_types.csv', 'Worktag')], 'worktag', many=True)
+    for r in meta.get('refs', []):
+        need(r['file'], r['column'], [tuple(t) for t in r['to']], r.get('what', 'value'), r.get('many', False))
     for r in D.get('ledger_accounts.csv', []):
         if r['Account type'] not in ACCOUNT_TYPES:
             out.append(f"ledger_accounts.csv: account {r['Account number']} has type {r['Account type']}")
         if r['Decision'] not in decisions:
             out.append(f"ledger_accounts.csv: account {r['Account number']} has decision {r['Decision']}")
     # free-text account columns: every four-digit number in them must be an account in the chart
-    for f, col in [('posting_rules.csv', 'Ledger account'), ('projects.csv', 'Capitalise to')]:
+    for f, col in meta.get('account_text', []):
+        if f not in files or col not in files[f][0]:
+            out.append(f'account_text: {f} has no column {col}')
+            continue
         for r in D.get(f, []):
             for n in re.findall(r'\b\d{4}\b', r[col]):
                 if n not in accounts:
                     out.append(f'{f}: {col} names account {n}, which is not in the chart')
-    need('account_sets.csv', 'Used by', [('companies.csv', 'Company ID')], 'company', many=True)
-    need('books.csv', 'Companies', [('companies.csv', 'Company ID')], 'company', many=True)
-    need('regions.csv', 'Parent', [('regions.csv', 'Region ID')], 'region')
-    need('divisions.csv', 'Superior', [('divisions.csv', 'Organization ID')], 'division')
-    need('revenue_categories.csv', 'Revenue account', [('ledger_accounts.csv', 'Account number')], 'account')
-    need('revenue_categories.csv', 'Deferred revenue account', [('ledger_accounts.csv', 'Account number')], 'account')
-    need('spend_categories.csv', 'Ledger account', [('ledger_accounts.csv', 'Account number')], 'account')
-    need('sales_items.csv', 'Revenue category', [('revenue_categories.csv', 'Revenue category ID')], 'revenue category')
-    need('sales_items.csv', 'Plan tier', [('plan_tiers.csv', 'Worktag value ID')], 'plan tier')
-    need('sales_items.csv', 'Division', [('divisions.csv', 'Organization ID')], 'division')
-    need('cost_center_hierarchy.csv', 'Superior', [('cost_center_hierarchy.csv', 'Hierarchy ID')], 'cost center hierarchy')
-    need('cost_center_hierarchy.csv', 'Cost centers', [('cost_centers.csv', 'Organisation ID')], 'cost center', many=True)
     placed = {c for r in D.get('cost_center_hierarchy.csv', []) for c in split(r['Cost centers'])}
     for cc in ids('cost_centers.csv', 'Organisation ID') - placed:
         out.append(f'cost_center_hierarchy.csv: cost center {cc} sits in no branch')
-    need('supervisory_orgs.csv', 'Superior', [('supervisory_orgs.csv', 'Organisation ID')], 'supervisory organisation')
-    need('supervisory_orgs.csv', 'Primary location', [('locations.csv', 'Location ID')], 'location')
-    need('location_hierarchy.csv', 'Superior', [('location_hierarchy.csv', 'Organisation ID')], 'location hierarchy')
-    need('job_family_groups.csv', 'Job families', [('job_families.csv', 'Job family ID')], 'job family', many=True)
-    need('job_profiles.csv', 'Job family', [('job_families.csv', 'Job family ID')], 'job family')
-    need('domain_policies.csv', 'Group name', [('security_groups.csv', 'Group name')], 'security group')
-    need('business_processes.csv', 'Who', [('security_groups.csv', 'Group name')], 'security group')
-    need('reports.csv', 'Who runs it', [('security_groups.csv', 'Group name')], 'security group')
-    need('customers.csv', 'Company', [('companies.csv', 'Company ID')], 'company')
-    need('customers.csv', 'Payment terms', [('payment_terms.csv', 'Name')], 'payment terms')
-    need('customers.csv', 'Category', [('customer_categories.csv', 'Name')], 'customer category')
-    need('security_groups.csv', 'Role', [('assignable_roles.csv', 'Role ID')], 'assignable role')
-    need('customers.csv', 'Region', [('regions.csv', 'Region ID')], 'region')
-    need('customer_contracts.csv', 'Customer', [('customers.csv', 'Customer ID'), ('companies.csv', 'Company ID')], 'customer')
-    need('customer_contracts.csv', 'Company', [('companies.csv', 'Company ID')], 'company')
-    need('customer_contracts.csv', 'Sales item', [('sales_items.csv', 'Sales item ID')], 'sales item')
-    need('projects.csv', 'Company', [('companies.csv', 'Company ID')], 'company')
-    need('projects.csv', 'Cost center', [('cost_centers.csv', 'Organisation ID')], 'cost center')
-    need('projects.csv', 'Sales item', [('sales_items.csv', 'Sales item ID')], 'sales item')
-    need('journal_sources.csv', 'Integration', [('integrations.csv', 'Integration ID')], 'integration')
     # every security group is used, and every finance job a process step needs has a profile
     used = {r['Group name'] for r in D.get('domain_policies.csv', [])} | {r['Who'] for r in D.get('business_processes.csv', [])}
     for g in groups - used:

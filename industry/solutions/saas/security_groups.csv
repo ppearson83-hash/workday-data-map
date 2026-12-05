@@ -12,3 +12,6 @@ SAAS Finance Auditor,User-based,,Read-only access to accounting for auditors
 SAAS Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
 SAAS Revenue Integrations,Integration system,,"Integration accounts for the CRM, metering, gateway and cloud provider feeds"
 SAAS Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+SAAS Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+SAAS Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+SAAS HR Administrator,User-based,,"Keeps locations, supervisory organisations and the job catalogue after go-live"
