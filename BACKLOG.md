@@ -8807,7 +8807,7 @@ Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidenc
 
 ### OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.
 

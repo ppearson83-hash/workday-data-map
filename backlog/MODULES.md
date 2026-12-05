@@ -198,7 +198,6 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes | P2 | in_progress | yes |
 
 ## Industry solutions
 
