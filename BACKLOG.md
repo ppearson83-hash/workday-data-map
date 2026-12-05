@@ -4951,7 +4951,7 @@ Personas: employee, manager. From wishes: EMP-13, EMP-12. Depends on: PSA-001, H
 
 ### PSA-015 Publish the PSA migration source map: which target fields have a Workday source
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** The catalog is structure, not content: project has ids only, time_block has no worker or project link, and there is no bulk read API for billable transactions, invoice proposals or budget vs actual. Custom reports must be built while Workday admins are still available.
 
@@ -5036,7 +5036,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
