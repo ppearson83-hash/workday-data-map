@@ -1,5 +1,10 @@
 [
  {
+  "title": "Release PR 473 (merit cycle)",
+  "note": "It has passed every review and is the next change in line for the shared database, so the four changes behind it are waiting on it. Auto mode stopped the thread from releasing it: tap the card in the merit cycle thread.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
+ },
+ {
   "title": "Run bash tenantbuild/inputs/new_key.sh once, before the first customer input file",
   "note": "Customer input files are now stored sealed and only opened in memory with the TB_INPUT_KEY secret (pull request 361). The script makes that key. It has to be you, because only you handle secrets.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"
