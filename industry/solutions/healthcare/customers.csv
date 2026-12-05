@@ -1,0 +1,7 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+HC_CU_001,Sample Community Health Plan (example),HC_CO_PHYS,HC_RG_ALL,USD,Net 45,Payer
+HC_CU_002,Placeholder Medicare Contractor (example),HC_CO_HOSP,HC_RG_OUT,USD,Due on receipt,Government programme
+HC_CU_003,Example State Medicaid Agency (example),HC_CO_HOSP,HC_RG_OUT,USD,Due on receipt,Government programme
+HC_CU_004,Fictional Care Home Group (example),HC_CO_HOSP,HC_RG_NORTH,USD,Net 30,Outreach client
+HC_CU_005,Sample Family Practice (example),HC_CO_HOSP,HC_RG_SOUTH,USD,Net 30,Outreach client
+HC_CU_006,Example County Public Health Department (example),HC_CO_HOSP,HC_RG_SOUTH,USD,Due on receipt,Government programme

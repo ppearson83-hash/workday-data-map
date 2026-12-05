@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Sales item,Start,End
+IB_PJ_PLATFORM,Replace the placement platform,IB_CO_UK,IB_CC_TECH,Capital,1420,,2027-01-01,2027-12-31
+IB_PJ_ACQ_INTEGRATE,Integrate the acquired Midlands book,IB_CO_UK,IB_CC_RETAIL,Expense,,,2027-02-01,2027-09-30
+IB_PJ_RISK_REVIEW,Risk review programme for Sample Logistics,IB_CO_UK,IB_CC_CAPTIVE,Billable,,IB_SI_CONSULT_DAY,2027-02-01,2027-05-31

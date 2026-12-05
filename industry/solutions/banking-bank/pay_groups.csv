@@ -1,0 +1,3 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+BANK_PG_UK,UK monthly,BANK_CO_PLC,Monthly,External payroll provider (UK)
+BANK_PG_IE,Ireland monthly,BANK_CO_IE,Monthly,External payroll provider (Ireland)

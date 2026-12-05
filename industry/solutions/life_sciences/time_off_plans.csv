@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+LS_TO_US_PTO,US paid time off,US,Days,20 days a year accrued each pay period,Up to 5 days,US regular employees
+LS_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year",Up to 40 hours,All US employees
+LS_TO_UK_HOL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+LS_TO_UK_SICK,UK company sick pay,GB,Days,"10 days full pay a year, then statutory sick pay",None,UK employees after probation
+LS_TO_IE_HOL,Ireland annual leave,IE,Hours,"23 days a year (shift staff: 184 hours), plus public holidays or a day in lieu",Up to 5 days to 31 March,Irish employees
+LS_TO_IE_SICK,Ireland sick leave,IE,Days,"Statutory sick pay days, then company sick pay to 20 days at full pay",None,Irish employees after 13 weeks
+LS_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Regular employees in every company

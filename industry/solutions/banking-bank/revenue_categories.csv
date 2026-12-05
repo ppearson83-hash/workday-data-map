@@ -1,0 +1,9 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+BANK_RC_ACCOUNT_FEES,Current account fees,Fee and commission income,4200,
+BANK_RC_INTERCHANGE,Card interchange,Fee and commission income,4210,
+BANK_RC_LENDING_FEES,Lending fees outside effective interest,Fee and commission income,4220,
+BANK_RC_CASH_MGMT,Cash management services,Fee and commission income,4230,2240
+BANK_RC_AGENCY,Loan agency and facility fees,Fee and commission income,4230,2240
+BANK_RC_FX,Customer foreign exchange margin,Trading and other income,4300,
+BANK_RC_OTHER,Other operating revenue,Trading and other income,4330,
+BANK_RC_IC,Intercompany service recharges,Intercompany,4400,

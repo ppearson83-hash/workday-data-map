@@ -1,0 +1,25 @@
+Group name,Type,Role,Comment
+HC Accountant,Role-based constrained,HC Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+HC Controller,Role-based constrained,HC Controller,Approves journals and closes periods for their companies
+HC Revenue Cycle Accountant,Role-based constrained,HC Revenue Cycle Accountant,Ties out patient accounting each day and posts the allowance true-ups for their companies
+HC Reimbursement Analyst,Role-based constrained,HC Reimbursement Analyst,Owns the cost report and settlement estimates for their companies
+HC Billing Specialist,Role-based constrained,HC Billing Specialist,Creates non-patient customer invoices and applies payments for their companies
+HC AP Specialist,Role-based constrained,HC AP Specialist,Enters supplier and agency invoices and runs payments for their companies
+HC Department Manager,Role-based constrained,HC Department Manager,Approves spend and agency invoices for their departments
+HC CFO,User-based,,Final finance approver above the thresholds on the business processes
+HC CNO,User-based,,Chief nursing officer: approves nursing positions outside the staffing plan and agency use above the cap
+HC Finance Auditor,User-based,,Read-only access to accounting for auditors
+HC Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules, books and suppliers"
+HC Finance Integrations,Integration system,,"Integration accounts for patient accounting, supply chain, physician compensation, cost report and bank feeds"
+HC Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+HC Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+HC Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+HC HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue and HR set-up after go-live"
+HC Labor Relations,User-based,,"Keeps unions and collective agreements, assigns workers to them and handles grievances"
+HC HR Partner,Role-based constrained,HC HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+HC Compensation Partner,Role-based constrained,HC Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+HC Absence Partner,Role-based constrained,HC Absence Partner,Approves leave of absence and corrects time off for their organisations
+HC Credentialing Specialist,Role-based constrained,HC Credentialing Specialist,Verifies licences and certifications; clears clinical staff to start
+HC Staffing Coordinator,Role-based constrained,HC Staffing Coordinator,Assigns shifts and books agency and travel staff for their organisations
+HC Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+HC People Integrations,Integration system,,"Integration accounts for the payroll provider, identity provisioning, the background check vendor, licence verification and the scheduling system"

@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+LIFE_CTT_GROUP,Group policy,"Group life, income protection and critical illness cover for an employer's members"
+LIFE_CTT_ADMIN,Administration services agreement,Scheme and member administration for employers
+LIFE_CTT_IC,Intercompany services agreement,Administration and distribution services between group companies

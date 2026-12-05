@@ -1,0 +1,9 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+HC_OB_ALL,Everyone: before the first day,All new employees,Before day 1,"Background check, exclusion list check, drug screen and right-to-work check cleared",HR and the background check vendor
+HC_OB_ALL,Everyone: before the first day,All new employees,Before day 1,"Health screening: tuberculosis test, immunisation record, influenza vaccination and respirator fit test",Employee health
+HC_OB_ALL,Everyone: before the first day,All new employees,Week 1,"General orientation: patient privacy, infection control, fire and safety, abuse reporting",Learning team
+HC_OB_CLINICAL,Licensed clinical staff,Nurses and allied health,Before the first shift,"Licence verified at the state board's primary source, basic life support current, no unit assignment until credentialing completes",Credentialing specialist
+HC_OB_CLINICAL,Licensed clinical staff,Nurses and allied health,Weeks 1-12,"Unit orientation with a named preceptor; competency checklist signed off before working independently",Nurse manager and preceptor
+HC_OB_PROVIDER,Physicians and advanced practice,Physicians and nurse practitioners,Before the first patient,"Medical staff credentialing and privileges approved by the credentials committee; controlled substance registration verified; payer enrolment submitted",Medical staff office
+HC_OB_PROVIDER,Physicians and advanced practice,Physicians and nurse practitioners,Month 1,Clinical system training and documentation and coding training,Clinical informatics
+HC_OB_CONTINGENT,Agency and travel staff,Agency nurses and travel nurses,Before the first shift,"Agency supplies licence, basic life support, health screening and competencies; credentialing specialist verifies them; 8-hour unit orientation",Staffing coordinator

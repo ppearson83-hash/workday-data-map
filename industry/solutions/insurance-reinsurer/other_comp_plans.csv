@@ -1,0 +1,9 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+XRE_SAL_BM,Salary,Bermuda base salary,USD,Pay range of the grade,Employees in Example Re Ltd
+XRE_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees in Example Re UK Ltd
+XRE_SAL_CH,Salary,Swiss base salary (13 payments),CHF,Pay range of the grade; paid in 13 instalments with the 13th in November,Employees in Example Re Switzerland AG
+XRE_SAL_US,Salary,US base salary,USD,Pay range of the grade,Employees in Example Re America Inc
+XRE_HR_STUDENT,Hourly,Summer student hourly rate,USD,40 per hour (local equivalent outside the US),Temporary summer students
+XRE_ALW_HOUSING,Allowance,Bermuda housing allowance,USD,"4,500 to 9,000 per month by grade",Staff in Example Re Ltd who hold a Bermuda work permit
+XRE_ALW_EVENT,Allowance,Catastrophe event response allowance,USD,750 per event week,Catastrophe modellers and claims staff on the event response rota after a major event
+XRE_ALW_STUDY,Allowance,Professional exam study support,USD,Exam fees plus 1500 per exam passed,Actuarial graduates and staff studying for insurance qualifications

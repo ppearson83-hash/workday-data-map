@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+LIFE_CUC_LARGE,Large employer scheme,"Over 1,000 members; monthly census from the employer portal; account manager follows up overdue premium from day 15"
+LIFE_CUC_SME,Small and mid-sized employer scheme,"Under 1,000 members; direct debit; cover lapses after the 31-day grace period"
+LIFE_CUC_AFFILIATE,Affiliated company,Intercompany: settled net each month

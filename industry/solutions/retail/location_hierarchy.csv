@@ -1,0 +1,9 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+RTL_LH_GLOBAL,Example Outfitters all locations,Location hierarchy,Global region,,,,,
+RTL_LH_US,United States,Location hierarchy,Region,RTL_LH_GLOBAL,,,,
+RTL_LH_US_EAST,US East stores,Location hierarchy,Area,RTL_LH_US,,,,
+RTL_LH_US_CENTRAL,US Central and West stores,Location hierarchy,Area,RTL_LH_US,,,,
+RTL_LH_US_SUPPORT,US support centre and distribution,Location hierarchy,Area,RTL_LH_US,,,,
+RTL_LH_UK,United Kingdom,Location hierarchy,Region,RTL_LH_GLOBAL,,,,
+RTL_LH_UK_STORES,UK stores,Location hierarchy,Area,RTL_LH_UK,,,,
+RTL_LH_UK_SUPPORT,UK support office and distribution,Location hierarchy,Area,RTL_LH_UK,,,,

@@ -1,0 +1,11 @@
+Reason ID,Name,Voluntary,Regretted by default
+XRE_TR_RESIGN_COMPETITOR,Resignation: joined a competitor,Yes,Yes
+XRE_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+XRE_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+XRE_TR_REDUNDANCY,Redundancy,No,No
+XRE_TR_PERFORMANCE,Performance,No,No
+XRE_TR_CONDUCT,Misconduct (regulatory notification and reference needed),No,No
+XRE_TR_FIT_PROPER,No longer fit and proper for a regulated role,No,No
+XRE_TR_PERMIT,Bermuda work permit not renewed,No,No
+XRE_TR_END_TERM,End of fixed term or secondment,No,No
+XRE_TR_RETIRE,Retirement,Yes,No

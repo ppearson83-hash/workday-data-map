@@ -1,0 +1,6 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+NFP_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US employees
+NFP_WS_UK35,UK standard 35 hours,35,"Monday to Friday, 7 hours a day",UK employees
+NFP_WS_KE40,Kenya office 40 hours,40,"Monday to Friday, 8 to 5 with an hour for lunch",Kenya office staff
+NFP_WS_KE_FIELD,Kenya field week,45,"Monday to Saturday in the field, 7.5 hours a day; Sunday off",Field officers and drivers at Kisumu
+NFP_WS_DEPLOY,Emergency deployment rota,60,"Six weeks on (10 hours a day, six days), then two weeks of rest and recuperation",Emergency response team during a response

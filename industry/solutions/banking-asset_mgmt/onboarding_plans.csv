@@ -1,0 +1,12 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+AM_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Screening complete and regulatory references received; laptop and accounts ready, no trading or payment access yet",People team
+AM_OB_ALL,Everyone: first 30 days,All new employees,Day 1,"Sign the contract, code of ethics and confidentiality agreement; right-to-work check",New hire
+AM_OB_ALL,Everyone: first 30 days,All new employees,Within 10 days,"Declare personal holdings, brokerage accounts, outside interests and conflicts to compliance",New hire
+AM_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Conduct rules, money laundering and sanctions, and data protection training complete",New hire
+AM_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager,Manager
+AM_OB_FRONT,Front office: trading access,"Portfolio managers, analysts and dealers",Week 1,Market abuse and insider list training complete before order system access,New hire
+AM_OB_FRONT,Front office: trading access,"Portfolio managers, analysts and dealers",Week 2,Compliance confirms the appropriate qualification and adds the person to the certification register,Compliance
+AM_OB_FRONT,Front office: trading access,"Portfolio managers, analysts and dealers",Week 2,Trading limits and order system permissions set; block leave scheduled for the year,Manager
+AM_OB_SMF,Senior managers and conducting officers,Senior manager and conducting officer roles,Before day 1,Regulator's approval received and statement of responsibilities signed; the role is not taken up before approval,Compliance
+AM_OB_SMF,Senior managers and conducting officers,Senior manager and conducting officer roles,Week 1,Handover certificate from the previous holder; responsibilities map updated,Company secretary
+AM_OB_DIST,Distribution: client contact,Relationship managers and sales directors,Week 2,"Product, fair value and target market training complete before the first client meeting",New hire

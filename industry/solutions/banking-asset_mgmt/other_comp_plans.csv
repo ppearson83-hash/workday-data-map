@@ -1,0 +1,9 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+AM_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees of Example Asset Management Ltd
+AM_SAL_LU,Salary,Luxembourg and Frankfurt base salary,EUR,"Pay range of the grade, never below the collective agreement scale for the employee's band",Employees of Example Fund Management S.A. in Luxembourg and the Frankfurt branch
+AM_SAL_US,Salary,US base salary,USD,Pay range of the grade,Employees of Example Asset Management (US) LLC
+AM_HR_INTERN,Hourly,Intern hourly rate,GBP,25 per hour,Summer interns in the UK company
+AM_ALW_13TH,Allowance,13th-month salary,EUR,One extra month of base salary paid in December,Luxembourg employees covered by the collective agreement
+AM_ALW_ROLE,Allowance,Role-based allowance,GBP,Fixed monthly amount set for the role; not linked to performance,UK senior managers whose fixed pay must carry the role's responsibility
+AM_CARRY_PC,Carried interest,Private credit carried interest participation,EUR,Points in the general partner's carried interest pool; vests over 5 years and pays only on cash distributions,Private credit investment team named by the remuneration committee
+AM_PFS_EQ,Performance fee share,Performance fee share - equities,GBP,Up to 20% of crystallised performance fees on the performance fee class; paid through the bonus and deferred like bonus,Lead portfolio managers and portfolio managers on funds with a performance fee class

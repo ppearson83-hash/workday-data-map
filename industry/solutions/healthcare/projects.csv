@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Service line,Start,End
+HC_PJ_CATHLAB,Second cardiac catheterisation lab,HC_CO_HOSP,HC_CC_CARDIO,Capital,1370,HC_SL_CARDIO,2027-08-01,2028-05-31
+HC_PJ_ICU_EXP,Intensive care unit expansion (8 beds),HC_CO_HOSP,HC_CC_ICU,Capital,1370,HC_SL_MED,2027-09-01,2028-12-31
+HC_PJ_EHR_UPG,Clinical system upgrade,HC_CO_HOSP,HC_CC_IT,Operating,6230,HC_SL_MED,2027-10-01,2028-03-31

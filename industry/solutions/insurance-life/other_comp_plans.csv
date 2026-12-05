@@ -1,0 +1,13 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+LIFE_SAL_US,Salary,US base salary,USD,Pay range of the grade,Salaried employees of Example Life Services LLC
+LIFE_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees of Example Life Assurance UK Ltd
+LIFE_HR_POLSVC,Hourly,Policy service hourly rate,USD,22 to 30 per hour by step,Policy service associates
+LIFE_HR_INTERN,Hourly,Intern hourly rate,USD,30 per hour,Actuarial interns
+LIFE_COM_AGENT_FY,Commission,Career agent first-year commission,USD,"55% of first-year target premium on term, 50% on whole and universal life, 5% of annuity deposits; charged back if the policy lapses in its first 12 months",Career agents
+LIFE_COM_AGENT_REN,Commission,Career agent renewal commission,USD,5% of renewal premium in policy years 2 to 10,Career agents
+LIFE_COM_OVERRIDE,Commission,Agency manager override,USD,8% of the first-year commission of the agents in the agency,Agency managers
+LIFE_COM_DESK,Commission,Annuity sales desk incentive,USD,"0.25% of annuity deposits, paid quarterly after the best-interest review",Annuity sales desk representatives
+LIFE_ALW_AGENT_FIN,Allowance,New agent financing allowance,USD,"3,000 a month in year 1 and 1,500 a month in year 2, reduced as commission grows",Career agents in their first 24 months
+LIFE_ALW_EXAM_US,Allowance,Actuarial exam award (US),USD,"1,500 for each exam passed; salary step at associate and fellow",Actuarial job family
+LIFE_ALW_EXAM_UK,Allowance,Actuarial exam award (UK),GBP,"1,000 for each exam passed",Actuarial job family in the UK
+LIFE_ALW_ONCALL,Allowance,Valuation close on-call allowance,USD,300 for each quarter-end close weekend worked,Valuation and accounting staff on the close rota

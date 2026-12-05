@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+RTL_CO_US,Example Outfitters Inc,1000,USD,US,RTL_FY_454,RTL_CH_GROUP,"Parent and US operating company: runs the US stores, the US distribution centre and the online store"
+RTL_CO_UK,Example Outfitters UK Ltd,2000,GBP,GB,RTL_FY_454,RTL_CH_GROUP,"UK stores, the UK distribution centre and UK online orders; buys merchandise from the parent at cost plus freight"
+RTL_CO_GC,Example Outfitters Gift Card LLC,3000,USD,US,RTL_FY_454,RTL_CH_GROUP,Issues every US gift card and holds the gift card liability; settles redemptions with the US company each week
+RTL_CO_ELIM,Example Outfitters Eliminations,9000,USD,US,RTL_FY_454,RTL_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

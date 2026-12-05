@@ -1,0 +1,154 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,EXC_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - premium collections account,Asset,EXC_S_CASH,,D6,Lockbox and card receipts from the billing system before sweeping
+1020,Cash - claims disbursement account,Asset,EXC_S_CASH,,D6,Zero-balance account funded daily for cheques and payments the claims system issues
+1030,Cash - payroll account,Asset,EXC_S_CASH,,D6,
+1040,Cash - claims administration client funds,Asset,EXC_S_CASH,Customer,D6,Loss funds that self-insured clients pre-fund; held for the client and reconciled to the client's paid losses
+1050,Short-term investments and money market funds,Asset,EXC_S_CASH,,D6,
+1100,Fixed maturities - available for sale,Asset,EXC_S_INV,,D6,Bonds at fair value in the primary book; amortised cost in the statutory book
+1110,Equity securities,Asset,EXC_S_INV,,D6,
+1120,Accrued investment income,Asset,EXC_S_INV,,D6,Coupons earned not yet received
+1130,Unrealised gains and losses on investments - valuation allowance,Asset,EXC_S_INV,,D3,Fair value adjustment; the other side sits in other comprehensive income
+1200,Premiums receivable - direct billed,Asset,EXC_S_PREMREC,Line of business;Product;Annual statement line;Jurisdiction (state or province);Distribution channel;Underwriting year,D6,Control account for policyholder instalments; ties to the billing system's open items by policy
+1210,Agents' balances - agency billed,Asset,EXC_S_PREMREC,Line of business;Distribution channel,D6,Net premium due from agencies and MGAs after their commission
+1220,Premiums receivable - deferred and not yet due,Asset,EXC_S_PREMREC,Line of business;Product,D6,Future instalments on written policies
+1230,Allowance for doubtful premiums receivable,Asset,EXC_S_PREMREC,Line of business,D5,Contra asset; balances over 90 days are also non-admitted in the statutory book
+1240,Earned but unbilled premium - premium audit,Asset,EXC_S_PREMREC,Line of business;Product,D5,Estimated additional workers' compensation and general liability premium from audits not yet billed
+1250,Trade receivables - claims administration clients,Asset,EXC_S_OTHREC,Customer;Customer contract,D6,Control account for customer invoices from Workday
+1260,Allowance for doubtful accounts - claims administration clients,Asset,EXC_S_OTHREC,Customer,D5,
+1270,Unapplied customer cash,Asset,EXC_S_OTHREC,Customer,D6,Contra asset until claims administration payments are matched to invoices
+1300,Reinsurance recoverable on paid losses,Asset,EXC_S_REINSA,Treaty;Reinsurer status;Line of business;Accident year;Annual statement line,D6,Billed to reinsurers on the treaty statement; aged by reinsurer status for the statutory provision
+1310,Reinsurance recoverable on unpaid losses,Asset,EXC_S_REINSA,Treaty;Reinsurer status;Line of business;Accident year;Annual statement line,D5,"Ceded share of case reserves and IBNR, from the reinsurance system"
+1320,Prepaid reinsurance premiums (ceded unearned premium),Asset,EXC_S_REINSA,Treaty;Line of business;Underwriting year;Annual statement line,D5,Ceded premium not yet earned
+1330,Funds held by ceding companies,Asset,EXC_S_REINSA,Treaty,D6,Not used on the direct side; held for intercompany assumed business
+1400,Deferred acquisition costs,Asset,EXC_S_DEFCOST,Line of business;Product;Underwriting year,D5,"Incremental costs of contracts actually written (commissions, premium tax and the successful part of underwriting effort), amortised as premium is earned; expensed as incurred in the statutory book"
+1410,Prepaid expenses,Asset,EXC_S_DEFCOST,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1420,Prepaid reinsurance broker fees,Asset,EXC_S_DEFCOST,Treaty,D5,
+1430,Federal income tax recoverable,Asset,EXC_S_OTHREC,,D8,
+1440,Guaranty fund assessments recoverable,Asset,EXC_S_OTHREC,Jurisdiction (state or province),D8,Recovered through premium tax credits or policy surcharges
+1500,Computer equipment,Asset,EXC_S_NCA,Cost center,D5,Business assets register
+1510,Accumulated depreciation - computer equipment,Asset,EXC_S_NCA,Cost center,D5,
+1520,Furniture and leasehold improvements,Asset,EXC_S_NCA,Cost center,D5,Non-admitted in the statutory book
+1530,Accumulated depreciation - furniture and leasehold,Asset,EXC_S_NCA,Cost center,D5,
+1540,Capitalised software,Asset,EXC_S_NCA,Cost center;Project,D5,Policy and claims systems built in-house; non-operating software is non-admitted in the statutory book
+1550,Accumulated amortisation - capitalised software,Asset,EXC_S_NCA,Cost center;Project,D5,
+1560,Right-of-use assets,Asset,EXC_S_NCA,Cost center,D3,Office leases
+1570,Accumulated depreciation - right-of-use assets,Asset,EXC_S_NCA,Cost center,D3,
+1600,Intercompany receivable,Asset,EXC_S_IC_A,Intercompany affiliate,D8,Expense-sharing charges and intercompany reinsurance; settled within 90 days as the statutory rules require
+1610,Investment in subsidiaries,Asset,EXC_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Case reserves - losses,Liability,EXC_S_LOSSRES,Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty,D5,Outstanding claims reserve set claim by claim by adjusters; movements come from the claims system
+2010,Incurred but not reported reserve - losses,Liability,EXC_S_LOSSRES,Line of business;Annual statement line;Accident year;Jurisdiction (state or province),D5,"IBNR from the reserving actuaries each quarter: management's best estimate, approved by the controller (the CFO above a 5% movement) after the appointed actuary's review; the appointed actuary's year-end opinion covers the booked total"
+2020,Loss adjustment expense reserve - defence and cost containment,Liability,EXC_S_LOSSRES,Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type,D5,Case and bulk DCC reserves
+2030,Loss adjustment expense reserve - adjusting and other,Liability,EXC_S_LOSSRES,Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type,D5,Unallocated claims handling cost to settle open and unreported claims
+2040,Catastrophe reserve,Liability,EXC_S_LOSSRES,Line of business;Catastrophe event,D5,"Event IBNR for a declared catastrophe that has happened: the rapid estimate booked in the days after the event, released as claims are reported and reserved"
+2050,Losses payable - issued not cleared,Liability,EXC_S_LOSSRES,Line of business,D6,Claims cheques and payments issued by the claims system that have not cleared the bank
+2060,Anticipated salvage and subrogation (reduces unpaid losses),Liability,EXC_S_LOSSRES,Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event,D5,"Contra liability: salvage and subrogation the claims system expects to recover on paid and unpaid claims, netted against case reserves in the statutory and GAAP statements"
+2100,Unearned premium reserve,Liability,EXC_S_UPR,Line of business;Product;Annual statement line;Jurisdiction (state or province);Distribution channel;Underwriting year,D5,Written premium not yet earned; the policy system releases it daily pro rata over each policy term
+2110,Advance premium,Liability,EXC_S_UPR,Line of business;Product,D6,Premium received before the policy incepts
+2120,Return premium payable,Liability,EXC_S_UPR,Line of business;Product,D6,Refunds owed on cancellations and endorsements
+2200,Ceded premium payable,Liability,EXC_S_REINSL,Treaty;Reinsurer status;Line of business,D6,Ceded premium due to reinsurers on the treaty statement
+2210,Funds held under reinsurance treaties,Liability,EXC_S_REINSL,Treaty;Reinsurer status,D6,Premium and loss reserves the Canadian company holds back from reinsurers as collateral
+2220,Ceding commission - deferred,Liability,EXC_S_REINSL,Treaty;Underwriting year,D5,Ceding commission received on unearned ceded premium
+2230,Provision for reinsurance (statutory),Liability,EXC_S_REINSL,Treaty;Reinsurer status,D3,"Statutory book only: recoverables from unauthorised and certified reinsurers not covered by collateral, and slow-paying or overdue balances; changes go straight to surplus (3040)"
+2300,Liability for remaining coverage (IFRS 17),Liability,EXC_S_IFRS17,Cohort (IFRS 17 group of contracts);Line of business,D3,IFRS 17 book only: premium allocation approach balance including any loss component
+2310,Liability for incurred claims (IFRS 17),Liability,EXC_S_IFRS17,Cohort (IFRS 17 group of contracts);Line of business;Accident year,D3,IFRS 17 book only: discounted claims and the risk adjustment for non-financial risk
+2400,Accounts payable,Liability,EXC_S_AP,,D6,Control account for supplier invoices
+2410,Goods and services received not invoiced,Liability,EXC_S_AP,Cost center;Spend category,D5,Receipt accruals
+2420,Accrued expenses,Liability,EXC_S_AP,Cost center;Spend category,D5,
+2430,Commission payable - agents and MGAs,Liability,EXC_S_AP,Line of business;Distribution channel,D6,Commission earned by appointed agencies and MGAs on written premium; settled on the agency statement
+2440,Agency profit-sharing commission accrued,Liability,EXC_S_AP,Line of business;Distribution channel,D5,Profit-sharing owed to agencies on loss ratio results
+2450,Accrued bonus and incentive pay,Liability,EXC_S_AP,Cost center,D5,
+2460,Expense reports payable,Liability,EXC_S_AP,,D6,
+2470,Deferred revenue - claims administration fees,Liability,EXC_S_AP,Customer;Customer contract;Revenue category,D5,Annual programme fees billed in advance and released monthly
+2480,Claims administration client funds held,Liability,EXC_S_AP,Customer,D6,Matches 1040; owed back to the client
+2500,Premium taxes payable,Liability,EXC_S_TAXL,Jurisdiction (state or province),D8,Due to each state and province on direct written premium
+2510,Surplus lines and fire marshal taxes payable,Liability,EXC_S_TAXL,Jurisdiction (state or province),D8,
+2520,Guaranty fund and residual market assessments payable,Liability,EXC_S_TAXL,Jurisdiction (state or province),D8,
+2530,Sales tax payable,Liability,EXC_S_TAXL,,D8,Claims administration fees in the states that tax them; HST in Ontario
+2540,Payroll taxes payable,Liability,EXC_S_TAXL,,D6,
+2550,Pension and benefit contributions payable,Liability,EXC_S_TAXL,,D6,
+2560,Net wages and salaries payable,Liability,EXC_S_TAXL,,D6,
+2570,Income tax payable,Liability,EXC_S_TAXL,,D8,
+2600,Senior notes payable,Liability,EXC_S_NCL,,D6,Holding company debt
+2610,Lease liabilities - current,Liability,EXC_S_AP,,D3,
+2620,Lease liabilities - non-current,Liability,EXC_S_NCL,,D3,
+2630,Deferred tax liability,Liability,EXC_S_NCL,,D3,
+2700,Intercompany payable,Liability,EXC_S_IC_L,Intercompany affiliate,D8,
+3000,Common stock,Equity,EXC_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,EXC_S_EQUITY,,D8,Surplus contributions from the holding company
+3020,Accumulated other comprehensive income - investments,Equity,EXC_S_EQUITY,,D3,Unrealised gains and losses on fixed maturities
+3030,Change in non-admitted assets (statutory surplus),Equity,EXC_S_EQUITY,,D3,"Statutory book only: non-admitted premiums over 90 days, furniture and non-operating software go straight to surplus"
+3040,Change in provision for reinsurance (statutory surplus),Equity,EXC_S_EQUITY,,D3,Statutory book only: the movement in 2230 goes straight to surplus
+3050,Change in statutory unrealised gains (statutory surplus),Equity,EXC_S_EQUITY,,D3,Statutory book only: fair value changes on equities carried at fair value
+3100,Retained earnings,Equity,EXC_S_EQUITY,,D8,Workday closes the income statement into this account; unassigned surplus in the statutory book
+3200,Cumulative translation adjustment,Equity,EXC_S_EQUITY,,D8,Translation of the Canadian company
+4000,Direct written premium,Revenue,EXC_S_PREM,Line of business;Product;Annual statement line;Jurisdiction (state or province);Distribution channel;Underwriting year,D1,"From the policy system: new business, renewals, endorsements and cancellations"
+4010,Change in unearned premium reserve,Revenue,EXC_S_PREM,Line of business;Product;Annual statement line;Jurisdiction (state or province);Distribution channel;Underwriting year,D5,Moves written premium to earned premium; mirror of account 2100
+4030,Intercompany quota share premium - inward,Revenue,EXC_S_PREM,Treaty;Intercompany affiliate;Line of business;Annual statement line;Underwriting year,D8,"Example Casualty Insurance Company's share of the specialty property under EXC_TR_IC_QS_27; assumed losses and reserves on the same treaty post to 5000, 5010 and 2000 carrying the treaty; all eliminated on consolidation"
+4100,Ceded written premium,Revenue,EXC_S_PREM,Treaty;Reinsurer status;Line of business;Underwriting year;Annual statement line,D6,Contra revenue: premium ceded under each treaty
+4110,Change in ceded unearned premium,Revenue,EXC_S_PREM,Treaty;Line of business;Underwriting year;Annual statement line,D5,Mirror of account 1320
+4200,Policy and instalment fee income,Revenue,EXC_S_FEES,Line of business;Product;Jurisdiction (state or province),D1,Filed fees charged on policies and instalment plans
+4210,Claims administration fee revenue,Revenue,EXC_S_FEES,Customer;Customer contract;Revenue category;Sales item,D1,Fees from self-insured clients billed from Workday
+4220,Loss control services revenue,Revenue,EXC_S_FEES,Customer;Customer contract;Revenue category;Sales item,D1,
+4230,Intercompany expense-sharing revenue,Revenue,EXC_S_FEES,Intercompany affiliate,D8,Example Claims Services charges each carrier its share of people and running costs at cost; eliminated on consolidation
+5000,Claims paid - losses,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty,D1,Claim payments from the claims system net of deductibles
+5010,Change in case reserves,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty,D5,"Opening, reopened and closed claim reserve movements from the claims system"
+5020,Change in IBNR reserve,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Jurisdiction (state or province),D5,Quarterly actuarial true-up of account 2010
+5030,Change in catastrophe reserve,Expense,EXC_S_LOSS,Line of business;Catastrophe event,D5,Rapid estimate and its release
+5040,Salvage and subrogation received,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event,D6,Contra loss: recoveries from salvage sales and third parties
+5050,Reinsurance recoveries on losses,Expense,EXC_S_LOSS,Treaty;Reinsurer status;Line of business;Accident year;Annual statement line,D6,Contra loss: ceded share of paid and unpaid losses
+5100,Defence and cost containment expense,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type,D1,"Defence counsel, experts and litigation; paid through supplier invoices tagged to the claim's accident year"
+5110,Adjusting and other expense,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type,D1,Independent adjuster fees and other outside adjusting costs; the claims staff's own salaries come in through 5120
+5120,Claims handling expense allocated from salaries,Expense,EXC_S_LOSS,Cost center;Line of business;Loss adjustment expense (LAE) type,D5,Quarter-end allocation of claims cost centers' people costs into loss adjustment expense
+5130,Change in loss adjustment expense reserves,Expense,EXC_S_LOSS,Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type,D5,Movement in accounts 2020 and 2030
+5200,Commission expense - direct,Expense,EXC_S_UWEXP,Line of business;Product;Distribution channel;Underwriting year,D1,Commission on written premium to agencies and MGAs
+5210,Ceding commissions received,Expense,EXC_S_UWEXP,Treaty;Line of business;Underwriting year,D6,Contra expense: commission received from reinsurers on ceded premium
+5220,Deferred acquisition costs - amortisation,Expense,EXC_S_UWEXP,Line of business;Product;Underwriting year,D5,Released as premium is earned
+5230,Acquisition costs deferred,Expense,EXC_S_UWEXP,Line of business;Product;Underwriting year,D5,Contra expense: costs moved to account 1400 when written
+5240,Premium taxes,Expense,EXC_S_UWEXP,Jurisdiction (state or province);Line of business,D8,
+5250,Licences and fees - insurance regulators,Expense,EXC_S_UWEXP,Jurisdiction (state or province),D8,"Company licences, rate and form filing fees, producer appointment fees"
+5260,Guaranty fund and residual market assessments,Expense,EXC_S_UWEXP,Jurisdiction (state or province),D8,
+5270,Bureau and statistical agency fees,Expense,EXC_S_UWEXP,Cost center;Spend category,D1,
+5280,Underwriting reports and data,Expense,EXC_S_UWEXP,Cost center;Spend category;Line of business,D1,"Motor vehicle records, credit-based insurance scores, inspections and property data"
+5300,Cost of revenue - claims administration services,Expense,EXC_S_OPEX,Cost center;Customer contract,D1,People and running costs of the third-party claims team
+6000,Salaries and wages,Expense,EXC_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,EXC_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,EXC_S_PEOPLE,Cost center,D1,
+6030,Bonus and incentive pay,Expense,EXC_S_PEOPLE,Cost center,D5,
+6040,Sales commission - employed agents,Expense,EXC_S_PEOPLE,Cost center;Line of business,D5,Commission paid through payroll to licensed agents in the direct contact centre
+6050,Catastrophe deployment pay and per diem,Expense,EXC_S_PEOPLE,Cost center;Catastrophe event,D1,Daily allowance and the 20% deployment premium on base pay for adjusters deployed to a catastrophe
+6060,Independent and staffing agency workers,Expense,EXC_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,EXC_S_PEOPLE,Cost center;Spend category,D1,
+6080,Training and continuing education,Expense,EXC_S_PEOPLE,Cost center;Spend category,D1,"Licence pre-licensing courses, continuing education and designation exams"
+6090,Long-term incentive plan expense,Expense,EXC_S_PEOPLE,Cost center,D5,
+6100,Advertising and agency marketing,Expense,EXC_S_OPEX,Cost center;Spend category;Region,D1,
+6110,Policy printing and mailing,Expense,EXC_S_OPEX,Cost center;Spend category,D1,
+6120,Software subscriptions,Expense,EXC_S_OPEX,Cost center;Spend category,D1,
+6130,Catastrophe modelling and reinsurance broker fees,Expense,EXC_S_OPEX,Cost center;Spend category;Treaty,D1,
+6140,Rent and occupancy,Expense,EXC_S_OPEX,Cost center;Spend category,D1,
+6150,Travel and accommodation,Expense,EXC_S_OPEX,Cost center;Spend category;Catastrophe event,D1,Catastrophe deployment travel carries the event
+6160,Legal fees - corporate,Expense,EXC_S_OPEX,Cost center;Spend category,D1,Not claim-related; claim litigation goes to 5100
+6170,Audit and actuarial fees,Expense,EXC_S_OPEX,Cost center;Spend category,D1,"External audit, the independent actuarial opinion review and state financial examinations"
+6180,Insurance and bonds,Expense,EXC_S_OPEX,Cost center;Spend category,D1,"Directors and officers, errors and omissions and fidelity bond cover"
+6190,Bank charges,Expense,EXC_S_OPEX,Cost center,D6,
+6200,Bad debt expense,Expense,EXC_S_OPEX,Line of business;Customer,D5,Premium written off and claims administration invoices written off
+6210,Office supplies and sundry,Expense,EXC_S_OPEX,Cost center;Spend category,D1,
+6220,Intercompany expense-sharing charge,Expense,EXC_S_OPEX,Intercompany affiliate;Cost center,D8,Each carrier's share of Example Claims Services' cost; allocated to loss adjustment and underwriting expense in the statutory book
+6300,Depreciation - computer equipment,Expense,EXC_S_DA,Cost center,D5,
+6310,Depreciation - furniture and leasehold,Expense,EXC_S_DA,Cost center,D5,
+6320,Depreciation - right-of-use assets,Expense,EXC_S_DA,Cost center,D3,
+6330,Amortisation of capitalised software,Expense,EXC_S_DA,Cost center;Project,D5,
+7000,Investment income - interest and dividends,Revenue,EXC_S_NII,,D6,From the investment accounting feed; net of investment expenses on 7020
+7010,Realised gains and losses on investments,Revenue,EXC_S_NII,,D6,
+7020,Investment expenses,Expense,EXC_S_NII,Cost center,D6,"Asset manager and custody fees, and the investment team's cost"
+7030,Interest expense,Expense,EXC_S_OTHER,,D6,Senior notes and lease interest
+7040,Realised foreign exchange gain or loss,Expense,EXC_S_OTHER,,D8,
+7050,Unrealised foreign exchange gain or loss,Expense,EXC_S_OTHER,,D8,Revaluation of open foreign-currency balances
+7060,Insurance finance income or expense (IFRS 17),Expense,EXC_S_OTHER,Cohort (IFRS 17 group of contracts),D3,IFRS 17 book only: unwinding of discount on the liability for incurred claims
+8000,Current income tax expense,Expense,EXC_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,EXC_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,EXC_S_STAT,Cost center,D4,Drives the expense-sharing allocation and per-head metrics
+9010,Policies in force (statistical),Statistical,EXC_S_STAT,Line of business;Product;Jurisdiction (state or province),D7,From the policy system at period end
+9020,Claims reported (statistical),Statistical,EXC_S_STAT,Line of business;Accident year;Catastrophe event,D7,Claim counts by accident year for the reserving triangles
+9030,Claims open (statistical),Statistical,EXC_S_STAT,Line of business;Accident year,D7,
+9040,Earned premium (statistical),Statistical,EXC_S_STAT,Line of business,D7,"Earned premium by line from the policy system at period end, used to check 4000 plus 4010 and for per-unit metrics"

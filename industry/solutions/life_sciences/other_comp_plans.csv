@@ -1,0 +1,11 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+LS_SAL_US,Salary,US base salary,USD,Pay range of the grade,Regular and fixed-term employees in Example Therapeutics Inc
+LS_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees in Example Therapeutics Research Ltd
+LS_SAL_IE,Salary,Ireland base salary,EUR,Pay range of the grade,Salaried employees in Example Therapeutics Manufacturing Ltd
+LS_HR_OP,Hourly,Operator hourly rate,EUR,"Hourly range of grade OP, set by the collective agreement",Production operators and QC technicians on the plant agreement
+LS_HR_STUDENT,Hourly,Placement student hourly rate,GBP,16 per hour,Temporary research students
+LS_SIP_FIELD,Commission,Field sales incentive plan,USD,Quarterly; 20% of base at target on territory net sales; capped at 200%; no credit for off-label use,Specialty sales representatives and regional sales directors
+LS_ALW_SHIFT,Allowance,Shift premium,EUR,"Nights 25%, weekends 33%, rotating 12-hour pattern 18% of the hourly rate",Operators and QC staff on the plant shift rota (collective agreement)
+LS_ALW_ONCALL,Allowance,Batch release on-call allowance,EUR,300 per on-call weekend,Qualified persons and QA managers on the release rota
+LS_ALW_CAR,Allowance,Field car allowance,USD,900 per month,Field sales and medical science liaisons
+LS_ALW_CLEANROOM,Allowance,Classified area allowance,EUR,1.50 per hour worked in grade A/B areas,Operators qualified for aseptic work

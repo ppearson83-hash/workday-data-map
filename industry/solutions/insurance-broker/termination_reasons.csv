@@ -1,0 +1,9 @@
+Reason ID,Name,Voluntary,Regretted by default
+IB_TR_RESIGN_COMPETITOR,Resignation: joining a competitor broker,Yes,Yes
+IB_TR_RESIGN_CAREER,Resignation: other career move,Yes,Yes
+IB_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+IB_TR_REDUNDANCY,Redundancy,No,No
+IB_TR_CONDUCT,Dismissal: conduct rule breach,No,No
+IB_TR_NOT_FIT,Dismissal: not fit and proper or licence lapsed,No,No
+IB_TR_PERFORMANCE,Dismissal: performance,No,No
+IB_TR_FIXED_END,End of fixed term,No,No

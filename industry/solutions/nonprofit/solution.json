@@ -1,0 +1,3783 @@
+{
+ "_comment": "IND-011. Not-for-profit industry solution: a complete Workday build for an invented international relief charity with a US parent, a UK charity and a Kenya country office. Every load file is in this folder; build order follows the components list. Our own words; organisation names, people, addresses and IDs are invented.",
+ "industry": "nonprofit",
+ "name": "Example Relief Network: not-for-profit solution",
+ "summary": "An international relief and development charity: a US parent charity, a UK registered charity and a Kenya country office, plus an eliminations company. Gifts and pledges come from the fundraising CRM through Accounting Center with donor, gift, fund and restriction class on every line; institutional grants are claimed on spend; restricted funds release as they are spent; shared costs are allocated to functions every month; partner sub-grants are paid through Workday. The people side is as specific: grant-funded fixed-term posts, volunteers and trustees as contingent workers, safeguarding checks and training that clear a person to start, field and hardship allowances, rest and recuperation, and the Kenya and UK union agreements.",
+ "scenario": [
+  "Donors give through the fundraising CRM: one-off gifts, monthly giving, multi-year pledges, legacies and corporate partnerships. The CRM creates new donors and gifts in Workday and sends a daily batch of pledges and receipts, each line carrying donor, gift, fund and restriction class.",
+  "Government and foundation grants are tracked by grant worktag. Conditional grants sit in refundable advances until the condition is met and are claimed on eligible spend; unconditional grants are recognised when awarded.",
+  "Every expense on a purpose-restricted fund releases the same amount from net assets with donor restrictions to without; time restrictions release at the start of the period they name. The restricted fund roll-forward proves no fund goes negative.",
+  "The US parent grants funds to the Kenya country office, which pays sub-grants to local partners in tranches against their spend reports; intercompany grants are eliminated at consolidation.",
+  "Shared occupancy and IT costs are allocated monthly by headcount, so the statement of functional expenses (program services, management and general, fundraising) and the program spend ratio come straight from the ledger.",
+  "Donated goods and services are valued by the development team and certified before they post; donated trucking during the drought response is the proof case.",
+  "About 350 staff in New York, London, Nairobi and Kisumu, and around 2,000 volunteers. Grant-funded posts are fixed term and end with the grant; national staff in Kenya are covered by a collective agreement; international staff get hardship, R&R and evacuation cover.",
+  "Safeguarding comes first: nobody works with children or adults at risk until their check is clear and the Safeguarding Lead has signed it off, and safeguarding training renews every year for staff, volunteers and trustees alike."
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "The CRM records a signed pledge to 1150 (or 1160 when due after a year) and 4010 with donor, gift, fund and restriction class under journal source NFP_JS_GIFTS; the daily receipt batch moves cash from 1010 against 1150, and the gift batch control report proves the batch total equals the CRM. Gift Aid on UK gifts accrues to 1190 and 4030.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "bank_statement_load",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "donor",
+    "gift",
+    "ledger_account"
+   ]
+  },
+  "RC-02": {
+   "how": "An expense line on a purpose-restricted fund triggers the release rule: 4900 debit on the restricted class and 4910 credit on Without donor restrictions, same fund and amount. Multi-year pledges in NFP_FD_MULTIYEAR release at the start of each fiscal year by recurring journal. The restricted fund roll-forward shows opening, contributions, releases and closing by fund.",
+   "bps": [
+    "supplier_invoice_event",
+    "accounting_journal_event",
+    "recurring_journal_generation"
+   ],
+   "tables": [
+    "account_posting_rule",
+    "fund",
+    "custom_worktag_02"
+   ]
+  },
+  "RC-03": {
+   "how": "An unconditional partner sub-grant is approved to 7000 and 2100 with grant, programme and fund, and each instalment paid by settlement run debits 2100. A conditional sub-grant has no commitment entry: each tranche is paid to 1260 as an advance and cleared to 7000 when the partner's spend report is accepted. Partners are suppliers of category Grantee partner, screened before the first payment.",
+   "bps": [
+    "supplier_event",
+    "supplier_invoice_event",
+    "settlement_run_event"
+   ],
+   "tables": [
+    "procurement_supplier",
+    "supplier_invoice_document",
+    "grant",
+    "program"
+   ]
+  },
+  "RC-04": {
+   "how": "The development team values donated goods and services at fair value and certifies the in-kind register; the monthly NFP_JS_INKIND batch posts goods to 1210 and 4200 and services to 7220 and 4210, and goods move from 1210 to 7210 as they are distributed. Batches above 25000 USD need the controller.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "gift",
+    "spend_category"
+   ]
+  },
+  "RC-05": {
+   "how": "Before close, the allocation run spreads the shared costs pool (NFP_CC_SHARED, 8000 to 8040) by headcount in 9000: 8200 credit on the pool and 8210 debit on each receiving cost center with that cost center's function. The statement of functional expenses then shows program services, management and general and fundraising with nothing left in the pool.",
+   "bps": [
+    "allocation_run",
+    "allocation_finalize_event"
+   ],
+   "tables": [
+    "allocation_pool",
+    "custom_worktag_01",
+    "cost_center"
+   ]
+  },
+  "RC-06": {
+   "how": "At a grant's end: last claim billed from 1120, unspent conditional advance in 2210 returned to the funder or released as the agreement allows, remaining restriction released, accounts certified, and the grant worktag set inactive after the funder accepts the final report built from grant budget versus actual and the funder report extract.",
+   "bps": [
+    "customer_invoice_event",
+    "account_certification_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "grant",
+    "program",
+    "ledger_period_status"
+   ]
+  }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and KES are active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
+  "management_level": "Created in the tenant before the job profiles load: the management levels they name (Board, Chief executive, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Claim, Member per year, Day, Term and Each).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office, Local office and Remote.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "regions.csv",
+   "Region ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "contract_types.csv",
+   "Contract type ID"
+  ],
+  [
+   "contract_types.csv",
+   "Name"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
+  ],
+  [
+   "functions.csv",
+   "Worktag value ID"
+  ],
+  [
+   "restriction_classes.csv",
+   "Worktag value ID"
+  ],
+  [
+   "fund_types.csv",
+   "Fund type ID"
+  ],
+  [
+   "fund_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "funds.csv",
+   "Fund ID"
+  ],
+  [
+   "program_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "programs.csv",
+   "Program ID"
+  ],
+  [
+   "grant_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "grants.csv",
+   "Grant ID"
+  ],
+  [
+   "donors.csv",
+   "Donor ID"
+  ],
+  [
+   "gift_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "gifts.csv",
+   "Gift ID"
+  ],
+  [
+   "supplier_categories.csv",
+   "Supplier category ID"
+  ],
+  [
+   "suppliers.csv",
+   "Supplier ID"
+  ],
+  [
+   "allocation_pools.csv",
+   "Allocation pool ID"
+  ],
+  [
+   "allocation_rules.csv",
+   "Allocation ID"
+  ],
+  [
+   "unions.csv",
+   "Union ID"
+  ],
+  [
+   "collective_agreements.csv",
+   "Agreement ID"
+  ],
+  [
+   "background_check_packages.csv",
+   "Package ID"
+  ],
+  [
+   "volunteers.csv",
+   "Contingent worker ID"
+  ],
+  [
+   "projects.csv",
+   "Project ID"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "regions.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "cost center hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Customer",
+   "to": [
+    [
+     "customers.csv",
+     "Customer ID"
+    ],
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "customer"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Sales item",
+   "to": [
+    [
+     "sales_items.csv",
+     "Sales item ID"
+    ]
+   ],
+   "what": "sales item"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Contract type",
+   "to": [
+    [
+     "contract_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "contract type"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "programme"
+  },
+  {
+   "file": "fund_types.csv",
+   "column": "Restriction class",
+   "to": [
+    [
+     "restriction_classes.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "restriction class"
+  },
+  {
+   "file": "fund_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "fund_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "fund hierarchy"
+  },
+  {
+   "file": "funds.csv",
+   "column": "Fund type",
+   "to": [
+    [
+     "fund_types.csv",
+     "Fund type ID"
+    ]
+   ],
+   "what": "fund type"
+  },
+  {
+   "file": "funds.csv",
+   "column": "Fund hierarchy",
+   "to": [
+    [
+     "fund_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "fund hierarchy"
+  },
+  {
+   "file": "funds.csv",
+   "column": "Restriction class",
+   "to": [
+    [
+     "restriction_classes.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "restriction class"
+  },
+  {
+   "file": "program_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "program_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "programme hierarchy"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "program_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "programme hierarchy"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Default fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "grant_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "grant_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "grant hierarchy"
+  },
+  {
+   "file": "grants.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "grant_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "grant hierarchy"
+  },
+  {
+   "file": "grants.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "programme"
+  },
+  {
+   "file": "grants.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "gift_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "gift_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "gift hierarchy"
+  },
+  {
+   "file": "gifts.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "gift_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "gift hierarchy"
+  },
+  {
+   "file": "gifts.csv",
+   "column": "Donor",
+   "to": [
+    [
+     "donors.csv",
+     "Donor ID"
+    ]
+   ],
+   "what": "donor"
+  },
+  {
+   "file": "gifts.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "programme"
+  },
+  {
+   "file": "gifts.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "gifts.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "allocation_rules.csv",
+   "column": "Pool",
+   "to": [
+    [
+     "allocation_pools.csv",
+     "Allocation pool ID"
+    ]
+   ],
+   "what": "allocation pool"
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "background_check_packages.csv",
+   "column": "Required for",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile",
+   "many": true
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Supplier category",
+   "to": [
+    [
+     "supplier_categories.csv",
+     "Supplier category ID"
+    ]
+   ],
+   "what": "supplier category"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Grant",
+   "to": [
+    [
+     "grants.csv",
+     "Grant ID"
+    ]
+   ],
+   "what": "grant"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "programme"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Charged to grant",
+   "to": [
+    [
+     "grants.csv",
+     "Grant ID"
+    ]
+   ],
+   "what": "grant"
+  },
+  {
+   "file": "volunteers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "volunteers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "volunteers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "volunteers.csv",
+   "column": "Contingent worker type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "contingent worker type"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ]
+ ],
+ "not_applicable": {},
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "July to June fiscal years FY2028 to FY2030 (the usual not-for-profit year, matching the grant and school calendars), each with twelve monthly periods and a thirteenth adjustment period. Add the next year before each year-end.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_year.id",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "currencies",
+   "title": "Currencies and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "USD, GBP and KES are delivered; add a month-end rate type for revaluing partner advances and grant receivables, and an average rate type for translating the UK and Kenya statements of activities. Rates arrive daily from the rate feed.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "companies",
+   "title": "Companies and company hierarchy",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "what": "The US parent charity, the UK charity and the Kenya country office share one July fiscal schedule and one chart; the eliminations company only holds the entries that remove intercompany grants.",
+   "tables": [
+    "company",
+    "intercompany_profile"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "operation": "Financial_Management.Put_Company_Organization",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "template": "location",
+   "what": "New York headquarters, a remote US location, the London fundraising office, the Nairobi country office and the Kisumu field office.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "operation": "Human_Resources.Put_Location",
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "template": "organization",
+   "what": "Global, then Americas, Europe and East Africa.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "template": "organization",
+   "what": "Sixteen cost centers, each in exactly one functional expense line: eight in program services (each programme, MEAL and safeguarding), five in management and general (including the shared costs pool that the allocation empties every month) and three in fundraising.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Cost center hierarchy (functional expense)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Program services, management and general, and fundraising. The statement of functional expenses and the program spend ratio read this hierarchy, so a new cost center cannot be used until it sits in one branch.",
+   "tables": [
+    "custom_organization",
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D3",
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": "custom_organization.id",
+     "Name": null,
+     "Superior": "custom_organization.superior_organization",
+     "Cost centers": "cost_center.organization_and_superiors",
+     "Functional expense line": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "template": "organization",
+   "what": "Leadership, then programmes with the Kenya country office and its teams, safeguarding, fundraising, finance and people, under position management. Volunteers sit in their own organisation under job management, because they hold no budgeted positions.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "Which worktags exist, who owns their values and which accounts require them. Fund, program, grant, gift and donor are Workday's delivered not-for-profit worktags; function and restriction class are custom worktags. The required-worktag rules come from the Required worktags column of the chart.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags",
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The statement of financial position and the statement of activities, with net assets, contributions, releases and expenses by nature, plus a statistical tree for the allocation bases.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The full numbered chart: cash including the restricted grant account, pledges and grant claims receivable with their discounts and allowances, partner advances, grants payable, refundable advances, net assets with and without donor restrictions, contributions, grants and in-kind income, the release pair, expenses by nature, the allocation pair and the statistical bases.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
+     "Decision": null,
+     "Notes": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "what": "One shared chart for all four companies, and a UK Charities SORP view for the UK statutory accounts.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Set",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "One primary US GAAP not-for-profit book where the restriction class rides as a worktag (decision D3), plus Charities SORP, IFRS, tax and management adjustment book codes for the statutory and funder reports.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "books.csv": {
+     "Book code ID": "book.id",
+     "Name": null,
+     "Basis": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
+     "What goes in it": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "regions",
+   "title": "Regions",
+   "file": "regions.csv",
+   "method": "eib",
+   "what": "Where the programmes work and where the money is raised: Kenya and its three programme regions, the UK and the US.",
+   "tables": [
+    "region"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Region"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "regions.csv": {
+     "Region ID": "region.id",
+     "Name": null,
+     "Parent": "region.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "custom_worktags",
+   "title": "Function and restriction class (custom worktags)",
+   "what": "Function (program services, management and general, fundraising) goes on every expense line so the statement of functional expenses needs no spreadsheet; restriction class goes on every contribution, release and net asset line so net assets with and without donor restrictions come straight from the ledger.",
+   "file": "functions.csv",
+   "also": [
+    "restriction_classes.csv"
+   ],
+   "method": "eib",
+   "operation": "Financial_Management.Put_Custom_Worktag",
+   "tables": [
+    "custom_worktag_01",
+    "custom_worktag_02"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D3",
+    "D4"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "functions.csv": {
+     "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "restriction_classes.csv": {
+     "Worktag value ID": "custom_worktag_02.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "funds",
+   "title": "Funds, fund types and fund hierarchy",
+   "what": "Eight funds from the general fund to the perpetual scholarship endowment. The fund type says the restriction; the fund carries its restriction class as a related worktag, so a gift or expense coded to the fund defaults the class.",
+   "file": "fund_types.csv",
+   "also": [
+    "fund_hierarchy.csv",
+    "funds.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Fund_Type",
+    "Financial_Management.Put_Fund_Hierarchy",
+    "Financial_Management.Put_Fund",
+    "Financial_Management.Put_Related_Worktags_For_Worktag"
+   ],
+   "tables": [
+    "fund_type",
+    "fund_hierarchy",
+    "fund"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fund"
+   ],
+   "decisions": [
+    "D3",
+    "D4"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "fund_types.csv": {
+     "Fund type ID": "fund_type.id",
+     "Name": null,
+     "Restriction class": {
+      "via": "funds",
+      "why": "Each fund of the type gets this restriction class as its default related worktag through Put_Related_Worktags_For_Worktag; a default only, so a release can post Without donor restrictions on a restricted fund"
+     },
+     "Notes": null
+    },
+    "fund_hierarchy.csv": {
+     "Hierarchy ID": "fund_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "funds",
+      "why": "Put_Fund_Hierarchy carries the parent hierarchy"
+     }
+    },
+    "funds.csv": {
+     "Fund ID": "fund.id",
+     "Name": "fund.fund_name",
+     "Fund type": "fund.fund_type",
+     "Fund hierarchy": "fund.included_in_fund_hierarchies",
+     "Restriction class": {
+      "via": "funds",
+      "why": "Loaded as the fund's default related worktag with Put_Related_Worktags_For_Worktag; a default only, so the release line can carry Without donor restrictions on the same fund"
+     },
+     "Purpose or condition": null
+    }
+   }
+  },
+  {
+   "id": "programs",
+   "title": "Programmes and programme hierarchy",
+   "what": "Six programmes in development, humanitarian and advocacy branches, each with its default fund, region and cost center, so a programme code on a line fills the rest.",
+   "file": "program_hierarchy.csv",
+   "also": [
+    "programs.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Program_Hierarchy",
+    "Financial_Management.Put_Program",
+    "Financial_Management.Put_Related_Worktags_For_Worktag"
+   ],
+   "tables": [
+    "program_hierarchy",
+    "program"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Program"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "program_hierarchy.csv": {
+     "Hierarchy ID": "program_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "programs",
+      "why": "Put_Program_Hierarchy carries the parent hierarchy"
+     }
+    },
+    "programs.csv": {
+     "Program ID": "program.id",
+     "Name": "program.program_name",
+     "Hierarchy": "program.included_in_program_hierarchies",
+     "Default fund": "program.fund",
+     "Region": "program.region",
+     "Cost center": {
+      "via": "programs",
+      "why": "Loaded as the programme's related worktag default with Put_Related_Worktags_For_Worktag"
+     }
+    }
+   }
+  },
+  {
+   "id": "grants",
+   "title": "Grants received and grant hierarchy",
+   "what": "Five institutional grants from government, pooled humanitarian and foundation funders, each tied to its programme and fund, with the terms that decide how it is recognised: conditional grants sit in refundable advances until the condition is met.",
+   "file": "grant_hierarchy.csv",
+   "also": [
+    "grants.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Grant_Hierarchy",
+    "Financial_Management.Put_Grant",
+    "Financial_Management.Put_Related_Worktags_For_Worktag"
+   ],
+   "tables": [
+    "grant_hierarchy",
+    "grant"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Grants Management",
+    "Manage: Grant / Grant Hierarchies - Edit"
+   ],
+   "decisions": [
+    "D4",
+    "D6"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT",
+    "FIN-REV"
+   ],
+   "fields": {
+    "grant_hierarchy.csv": {
+     "Hierarchy ID": "grant_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "grants",
+      "why": "Put_Grant_Hierarchy carries the parent hierarchy"
+     }
+    },
+    "grants.csv": {
+     "Grant ID": "grant.id",
+     "Name": null,
+     "Hierarchy": {
+      "via": "grants",
+      "why": "Put_Grant carries the hierarchies the grant belongs to"
+     },
+     "Funder": null,
+     "Program": {
+      "via": "grants",
+      "why": "Loaded as the grant's related worktags with Put_Related_Worktags_For_Worktag"
+     },
+     "Fund": {
+      "via": "grants",
+      "why": "Loaded as the grant's related worktags with Put_Related_Worktags_For_Worktag"
+     },
+     "Award amount": null,
+     "Currency": null,
+     "Start": null,
+     "End": null,
+     "Terms": null
+    }
+   }
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "what": "Contributions with and without donor restrictions, legacies, Gift Aid, institutional grants, in-kind goods and services, earned income, investment income and intercompany grant funding, each pointing at its income and deferred income account.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "what": "Twenty-six categories that drive the expense account, whether a purchase becomes an asset (vehicles and field equipment bought on grants), and whether it is prepaid; partner grants and cash transfers have their own categories.",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "donors",
+   "title": "Donors",
+   "what": "The donors behind the major gifts, legacies, corporate partnerships and in-kind gifts, plus one pooled donor for small regular gifts. In production the CRM integration creates donors as gifts arrive; these values let the proof reports show donor-level lineage.",
+   "file": "donors.csv",
+   "method": "api",
+   "operation": "Cash_Management.Put_Donor",
+   "tables": [
+    "donor"
+   ],
+   "bps": [],
+   "domains": [
+    "Process: Endowments"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "donors.csv": {
+     "Donor ID": "donor.id",
+     "Name": null,
+     "Donor type": null,
+     "CRM ID": null,
+     "Country": null
+    }
+   }
+  },
+  {
+   "id": "gifts",
+   "title": "Gifts and gift hierarchy",
+   "what": "Eight gifts covering each pattern: purpose-restricted and multi-year pledges, a perpetual endowment gift, a legacy, an appeal, monthly giving, a corporate partnership and donated trucking. Each gift carries its programme and revenue category, with donor and fund as related worktags.",
+   "file": "gift_hierarchy.csv",
+   "also": [
+    "gifts.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Gift_Hierarchy",
+    "Financial_Management.Put_Basic_Gift",
+    "Financial_Management.Put_Related_Worktags_For_Worktag"
+   ],
+   "tables": [
+    "gift_hierarchy",
+    "gift"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Basic Gift Definition"
+   ],
+   "decisions": [
+    "D4",
+    "D5",
+    "D7"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT",
+    "FIN-REV"
+   ],
+   "fields": {
+    "gift_hierarchy.csv": {
+     "Hierarchy ID": "gift_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "gifts",
+      "why": "Put_Gift_Hierarchy carries the parent hierarchy"
+     }
+    },
+    "gifts.csv": {
+     "Gift ID": "gift.id",
+     "Name": null,
+     "Hierarchy": {
+      "via": "gifts",
+      "why": "Put_Basic_Gift carries the gift hierarchies"
+     },
+     "Donor": {
+      "via": "gifts",
+      "why": "Loaded as the gift's related worktags with Put_Related_Worktags_For_Worktag"
+     },
+     "Program": "gift.program",
+     "Revenue category": "gift.revenue_category",
+     "Fund": {
+      "via": "gifts",
+      "why": "Loaded as the gift's related worktags with Put_Related_Worktags_For_Worktag"
+     },
+     "Pledged amount (USD)": null,
+     "Restriction": null,
+     "Active": "gift.is_active"
+    }
+   }
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "what": "Eight earned-income items: reimbursable grant claims at cost, organisation and individual memberships, training days and design consultancy, school fee contributions and merchandise, each with its revenue category, programme, unit and price.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Program": {
+      "via": "customer_contracts",
+      "why": "Each contract line created for the sales item carries the programme worktag"
+     },
+     "Unit": "sales_item.unit_of_measure",
+     "List price (USD)": "sales_item.unit_price",
+     "How revenue is earned": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms, customer categories, contract types and supplier categories",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv",
+    "contract_types.csv",
+    "supplier_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category",
+    "Revenue_Management.Put_Customer_Contract_Type",
+    "Resource_Management.Put_Supplier_Category"
+   ],
+   "what": "Terms and categories for the receivables side (funders, members, training clients) and the payables side (grantee partners, programme vendors, professional and fundraising services). Grant claims get 60-day terms because the funder reviews each claim before paying.",
+   "tables": [
+    "payment_terms",
+    "customer_category",
+    "customer_contract_type",
+    "supplier_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories",
+    "Set Up: Customer Contracts - Templates and Types",
+    "Set Up: Supplier Maintenance"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": null,
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": null,
+     "What it drives": null
+    },
+    "contract_types.csv": {
+     "Contract type ID": "customer_contract_type.id",
+     "Name": null,
+     "Used for": null
+    },
+    "supplier_categories.csv": {
+     "Supplier category ID": "supplier_category.id",
+     "Name": null,
+     "What it drives": null
+    }
+   },
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "api",
+   "what": "One rule set for every company: categories to accounts, control accounts for grant claims, pledges, grants payable and partner advances, the release from restriction pair, in-kind contributions, the shared cost allocation, intercompany, exchange differences and the year-end close by fund and restriction class.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2",
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "allocations",
+   "title": "Shared cost allocation (functional expense)",
+   "what": "Two allocation pools: the shared costs pool (occupancy and IT) spread monthly by headcount, and Kenya office occupancy spread by floor area. The result carries the function of each receiving cost center, so management and general is not overstated.",
+   "file": "allocation_pools.csv",
+   "also": [
+    "allocation_rules.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Allocation_Pool",
+    "Financial_Management.Put_Allocation_Definition"
+   ],
+   "tables": [
+    "allocation_pool"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Allocation Pool"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-RULES"
+   ],
+   "fields": {
+    "allocation_pools.csv": {
+     "Allocation pool ID": "allocation_pool.id",
+     "Name": null,
+     "Source": null,
+     "Basis": null,
+     "Targets": null
+    },
+    "allocation_rules.csv": {
+     "Allocation ID": {
+      "via": "allocations",
+      "why": "Put_Allocation_Definition loads the definition by ID; the catalog keeps no table for it"
+     },
+     "Name": null,
+     "Pool": {
+      "via": "allocations",
+      "why": "The definition names its pool"
+     },
+     "Credit": null,
+     "Debit": null,
+     "Function on the result": null,
+     "Run": null
+    }
+   }
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "template": "job_family",
+   "what": "Ten families in three groups that follow the functional expense lines: programme delivery, income generation and support services.",
+   "tables": [
+    "job_family"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ],
+   "covers": [
+    "HR-JOB"
+   ]
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Regular, fixed-term (grant-funded, ending with the grant), temporary surge and intern employees; volunteers, consultants and partner secondees as contingent workers. Volunteers are first-class workers so their checks and training are tracked like staff.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades and pay ranges",
+   "file": "pay_ranges.csv",
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Six grades (G1 to G6), each with a grade profile in USD, GBP and KES. The Kenya ranges sit above the national collective agreement floor.",
+   "tables": [
+    "compensation_pay_range"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Guidelines"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    }
+   }
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Six job levels tied to the grades, and four job categories: program services, fundraising, and management and general, which follow the functional expense lines, plus volunteer roles.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   }
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "template": "job_profile",
+   "what": "Twenty-five profiles from chief executive to field driver, including the volunteer and trustee roles, each with its job category so staff cost lands in the right function; US exempt status where the job exists in the US.",
+   "tables": [
+    "job_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
+    }
+   },
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "covers": [
+    "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
+   ]
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "merit_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Base salary per company and for international staff, hourly pay for Kenya drivers and US interns, the Kenya housing allowance from the collective agreement, hardship, R&R, emergency on-call and relocation allowances, and the annual cost-of-living and step increase. No bonus, commission or equity: not-for-profit pay is base and allowances.",
+   "tables": [
+    "merit_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    }
+   }
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "Five packages: US, UK, Kenya national salaried, Kenya hourly field staff and international staff in Kenya, with the eligibility rules that pick the package on hire and job change.",
+   "tables": [
+    "compensation_package"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   }
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Standard weeks for each country, the six-day Kenya field week and the emergency deployment rota (six weeks on, two off), and a holiday calendar per country.",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Paid time off and sick time in the US, statutory-plus leave in the UK, Kenya statutory and collective agreement leave, rest and recuperation for hardship and deployment, volunteering days, and leave types including Kenya maternity and paternity and critical incident recovery leave.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   }
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups",
+   "file": "benefit_groups.csv",
+   "method": "guided",
+   "what": "US 403(b) and health through the broker, UK pension and life cover, Kenya statutory deductions plus staff medical cover, and international health insurance with medical and security evacuation for international staff.",
+   "tables": [
+    "benefit_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    }
+   }
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": "Payroll_Interface.Put_External_Pay_Group",
+   "what": "One pay group per company for the outside payroll providers, plus a USD pay group for international staff, so each provider gets only its own workers each pay period.",
+   "tables": [
+    "pay_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Payroll provider": null
+    }
+   }
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "probation_periods.csv",
+   "also": [
+    "notice_periods.csv",
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "Probation and notice by country, and termination reasons including the end of grant funding, programme closure and dismissal for a safeguarding breach, which the Safeguarding Lead reviews for reporting.",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   }
+  },
+  {
+   "id": "employee_relations",
+   "title": "Unions and collective agreements",
+   "what": "The national NGO staff union that represents Kenya national staff, the recognised UK union branch, and the two agreements: the Kenya collective agreement (salary floor, housing allowance, overtime, sick leave, redundancy) and the UK recognition and procedure agreement. Grievance and discipline follow the procedures each agreement sets.",
+   "file": "unions.csv",
+   "also": [
+    "collective_agreements.csv"
+   ],
+   "method": "api",
+   "operation": "Staffing.Put_Collective_Agreement",
+   "tables": [
+    "union",
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Collective Agreements",
+    "Worker Data: Unions"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "unions.csv": {
+     "Union ID": "union.id",
+     "Name": null,
+     "Country": null,
+     "Who it represents": null
+    },
+    "collective_agreements.csv": {
+     "Agreement ID": "collective_agreement.id",
+     "Name": null,
+     "Union": {
+      "via": "employee_relations",
+      "why": "Put_Collective_Agreement names the union the agreement is with"
+     },
+     "Country": null,
+     "What it sets": null,
+     "Grievance and discipline": null,
+     "Review date": null
+    }
+   }
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "A first-30-days plan for everyone that starts with the safeguarding check and references, and extra plans for field staff (security briefing, first aid), international staff (permits, evacuation cover, hostile environment training), grant-funded staff (funder rules), fundraisers and volunteers.",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "The checks and training the jobs need and how often they renew: safeguarding and PSEA, code of conduct and data protection for everyone including volunteers and trustees; enhanced criminal record checks for roles with children and adults at risk; counter-fraud and counter-terrorist financing for anyone who approves spend; hostile environment training, security briefings and first aid for the field; midwife registration and professional driving licences.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "job_profiles",
+      "why": "Added to each job profile's required certifications"
+     },
+     "Why": null
+    }
+   }
+  },
+  {
+   "id": "safeguarding_checks",
+   "title": "Safeguarding check packages",
+   "what": "The check each country runs before a person starts or a volunteer is placed, and which roles need it: US criminal record and registry checks, UK enhanced checks with the barred lists, Kenya police clearance, and the inter-agency misconduct disclosure request to past humanitarian employers. The hire waits for the Safeguarding Lead to clear the result.",
+   "file": "background_check_packages.csv",
+   "method": "guided",
+   "tables": [
+    "background_check"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Background Check Status",
+    "Set Up: Recruiting"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "background_check_packages.csv": {
+     "Package ID": null,
+     "Name": null,
+     "Country": null,
+     "Checks": null,
+     "Required for": {
+      "via": "safeguarding_checks",
+      "why": "Each package is set as the background check for the job profiles it lists"
+     }
+    }
+   }
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "The skills that matter for staffing programmes and responses: programme design, humanitarian standards, water engineering, community engagement, safeguarding case management, grant compliance, fund accounting, donor stewardship, data and Swahili.",
+   "tables": [
+    "skill"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "title": "Goals and review templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Goal categories for strategy outcomes, log-frame programme results, safeguarding and values, and personal development; and three review templates: the annual review that sets the step increase, the end of probation review and the end of deployment review.",
+   "tables": [
+    "goal_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   }
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or cost center; the grants accountant on a company, so restricted fund and grant data stays with the people who answer to funders; the volunteer coordinator on a supervisory organisation.",
+   "tables": [
+    "assignable_role"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null,
+     "Delivered": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "template": "security_group",
+   "what": "Ten role-based groups constrained to their companies, cost centers or organisations, the manager group, user-based groups for development operations, the finance director, auditors, set-up, build, security, reports, HR administration and the safeguarding leads, and two integration groups.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "template": "domain_security_policy",
+   "what": "Who can set up, run, see and integrate each part of the model, including funds, programmes, grants, gifts, donors, allocations, collective agreements, contingent workers and background check status. The safeguarding leads see check status and nothing else. Activate the pending changes once the batch is in.",
+   "tables": [
+    "domain",
+    "security_group",
+    "security_policy_permission"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Finance: grant agreements and claims, partner grants with due diligence, invoices with an allowable-cost check on any grant line, CRM batches, the shared cost allocation, journals and close. HR: positions checked against the grant, hire with the safeguarding clearance, onboarding, job and pay change, time off and leave, reviews, volunteers and consultants, terminations with the safeguarding review, and offboarding.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "bps": [],
+   "domains": [
+    "Business Process Administration"
+   ],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
+    }
+   },
+   "covers": [
+    "HR-BP"
+   ]
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "Finance: restricted flag, functional and natural expense lines, grant burn rate and days remaining, pledge ageing, program spend ratio and cost to raise a dollar. HR: compa-ratio, days to certification expiry, cleared to work, position funding end and tenure band.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Field Management"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Fifteen reports that prove the build works. Finance: trial balance by book, statement of activities by restriction class, statement of functional expenses, restricted fund roll-forward, grant budget versus actual, pledges ageing, gift batch control, program spend ratio and the intercompany check. HR: headcount by funding source, pay in range, safeguarding and mandatory training due or lapsed, the volunteer roster, time off and R&R balances, and onboarding.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Report Creation",
+    "Reports: Financial Accounting",
+    "Reports: Endowments",
+    "Manager Reports: Grants",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding",
+    "Worker Data: Background Check Status",
+    "Worker Data: Contingent Worker Assignment Details"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "Finance: the fundraising CRM (donors, gifts, pledges, receipts, Gift Aid), the donation processor, the in-kind register, the investment manager, banks, exchange rates and funder report extracts. HR: payroll providers in the US, UK and Kenya, identity, the check vendors, the volunteer platform and the learning platform.",
+   "tables": [
+    "donor",
+    "gift",
+    "bank_statement",
+    "settlement_run",
+    "currency",
+    "worker",
+    "pay_group",
+    "background_check"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "bank_statement_load",
+    "settlement_run_event",
+    "contract_contingent_worker"
+   ],
+   "domains": [
+    "Process: Endowments",
+    "Integration Configuration",
+    "Process: Accounting Center",
+    "Process: Customer Invoice Payment",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management",
+    "Worker Data: Contingent Worker Assignment Details",
+    "Worker Data: Skills and Experience"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   },
+   "covers": [
+    "HR-PAY"
+   ]
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "what": "One source per external feed so each one can be proved and reversed on its own: CRM gift batches, processor payouts, in-kind valuations and investment statements, plus manual and consolidation journals.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
+    }
+   },
+   "operation": "Financial_Management.Put_Journal_Source",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "customers",
+   "title": "Funders, members and clients (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "kind": "proof",
+   "what": "Two institutional funders, two member organisations and one training client across the three companies, so grant claims, dues and fees have someone to bill. In production funders are created when a grant agreement is signed.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": {
+      "via": "customer_contracts",
+      "why": "A customer belongs to no company; its contracts and invoices carry the company"
+     },
+     "Region": "customer.region",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category"
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_contracts",
+   "title": "Grant agreements, memberships and service agreements (proof data)",
+   "file": "customer_contracts.csv",
+   "method": "integration",
+   "kind": "proof",
+   "what": "Two reimbursable grant agreements claimed on spend, two memberships (one with school fee contributions) and a training and consultancy agreement, covering every sales item pattern.",
+   "tables": [
+    "customer_contract",
+    "customer_contract_line",
+    "customer_contract_type"
+   ],
+   "bps": [
+    "customer_contract_event"
+   ],
+   "domains": [
+    "Process: Customer Contract - View"
+   ],
+   "decisions": [
+    "D1",
+    "D6"
+   ],
+   "fields": {
+    "customer_contracts.csv": {
+     "Contract ID": "customer_contract.id",
+     "Customer": "customer_contract.bill_to_customer",
+     "Company": "customer_contract.company",
+     "Contract type": "customer_contract.contract_type",
+     "Line": null,
+     "Sales item": "customer_contract_line.sales_item",
+     "Quantity": "customer_contract_line.quantity",
+     "Unit price": "customer_contract_line.list_unit_price",
+     "Currency": null,
+     "Start": "customer_contract.effective_date",
+     "End": null,
+     "Billing": null
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer_Contract",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "suppliers",
+   "title": "Grantee partners and vendors (proof data)",
+   "what": "Two grantee partners that receive sub-grants, a drilling contractor bought under a funder's procurement rules, an evaluation firm and a mailing house that handles donor data, so partner grant payments and grant-coded invoices can be proved.",
+   "file": "suppliers.csv",
+   "method": "api",
+   "operation": "Resource_Management.Submit_Supplier",
+   "tb": "finance_core.suppliers",
+   "tables": [
+    "procurement_supplier"
+   ],
+   "bps": [
+    "supplier_event"
+   ],
+   "domains": [
+    "Set Up: Supplier Maintenance",
+    "Reports: Supplier"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "proof",
+   "covers": [
+    "FIN-SPEND"
+   ],
+   "fields": {
+    "suppliers.csv": {
+     "Supplier ID": "procurement_supplier.supplier_id",
+     "Name": null,
+     "Supplier category": "procurement_supplier.supplier_category",
+     "Currency": "procurement_supplier.default_currency",
+     "Payment terms": {
+      "via": "suppliers",
+      "why": "Submit_Supplier sets the default payment terms by name"
+     },
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "projects",
+   "title": "Grant-funded programme projects (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "kind": "proof",
+   "what": "Four programme projects, each charged to one grant, programme and fund, so grant budget versus actual and the restricted fund roll-forward have activity to show.",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Grant": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Program": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Fund": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Start": null,
+     "End": null
+    }
+   },
+   "operation": "Resource_Management.Submit_Project",
+   "covers": [
+    "FIN-PROJ"
+   ]
+  },
+  {
+   "id": "positions",
+   "title": "Positions",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "what": "Twelve positions across the organisations. Grant-funded posts are fixed term and name the grant they are charged to, so headcount by funding source shows which posts end with which grant.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type",
+     "Charged to grant": "position.grant"
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "what": "Twelve invented employees hired into the positions, so the headcount by funding source, pay-in-range, safeguarding and onboarding reports have people to show.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   }
+  },
+  {
+   "id": "volunteers",
+   "title": "Volunteers and trustees (proof data)",
+   "what": "Two community volunteers, an event volunteer and a trustee contracted as contingent workers of type Volunteer, so the volunteer roster and the safeguarding report show volunteers beside staff. In production the volunteer platform creates them.",
+   "file": "volunteers.csv",
+   "method": "eib",
+   "operation": "Staffing.Contract_Contingent_Worker",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "contract_contingent_worker"
+   ],
+   "domains": [
+    "Worker Data: Contingent Worker Assignment Details"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-WT",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "volunteers.csv": {
+     "Contingent worker ID": {
+      "via": "volunteers",
+      "why": "Contract_Contingent_Worker sets the contingent worker ID; the catalog keeps employee_id for employees only"
+     },
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Contingent worker type": {
+      "via": "volunteers",
+      "why": "Contract_Contingent_Worker sets the contingent worker type"
+     },
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "volunteers",
+      "why": "Contract_Contingent_Worker sets the location on the contract"
+     },
+     "Start": "worker.hire_date",
+     "End": "worker.contingent_worker_contract_end_date"
+    }
+   }
+  }
+ ]
+}

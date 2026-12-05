@@ -53,6 +53,8 @@
       "mcp/server.js",
       "mcp/data/**",
       "mcp/test/ledger_scenario.mjs",
+      ".github/scripts/test_shards.py",
+      ".github/ci/test_weights.json",
       ".github/workflows/blueprint-schemas.yml"
     ],
     "act": [

@@ -1,0 +1,16 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+HC_SAL_HOSP,Salary,Hospital salaried pay,USD,Pay range of the grade,Exempt employees of the medical center
+HC_SAL_PHYS,Salary,Physician base salary,USD,Pay range of the PHY grade; reviewed against market survey percentiles each year,Employed physicians and nurse practitioners in the physician group
+HC_HRLY_HOSP,Hourly,Hospital hourly pay,USD,Pay range of the grade,Non-exempt employees not covered by the nurses' agreement
+HC_HRLY_RN,Hourly,RN union step scale,USD,"Twelve steps from 36.00 to 52.00 an hour, one step on each anniversary",Registered nurses in the bargaining unit (HC_CA_RN)
+HC_HRLY_SERVICE,Hourly,Service agreement wage table,USD,"Wage table in the service and maintenance agreement: rate by job and years of service","Environmental services, dietary and nursing assistants at the community hospital in the bargaining unit (HC_CA_SERVICE)"
+HC_HRLY_CLINIC,Hourly,Clinic hourly pay,USD,Pay range of the grade,Non-exempt employees of the physician group
+HC_ALW_EVENING,Allowance,Evening shift differential,USD,2.50 an hour for hours worked 15:00 to 23:00,Non-exempt clinical staff
+HC_ALW_NIGHT,Allowance,Night shift differential,USD,4.50 an hour for hours worked 23:00 to 07:00,Non-exempt clinical staff
+HC_ALW_WEEKEND,Allowance,Weekend differential,USD,3.00 an hour from Friday 19:00 to Monday 07:00,Non-exempt clinical staff
+HC_ALW_CHARGE,Allowance,Charge nurse premium,USD,2.00 an hour for shifts worked in charge,Registered nurses assigned charge on a shift
+HC_ALW_ONCALL,Allowance,On-call standby pay,USD,"5.00 an hour on standby; call-back hours paid at time and a half, minimum two hours",Surgical services and imaging staff on the on-call rota
+HC_ALW_PRECEPT,Allowance,Preceptor premium,USD,1.50 an hour while precepting a new graduate,Registered nurses named as preceptor
+HC_ALW_SPECCERT,Allowance,Specialty certification premium,USD,1.25 an hour while the specialty certification is current,Registered nurses holding a current critical care or emergency nursing certification
+HC_OTP_SIGNON,One-time payment,Nurse sign-on bonus,USD,"10,000 paid half on hire and half after 12 months; repaid pro rata on resignation",Registered nurses hired into hard-to-fill units
+HC_OTP_PICKUP,One-time payment,Extra shift incentive,USD,150 per extra 12-hour shift picked up beyond the schedule,Registered nurses during a declared staffing shortage

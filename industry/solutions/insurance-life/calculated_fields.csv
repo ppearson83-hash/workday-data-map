@@ -1,0 +1,12 @@
+Field name,Business object,Kind,What it works out,Used by
+LIFE CF Reserve Movement Type,Journal line,Evaluate expression,"Opening / new business / experience / assumption unlock / interest accretion / releases, from the journal source and account (2000, 2010, 2020)",LIFE Reserve roll-forward by product and cohort
+LIFE CF Is Separate Account,Journal line,True or false,"True when the ledger account is 1500, 1510, 2100 or 2110",LIFE Separate account reconciliation
+LIFE CF Fund Net,Journal line,Arithmetic,Asset side minus liability side by fund; must be zero,LIFE Separate account reconciliation
+LIFE CF Attributable Expense,Journal line,Lookup related value,Acquisition / maintenance and claims / investment / non-attributable from the cost center hierarchy,LIFE Expense attribution
+LIFE CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid scheme invoices,LIFE Scheme premium ageing
+LIFE CF Grace Band,Customer invoice,Evaluate expression,Within grace (0-31 days) / lapse notice due (32-45) / cover lapsed (over 45) from LIFE CF Days Overdue,LIFE Scheme premium ageing
+LIFE CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,LIFE Pay position in range
+LIFE CF Licence days to expiry,Worker certification,Date difference,Days from today to the licence or certificate expiry; negative when lapsed,LIFE Licences and certifications due or lapsed
+LIFE CF Commission Hold,Worker,True or false,"True when a required producer licence, appointment or registration is lapsed; the commission integration holds payment",LIFE Licences and certifications due or lapsed
+LIFE CF Regulated Role,Job profile,True or false,"True when the profile requires a senior manager, certified person, producer licence or registration certification",LIFE Senior manager and certification register
+LIFE CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",LIFE Headcount and attrition

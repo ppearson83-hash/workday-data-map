@@ -1,0 +1,14 @@
+Field name,Business object,Kind,What it works out,Used by
+NFP CF Is Restricted,Journal line,True or false,True when the line's restriction class is one of the with-donor-restrictions values,NFP Statement of activities by restriction class
+NFP CF Functional Line,Journal line,Lookup related value,"Function worktag on the line (Program services / Management and general / Fundraising), falling back to the cost center hierarchy branch",NFP Statement of functional expenses
+NFP CF Natural Expense Line,Journal line,Lookup related value,"Expense account summary (staff, grants out, programme, occupancy, other)",NFP Statement of functional expenses
+NFP CF Grant Days Remaining,Grant,Date difference,Days from today to the grant end date,NFP Grant budget versus actual
+NFP CF Grant Burn Rate,Grant,Arithmetic,"Spend to date divided by the award, against the share of the grant period gone",NFP Grant budget versus actual
+NFP CF Pledge Ageing Band,Journal line,Evaluate expression,Not yet due / 1-90 days late / over 90 days late from the pledge due date,NFP Pledges receivable ageing
+NFP CF Program Spend Ratio,Journal line,Arithmetic,Program services expense divided by total expense,NFP Program spend ratio and fundraising efficiency
+NFP CF Cost To Raise A Dollar,Journal line,Arithmetic,Fundraising expense divided by contributions and grants,NFP Program spend ratio and fundraising efficiency
+NFP CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,NFP Pay position in range
+NFP CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,NFP Safeguarding and mandatory training due or lapsed
+NFP CF Cleared To Work,Worker,True or false,True when the background check is clear and every certification the job needs is current,NFP Safeguarding and mandatory training due or lapsed
+NFP CF Position Funding End,Position,Lookup related value,End date of the grant the position is charged to,NFP Headcount by funding source
+NFP CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",NFP Headcount by funding source

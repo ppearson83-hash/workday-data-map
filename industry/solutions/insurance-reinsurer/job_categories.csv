@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+XRE_JC_KEYFN,Key function holder,"Heads of the regulated key functions (risk, compliance, actuarial, internal audit) and senior managers; need regulator approval or notification, fitness and propriety each year, and are material risk takers"
+XRE_JC_RISKTAKER,Underwriting and risk-taking,Jobs that bind the group to risk under a written authority; material risk takers when the authority passes the threshold
+XRE_JC_TECHNICAL,Actuarial and technical,"Actuarial, catastrophe modelling, claims and technical accounting jobs; their cost is mostly directly attributable under IFRS 17"
+XRE_JC_CORP,Corporate and operations,"Finance, investments, technology, people and legal jobs"

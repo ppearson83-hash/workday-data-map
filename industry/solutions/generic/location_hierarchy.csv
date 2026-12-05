@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+GEN_LH_GLOBAL,Example Works all sites,Location hierarchy,Global region,,,,,
+GEN_LH_NA,Example Works North America,Location hierarchy,Region,GEN_LH_GLOBAL,,,,
+GEN_LH_UKI,Example Works UK and Ireland,Location hierarchy,Region,GEN_LH_GLOBAL,,,,

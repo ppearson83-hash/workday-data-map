@@ -1,0 +1,33 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+LS_JP_SCIENTIST,LS_JP_SCIENTIST,Research Scientist,Designs and runs experiments to find development candidates.,LS_JF_RESEARCH,Individual contributor,LS_JC_RD,yes,2000-01-01,no
+LS_JP_LABTECH,LS_JP_LABTECH,Laboratory Technician,Runs assays and keeps lab records to GLP standards.,LS_JF_RESEARCH,Individual contributor,LS_JC_RD,yes,2000-01-01,no
+LS_JP_STUDYDIR,LS_JP_STUDYDIR,Study Director (GLP),Single point of control for a GLP study and signs its final report.,LS_JF_RESEARCH,Manager,LS_JC_RD,yes,2000-01-01,no
+LS_JP_CRA,LS_JP_CRA,Clinical Research Associate,Monitors investigator sites against the protocol and GCP.,LS_JF_CLINICAL,Individual contributor,LS_JC_RD,yes,2000-01-01,no
+LS_JP_CTM,LS_JP_CTM,Clinical Trial Manager,"Runs a clinical study, its CRO and its budget.",LS_JF_CLINICAL,Manager,LS_JC_RD,yes,2000-01-01,no
+LS_JP_MEDMON,LS_JP_MEDMON,Medical Monitor,Physician responsible for the medical oversight of study participants.,LS_JF_CLINICAL,Director,LS_JC_RD,yes,2000-01-01,no
+LS_JP_BIOSTAT,LS_JP_BIOSTAT,Biostatistician,Writes the statistical analysis plan and analyses study data.,LS_JF_CLINICAL,Individual contributor,LS_JC_RD,yes,2000-01-01,no
+LS_JP_REGAFF,LS_JP_REGAFF,Regulatory Affairs Manager,Prepares and maintains submissions to regulators.,LS_JF_REGSAFE,Manager,LS_JC_RD,yes,2000-01-01,no
+LS_JP_QPPV,LS_JP_QPPV,Qualified Person for Pharmacovigilance,Named on the marketing authorisations; answers to regulators for the safety system.,LS_JF_REGSAFE,Director,LS_JC_RD,yes,2000-01-01,no
+LS_JP_PVSCI,LS_JP_PVSCI,Drug Safety Scientist,Processes adverse event cases and detects safety signals.,LS_JF_REGSAFE,Individual contributor,LS_JC_RD,yes,2000-01-01,no
+LS_JP_PRODOP,LS_JP_PRODOP,Production Operator,Runs manufacturing steps in classified areas following batch records; paid hourly on shifts.,LS_JF_MFG,Individual contributor,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_PRODSUP,LS_JP_PRODSUP,Production Supervisor,Leads a manufacturing shift and signs batch record steps.,LS_JF_MFG,Supervisor,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_QCANALYST,LS_JP_QCANALYST,QC Analyst,Tests materials and product in the quality control lab.,LS_JF_QUALITY,Individual contributor,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_QAMGR,LS_JP_QAMGR,Quality Assurance Manager,"Owns deviations, CAPA, audits and the GxP training system.",LS_JF_QUALITY,Manager,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_QP,LS_JP_QP,Qualified Person,Certifies each batch before release; named on the manufacturing licence.,LS_JF_QUALITY,Director,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_TRAINCOORD,LS_JP_TRAINCOORD,GxP Training Coordinator,"Keeps curricula, the training matrix and inspection-ready training records.",LS_JF_QUALITY,Individual contributor,LS_JC_COGS,yes,2000-01-01,no
+LS_JP_MSL,LS_JP_MSL,Medical Science Liaison,Scientific exchange with healthcare professionals; never promotes.,LS_JF_MEDICAL,Individual contributor,LS_JC_COMM,yes,2000-01-01,no
+LS_JP_SALESREP,LS_JP_SALESREP,Specialty Sales Representative,Promotes approved products to prescribers within the code of practice.,LS_JF_COMM,Individual contributor,LS_JC_COMM,yes,2000-01-01,no
+LS_JP_SALESDIR,LS_JP_SALESDIR,Regional Sales Director,Leads field sales for a region.,LS_JF_COMM,Director,LS_JC_COMM,yes,2000-01-01,no
+LS_JP_GLACCT,LS_JP_GLACCT,General Ledger Accountant,Posts journals and reconciles accounts.,LS_JF_ACCT,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_AP,LS_JP_AP,Accounts Payable Specialist,Processes supplier and investigator invoices and payments.,LS_JF_ACCT,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_REVACCT,LS_JP_REVACCT,Revenue and Gross-to-Net Accountant,"Sets up contracts, books gross-to-net and licence revenue.",LS_JF_ACCT,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_BILLING,LS_JP_BILLING,Billing and Chargeback Specialist,Invoices wholesalers and processes chargeback credits.,LS_JF_ACCT,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_COLLECT,LS_JP_COLLECT,Credit and Collections Specialist,Applies cash and resolves wholesaler deductions.,LS_JF_ACCT,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_TAX,LS_JP_TAX,R&D Tax Manager,Prepares the R&D credit claims and the tax book.,LS_JF_ACCT,Manager,LS_JC_GA,yes,2000-01-01,no
+LS_JP_CONTROLLER,LS_JP_CONTROLLER,Controller,Owns the close and the accounting policies.,LS_JF_ACCT,Director,LS_JC_GA,yes,2000-01-01,no
+LS_JP_CLINFIN,LS_JP_CLINFIN,Clinical Finance Analyst,Budgets studies and reviews the CRO accruals each month.,LS_JF_FPA,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_FPA,LS_JP_FPA,FP&A Analyst,Builds the plan and explains variances by compound and phase.,LS_JF_FPA,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_CFO,LS_JP_CFO,Chief Financial Officer,Leads finance and operations.,LS_JF_ACCT,Executive vice president,LS_JC_GA,no,2000-01-01,no
+LS_JP_HRBP,LS_JP_HRBP,People Partner,Advises managers on people matters.,LS_JF_PEOPLE,Individual contributor,LS_JC_GA,yes,2000-01-01,no
+LS_JP_COMPLIANCE,LS_JP_COMPLIANCE,Healthcare Compliance Officer,"Runs the code of practice, transparency reporting and anti-bribery controls.",LS_JF_LEGAL,Manager,LS_JC_GA,yes,2000-01-01,no
+LS_JP_CSV,LS_JP_CSV,Computer System Validation Engineer,"Validates GxP systems, including the learning system, before use and after change.",LS_JF_IT,Individual contributor,LS_JC_GA,yes,2000-01-01,no

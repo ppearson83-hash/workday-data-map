@@ -1,0 +1,8 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+BANK_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees of Example Harbour Bank plc (including staff working for the card company)
+BANK_SAL_IE,Salary,Ireland base salary,EUR,Pay range of the grade,Employees of Example Harbour Bank Ireland DAC
+BANK_ALW_SATURDAY,Allowance,Saturday branch working allowance,GBP,45 per Saturday worked,Branch staff on the Saturday rota (collective agreement BANK_CA_UK_PAY)
+BANK_ALW_SHIFT,Allowance,24/7 shift allowance,GBP,20% of base salary,Fraud operations staff on the 24/7 rota (collective agreement BANK_CA_UK_PAY)
+BANK_ALW_ONCALL,Allowance,Technology on-call allowance,GBP,300 per on-call week,Engineers on the production on-call rota
+BANK_ALW_LONDON,Allowance,London weighting,GBP,4500 a year,Employees based at the London treasury office
+BANK_ALW_ROLE_IE,Allowance,Role-based allowance (fixed pay),EUR,Set for the role each year; not linked to performance and not reduced by malus,"Irish material risk takers, so fixed pay keeps variable pay inside the bonus cap"

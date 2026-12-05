@@ -1,0 +1,9 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+AM_TO_UK_HOL,UK annual leave,GB,Days,"27 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+AM_TO_UK_SICK,UK company sick pay,GB,Days,"20 days full pay a year, then statutory sick pay",None,UK employees after probation
+AM_TO_LU_HOL,Luxembourg annual leave,LU,Days,"26 days, plus extra days the collective agreement grants with seniority",Up to 31 March of the next year,Luxembourg employees
+AM_TO_DE_HOL,German annual leave,DE,Days,30 days (statutory minimum 20 on a five-day week),Up to 31 March of the next year,Frankfurt branch employees
+AM_TO_US_PTO,US paid time off,US,Days,20 days a year accrued each pay period,Up to 5 days,US employees
+AM_TO_US_SICK,US paid sick time,US,Hours,"56 hours a year, front-loaded (New York City rule)",Up to 40 hours,US employees
+AM_TO_BLOCK,Mandatory block leave,All,Days,"10 consecutive working days a year away from all trading, payment and system access, taken from the annual leave balance",None (must be taken by 31 December),"Portfolio managers, dealers and anyone who can release payments or change fund data"
+AM_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Regular employees in every company

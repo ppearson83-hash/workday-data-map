@@ -1,0 +1,28 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+LS_SC_CRO,Clinical research organisation services,Clinical,6100,no,yes
+LS_SC_SITES,Investigator site fees and patient costs,Clinical,6110,no,no
+LS_SC_CENTRAL_LAB,Central laboratory and imaging services,Clinical,6100,no,no
+LS_SC_CLINSUP,Clinical trial supplies and comparator drugs,Clinical,6120,no,no
+LS_SC_PRECLIN,Preclinical studies (contract research),Research,6130,no,no
+LS_SC_REAGENTS,Laboratory consumables and reagents,Research,6140,no,no
+LS_SC_LABEQUIP,Laboratory equipment,Research,1400,yes,no
+LS_SC_REGFEES,Regulatory agency fees,Regulatory,6150,no,no
+LS_SC_PV,Pharmacovigilance services,Regulatory,6160,no,yes
+LS_SC_RAW,Raw materials and packaging components,Manufacturing,1300,no,no
+LS_SC_API,Active pharmaceutical ingredient (contract supply),Manufacturing,1310,no,no
+LS_SC_PLANTEQUIP,Plant and production equipment,Manufacturing,1420,yes,no
+LS_SC_MAINT,Plant maintenance and calibration,Manufacturing,6310,no,no
+LS_SC_PROMO,Marketing and promotion,Commercial,6200,no,no
+LS_SC_MEDED,Medical education and congresses,Commercial,6210,no,yes
+LS_SC_ACCESS,Market access and pricing studies,Commercial,6220,no,no
+LS_SC_CONTRACTORS,Contractors and agency staff,People,6060,no,no
+LS_SC_RECRUIT,Recruiting fees and job boards,People,6070,no,no
+LS_SC_TRAINING,GxP training and qualification courses,People,6080,no,no
+LS_SC_RENT,Rent and service charges,Facilities,6300,no,yes
+LS_SC_CSV,Software and system validation services,Technology,6320,no,yes
+LS_SC_TRAVEL,Travel and accommodation,Travel,6400,no,no
+LS_SC_MEALS,Meals and hospitality,Travel,6410,no,no
+LS_SC_LEGAL,Legal and patent services,Professional fees,6420,no,no
+LS_SC_AUDIT,Audit and accounting,Professional fees,6430,no,no
+LS_SC_INSURANCE,Clinical trial and product liability insurance,Professional fees,6440,no,yes
+LS_SC_OFFICE,Office supplies,General,6470,no,no

@@ -1,0 +1,33 @@
+Summary ID,Name,Parent,Statement
+EXC_S_BS,Balance sheet,,Balance sheet
+EXC_S_ASSETS,Assets,EXC_S_BS,Balance sheet
+EXC_S_INV,Invested assets,EXC_S_ASSETS,Balance sheet
+EXC_S_CASH,Cash and short-term investments,EXC_S_ASSETS,Balance sheet
+EXC_S_PREMREC,Premiums and agents' balances receivable,EXC_S_ASSETS,Balance sheet
+EXC_S_REINSA,Reinsurance assets,EXC_S_ASSETS,Balance sheet
+EXC_S_OTHREC,Other receivables and accrued income,EXC_S_ASSETS,Balance sheet
+EXC_S_DEFCOST,Deferred acquisition costs and prepaids,EXC_S_ASSETS,Balance sheet
+EXC_S_NCA,Property and equipment and other non-current assets,EXC_S_ASSETS,Balance sheet
+EXC_S_IC_A,Intercompany assets,EXC_S_ASSETS,Balance sheet
+EXC_S_LIAB,Liabilities,EXC_S_BS,Balance sheet
+EXC_S_LOSSRES,Loss and loss adjustment expense reserves,EXC_S_LIAB,Balance sheet
+EXC_S_UPR,Unearned premium and premium-related liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_REINSL,Reinsurance liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_IFRS17,IFRS 17 insurance contract liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_AP,Payables and accruals,EXC_S_LIAB,Balance sheet
+EXC_S_TAXL,Tax and payroll liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_NCL,Debt and other non-current liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_IC_L,Intercompany liabilities,EXC_S_LIAB,Balance sheet
+EXC_S_EQUITY,Equity,EXC_S_BS,Balance sheet
+EXC_S_PL,Income statement,,Income statement
+EXC_S_PREM,Earned premium,EXC_S_PL,Income statement
+EXC_S_LOSS,Losses and loss adjustment expenses,EXC_S_PL,Income statement
+EXC_S_UWEXP,Other underwriting expenses,EXC_S_PL,Income statement
+EXC_S_PEOPLE,People costs,EXC_S_UWEXP,Income statement
+EXC_S_OPEX,Operating costs,EXC_S_UWEXP,Income statement
+EXC_S_DA,Depreciation and amortisation,EXC_S_UWEXP,Income statement
+EXC_S_FEES,Fee and service revenue,EXC_S_PL,Income statement
+EXC_S_NII,Net investment income and gains,EXC_S_PL,Income statement
+EXC_S_OTHER,Other income and expense,EXC_S_PL,Income statement
+EXC_S_TAX,Income tax,EXC_S_PL,Income statement
+EXC_S_STAT,Statistics,,Statistical

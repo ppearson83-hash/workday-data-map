@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+NFP_AS_CHART,Example Relief Network chart of accounts,NFP_CO_US;NFP_CO_UK;NFP_CO_KE;NFP_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+NFP_AS_SORP,UK Charities SORP statement of financial activities view,NFP_CO_UK,"Alternate summaries for the UK accounts: income from donations and legacies, charitable activities, trading, investments; expenditure on raising funds and charitable activities"

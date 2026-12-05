@@ -691,7 +691,45 @@ REAL_ESTATE = {
     'sub_sectors': [],
 }
 
-INDUSTRIES = [GENERIC, INSURANCE, BANKING, HEALTHCARE, HIGHER_ED, PUBLIC_SECTOR, NONPROFIT, PROF_SERVICES, SAAS, MANUFACTURING, RETAIL, UTILITIES, REAL_ESTATE]
+LIFE_SCIENCES = {
+    'id': 'life_sciences', 'name': 'Life sciences and pharma', 'group': 'Healthcare',
+    'summary': 'Research-led companies that fund clinical studies years before revenue, make product under GMP, and sell through wholesalers with rebates; Finance tracks spend by compound, study and phase, accrues clinical costs from CRO data, and claims R&D tax relief.',
+    'fits': 'Pharmaceutical and biotech companies, contract research and manufacturing organisations, and medical device makers with a clinical programme.',
+    'decisions': {
+        'D1': 'Clinical and research cost at study, compound and phase level; batch and lot detail stay in the manufacturing and quality systems, summarised by product and site.',
+        'D2': 'Native Workday for purchasing, payroll and project cost; CRO accruals, ERP inventory and gross-to-net estimates arrive through Accounting Center with one journal source each.',
+        'D3': 'US GAAP or IFRS primary book (R&D credits reduce cost or tax expense there) with tax adjustments for the claim workings, IFRS or local GAAP statutory books, and management adjustments.',
+        'D4': 'Compound, therapeutic area, clinical study (project), development phase, product and site are governed; every R&D line needs compound and study.',
+        'D5': 'Clinical operations certify CRO and site accruals each month; commercial finance certifies rebate and chargeback accruals; the tax team certifies the R&D claim.',
+        'D6': 'Investigator and site payments run as supplier settlements against study milestones; wholesaler receipts and chargeback credits reconcile in Workday.',
+        'D7': 'Each clinical accrual traces to the CRO work order and patient or visit counts; every batch write-off traces to a quality decision.',
+        'D8': 'Entity and site security, with the R&D entity, the manufacturing entity and the commercial entity closing separately; intercompany supply at transfer prices in several currencies.',
+    },
+    'accounts': [
+        A('Clinical trial accrual', 'D5', r'clinical (trial |study )?accru|\bcro accru'),
+        A('Clinical study expense', 'D1', r'clinical (trial|study|research) (cost|expense)|investigator (fee|grant)'),
+        A('R&D tax credit receivable', 'D3', r'r&d tax|research (and development )?tax (credit|relief)|\brdec\b'),
+        A('Acquired in-process R&D', 'D5', r'in.process (r&d|research)|\bipr&d\b'),
+        A('Active ingredient and finished pack inventory', 'D1', r'active (pharmaceutical )?ingredient|finished pack'),
+        A('Batch rejection and write-off', 'D5', r'batch (reject|write|scrap)|rejected batch'),
+        A('Rebate and chargeback accrual', 'D5', r'(customer|government|medicaid|commercial) rebate|rebates and chargebacks|wholesaler chargeback|gross.to.net'),
+        A('Milestone and licence revenue', 'D5', r'(development|regulatory|licen[cs]e) milestone|milestone and licen[cs]e|out.licen[cs]'),
+    ],
+    'worktags': [
+        W('Compound or molecule', 'D4', 'LSX-101, LSX-204', [], [r'compound|molecule']),
+        W('Therapeutic area', 'D4', 'Oncology, immunology', [], [r'therapeutic area']),
+        W('Clinical study', 'D5', 'Phase II study, investigator-led study', ['PROJECT'], [r'clinical (study|trial)']),
+        W('Development phase', 'D3', 'Discovery, phase I, phase III, launched', [], [r'development phase|clinical phase']),
+        W('Site (lab or plant)', 'D8', 'Research lab, GMP plant', ['LOCATION'], [r'\blab(oratory)?\b|\bplant\b']),
+    ],
+    'books': [B('Primary book', 'D3', r'common|primary|accrual basis'), B('Tax adjustments', 'D3', r'tax (book|adjust)'), B('IFRS adjustments', 'D3', r'ifrs'), B('Local GAAP adjustments', 'D3', r'local gaap'), B('Management adjustments', 'D3', r'management')],
+    'signals': [S('CRO or clinical accrual feed', 'D2', 'journal_source', r'\bcro\b|clinical (trial|study|accrual)'), S('Clinical and research spend categories', 'D1', 'spend_category', r'clinical research|clinical trial|investigator site'), S('Product sales revenue category', 'D1', 'revenue_category', r'product sales'), S('Milestone or royalty revenue category', 'D5', 'revenue_category', r'milestones?$|royalties received|royalty income'), S('Manufacturing or ERP inventory feed', 'D2', 'journal_source', r'\berp\b|batch (release|record)')],
+    'recipes': [R('RC-01', 'Clinical trial accrual from CRO and site data', 'D5', 'CRO work order, monthly activity file, accrual, true-up on invoice'), R('RC-02', 'Investigator and site payments', 'D6', 'Visit or milestone reached, supplier invoice, settlement'), R('RC-03', 'R&D cost by compound, study and phase', 'D4', 'Time, purchases and accruals tagged to the study project'), R('RC-04', 'R&D tax credit claim', 'D3', 'Qualifying cost report, claim, tax adjustment book entry'), R('RC-05', 'Batch release, inventory and cost of goods', 'D2', 'ERP batch release, inventory journal, rejection write-off'), R('RC-06', 'Rebate and chargeback accrual', 'D5', 'Gross sales, estimate, wholesaler credit, true-up'), R('RC-07', 'Licensing milestones and royalties', 'D5', 'Milestone met, invoice, royalty report, revenue'), R('RC-08', 'Intercompany supply and close', 'D8', 'Transfer-priced supply, elimination, revaluation, period close')],
+    'accelerators': accel('Life sciences chart with compound, therapeutic area, study, phase, product and site worktags.', 'Rules for clinical accruals, R&D capitalisation tests, inventory and gross-to-net.', 'Connectors for CRO data, the manufacturing ERP and wholesaler chargebacks.', 'Primary book with tax (R&D claim workings), IFRS, local GAAP and management adjustments.', 'R&D spend by compound and phase, cost per patient and gross-to-net views.', 'Clinical accrual review, batch write-off sign-off and R&D claim reconciliation.'),
+    'sub_sectors': [],
+}
+
+INDUSTRIES = [GENERIC, INSURANCE, BANKING, HEALTHCARE, HIGHER_ED, PUBLIC_SECTOR, NONPROFIT, PROF_SERVICES, SAAS, MANUFACTURING, RETAIL, UTILITIES, REAL_ESTATE, LIFE_SCIENCES]
 
 
 def build():
