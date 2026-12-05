@@ -1,0 +1,10 @@
+Shift ID,Worker,Store,Date,Start,End,Hours,Organization schedule,Notes
+RTL_SS_0001,RTL_EMP_0010,RTL_LOC_S101,2027-11-26,07:00,15:00,7.5,RTL_OS_S101_W43,Opening assistant manager; fire marshal on shift
+RTL_SS_0002,RTL_EMP_0011,RTL_LOC_S101,2027-11-26,14:00,22:00,7.5,RTL_OS_S101_W43,Closing keyholder; cash office
+RTL_SS_0003,RTL_EMP_0012,RTL_LOC_S101,2027-11-26,11:00,19:00,7.5,RTL_OS_S101_W43,"Floor, womenswear"
+RTL_SS_0004,RTL_EMP_0013,RTL_LOC_S101,2027-11-26,07:00,15:00,7.5,RTL_OS_S101_W43,Till 1; age-restricted sales certificate current
+RTL_SS_0005,RTL_EMP_0014,RTL_LOC_S101,2027-11-26,15:00,21:00,5.5,RTL_OS_S101_W43,Seasonal associate; peak weekend
+RTL_SS_0006,RTL_EMP_0016,RTL_LOC_S201,2027-11-26,05:00,11:00,5.5,RTL_OS_S201_W43,Delivery; published 14 days ahead
+RTL_SS_0007,RTL_EMP_0017,RTL_LOC_S201,2027-11-26,12:00,20:00,7.5,RTL_OS_S201_W43,"Seasonal cashier; moved one hour after publishing, penalty pay due"
+RTL_SS_0008,RTL_EMP_0023,RTL_LOC_S501,2027-11-27,07:30,15:30,7.5,RTL_OS_S501_W43,Guaranteed hours part-timer
+RTL_SS_0009,RTL_EMP_0024,RTL_LOC_S501,2027-11-27,12:30,20:30,7.5,RTL_OS_S501_W43,Seasonal associate

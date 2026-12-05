@@ -1,0 +1,124 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating bank account,Asset,RTL_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - store deposit account,Asset,RTL_S_CASH,Location,D6,Store takings deposited daily; reconciled store by store and day by day
+1020,Cash - payroll account,Asset,RTL_S_CASH,,D6,Funds the weekly and monthly pay runs
+1030,Store change funds and safes,Asset,RTL_S_CASH,Location,D6,Till floats and safe cash held in each store; counted at every store-day close
+1040,Cash in transit - store deposits,Asset,RTL_S_CASH,Location,D6,Collected by the cash carrier and not yet on the bank statement
+1050,Tender clearing - card,Asset,RTL_S_CASH,Location;Channel,D6,Card tender from the tills and the website; cleared to zero by the processor settlement
+1060,Tender clearing - digital wallets and instalment providers,Asset,RTL_S_CASH,Channel,D6,Wallet and pay-later tender; cleared by each provider payout
+1070,Tender clearing - marketplace payouts,Asset,RTL_S_CASH,Customer;Channel,D6,Marketplace sales net of commission until the payout lands
+1080,Tender clearing - gift card redemptions,Asset,RTL_S_CASH,Location;Channel,D5,Gift cards taken as tender in the US company; settled weekly with the gift card company
+1100,Trade receivables,Asset,RTL_S_AR,Customer,D6,"Wholesale, marketplace and corporate gift card invoices"
+1110,Allowance for doubtful accounts,Asset,RTL_S_AR,Customer,D5,Contra asset; expected credit loss on trade receivables
+1130,Unapplied customer cash,Asset,RTL_S_AR,Customer,D6,Contra asset until payments are matched to invoices
+1150,Vendor allowances receivable,Asset,RTL_S_AR,Sales item,D5,"Rebates, damage allowances and marketing co-op claimed from suppliers"
+1200,Merchandise inventory - stores,Asset,RTL_S_INV,Location;Sales item,D1,Stock ledger at cost by store and merchandise category; moved only by the stock ledger feed
+1210,Merchandise inventory - distribution centres,Asset,RTL_S_INV,Location;Sales item,D1,Received from suppliers and not yet sent to stores or customers
+1220,Merchandise inventory in transit,Asset,RTL_S_INV,Sales item,D1,Title passed at the supplier port and not yet received
+1230,Inventory shrink reserve,Asset,RTL_S_INV,Location;Sales item,D5,"Contra inventory: estimated shrink since the last physical count, certified by merchandising each period"
+1240,Returns asset - right to recover goods,Asset,RTL_S_INV,Sales item,D5,Cost of goods expected back from the returns reserve
+1250,Prepaid expenses,Asset,RTL_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1270,VAT and sales tax recoverable,Asset,RTL_S_PREPAID,,D8,
+1300,Store fixtures and fittings,Asset,RTL_S_NCA,Location,D5,Business assets by store
+1310,Accumulated depreciation - store fixtures and fittings,Asset,RTL_S_NCA,Location,D5,
+1320,Leasehold improvements,Asset,RTL_S_NCA,Location,D5,Depreciated over the shorter of the lease and the useful life
+1330,Accumulated depreciation - leasehold improvements,Asset,RTL_S_NCA,Location,D5,
+1340,Point of sale and store technology equipment,Asset,RTL_S_NCA,Location,D5,"Tills, handhelds and self-checkouts"
+1350,Accumulated depreciation - store technology equipment,Asset,RTL_S_NCA,Location,D5,
+1360,Distribution centre equipment,Asset,RTL_S_NCA,Location,D5,"Racking, conveyors and powered trucks"
+1370,Accumulated depreciation - distribution centre equipment,Asset,RTL_S_NCA,Location,D5,
+1380,Construction in progress - store openings and refits,Asset,RTL_S_NCA,Project;Location,D5,Capital project costs until the store opens or the refit completes
+1450,Right-of-use assets - store leases,Asset,RTL_S_NCA,Location,D3,One lease per store and distribution centre
+1460,Accumulated depreciation - right-of-use assets,Asset,RTL_S_NCA,Location,D3,
+1500,Intercompany receivable,Asset,RTL_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each week
+1510,Intercompany loan receivable,Asset,RTL_S_IC_A,Intercompany affiliate,D8,
+1520,Investment in subsidiaries,Asset,RTL_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable - merchandise suppliers,Liability,RTL_S_AP,,D6,Control account for merchandise invoices matched to stock ledger receipts
+2005,Accounts payable - other suppliers,Liability,RTL_S_AP,,D6,Control account for goods-not-for-resale and services
+2010,Merchandise received not invoiced,Liability,RTL_S_AP,Sales item,D5,Stock ledger receipts awaiting the supplier invoice
+2015,Goods and services received not invoiced,Liability,RTL_S_AP,Cost center;Spend category,D5,Receipt accruals for non-merchandise
+2020,Accrued expenses,Liability,RTL_S_AP,Cost center;Spend category,D5,
+2030,Accrued wages - hourly,Liability,RTL_S_AP,Cost center;Location,D5,"Hours worked since the last weekly pay run, accrued at period end from time clock hours"
+2040,Accrued bonuses and incentives,Liability,RTL_S_AP,Cost center,D5,Store manager quarterly bonus and the support office annual bonus
+2050,Accrued holiday pay,Liability,RTL_S_AP,Cost center,D5,"Earned and untaken holiday, including rolled-up holiday pay for irregular-hours UK workers"
+2100,Gift card liability,Liability,RTL_S_CUSTL,Channel,D5,Cards sold and not yet redeemed; held in the gift card company for US cards
+2110,Loyalty points liability,Liability,RTL_S_CUSTL,Channel,D5,"Value of points issued and expected to be redeemed, after expected forfeiture"
+2120,Sales returns reserve,Liability,RTL_S_CUSTL,Sales item;Channel,D5,Refunds expected on sales already made; returns rate certified by merchandising each period
+2130,Deferred revenue - special orders and layaway,Liability,RTL_S_CUSTL,Location;Channel,D5,Deposits taken before the goods are handed over
+2140,Store credit and merchandise credits,Liability,RTL_S_CUSTL,Channel,D5,Credits issued on returns without a receipt
+2150,Unclaimed property payable,Liability,RTL_S_CUSTL,,D5,Gift card balances due to the states under unclaimed property rules
+2200,Sales tax payable,Liability,RTL_S_TAXL,Location,D8,By store and state; online sales by ship-to state
+2210,VAT payable,Liability,RTL_S_TAXL,,D8,UK output VAT
+2220,Payroll taxes and deductions payable,Liability,RTL_S_TAXL,,D6,"Withholding, national insurance and employee deductions from the pay runs"
+2240,Pension and 401(k) contributions payable,Liability,RTL_S_TAXL,,D6,
+2250,Union dues payable,Liability,RTL_S_TAXL,,D6,Dues deducted from UK distribution centre members and paid to the union each month
+2300,Income tax payable,Liability,RTL_S_TAXL,,D8,
+2400,Intercompany payable,Liability,RTL_S_IC_L,Intercompany affiliate,D8,Cleared by intercompany settlement each week
+2410,Intercompany loan payable,Liability,RTL_S_IC_L,Intercompany affiliate,D8,
+2500,Lease liabilities - current,Liability,RTL_S_NCL,Location,D3,Store and distribution centre leases due within a year
+2510,Lease liabilities - non-current,Liability,RTL_S_NCL,Location,D3,
+2520,Asset retirement obligations - store fit-out removal,Liability,RTL_S_NCL,Location,D5,Cost to return each store unit to shell at lease end
+2600,Revolving credit facility,Liability,RTL_S_NCL,,D6,Drawn before peak to buy seasonal stock; repaid in January
+3000,Share capital,Equity,RTL_S_EQUITY,,D8,
+3100,Retained earnings,Equity,RTL_S_EQUITY,,D8,
+3200,Currency translation reserve,Equity,RTL_S_EQUITY,,D8,Translation of the UK company into USD
+4000,Sales - stores,Revenue,RTL_S_REV,Location;Channel;Sales item;Brand,D1,"Daily summary per store, channel and merchandise category from the sales audit"
+4010,Sales - online,Revenue,RTL_S_REV,Channel;Sales item;Brand,D1,Recognised when the order ships or is collected
+4020,Sales - marketplace,Revenue,RTL_S_REV,Customer;Channel;Sales item;Brand,D1,Gross sales on marketplaces; commission goes to 5110
+4030,Sales - wholesale and corporate,Revenue,RTL_S_REV,Customer;Sales item,D1,Invoiced trade sales
+4050,Sales returns,Revenue,RTL_S_REV,Location;Channel;Sales item,D5,"Contra revenue: refunds and exchanges, and the change in the returns reserve"
+4060,Markdowns and promotional discounts,Revenue,RTL_S_REV,Location;Channel;Sales item,D5,"Point-of-sale price reductions and coupons, kept apart from gross sales"
+4070,Employee discount,Revenue,RTL_S_REV,Location;Sales item,D5,Contra revenue: the colleague discount at the till
+4080,Loyalty points issued,Revenue,RTL_S_REV,Channel,D5,"Contra revenue: stand-alone value of points earned, deferred to 2110"
+4100,Gift card breakage income,Revenue,RTL_S_REV,Channel,D5,"Released in proportion to redemptions, using the certified breakage rate"
+4110,Delivery and service income,Revenue,RTL_S_REV,Channel,D1,"Delivery charges, alterations and assembly"
+5000,Cost of goods sold - merchandise,Expense,RTL_S_COGS,Location;Sales item;Brand,D1,Weighted average cost from the stock ledger
+5010,Freight in and duty,Expense,RTL_S_COGS,Sales item,D1,Capitalised into inventory and released with cost of goods sold
+5020,Inventory shrink,Expense,RTL_S_COGS,Location;Sales item,D5,"Book-to-physical differences at count, plus the change in the shrink reserve"
+5030,Inventory write-downs and damages,Expense,RTL_S_COGS,Location;Sales item,D5,"Damaged, obsolete and below-cost stock"
+5040,Vendor allowances and rebates,Expense,RTL_S_COGS,Sales item,D5,Contra cost of goods sold
+5100,Card and tender processing fees,Expense,RTL_S_COGS,Location;Channel,D6,Split out of each processor settlement
+5110,Marketplace commissions,Expense,RTL_S_COGS,Customer;Channel,D1,Deducted from marketplace payouts
+5120,Fulfilment and shipping to customers,Expense,RTL_S_SUPPLY,Channel;Spend category,D1,Parcel carriers and packaging for online orders
+6000,Store wages - hourly,Expense,RTL_S_PEOPLE,Cost center;Location,D5,Weekly hourly pay by store; the base for the labour-to-sales ratio
+6005,Store salaries - management,Expense,RTL_S_PEOPLE,Cost center;Location,D5,Store and assistant store managers
+6010,Overtime and premium pay,Expense,RTL_S_PEOPLE,Cost center;Location,D5,"Overtime, night and Sunday premiums, and predictive scheduling penalty pay"
+6020,Employer payroll taxes,Expense,RTL_S_PEOPLE,Cost center;Location,D5,
+6030,Employee benefits,Expense,RTL_S_PEOPLE,Cost center,D5,
+6040,Bonus and incentives,Expense,RTL_S_PEOPLE,Cost center,D5,
+6050,Holiday and sick pay,Expense,RTL_S_PEOPLE,Cost center,D5,
+6060,Agency and temporary labour,Expense,RTL_S_PEOPLE,Cost center;Location,D5,Agency workers at the distribution centres in peak
+6070,Salaries - support office,Expense,RTL_S_GA,Cost center,D5,
+6080,Training and certification,Expense,RTL_S_PEOPLE,Cost center;Spend category,D5,"Forklift licences, first aid and fire marshal courses"
+6100,Store rent - variable and short-term,Expense,RTL_S_OCC,Location,D3,Turnover rent and short-term pop-up units outside the lease accounting
+6110,Service charges and property taxes,Expense,RTL_S_OCC,Location,D5,
+6120,Store utilities,Expense,RTL_S_OCC,Location,D5,
+6130,Store repairs and maintenance,Expense,RTL_S_OCC,Location;Spend category,D5,
+6140,Store supplies and packaging,Expense,RTL_S_STORE,Location;Spend category,D5,"Bags, labels, till rolls and cleaning supplies"
+6150,Security and cash collection,Expense,RTL_S_STORE,Location;Spend category,D5,"Guarding, tags and the cash carrier"
+6200,Distribution centre operating costs,Expense,RTL_S_SUPPLY,Cost center;Location;Spend category,D5,
+6300,Marketing and advertising,Expense,RTL_S_SM,Cost center;Channel;Spend category,D5,
+6310,Loyalty programme costs,Expense,RTL_S_SM,Cost center,D5,Platform fees and partner rewards; points value sits in 2110
+6400,Technology and software,Expense,RTL_S_GA,Cost center;Spend category,D5,
+6410,E-commerce platform costs,Expense,RTL_S_GA,Cost center;Channel;Spend category,D5,
+6500,Professional fees,Expense,RTL_S_GA,Cost center;Spend category,D5,
+6510,Travel and expenses,Expense,RTL_S_GA,Cost center;Spend category,D5,District manager store visits
+6520,Insurance,Expense,RTL_S_GA,Cost center,D5,
+6530,Bad debt expense,Expense,RTL_S_GA,Customer,D5,
+6540,Cash over and short,Expense,RTL_S_STORE,Location,D7,Store-day differences between counted and expected tender
+6600,Depreciation - store fixtures and leasehold improvements,Expense,RTL_S_DA,Location,D5,
+6610,Depreciation - technology and distribution equipment,Expense,RTL_S_DA,Cost center;Location,D5,
+6620,Depreciation - right-of-use assets,Expense,RTL_S_DA,Location,D3,
+6630,Store pre-opening costs,Expense,RTL_S_DA,Project;Location,D5,"Training, recruitment and launch marketing before a store opens; never capitalised"
+6640,Store closure and impairment,Expense,RTL_S_DA,Location,D5,Impairment of underperforming stores and closure costs
+7000,Interest income,Revenue,RTL_S_OTHER,,D6,
+7010,Interest expense - borrowings,Expense,RTL_S_OTHER,,D6,
+7015,Interest on lease liabilities,Expense,RTL_S_OTHER,Location,D3,
+7020,Realised exchange gain or loss,Expense,RTL_S_OTHER,,D8,
+7030,Unrealised exchange gain or loss,Expense,RTL_S_OTHER,,D8,Period-end revaluation of GBP supplier and intercompany balances
+8000,Income tax expense,Expense,RTL_S_TAX,,D8,
+9000,Statistical - selling square feet,Statistical,RTL_S_STAT,Location,D1,Sales per square foot
+9010,Statistical - transactions,Statistical,RTL_S_STAT,Location;Channel,D1,Basket count from the sales audit; average transaction value
+9020,Statistical - units sold,Statistical,RTL_S_STAT,Location;Sales item,D1,
+9030,Statistical - labour hours,Statistical,RTL_S_STAT,Location;Cost center,D1,Hours worked from the time clocks; sales per labour hour
+9040,Statistical - headcount,Statistical,RTL_S_STAT,Location;Cost center,D1,"Month-end headcount, seasonal workers counted separately"

@@ -1,0 +1,17 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+RTL_LOC_HQ,Example Outfitters Store Support Centre,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,1 Example Commons,Floor 4,Columbus,OH,43215,US,no
+RTL_LOC_DC_US,Example Outfitters Distribution Centre Ohio,Business site;Warehouse;Ship to,Distribution centre,Standard_Hours_40,America/New_York,en_US,USD,500 Sample Logistics Parkway,,Columbus,OH,43217,US,no
+RTL_LOC_S101,Store 101 Columbus,Business site;Ship to,Store,Standard_Hours_40,America/New_York,en_US,USD,100 Example Market Street,Unit 101,Columbus,OH,43219,US,no
+RTL_LOC_S102,Store 102 Cleveland,Business site;Ship to,Store,Standard_Hours_40,America/New_York,en_US,USD,101 Example Market Street,Unit 102,Cleveland,OH,44113,US,no
+RTL_LOC_S103,Store 103 Pittsburgh,Business site;Ship to,Store,Standard_Hours_40,America/New_York,en_US,USD,102 Example Market Street,Unit 103,Pittsburgh,PA,15222,US,no
+RTL_LOC_S104,Store 104 Philadelphia,Business site;Ship to,Store,Standard_Hours_40,America/New_York,en_US,USD,103 Example Market Street,Unit 104,Philadelphia,PA,19103,US,no
+RTL_LOC_S201,Store 201 Chicago,Business site;Ship to,Store,Standard_Hours_40,America/Chicago,en_US,USD,104 Example Market Street,Unit 201,Chicago,IL,60611,US,no
+RTL_LOC_S202,Store 202 Minneapolis,Business site;Ship to,Store,Standard_Hours_40,America/Chicago,en_US,USD,105 Example Market Street,Unit 202,Minneapolis,MN,55402,US,no
+RTL_LOC_S203,Store 203 Denver,Business site;Ship to,Store,Standard_Hours_40,America/Denver,en_US,USD,106 Example Market Street,Unit 203,Denver,CO,80202,US,no
+RTL_LOC_S204,Store 204 Seattle,Business site;Ship to,Store,Standard_Hours_40,America/Los_Angeles,en_US,USD,107 Example Market Street,Unit 204,Seattle,WA,98101,US,no
+RTL_LOC_UK_SO,Example Outfitters UK Support Office,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,20 Placeholder Square,,Manchester,,M2 2AA,GB,no
+RTL_LOC_DC_UK,Example Outfitters Distribution Centre Midlands,Business site;Warehouse;Ship to,Distribution centre,Standard_Hours_40,Europe/London,en_GB,GBP,3 Sample Logistics Way,,Northampton,,NN4 1AA,GB,no
+RTL_LOC_S501,Store 501 Manchester,Business site;Ship to,Store,Standard_Hours_40,Europe/London,en_GB,GBP,10 Example High Street,,Manchester,,M1 1AA,GB,no
+RTL_LOC_S502,Store 502 Leeds,Business site;Ship to,Store,Standard_Hours_40,Europe/London,en_GB,GBP,11 Example High Street,,Leeds,,LS1 1AA,GB,no
+RTL_LOC_S503,Store 503 Birmingham,Business site;Ship to,Store,Standard_Hours_40,Europe/London,en_GB,GBP,12 Example High Street,,Birmingham,,B1 1AA,GB,no
+RTL_LOC_S504,Store 504 London,Business site;Ship to,Store,Standard_Hours_40,Europe/London,en_GB,GBP,13 Example High Street,,London,,W1A 1AA,GB,no

@@ -1,0 +1,15 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+RTL_INT_POS,Inbound,Sales audit system,"Audited store-day totals by store, channel, merchandise category and tender",Accounting Center batch (journal source RTL_JS_POS); summary cash sales,Accounting Center import with control totals per store-day,Daily by 06:00
+RTL_INT_ECOM,Inbound,Order management system,"Shipped, collected and returned online orders",Accounting Center batch (RTL_JS_ECOM),Accounting Center import,Daily
+RTL_INT_CARD,Inbound,Card processor,"Settlements by store and card scheme, fees split out",Journal source RTL_JS_CARD; bank statement match,Settlement file; fees to 5100,Daily
+RTL_INT_GIFT,Inbound,Gift card processor,"Activations, redemptions and expiries",Accounting Center batch (RTL_JS_GIFT),Accounting Center import; intercompany between the US and gift card companies,Daily
+RTL_INT_LOYALTY,Inbound,Loyalty platform,"Points issued, redeemed and expired",Accounting Center batch (RTL_JS_LOYALTY),Accounting Center import,Daily
+RTL_INT_STOCK,Inbound,Merchandising system (stock ledger),"Receipts, transfers, cost of goods sold, markdowns, count results and shrink reserve",Accounting Center batch (RTL_JS_STOCK),Accounting Center import; count adjustments need approval,Daily; counts when done
+RTL_INT_MARKET,Inbound,Marketplaces,"Settlement reports: sales, refunds, commission, payouts",Accounting Center batch (RTL_JS_MARKET); customer payment,Accounting Center import,Per payout
+RTL_INT_BANK_IN,Inbound,Banks,Statements with store deposits and processor payouts,Bank statement,camt.053 file through the integration engine,Daily
+RTL_INT_FXRATES,Inbound,Rate provider,GBP to USD daily and average rates,Currency rates,Web service,Daily
+RTL_INT_TIMECLOCK,Inbound,Store and distribution time clocks,Clock-in and clock-out punches,Time blocks on the worker,Web service,Every 15 minutes
+RTL_INT_PAY_US,Outbound and inbound,US payroll provider,"Out: workers, pay rates, approved hours and premiums each week. In: pay results",Worker; pay group; journal source RTL_JS_PAYROLL,Payroll interface for pay groups RTL_PG_US_WEEKLY and RTL_PG_US_BIWEEKLY,"Weekly, Monday after time closes"
+RTL_INT_PAY_UK,Outbound and inbound,UK payroll provider,"Out: workers, hours, premiums, union dues. In: pay results",Worker; pay group; journal source RTL_JS_PAYROLL,Payroll interface for RTL_PG_UK_WEEKLY and RTL_PG_UK_MONTHLY,Weekly and monthly
+RTL_INT_BENEFITS,Outbound,Benefits broker,Eligible workers and average weekly hours for the measurement period,Worker,File,Weekly
+RTL_INT_BGCHECK,Outbound and inbound,Background check vendor,Orders and results for right-to-work and cash and keys checks,Worker background check status,Web service,On hire

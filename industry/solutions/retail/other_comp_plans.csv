@@ -1,0 +1,14 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+RTL_HR_US,Hourly,US hourly pay,USD,Hourly range of the grade in the store's pay zone; never below the local minimum wage,US hourly employees
+RTL_HR_UK,Hourly,UK hourly pay,GBP,Hourly range of the grade (national or London); never below the national living wage,UK hourly employees
+RTL_SAL_US,Salary,US base salary,USD,Pay range of the grade,US salaried employees
+RTL_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,UK salaried employees
+RTL_ALW_KEY_US,Allowance,Keyholder premium US,USD,1.50 per hour while holding the keys,"Keyholders, US"
+RTL_ALW_KEY_UK,Allowance,Keyholder premium UK,GBP,1.00 per hour while holding the keys,"Keyholders, UK"
+RTL_ALW_NIGHT_UK,Allowance,Night shift premium (collective agreement),GBP,15% of the hourly rate between 22:00 and 06:00,UK distribution centre hourly staff
+RTL_ALW_SUNDAY_UK,Allowance,Sunday premium (collective agreement),GBP,25% of the hourly rate on Sundays,UK distribution centre hourly staff
+RTL_ALW_MHE_UK,Allowance,Forklift licence allowance,GBP,0.50 per hour while the licence is current,UK forklift and MHE operators
+RTL_ALW_CAR_US,Allowance,District manager car allowance,USD,600 per month,"District and regional managers, US"
+RTL_OTP_PEAK,One-time payment,Peak completion bonus,USD,250 paid if the seasonal worker works through the last peak week,"Seasonal employees, US"
+RTL_OTP_PEAK_UK,One-time payment,Peak completion bonus UK,GBP,150 paid if the seasonal worker works through the last peak week,"Seasonal employees, UK"
+RTL_OTP_SIGNUP,One-time payment,Loyalty sign-up incentive,USD,"1 per loyalty member signed up at the till, paid monthly","Store associates and cashiers, US"

@@ -1,0 +1,10 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+RTL_CERT_AGE,Age-restricted sales,RTL_CI_INTERNAL,12,RTL_JP_SALES_ASSOC;RTL_JP_CASHIER;RTL_JP_STOCK_ASSOC;RTL_JP_KEYHOLDER;RTL_JP_TEAM_LEAD;RTL_JP_ASM;RTL_JP_SM,"Knives, fuel canisters and aerosols: check age on every restricted sale; the till refuses the sale for a cashier whose certificate has lapsed"
+RTL_CERT_CASH,Cash handling and till procedures,RTL_CI_INTERNAL,24,RTL_JP_SALES_ASSOC;RTL_JP_CASHIER;RTL_JP_STOCK_ASSOC;RTL_JP_KEYHOLDER;RTL_JP_TEAM_LEAD;RTL_JP_ASM;RTL_JP_SM,"Till counts, refunds and the store-day close"
+RTL_CERT_CARD,Card data handling,RTL_CI_INTERNAL,12,RTL_JP_SALES_ASSOC;RTL_JP_CASHIER;RTL_JP_STOCK_ASSOC;RTL_JP_KEYHOLDER;RTL_JP_TEAM_LEAD;RTL_JP_ASM;RTL_JP_SM;RTL_JP_CS_ADVISOR;RTL_JP_SALES_AUDIT,PCI DSS: anyone who takes or sees card payments
+RTL_CERT_FIRE,Fire marshal,RTL_CI_INTERNAL,36,RTL_JP_KEYHOLDER;RTL_JP_ASM;RTL_JP_SM;RTL_JP_DC_SUP,One on every open shift; the schedule warns when a shift has none
+RTL_CERT_FIRSTAID,First aid at work,RTL_CI_FIRSTAID,36,RTL_JP_KEYHOLDER;RTL_JP_ASM;RTL_JP_DC_SUP,One first aider on every shift
+RTL_CERT_MHE,Forklift and powered pallet truck licence,RTL_CI_MHE,36,RTL_JP_MHE_OP;RTL_JP_DC_SUP,Lapsed: taken off truck tasks and the MHE allowance stops until reassessed
+RTL_CERT_MINOR,Work permit for minors,RTL_CI_STATE,12,RTL_JP_SALES_ASSOC;RTL_JP_CASHIER;RTL_JP_STOCK_ASSOC,"Under-18s in states that require working papers: on file before the first shift, ends at 18"
+RTL_CERT_LP,Lawful detention and evidence handling,RTL_CI_INTERNAL,12,RTL_JP_LP_INV;RTL_JP_LP_MGR,Only certified investigators approach a suspected shoplifter
+RTL_CERT_HAZGOODS,Hazardous goods shipping,RTL_CI_INTERNAL,24,RTL_JP_DC_ASSOC;RTL_JP_DC_SUP,Fuel canisters and aerosols shipped to stores and customers

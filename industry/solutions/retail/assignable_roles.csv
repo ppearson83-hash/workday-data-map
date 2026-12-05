@@ -1,0 +1,14 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+RTL Store Manager,RTL Store Manager,Supervisory organization,The manager of each store organisation; sees only their store,no
+RTL District Manager,RTL District Manager,Supervisory organization,The manager of each district organisation; sees the stores below,no
+RTL Loss Prevention,RTL Loss Prevention,Location hierarchy,Investigators for the stores in their part of the location hierarchy,no
+RTL People Partner,RTL People Partner,Supervisory organization,People partners for the regions and functions they support,no
+RTL Compensation Partner,RTL Compensation Partner,Company,Reward team for each company,no
+RTL Absence Partner,RTL Absence Partner,Company,Leave team for each company,no
+RTL Payroll Specialist,RTL Payroll Specialist,Pay group,Closes time and sends payroll for their pay groups,no
+RTL Scheduling Analyst,RTL Scheduling Analyst,Location hierarchy,Loads forecasts and checks schedules for their stores,no
+RTL Accountant,RTL Accountant,Company,Retail accountants for the companies they keep the books for,no
+RTL Controller,RTL Controller,Company,One controller per company; approves journals and closes periods,no
+RTL Sales Audit Analyst,RTL Sales Audit Analyst,Company,Ties out each store-day for their companies,no
+RTL AP Specialist,RTL AP Specialist,Company,Payables for their companies,no
+RTL Cost Center Manager,RTL Cost Center Manager,Cost center,Budget holder of each cost center,no

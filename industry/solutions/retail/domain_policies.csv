@@ -1,0 +1,208 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Fiscal Schedule,RTL Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,RTL Finance Setup Admin,View and modify,None
+Manage: Company,RTL Tenant Build Team,View and modify,None
+Manage: Company,RTL Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,RTL Tenant Build Team,View and modify,None
+Set Up: Company Accounting,RTL Finance Setup Admin,View and modify,None
+Manage: Location,RTL Tenant Build Team,View and modify,None
+Manage: Location,RTL HR Administrator,View and modify,None
+Manage: Cost Center,RTL Tenant Build Team,View and modify,None
+Manage: Cost Center,RTL Finance Setup Admin,View and modify,None
+Maintain: Org Designs,RTL Tenant Build Team,View and modify,None
+Maintain: Org Designs,RTL Finance Setup Admin,View and modify,None
+Manage: Supervisory Organization,RTL Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,RTL HR Administrator,View and modify,None
+Set Up: Maintain Custom Worktags,RTL Tenant Build Team,View and modify,None
+Set Up: Maintain Custom Worktags,RTL Finance Setup Admin,View and modify,None
+Set Up: Accounts,RTL Tenant Build Team,View and modify,None
+Set Up: Accounts,RTL Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,RTL Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,RTL Finance Setup Admin,View and modify,None
+Manage: Region,RTL Tenant Build Team,View and modify,None
+Manage: Region,RTL Finance Setup Admin,View and modify,None
+Manage: Custom Organization,RTL Tenant Build Team,View and modify,None
+Manage: Custom Organization,RTL Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,RTL Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,RTL Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,RTL Tenant Build Team,View and modify,None
+Set Up: Spend Categories,RTL Finance Setup Admin,View and modify,None
+Set Up: Sale Item,RTL Tenant Build Team,View and modify,None
+Set Up: Sale Item,RTL Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,RTL Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,RTL Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,RTL Tenant Build Team,View and modify,None
+Set Up: Customer Categories,RTL Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,RTL Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,RTL Finance Setup Admin,View and modify,None
+Job Information,RTL Tenant Build Team,View and modify,None
+Job Information,RTL HR Administrator,View and modify,None
+Set Up: Job,RTL Tenant Build Team,View and modify,None
+Set Up: Job,RTL HR Administrator,View and modify,None
+Set Up: Compensation General,RTL Tenant Build Team,View and modify,None
+Set Up: Compensation General,RTL HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,RTL Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,RTL HR Administrator,View and modify,None
+Set Up: Merit and Bonus,RTL Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,RTL HR Administrator,View and modify,None
+Set Up: Compensation Packages,RTL Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,RTL HR Administrator,View and modify,None
+Set Up: Time Tracking,RTL Tenant Build Team,View and modify,None
+Set Up: Time Tracking,RTL HR Administrator,View and modify,None
+Worker Data: Work Shifts,RTL Tenant Build Team,View and modify,None
+Worker Data: Work Shifts,RTL HR Administrator,View and modify,None
+Set Up: Calendar,RTL Tenant Build Team,View and modify,None
+Set Up: Calendar,RTL HR Administrator,View and modify,None
+Set Up: Scheduling: High Level Scheduling Settings,RTL Tenant Build Team,View and modify,None
+Set Up: Scheduling: High Level Scheduling Settings,RTL HR Administrator,View and modify,None
+Scheduling: Predictive Scheduling Penalties,RTL Tenant Build Team,View and modify,None
+Scheduling: Predictive Scheduling Penalties,RTL HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),RTL Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),RTL HR Administrator,View and modify,None
+Worker Data: Leave of Absence,RTL Tenant Build Team,View and modify,None
+Worker Data: Leave of Absence,RTL HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,RTL Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,RTL HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,RTL Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,RTL HR Administrator,View and modify,None
+Set Up: Payroll Interface,RTL Tenant Build Team,View and modify,None
+Set Up: Payroll Interface,RTL HR Administrator,View and modify,None
+Worker Data: Probation Periods,RTL Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,RTL HR Administrator,View and modify,None
+Worker Data: Terminations,RTL Tenant Build Team,View and modify,None
+Worker Data: Terminations,RTL HR Administrator,View and modify,None
+Set Up: Onboarding,RTL Tenant Build Team,View and modify,None
+Set Up: Onboarding,RTL HR Administrator,View and modify,None
+Set Up: Skills and Experience,RTL Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,RTL HR Administrator,View and modify,None
+Worker Data: Background Check Status,RTL Tenant Build Team,View and modify,None
+Worker Data: Background Check Status,RTL HR Administrator,View and modify,None
+Worker Data: I-9 Forms,RTL Tenant Build Team,View and modify,None
+Worker Data: I-9 Forms,RTL HR Administrator,View and modify,None
+Set Up: Learning,RTL Tenant Build Team,View and modify,None
+Set Up: Learning,RTL HR Administrator,View and modify,None
+Manage: Learning Content,RTL Tenant Build Team,View and modify,None
+Manage: Learning Content,RTL HR Administrator,View and modify,None
+Set Up: Goals,RTL Tenant Build Team,View and modify,None
+Set Up: Goals,RTL HR Administrator,View and modify,None
+Worker Data: Unions,RTL Tenant Build Team,View and modify,None
+Worker Data: Unions,RTL HR Administrator,View and modify,None
+Worker Data: Collective Agreements,RTL Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,RTL HR Administrator,View and modify,None
+Set Up: Assignable Roles,RTL Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,RTL Security Administrator,View and modify,None
+Security Configuration,RTL Tenant Build Team,View and modify,None
+Security Configuration,RTL Security Administrator,View and modify,None
+Business Process Administration,RTL Tenant Build Team,View and modify,None
+Business Process Administration,RTL Security Administrator,View and modify,None
+Custom Field Management,RTL Tenant Build Team,View and modify,None
+Custom Field Management,RTL Report Writer,View and modify,None
+Custom Report Creation,RTL Tenant Build Team,View and modify,None
+Custom Report Creation,RTL Report Writer,View and modify,None
+Reports: Financial Accounting,RTL Tenant Build Team,View and modify,None
+Reports: Financial Accounting,RTL HR Administrator,View and modify,None
+Worker Data: Current Staffing Information,RTL Tenant Build Team,View and modify,None
+Worker Data: Current Staffing Information,RTL HR Administrator,View and modify,None
+Worker Data: Compensation Pay Range,RTL Tenant Build Team,View and modify,None
+Worker Data: Compensation Pay Range,RTL HR Administrator,View and modify,None
+Worker Data: Time Off (Time Off Balances),RTL Tenant Build Team,View and modify,None
+Worker Data: Time Off (Time Off Balances),RTL HR Administrator,View and modify,None
+Worker Data: Onboarding,RTL Tenant Build Team,View and modify,None
+Worker Data: Onboarding,RTL HR Administrator,View and modify,None
+Reports: Schedule Shift Details,RTL Tenant Build Team,View and modify,None
+Reports: Schedule Shift Details,RTL HR Administrator,View and modify,None
+Reports: Time Tracking,RTL Tenant Build Team,View and modify,None
+Reports: Time Tracking,RTL HR Administrator,View and modify,None
+Process: Accounting Center,RTL Tenant Build Team,View and modify,Get and put
+Process: Accounting Center,RTL Finance Setup Admin,View and modify,None
+Customer Central Webservice,RTL Tenant Build Team,View and modify,None
+Customer Central Webservice,RTL Finance Setup Admin,View and modify,None
+Reports: Customer,RTL Tenant Build Team,View and modify,None
+Reports: Customer,RTL HR Administrator,View and modify,None
+Manage: Project,RTL Tenant Build Team,View and modify,None
+Manage: Project,RTL Finance Setup Admin,View and modify,None
+Worker Data: All Positions,RTL Tenant Build Team,View and modify,None
+Worker Data: All Positions,RTL HR Administrator,View and modify,None
+Reports: Scheduling Labor Demand and Productivity,RTL Tenant Build Team,View and modify,None
+Reports: Scheduling Labor Demand and Productivity,RTL HR Administrator,View and modify,None
+Set Up: Currencies,RTL Tenant Build Team,View and modify,None
+Set Up: Currencies,RTL Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,RTL Tenant Build Team,View and modify,None
+Set Up: Currency Rates,RTL Finance Setup Admin,View and modify,None
+Reports: Financial Accounting,RTL Accountant,View and modify,None
+Reports: Financial Accounting,RTL Controller,View only,None
+Reports: Financial Accounting,RTL Sales Audit Analyst,View only,None
+Process: Accounting Center,RTL Accountant,View and modify,None
+Process: Accounting Center,RTL Controller,View only,None
+Process: Accounting Center,RTL Sales Audit Analyst,View only,None
+Process: Cash Sale Payment - View,RTL Accountant,View and modify,None
+Process: Cash Sale Payment - View,RTL Controller,View only,None
+Process: Cash Sale Payment - View,RTL Sales Audit Analyst,View and modify,None
+Reports: Customer,RTL Accountant,View and modify,None
+Reports: Customer,RTL Controller,View only,None
+Reports: Customer,RTL Sales Audit Analyst,View only,None
+Reports: Financial Accounting,RTL CFO,View only,None
+Reports: Financial Accounting,RTL Finance Auditor,View only,None
+Reports: Financial Accounting,RTL Loss Prevention,View only,None
+Reports: Financial Accounting,RTL District Manager,View only,None
+Reports: Financial Accounting,RTL Cost Center Manager,View only,None
+Reports: Financial Accounting,RTL AP Specialist,View only,None
+Manage: Project,RTL Accountant,View and modify,None
+Manage: Project,RTL CFO,View only,None
+Customer Central Webservice,RTL Retail Integrations,None,Get and put
+Process: Accounting Center,RTL Retail Integrations,None,Get and put
+Process: Cash Sale Payment - View,RTL Retail Integrations,None,Get only
+Integration Configuration,RTL Retail Integrations,None,Get only
+Integration Configuration,RTL People Integrations,None,Get only
+Worker Data: Current Staffing Information,RTL People Partner,View and modify,None
+Worker Data: Current Staffing Information,RTL Store Manager,View only,None
+Worker Data: Current Staffing Information,RTL District Manager,View only,None
+Worker Data: All Positions,RTL People Partner,View and modify,None
+Worker Data: All Positions,RTL Store Manager,View only,None
+Worker Data: All Positions,RTL District Manager,View only,None
+Worker Data: Current Staffing Information,RTL People Integrations,None,Get and put
+Worker Data: Current Staffing Information,RTL Loss Prevention,View only,None
+Worker Data: Current Staffing Information,RTL Scheduling Analyst,View only,None
+Worker Data: Current Staffing Information,RTL Payroll Specialist,View only,None
+Worker Data: Compensation Pay Range,RTL Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,RTL People Partner,View only,None
+Worker Data: Compensation Management,RTL Compensation Partner,View and modify,None
+Worker Data: Compensation Management,RTL People Integrations,None,Get only
+Worker Data: Compensation Management,RTL Payroll Specialist,View only,None
+Worker Data: Payroll Interface (Pay Group Specific),RTL Payroll Specialist,View and modify,None
+Worker Data: Payroll Interface (Pay Group Specific),RTL People Integrations,None,Get and put
+Worker Data: Time Tracking High Volume Enter Time,RTL Store Manager,View and modify,None
+Worker Data: Time Tracking High Volume Enter Time,RTL Payroll Specialist,View and modify,None
+Worker Data: Time Tracking High Volume Enter Time,RTL People Integrations,None,Get and put
+Reports: Time Tracking,RTL Payroll Specialist,View only,None
+Reports: Time Tracking,RTL District Manager,View only,None
+Reports: Schedule Shift Details,RTL Scheduling Analyst,View and modify,None
+Reports: Schedule Shift Details,RTL Store Manager,View and modify,None
+Reports: Schedule Shift Details,RTL District Manager,View only,None
+Reports: Scheduling Labor Demand and Productivity,RTL Scheduling Analyst,View and modify,None
+Reports: Scheduling Labor Demand and Productivity,RTL Store Manager,View only,None
+Scheduling: Predictive Scheduling Penalties,RTL Scheduling Analyst,View and modify,None
+Scheduling: Predictive Scheduling Penalties,RTL Payroll Specialist,View only,None
+Worker Data: Work Shifts,RTL Store Manager,View and modify,None
+Worker Data: Work Shifts,RTL Scheduling Analyst,View and modify,None
+Worker Data: Time Off (Time Off Balances),RTL Absence Partner,View only,None
+Worker Data: Time Off (Time Off Balances),RTL Store Manager,View only,None
+Worker Data: Leave of Absence,RTL Absence Partner,View and modify,None
+Worker Data: Leave of Absence,RTL People Partner,View only,None
+Worker Data: Onboarding,RTL Store Manager,View only,None
+Worker Data: Onboarding,RTL People Partner,View only,None
+Worker Data: Background Check Status,RTL People Partner,View only,None
+Worker Data: Background Check Status,RTL People Integrations,None,Get and put
+Worker Data: I-9 Forms,RTL People Partner,View and modify,None
+Worker Data: I-9 Forms,RTL Store Manager,View and modify,None
+Worker Data: Unions,RTL People Partner,View only,None
+Worker Data: Collective Agreements,RTL People Partner,View only,None
+Worker Data: Collective Agreements,RTL Payroll Specialist,View only,None
+Worker Data: Terminations,RTL People Partner,View and modify,None
+Worker Data: Terminations,RTL Store Manager,View only,None
+Worker Data: Terminations,RTL Loss Prevention,View only,None
+Worker Data: Probation Periods,RTL People Partner,View only,None
+Worker Data: Benefit Eligibility,RTL People Partner,View only,None
+Set Up: Accounts,RTL Finance Auditor,View only,None
+Set Up: Accounts,RTL Controller,View only,None
+Custom Report Creation,RTL Sales Audit Analyst,View only,None

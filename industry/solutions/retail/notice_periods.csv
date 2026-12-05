@@ -1,0 +1,4 @@
+Notice period ID,Country,Length,Notes
+RTL_NP_US,US,"Two weeks asked for, not required",At-will employment
+RTL_NP_UK_HOURLY,GB,"1 week, plus 1 week per full year of service up to 12",Statutory minimum
+RTL_NP_UK_MGR,GB,1 month (3 months for directors),Managers and store support staff

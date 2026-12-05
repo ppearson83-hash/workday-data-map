@@ -1,0 +1,7 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+RTL_TO_US_PTO_HOURLY,US paid time off (hourly),US,Hours,"1 hour for every 30 hours worked, up to 80 hours a year; meets the sick time laws where the stores are",Up to 40 hours,US hourly regular and seasonal employees from the first day worked
+RTL_TO_US_VAC,US vacation (salaried),US,Days,"15 days, 20 after five years",Up to 5 days,US salaried employees
+RTL_TO_US_SICK_SAL,US sick time (salaried),US,Days,5 days,None,US salaried employees
+RTL_TO_UK_HOL,UK holiday,GB,Hours,"5.6 weeks of contracted hours including bank holidays, pro rata",Up to 1 week to the end of February (after peak),UK employees with fixed hours
+RTL_TO_UK_HOL_IRREG,UK holiday (irregular hours),GB,Hours,"12.07% of hours worked each pay period, accrued or paid as rolled-up holiday pay",None,UK seasonal and irregular-hours workers
+RTL_TO_UK_SICK,UK company sick pay,GB,Days,"5 days full pay a year after probation, then statutory sick pay",None,UK employees after probation
