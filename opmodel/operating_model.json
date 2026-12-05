@@ -6337,7 +6337,7 @@
      {
       "id": "FIN-022",
       "title": "Show budget, actuals, commitments and remaining at the moment of approval",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "mode": "agent_assist",
@@ -8160,7 +8160,7 @@
      {
       "id": "PSA-012",
       "title": "Capture expenses from a receipt with inline policy checks, feeding billable items",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "mode": "automate",
@@ -16651,6 +16651,728 @@
        "in_map": false
       }
      ]
+    }
+   ],
+   "personas": [
+    {
+     "id": "payroll_manager",
+     "name": "Payroll manager",
+     "about": "Runs the monthly payroll end to end, from inputs to settlement, and keeps the pay calendar.",
+     "groups": [
+      {
+       "name": "Payroll Partner",
+       "slug": "payroll-partner",
+       "team": "payroll"
+      },
+      {
+       "name": "Payroll Administrator",
+       "slug": "payroll-administrator",
+       "team": "payroll"
+      },
+      {
+       "name": "Payroll Settlement Specialist",
+       "slug": "payroll-settlement-specialist",
+       "team": "payroll"
+      }
+     ],
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_inputs",
+      "payroll_reconcile",
+      "payroll_approve",
+      "payroll_year_end",
+      "pay_period_schedule",
+      "complete_pay_period"
+     ],
+     "cycles": [
+      "payroll_cycle",
+      "reward_cycle",
+      "benefits_year",
+      "year_end_plan"
+     ],
+     "roles": [
+      "payroll-administrator",
+      "payroll-partner"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "financial_controller",
+     "name": "Financial controller",
+     "about": "Owns the close: journals, reconciliations, the close pack and period status.",
+     "groups": [
+      {
+       "name": "Controller",
+       "slug": "controller",
+       "team": "controllership"
+      },
+      {
+       "name": "Accounting Manager",
+       "slug": "accounting-manager",
+       "team": "gl_close"
+      },
+      {
+       "name": "Accountant",
+       "slug": "accountant",
+       "team": "gl_close"
+      }
+     ],
+     "teams": [
+      "controllership",
+      "gl_close"
+     ],
+     "tasks": [
+      "manual_accruals",
+      "payroll_journal",
+      "subledger_tieout",
+      "intercompany",
+      "fx_reval",
+      "allocations",
+      "close_pack",
+      "period_close",
+      "consolidation",
+      "account_certification",
+      "vat_return",
+      "year_end",
+      "next_fiscal_year",
+      "open_next_period"
+     ],
+     "cycles": [
+      "month_end_close",
+      "payroll_cycle",
+      "year_end_plan"
+     ],
+     "roles": [
+      "accountant",
+      "accounting-manager",
+      "controller"
+     ],
+     "conflicts": {
+      "approves_own": [
+       {
+        "task": "manual_accruals",
+        "approver": "controllership"
+       },
+       {
+        "task": "close_pack",
+        "approver": "controllership"
+       }
+      ],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "ap_supervisor",
+     "name": "Accounts payable supervisor",
+     "about": "Leads invoice capture, matching, payment proposals and supplier tax forms.",
+     "groups": [
+      {
+       "name": "Accounts Payable Specialist",
+       "slug": "accounts-payable-specialist",
+       "team": "ap"
+      },
+      {
+       "name": "Accounts Payable Data Entry Specialist",
+       "slug": "accounts-payable-data-entry-specialist",
+       "team": "ap"
+      },
+      {
+       "name": "Accounts Payable Settlement Specialist",
+       "slug": "accounts-payable-settlement-specialist",
+       "team": "ap"
+      },
+      {
+       "name": "1099 Specialist",
+       "slug": "1099-specialist",
+       "team": "ap"
+      }
+     ],
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "ap_cutoff",
+      "payment_proposal",
+      "form_1099"
+     ],
+     "cycles": [
+      "month_end_close",
+      "procure_to_pay"
+     ],
+     "roles": [
+      "1099-specialist",
+      "accounts-payable-settlement-specialist",
+      "accounts-payable-specialist"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "treasury_manager",
+     "name": "Treasury manager",
+     "about": "Owns cash: bank statements, reconciliations, the cash forecast and payment release.",
+     "groups": [
+      {
+       "name": "Treasurer",
+       "slug": "treasurer",
+       "team": "treasury"
+      },
+      {
+       "name": "Cash Manager",
+       "slug": "cash-manager",
+       "team": "treasury"
+      },
+      {
+       "name": "Settlement Specialist",
+       "slug": "settlement-specialist",
+       "team": "treasury"
+      }
+     ],
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "bank_rec",
+      "payment_release",
+      "cash_position",
+      "cash_forecast"
+     ],
+     "cycles": [
+      "month_end_close",
+      "procure_to_pay"
+     ],
+     "roles": [
+      "cash-manager",
+      "treasurer"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "credit_controller",
+     "name": "Credit controller",
+     "about": "Applies cash, chases overdue customers and reviews bad debt.",
+     "groups": [
+      {
+       "name": "Accounts Receivable Specialist",
+       "slug": "accounts-receivable-specialist",
+       "team": "ar"
+      },
+      {
+       "name": "Accounts Receivable Analyst",
+       "slug": "accounts-receivable-analyst",
+       "team": "ar"
+      },
+      {
+       "name": "Collector",
+       "slug": "collector",
+       "team": "ar"
+      },
+      {
+       "name": "Customer Payment Specialist",
+       "slug": "customer-payment-specialist",
+       "team": "ar"
+      }
+     ],
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "cash_application",
+      "collections",
+      "bad_debt_review"
+     ],
+     "cycles": [
+      "order_to_cash"
+     ],
+     "roles": [
+      "accounts-receivable-analyst",
+      "collector",
+      "customer-payment-specialist"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "fpa_manager",
+     "name": "FP&A manager",
+     "about": "Runs budgets, forecasts and budget-against-actual reviews with budget holders.",
+     "groups": [
+      {
+       "name": "Budget Manager",
+       "slug": "budget-manager",
+       "team": "fpa"
+      },
+      {
+       "name": "Budget Analyst",
+       "slug": "budget-analyst",
+       "team": "fpa"
+      }
+     ],
+     "teams": [
+      "fpa"
+     ],
+     "tasks": [
+      "budget_vs_actual",
+      "reforecast",
+      "annual_budget"
+     ],
+     "cycles": [
+      "month_end_close",
+      "year_end_plan"
+     ],
+     "roles": [
+      "budget-analyst",
+      "budget-manager"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "hr_operations_manager",
+     "name": "HR operations manager",
+     "about": "Keeps worker and organisation data right: hires, leavers, organisations and positions.",
+     "groups": [
+      {
+       "name": "HR Administrator",
+       "slug": "hr-administrator",
+       "team": "hr_ops"
+      },
+      {
+       "name": "Organization / Position Administrator",
+       "slug": "organization-position-administrator",
+       "team": "hr_ops"
+      },
+      {
+       "name": "Onboarding Partner",
+       "slug": "onboarding-partner",
+       "team": "hr_ops"
+      }
+     ],
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "hr_changes_chase",
+      "onboarding",
+      "leaver",
+      "position_hygiene",
+      "org_maintenance"
+     ],
+     "cycles": [
+      "payroll_cycle"
+     ],
+     "roles": [
+      "hr-administrator",
+      "organisation-administrator",
+      "position-administrator"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "hr_business_partner",
+     "name": "HR business partner",
+     "about": "Advises a part of the business: people reports, contract ends and job changes.",
+     "groups": [
+      {
+       "name": "HR Partner",
+       "slug": "hr-partner",
+       "team": "hrbp"
+      }
+     ],
+     "teams": [
+      "hrbp"
+     ],
+     "tasks": [
+      "headcount_pack",
+      "contract_ends"
+     ],
+     "cycles": [],
+     "roles": [
+      "hr-business-partner"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "reward_manager",
+     "name": "Reward manager",
+     "about": "Owns pay ranges, merit and bonus cycles, benefits renewals and open enrolment.",
+     "groups": [
+      {
+       "name": "Compensation Partner",
+       "slug": "compensation-partner",
+       "team": "comp_bens"
+      },
+      {
+       "name": "Compensation Administrator",
+       "slug": "compensation-administrator",
+       "team": "comp_bens"
+      },
+      {
+       "name": "Benefits Partner",
+       "slug": "benefits-partner",
+       "team": "comp_bens"
+      },
+      {
+       "name": "Benefits Administrator",
+       "slug": "benefits-administrator",
+       "team": "comp_bens"
+      }
+     ],
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "merit_cycle",
+      "pay_equity",
+      "open_enrollment",
+      "benefit_plan_review",
+      "open_enrollment_setup",
+      "pay_range_review",
+      "merit_planning"
+     ],
+     "cycles": [
+      "reward_cycle",
+      "benefits_year"
+     ],
+     "roles": [
+      "benefits-administrator",
+      "benefits-partner",
+      "compensation-partner"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "absence_manager",
+     "name": "Absence and time manager",
+     "about": "Owns leave plans, balances, carry-over and the leave year end.",
+     "groups": [
+      {
+       "name": "Absence Partner",
+       "slug": "absence-partner",
+       "team": "time_absence"
+      },
+      {
+       "name": "Absence Administrator",
+       "slug": "absence-administrator",
+       "team": "time_absence"
+      }
+     ],
+     "teams": [
+      "time_absence"
+     ],
+     "tasks": [
+      "absence_review",
+      "leave_year_end",
+      "leave_balance_projection"
+     ],
+     "cycles": [
+      "payroll_cycle",
+      "leave_year"
+     ],
+     "roles": [
+      "absence-administrator",
+      "absence-partner"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "line_manager",
+     "name": "Line manager",
+     "about": "Approves the team's time off, changes and expenses, and starts hires and leavers.",
+     "groups": [
+      {
+       "name": "Manager",
+       "slug": "manager",
+       "team": "people_managers"
+      }
+     ],
+     "teams": [
+      "people_managers"
+     ],
+     "tasks": [
+      "time_off_approvals"
+     ],
+     "cycles": [
+      "payroll_cycle",
+      "leave_year"
+     ],
+     "roles": [
+      "line-manager"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "employee",
+     "name": "Employee",
+     "about": "Enters time, requests leave and keeps their own details up to date.",
+     "groups": [
+      {
+       "name": "Employee As Self",
+       "slug": "employee-as-self",
+       "team": "employee_self"
+      }
+     ],
+     "teams": [
+      "employee_self"
+     ],
+     "tasks": [
+      "time_entry"
+     ],
+     "cycles": [
+      "payroll_cycle",
+      "project_to_profit"
+     ],
+     "roles": [
+      "employee"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "project_manager",
+     "name": "Project manager",
+     "about": "Runs projects: time approval, staffing, budget and margin reviews and closing out.",
+     "groups": [
+      {
+       "name": "Project Manager",
+       "slug": "project-manager",
+       "team": "project_delivery"
+      },
+      {
+       "name": "Project Owner",
+       "slug": "project-owner",
+       "team": "project_delivery"
+      },
+      {
+       "name": "Project Resource Manager",
+       "slug": "project-resource-manager",
+       "team": "resourcing"
+      }
+     ],
+     "teams": [
+      "project_delivery",
+      "resourcing"
+     ],
+     "tasks": [
+      "time_approval",
+      "project_review",
+      "resource_plan",
+      "project_close"
+     ],
+     "cycles": [
+      "order_to_cash",
+      "project_to_profit"
+     ],
+     "roles": [
+      "project-manager",
+      "project-owner",
+      "resource-manager"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "workday_admin",
+     "name": "Workday administrator",
+     "about": "Keeps the system running: security, business process set-up, integrations and releases.",
+     "groups": [
+      {
+       "name": "Security Administrator",
+       "slug": "security-administrator",
+       "team": "systems"
+      },
+      {
+       "name": "Security Configurator",
+       "slug": "security-configurator",
+       "team": "systems"
+      },
+      {
+       "name": "Business Process Administrator",
+       "slug": "business-process-administrator",
+       "team": "systems"
+      },
+      {
+       "name": "Finance Integration Administrator",
+       "slug": "finance-integration-administrator",
+       "team": "systems"
+      }
+     ],
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "access_review",
+      "service_accounts",
+      "integration_watch",
+      "release_testing",
+      "config_change",
+      "holiday_calendar",
+      "currency_rates"
+     ],
+     "cycles": [
+      "month_end_close",
+      "leave_year",
+      "access_governance"
+     ],
+     "roles": [
+      "business-process-administrator",
+      "finance-integration-administrator",
+      "integration-administrator",
+      "security-administrator",
+      "security-configurator"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "internal_auditor",
+     "name": "Internal auditor",
+     "about": "Reviews access, separation of duties and the year-end evidence, read only.",
+     "groups": [
+      {
+       "name": "Auditor",
+       "slug": "auditor",
+       "team": "controllership"
+      },
+      {
+       "name": "Security Auditor",
+       "slug": "security-auditor",
+       "team": "systems"
+      }
+     ],
+     "teams": [
+      "controllership",
+      "systems"
+     ],
+     "tasks": [
+      "year_end",
+      "access_review"
+     ],
+     "cycles": [
+      "year_end_plan",
+      "access_governance"
+     ],
+     "roles": [
+      "controller",
+      "security-administrator"
+     ],
+     "conflicts": {
+      "approves_own": [],
+      "toxic_pairs": []
+     }
+    },
+    {
+     "id": "small_finance_lead",
+     "name": "Finance lead in a small company",
+     "about": "One person covering ledger, payables, receivables and cash, as small finance teams often do. Shown to make the separation of duties gaps visible.",
+     "groups": [
+      {
+       "name": "Accountant",
+       "slug": "accountant",
+       "team": "gl_close"
+      },
+      {
+       "name": "Accounts Payable Specialist",
+       "slug": "accounts-payable-specialist",
+       "team": "ap"
+      },
+      {
+       "name": "Accounts Payable Settlement Specialist",
+       "slug": "accounts-payable-settlement-specialist",
+       "team": "ap"
+      },
+      {
+       "name": "Accounts Receivable Specialist",
+       "slug": "accounts-receivable-specialist",
+       "team": "ar"
+      },
+      {
+       "name": "Cash Manager",
+       "slug": "cash-manager",
+       "team": "treasury"
+      }
+     ],
+     "teams": [
+      "ap",
+      "ar",
+      "gl_close",
+      "treasury"
+     ],
+     "tasks": [
+      "ap_cutoff",
+      "manual_accruals",
+      "payroll_journal",
+      "bank_rec",
+      "subledger_tieout",
+      "intercompany",
+      "fx_reval",
+      "payment_proposal",
+      "payment_release",
+      "cash_position",
+      "cash_forecast",
+      "cash_application",
+      "collections"
+     ],
+     "cycles": [
+      "month_end_close",
+      "payroll_cycle",
+      "procure_to_pay",
+      "order_to_cash"
+     ],
+     "roles": [
+      "accountant",
+      "accounting-manager",
+      "accounts-payable-settlement-specialist",
+      "accounts-payable-specialist",
+      "cash-manager",
+      "collector",
+      "customer-payment-specialist",
+      "treasurer"
+     ],
+     "conflicts": {
+      "approves_own": [
+       {
+        "task": "payment_proposal",
+        "approver": "treasury"
+       }
+      ],
+      "toxic_pairs": []
+     }
     }
    ]
   },

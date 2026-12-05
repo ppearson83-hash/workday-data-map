@@ -165,7 +165,10 @@ function agenda(a) {
 }
 
 // ---- Lenses (OPM-008): one set of tasks seen by month, team, security group or business role ----
-const LENSES = [['month', 'By month'], ['team', 'By team'], ['group', 'By security group'], ['role', 'By business role']];
+const LENSES = [['month', 'By month'], ['team', 'By team'], ['persona', 'By persona'], ['group', 'By security group'], ['role', 'By business role']];
+const per = id => M.calendar.lenses.personas.find(p => p.id === id);
+const personasOf = pred => M.calendar.lenses.personas.filter(pred);
+const personaLink = p => `<a class="pill" href="#opmodel/persona:${esc(p.id)}">${esc(p.name)}</a>`;
 const grp = s => M.calendar.lenses.groups.find(g => g.slug === s);
 const rol = s => M.calendar.lenses.roles.find(r => r.slug === s);
 const groupLink = g => `<a class="pill" href="#opmodel/group:${esc(g.slug)}" title="${g.in_map === false ? 'Assumed from the team: the map does not link this group to these processes' : 'The map links this group to the task\'s business processes'}">${esc(g.name)}${g.in_map === false ? ' (assumed)' : ''}</a>`;
@@ -183,6 +186,7 @@ function monthsOf(tasks, a) {
 function lensRows(tasks) {
   if (lens === 'team') return [...new Set(tasks.map(t => t.team))].map(id => ({ key: id, name: tname(id), href: `#opmodel/team:${id}`, sub: team(id)?.function || '', tasks: tasks.filter(t => t.team === id) }))
     .sort((p, q) => p.sub.localeCompare(q.sub) || p.name.localeCompare(q.name));
+  if (lens === 'persona') return M.calendar.lenses.personas.map(p => ({ key: p.id, name: p.name, href: `#opmodel/persona:${p.id}`, sub: p.teams.map(tname).join(', '), tasks: tasks.filter(t => p.tasks.includes(t.id)) })).filter(r => r.tasks.length);
   if (lens === 'group') return M.calendar.lenses.groups.map(g => ({ key: g.slug, name: g.name, href: `#opmodel/group:${g.slug}`, sub: g.teams.map(tname).join(', '), tasks: tasks.filter(t => g.tasks.includes(t.id)) })).filter(r => r.tasks.length);
   return M.calendar.lenses.roles.map(r => ({ key: r.slug, name: r.name, href: `#opmodel/role:${r.slug}`, sub: r.teams.map(tname).join(', '), tasks: tasks.filter(t => r.tasks.includes(t.id)) })).filter(r => r.tasks.length);
 }
@@ -194,7 +198,7 @@ function yearGrid(a) {
   const head = `<tr><th scope="col">${esc(LENSES.find(l => l[0] === lens)[1].replace('By ', ''))}</th>${MONTHS.map((n, i) => `<th scope="col" class="opm-yr${i + 1 === cal.m ? ' opm-yr-now' : ''}">${esc(n.slice(0, 3))}</th>`).join('')}<th scope="col">On an event</th></tr>`;
   const body = rows.map(r => `<tr><th scope="row"><a href="${esc(r.href)}">${esc(r.name)}</a><small>${esc(r.sub)}</small></th>${MONTHS.map((_, i) => cell(r, i + 1)).join('')}
     <td class="opm-yr">${r.tasks.filter(t => mo.get(t.id) === null).length || ''}</td></tr>`).join('');
-  return `<p class="desc">The year at a glance for ${cal.y}: how many recurring tasks each ${lens === 'team' ? 'team' : lens === 'group' ? 'security group' : 'business role'} has in each month. Pick a number to open that month; pick a name to see its tasks, the process steps it does and the domains it needs.</p>
+  return `<p class="desc">The year at a glance for ${cal.y}: how many recurring tasks each ${{ team: 'team', persona: 'persona', group: 'security group', role: 'business role' }[lens]} has in each month. Pick a number to open that month; pick a name to see its tasks, the process steps it does and the domains it needs.</p>
     <div class="ds-table-wrap"><table class="ds-table opm-year"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 
@@ -224,6 +228,7 @@ function groupDetail(slugId, a) {
   return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Security group · ${g.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
     <h2>${esc(g.name)}</h2>
     <p><b>Business roles.</b> ${[...new Map(ts.map(t => [t.role_slug, t])).values()].map(roleLink).join(', ')}</p>
+    <p><b>Personas who hold it.</b> ${personasOf(p => p.groups.some(x => x.slug === g.slug)).map(personaLink).join(' ') || '<span class="desc">None of the named personas</span>'}</p>
     <h3>Through the year</h3>${taskYear(ts, a)}
     <h3>Business process steps in this group's lane (L5)</h3>${stepsList(g.steps)}
     <h3>Security domains the tasks need</h3><p>${doms.map(d => `${domLink(d)}${g.typical_domains.includes(d) ? '' : ' <small class="desc">(not in this group\'s usual domains)</small>'}`).join(' ') || '<span class="desc">None named</span>'}</p>
@@ -238,9 +243,29 @@ function roleDetail(slugId, a) {
   return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Business role · ${r.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
     <h2>${esc(r.name)}</h2>
     <p><b>Through the security groups.</b> ${r.groups.map(groupLink).join(' ')}</p>
+    <p><b>Personas.</b> ${personasOf(p => p.roles.includes(r.slug)).map(personaLink).join(' ') || '<span class="desc">None of the named personas</span>'}</p>
     <h3>Through the year</h3>${taskYear(ts, a)}
     <h3>Business process steps this role does (L5)</h3>${stepsList([...new Map(steps.map(x => [x.bp_id + x.id, x])).values()])}
     <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
+}
+
+function personaDetail(id, a) {
+  const p = per(id);
+  if (!p) return '';
+  const ts = M.calendar.tasks.filter(t => p.tasks.includes(t.id)), held = new Set(p.groups.map(g => g.name.toLowerCase()));
+  const steps = ts.flatMap(t => t.processes.flatMap(pr => pr.steps.filter(x => held.has(x.lane.toLowerCase())).map(x => ({ ...x, bp_id: pr.bp_id, bp: pr.name }))));
+  const c = p.conflicts, issues = [
+    ...c.approves_own.map(x => `<li>Does <a href="#opmodel/task:${esc(x.task)}">${esc(byId()[x.task].title)}</a> and also holds a group of <a href="#opmodel/team:${esc(x.approver)}">${esc(tname(x.approver))}</a>, the team that approves it: someone else must approve when this persona did the work.</li>`),
+    ...c.toxic_pairs.map(x => `<li>Its teams carry both sides of the toxic pair <b>${esc(x.label)}</b> (${esc(x.rule)}).</li>`)];
+  return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Persona · ${p.teams.map(id2 => `<a href="#opmodel/team:${esc(id2)}">${esc(tname(id2))}</a>`).join(', ')}</span>
+    <h2>${esc(p.name)}</h2><p>${esc(p.about)}</p>
+    <p><b>Holds the security groups.</b> ${p.groups.map(g => groupLink(g)).join(' ')}</p>
+    <p><b>Business roles it covers.</b> ${p.roles.map(r => `<a href="#opmodel/role:${esc(r)}">${esc(rol(r)?.name || r)}</a>`).join(', ')}</p>
+    ${p.cycles.length ? `<p><b>Takes part in.</b> ${p.cycles.map(cid => `<a href="#opmodel/cycle:${esc(cid)}">${esc(M.calendar.cycles.find(x => x.id === cid)?.name || cid)}</a>`).join(', ')}</p>` : ''}
+    <h3>Separation of duties</h3>${issues.length ? `<ul class="opm-issues">${issues.join('')}</ul>` : '<p class="desc">No clash found: this persona never holds a group of the team that approves its own tasks, and its teams do not carry both sides of a toxic pair.</p>'}
+    <h3>Through the year</h3>${taskYear(ts, a)}
+    <h3>Business process steps in its groups' lanes (L5)</h3>${stepsList([...new Map(steps.map(x => [x.bp_id + x.id, x])).values()])}
+    <p><a class="ds-btn ds-btn--ghost" href="#opmodel/lenses">Close</a></p></article>`;
 }
 
 /** Task detail drill-down: each business process from value chain (L1) to its steps (L5), marking the steps in this task's groups' lanes. */
@@ -275,6 +300,7 @@ function taskDetail(id, a) {
   return `<article class="ds-card opm-detail" id="opm-task"><span class="ds-eyebrow">${esc(tname(t.team))} · ${esc(when(t, a))}</span>
     <h2>${esc(t.title)}</h2>
     <p><b>Why.</b> ${esc(t.why)}</p>
+    <p><b>Personas.</b> ${personasOf(p => p.tasks.includes(t.id)).map(personaLink).join(' ') || '<span class="desc">None of the named personas</span>'}</p>
     <p><b>Who.</b> ${roleLink(t)} in <a href="#opmodel/team:${esc(t.team)}">${esc(tname(t.team))}</a>, through the Workday security groups ${t.groups.map(groupLink).join(' ')}</p>
     ${t.cycles.length ? `<p><b>Part of.</b> ${t.cycles.map(c => `<a href="#opmodel/cycle:${esc(c)}">${esc(M.calendar.cycles.find(x => x.id === c)?.name || c)}</a>`).join(', ')}</p>` : ''}
     <h3>Activities</h3>
@@ -401,12 +427,12 @@ function teamDetail(id) {
 function render(arg = '') {
   const el = $('#v-opmodel');
   if (FUNCS.includes(arg)) fn = arg;
-  if (arg === 'lenses' && lens === 'month') lens = 'team';
+  if (arg === 'lenses' && lens === 'month') lens = 'persona';
   const b = M.basis;
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--build"><span class="ds-eyebrow">Build · Operating model</span>
       <h1 class="ds-title">Who runs each process, and how the work is shared</h1>
       <p class="ds-lede">The process map grouped into the teams that run it: ${M.teams.length} teams across ${M.tiers.length} service tiers, where they overlap, who is responsible and accountable in each area, where duties must be split, and where agents help.</p></section>
-    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}${arg.startsWith('task:') ? taskDetail(arg.slice(5), assumptions()) : ''}${arg.startsWith('cycle:') ? cycleDetail(arg.slice(6)) : ''}${arg.startsWith('group:') ? groupDetail(arg.slice(6), assumptions()) : ''}${arg.startsWith('role:') ? roleDetail(arg.slice(5), assumptions()) : ''}
+    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}${arg.startsWith('task:') ? taskDetail(arg.slice(5), assumptions()) : ''}${arg.startsWith('cycle:') ? cycleDetail(arg.slice(6)) : ''}${arg.startsWith('group:') ? groupDetail(arg.slice(6), assumptions()) : ''}${arg.startsWith('role:') ? roleDetail(arg.slice(5), assumptions()) : ''}${arg.startsWith('persona:') ? personaDetail(arg.slice(8), assumptions()) : ''}
     <div class="ds-callout ds-callout--warning"><b>How sure this is.</b> Teams group the delivered Workday security groups by role. Of ${b.links} links between a team and a process, ${b.links - b.inferred_links} come from Workday documentation and ${b.inferred_links} were inferred; ${b.areas_inferred} processes were placed in an area by their name. None is checked against a tenant yet, and documented approval chains have often been wrong against a real one, so treat this as the starting design and confirm it with the tenant's own routing.</div>
     <div class="ds-grid ds-grid--stats">
       ${statTile({ label: 'Teams', value: M.teams.length, note: `${M.tiers.length} service tiers` })}
@@ -430,7 +456,7 @@ function render(arg = '') {
   if (arg.startsWith('team:')) el.querySelector('#opm-team')?.scrollIntoView({ block: 'start' });
   if (arg.startsWith('task:')) el.querySelector('#opm-task')?.scrollIntoView({ block: 'start' });
   if (arg.startsWith('cycle:')) el.querySelector('#opm-cycle')?.scrollIntoView({ block: 'start' });
-  if (/^(group|role):/.test(arg)) el.querySelector('#opm-lensdetail')?.scrollIntoView({ block: 'start' });
+  if (/^(group|role|persona):/.test(arg)) el.querySelector('#opm-lensdetail')?.scrollIntoView({ block: 'start' });
   el.querySelector('#opm-bpmn')?.addEventListener('click', e => {
     const c = M.calendar.cycles.find(x => x.id === e.target.dataset.c);
     const a = document.createElement('a');
