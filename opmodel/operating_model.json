@@ -6337,7 +6337,7 @@
      {
       "id": "FIN-022",
       "title": "Show budget, actuals, commitments and remaining at the moment of approval",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "mode": "agent_assist",
@@ -8160,7 +8160,7 @@
      {
       "id": "PSA-012",
       "title": "Capture expenses from a receipt with inline policy checks, feeding billable items",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "mode": "automate",
