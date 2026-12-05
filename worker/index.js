@@ -108,8 +108,9 @@ export class TenantConnections extends DurableObject {
   async isClaimed(h) { return this.core.isClaimed(h); }
   async markPerson(id, by, hashes, action) { return this.core.markPerson(id, by, hashes, action); }
   async isPersonToken(hashes) { return this.core.isPersonToken(hashes); }
-  async brokerBegin(r, cap) { return this.core.brokerBegin(r, cap); }
-  async brokerEnd(run, attempt, rows) { return this.core.brokerEnd(run, attempt, rows); }
+  // Every argument is passed on (step 2 added the byte cap and bytes): a wrapper that names them can drop one.
+  async brokerBegin(...a) { return this.core.brokerBegin(...a); }
+  async brokerEnd(...a) { return this.core.brokerEnd(...a); }
   async brokerRefuse(r, code) { return this.core.brokerRefuse(r, code); }
   async brokerRuns(conn, limit) { return this.core.brokerRuns(conn, limit); }
   async recordTest(id, status, note, by, person, expect) { return this.core.recordTest(id, status, note, by, person, expect); }

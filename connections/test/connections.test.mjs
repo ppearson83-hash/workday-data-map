@@ -1308,3 +1308,9 @@ test('CONN-002 step 2: the tenant pin (current or old key) stands in for the ten
     assert.equal(bcode(await t.call({ tenant: undefined, pin: 'nonsense', tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'bad_request');
   } finally { _setRawFetch(null); }
 });
+
+test('CONN-002 step 2: the Durable Object passes every broker argument on (the byte cap and bytes)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../worker/index.js', import.meta.url), 'utf8');
+  assert.match(src, /async brokerBegin\(\.\.\.a\) \{ return this\.core\.brokerBegin\(\.\.\.a\); \}/);
+  assert.match(src, /async brokerEnd\(\.\.\.a\) \{ return this\.core\.brokerEnd\(\.\.\.a\); \}/);
+});
