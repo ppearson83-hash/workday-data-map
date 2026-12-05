@@ -1,0 +1,8 @@
+Reason ID,Name,Voluntary,Regretted by default
+LS_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+LS_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+LS_TR_REDUNDANCY,Redundancy (programme stopped or site change),No,No
+LS_TR_PERFORMANCE,Performance,No,No
+LS_TR_CONDUCT,Misconduct (including a data integrity breach),No,No
+LS_TR_QUALIFICATION,Lost a required licence or registration,No,No
+LS_TR_END_TERM,End of fixed term or study,No,No

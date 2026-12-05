@@ -1,0 +1,14 @@
+Skill ID,Name,Category,Job families
+LS_SK_ASSAY,Assay development,Research,LS_JF_RESEARCH
+LS_SK_CELL,Cell culture,Research,LS_JF_RESEARCH;LS_JF_MFG
+LS_SK_ICH,ICH guidelines,Regulatory,LS_JF_CLINICAL;LS_JF_REGSAFE;LS_JF_QUALITY
+LS_SK_EDC,Electronic data capture,Clinical,LS_JF_CLINICAL
+LS_SK_STATPROG,Statistical programming,Clinical,LS_JF_CLINICAL
+LS_SK_ASEPTIC,Aseptic processing,Manufacturing,LS_JF_MFG;LS_JF_QUALITY
+LS_SK_CAPA,Deviation investigation and CAPA,Quality,LS_JF_QUALITY;LS_JF_MFG
+LS_SK_REGWRITE,Regulatory writing,Regulatory,LS_JF_REGSAFE
+LS_SK_SIGNAL,Safety signal detection,Regulatory,LS_JF_REGSAFE
+LS_SK_SOPWRITE,SOP writing and training design,Quality,LS_JF_QUALITY
+LS_SK_GTN,Gross-to-net accounting,Finance,LS_JF_ACCT
+LS_SK_CLINACC,Clinical accrual accounting,Finance,LS_JF_ACCT;LS_JF_FPA
+LS_SK_CSV,Computer system validation,Technology,LS_JF_IT;LS_JF_QUALITY

@@ -1,0 +1,11 @@
+Region ID,Name,Parent
+NFP_RG_GLOBAL,Global,
+NFP_RG_AFRICA,East Africa,NFP_RG_GLOBAL
+NFP_RG_KE,Kenya,NFP_RG_AFRICA
+NFP_RG_KE_WEST,Western Kenya (lake region),NFP_RG_KE
+NFP_RG_KE_COAST,Kenya coast,NFP_RG_KE
+NFP_RG_KE_NORTH,Northern Kenya drylands,NFP_RG_KE
+NFP_RG_EUROPE,Europe,NFP_RG_GLOBAL
+NFP_RG_UK,United Kingdom,NFP_RG_EUROPE
+NFP_RG_AMER,Americas,NFP_RG_GLOBAL
+NFP_RG_US,United States,NFP_RG_AMER

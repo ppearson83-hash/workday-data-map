@@ -1,0 +1,5 @@
+Fund type ID,Name,Notes
+AM_FT_UCITS,UCITS fund,Open-ended fund sold to retail and wholesale investors under the Luxembourg UCITS rules; daily dealing
+AM_FT_UKOEIC,UK authorised fund,UK open-ended investment company; daily dealing through the authorised corporate director
+AM_FT_AIF,Alternative investment fund,Closed-ended limited partnership for professional investors; drawdown commitments
+AM_FT_SMA,Segregated mandate,An institutional client's own account managed under an investment management agreement; not a fund

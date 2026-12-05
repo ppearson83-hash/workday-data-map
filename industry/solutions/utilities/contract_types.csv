@@ -1,0 +1,7 @@
+Contract type ID,Name,Used for
+UTIL_CTT_PPA,Power purchase agreement,Long-term sale of the hydro plant output
+UTIL_CTT_TSA,Transmission service agreement,Reserved transmission capacity under the federal tariff
+UTIL_CTT_JUA,Joint use agreement,Pole attachments by telecom and cable companies
+UTIL_CTT_WORK,Billable work agreement,Relocations and damage repairs billed at cost
+UTIL_CTT_BULK,Bulk water agreement,Wholesale water sales to neighbouring systems at the commission-approved rate
+UTIL_CTT_IC,Affiliate service agreement,"Service company charges to the utilities, approved by the commissions"

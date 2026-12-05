@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+LIFE_JL_IC1,IC1 Associate,Individual contributor,LIFE_GR_IC1
+LIFE_JL_IC2,IC2 Intermediate,Individual contributor,LIFE_GR_IC2
+LIFE_JL_IC3,"IC3 Senior (credentialed actuary, senior underwriter)",Individual contributor,LIFE_GR_IC3
+LIFE_JL_IC4,"IC4 Lead (fellow actuary, chief underwriter)",Individual contributor,LIFE_GR_IC4
+LIFE_JL_IC5,IC5 Principal,Individual contributor,LIFE_GR_IC5
+LIFE_JL_M1,M1 Manager,Management,LIFE_GR_M1
+LIFE_JL_M2,M2 Senior manager or director,Management,LIFE_GR_M2
+LIFE_JL_E1,E1 Executive,Management,LIFE_GR_E1

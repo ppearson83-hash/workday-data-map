@@ -1,0 +1,5 @@
+Rule ID,Name,Valid for (months),Retrain window (days),When it lapses
+LS_LCR_ANNUAL,Annual GxP requalification,12,60,Training coordinator and manager are told 60 days before; on expiry the QMS blocks GxP task sign-off until requalified
+LS_LCR_6M,Six-monthly aseptic requalification,6,30,Worker cannot enter grade A/B areas; plant access badge removes the area
+LS_LCR_2Y,Two-yearly certificate,24,90,Study or lab system access is reviewed; the worker is reassigned if it lapses
+LS_LCR_SOP,Read and understand on SOP change,0,14,A new SOP version reassigns the course; the old version stays on the record for inspection

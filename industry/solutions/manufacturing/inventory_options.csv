@@ -1,0 +1,3 @@
+Company,Costing method,Count frequency,Adjustment approval,Notes
+MFG_CO_US,Average cost,Quarterly cycle count; full count at year end,Adjustments above 2500 USD go to the plant controller,Workday Inventory holds only MRO stock; production stock is costed at standard in the MRP system
+MFG_CO_UK,Average cost,Quarterly cycle count; full count at year end,Adjustments above 2000 GBP go to the plant controller,Same split as the US

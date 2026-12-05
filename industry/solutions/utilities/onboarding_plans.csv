@@ -1,0 +1,12 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+UTIL_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Background check and, for safety-sensitive jobs, a negative pre-employment drug test",People team
+UTIL_OB_ALL,Everyone: first 30 days,All new employees,Day 1,"Code of conduct, right-to-work check, company safety rules",New hire
+UTIL_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with the supervisor,Manager
+UTIL_OB_FIELD,Field crafts: safe to work,"Line, substation, gas, water and meter crafts",Week 1,Personal protective equipment issued and fitted; electrical safety and pole-top rescue complete before any field work,Safety and Training Advisor
+UTIL_OB_FIELD,Field crafts: safe to work,"Line, substation, gas, water and meter crafts",Week 1,Commercial licence and driver medical certificate checked and recorded before driving a company truck,Manager
+UTIL_OB_FIELD,Field crafts: safe to work,"Line, substation, gas, water and meter crafts",Week 2,Union membership and dues authorisation recorded; seniority date set,Labour Relations Specialist
+UTIL_OB_APPR,Apprentices,Apprentice lineworkers,Week 1,Enrolled in the line apprenticeship; first step test date set,Safety and Training Advisor
+UTIL_OB_GAS,Gas: covered tasks,Gas crafts,Week 3,Operator qualification for each covered task before doing it unsupervised,Safety and Training Advisor
+UTIL_OB_CONTROL,Control room: unescorted access,Control room operators and protection staff,Before day 1,"Personal risk assessment (identity, criminal history) complete before unescorted control centre access",People team
+UTIL_OB_CONTROL,Control room: unescorted access,Control room operators and protection staff,Week 1,Critical infrastructure protection training complete before system access is granted,IT and OT security
+UTIL_OB_CONTROL,Control room: unescorted access,Control room operators and protection staff,Weeks 2-12,Shadow every shift type on the rotation; simulator sign-off before standing a shift alone,Control Room Shift Supervisor

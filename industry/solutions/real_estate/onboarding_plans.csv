@@ -1,0 +1,13 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+RE_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Accounts created, code of conduct and anti-bribery training assigned",IT and People team
+RE_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign handbook; complete right-to-work check; meet the HR partner,New hire
+RE_OB_ALL,Everyone: first 30 days,All new employees,Day 30,Check-in with manager,Manager
+RE_OB_SITE,Site staff: before the first shift,"Building engineers, maintenance technicians, porters and concierge",Before day 1,Background check cleared; building access badge and keys issued only for the named property,People team and property manager
+RE_OB_SITE,Site staff: before the first shift,"Building engineers, maintenance technicians, porters and concierge",Day 1,"Site safety induction: fire plan, evacuation roles, lockout and tagout, working at height, chemical safety; issue protective equipment",Chief building engineer
+RE_OB_SITE,Site staff: before the first shift,"Building engineers, maintenance technicians, porters and concierge",Week 1,"Union membership forms and the collective agreement handed over where the role is covered; seniority date recorded",HR partner
+RE_OB_SITE,Site staff: before the first shift,"Building engineers, maintenance technicians, porters and concierge",Before working alone,"Required trade licences checked and recorded (refrigerant handling, stationary engineer, fire safety director); shadow shifts until signed off",Chief building engineer
+RE_OB_LEASING,Leasing: before showing space,Leasing agents and leasing director,Before day 1,State real estate licence checked against the state look-up and recorded with its expiry; licence transferred to the company's broker of record,People team
+RE_OB_LEASING,Leasing: before showing space,Leasing agents and leasing director,Week 1,"Fair housing and anti-discrimination training (residential), lease approval limits, commission plan signed",Leasing director
+RE_OB_RESI,Residential: before meeting residents,Community managers and residential maintenance staff,Before day 1,Enhanced background check cleared because the role holds keys to occupied homes,People team
+RE_OB_RESI,Residential: before meeting residents,Community managers and residential maintenance staff,Week 1,"Fair housing training; resident privacy and key control; on-site housing agreement signed where it applies",Community manager
+RE_OB_FIN,Finance: before posting,Accountants and billing staff,Week 1,"Property management system and Workday access approved by the controller; separation of duties briefing (bill, collect and approve are different people)",Controller

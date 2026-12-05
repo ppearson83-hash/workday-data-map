@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+NFP_RCL_NONE,Without donor restrictions,Restriction class,"Available for any purpose, including board-designated reserves"
+NFP_RCL_PURPOSE,With donor restrictions - purpose,Restriction class,Must be spent on the purpose the donor named; released as qualifying spend happens
+NFP_RCL_TIME,With donor restrictions - time,Restriction class,Multi-year pledges and gifts for a later period; released as each period arrives
+NFP_RCL_PERPETUAL,With donor restrictions - perpetual,Restriction class,Endowment principal; only the income can be spent

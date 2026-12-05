@@ -1,0 +1,9 @@
+Reason ID,Name,Voluntary,Regretted by default
+BANK_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+BANK_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+BANK_TR_RETIRE,Retirement,Yes,No
+BANK_TR_REDUNDANCY,Redundancy (branch closure or restructure),No,No
+BANK_TR_PERFORMANCE,Capability,No,No
+BANK_TR_CONDUCT,Misconduct: conduct rule breach (regulator notified),No,No
+BANK_TR_FIT_PROPER,No longer fit and proper (certificate not renewed),No,No
+BANK_TR_END_TERM,End of fixed term or apprenticeship,No,No

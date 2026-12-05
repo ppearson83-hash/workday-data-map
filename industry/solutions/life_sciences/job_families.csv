@@ -1,0 +1,13 @@
+Job family ID,Name,Summary,Effective date,Inactive
+LS_JF_RESEARCH,Discovery research,Finds and characterises new medicines in the lab.,2000-01-01,no
+LS_JF_CLINICAL,Clinical development,Designs and runs clinical studies under GCP.,2000-01-01,no
+LS_JF_REGSAFE,Regulatory and drug safety,Files with regulators and watches patient safety.,2000-01-01,no
+LS_JF_MFG,Manufacturing,Makes product under GMP.,2000-01-01,no
+LS_JF_QUALITY,Quality,"Tests, releases and assures product and training under GMP.",2000-01-01,no
+LS_JF_MEDICAL,Medical affairs,Scientific exchange with healthcare professionals.,2000-01-01,no
+LS_JF_COMM,Commercial,Sells and markets approved products within the code of practice.,2000-01-01,no
+LS_JF_ACCT,Accounting and tax,"Keeps the books, the clinical accruals and the R&D claims.",2000-01-01,no
+LS_JF_FPA,Planning and clinical finance,Plans spend by compound and study.,2000-01-01,no
+LS_JF_PEOPLE,People,Hires and looks after staff.,2000-01-01,no
+LS_JF_LEGAL,Legal and compliance,"Agreements, patents and healthcare compliance.",2000-01-01,no
+LS_JF_IT,IT and system validation,Runs and validates the GxP systems.,2000-01-01,no

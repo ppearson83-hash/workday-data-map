@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+LIFE_TR_YRT_TERM,Yearly renewable term - term life excess of retention,Reinsurance treaty,"Cedes face amount above a 1,000,000 USD retention per life"
+LIFE_TR_COINS_WL,Coinsurance 50% - participating whole life,Reinsurance treaty,"Reinsurer shares premiums, reserves and benefits"
+LIFE_TR_QS_GROUP,Quota share 40% - UK group schemes,Reinsurance treaty,
+LIFE_TR_MRB,Variable annuity guarantee reinsurance,Reinsurance treaty,Covers part of the guaranteed minimum withdrawal benefit
+LIFE_TR_NONE,No reinsurance,Reinsurance treaty,Retained business

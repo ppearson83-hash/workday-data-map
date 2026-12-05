@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+RE_WS_US40,US office 40 hours,40,"Monday to Friday, 8 hours a day",US corporate and property management staff
+RE_WS_UK375,UK office 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",UK corporate and property management staff
+RE_WS_ENG247,Engineering 24/7 rotation,40,"Three 8-hour shifts (day, evening, night) rotating weekly so every hour of the week is covered; 40 hours a week averaged over the four-week cycle",Building engineers at Harbour Point and Canal Street
+RE_WS_PORTER,Porter split shift,40,"Monday to Friday 06:00 to 10:00 and 15:00 to 19:00, so common areas are clean before and after office hours",Porters and cleaners
+RE_WS_RETAIL,Retail centre opening hours,40,"Five days in seven across the centre's opening hours, weekends included",Market Square centre team
+RE_WS_ONCALL,Engineering on-call rota,0,One engineer per property on call from 17:00 to 08:00 and at weekends for a week at a time,Chief and building engineers

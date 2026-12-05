@@ -1,0 +1,25 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+LIFE_SC_HOSTING,Data centre and hosting,Technology,6210,no,yes
+LIFE_SC_SW,Software subscriptions,Technology,6200,no,yes
+LIFE_SC_ACT_SW,Actuarial modelling and valuation software,Technology,6200,no,yes
+LIFE_SC_LAPTOPS,Laptops and computer equipment,Technology,1600,yes,no
+LIFE_SC_IT_SMALL,Peripherals and small equipment,Technology,6230,no,no
+LIFE_SC_TELECOM,Telephone and contact centre lines,Technology,6240,no,no
+LIFE_SC_MEDICAL,Medical examinations and lab tests,Underwriting,5240,no,no
+LIFE_SC_APS,Doctors' reports and records,Underwriting,5240,no,no
+LIFE_SC_ADS,Advertising and paid media,Marketing,6100,no,no
+LIFE_SC_CONFERENCE,Agent conferences and sales events,Marketing,6110,no,yes
+LIFE_SC_CONTRACTORS,Contractors,People,6060,no,no
+LIFE_SC_ACT_CONSULT,Actuarial consultants,People,6060,no,no
+LIFE_SC_RECRUIT,Recruiting fees and job boards,People,6070,no,no
+LIFE_SC_LICENCE,Producer licence and appointment fees,People,6080,no,no
+LIFE_SC_EXAMS,Actuarial exam fees and study materials,People,6080,no,no
+LIFE_SC_TRAINING,Training and continuing education,People,6080,no,no
+LIFE_SC_RENT,Rent and service charges,Facilities,6220,no,yes
+LIFE_SC_FURNITURE,Furniture and fit-out,Facilities,1620,yes,no
+LIFE_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+LIFE_SC_MEALS,Meals and entertainment,Travel,6310,no,no
+LIFE_SC_LEGAL,Legal services,Professional fees,6320,no,no
+LIFE_SC_AUDIT,Audit and external actuarial review,Professional fees,6330,no,no
+LIFE_SC_REGULATORY,Regulatory fees and levies,Professional fees,6340,no,no
+LIFE_SC_OFFICE,Office supplies,General,6370,no,no

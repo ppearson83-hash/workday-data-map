@@ -1,0 +1,4 @@
+Group ID,Name,Used for
+UTIL_JCG_BARGAIN,Bargaining unit,"Which collective agreement covers the job; drives union dues, the wage scale and the grievance procedure"
+UTIL_JCG_DOT,Safety-sensitive (transport rules),Jobs that drive commercial vehicles or do covered pipeline tasks and so join the random drug and alcohol testing pool
+UTIL_JCG_CIP,Critical infrastructure access,"Jobs that need unescorted access to control centres or control systems, and so need a personnel risk assessment and yearly training"

@@ -1,0 +1,17 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+MFG Accountant,MFG Accountant,Company,Staff accountants for the companies they keep the books for,no
+MFG Controller,MFG Controller,Company,One controller per company; approves journals and closes periods,no
+MFG Plant Controller,MFG Plant Controller,Cost center,Plant controllers for the cost centers of their plant; approve plant journals and certify plant accounts,no
+MFG Cost Accountant,MFG Cost Accountant,Company,"Owns standard costs, variance journals, the inventory reserve and the subledger reconciliation",no
+MFG Buyer,MFG Buyer,Company,Places purchase orders for the company they buy for,no
+MFG Receiver,MFG Receiver,Cost center,Stores and receiving staff who record receipts and MRO issues for their plant,no
+MFG AP Specialist,MFG AP Specialist,Company,Payables team for each company,no
+MFG Billing Specialist,MFG Billing Specialist,Company,Billing team that checks shipment invoices for their company,no
+MFG Collections Specialist,MFG Collections Specialist,Company,Credit and collections team for their company,no
+MFG Cost Center Manager,MFG Cost Center Manager,Cost center,Budget owner for each cost center,no
+MFG HR Partner,MFG HR Partner,Supervisory organization,HR business partner for each plant and function,no
+MFG Compensation Partner,MFG Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+MFG Absence Partner,MFG Absence Partner,Supervisory organization,Leave and injury absence specialists,no
+MFG Time Administrator,MFG Time Administrator,Supervisory organization,Payroll and time administrators who close weekly time for their plant,no
+MFG EHS Coordinator,MFG EHS Coordinator,Supervisory organization,Plant safety coordinators who keep training and certification records,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation (production supervisors and shift managers for shift teams),yes

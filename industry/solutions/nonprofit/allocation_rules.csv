@@ -1,0 +1,3 @@
+Allocation ID,Name,Pool,Credit,Debit,Function on the result,Run
+NFP_AL_SHARED_MONTHLY,Monthly shared cost allocation,NFP_AP_SHARED,8200 on NFP_CC_SHARED,8210 on each receiving cost center,The function of the receiving cost center,Monthly before close
+NFP_AL_OCC_KE,Kenya occupancy allocation,NFP_AP_OCCUPANCY_KE,8200 on NFP_CC_OPS_KE,8210 on each Kenya cost center,The function of the receiving cost center,Monthly before close

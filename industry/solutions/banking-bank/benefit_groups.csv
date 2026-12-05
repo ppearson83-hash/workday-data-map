@@ -1,0 +1,4 @@
+Benefit group ID,Name,Who,What they get
+BANK_BG_UK,UK employees,"Regular, fixed-term and apprentice employees of Example Harbour Bank plc",Defined contribution pension with 10% employer contribution; private medical; life cover at 4x salary; income protection; staff mortgage and loan rates
+BANK_BG_IE,Irish employees,Employees of Example Harbour Bank Ireland DAC,Occupational pension with 8% employer contribution; health insurance; life cover; staff mortgage rates
+BANK_BG_NONE,Not eligible,Agency workers and contractors,Statutory cover through their agency or company only

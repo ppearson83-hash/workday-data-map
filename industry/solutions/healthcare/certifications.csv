@@ -1,0 +1,18 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+HC_CERT_RN_LIC,Registered nurse licence,HC_CI_STATE_NURSING,24,"Registered nurses, charge nurses, nurse managers, nurse practitioners and the chief nursing officer",Cannot practise without it; verified at the primary source on hire and at each renewal; a lapse stops scheduling the same day
+HC_CERT_LPN_LIC,Practical nurse licence,HC_CI_STATE_NURSING,24,Licensed practical nurses,Cannot practise without it
+HC_CERT_APRN_LIC,Advanced practice nurse licence,HC_CI_STATE_NURSING,24,Nurse practitioners,Needed for prescribing and for payer enrolment
+HC_CERT_MD_LIC,Physician licence,HC_CI_STATE_MEDICAL,24,"Hospitalists, cardiologists, primary care physicians and the chief medical officer",Cannot practise without it; the medical staff office re-verifies before reappointment
+HC_CERT_DEA,Controlled substance registration,HC_CI_DRUG_AGENCY,36,Physicians and nurse practitioners,Needed to prescribe controlled drugs
+HC_CERT_BOARD,Physician board certification,HC_CI_PHYS_BOARD,120,Physicians,Medical staff bylaws require it within five years of training
+HC_CERT_BLS,Basic life support,HC_CI_RESUS,24,Every clinical job profile,Accreditation standard: everyone in patient care
+HC_CERT_ACLS,Advanced cardiac life support,HC_CI_RESUS,24,"Critical care, emergency and labor and delivery nurses, hospitalists, cardiologists",Unit policy for high-acuity areas
+HC_CERT_PALS,Paediatric advanced life support,HC_CI_RESUS,24,Emergency nurses,Emergency department cares for children
+HC_CERT_NRP,Neonatal resuscitation,HC_CI_RESUS,24,Labor and delivery nurses,Every delivery has a resuscitation-trained nurse
+HC_CERT_CCRN,Critical care nursing certification,HC_CI_SPECIALTY,36,Optional for critical care nurses,Earns the specialty certification premium
+HC_CERT_CEN,Emergency nursing certification,HC_CI_SPECIALTY,48,Optional for emergency nurses,Earns the specialty certification premium
+HC_CERT_CNA,Nursing assistant certification,HC_CI_STATE_NURSING,24,Certified nursing assistants,State registry listing required
+HC_CERT_PHARM_LIC,Pharmacist licence,HC_CI_STATE_PHARMACY,24,Pharmacists,Cannot practise without it
+HC_CERT_RAD,Radiologic technologist registration,HC_CI_ALLIED,24,Radiologic technologists,State licence for ionising radiation
+HC_CERT_PRIVACY,Patient privacy and security,HC_CI_INTERNAL,12,All job profiles,Every worker trains on hire and every year
+HC_CERT_INFECTION,Infection prevention,HC_CI_INTERNAL,12,Every clinical and support services job profile,Accreditation and hand hygiene programme

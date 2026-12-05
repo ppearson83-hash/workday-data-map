@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+HLT_ER_US_HOURLY,US hourly not in the agreement,Company is Example Health Services LLC; job profile is non-exempt; not covered by a collective agreement; employee type is not Seasonal
+HLT_ER_UNION,Covered by the Tampa agreement,Worker is assigned the Tampa member services collective agreement
+HLT_ER_SEASONAL,Seasonal staff,Employee type is Seasonal
+HLT_ER_US_PROF,US exempt professionals and managers,Company is Example Health Services LLC; job profile is exempt; job category is not Selling
+HLT_ER_SALES,US licensed sales,Company is Example Health Services LLC and job category is Selling
+HLT_ER_PH,Philippine employees,Company is Example Health Services Philippines Inc

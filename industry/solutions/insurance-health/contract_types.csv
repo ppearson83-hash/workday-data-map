@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+HLT_CTT_ASA,Administrative services agreement,Self-funded employers: fees per employee per month and claims funding
+HLT_CTT_STOPLOSS,Stop-loss policy,Specific and aggregate stop-loss sold with an administrative services agreement
+HLT_CTT_IC,Intercompany services agreement,Management fee to the insurers and the Manila cost-plus fee

@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+LS_LOC_BOS,Example Therapeutics Boston,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,100 Example Avenue,Floor 6,Boston,MA,02110,US,no
+LS_LOC_NJ,Example Therapeutics Clinical Operations,Business site,Regional office,Standard_Hours_40,America/New_York,en_US,USD,20 Sample Parkway,,Princeton,NJ,08540,US,no
+LS_LOC_CAM,Example Therapeutics Cambridge Research Lab,Business site,Laboratory,Standard_Hours_37_5,Europe/London,en_GB,GBP,5 Placeholder Science Park,Building 2,Cambridge,,CB4 0AA,GB,no
+LS_LOC_COR,Example Therapeutics Cork Plant,Business site;Warehouse,Manufacturing plant,Standard_Hours_39,Europe/Dublin,en_IE,EUR,Unit 1 Fictional Business Park,,Cork,CO,T12 AB12,IE,no
+LS_LOC_REMOTE_US,Example Therapeutics Field (US),Business site,Remote,Standard_Hours_40,America/Chicago,en_US,USD,100 Example Avenue,Floor 6,Boston,MA,02110,US,no

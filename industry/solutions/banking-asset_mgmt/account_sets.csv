@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+AM_AS_CHART,Example Asset Management chart of accounts,AM_CO_UK;AM_CO_LU;AM_CO_US;AM_CO_GP;AM_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+AM_AS_BOARD,Board and regulatory reporting view,AM_CO_UK;AM_CO_LU;AM_CO_US;AM_CO_GP;AM_CO_ELIM,"Alternate summaries for the board: net revenue, operating margin before variable pay, compensation ratio and own funds"

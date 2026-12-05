@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+AM_PB_SEED,Seed and co-investment book,Portfolio book,Group money placed in new funds to give them a track record; held at fair value through profit or loss
+AM_PB_HEDGE,Seed hedging book,Portfolio book,Index futures and currency forwards that hedge the market risk on seed investments
+AM_PB_TREASURY,Treasury book,Portfolio book,Bank deposits and money market fund holdings for regulatory capital and liquidity
+AM_PB_LENDING,Fund bridge lending book,Portfolio book,Short bridge loans from the group to the private credit fund ahead of capital calls

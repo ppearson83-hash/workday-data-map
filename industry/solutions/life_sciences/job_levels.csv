@@ -1,0 +1,10 @@
+Job level ID,Name,Ladder,Grade
+LS_JL_OP,OP Operator and technician,Operations (hourly),LS_GR_OP
+LS_JL_IC1,IC1 Associate,Individual contributor,LS_GR_IC1
+LS_JL_IC2,IC2 Scientist or specialist,Individual contributor,LS_GR_IC2
+LS_JL_IC3,IC3 Senior,Individual contributor,LS_GR_IC3
+LS_JL_IC4,IC4 Principal,Individual contributor,LS_GR_IC4
+LS_JL_IC5,IC5 Distinguished,Individual contributor,LS_GR_IC5
+LS_JL_M1,M1 Manager,Management,LS_GR_M1
+LS_JL_M2,M2 Senior manager or director,Management,LS_GR_M2
+LS_JL_E1,E1 Executive,Management,LS_GR_E1

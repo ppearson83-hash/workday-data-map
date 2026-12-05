@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_PN_HMO,HMO network,Provider network,Contracted providers for HMO and state plans
+HLT_PN_PPO,PPO network,Provider network,Broad network for PPO and stop-loss business
+HLT_PN_DELEGATED,Delegated medical groups,Provider network,Groups paid capitation who handle their own utilisation management
+HLT_PN_PHARMACY,Pharmacy network,Provider network,Run by the pharmacy benefit manager
+HLT_PN_OON,Out of network,Provider network,Paid at the allowed amount the plan sets

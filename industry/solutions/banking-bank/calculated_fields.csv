@@ -1,0 +1,14 @@
+Field name,Business object,Kind,What it works out,Used by
+BANK CF Tie-out Difference,Accounting Center batch,Arithmetic,Ledger balance for an account and product minus the core banking control total sent with the batch,BANK Daily subledger tie-out
+BANK CF Net Interest Line,Journal line,True or false,True when the ledger account sits under the Net interest income summary,BANK Net interest margin by product
+BANK CF Annualised NII,Journal line,Arithmetic,Net interest income for the period times 365 divided by the days in the period,BANK Net interest margin by product
+BANK CF Coverage Ratio,Ledger account balance,Arithmetic,"Expected credit loss allowance divided by gross loans, by stage",BANK Expected credit loss by stage
+BANK CF Suspense Age Band,Journal line,Evaluate expression,Same day / 1-2 days / 3-5 days / Over 5 days from the posting date of unmatched suspense items,BANK Nostro and suspense ageing
+BANK CF Segment,Journal line,Lookup related value,"Segment from the cost center hierarchy (Retail, Commercial, Treasury, Ireland or Central)",BANK Cost to income by segment
+BANK CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid fee invoices,BANK Fee receivables ageing
+BANK CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,BANK Pay position in range
+BANK CF Regime Function,Worker,Lookup related value,The worker's job classification in the UK senior managers and certification regime or the Irish framework,BANK Accountability register
+BANK CF Certificate days to expiry,Worker certification,Date difference,Days from today to the certification's expiry; negative when lapsed,BANK Accountability register; BANK Mandatory training compliance
+BANK CF Block Leave Taken,Worker,True or false,True when the worker has taken 10 consecutive working days off in the leave year,BANK Block leave not yet taken
+BANK CF Unvested Deferred,Worker,Arithmetic,Deferred cash and share awards granted and not yet vested,BANK Deferred awards and malus
+BANK CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 5 years, over 5 years from the continuous service date",BANK Headcount and attrition

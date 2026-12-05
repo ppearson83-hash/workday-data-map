@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+AM_SCL_A,Class A (retail),Share class,"Retail class: 1.50% management fee, pays trail commission to distributors"
+AM_SCL_I,Class I (institutional),Share class,"Institutional class: 0.75% management fee, minimum investment 1 million"
+AM_SCL_C,Class C (clean),Share class,"Clean class for fund platforms and advised clients: 0.85% management fee, no trail"
+AM_SCL_Z,Class Z (group and seed),Share class,No management fee: held by group companies for seed capital
+AM_SCL_PF,Class P (performance fee),Share class,Lower base fee plus a performance fee above the benchmark with a high-water mark
+AM_SCL_LP,Limited partner interests,Share class,Private credit fund commitments: fee on committed then invested capital
+AM_SCL_NONE,Not class-based,Share class,Segregated mandates and corporate lines

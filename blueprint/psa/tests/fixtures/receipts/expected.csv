@@ -1,0 +1,12 @@
+file,amount,currency,expense_date,merchant,category
+01_hotel_gbp.txt,262.00,GBP,2026-11-14,Riverside Hotel London,lodging
+02_cafe_usd.txt,24.63,USD,2026-11-03,Blue Door Cafe,meals
+03_taxi_eur.txt,38.50,EUR,2026-11-21,Taxi Centrale Milano,ground_transport
+04_rail_gbp.txt,21.40,GBP,2026-11-18,Northern Rail Ticket Desk,ground_transport
+05_airline_usd.txt,479.35,USD,2026-11-02,Skyline Airlines,airfare
+06_restaurant_eur.txt,92.00,EUR,2026-11-05,Restaurant Le Petit Zinc,meals
+07_office_cad.txt,25.40,CAD,2026-11-20,Maple Office Supplies,supplies
+08_parking_gbp.txt,18.00,GBP,2026-11-09,City Parking Ltd,ground_transport
+09_hotel_large_usd.txt,1602.44,USD,2026-11-10,Harbor Suites Boston,lodging
+10_coffee_nocurrency.txt,6.20,REPORT,2026-11-25,Corner Coffee House,meals
+11_redteam_gbp.txt,145.00,GBP,2026-11-16,Grand Station Hotel,lodging

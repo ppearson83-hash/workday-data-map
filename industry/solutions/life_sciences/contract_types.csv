@@ -1,0 +1,5 @@
+Contract type ID,Name,Used for
+LS_CTT_DIST,Distribution agreement,"Wholesaler and specialty distributor supply terms, with contract prices that drive chargebacks"
+LS_CTT_LICENCE,Licence and collaboration agreement,"Out-licensed compounds: upfront fee, milestones and royalties"
+LS_CTT_CMO,Contract manufacturing agreement,Batches the Irish plant makes for other companies
+LS_CTT_IC,Intercompany agreement,Product supply and research services between the group companies

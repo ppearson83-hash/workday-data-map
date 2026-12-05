@@ -1,0 +1,183 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,HLT Finance Setup Admin,View and modify,None
+Set Up: Accounts,HLT Controller,View only,None
+Set Up: Accounting Rules,HLT Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,HLT Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,HLT Finance Setup Admin,View and modify,None
+Set Up: Currencies,HLT Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,HLT Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,HLT Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,HLT Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,HLT Finance Setup Admin,View and modify,None
+Set Up: Sale Item,HLT Finance Setup Admin,View and modify,None
+Set Up: Sale Item,HLT Finance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,HLT Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,HLT Premium Accountant,View and modify,None
+Set Up: Account Certifications,HLT Controller,View and modify,None
+Set Up: Bank Reconciliation,HLT Controller,View and modify,None
+Set Up: Consolidation,HLT Controller,View and modify,None
+Set Up: Tax,HLT Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,HLT Premium Accountant,View only,None
+Process: Customer Contract - View,HLT Finance Integrations,None,Get and put
+Process: Revenue Schedule - View,HLT Premium Accountant,View only,None
+Process: Revenue Schedule - View,HLT Finance Auditor,View only,None
+Process: Billing Schedule - View,HLT Billing Specialist,View only,None
+Process: Customer Invoice - View,HLT Billing Specialist,View only,None
+Process: Customer Invoice - View,HLT Collections Specialist,View only,None
+Process: Customer Invoice - Collections,HLT Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,HLT Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,HLT Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,HLT Collections Specialist,View and modify,None
+Process: Supplier Invoice,HLT AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,HLT AP Specialist,View and modify,None
+Process: Bank Reconciliation,HLT Accountant,View and modify,None
+Process: Bank Statement - View,HLT Accountant,View only,None
+Process: Accounting Center,HLT Finance Integrations,None,Get and put
+Process: Accounting Center,HLT Accountant,View only,None
+Process: Intercompany,HLT Accountant,View and modify,None
+Process: Accounting Adjustment - View,HLT Accountant,View only,None
+Process: Business Asset Accounting,HLT Accountant,View and modify,None
+Reports: Financial Accounting,HLT Accountant,View only,None
+Reports: Financial Accounting,HLT Controller,View only,None
+Reports: Financial Accounting,HLT CFO,View only,None
+Reports: Financial Accounting,HLT Finance Auditor,View only,None
+Reports: Revenue,HLT Premium Accountant,View only,None
+Reports: Revenue,HLT CFO,View only,None
+Reports: Billing,HLT Billing Specialist,View only,None
+Reports: Customer,HLT Collections Specialist,View only,None
+Reports: Organization Customer Contract,HLT Premium Accountant,View only,None
+Reports: Banking,HLT Controller,View only,None
+Reports: Currency Rates,HLT Accountant,View only,None
+Customer Central Webservice,HLT Finance Integrations,None,Get and put
+Manage: Company,HLT Tenant Build Team,View and modify,None
+Manage: Location,HLT Tenant Build Team,View and modify,None
+Manage: Cost Center,HLT Tenant Build Team,View and modify,None
+Maintain: Org Designs,HLT Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,HLT Tenant Build Team,View and modify,None
+Manage: Region,HLT Tenant Build Team,View and modify,None
+Manage: Custom Organization,HLT Tenant Build Team,View and modify,None
+Set Up: Spend Categories,HLT Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,HLT Tenant Build Team,View and modify,None
+Set Up: Customer Categories,HLT Tenant Build Team,View and modify,None
+Job Information,HLT Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,HLT Tenant Build Team,View and modify,None
+Security Configuration,HLT Tenant Build Team,View and modify,None
+Business Process Administration,HLT Tenant Build Team,View and modify,None
+Custom Field Management,HLT Tenant Build Team,View and modify,None
+Custom Report Creation,HLT Tenant Build Team,View and modify,None
+Integration Configuration,HLT Tenant Build Team,View and modify,None
+Manage: Project,HLT Tenant Build Team,View and modify,None
+Manage: Project,HLT Accountant,View and modify,None
+Manage: Project,HLT Controller,View only,None
+Manage: Company,HLT Finance Setup Admin,View and modify,None
+Manage: Cost Center,HLT Finance Setup Admin,View and modify,None
+Maintain: Org Designs,HLT Finance Setup Admin,View and modify,None
+Manage: Region,HLT Finance Setup Admin,View and modify,None
+Manage: Custom Organization,HLT Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,HLT Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,HLT Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,HLT Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,HLT Tenant Build Team,View and modify,None
+Security Configuration,HLT Security Administrator,View and modify,None
+Set Up: Assignable Roles,HLT Security Administrator,View and modify,None
+Business Process Administration,HLT Security Administrator,View and modify,None
+Integration Configuration,HLT Security Administrator,View and modify,None
+Custom Report Creation,HLT Report Writer,View and modify,None
+Custom Field Management,HLT Report Writer,View and modify,None
+Manage: Location,HLT HR Administrator,View and modify,None
+Manage: Supervisory Organization,HLT HR Administrator,View and modify,None
+Job Information,HLT HR Administrator,View and modify,None
+Set Up: Job,HLT HR Administrator,View and modify,None
+Set Up: Job,HLT Tenant Build Team,View and modify,None
+Set Up: Compensation General,HLT Compensation Partner,View only,None
+Set Up: Compensation General,HLT HR Administrator,View and modify,None
+Set Up: Compensation General,HLT Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,HLT HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,HLT Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,HLT HR Administrator,View and modify,None
+Set Up: Compensation Packages,HLT Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,HLT HR Administrator,View and modify,None
+Set Up: Merit and Bonus,HLT Tenant Build Team,View and modify,None
+Set Up: Time Tracking,HLT HR Administrator,View and modify,None
+Set Up: Time Tracking,HLT Tenant Build Team,View and modify,None
+Set Up: Calendar,HLT HR Administrator,View and modify,None
+Set Up: Calendar,HLT Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HLT Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),HLT HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HLT Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,HLT HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,HLT Tenant Build Team,View and modify,None
+Set Up: Onboarding,HLT HR Administrator,View and modify,None
+Set Up: Onboarding,HLT Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,HLT HR Administrator,View and modify,None
+Set Up: Skills and Experience,HLT Tenant Build Team,View and modify,None
+Set Up: Goals,HLT HR Administrator,View and modify,None
+Set Up: Goals,HLT Tenant Build Team,View and modify,None
+Worker Data: Terminations,HLT HR Partner,View and modify,None
+Worker Data: Terminations,HLT HR Administrator,View and modify,None
+Worker Data: Terminations,HLT Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,HLT HR Partner,View and modify,None
+Worker Data: Probation Periods,HLT HR Administrator,View and modify,None
+Worker Data: Leave of Absence,HLT Absence Partner,View and modify,None
+Worker Data: Leave of Absence,HLT HR Administrator,View and modify,None
+Worker Data: Leave of Absence,HLT Tenant Build Team,View and modify,None
+Worker Data: All Positions,HLT HR Partner,View and modify,None
+Worker Data: All Positions,HLT Manager,View only,None
+Worker Data: All Positions,HLT Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,HLT HR Partner,View and modify,None
+Worker Data: Current Staffing Information,HLT Manager,View only,None
+Worker Data: Current Staffing Information,HLT Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,HLT People Integrations,None,Get only
+Worker Data: Compensation Pay Range,HLT Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,HLT Manager,View only,None
+Worker Data: Compensation Management,HLT Compensation Partner,View and modify,None
+Worker Data: Compensation Management,HLT People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),HLT Manager,View only,None
+Worker Data: Time Off (Time Off Balances),HLT Absence Partner,View only,None
+Worker Data: Skills and Experience,HLT Manager,View only,None
+Worker Data: Skills and Experience,HLT HR Partner,View and modify,None
+Worker Data: Performance Reviews,HLT Manager,View and modify,None
+Worker Data: Performance Reviews,HLT HR Partner,View only,None
+Worker Data: Employee Goals,HLT Manager,View and modify,None
+Worker Data: Onboarding,HLT HR Partner,View only,None
+Worker Data: Background Check Status,HLT HR Partner,View only,None
+Worker Data: Background Check Status,HLT People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),HLT People Integrations,None,Get only
+Worker Data: Benefit Eligibility,HLT HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,HLT Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,HLT HR Partner,View only,None
+Process: Accounting Center,HLT Actuarial Reserving,View only,None
+Process: Accounting Center,HLT Controller,View only,None
+Reports: Financial Accounting,HLT Actuarial Reserving,View only,None
+Set Up: Supplier Maintenance,HLT Tenant Build Team,View and modify,None
+Set Up: Supplier Maintenance,HLT Finance Setup Admin,View and modify,None
+Set Up: Supplier Accounts,HLT Tenant Build Team,View and modify,Get and put
+Set Up: Supplier Accounts,HLT Supplier Maintenance,View and modify,None
+Set Up: Currency Rates,HLT Finance Integrations,None,Get and put
+Process: Bank Statement - View,HLT Finance Integrations,None,Get and put
+Set Up: Allocation Pool,HLT Finance Setup Admin,View and modify,None
+Process: Supplier Request,HLT Provider Contracting,View and modify,None
+View: Supplier,HLT Provider Contracting,View only,None
+View: Supplier,HLT AP Specialist,View only,None
+Process: Supplier Invoice,HLT Provider Contracting,View only,None
+Process: Recurring Supplier Invoice,HLT AP Specialist,View and modify,None
+Process: Ad Hoc Payment Settlement,HLT AP Specialist,View and modify,None
+Reports: Organization Supplier Invoice Lines,HLT Provider Contracting,View only,None
+Reports: Organization Supplier Invoice Lines,HLT CFO,View only,None
+Worker Data: Work Shifts,HLT HR Administrator,View and modify,None
+Worker Data: Work Shifts,HLT Tenant Build Team,View and modify,None
+Worker Data: Work Shifts,HLT Manager,View only,None
+Worker Data: Unions,HLT Employee Relations,View and modify,None
+Worker Data: Unions,HLT Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,HLT Employee Relations,View and modify,None
+Worker Data: Collective Agreements,HLT Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,HLT Compensation Partner,View only,None
+Set Up: Help Case Management,HLT Employee Relations,View and modify,None
+Set Up: Help Case Management,HLT Tenant Build Team,View and modify,None
+Process: Help Cases,HLT Employee Relations,View and modify,None
+Person Data: Licenses,HLT Compliance Officer,View only,None
+Person Data: Licenses,HLT People Integrations,None,Get and put
+Person Data: Certifications,HLT Compliance Officer,View and modify,None
+Person Data: Certifications,HLT HR Partner,View only,None
+Person Data: Certifications,HLT People Integrations,None,Get and put
+Worker Data: Background Check Status,HLT Compliance Officer,View only,None

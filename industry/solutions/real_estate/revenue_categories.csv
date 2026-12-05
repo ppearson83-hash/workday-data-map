@@ -1,0 +1,15 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+RE_RC_BASERENT,Base rent,Rental income,4000,2100
+RE_RC_SLRENT,Straight-line rent adjustment,Rental income,4010,
+RE_RC_PCTRENT,Percentage rent,Rental income,4020,
+RE_RC_RESIRENT,Residential rent,Rental income,4040,2100
+RE_RC_CAM,Common area maintenance recoveries,Expense recoveries,4100,2110
+RE_RC_TAXREC,Real estate tax recoveries,Expense recoveries,4110,2110
+RE_RC_INSREC,Insurance and utility recoveries,Expense recoveries,4120,2110
+RE_RC_SVCCHG,Service charge (UK),Expense recoveries,4130,2120
+RE_RC_PARKING,Parking,Other property revenue,4200,
+RE_RC_OTHER,Other property income,Other property revenue,4210,
+RE_RC_PMFEE,Property management fees,Fee revenue,4300,
+RE_RC_LEASEFEE,Leasing fees,Fee revenue,4310,
+RE_RC_AMFEE,Asset management fees,Fee revenue,4320,
+RE_RC_DEVFEE,Development management fees,Fee revenue,4330,

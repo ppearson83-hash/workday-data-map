@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+AM_PS_GEQ,Global equity,Product strategy,Active global equity strategy run by the equities team
+AM_PS_UKEQ,UK equity income,Product strategy,UK equity income strategy
+AM_PS_IGCREDIT,Investment grade credit,Product strategy,Euro and sterling corporate bonds
+AM_PS_MA,Multi-asset income,Product strategy,Asset allocation across the house equity and bond strategies
+AM_PS_PC,Private credit,Product strategy,Direct lending to mid-market companies through the private credit fund
+AM_PS_NONE,Not strategy-specific,Product strategy,Corporate costs and treasury

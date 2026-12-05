@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
  },
  {
-  "number": 466,
-  "title": "CI-007: run the database tests in parallel shards",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
- },
- {
   "number": 473,
   "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
   "state": "Ready for review",
@@ -32,31 +26,67 @@
  {
   "number": 478,
   "title": "PSA-014: read a statement of work into a draft contract, every value citing its page",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/478"
- },
- {
-  "number": 479,
-  "title": "HC-UX: Health checks page in the design system reference layout",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/479"
- },
- {
-  "number": 480,
-  "title": "INT-029: one written validator for the staging contract",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/480"
- },
- {
-  "number": 481,
-  "title": "CONN-003: Tenant health per connection, and Security Lows",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/481"
  },
  {
   "number": 483,
   "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/483"
+ },
+ {
+  "number": 484,
+  "title": "IND-010: score books.csv Ledger rows as ledger types (commitment, obligation)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
+ },
+ {
+  "number": 487,
+  "title": "INT-026: extract open Workday items and load carried ones into the inbox (core 0062)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/487"
+ },
+ {
+  "number": 500,
+  "title": "IND-017: professional services industry solution",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/500"
+ },
+ {
+  "number": 502,
+  "title": "IND-009: higher education industry solution (funds, grants, gifts, academic appointments, sabbaticals)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/502"
+ },
+ {
+  "number": 507,
+  "title": "CONN-002 step 1: read-only broker for Actions jobs",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/507"
+ },
+ {
+  "number": 508,
+  "title": "INT-033: migration playbook of rules and lessons, checked against the code",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/508"
+ },
+ {
+  "number": 510,
+  "title": "INT-044: seal the manual migration run's result; no exact counts in public logs",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/510"
+ },
+ {
+  "number": 511,
+  "title": "CONN-002 step 2: capture reads through the broker (tenant-read, no secrets)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/511"
+ },
+ {
+  "number": 512,
+  "title": "CI-007: run e2e only when what it serves can change",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/512"
  }
 ]

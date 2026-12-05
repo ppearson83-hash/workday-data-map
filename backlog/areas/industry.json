@@ -170,7 +170,7 @@
     "IND-024",
     "IND-026"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "IND-008",
@@ -194,7 +194,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-009",
@@ -266,7 +266,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-012",
@@ -290,7 +290,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-013",
@@ -314,7 +314,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-014",
@@ -338,7 +338,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-015",
@@ -362,7 +362,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-016",
@@ -434,7 +434,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-019",
@@ -459,7 +459,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-020",
@@ -507,7 +507,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-022",
@@ -531,7 +531,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-023",
@@ -555,7 +555,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-024",
@@ -579,7 +579,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-025",
@@ -603,7 +603,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-026",
@@ -627,7 +627,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

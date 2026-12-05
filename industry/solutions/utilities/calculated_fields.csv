@@ -1,0 +1,11 @@
+Field name,Business object,Kind,What it works out,Used by
+UTIL CF Rate Base Line,Journal line,Lookup related value,"Rate base line from the regulatory account worktag (plant, accumulated depreciation, CWIP, working capital, deductions)",UTIL Rate base by jurisdiction
+UTIL CF AFUDC Base,Project,Arithmetic,"Average CWIP balance for the month less customer advances, for eligible work orders",UTIL CWIP and AFUDC roll-forward
+UTIL CF Months In CWIP,Project,Date difference,Months since the first charge; flags work orders in CWIP over 12 months after the planned in-service date,UTIL CWIP and AFUDC roll-forward
+UTIL CF Unbilled True-Up,Journal line,Arithmetic,Last month's unbilled estimate less what was actually billed for that period,UTIL Unbilled revenue estimate check
+UTIL CF Deferral Direction,Journal line,Evaluate expression,"Under-recovered when fuel cost exceeds clause revenue, otherwise over-recovered",UTIL Regulatory assets and liabilities roll-forward
+UTIL CF Wage Step Position,Worker,Arithmetic,Hourly rate divided by the top step rate of the wage scale,UTIL Pay position on the scale
+UTIL CF Certification days to expiry,Worker certification,Date difference,Days from today to expiry; negative when lapsed,UTIL Crew qualifications due or lapsed
+UTIL CF Crew Qualified,Worker,True or false,True when every certification the job profile requires is current,UTIL Crew qualifications due or lapsed
+UTIL CF Retirement Eligible In 5 Years,Worker,True or false,Age plus service reaches the pension rule within five years,"UTIL Headcount, attrition and retirement"
+UTIL CF Overtime Share,Worker,Arithmetic,Overtime hours as a share of all hours this year,UTIL Shift coverage and overtime

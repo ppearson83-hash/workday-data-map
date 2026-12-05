@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+LS_CU_001,Sample Drug Wholesale Corp (example),LS_CO_US,LS_RG_NA,USD,Net 30,Wholesaler
+LS_CU_002,Placeholder Specialty Distribution LLC (example),LS_CO_US,LS_RG_NA,USD,Net 30,Specialty distributor
+LS_CU_003,Fictional Pharma KK (example),LS_CO_US,LS_RG_JP,USD,Net 45,Licensing partner
+LS_CU_004,Invented Biologics GmbH (example),LS_CO_IE,LS_RG_EUR,EUR,Net 60,Contract manufacturing customer
+LS_CU_005,Demo Healthcare Distribution Ltd (example),LS_CO_IE,LS_RG_UKI,GBP,Net 30,Wholesaler

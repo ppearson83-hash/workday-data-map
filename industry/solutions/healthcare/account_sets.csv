@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+HC_AS_CHART,Example Health chart of accounts,HC_CO_HOSP;HC_CO_PHYS;HC_CO_CAPTIVE;HC_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+HC_AS_COSTRPT,Cost report crosswalk,HC_CO_HOSP,Alternate summaries that map accounts to cost report cost centers and lines

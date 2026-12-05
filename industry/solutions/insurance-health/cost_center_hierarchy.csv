@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+HLT_CCH_ALL,All cost centers,,,
+HLT_CCH_CAE,Claims adjustment expense,HLT_CCH_ALL,HLT_CC_CLAIMS;HLT_CC_PAYINT;HLT_CC_PROVSVC;HLT_CC_MNL_OPS,Claims adjustment expense
+HLT_CCH_QIE,Quality improvement (counted with medical costs in the loss ratio),HLT_CCH_ALL,HLT_CC_UM;HLT_CC_CARE;HLT_CC_QUALITY;HLT_CC_PHARM,Quality improvement expense
+HLT_CCH_SELL,Selling and marketing,HLT_CCH_ALL,HLT_CC_GROUPSALES;HLT_CC_RETAILSALES;HLT_CC_MKT,Selling expense
+HLT_CCH_GAE,General administrative expense,HLT_CCH_ALL,HLT_CC_MEMBER;HLT_CC_ACTUARIAL;HLT_CC_NETWORK;HLT_CC_EXEC;HLT_CC_FIN;HLT_CC_PEOPLE;HLT_CC_LEGAL;HLT_CC_IT,General administrative expense

@@ -1,0 +1,5 @@
+Notice period ID,Country,Length,Notes
+HC_NT_STAFF,US,2 weeks,Hourly and salaried staff; resignation without notice makes the person ineligible for rehire
+HC_NT_RN_UNION,US,4 weeks,Set by the nurses' agreement; paid time off payout depends on notice given
+HC_NT_PHYS,US,90 days,Physician employment agreements; the non-solicitation clause and tail cover apply
+HC_NT_MGMT,US,4 weeks,Managers and executives

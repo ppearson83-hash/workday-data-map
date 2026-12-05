@@ -4041,6 +4041,305 @@
     }
    ],
    "sub_sectors": []
+  },
+  {
+   "id": "life_sciences",
+   "name": "Life sciences and pharma",
+   "group": "Healthcare",
+   "summary": "Research-led companies that fund clinical studies years before revenue, make product under GMP, and sell through wholesalers with rebates; Finance tracks spend by compound, study and phase, accrues clinical costs from CRO data, and claims R&D tax relief.",
+   "fits": "Pharmaceutical and biotech companies, contract research and manufacturing organisations, and medical device makers with a clinical programme.",
+   "decisions": {
+    "D1": "Clinical and research cost at study, compound and phase level; batch and lot detail stay in the manufacturing and quality systems, summarised by product and site.",
+    "D2": "Native Workday for purchasing, payroll and project cost; CRO accruals, ERP inventory and gross-to-net estimates arrive through Accounting Center with one journal source each.",
+    "D3": "US GAAP or IFRS primary book (R&D credits reduce cost or tax expense there) with tax adjustments for the claim workings, IFRS or local GAAP statutory books, and management adjustments.",
+    "D4": "Compound, therapeutic area, clinical study (project), development phase, product and site are governed; every R&D line needs compound and study.",
+    "D5": "Clinical operations certify CRO and site accruals each month; commercial finance certifies rebate and chargeback accruals; the tax team certifies the R&D claim.",
+    "D6": "Investigator and site payments run as supplier settlements against study milestones; wholesaler receipts and chargeback credits reconcile in Workday.",
+    "D7": "Each clinical accrual traces to the CRO work order and patient or visit counts; every batch write-off traces to a quality decision.",
+    "D8": "Entity and site security, with the R&D entity, the manufacturing entity and the commercial entity closing separately; intercompany supply at transfer prices in several currencies."
+   },
+   "accounts": [
+    {
+     "name": "Clinical trial accrual",
+     "d": "D5",
+     "match": [
+      "clinical (trial |study )?accru|\\bcro accru"
+     ]
+    },
+    {
+     "name": "Clinical study expense",
+     "d": "D1",
+     "match": [
+      "clinical (trial|study|research) (cost|expense)|investigator (fee|grant)"
+     ]
+    },
+    {
+     "name": "R&D tax credit receivable",
+     "d": "D3",
+     "match": [
+      "r&d tax|research (and development )?tax (credit|relief)|\\brdec\\b"
+     ]
+    },
+    {
+     "name": "Acquired in-process R&D",
+     "d": "D5",
+     "match": [
+      "in.process (r&d|research)|\\bipr&d\\b"
+     ]
+    },
+    {
+     "name": "Active ingredient and finished pack inventory",
+     "d": "D1",
+     "match": [
+      "active (pharmaceutical )?ingredient|finished pack"
+     ]
+    },
+    {
+     "name": "Batch rejection and write-off",
+     "d": "D5",
+     "match": [
+      "batch (reject|write|scrap)|rejected batch"
+     ]
+    },
+    {
+     "name": "Rebate and chargeback accrual",
+     "d": "D5",
+     "match": [
+      "(customer|government|medicaid|commercial) rebate|rebates and chargebacks|wholesaler chargeback|gross.to.net"
+     ]
+    },
+    {
+     "name": "Milestone and licence revenue",
+     "d": "D5",
+     "match": [
+      "(development|regulatory|licen[cs]e) milestone|milestone and licen[cs]e|out.licen[cs]"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Compound or molecule",
+     "d": "D4",
+     "examples": "LSX-101, LSX-204",
+     "types": [],
+     "match": [
+      "compound|molecule"
+     ]
+    },
+    {
+     "name": "Therapeutic area",
+     "d": "D4",
+     "examples": "Oncology, immunology",
+     "types": [],
+     "match": [
+      "therapeutic area"
+     ]
+    },
+    {
+     "name": "Clinical study",
+     "d": "D5",
+     "examples": "Phase II study, investigator-led study",
+     "types": [
+      "PROJECT"
+     ],
+     "match": [
+      "clinical (study|trial)"
+     ]
+    },
+    {
+     "name": "Development phase",
+     "d": "D3",
+     "examples": "Discovery, phase I, phase III, launched",
+     "types": [],
+     "match": [
+      "development phase|clinical phase"
+     ]
+    },
+    {
+     "name": "Site (lab or plant)",
+     "d": "D8",
+     "examples": "Research lab, GMP plant",
+     "types": [
+      "LOCATION"
+     ],
+     "match": [
+      "\\blab(oratory)?\\b|\\bplant\\b"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "IFRS adjustments",
+     "d": "D3",
+     "match": [
+      "ifrs"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Local GAAP adjustments",
+     "d": "D3",
+     "match": [
+      "local gaap"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Management adjustments",
+     "d": "D3",
+     "match": [
+      "management"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "CRO or clinical accrual feed",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "\\bcro\\b|clinical (trial|study|accrual)"
+     ]
+    },
+    {
+     "name": "Clinical and research spend categories",
+     "d": "D1",
+     "kind": "spend_category",
+     "match": [
+      "clinical research|clinical trial|investigator site"
+     ]
+    },
+    {
+     "name": "Product sales revenue category",
+     "d": "D1",
+     "kind": "revenue_category",
+     "match": [
+      "product sales"
+     ]
+    },
+    {
+     "name": "Milestone or royalty revenue category",
+     "d": "D5",
+     "kind": "revenue_category",
+     "match": [
+      "milestones?$|royalties received|royalty income"
+     ]
+    },
+    {
+     "name": "Manufacturing or ERP inventory feed",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "\\berp\\b|batch (release|record)"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Clinical trial accrual from CRO and site data",
+     "d": "D5",
+     "flow": "CRO work order, monthly activity file, accrual, true-up on invoice"
+    },
+    {
+     "id": "RC-02",
+     "title": "Investigator and site payments",
+     "d": "D6",
+     "flow": "Visit or milestone reached, supplier invoice, settlement"
+    },
+    {
+     "id": "RC-03",
+     "title": "R&D cost by compound, study and phase",
+     "d": "D4",
+     "flow": "Time, purchases and accruals tagged to the study project"
+    },
+    {
+     "id": "RC-04",
+     "title": "R&D tax credit claim",
+     "d": "D3",
+     "flow": "Qualifying cost report, claim, tax adjustment book entry"
+    },
+    {
+     "id": "RC-05",
+     "title": "Batch release, inventory and cost of goods",
+     "d": "D2",
+     "flow": "ERP batch release, inventory journal, rejection write-off"
+    },
+    {
+     "id": "RC-06",
+     "title": "Rebate and chargeback accrual",
+     "d": "D5",
+     "flow": "Gross sales, estimate, wholesaler credit, true-up"
+    },
+    {
+     "id": "RC-07",
+     "title": "Licensing milestones and royalties",
+     "d": "D5",
+     "flow": "Milestone met, invoice, royalty report, revenue"
+    },
+    {
+     "id": "RC-08",
+     "title": "Intercompany supply and close",
+     "d": "D8",
+     "flow": "Transfer-priced supply, elimination, revaluation, period close"
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Life sciences chart with compound, therapeutic area, study, phase, product and site worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for clinical accruals, R&D capitalisation tests, inventory and gross-to-net."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for CRO data, the manufacturing ERP and wholesaler chargebacks."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary book with tax (R&D claim workings), IFRS, local GAAP and management adjustments."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "R&D spend by compound and phase, cost per patient and gross-to-net views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Clinical accrual review, batch write-off sign-off and R&D claim reconciliation."
+    }
+   ],
+   "sub_sectors": []
   }
  ]
 }

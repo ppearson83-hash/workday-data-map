@@ -1,0 +1,16 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,System controller,companies.csv,Every journal line
+Department,Cost center,COST_CENTER,Delivered,Decision support and budget lead,cost_centers.csv,"Salaries, supplies, purchased services, agency staffing and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,System controller,account_summaries.csv,Reporting only
+Facility,Location,LOCATION,Delivered,Facility finance directors,locations.csv,"Patient revenue, patient receivables, inventory and buildings"
+Market,Region,REGION,Delivered,Strategy and planning lead,regions.csv,Non-patient revenue and receivables
+Service line,Custom organization (Service line),,Custom,Service line finance lead,service_lines.csv,"Patient revenue, contractual allowances, supplies and implants"
+Payer financial class,Custom worktag (Payer financial class),,Custom,Revenue cycle director,payers.csv,"Patient revenue, contractual allowances, charity care, patient receivables and third-party settlements"
+Provider group,Custom worktag (Provider group),,Custom,Physician enterprise finance lead,provider_groups.csv,"Professional fee revenue, physician compensation and contracted physician services"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue cycle director,revenue_categories.csv,Revenue and deferred revenue
+Sales item,Sales item,SALES_ITEM,Delivered,Outreach and ancillary finance lead,sales_items.csv,"Reference laboratory, retail pharmacy and other non-patient revenue"
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,"Third-party settlements, capitation, grants and other non-patient receivables"
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Managed care contracting lead,customer_contracts.csv,"Capitation, reference laboratory and grant revenue"
+Project,Project,PROJECT,Delivered,Capital planning lead,projects.csv,Construction in progress and capital equipment
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Supply chain director,spend_categories.csv,"Supplies, pharmaceuticals, implants and purchased services"
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,System controller,companies.csv,Intercompany accounts

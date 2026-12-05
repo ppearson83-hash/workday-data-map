@@ -1,0 +1,8 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Payer financial class,Service line,Quantity,Unit price,Currency,Start,End,Billing
+HC_CT_001,HC_CU_001,HC_CO_PHYS,Capitation agreement,1,HC_SI_CAP_PRIMARY,HC_PAY_MCO,HC_SL_PRIMARY,4200,38,USD,2027-07-01,2029-06-30,Monthly in advance on the plan's member file
+HC_CT_002,HC_CU_004,HC_CO_HOSP,Outreach services agreement,1,HC_SI_LAB_PANEL,HC_PAY_NONE,HC_SL_MED,600,22,USD,2027-07-01,2028-06-30,Monthly in arrears from the lab system
+HC_CT_002,HC_CU_004,HC_CO_HOSP,Outreach services agreement,2,HC_SI_LAB_CBC,HC_PAY_NONE,HC_SL_MED,900,15,USD,2027-07-01,2028-06-30,Monthly in arrears from the lab system
+HC_CT_002,HC_CU_004,HC_CO_HOSP,Outreach services agreement,3,HC_SI_LAB_COURIER,HC_PAY_NONE,HC_SL_MED,250,30,USD,2027-07-01,2028-06-30,Monthly in arrears
+HC_CT_003,HC_CU_005,HC_CO_HOSP,Outreach services agreement,1,HC_SI_LAB_PANEL,HC_PAY_NONE,HC_SL_MED,300,22,USD,2027-07-01,2028-06-30,Monthly in arrears from the lab system
+HC_CT_003,HC_CU_005,HC_CO_HOSP,Outreach services agreement,2,HC_SI_LAB_CBC,HC_PAY_NONE,HC_SL_MED,400,15,USD,2027-07-01,2028-06-30,Monthly in arrears from the lab system
+HC_CT_004,HC_CU_006,HC_CO_HOSP,Grant award,1,HC_SI_GRANT_CHW,HC_PAY_NONE,HC_SL_PRIMARY,1,250000,USD,2027-07-01,2028-06-30,Quarterly draw-down on costs incurred

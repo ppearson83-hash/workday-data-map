@@ -1,0 +1,13 @@
+Course ID,Title,Certification,Duration,Duration unit,Delivery,Retrain every (months)
+MFG_LC_INDUCT,Plant safety induction,,4,Hours,Classroom and plant walk,
+MFG_LC_TRUCK,Powered industrial truck operator course and evaluation,MFG_CERT_TRUCK,8,Hours,Classroom and practical evaluation,36
+MFG_LC_LOTO,Lockout and tagout for authorised persons,MFG_CERT_LOTO,4,Hours,Classroom and practical on a training panel,12
+MFG_LC_CONFINED,Confined space entry and rescue,MFG_CERT_CONFINED,8,Hours,External provider,12
+MFG_LC_HOTWORK,Hot work and fire watch,MFG_CERT_HOTWORK,2,Hours,Classroom,12
+MFG_LC_CRANE,Overhead crane and rigging,MFG_CERT_CRANE,8,Hours,External provider with practical test,36
+MFG_LC_ELEC,Electrical safety for qualified persons,MFG_CERT_ELEC,16,Hours,External provider,36
+MFG_LC_FIRSTAID,First aid at work,MFG_CERT_FIRSTAID,3,Days,External provider,36
+MFG_LC_HEARING,Hearing conservation and respirator fit test,MFG_CERT_HEARING,1,Hours,Occupational health clinic on site,12
+MFG_LC_HAZCOM,Hazard communication and chemical safety,MFG_CERT_HAZCOM,1,Hours,Online,12
+MFG_LC_MEWP,Mobile elevating work platform operator,MFG_CERT_MEWP,1,Days,External provider (UK),60
+MFG_LC_ISO,Internal quality auditor,MFG_CERT_ISO_AUDIT,2,Days,External provider,36

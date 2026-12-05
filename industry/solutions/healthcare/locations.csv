@@ -1,0 +1,7 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+HC_LOC_RMC,Example Regional Medical Center,Business site;Ship to,Headquarters,Standard_Hours_40,America/Chicago,en_US,USD,100 Example Health Way,,Sampleton,IL,60000,US,no
+HC_LOC_CCH,Example Community Hospital,Business site;Ship to,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,25 Placeholder Road,,Fictionville,IL,60001,US,no
+HC_LOC_ASC,Example Surgery Center,Business site;Ship to,Local office,Standard_Hours_40,America/Chicago,en_US,USD,300 Example Health Way,Suite 100,Sampleton,IL,60000,US,no
+HC_LOC_CLN_N,Example Health Northside Clinic,Business site,Local office,Standard_Hours_40,America/Chicago,en_US,USD,8 Sample Avenue,,Sampleton,IL,60002,US,no
+HC_LOC_CLN_S,Example Health Southside Clinic,Business site,Local office,Standard_Hours_40,America/Chicago,en_US,USD,41 Fictional Street,,Fictionville,IL,60003,US,no
+HC_LOC_SSC,Example Health System Services Center,Business site;Warehouse,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,500 Example Health Way,,Sampleton,IL,60000,US,no

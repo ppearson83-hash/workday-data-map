@@ -1,0 +1,5 @@
+Project ID,Name,Company,Cost center,Plant,Kind,Capitalise to,Start,End
+MFG_PJ_CNC_CELL,Install five-axis machining cell on line A,MFG_CO_US,MFG_CC_P1_MACH,MFG_LOC_P1,Capital,1450 then 1420 when placed in service,2027-01-04,2027-08-27
+MFG_PJ_PAINT_LINE,Upgrade Plant 2 paint line to powder coat,MFG_CO_US,MFG_CC_P2_PAINT,MFG_LOC_P2,Capital,1450 then 1420 when placed in service,2027-03-01,2027-11-26
+MFG_PJ_UK_TOOLING,New assembly fixtures for the CF-200 in the UK,MFG_CO_UK,MFG_CC_UK_ASSY,MFG_LOC_UK,Capital,1450 then 1430 when placed in service,2027-02-01,2027-05-28
+MFG_PJ_SHUTDOWN,Plant 1 summer shutdown maintenance,MFG_CO_US,MFG_CC_P1_MAINT,MFG_LOC_P1,Expense,Expensed to 5250,2027-07-05,2027-07-16

@@ -1,0 +1,25 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+RE_JP_CEO,RE_JP_CEO,Chief Executive Officer,Leads the group and chairs the investment committee.,RE_JF_CORP,Chief executive,RE_JC_GA,no,2000-01-01,no
+RE_JP_CFO,RE_JP_CFO,Chief Financial Officer,"Owns financial reporting, REIT compliance, treasury and the fund accounts.",RE_JF_ACCT,Executive vice president,RE_JC_GA,no,2000-01-01,no
+RE_JP_CONTROLLER,RE_JP_CONTROLLER,Controller,Closes the books for each company and approves journals.,RE_JF_ACCT,Director,RE_JC_GA,yes,2000-01-01,no
+RE_JP_PROPACCT,RE_JP_PROPACCT,Property Accountant,"Keeps property ledgers, reconciles the rent roll and prepares recovery reconciliations.",RE_JF_ACCT,Individual contributor,RE_JC_GA,yes,2000-01-01,no
+RE_JP_LEASEACCT,RE_JP_LEASEACCT,Lease Accountant,"Abstracts leases, runs straight-line rent and approves lease billing set-up.",RE_JF_ACCT,Individual contributor,RE_JC_GA,yes,2000-01-01,no
+RE_JP_FUNDCTRL,RE_JP_FUNDCTRL,Fund Controller,"Keeps the fund and joint venture books, allocations to investors and capital account statements.",RE_JF_ACCT,Manager,RE_JC_GA,yes,2000-01-01,no
+RE_JP_IR,RE_JP_IR,Investor Relations Manager,"Looks after the fund's investors: capital calls, distributions and reporting.",RE_JF_ACCT,Manager,RE_JC_GA,yes,2000-01-01,no
+RE_JP_ARSPEC,RE_JP_ARSPEC,Tenant Billing and Collections Specialist,"Bills tenants, applies receipts, holds deposits and works arrears.",RE_JF_ACCT,Individual contributor,RE_JC_GA,yes,2000-01-01,no
+RE_JP_APSPEC,RE_JP_APSPEC,Accounts Payable Specialist,Enters supplier and contractor invoices and runs payments.,RE_JF_ACCT,Individual contributor,RE_JC_GA,yes,2000-01-01,no
+RE_JP_ASSETMGR,RE_JP_ASSETMGR,Asset Manager,"Owns each property's business plan, budget and valuation; certifies recoveries and fair values.",RE_JF_ASSETMGMT,Manager,RE_JC_INVEST,yes,2000-01-01,no
+RE_JP_ACQ,RE_JP_ACQ,Acquisitions Associate,Underwrites and diligences new acquisitions.,RE_JF_INVEST,Individual contributor,RE_JC_INVEST,yes,2000-01-01,no
+RE_JP_DEVMGR,RE_JP_DEVMGR,Development Manager,"Runs developments and capital projects: design, contractors, budget and handover.",RE_JF_DEV,Manager,RE_JC_INVEST,yes,2000-01-01,no
+RE_JP_PROPMGR,RE_JP_PROPMGR,Property Manager,"Runs one or more properties: tenants, budget, contractors, health and safety.",RE_JF_PROPMGMT,Manager,RE_JC_FEE,yes,2000-01-01,no
+RE_JP_ASSTPM,RE_JP_ASSTPM,Assistant Property Manager,Handles tenant requests and contractor work orders for the property manager.,RE_JF_PROPMGMT,Individual contributor,RE_JC_FEE,yes,2000-01-01,no
+RE_JP_LEASAGENT,RE_JP_LEASAGENT,Leasing Agent,Shows space and negotiates leases; holds a state real estate licence.,RE_JF_LEASING,Individual contributor,RE_JC_FEE,yes,2000-01-01,no
+RE_JP_LEASDIR,RE_JP_LEASDIR,Leasing Director,Leads leasing and chairs the leasing committee; holds a broker licence.,RE_JF_LEASING,Director,RE_JC_FEE,yes,2000-01-01,no
+RE_JP_CHIEFENG,RE_JP_CHIEFENG,Chief Building Engineer,Leads the engineering team at a property and holds the licences the building needs.,RE_JF_ENGINEERING,Supervisor,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_ENGINEER,RE_JP_ENGINEER,Building Engineer,"Runs and maintains plant, HVAC and life safety systems on rotating shifts; union role.",RE_JF_ENGINEERING,Individual contributor,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_MAINTTECH,RE_JP_MAINTTECH,Maintenance Technician,General repairs and apartment turns; union role.,RE_JF_ENGINEERING,Individual contributor,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_PORTER,RE_JP_PORTER,Porter and Cleaner,Keeps common areas clean and handles deliveries; union role.,RE_JF_SITESVC,Individual contributor,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_CONCIERGE,RE_JP_CONCIERGE,Concierge and Security Officer,"Front desk, visitor access and patrols; licensed security officer where required.",RE_JF_SITESVC,Individual contributor,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_COMMMGR,RE_JP_COMMMGR,Community Manager,Runs an apartment community; lives on site where the property needs it.,RE_JF_RESI,Manager,RE_JC_SITE,yes,2000-01-01,no
+RE_JP_HSMGR,RE_JP_HSMGR,Health and Safety Manager,"Owns fire safety, risk assessments and contractor safety across the portfolio.",RE_JF_PROPMGMT,Manager,RE_JC_FEE,yes,2000-01-01,no
+RE_JP_HRBP,RE_JP_HRBP,HR Business Partner,"Supports managers with hiring, union matters and people changes.",RE_JF_CORP,Manager,RE_JC_GA,yes,2000-01-01,no
