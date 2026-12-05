@@ -79,6 +79,8 @@ jobs:
           SF_LOGIN_URL: ${{ secrets.SF_LOGIN_URL }}
           SF_ALLOWED_HOSTS: ${{ secrets.SF_ALLOWED_HOSTS }}
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
+          SCIM_BASE_URL: ${{ secrets.SCIM_BASE_URL }}
+          SCIM_ALLOWED_HOSTS: ${{ secrets.SCIM_ALLOWED_HOSTS }}
         run: python3 .github/scripts/mask_settings.py
       # A push that added no new request hands nothing over: stop quietly.
       - id: dl
@@ -122,6 +124,10 @@ jobs:
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
           SF_LOGIN_URL: ${{ secrets.SF_LOGIN_URL }}
           SF_ALLOWED_HOSTS: ${{ secrets.SF_ALLOWED_HOSTS }}
+          # INT-041: only for --target scim requests, three secrets of their own in tenant-write, same reason.
+          SCIM_BASE_URL: ${{ secrets.SCIM_BASE_URL }}
+          SCIM_ALLOWED_HOSTS: ${{ secrets.SCIM_ALLOWED_HOSTS }}
+          SCIM_TOKEN: ${{ secrets.SCIM_TOKEN }}
         run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
       - name: Seal
         if: always() && steps.req.outputs.file != ''

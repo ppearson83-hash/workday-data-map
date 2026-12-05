@@ -1769,7 +1769,7 @@ create function fin_submit_for_approval(p_document uuid) returns jsonb
 language plpgsql volatile security definer as $$
 declare
   me uuid := core_person_id(); d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
-  people uuid[]; subj uuid; bad text; rr jsonb;
+  people uuid[]; subj uuid; bad text; rr jsonb; bc jsonb; ctx jsonb;
 begin
   if me is null then
     raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
@@ -1799,6 +1799,11 @@ begin
   people := fin_document_people(p_document);
   subj := (select p.person_id from party p where p.id = d.party_id and p.person_id is not null);
   subj := coalesce(subj, (select x from unnest(people) x where x <> me limit 1));
+  -- FIN-022: the budget check for spend documents, with the suppression of a reader who may read no pay, since the
+  -- approvers see it, not the submitter.
+  if d.doc_type in ('requisition', 'purchase_order', 'expense_report', 'spend_authorization') then
+    bc := (select coalesce(jsonb_agg(to_jsonb(c)), '[]') from fin_budget_check_core(p_document, true) c);
+  end if;
   insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input, effective_date, status)
   values ('fin_document_approval', 1, case when subj is not null then 'person' end, subj, me,
           jsonb_build_object('document_id', d.id), current_date, 'in_progress')
@@ -1818,15 +1823,17 @@ begin
            count(distinct x.line_id) as n
       from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) group by x.approver_person_id order by x.approver_person_id
   loop
+    ctx := fin_budget_task_context(bc, rr, a.pid);
     insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, diff, waiting_on,
-                         owning_role, normal_assignee_person_id, fallback_reason)
+                         owning_role, normal_assignee_person_id, fallback_reason, context)
     values (inst, 'line_approval', 'approval', a.pid, 'open',
             format('%s %s: approve %s line(s) as %s', replace(d.doc_type, '_', ' '), coalesce(d.number, ''), a.n,
-                   array_to_string(a.roles, ', ')) || coalesce(' (fallback: ' || a.reason || ')', ''),
+                   array_to_string(a.roles, ', ')) || coalesce(' (fallback: ' || a.reason || ')', '')
+            || case when jsonb_array_length(coalesce(ctx -> 'over', '[]')) > 0 then '; ' || (ctx ->> 'result') else '' end,
             -- bp_task.fallback_reason takes the shared HR-026 codes; the full route is in the summary and on the workflow event
             a.diff, 'approver', array_to_string(a.roles, ','), a.normal,
             case when a.excluded then 'manager_is_initiator' when a.inactive then 'manager_terminated'
-                 when a.reason is not null then 'vacant' end)
+                 when a.reason is not null then 'vacant' end, ctx)
     returning id into tid;
     tasks := tasks || jsonb_build_object('task_id', tid, 'approver_person_id', a.pid, 'roles', to_jsonb(a.roles),
                                          'lines', a.n, 'fallback', a.reason);
@@ -1849,7 +1856,8 @@ begin
   values (d.id, 'draft', 'submitted', 'submit', me, 'human',
           case when jsonb_array_length(fallbacks) > 0 then 'fallback approver used for ' || jsonb_array_length(fallbacks) || ' value(s)' end,
           jsonb_build_object('bp_instance_id', inst, 'routed_on', current_date, 'doc_date', d.doc_date,
-                             'routed_hash', fin_document_hash(d.id), 'tasks', tasks, 'fallbacks', fallbacks));
+                             'routed_hash', fin_document_hash(d.id), 'tasks', tasks, 'fallbacks', fallbacks,
+                             'budget_check', bc));
   return jsonb_build_object('document_id', d.id, 'bp_instance_id', inst, 'tasks', tasks, 'fallbacks', fallbacks);
 end $$;
 comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft finance document; posts one inbox task per approver with only their lines, resolved from the lines'' dimensions as of today.';
@@ -1934,6 +1942,9 @@ begin
     return dstate;
   end if;
   update document set state = s where id = p_document;
+  if s = 'approved' then
+    perform fin_budget_record_overrides(p_document, i.id);   -- FIN-022
+  end if;
   insert into workflow_event (document_id, from_state, to_state, action, actor, actor_type, detail)
   values (p_document, 'submitted', s, act, core_person_id(), case when core_person_id() is null then 'system' else 'human' end,
           jsonb_build_object('bp_instance_id', i.id,
@@ -5041,8 +5052,12 @@ end $$;
 
 -- Budget against actual per cost center for one period, as known at p_known_at, headcount and positions on p_on
 -- (the period end by default). p_position_budget and p_operating_budget name the budgets when a year has several.
-create function fin_budget_vs_actual(p_company uuid, p_year int, p_period int, p_known_at timestamptz default now(),
-                                     p_on date default null, p_position_budget text default null, p_operating_budget text default null)
+-- FIN-022: the body is fin_budget_vs_actual_core, so the budget check at approval gives the same figures. With
+-- p_no_pay_rights every cost center with people behind it counts as unreadable pay, so the suppression is the one a
+-- reader with no pay rights gets (used for figures shown to someone other than the caller).
+create function fin_budget_vs_actual_core(p_company uuid, p_year int, p_period int, p_known_at timestamptz default now(),
+                                     p_on date default null, p_position_budget text default null, p_operating_budget text default null,
+                                     p_no_pay_rights boolean default false)
 returns table (cost_center text, budget_positions int, budget_fte numeric, filled int, open int, frozen int, headcount int,
                budget_people_cost numeric, actual_people_cost numeric, budget_amount numeric, actual_amount numeric,
                cost_suppressed boolean, position_version int, operating_version int)
@@ -5050,7 +5065,6 @@ language plpgsql stable security definer as $$
 declare per fiscal_period; d date; pb uuid; ob uuid; pv int; ov int; n int;
         aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
 begin
-  perform fin_require_finance_role(p_company, 'budget against actual');
   select * into per from fiscal_period where company_id = p_company and year = p_year and period = p_period;
   if per.id is null then
     raise exception 'budget against actual: no period %-% for the company', p_year, p_period using errcode = 'no_data_found';
@@ -5117,7 +5131,7 @@ begin
            coalesce((select act.amt from act where act.cc is not distinct from c.cc), 0) aa,
            (select count(distinct behind.employment_id)::int from behind where behind.cc is not distinct from c.cc) bn,
            exists (select 1 from behind where behind.cc is not distinct from c.cc
-                     and not (aud or core_can_employment_read(behind.employment_id, 'compensation'))) hidden_pay
+                     and (p_no_pay_rights or not (aud or core_can_employment_read(behind.employment_id, 'compensation')))) hidden_pay
       from ccs c),
   -- SEC-010 small cells with complementary suppression: rpt_suppress hides the cost centers under five people
   -- (counted and paid there) whose pay the reader may not read in full, then the next smallest, so a hidden one
@@ -5135,6 +5149,17 @@ begin
     from r cross join lateral (select exists (select 1 from hid where hid.cc = coalesce(r.cc, '~none')) as s) z
    order by r.cc nulls last;
 end $$;
+create function fin_budget_vs_actual(p_company uuid, p_year int, p_period int, p_known_at timestamptz default now(),
+                                     p_on date default null, p_position_budget text default null, p_operating_budget text default null)
+returns table (cost_center text, budget_positions int, budget_fte numeric, filled int, open int, frozen int, headcount int,
+               budget_people_cost numeric, actual_people_cost numeric, budget_amount numeric, actual_amount numeric,
+               cost_suppressed boolean, position_version int, operating_version int)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'budget against actual');
+  return query select * from fin_budget_vs_actual_core(p_company, p_year, p_period, p_known_at, p_on, p_position_budget,
+                                                       p_operating_budget, false);
+end $$;
 comment on function fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) is 'FIN-014: per cost center for one period, as known at a moment: budgeted, filled, open and frozen positions, HR headcount, budgeted against payroll people cost, and operating budget against ledger expense. Money of a cost center under five people, and of complementary cost centers, is null unless the reader may read the pay of everyone behind it (SEC-010).';
 
 do $$
@@ -5146,7 +5171,8 @@ begin
   end loop;
 end $$;
 revoke execute on function fin_budget_append_only(), fin_budget_version_at(uuid, timestamptz), fin_budget_set(jsonb, boolean),
-  fin_budget_lines(uuid, int), fin_budgets(uuid), fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text) from public;
+  fin_budget_lines(uuid, int), fin_budgets(uuid), fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text),
+  fin_budget_vs_actual_core(uuid, int, int, timestamptz, date, text, text, boolean) from public;
 grant execute on function fin_budget_set(jsonb, boolean) to core_app;
 grant execute on function fin_budget_lines(uuid, int), fin_budgets(uuid), fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text)
   to core_app, core_auditor;
@@ -5154,7 +5180,8 @@ do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
 begin
   foreach f in array array['fin_budget_version_at(uuid, timestamptz)', 'fin_budget_set(jsonb, boolean)', 'fin_budget_lines(uuid, int)',
-                           'fin_budgets(uuid)', 'fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text)'] loop
+                           'fin_budgets(uuid)', 'fin_budget_vs_actual(uuid, int, int, timestamptz, date, text, text)',
+                           'fin_budget_vs_actual_core(uuid, int, int, timestamptz, date, text, text, boolean)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
@@ -6673,4 +6700,425 @@ begin
                            'fin_tb_movement(uuid, int, int, text, text)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
+end $$;
+
+-- ---------- FIN-022: budget, actuals, commitments and remaining at the moment of approval ----------
+-- A commitment is money promised but not yet in the ledger: an approved requisition or purchase order not yet
+-- invoiced, an approved spend authorization not yet expensed. It is kept as append-only movements per document line,
+-- cost center and fiscal period (the period of the committing document's date): raise on approval, release when the
+-- money moves on. A purchase order raised from a requisition releases the requisition line it came from; posting the
+-- supplier invoice of a PO line releases that line, in the same transaction the ledger expense posts, so commitments
+-- go down by what actuals go up and nothing is counted twice. An expense report against a spend authorization releases
+-- the authorization when the report is approved. Budget and actuals come from fin_budget_vs_actual_core, so the check
+-- matches the FIN-014 view for the same cost center, period and reader. Project budgets stay in PSA-006.
+-- Workday: Check Budget step of Requisition Event, Expense Report Event and Spend Authorization Event; obligation.
+create table fin_commitment (
+  id bigint generated always as identity primary key,
+  company_id uuid not null references company,
+  document_id uuid not null references document,
+  line_id uuid not null references document_line,
+  cost_center_id uuid not null references dimension_value,
+  fiscal_period_id uuid not null references fiscal_period,
+  movement text not null check (movement in ('raise', 'release')),
+  amount numeric(20,4) not null check (amount <> 0 and amount <> 'NaN'
+                                       and ((movement = 'raise') = (amount > 0))),
+  reason text not null check (reason in ('approved', 'ordered', 'invoiced', 'expensed', 'canceled')),
+  caused_by_document_id uuid not null references document,
+  created_at timestamptz not null default now());
+create index fin_commitment_cc on fin_commitment (cost_center_id, fiscal_period_id);
+create index fin_commitment_line on fin_commitment (line_id);
+comment on table fin_commitment is 'FIN-022: commitments as append-only movements per document line, cost center and period: raised when a requisition, purchase order or spend authorization is approved, released when it is ordered, invoiced, expensed or canceled. The open commitment is the sum. Workday: obligation and the Check Budget step.';
+comment on column fin_commitment.id is 'Movement number.';
+comment on column fin_commitment.company_id is 'The company of the committing document.';
+comment on column fin_commitment.document_id is 'The committing document: a requisition, purchase order or spend authorization.';
+comment on column fin_commitment.line_id is 'The committing document line.';
+comment on column fin_commitment.cost_center_id is 'The cost center the line is charged to.';
+comment on column fin_commitment.fiscal_period_id is 'The period of the committing document date.';
+comment on column fin_commitment.movement is 'raise or release.';
+comment on column fin_commitment.amount is 'Positive for a raise and negative for a release in the document currency.';
+comment on column fin_commitment.reason is 'approved or ordered or invoiced or expensed or canceled.';
+comment on column fin_commitment.caused_by_document_id is 'The document whose step made the movement: the approval itself or the PO or invoice or expense report or cancellation.';
+comment on column fin_commitment.created_at is 'When the movement was recorded.';
+alter table fin_commitment enable row level security;
+revoke all on fin_commitment from public;
+create trigger fin_commitment_frozen before update or delete on fin_commitment for each row execute function fin_ap_append_only();
+create trigger fin_commitment_no_truncate before truncate on fin_commitment execute function fin_ap_append_only();
+
+-- An approval given over budget: who approved which cost center by how much. Countable for the assessment.
+create table fin_budget_override (
+  id bigint generated always as identity primary key,
+  document_id uuid not null references document,
+  task_id uuid not null references bp_task,
+  approved_by uuid not null references person,
+  on_behalf_of uuid references person,
+  cost_center_id uuid not null references dimension_value,
+  over_by numeric(20,4) not null check (over_by > 0),
+  result text not null,
+  approved_at timestamptz not null,
+  recorded_at timestamptz not null default now(),
+  unique (task_id, cost_center_id));
+comment on table fin_budget_override is 'FIN-022: approvals given although the budget check said over budget: the approver and the amount over per cost center, recorded when the document is approved.';
+comment on column fin_budget_override.id is 'Override number.';
+comment on column fin_budget_override.document_id is 'The approved document.';
+comment on column fin_budget_override.task_id is 'The approval task that showed the over-budget result.';
+comment on column fin_budget_override.approved_by is 'Who approved it.';
+comment on column fin_budget_override.on_behalf_of is 'The person they approved for when delegated.';
+comment on column fin_budget_override.cost_center_id is 'The cost center that was over budget.';
+comment on column fin_budget_override.over_by is 'How far over the budget the item took the cost center at submission.';
+comment on column fin_budget_override.result is 'The sentence the approver was shown.';
+comment on column fin_budget_override.approved_at is 'When the task was approved.';
+comment on column fin_budget_override.recorded_at is 'When the override was recorded.';
+alter table fin_budget_override enable row level security;
+revoke all on fin_budget_override from public;
+create trigger fin_budget_override_frozen before update or delete on fin_budget_override for each row execute function fin_ap_append_only();
+create trigger fin_budget_override_no_truncate before truncate on fin_budget_override execute function fin_ap_append_only();
+
+-- The open commitment of one line on one cost center.
+create function fin_commitment_open(p_line uuid, p_cc uuid) returns numeric language sql stable security definer as $$
+  select coalesce(sum(amount), 0) from fin_commitment where line_id = p_line and cost_center_id = p_cc
+$$;
+
+-- Release up to p_amount of a line's open commitment on each of its cost centers (split by the line's shares).
+create function fin_commitment_release(p_line uuid, p_amount numeric, p_reason text, p_by uuid) returns void
+language plpgsql volatile security definer as $$
+declare r record; take numeric;
+begin
+  for r in select c.cost_center_id cc, c.company_id, c.document_id, c.fiscal_period_id,
+                  coalesce((select ld.share from line_dimension ld where ld.line_id = p_line and ld.dimension_type = 'cost_center'
+                              and ld.value_id = c.cost_center_id), 1) share,
+                  sum(c.amount) open
+             from fin_commitment c where c.line_id = p_line
+            group by 1, 2, 3, 4 having sum(c.amount) > 0 loop
+    take := case when p_amount is null then r.open else least(r.open, round(p_amount * r.share, 2)) end;
+    if take > 0 then
+      insert into fin_commitment (company_id, document_id, line_id, cost_center_id, fiscal_period_id, movement, amount, reason,
+                                  caused_by_document_id)
+      values (r.company_id, r.document_id, p_line, r.cc, r.fiscal_period_id, 'release', -take, p_reason, p_by);
+    end if;
+  end loop;
+end $$;
+
+-- Raise on approval; release the source on ordering or expensing; release the rest on cancellation.
+create function fin_commitment_on_document() returns trigger language plpgsql security definer as $$
+declare per uuid; l record; sa uuid;
+begin
+  if new.state = old.state then
+    return new;
+  end if;
+  if new.state = 'approved' then
+    if new.doc_type in ('requisition', 'purchase_order', 'spend_authorization') then
+      select id into per from fiscal_period where company_id = new.company_id and new.doc_date between starts_on and ends_on;
+      if per is not null then
+        insert into fin_commitment (company_id, document_id, line_id, cost_center_id, fiscal_period_id, movement, amount, reason,
+                                    caused_by_document_id)
+        select new.company_id, new.id, dl.id, ld.value_id, per, 'raise', round(dl.amount * ld.share, 2), 'approved', new.id
+          from document_line dl join line_dimension ld on ld.line_id = dl.id and ld.dimension_type = 'cost_center'
+         where dl.document_id = new.id and round(dl.amount * ld.share, 2) > 0;
+      end if;
+    end if;
+    if new.doc_type = 'purchase_order' then   -- a PO line raised from a requisition line takes over its commitment
+      for l in select dl.source_line_id src, dl.amount from document_line dl join document_line sl on sl.id = dl.source_line_id
+                 join document sd on sd.id = sl.document_id and sd.doc_type = 'requisition'
+                where dl.document_id = new.id loop
+        perform fin_commitment_release(l.src, l.amount, 'ordered', new.id);
+      end loop;
+    end if;
+    if new.doc_type = 'expense_report' and new.source_document_id is not null then
+      select id into sa from document where id = new.source_document_id and doc_type = 'spend_authorization';
+      if sa is not null then   -- the report expenses the authorization up to its amount, per cost center
+        for l in select ld.value_id cc, sum(dl.amount * ld.share) amt
+                   from document_line dl join line_dimension ld on ld.line_id = dl.id and ld.dimension_type = 'cost_center'
+                  where dl.document_id = new.id group by 1 loop
+          perform fin_commitment_release_cc(sa, l.cc, l.amt, 'expensed', new.id);
+        end loop;
+      end if;
+    end if;
+  elsif old.state = 'approved' and new.state in ('canceled', 'closed', 'reversed') then
+    for l in select distinct line_id from fin_commitment where document_id = new.id loop
+      perform fin_commitment_release(l.line_id, null, 'canceled', new.id);
+    end loop;
+  end if;
+  return new;
+end $$;
+create trigger fin_commitment_document after update of state on document for each row execute function fin_commitment_on_document();
+
+-- Release up to p_amount of a document's open commitment on one cost center, oldest line first.
+create function fin_commitment_release_cc(p_document uuid, p_cc uuid, p_amount numeric, p_reason text, p_by uuid) returns void
+language plpgsql volatile security definer as $$
+declare r record; left_ numeric := round(p_amount, 2); take numeric;
+begin
+  for r in select c.line_id, c.company_id, c.fiscal_period_id, sum(c.amount) open
+             from fin_commitment c join document_line dl on dl.id = c.line_id
+            where c.document_id = p_document and c.cost_center_id = p_cc
+            group by c.line_id, c.company_id, c.fiscal_period_id, dl.line_no having sum(c.amount) > 0 order by dl.line_no loop
+    exit when left_ <= 0;
+    take := least(r.open, left_);
+    insert into fin_commitment (company_id, document_id, line_id, cost_center_id, fiscal_period_id, movement, amount, reason,
+                                caused_by_document_id)
+    values (r.company_id, p_document, r.line_id, p_cc, r.fiscal_period_id, 'release', -take, p_reason, p_by);
+    left_ := left_ - take;
+  end loop;
+end $$;
+
+-- When a supplier invoice's journal posts, the PO lines it bills stop being commitments by the amount billed.
+create function fin_commitment_on_invoice_posted() returns trigger language plpgsql security definer as $$
+declare inv uuid; l record;
+begin
+  if new.status <> 'posted' or new.event_type <> 'supplier_invoice.approved' or (tg_op = 'UPDATE' and old.status = 'posted') then
+    return new;
+  end if;
+  inv := (new.data -> 'document' ->> 'id')::uuid;
+  -- One release per invoice, however many events name it.
+  if exists (select 1 from fin_commitment where caused_by_document_id = inv and reason = 'invoiced') then
+    return new;
+  end if;
+  for l in select dl.source_line_id po_line, dl.amount from document_line dl join document_line pl on pl.id = dl.source_line_id
+             join document pd on pd.id = pl.document_id and pd.doc_type = 'purchase_order'
+            where dl.document_id = inv loop
+    perform fin_commitment_release(l.po_line, l.amount, 'invoiced', inv);
+  end loop;
+  return new;
+end $$;
+create trigger fin_commitment_invoice after insert or update of status on fin_subledger_event
+  for each row execute function fin_commitment_on_invoice_posted();
+
+-- Does p_person hold a FIN-021 role on the value or one of its parents on p_on?
+create function fin_holds_value_role(p_value uuid, p_person uuid, p_on date) returns boolean
+language sql stable security definer as $$
+  with recursive up as (
+    select id, parent_id, 0 depth from dimension_value where id = p_value
+    union all
+    select dv.id, dv.parent_id, up.depth + 1 from dimension_value dv join up on dv.id = up.parent_id where up.depth < 20)
+  select exists (
+    select 1 from up join role_assignment ra on ra.scope = 'segment' and ra.segment ->> 'dimension_value_id' = up.id::text
+                                           and ra.valid_during @> p_on
+      cross join lateral approver_holder(ra.position_id, p_on) h
+     where h.person_id = p_person and h.status = 'active')
+$$;
+
+-- Amounts in words: 1200 -> 1,200; 1200.5 -> 1,200.50.
+create function fin_money_text(p numeric) returns text language sql immutable as $$
+  select case when p = round(p) then to_char(p, 'FM999,999,999,999,990') else to_char(p, 'FM999,999,999,999,990.00') end
+$$;
+
+-- The check for every cost center a document's lines are charged to, in the period of the document date: budget and
+-- actual (fin_budget_vs_actual_core, as known now), open commitments of other documents (less what this document
+-- takes over from its source lines), this item, and what remains after it. No access check: callers check.
+create function fin_budget_check_core(p_document uuid, p_no_pay_rights boolean)
+returns table (cost_center_id uuid, cost_center text, fiscal_year int, period int, budget numeric, actual numeric,
+               committed numeric, this_item numeric, remaining numeric, suppressed boolean, over_by numeric, result text)
+language plpgsql stable security definer as $$
+#variable_conflict use_column
+declare d document; per fiscal_period; nop int; npos int; bva jsonb := '{}';
+begin
+  select * into d from document where id = p_document;
+  if d.id is null then
+    raise exception 'budget check: no document %', p_document using errcode = 'no_data_found';
+  end if;
+  select * into per from fiscal_period f where f.company_id = d.company_id and d.doc_date between f.starts_on and f.ends_on;
+  if per.id is not null then
+    select count(*) filter (where kind = 'operating'), count(*) filter (where kind = 'position') into nop, npos
+      from budget where company_id = d.company_id and fiscal_year = per.year;
+    if nop = 1 and npos <= 1 then
+      select coalesce(jsonb_object_agg(coalesce(x.cost_center, '~none'), to_jsonb(x)), '{}') into bva
+        from fin_budget_vs_actual_core(d.company_id, per.year, per.period, now(), null, null, null, p_no_pay_rights) x;
+    end if;
+  end if;
+  return query
+  with item as (
+    select ld.value_id cc, dv.code, round(sum(dl.amount * ld.share), 2) amt
+      from document_line dl join line_dimension ld on ld.line_id = dl.id and ld.dimension_type = 'cost_center'
+      join dimension_value dv on dv.id = ld.value_id
+     where dl.document_id = d.id group by 1, 2),
+  com as (
+    select c.cost_center_id cc, sum(c.amount) amt from fin_commitment c
+     where c.fiscal_period_id = per.id and c.document_id <> d.id
+       and c.line_id not in (select dl.source_line_id from document_line dl where dl.document_id = d.id and dl.source_line_id is not null)
+     group by 1),
+  fig as (
+    select item.cc, item.code, item.amt,
+           bva -> item.code b, coalesce((select com.amt from com where com.cc = item.cc), 0) cm from item)
+  select fig.cc, fig.code, per.year, per.period,
+         case when not z.sup then (fig.b ->> 'budget_amount')::numeric end,
+         case when not z.sup then (fig.b ->> 'actual_amount')::numeric end,
+         fig.cm, fig.amt,
+         case when not z.sup and fig.b is not null
+              then (fig.b ->> 'budget_amount')::numeric - (fig.b ->> 'actual_amount')::numeric - fig.cm - fig.amt end,
+         z.sup,
+         case when not z.sup and fig.b is not null
+              then greatest(fig.amt + fig.cm + (fig.b ->> 'actual_amount')::numeric - (fig.b ->> 'budget_amount')::numeric, 0) end,
+         case when per.id is null then format('%s: no fiscal period for %s, so no budget check', fig.code, d.doc_date)
+              when coalesce(nop, 0) = 0 then format('%s: no operating budget for %s, so no budget check', fig.code, per.year)
+              when nop > 1 or npos > 1 then format('%s: several budgets for %s, so no budget check', fig.code, per.year)
+              when z.sup then format('%s: budget figures hidden, fewer than five people are paid there (SEC-010)', fig.code)
+              when fig.b is null then format('%s: no budget line for this cost center in %s-%s', fig.code, per.year, per.period)
+              else (select case when r >= 0 then format('%s: within budget, %s left after this item', fig.code, fin_money_text(r))
+                                else format('%s: over budget by %s with this item', fig.code, fin_money_text(-r)) end
+                      from (select (fig.b ->> 'budget_amount')::numeric - (fig.b ->> 'actual_amount')::numeric - fig.cm - fig.amt r) q)
+         end
+    from fig cross join lateral (select coalesce((fig.b ->> 'cost_suppressed')::boolean, false) sup) z
+   order by fig.code;
+end $$;
+
+-- The context panel of one approval task: the check for the cost centers this approver was routed on.
+create function fin_budget_task_context(p_check jsonb, p_rr jsonb, p_person uuid) returns jsonb
+language sql stable security definer as $$
+  with mine as (
+    select c from jsonb_array_elements(coalesce(p_check, '[]')) c
+     where (c ->> 'cost_center_id') in (select x ->> 'value_id' from jsonb_array_elements(coalesce(p_rr, '[]')) x
+                                         where x ->> 'dimension_type' = 'cost_center'
+                                           and x ->> 'approver_person_id' = p_person::text))
+  select case when count(*) = 0 then null else jsonb_build_object(
+    'label', 'Budget check (FIN-022)',
+    'figures', jsonb_agg(f.fig order by f.ord),
+    'result', (select string_agg(m.c ->> 'result', '. ' order by m.c ->> 'cost_center') from mine m),
+    'over', coalesce((select jsonb_agg(jsonb_build_object('cost_center_id', m.c -> 'cost_center_id', 'cost_center', m.c -> 'cost_center',
+                                                          'over_by', m.c -> 'over_by', 'result', m.c -> 'result'))
+                        from mine m where (m.c ->> 'over_by')::numeric > 0), '[]'),
+    'checks', (select jsonb_agg(m.c order by m.c ->> 'cost_center') from mine m)) end
+  from (select (m.c ->> 'cost_center') || ' ' || k.lbl || ' ' || (m.c ->> 'fiscal_year') || '-' || (m.c ->> 'period') lbl_full,
+               jsonb_build_object('label', (m.c ->> 'cost_center') || ' ' || k.lbl,
+                                  'value', coalesce(fin_money_text((m.c ->> k.key)::numeric), 'not shown')) fig,
+               (m.c ->> 'cost_center') || k.n::text ord
+          from mine m cross join (values (1, 'budget', 'budget'), (2, 'actual', 'actuals'), (3, 'committed', 'committed'),
+                                          (4, 'this_item', 'this item'), (5, 'remaining', 'remaining after this item')) k(n, key, lbl)) f
+$$;
+
+-- Record the over-budget approvals of a document that has just been approved.
+create function fin_budget_record_overrides(p_document uuid, p_instance uuid) returns void
+language sql volatile security definer as $$
+  insert into fin_budget_override (document_id, task_id, approved_by, on_behalf_of, cost_center_id, over_by, result, approved_at)
+  select p_document, t.id, t.decided_by, t.on_behalf_of_person_id, (o ->> 'cost_center_id')::uuid, (o ->> 'over_by')::numeric,
+         o ->> 'result', t.decided_at
+    from bp_task t cross join jsonb_array_elements(coalesce(t.context -> 'over', '[]')) o
+   where t.bp_instance_id = p_instance and t.status = 'approved' and t.decided_by is not null
+  on conflict (task_id, cost_center_id) do nothing
+$$;
+
+-- The budget check of a document, live (a draft too: the dry run). A finance role in the company sees every cost center
+-- of the document; anyone else only the cost centers where they hold a FIN-021 role (or on a parent value) today,
+-- with the suppression their own pay rights give.
+create function fin_budget_check(p_document uuid)
+returns table (cost_center text, fiscal_year int, period int, budget numeric, actual numeric, committed numeric,
+               this_item numeric, remaining numeric, suppressed boolean, over_by numeric, result text)
+language plpgsql stable security definer as $$
+#variable_conflict use_column
+declare me uuid := core_person_id(); co uuid; fin boolean;
+begin
+  select company_id into co from document where id = p_document;
+  fin := co is not null and (core_writer_kind() = 'owner'
+         or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'))
+         or (me is not null and (fin_controls_company(co, 'finance_accountant') or fin_controls_company(co, 'finance_controller'))));
+  if co is null or not (fin or (me is not null and exists (
+       select 1 from document_line dl join line_dimension ld on ld.line_id = dl.id and ld.dimension_type = 'cost_center'
+        where dl.document_id = p_document and fin_holds_value_role(ld.value_id, me, (now() at time zone 'UTC')::date)))) then
+    raise exception 'budget check: no document % for you', p_document using errcode = 'no_data_found';
+  end if;
+  return query select c.cost_center, c.fiscal_year, c.period, c.budget, c.actual, c.committed, c.this_item, c.remaining,
+                      c.suppressed, c.over_by, c.result
+                 from fin_budget_check_core(p_document, false) c
+                where fin or fin_holds_value_role(c.cost_center_id, me, (now() at time zone 'UTC')::date);
+end $$;
+comment on function fin_budget_check(uuid) is 'FIN-022: budget, actuals, open commitments, this item and remaining after it per cost center of a document, with the result in words; the same figures as fin_budget_vs_actual. Finance roles see every cost center, a FIN-021 role holder only their own.';
+
+-- Open commitments per cost center for a period, for people with a finance role in the company.
+create function fin_commitments(p_company uuid, p_year int, p_period int)
+returns table (cost_center text, open_commitment numeric, documents int)
+language plpgsql stable security definer as $$
+#variable_conflict use_column
+begin
+  perform fin_require_finance_role(p_company, 'commitments');
+  return query select dv.code, sum(c.amount), count(distinct c.document_id) filter (where c.movement = 'raise')::int
+                 from fin_commitment c join fiscal_period f on f.id = c.fiscal_period_id join dimension_value dv on dv.id = c.cost_center_id
+                where c.company_id = p_company and f.year = p_year and f.period = p_period
+                group by dv.code having sum(c.amount) <> 0 order by dv.code;
+end $$;
+
+-- How many approvals were given over budget in a company between two dates (the assessment's budget check).
+create function fin_budget_override_count(p_company uuid, p_from date, p_to date) returns int
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'budget overrides');
+  return (select count(*)::int from fin_budget_override o join document d on d.id = o.document_id
+           where d.company_id = p_company and o.approved_at >= p_from and o.approved_at < p_to + 1);
+end $$;
+
+-- Draft a requisition, spend authorization or expense report: {doc_type, company_code, number, date, lines,
+-- spend_authorization (expense report: the authorization's number it expenses)}. A finance role or an agent drafts;
+-- a person submits (fin_submit_for_approval), which runs the check.
+create function fin_spend_draft(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; d uuid := gen_random_uuid(); t text; tot numeric; src uuid;
+begin
+  if p ->> 'doc_type' not in ('requisition', 'spend_authorization', 'expense_report') then
+    raise exception 'spend draft: doc_type is requisition, spend_authorization or expense_report' using errcode = 'check_violation';
+  end if;
+  select * into co from company where code = p ->> 'company_code';
+  t := fin_ap_actor(co.id, 'draft a ' || replace(p ->> 'doc_type', '_', ' '), true);
+  if co.id is null then raise exception 'spend draft: no company' using errcode = 'check_violation'; end if;
+  if p ? 'spend_authorization' then
+    if p ->> 'doc_type' <> 'expense_report' then
+      raise exception 'spend draft: only an expense report expenses a spend authorization' using errcode = 'check_violation';
+    end if;
+    select id into src from document where doc_type = 'spend_authorization' and company_id = co.id and number = p ->> 'spend_authorization'
+                                       and state = 'approved';
+    if src is null then raise exception 'spend draft: no approved spend authorization %', left(p ->> 'spend_authorization', 60) using errcode = 'check_violation'; end if;
+  end if;
+  insert into document (id, doc_type, company_id, number, doc_date, currency, source_document_id, created_by, created_by_type)
+  values (d, p ->> 'doc_type', co.id, left(p ->> 'number', 60), coalesce((p ->> 'date')::date, current_date), co.base_currency, src,
+          core_person_id(), t);
+  tot := fin_ap_write_lines(d, co.id, p -> 'lines', null);
+  update document set total = tot where id = d;
+  return d;
+end $$;
+
+-- A PO line raised from a requisition line: link it while the PO is a draft (requisition approved, same company).
+create function fin_po_from_requisition(p_po uuid, p_po_line int, p_requisition uuid, p_req_line int) returns void
+language plpgsql volatile security definer as $$
+declare po document; rq document; rl uuid;
+begin
+  select * into po from document where id = p_po and doc_type = 'purchase_order';
+  select * into rq from document where id = p_requisition and doc_type = 'requisition';
+  perform fin_ap_actor(po.company_id, 'link a PO line to a requisition');
+  if po.id is null or po.state <> 'draft' or rq.id is null or rq.state <> 'approved' or rq.company_id <> po.company_id then
+    raise exception 'PO from requisition: a draft PO and an approved requisition of the same company are needed' using errcode = 'check_violation';
+  end if;
+  select id into rl from document_line where document_id = rq.id and line_no = p_req_line;
+  if rl is null then raise exception 'PO from requisition: the requisition has no line %', p_req_line using errcode = 'check_violation'; end if;
+  if (select coalesce(sum(amount), 0) from fin_commitment where line_id = rl) <= 0
+     or exists (select 1 from document_line x join document xd on xd.id = x.document_id
+                 where x.source_line_id = rl and xd.doc_type = 'purchase_order' and xd.state <> 'canceled'
+                   and not (x.document_id = po.id and x.line_no = p_po_line)) then
+    raise exception 'PO from requisition: requisition line % is already ordered', p_req_line using errcode = 'check_violation';
+  end if;
+  update document_line set source_line_id = rl where document_id = po.id and line_no = p_po_line;
+  if not found then raise exception 'PO from requisition: the PO has no line %', p_po_line using errcode = 'check_violation'; end if;
+end $$;
+
+revoke execute on function fin_commitment_open(uuid, uuid), fin_commitment_release(uuid, numeric, text, uuid),
+  fin_commitment_release_cc(uuid, uuid, numeric, text, uuid), fin_commitment_on_document(), fin_commitment_on_invoice_posted(),
+  fin_holds_value_role(uuid, uuid, date), fin_budget_check_core(uuid, boolean), fin_budget_task_context(jsonb, jsonb, uuid),
+  fin_budget_record_overrides(uuid, uuid), fin_budget_check(uuid), fin_commitments(uuid, int, int),
+  fin_budget_override_count(uuid, date, date), fin_spend_draft(jsonb), fin_po_from_requisition(uuid, int, uuid, int) from public;
+grant execute on function fin_budget_check(uuid), fin_commitments(uuid, int, int), fin_budget_override_count(uuid, date, date),
+  fin_spend_draft(jsonb), fin_po_from_requisition(uuid, int, uuid, int) to core_app;
+grant execute on function fin_budget_check(uuid), fin_commitments(uuid, int, int), fin_budget_override_count(uuid, date, date)
+  to core_auditor;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_commitment_open(uuid, uuid)', 'fin_commitment_release(uuid, numeric, text, uuid)',
+                           'fin_commitment_release_cc(uuid, uuid, numeric, text, uuid)', 'fin_commitment_on_document()',
+                           'fin_commitment_on_invoice_posted()', 'fin_holds_value_role(uuid, uuid, date)',
+                           'fin_budget_check_core(uuid, boolean)', 'fin_budget_task_context(jsonb, jsonb, uuid)',
+                           'fin_budget_record_overrides(uuid, uuid)', 'fin_budget_check(uuid)', 'fin_commitments(uuid, int, int)',
+                           'fin_budget_override_count(uuid, date, date)', 'fin_spend_draft(jsonb)',
+                           'fin_po_from_requisition(uuid, int, uuid, int)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+do $$
+begin
+  grant select on fin_commitment, fin_budget_override to core_auditor;
+  create policy fin_commitment_auditor_read on fin_commitment for select to core_auditor using (true);
+  create policy fin_budget_override_auditor_read on fin_budget_override for select to core_auditor using (true);
 end $$;

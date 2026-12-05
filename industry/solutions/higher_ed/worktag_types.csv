@@ -1,0 +1,16 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,University controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Budget office,cost_centers.csv,"Salaries, operating expense and recharge lines"
+Fund,Fund,FUND,Delivered,University controller,funds.csv,Every balance sheet net asset line and every revenue and expense line: fund drives the net asset class
+Program,Program,PROGRAM,Delivered,Budget office,programs.csv,Every expense line: the functional expense classification for the statement of activities
+Academic unit,Academic unit,ACADEMIC_UNIT,Delivered,Provost office,academic_units.csv,"Tuition revenue, faculty salaries and student credit hours"
+Grant,Grant,GRANT,Delivered,Grants accounting,grants.csv,Every line charged to a sponsored award; F&A and cost share
+Gift,Gift,GIFT,Delivered,Gift accounting,gifts.csv,"Restricted contributions, pledges, endowment and restricted spending"
+Sponsor,Sponsor,SPONSOR,Delivered,Sponsored programs office,sponsors.csv,Grants receivable and sponsored revenue
+Investment pool,Investment pool,INVESTMENT_POOL,Delivered,Investment office,investment_pools.csv,"Endowment investments, payout and unit statistics"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,University controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,Human resources,locations.csv,Workers and capital assets
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,University controller,revenue_categories.csv,Every revenue line
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement,spend_categories.csv,Operating expenses; sponsored allowability
+Project,Project,PROJECT,Delivered,Capital planning,projects.csv,Construction in progress and capital renewal
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,University controller,companies.csv,Due to and due from accounts

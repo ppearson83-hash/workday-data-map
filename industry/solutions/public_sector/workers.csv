@@ -1,0 +1,16 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+PS_EMP_0001,Avery,Example,US,2027-07-05,New hire,PS_SUP_ADMIN,PS_POS_0001,PS_JP_ADMINISTRATOR,PS_LOC_GOVCTR,Unclassified,Full time
+PS_EMP_0002,Blake,Sample,US,2027-07-06,New hire,PS_SUP_SHERIFF,PS_POS_0002,PS_JP_SHERIFF,PS_LOC_SHERIFF,Elected official,Full time
+PS_EMP_0003,Casey,Placeholder,US,2027-07-07,New hire,PS_SUP_FIN,PS_POS_0003,PS_JP_COMPTROLLER,PS_LOC_GOVCTR,Unclassified,Full time
+PS_EMP_0004,Devon,Example,US,2027-07-08,New hire,PS_SUP_FIN,PS_POS_0004,PS_JP_BUDGETANALYST,PS_LOC_GOVCTR,Regular,Full time
+PS_EMP_0005,Emery,Sample,US,2027-07-09,New hire,PS_SUP_FIN,PS_POS_0005,PS_JP_GRANTSACCT,PS_LOC_GOVCTR,Regular,Full time
+PS_EMP_0006,Finley,Placeholder,US,2027-07-10,New hire,PS_SUP_PATROL,PS_POS_0006,PS_JP_SERGEANT,PS_LOC_SHERIFF,Regular,Full time
+PS_EMP_0007,Gray,Example,US,2027-07-11,New hire,PS_SUP_PATROL,PS_POS_0007,PS_JP_DEPUTY,PS_LOC_SHERIFF,Regular,Full time
+PS_EMP_0008,Harper,Sample,US,2027-07-12,New hire,PS_SUP_PATROL,PS_POS_0008,PS_JP_DEPUTY,PS_LOC_SHERIFF,Regular,Full time
+PS_EMP_0009,Indigo,Placeholder,US,2027-07-13,New hire,PS_SUP_JAIL,PS_POS_0010,PS_JP_DETENTION,PS_LOC_SHERIFF,Regular,Full time
+PS_EMP_0010,Jordan,Example,US,2027-07-14,New hire,PS_SUP_911,PS_POS_0011,PS_JP_DISPATCHER,PS_LOC_SHERIFF,Regular,Full time
+PS_EMP_0011,Kai,Sample,US,2027-07-15,New hire,PS_SUP_ROADS,PS_POS_0012,PS_JP_ROADWORKER,PS_LOC_ROADYARD,Regular,Full time
+PS_EMP_0012,Lennox,Placeholder,US,2027-07-16,New hire,PS_SUP_WATER,PS_POS_0013,PS_JP_WATEROP,PS_LOC_WATER,Regular,Full time
+PS_EMP_0013,Morgan,Example,US,2027-07-17,New hire,PS_SUP_HHS,PS_POS_0014,PS_JP_CASEWORKER,PS_LOC_GOVCTR,Fixed term,Full time
+PS_EMP_0014,Noel,Sample,US,2027-07-18,New hire,PS_SUP_PARKS,PS_POS_0015,PS_JP_PARKAIDE,PS_LOC_PARKS,Temporary,Part time
+PS_EMP_0015,Oakley,Placeholder,US,2027-07-19,New hire,PS_SUP_HR,PS_POS_0016,PS_JP_LABORREL,PS_LOC_GOVCTR,Unclassified,Full time

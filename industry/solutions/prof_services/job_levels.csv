@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+PRO_JL_IC1,Analyst,Consulting,PRO_GR_IC1
+PRO_JL_IC2,Consultant,Consulting,PRO_GR_IC2
+PRO_JL_IC3,Senior consultant,Consulting,PRO_GR_IC3
+PRO_JL_IC4,Lead consultant or architect,Consulting,PRO_GR_IC4
+PRO_JL_IC5,Principal,Consulting,PRO_GR_IC5
+PRO_JL_M1,Manager,Leadership,PRO_GR_M1
+PRO_JL_M2,Director,Leadership,PRO_GR_M2
+PRO_JL_E1,Partner,Leadership,PRO_GR_E1

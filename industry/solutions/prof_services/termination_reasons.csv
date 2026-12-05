@@ -1,0 +1,7 @@
+Reason ID,Name,Voluntary,Regretted by default
+PRO_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+PRO_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+PRO_TR_REDUNDANCY,Redundancy,No,No
+PRO_TR_PERFORMANCE,Performance,No,No
+PRO_TR_CONDUCT,Misconduct,No,No
+PRO_TR_END_TERM,End of fixed term,No,No

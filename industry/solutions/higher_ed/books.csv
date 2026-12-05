@@ -1,0 +1,8 @@
+Book code ID,Name,Basis,Companies,What goes in it
+HE_BK_PRIMARY,"Primary (US GAAP, not-for-profit)",Primary,HE_CO_UNIV;HE_CO_FDN;HE_CO_RES;HE_CO_UK;HE_CO_ELIM,Every operational transaction; net assets by donor restriction through the fund worktag
+HE_BK_LOCAL,Local GAAP adjustments,Adjustment,HE_CO_UK,FRS 102 differences for the London study centre statutory accounts
+HE_BK_IFRS,IFRS adjustments,Adjustment,HE_CO_UK,IFRS figures the London centre landlord and bank covenants are tested on
+HE_BK_TAX,Tax adjustments,Adjustment,HE_CO_RES;HE_CO_UNIV,Research corporation book-to-tax differences and unrelated business income
+HE_BK_MGMT,Management adjustments (budget basis),Adjustment,HE_CO_UNIV;HE_CO_FDN,"Budget-basis view: capital spending in, depreciation out, transfers between funds shown as sources and uses"
+HE_LG_COMMIT,Commitment ledger,Ledger,HE_CO_UNIV,Requisitions and planned salary encumbrances that reserve budget before a purchase order
+HE_LG_OBLIG,Obligation ledger,Ledger,HE_CO_UNIV,"Purchase orders, subaward agreements and salary encumbrances to the award or fiscal year end"

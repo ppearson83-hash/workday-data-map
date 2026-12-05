@@ -1,0 +1,4 @@
+Journal source ID,Name,Feed,Grain,Integration
+PRO_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+PRO_JS_PCT,Percent complete certification,Monthly estimate to complete per fixed fee project from engagement leads,One line per project,PRO_INT_ETC
+PRO_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

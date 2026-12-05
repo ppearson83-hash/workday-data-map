@@ -1,0 +1,15 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+PRO Trial balance by company and book,Chart of accounts and books load; every journal posts,Ledger account balances,Company; book code; period,Company; account; summary; book code; opening; activity; closing,PRO Controller
+PRO Utilisation by practice and level,Time entry and project set-up: billable hours against available hours,Worker time blocks,Period; practice; supervisory organisation,Worker; level; practice; billable hours; non-billable hours; available hours; utilisation; target,PRO Resource Manager
+PRO Realisation by project,Billing rates and invoicing: billed value against standard value,Project,Period; practice; project manager,Project; customer; hours; standard value; billed value; write-offs; realisation,PRO Project Accountant
+PRO Unbilled work in progress,Unbilled receivables reconcile to approved time and expenses,Project,Company; period end,Project; contract; approved unbilled hours; unbilled expenses; ledger 1200 and 1220; difference,PRO Project Accountant
+PRO Fixed fee percent complete,Percent complete revenue and contract assets,Project,Company; period,Project; contract value; estimate to complete; percent complete; revenue to date; billed to date; contract asset or liability,PRO Controller
+PRO Engagement margin,Margin by engagement after labour cost and contractors,Project,Period; practice,Project; revenue; employee labour cost; contractor cost; expenses; margin; margin percent,PRO CFO
+PRO Intercompany delivery charges,Cross-border staffing charges match on both sides,Intercompany transactions,Period,Delivery centre company; receiving company; hours; charge; receivable; payable; difference,PRO Controller
+PRO Receivables ageing,Customer invoices and payments,Customer invoice,Company; as-of date,Customer; invoice; due date; days overdue; ageing band; balance; retention held,PRO Collections Specialist
+PRO Headcount and attrition,Hires and terminations through the business processes,Worker,Period; company; supervisory organisation,Company; organisation; opening headcount; hires; voluntary and involuntary leavers; regretted leavers; closing headcount,PRO HR Partner
+PRO Pay position in range,Grades and pay ranges load; compensation on hire,Worker,Company; supervisory organisation,Worker; grade; pay range minimum midpoint maximum; salary; compa-ratio,PRO Compensation Partner
+PRO Certifications due or lapsed,Certifications load and who needs them,Worker,Days ahead; job profile,Worker; job profile; certification; expiry date; days to expiry; status,PRO HR Partner
+PRO Bench and roll-off,Resource plans and project end dates,Worker,Weeks ahead; practice,Worker; level; current project; roll-off date; next assignment; weeks on bench,PRO Resource Manager
+PRO Time off and leave balances,Time off plans and leave types load,Worker,Company; as-of date,Worker; plan; balance; taken this year; on leave now,PRO Absence Partner
+PRO Onboarding progress,Onboarding plans run for each hire,Worker,Hire date from,Worker; hire date; plan; open tasks; days to ready to staff,PRO HR Partner

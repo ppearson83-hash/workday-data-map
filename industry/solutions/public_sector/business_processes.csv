@@ -1,0 +1,91 @@
+Business process,Order,Step,Who,Condition,Notes
+requisition_event,1,Initiate,PS Department Head,,"Department staff raise it with fund, appropriation and program on every line"
+requisition_event,2,Approve,PS Budget Analyst,Budget check reports a warning,Budget check runs against the appropriation; a hard stop blocks submission
+requisition_event,3,Approve,PS County Administrator,"Total over 50,000 USD","Board approval is recorded as an attachment above 100,000 USD"
+check_budget,1,Initiate,PS Budget Analyst,,"Runs on each requisition, purchase order and supplier invoice"
+purchase_order_event,1,Initiate,PS Purchasing Agent,,Creates the encumbrance in the obligation ledger and relieves the pre-encumbrance
+purchase_order_event,2,Approve,PS Budget Analyst,Budget check reports a warning,
+purchase_order_issue_event,1,Initiate,PS Purchasing Agent,,
+supplier_invoice_event,1,Initiate,PS AP Specialist,,Matched to the purchase order and receipt; the invoice relieves the encumbrance
+supplier_invoice_event,2,Approve,PS Department Head,No purchase order on the invoice,
+supplier_invoice_event,3,Approve,PS Comptroller,"Total over 100,000 USD",
+payment_release_event,1,Approve,PS Treasurer,,"The treasurer releases payments from pooled cash; separation of duties: AP specialists hold no settlement domain, so whoever entered an invoice cannot release it"
+budget_amendment_event,1,Initiate,PS Budget Analyst,,
+budget_amendment_event,2,Approve,PS Department Head,Moves authority out of their department,
+budget_amendment_event,3,Approve,PS Budget Director,,
+budget_amendment_event,4,Approve,PS County Administrator,Between funds or adds new revenue,Board resolution attached
+budgetary_roll_forward_close_event,1,Initiate,PS Budget Director,,Year-end: carries open encumbrances into next year's appropriations and assigns fund balance
+budgetary_roll_forward_close_event,2,Approve,PS Comptroller,,
+position_budget_event,1,Initiate,PS Budget Analyst,,"Funding split for each position by fund, appropriation and grant"
+position_budget_event,2,Approve,PS Budget Director,,
+accounting_journal_event,1,Initiate,PS Accountant,,
+accounting_journal_event,2,Approve,PS Comptroller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,PS Accountant,,County and library district shared services
+accounting_journal_intercompany_event,2,Approve,PS Comptroller,,
+accounting_center_detailed_journal_batch_initiation_event,1,Initiate,PS Finance Integrations,,"Tax, permit, court, utility, investment and payroll feeds"
+accounting_center_detailed_journal_approval_event,1,Approve,PS Accountant,Batch control totals differ from the source,
+bank_account_transfer_event,1,Initiate,PS Treasurer,,Moves pooled cash between bank and investment accounts
+bank_account_transfer_event,2,Approve,PS Comptroller,,
+bank_statement_load,1,Initiate,PS Finance Integrations,,
+bank_reconciliation,1,Initiate,PS Accountant,,Pooled cash reconciled daily; fund shares checked monthly
+customer_event,1,Initiate,PS Revenue Specialist,,
+customer_contract_event,1,Initiate,PS Revenue Specialist,,Interlocal agreements after board approval
+customer_contract_event,2,Approve,PS Comptroller,,
+customer_invoice_event,1,Initiate,PS Revenue Specialist,,
+customer_invoice_event,2,Approve,PS Accountant,"Total over 25,000 USD",
+customer_payment_event,1,Initiate,PS Revenue Specialist,,
+grant_event,1,Initiate,PS Grants Accountant,,New grant worktag with its fund and match
+grant_event,2,Approve,PS Comptroller,,
+award_event,1,Initiate,PS Grants Accountant,,"Award terms, budget and billing basis"
+award_event,2,Approve,PS Budget Director,,The grant must be appropriated before it is spent
+award_billing,1,Initiate,PS Grants Accountant,,Drawdown of reimbursable cost
+award_billing,2,Approve,PS Comptroller,,
+asset_registration_event,1,Initiate,PS Accountant,,"Capital assets over 5,000 USD from capital outlay"
+depreciate_assets,1,Initiate,PS Accountant,,Full accrual book
+consolidation,1,Initiate,PS Comptroller,,Reporting entity: county plus the library district as a discretely presented component unit
+account_certification_event,1,Initiate,PS Accountant,,
+account_certification_event,2,Approve,PS Comptroller,,
+period_close_event,1,Initiate,PS Comptroller,,
+ledger_account_event,1,Initiate,PS Finance Setup Admin,,
+ledger_account_event,2,Approve,PS Comptroller,,
+create_project,1,Initiate,PS Accountant,,Capital projects after the board awards the contract
+create_project,2,Approve,PS Budget Director,,
+project_budget_event,1,Initiate,PS Budget Analyst,,
+create_position,1,Initiate,PS HR Partner,,A new establishment position needs a funded position budget
+create_position,2,Approve,PS Department Head,,
+create_position,3,Approve,PS Budget Director,,Budget certifies the funding source
+create_position,4,Approve,PS County Administrator,Not in the adopted budget,
+edit_position_restrictions,1,Initiate,PS HR Partner,,
+edit_position_restrictions,2,Approve,PS Budget Analyst,FTE or funding changes,
+close_position,1,Initiate,PS HR Partner,,Grant-funded positions close when the grant ends
+create_job_requisition,1,Initiate,PS Manager,,From a vacant funded position; civil service jobs fill from the ranked eligible list
+create_job_requisition,2,Approve,PS HR Partner,,
+hire,1,Initiate,PS HR Partner,,
+hire,2,Approve,PS Department Head,,
+hire,3,To do,PS HR Partner,"Sworn, detention, dispatch or IT job",Fingerprint background check cleared before the start date
+propose_compensation_hire,1,Initiate,PS HR Partner,,Step 1 of the scale unless approved
+propose_compensation_hire,2,Approve,PS Compensation Partner,Above step 1 or outside the range,
+onboarding,1,Initiate,PS HR Partner,,
+change_job,1,Initiate,PS Manager,,
+change_job,2,Approve,PS HR Partner,,
+change_job,3,Approve,PS Department Head,Promotion or transfer between departments,Promotional probation starts
+propose_compensation_change,1,Initiate,PS Manager,,Step increases come from the annual evaluation
+propose_compensation_change,2,Approve,PS Compensation Partner,,
+request_one_time_payment,1,Initiate,PS Manager,,"Comp time payout over the cap, field training officer pay"
+request_one_time_payment,2,Approve,PS Compensation Partner,,
+request_time_off,1,Initiate,PS Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,PS Manager,,Comp time use is approved against the operational need of 24/7 posts
+place_worker_on_leave,1,Initiate,PS Absence Partner,,
+place_worker_on_leave,2,Approve,PS HR Partner,Administrative leave,Labor relations is told
+return_from_leave,1,Initiate,PS Absence Partner,,
+enter_time,1,Initiate,PS People Integrations,,Time clock hours for 24/7 staff
+enter_time,2,Approve,PS Manager,,
+performance_review,1,Initiate,PS Manager,,
+performance_review,2,Approve,PS HR Partner,Rating below meets,A below-meets rating holds the step increase
+manage_goals,1,Initiate,PS Manager,,
+contract_contingent_worker,1,Initiate,PS Manager,,
+contract_contingent_worker,2,Approve,PS HR Partner,Access to criminal justice systems,Fingerprint check first
+termination,1,Initiate,PS HR Partner,,
+termination,2,Approve,PS Department Head,,
+termination,3,Approve,PS Labor Relations,"Dismissal, layoff or loss of certification",Union notice and hearing rights
+offboarding,1,Initiate,PS HR Partner,,"Return badge, firearm and equipment; retirement application to the state system"

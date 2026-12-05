@@ -1,0 +1,7 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+PS_LOC_GOVCTR,Larkspur Vale Government Center,Business site,Government center,Standard_Hours_40,America/Chicago,en_US,USD,100 Example Courthouse Square,,Larkspur Vale,IL,62999,US,no
+PS_LOC_SHERIFF,Larkspur Vale Public Safety Center,Business site,Public safety facility,Standard_Hours_40,America/Chicago,en_US,USD,250 Sample Justice Way,,Larkspur Vale,IL,62999,US,no
+PS_LOC_ROADYARD,North Road Yard,Business site,Field operations site,Standard_Hours_40,America/Chicago,en_US,USD,4100 Placeholder Road,,Larkspur Vale,IL,62998,US,no
+PS_LOC_WATER,Larkspur Vale Water Treatment Plant,Business site,Field operations site,Standard_Hours_40,America/Chicago,en_US,USD,12 Example River Drive,,Larkspur Vale,IL,62998,US,no
+PS_LOC_PARKS,Vale Lake Park Office,Business site,Field operations site,Standard_Hours_40,America/Chicago,en_US,USD,1 Sample Lake Road,,Larkspur Vale,IL,62997,US,no
+PS_LOC_LIBRARY,Larkspur Vale Main Library,Business site,Library branch,Standard_Hours_40,America/Chicago,en_US,USD,30 Example Library Lane,,Larkspur Vale,IL,62999,US,no

@@ -75,7 +75,7 @@ insert into dimension_value (dimension_type, code, name, valid_from) values
 
 -- FIN-021: cost center lines go to the cost center manager and project lines to the project manager.
 insert into fin_approval_route (doc_type, dimension_type, role_code)
-  select d, x.dim, x.role from unnest(array['requisition', 'purchase_order', 'supplier_invoice', 'expense_report']) d,
+  select d, x.dim, x.role from unnest(array['requisition', 'purchase_order', 'supplier_invoice', 'expense_report', 'spend_authorization']) d,
        (values ('cost_center', 'cost_center_manager'), ('project', 'project_manager')) x(dim, role);
 
 -- FIN-007: a project, two categories, and the posting rules for customer and supplier invoices.

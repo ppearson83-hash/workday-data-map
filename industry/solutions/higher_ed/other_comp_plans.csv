@@ -1,0 +1,14 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+HE_SAL_FAC9,Salary,"Academic-year faculty salary (9 months, paid over 12)",USD,Pay range of the rank,"Tenure-track, tenured, teaching and clinical faculty on academic-year appointments"
+HE_SAL_12M,Salary,Fiscal-year salary (12 months),USD,Pay range of the grade,"Deans, research faculty, postdoctoral scholars and exempt staff"
+HE_SAL_GRAD,Salary,Graduate assistant stipend,USD,"Stipend of the grade, paid over the academic year",Graduate assistants enrolled full time
+HE_SAL_UK,Salary,London centre salary,GBP,Pay range of the grade,Employees of the London study centre
+HE_SAL_RES,Salary,Research corporation salary,USD,Pay range of the grade,Employees of the research corporation
+HE_HR_STAFF,Hourly,Non-exempt staff hourly rate,USD,Hourly range of the grade; union rates from the agreement,Non-exempt staff
+HE_HR_STUDENT,Hourly,Student worker hourly rate,USD,15 to 19 per hour,Student workers; federal work-study students too
+HE_PA_ADJ,Period activity,Adjunct per-course pay,USD,"Rate matrix by rank and credit hours: 1,200 per credit hour, 1,400 after six terms","Adjunct instructors, each term"
+HE_PA_SUMMER,Period activity,Summer teaching and research salary,USD,Up to 3/9 of the academic-year salary; research summer salary charged to the award,"Academic-year faculty in June, July and August"
+HE_PA_OVERLOAD,Period activity,Overload teaching,USD,1/40 of the academic-year salary per credit hour above the normal load,Full-time faculty with the dean approval
+HE_ALW_CHAIR,Allowance,Department chair stipend,USD,"9,000 a year plus one summer month",Faculty serving as department chair
+HE_ALW_ENDOWED,Allowance,Endowed chair supplement,USD,"15,000 a year, paid from the endowed chair gift payout",Holders of an endowed professorship
+HE_ALW_ONCALL,Allowance,Facilities on-call allowance,USD,Rate set by the service workers agreement,Facilities technicians on the on-call rota

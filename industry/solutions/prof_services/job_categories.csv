@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+PRO_JC_DELIVERY,Client delivery,"Consultants, architects and engineers whose time is billed; their cost is cost of revenue and they carry a utilisation target"
+PRO_JC_LEAD,Engagement leadership,Partners and directors who sell and lead engagements; part billable
+PRO_JC_BD,Business development,Pursuit and account teams; commission on bookings
+PRO_JC_OPS,Firm operations,"Finance, people, resource management and IT; non-billable"

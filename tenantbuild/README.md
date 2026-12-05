@@ -16,6 +16,16 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
 | Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
 
+## Write ledger (TB-014)
+
+Every apply also appends its run ledger to the site's write ledger (SEC-025), so one store holds every write to the
+tenant. The last step of `tenant-build.yml`, after the sealed upload, runs `python3 -m tb.ledger_post`, which reads the `ledger.jsonl` this job
+wrote (never a file from the handoff) and posts it to the Worker's `POST /api/tb-ledger` with the job's GitHub OIDC
+token: only `tenant-build.yml` on main can call it, and no secret is involved. The Worker keeps only known fields
+(event, operation, the record's reference id, outcome, hashes), records the integration system user's owner as the
+actor, and skips a repost of the same run attempt. A failed post leaves a warning and "ledger not recorded" in the
+run summary and never changes the run's result.
+
 ## Build order (TB-013)
 
 Packages and steps follow Workday's own build sequence. Each step in `packages/catalogue.json` names the Workday

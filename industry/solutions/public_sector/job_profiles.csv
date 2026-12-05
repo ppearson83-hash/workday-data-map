@@ -1,0 +1,29 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+PS_JP_ADMINISTRATOR,PS_JP_ADMINISTRATOR,County Administrator,Runs county departments for the board.,PS_JF_ADMIN,Executive,PS_JC_ELECTED,no,2000-01-01,no
+PS_JP_SHERIFF,PS_JP_SHERIFF,Sheriff,Elected chief law enforcement officer.,PS_JF_LAW,Executive,PS_JC_ELECTED,no,2000-01-01,no
+PS_JP_TREASURER,PS_JP_TREASURER,County Treasurer,Elected; collects taxes and manages the cash pool.,PS_JF_FIN,Executive,PS_JC_ELECTED,no,2000-01-01,no
+PS_JP_COMPTROLLER,PS_JP_COMPTROLLER,Comptroller,Keeps the books by fund and closes each period.,PS_JF_FIN,Director,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_BUDGETDIR,PS_JP_BUDGETDIR,Budget Director,Prepares the budget and certifies appropriations.,PS_JF_FIN,Director,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_BUDGETANALYST,PS_JP_BUDGETANALYST,Budget Analyst,"Checks funds, processes budget amendments and position budgets.",PS_JF_FIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_ACCOUNTANT,PS_JP_ACCOUNTANT,Accountant,Posts journals and reconciles accounts by fund.,PS_JF_FIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_GRANTSACCT,PS_JP_GRANTSACCT,Grants Accountant,"Sets up grants, bills grantors and reports on federal awards.",PS_JF_FIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_APSPEC,PS_JP_APSPEC,Accounts Payable Specialist,Enters supplier invoices against purchase orders.,PS_JF_FIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_PURCHASING,PS_JP_PURCHASING,Purchasing Agent,Runs bids and issues purchase orders under the procurement code.,PS_JF_FIN,Manager,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_REVENUE,PS_JP_REVENUE,Revenue Specialist,Bills interlocal agreements and applies payments.,PS_JF_FIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_HRDIR,PS_JP_HRDIR,Human Resources Director,"Runs human resources, civil service and labor relations.",PS_JF_PEOPLE,Director,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_HRANALYST,PS_JP_HRANALYST,Human Resources Analyst,"Runs exams, hires and job changes for departments.",PS_JF_PEOPLE,Individual contributor,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_LABORREL,PS_JP_LABORREL,Labor Relations Manager,Bargains contracts and handles grievances.,PS_JF_PEOPLE,Manager,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_PAYPENSION,PS_JP_PAYPENSION,Payroll and Pension Specialist,"Checks pay, deductions and retirement system reports.",PS_JF_PEOPLE,Individual contributor,PS_JC_MGMT,yes,2000-01-01,no
+PS_JP_DEPUTY,PS_JP_DEPUTY,Deputy Sheriff,"Patrols, answers calls and investigates.",PS_JF_LAW,Individual contributor,PS_JC_SWORN,yes,2000-01-01,no
+PS_JP_SERGEANT,PS_JP_SERGEANT,Sheriff Sergeant,Leads a patrol shift.,PS_JF_LAW,Supervisor,PS_JC_SWORN,yes,2000-01-01,no
+PS_JP_DETENTION,PS_JP_DETENTION,Detention Officer,Supervises inmates in the county jail.,PS_JF_DETENTION,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_DISPATCHER,PS_JP_DISPATCHER,Emergency Telecommunicator,Answers 911 calls and dispatches units.,PS_JF_DISPATCH,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_ROADWORKER,PS_JP_ROADWORKER,Road Maintenance Worker,Repairs roads and plows snow; needs a commercial licence.,PS_JF_ROADS,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_ROADSUPV,PS_JP_ROADSUPV,Road Crew Supervisor,Runs a road crew and the snow rota.,PS_JF_ROADS,Supervisor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_ENGINEER,PS_JP_ENGINEER,Civil Engineer,"Designs and inspects roads, bridges and mains.",PS_JF_ENG,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_WATEROP,PS_JP_WATEROP,Water Treatment Operator,Runs the treatment plant; needs a state operator licence.,PS_JF_WATER,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_LIBRARIAN,PS_JP_LIBRARIAN,Librarian,"Runs lending, programs and reference services.",PS_JF_COMMUNITY,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_PARKAIDE,PS_JP_PARKAIDE,Seasonal Park Aide,Staffs parks and beaches in summer; paid hourly.,PS_JF_COMMUNITY,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_CASEWORKER,PS_JP_CASEWORKER,Community Services Caseworker,Helps households apply for assistance; grant funded.,PS_JF_COMMUNITY,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_ITANALYST,PS_JP_ITANALYST,IT Analyst,Supports systems including the criminal justice network.,PS_JF_ADMIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no
+PS_JP_CLERK,PS_JP_CLERK,Deputy County Clerk,Records documents and runs elections.,PS_JF_ADMIN,Individual contributor,PS_JC_CIVILIAN,yes,2000-01-01,no

@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+HE_LOC_MAIN,Example University Main Campus,Business site,Headquarters,Standard_Hours_40,America/Chicago,en_US,USD,1 University Example Way,,Example City,IL,60001,US,no
+HE_LOC_HEALTH,Example University Health Sciences Campus,Business site,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,400 Sample Medical Drive,,Example City,IL,60002,US,no
+HE_LOC_RESPARK,Example University Research Park,Business site,Local office,Standard_Hours_40,America/Chicago,en_US,USD,75 Placeholder Innovation Road,,Example City,IL,60003,US,no
+HE_LOC_FIELD,Example University Prairie Field Station,Business site,Local office,Standard_Hours_40,America/Chicago,en_US,USD,9 Fictional County Road,,Sample Springs,IL,60099,US,no
+HE_LOC_LON,Example University London Study Centre,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,12 Placeholder Square,,London,,WC1A 1AA,GB,no

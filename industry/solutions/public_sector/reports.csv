@@ -1,0 +1,16 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+PS Budget to actual by appropriation,"Appropriations, adopted budget, amendments and budget check",Appropriation,Fiscal year; fund,Appropriation; fund; department; budget; amendments; commitments; obligations; actuals; PS CF Appropriation Available,PS Budget Director
+PS Open encumbrances,Obligation ledger and year-end carry forward,Purchase order,Fiscal year; fund,Purchase order; supplier; fund; appropriation; open amount; PS CF Encumbrance Age Days,PS Budget Analyst
+PS Trial balance by fund and book,"Chart, funds and both books; conversion entries post",Ledger account balances,Company; fund; book code; period,Fund; account; summary; book code; opening; activity; closing,PS Comptroller
+PS Fund balance by fund and class,Fund balance classes and the governmental funds balance sheet,Ledger account balances,Fiscal year,Fund; fund type; PS CF Fund Balance Class; amount,PS Comptroller
+PS Statement of activities by function,Function worktag and the full accrual book,Ledger account balances,Fiscal year,Function; expenses; charges for services; grants; net (expense) revenue,PS Comptroller
+PS Interfund balances,Due to and due from other funds net to zero,Ledger account balances,Period,Fund; 1140; 2070; PS CF Interfund Net,PS Accountant
+PS Grant draw status,"Grants, awards and drawdowns",Grant,As-of date,Grant; fund; award amount; spent; drawn; receivable; PS CF Months to Grant End,PS Grants Accountant
+PS Establishment vacancies,"Positions, position budgets and the funded establishment",Position,Department; fund,Position; job profile; FTE; funding split; filled; frozen; PS CF Funded Vacancy,PS Budget Analyst
+"PS Headcount, attrition and retirement eligibility","Hires, terminations and pension tiers",Worker,Period,Department; job category; union; hires; leavers by reason; eligible to retire in 5 years; PS CF Years of Service,PS HR Partner
+PS Pay by grade and step,"Grades, steps and placement",Worker,Union,Worker; grade; step; PS CF Next Step Date; allowances,PS Compensation Partner
+PS Certifications due or lapsed,Required certifications and what happens when they lapse,Worker,Days ahead,Worker; job profile; certification; expiry; PS CF Days to Certification Expiry,PS Training Coordinator
+PS Comp time and leave balances,"Time off plans, caps and FLSA comp time",Worker,As-of date,Worker; vacation; sick; comp time; PS CF Comp Time Over Cap,PS Absence Partner
+PS Union membership and agreement expiry,Unions and collective agreements,Worker,As-of date,Union; agreement; members; positions in unit; agreement end date,PS Labor Relations
+PS EEO-4 workforce report,Job classifications,Worker,As-of date,EEO-4 function; job category; full time; pay band; counts,PS HR Partner
+PS Onboarding progress,Onboarding plans and pre-start checks,Worker,Hire date range,Worker; plan; task; due; done,PS HR Partner

@@ -1,0 +1,9 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+HE_WS_STAFF40,Staff standard 40 hours,40,"Monday to Friday, 8 hours a day",Exempt and non-exempt staff
+HE_WS_SUMMER,Summer hours,40,"Monday to Thursday 9.5 hours, Friday 2 hours, June to August",Staff in offices that close Friday afternoons in summer
+HE_WS_ACADEMIC,Academic-year faculty,40,"Teaching, research and service across the academic year; no time recorded",Academic-year faculty
+HE_WS_GRAD20,Graduate assistant half time,20,20 hours a week in term; none required in breaks,Graduate assistants
+HE_WS_STUDENT,Student worker term time,20,"Up to 20 hours a week while classes run, up to 40 in breaks",Student workers
+HE_WS_POLICE,Campus police 12-hour rotation,42,"Two 12-hour days, two off, three on, two off; around the clock",Campus police officers
+HE_WS_FACOPS,Facilities shifts,40,"Day 7-3:30, evening 3-11:30 and weekend on-call",Facilities technicians
+HE_WS_UK35,London centre 35 hours,35,"Monday to Friday, 7 hours a day",London centre staff

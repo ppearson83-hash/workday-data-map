@@ -1,0 +1,26 @@
+Summary ID,Name,Parent,Statement
+PRO_S_BS,Balance sheet,,Balance sheet
+PRO_S_ASSETS,Assets,PRO_S_BS,Balance sheet
+PRO_S_CASH,Cash,PRO_S_ASSETS,Balance sheet
+PRO_S_AR,Billed receivables,PRO_S_ASSETS,Balance sheet
+PRO_S_WIP,Unbilled work and contract assets,PRO_S_ASSETS,Balance sheet
+PRO_S_OCA,Prepaids and other current assets,PRO_S_ASSETS,Balance sheet
+PRO_S_NCA,Non-current assets,PRO_S_ASSETS,Balance sheet
+PRO_S_IC_A,Intercompany assets,PRO_S_ASSETS,Balance sheet
+PRO_S_LIAB,Liabilities,PRO_S_BS,Balance sheet
+PRO_S_AP,Payables and accruals,PRO_S_LIAB,Balance sheet
+PRO_S_CL,Contract liabilities,PRO_S_LIAB,Balance sheet
+PRO_S_TAXL,Tax and payroll liabilities,PRO_S_LIAB,Balance sheet
+PRO_S_NCL,Non-current liabilities,PRO_S_LIAB,Balance sheet
+PRO_S_IC_L,Intercompany liabilities,PRO_S_LIAB,Balance sheet
+PRO_S_EQUITY,Equity,PRO_S_BS,Balance sheet
+PRO_S_PL,Income statement,,Income statement
+PRO_S_REV,Net service revenue,PRO_S_PL,Income statement
+PRO_S_PASS,Pass-through revenue and cost,PRO_S_PL,Income statement
+PRO_S_DIRECT,Direct project cost,PRO_S_PL,Income statement
+PRO_S_PEOPLE,Overhead people cost,PRO_S_PL,Income statement
+PRO_S_OPEX,Operating expenses,PRO_S_PL,Income statement
+PRO_S_DA,Depreciation and amortisation,PRO_S_PL,Income statement
+PRO_S_OTHER,Other income and expense,PRO_S_PL,Income statement
+PRO_S_TAX,Income tax,PRO_S_PL,Income statement
+PRO_S_STAT,Statistics,,Statistical

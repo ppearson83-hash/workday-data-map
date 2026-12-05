@@ -1,0 +1,10 @@
+Skill ID,Name,Category,Job families
+PRO_SK_FACILITATION,Workshop facilitation,Consulting,PRO_JF_CONSULT;PRO_JF_PARTNER
+PRO_SK_PROCESS,Process design,Consulting,PRO_JF_CONSULT
+PRO_SK_CHANGE,Change management,Consulting,PRO_JF_CONSULT;PRO_JF_PARTNER
+PRO_SK_CLOUD,Cloud architecture,Technology,PRO_JF_TECH
+PRO_SK_INTEGRATION,Integration development,Technology,PRO_JF_TECH
+PRO_SK_DATAMODEL,Data modelling,Technology,PRO_JF_TECH
+PRO_SK_ESTIMATING,Estimating and pricing,Engagement leadership,PRO_JF_PARTNER;PRO_JF_CONSULT;PRO_JF_BD
+PRO_SK_STAFFING,Capacity and staffing planning,Operations,PRO_JF_RESOURCE
+PRO_SK_PROJACCT,Project accounting,Finance,PRO_JF_FINANCE

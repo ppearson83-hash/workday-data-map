@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+HE_LH_ALL,Example University all sites,Location hierarchy,Global region,,,,,
+HE_LH_CAMPUS,Example City campuses,Location hierarchy,Region,HE_LH_ALL,,,,
+HE_LH_OFFSITE,Field and research sites,Location hierarchy,Region,HE_LH_ALL,,,,
+HE_LH_ABROAD,Study abroad centres,Location hierarchy,Region,HE_LH_ALL,,,,

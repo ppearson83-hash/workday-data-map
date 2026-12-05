@@ -1,0 +1,14 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Comptroller,companies.csv,Every journal line
+Fund,Fund,FUND,Delivered,Comptroller,funds.csv,Every journal line: the fund is the accounting entity inside the company
+Appropriation,Appropriation,APPROPRIATION,Delivered,Budget director,appropriations.csv,Every expenditure line; budget check runs against it
+Program,Program,PROGRAM,Delivered,Budget director,programs.csv,Revenue and expenditure lines
+Function,Custom organization (Function),,Custom,Comptroller,functions.csv,Expenditure lines and capital assets; the government-wide statement of activities groups by it
+Grant,Grant,GRANT,Delivered,Grants accountant,grants.csv,"Every line charged to a grant, and grant receivables and revenue"
+Cost center,Cost center,COST_CENTER,Delivered,Budget director,cost_centers.csv,Revenue and expenditure lines (the department)
+Location,Location,LOCATION,Delivered,Human resources director,locations.csv,Workers and capital assets
+Project,Project,PROJECT,Delivered,County engineer,projects.csv,"Capital outlay, construction in progress and bond proceeds"
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Purchasing agent,spend_categories.csv,Purchases and supplier invoices
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Comptroller,revenue_categories.csv,Revenue lines
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Comptroller,account_summaries.csv,Reporting only
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Comptroller,companies.csv,Due to and due from the component unit

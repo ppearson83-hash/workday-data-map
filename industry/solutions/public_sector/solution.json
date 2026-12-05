@@ -1,0 +1,3925 @@
+{
+ "_comment": "IND-010. Public sector industry solution: a complete Workday build for an invented US county and its library district. Every load file is in this folder; build order follows the components list. Our own words; names, addresses and IDs are invented.",
+ "industry": "public_sector",
+ "name": "Larkspur Vale County: public sector solution",
+ "summary": "An invented US county of about 600 staff and its library district, run on fund accounting. Every journal line carries a fund, appropriation, department, function and program; the adopted budget is loaded by appropriation and budget check blocks spending without authority, with pre-encumbrances and encumbrances in commitment and obligation ledgers that carry forward at year-end. The modified accrual fund book is primary and a full accrual book code holds the government-wide conversion. Taxes, permits, court fines and utility billing come in through Accounting Center; grants are worktags with reimbursement drawdowns; pooled cash is shared by every fund. The people side is as specific: budgeted establishment positions funded by fund and grant, civil service classification and EEO-4, three unions with collective agreements, step scales and contract allowances, 24/7 shifts on FLSA 7(k) work periods with comp time caps, state defined benefit pension tiers, and peace officer, detention, 911, CDL and water operator certifications with what happens when one lapses.",
+ "scenario": [
+  "The board adopts the budget in June by resolution at the level of fund, department and character; those are the appropriations, and budget check holds every department to them through the year.",
+  "Departments raise requisitions; purchasing issues purchase orders after bidding; invoices relieve the encumbrance; the treasurer pays from one pooled bank account that every fund owns a share of.",
+  "Property tax, sales tax shares, permits, court fines and water billing arrive from their own systems as summarised Accounting Center journals with control totals.",
+  "Federal and state grants are grant worktags in the grants fund or the fund they serve; most are reimbursement grants drawn monthly or quarterly through grantor portals.",
+  "The fund book follows the modified accrual basis; at year-end the comptroller posts the full accrual conversion (capital assets, debt, pensions, unavailable revenue) to its own book code for the government-wide statements; open purchase orders carry forward into the next year.",
+  "The library district is a discretely presented component unit with its own levy and board: a second company in the same tenant and reporting entity.",
+  "Every job is a budgeted establishment position funded by fund, appropriation and, for some, a grant; the budget office must certify funding before a position is created or filled.",
+  "Most staff are civil service and represented by one of three unions; pay follows the contract step scales and allowances, layoffs follow seniority, and grievances follow the contract steps.",
+  "Sheriff patrol, the jail and 911 run around the clock on rotations with FLSA 7(k) work periods and comp time caps; peace officer, detention, 911, CDL and water operator certifications gate who may work.",
+  "Staff are members of the state defined benefit retirement system in the tier their job and hire date decide; payroll is run by an outside provider and the retirement system receives pensionable pay and service every pay period."
+ ],
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule (July to June)",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "Fiscal years FY2028 to FY2030 running July to June, each with twelve monthly periods and a thirteenth period for audit adjustments and the full accrual conversion. The budget, appropriations and encumbrance carry forward all run on this year.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "FIN-ENT"
+   ],
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_year.id",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "currencies",
+   "title": "Currency and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "USD is delivered and is the only operating currency; the Current rate type is kept for the rare foreign-currency purchase.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "FIN-ENT"
+   ],
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "companies",
+   "title": "Companies: primary government and component unit",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "operation": "Financial_Management.Put_Company_Organization",
+   "what": "Two companies under one reporting entity: the county (every fund is a worktag inside it, so interfund entries never need intercompany) and the library district, a discretely presented component unit with its own board, levy and books.",
+   "tables": [
+    "company",
+    "intercompany_profile"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D3",
+    "D8"
+   ],
+   "covers": [
+    "FIN-ENT"
+   ],
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "kind": "setup"
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "operation": "Human_Resources.Put_Location",
+   "what": "Government center, public safety center (sheriff, jail and 911), road yard, water plant, park office and the main library.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ],
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "what": "County sites, then the government campus, public safety campus, field operations and the library district.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "HR-ORG"
+   ],
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers (departments)",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "what": "Seventeen departments as cost centers, the unit the budget book, appropriations and department heads work in.",
+   "tables": [
+    "cost_center"
+   ],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Department hierarchy (budget book sections)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Departments grouped the way the budget book presents them. A new department is not active until it sits in one branch.",
+   "tables": [
+    "custom_organization",
+    "cost_center"
+   ],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": "custom_organization.id",
+     "Name": null,
+     "Superior": "custom_organization.superior_organization",
+     "Cost centers": "cost_center.organization_and_superiors",
+     "Budget book section": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "operation": "Human_Resources.Add_Update_Organization",
+   "what": "The board, then the county administrator's departments, and the elected officials' offices (sheriff, treasurer, clerk) reporting to the board, all under position management because every post is a budgeted establishment position.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "domains": [
+    "Manage: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-ORG"
+   ],
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "funds",
+   "title": "Fund types, funds and fund hierarchy",
+   "file": "fund_types.csv",
+   "also": [
+    "fund_hierarchy.csv",
+    "funds.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Fund_Type",
+    "Financial_Management.Put_Fund_Hierarchy",
+    "Financial_Management.Put_Fund"
+   ],
+   "what": "The fund is the accounting entity: ten funds across governmental, proprietary, fiduciary and component unit types, with the major and nonmajor grouping the annual report needs. Every journal line carries a fund, and each fund balances on its own.",
+   "tables": [
+    "fund_type",
+    "fund_hierarchy",
+    "fund"
+   ],
+   "domains": [
+    "Set Up: Fund"
+   ],
+   "decisions": [
+    "D3",
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "fund_types.csv": {
+     "Fund type ID": "fund_type.id",
+     "Name": null,
+     "Basis": null,
+     "Reported in": null
+    },
+    "fund_hierarchy.csv": {
+     "Hierarchy ID": "fund_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "funds",
+      "why": "Put_Fund_Hierarchy names the superior hierarchy"
+     }
+    },
+    "funds.csv": {
+     "Fund ID": "fund.id",
+     "Name": "fund.fund_name",
+     "Fund type": "fund.fund_type",
+     "Hierarchy": "fund.included_in_fund_hierarchies",
+     "Major or nonmajor": null,
+     "Purpose": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "functions",
+   "title": "Function (custom organisation)",
+   "file": "functions.csv",
+   "method": "eib",
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "what": "The functions of the government-wide statement of activities (general government, public safety, highways and streets, health and welfare, culture and recreation, interest on debt, water and sewer), so expenses and program revenue group the way the annual report shows them.",
+   "tables": [
+    "custom_organization"
+   ],
+   "domains": [
+    "Manage: Custom Organization"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "functions.csv": {
+     "Organization ID": "custom_organization.id",
+     "Name": null,
+     "Custom organization type": "custom_organization.organization_types_primary",
+     "Superior": "custom_organization.superior_organization"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "programs",
+   "title": "Programs and program hierarchy",
+   "file": "program_hierarchy.csv",
+   "also": [
+    "programs.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Program_Hierarchy",
+    "Financial_Management.Put_Program"
+   ],
+   "what": "Twelve service programs, each with its default fund and the performance measure the budget book reports, grouped by the board's four priorities.",
+   "tables": [
+    "program_hierarchy",
+    "program",
+    "fund"
+   ],
+   "domains": [
+    "Set Up: Program"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "program_hierarchy.csv": {
+     "Hierarchy ID": "program_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "programs",
+      "why": "Put_Program_Hierarchy names the superior hierarchy"
+     }
+    },
+    "programs.csv": {
+     "Program ID": "program.id",
+     "Name": "program.program_name",
+     "Hierarchy": "program.included_in_program_hierarchies",
+     "Default fund": "program.fund",
+     "Performance measure": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "grants",
+   "title": "Grants and grant hierarchy",
+   "file": "grant_hierarchy.csv",
+   "also": [
+    "grants.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Grant_Hierarchy",
+    "Financial_Management.Put_Grant"
+   ],
+   "what": "Six federal and state grants as grant worktags, each with its fund, match and basis of payment (reimbursement or advance), grouped by federal direct, federal pass-through and state, which is how the schedule of federal awards reports them.",
+   "tables": [
+    "grant_hierarchy",
+    "grant"
+   ],
+   "domains": [
+    "Set Up: Basic Grant Worktag",
+    "Manage: Grant / Grant Hierarchies - Edit"
+   ],
+   "decisions": [
+    "D4",
+    "D6"
+   ],
+   "covers": [
+    "FIN-WT",
+    "FIN-PROJ"
+   ],
+   "fields": {
+    "grant_hierarchy.csv": {
+     "Hierarchy ID": "grant_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "grants",
+      "why": "Put_Grant_Hierarchy names the superior hierarchy"
+     }
+    },
+    "grants.csv": {
+     "Grant ID": "grant.id",
+     "Name": null,
+     "Hierarchy": {
+      "via": "grants",
+      "why": "Put_Grant_Hierarchy lists its member grants"
+     },
+     "Grantor": null,
+     "Fund": {
+      "via": "grants",
+      "why": "Put_Grant sets the related fund worktag on the grant"
+     },
+     "Award amount": null,
+     "Period": null,
+     "Match required": null,
+     "Basis of payment": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "Fund, appropriation, program, function and grant beside the delivered worktags, who owns their values, and which accounts require them: every expenditure line needs fund, appropriation, department, function and program.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "domains": [
+    "Set Up: Maintain Custom Worktags",
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "what": "The balance sheet (with deferred outflows and inflows and fund balance) and the operating statement in the governmental order: revenues by source, expenditures by character, other financing sources and uses.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-COA"
+   ],
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The full government chart: pooled cash, tax and grant receivables, due to and due from other funds, capital assets, deferred outflows and inflows, long-term debt and pension liabilities, the five fund balance classes and net position, revenues by source and expenditures by character, plus statistical FTE accounts. Each account says which worktags it requires.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D6",
+    "D8"
+   ],
+   "covers": [
+    "FIN-COA"
+   ],
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
+     "Decision": null,
+     "Notes": null
+    }
+   },
+   "kind": "setup"
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Account_Set",
+   "what": "One chart for the county and the library district, and an alternate view in the order of the state comptroller's annual report.",
+   "tables": [
+    "account_set"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "covers": [
+    "FIN-COA"
+   ],
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
+     "Notes": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "books",
+   "title": "Books, book codes and budgetary ledgers",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "The modified accrual fund book is primary; the full accrual book code holds the government-wide conversion entries; lease, budgetary, state regulatory, IPSAS and bond arbitrage book codes sit beside it. The commitment, obligation and actuals rows are not book codes: they are the ledger types budget check reads (pre-encumbrances, encumbrances and posted actuals), switched on in the same set-up.",
+   "tables": [
+    "book"
+   ],
+   "domains": [
+    "Set Up: Ledger and Book",
+    "Set Up: Budget General"
+   ],
+   "decisions": [
+    "D3",
+    "D8"
+   ],
+   "covers": [
+    "FIN-COA"
+   ],
+   "fields": {
+    "books.csv": {
+     "Book code ID": {
+      "via": "books",
+      "why": "Book code rows load as book codes; the Ledger rows are ledger types turned on in the commitment accounting set-up, not book codes"
+     },
+     "Name": null,
+     "Basis": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes and ledger types are assigned to their companies in the same task"
+     },
+     "What goes in it": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "what": "Revenue by source: taxes, licences and permits, intergovernmental, charges for services, fines and other, each with its revenue account and its deferred inflow or unearned revenue account.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "covers": [
+    "FIN-REV"
+   ],
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "what": "Twenty-one categories that drive the expenditure account and whether a purchase becomes a capital asset in the full accrual book (construction, land, vehicles, equipment over 5,000 USD, leased assets).",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D3"
+   ],
+   "covers": [
+    "FIN-SPEND"
+   ],
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its account"
+     },
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items (fees and interlocal services)",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "what": "The services the county bills: 911 dispatch, inmate housing, road work and snow plowing for other governments, permits, licences, rentals, recording fees and water, each with its revenue category, fund, program and fee schedule price.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "covers": [
+    "FIN-REV"
+   ],
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Fund": {
+      "via": "sales_items",
+      "why": "The fund and program are default worktags on the sales item"
+     },
+     "Program": {
+      "via": "sales_items",
+      "why": "The fund and program are default worktags on the sales item"
+     },
+     "Unit": "sales_item.unit_of_measure",
+     "List price (USD)": "sales_item.unit_price",
+     "How revenue is earned": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms, customer categories and contract types",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv",
+    "contract_types.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category",
+    "Revenue_Management.Put_Customer_Contract_Type"
+   ],
+   "what": "Terms and categories for other governments, agencies and the public, and the interlocal, inmate housing and licence contract types.",
+   "tables": [
+    "payment_terms",
+    "customer_category",
+    "customer_contract_type"
+   ],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories",
+    "Set Up: Customer Contracts - Templates and Types"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "covers": [
+    "FIN-REV"
+   ],
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": null,
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": null,
+     "What it drives": null
+    },
+    "contract_types.csv": {
+     "Contract type ID": "customer_contract_type.id",
+     "Name": null,
+     "Used for": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "what": "Two rule sets. The fund rules: categories to accounts, control accounts, interfund due to and due from, the component unit, pooled cash interest and encumbrances. The conversion rules for the full accrual and lease book codes: capital outlay to capital assets, debt to liabilities, unavailable revenue, pensions and leases.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2",
+    "D3",
+    "D6"
+   ],
+   "covers": [
+    "FIN-RULES"
+   ],
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "appropriations",
+   "title": "Appropriations and appropriation hierarchy",
+   "file": "appropriations.csv",
+   "also": [
+    "appropriation_hierarchy.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Appropriation",
+    "Financial_Management.Put_Appropriation_Hierarchy"
+   ],
+   "what": "Eighteen appropriations at the legal level of budgetary control (fund, department and character), each with its control: a hard stop in the general, road and library funds, a warning elsewhere. Grouped by fund so the budget office sees each fund's authority.",
+   "tables": [
+    "appropriation",
+    "appropriation_hierarchy"
+   ],
+   "domains": [
+    "Set Up: Appropriation"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "appropriations.csv": {
+     "Appropriation ID": "appropriation.id",
+     "Name": null,
+     "Fund": {
+      "via": "budgets",
+      "why": "Each adopted budget line carries the appropriation with its fund, department and program"
+     },
+     "Cost center": {
+      "via": "budgets",
+      "why": "Each adopted budget line carries the appropriation with its fund, department and program"
+     },
+     "Program": {
+      "via": "budgets",
+      "why": "Each adopted budget line carries the appropriation with its fund, department and program"
+     },
+     "Category": null,
+     "Control": {
+      "via": "budgets",
+      "why": "The budget check options on the budget structure set hard stop or warning"
+     }
+    },
+    "appropriation_hierarchy.csv": {
+     "Hierarchy ID": "appropriation_hierarchy.id",
+     "Name": null,
+     "Parent": {
+      "via": "appropriations",
+      "why": "Put_Appropriation_Hierarchy names the superior hierarchy"
+     },
+     "Appropriations": {
+      "via": "appropriations",
+      "why": "Put_Appropriation_Hierarchy lists its member appropriations"
+     }
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ],
+   "what": "Ten families in four groups: public safety, infrastructure, community services and internal services.",
+   "tables": [
+    "job_family"
+   ],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Classified civil service, unclassified appointees, elected officials, grant-funded fixed-term staff and temporary or seasonal staff, plus contractors and volunteer reserve deputies as contingent workers. Each carries its own rules: elected officials have a term end and no probation, fixed-term posts end with their grant, temporaries stay under the pension membership hours.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "unions",
+   "title": "Unions (bargaining units)",
+   "file": "unions.csv",
+   "method": "guided",
+   "what": "The three recognised bargaining units: the general employees union, the deputy sheriffs association and the corrections and dispatch guild, with the jobs each represents and how dues are taken.",
+   "tables": [
+    "union"
+   ],
+   "domains": [
+    "Worker Data: Unions"
+   ],
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "unions.csv": {
+     "Union ID": "union.id",
+     "Name": null,
+     "Bargaining unit": null,
+     "Represents": null,
+     "Dues": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "collective_agreements",
+   "title": "Collective agreements",
+   "file": "collective_agreements.csv",
+   "method": "api",
+   "operation": "Staffing.Put_Collective_Agreement",
+   "what": "One agreement per unit with its term and the terms that shape the build: step scales, the 28-day 7(k) work period and 480-hour comp time cap for deputies, 12-hour shifts and hazardous duty pay for corrections, layoff by seniority and grievance arbitration.",
+   "tables": [
+    "collective_agreement"
+   ],
+   "domains": [
+    "Worker Data: Collective Agreements"
+   ],
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "collective_agreements.csv": {
+     "Agreement ID": "collective_agreement.id",
+     "Union": {
+      "via": "collective_agreements",
+      "why": "Put_Collective_Agreement names the union it is agreed with"
+     },
+     "Term": null,
+     "Key terms": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades, pay ranges and steps",
+   "file": "pay_ranges.csv",
+   "also": [
+    "compensation_steps.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Step scales from the union contracts: five general grades and two sworn grades, seven steps each 3.5% apart, a step every 12 months (6 months after step 1). Management, elected, hourly and library grades are open ranges. Grades drive the job levels, packages and the pay-by-step report.",
+   "tables": [
+    "compensation_pay_range",
+    "compensation_step"
+   ],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Steps"
+   ],
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    },
+    "compensation_steps.csv": {
+     "Step ID": "compensation_step.id",
+     "Grade": {
+      "via": "compensation_grades",
+      "why": "Put_Compensation_Grade carries the steps of each grade profile"
+     },
+     "Step": null,
+     "Annual amount (USD)": null,
+     "Months to next step": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Classified, sworn, management and executive ladders tied to grades; and four job categories (sworn, civilian classified, management and confidential, elected and appointed) that decide pension tier, work period and bargaining unit eligibility.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "job_classifications",
+   "title": "Job classifications (EEO-4 and civil service status)",
+   "file": "job_classification_groups.csv",
+   "also": [
+    "job_classifications.csv"
+   ],
+   "method": "api",
+   "operation": "Staffing.Put_Job_Classification_Group",
+   "what": "The EEO-4 job function categories every state and local government reports on, and civil service status (classified, unclassified, exempt seasonal), which decides whether the merit system rules apply.",
+   "tables": [
+    "job_classification_group",
+    "job_classification"
+   ],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_classification_groups.csv": {
+     "Group ID": "job_classification_group.id",
+     "Name": null,
+     "Used for": null
+    },
+    "job_classifications.csv": {
+     "Job classification ID": "job_classification.job_classification_id",
+     "Group": "job_classification.job_classification_group",
+     "Description": "job_classification.job_classification_description"
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "also": [
+    "job_exempt_status.csv",
+    "job_profile_classifications.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "what": "Twenty-eight profiles, including every finance, budget and HR job a business process step names, the elected offices, and the sworn, detention, dispatch, road and water jobs with regulated duties. FLSA status per profile (deputies are non-exempt on a 7(k) work period), EEO-4 and civil service classification, and the bargaining unit each job sits in.",
+   "tables": [
+    "job_profile"
+   ],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
+    },
+    "job_profile_classifications.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job classifications": "job_profile.job_classifications",
+     "Allowed unions": "job_profile.allowed_unions"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "merit_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Step-scale salary plans for the general and sworn units, open-range management salary, board-set elected salaries, the library and hourly plans; the allowances the contracts require (longevity, shift, hazardous duty, K-9, uniform, standby, bilingual, field training officer); and the anniversary step increase. No bonus, commission or stock: public pay is set by the scale.",
+   "tables": [
+    "merit_plan"
+   ],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus"
+   ],
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "Six packages, one per bargaining unit or employee group, so a hire into a union position gets that contract's scale and allowances, and the eligibility rules that pick them.",
+   "tables": [
+    "compensation_package"
+   ],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules, 24/7 rotas and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Office hours, the patrol 10-hour rotation on a 28-day 7(k) work period, the 12-hour 2-2-3 rotation for the jail and 911, the public works summer 4x10, the snow and ice standby rota and the library rotation; county and library holiday calendars with holiday pay for 24/7 staff.",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Vacation by years of service, sick leave with unlimited carryover that counts as pension service credit, FLSA compensatory time with the 240 and 480 hour caps, holiday comp time for 24/7 staff, and the leave types a public employer needs: paid military leave, administrative leave during investigations, injured-on-duty top-up, jury duty, FMLA and paid parental leave.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups and defined benefit pensions",
+   "file": "benefit_groups.csv",
+   "also": [
+    "retirement_plans.csv"
+   ],
+   "method": "guided",
+   "what": "Benefit groups by membership class, and the state retirement system tiers they decide: general tier 1 and tier 2 by hire date, the public safety tier for sworn staff, the elected officials tier, 457(b) deferred compensation and the retiree health subsidy. The state system runs the pensions; Workday holds who is in which tier and sends pensionable pay and service each pay period.",
+   "tables": [
+    "benefit_group"
+   ],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [
+    "D5"
+   ],
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    },
+    "retirement_plans.csv": {
+     "Plan ID": {
+      "via": "integrations",
+      "why": "The state retirement system and the 457(b) provider hold the plans; the pension integration sends each member's tier, pay and service"
+     },
+     "Name": null,
+     "Type": null,
+     "Who": null,
+     "Employee contribution": null,
+     "Employer contribution": null,
+     "Benefit": null,
+     "Vesting": null,
+     "Normal retirement": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": "Payroll_Interface.Put_External_Pay_Group",
+   "what": "County biweekly, public safety biweekly (overtime counted over the 28-day 7(k) period), elected officials monthly and the library district biweekly, all run by an outside public sector payroll provider.",
+   "tables": [
+    "pay_group"
+   ],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific"
+   ],
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Payroll provider": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "probation_periods.csv",
+   "also": [
+    "notice_periods.csv",
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "Civil service probation (6 months; 12 for deputies after the academy and for dispatchers; 6 months promotional), notice and layoff by seniority under the contracts, and termination reasons that separate service and disability retirement, layoff, dismissal after a hearing, loss of certification, end of grant and end of term.",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "Fingerprint check before day 1, retirement system enrolment within 30 days, union notice, then plans by audience: oath of office and field training for deputies, certification and criminal justice system security for jail and 911 staff, licence and drug testing for road and water crews, and oath and bond for elected officials.",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications and licences",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "Peace officer certification with yearly in-service hours, firearms qualification, detention and 911 certification, criminal justice information security, commercial driver licence, water operator licence, ethics, public records and harassment training, first aid, and the finance officer credential, each with what happens when it lapses.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "job_profiles",
+      "why": "Added to each job profile's required certifications"
+     },
+     "Why": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "Skills that matter for deployment and promotion here: certified Spanish (bilingual pay), crisis intervention, fund accounting, grant compliance, public procurement, heavy equipment, plant controls, GIS and bargaining.",
+   "tables": [
+    "skill"
+   ],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "talent",
+   "title": "Goals and evaluation templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Goal categories for the county strategic plan, program performance measures and personal development; the anniversary evaluation whose rating releases the step increase, the end-of-probation review and the field training phase review.",
+   "tables": [
+    "goal_category"
+   ],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   },
+   "bps": [],
+   "decisions": [],
+   "kind": "setup"
+  },
+  {
+   "id": "employee_relations",
+   "title": "Grievance, discipline and investigation cases",
+   "file": "case_types.csv",
+   "method": "guided",
+   "what": "Case types for the grievance steps and arbitration, discipline with a pre-disciplinary hearing and civil service appeal, sheriff internal affairs and reasonable accommodation, each with its contract time limits, kept as confidential cases for labor relations.",
+   "tables": [
+    "case"
+   ],
+   "domains": [
+    "Set Up: Help Case Management",
+    "Process: Help Cases"
+   ],
+   "covers": [
+    "HR-ER"
+   ],
+   "bps": [],
+   "decisions": [],
+   "kind": "setup",
+   "fields": {
+    "case_types.csv": {
+     "Case type ID": null,
+     "Name": null,
+     "Steps": null,
+     "Time limits": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "Finance roles assigned on a company or a department (cost center), so a department head sees and approves only their own department's spending and budget; HR, compensation and absence partners assigned on supervisory organisations. Manager is delivered and only named.",
+   "tables": [
+    "assignable_role"
+   ],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-SEC"
+   ],
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null,
+     "Delivered": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "what": "Role-based finance and HR groups constrained to their companies, departments or organisations; user-based groups for the budget director, treasurer, purchasing, labor relations, pensions, training and the auditors; two integration groups.",
+   "tables": [
+    "security_group"
+   ],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-SEC"
+   ],
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "what": "Who can set up, run, see and integrate each part: the build team holds every set-up domain during the build and a named group keeps it after go-live. Budget, appropriation and position budget domains sit with the budget office; unions and agreements with labor relations; certifications with training. Activate the pending changes once the batch is in.",
+   "tables": [
+    "domain",
+    "security_group",
+    "security_policy_permission"
+   ],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-SEC"
+   ],
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Finance: requisition to budget check to encumbrance to invoice to payment, budget amendments, year-end carry forward, position budgets, grants and drawdowns, journals, interfund and pooled cash, close and the reporting entity. HR: create and fund positions, requisition and hire from the eligible list with the background check, step placement, job changes with promotional probation, time off, leave, time entry for 24/7 staff, evaluations, contingent workers, termination with union rights and offboarding. Nobody approves their own work, and the person who enters an invoice cannot release its payment.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "domains": [
+    "Business Process Administration"
+   ],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "covers": [
+    "HR-BP"
+   ],
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "Finance: available appropriation, encumbrance age, fund balance class, months to grant end and the interfund net. HR: years of service, next step date, days to certification expiry, comp time over the cap and funded vacancy.",
+   "tables": [],
+   "domains": [
+    "Custom Field Management"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "covers": [
+    "HR-RPT"
+   ],
+   "bps": [],
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Fifteen reports that prove the build works. Finance: budget to actual by appropriation, open encumbrances, trial balance by fund and book, fund balance by class, statement of activities by function, interfund balances and grant draw status. HR: establishment vacancies, headcount with retirement eligibility, pay by grade and step, certifications due or lapsed, comp time and leave balances, union membership and agreement expiry, the EEO-4 report and onboarding progress.",
+   "tables": [],
+   "domains": [
+    "Custom Report Creation",
+    "Reports: Appropriation",
+    "Reports: Financial Accounting",
+    "Reports: Grant Draw",
+    "Reports: Manager Position Budgets",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding",
+    "Worker Data: Unions",
+    "Person Data: Certifications"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "covers": [
+    "HR-RPT"
+   ],
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
+    }
+   },
+   "bps": [],
+   "kind": "setup"
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "Finance: property tax, permits, court fines, utility billing, investments, the bank, grantor portals and actuarial reports. HR: the payroll provider, the state retirement system, 457(b), the time clock for 24/7 staff, identity provisioning with criminal justice system access, fingerprint background checks and the peace officer standards feed.",
+   "tables": [
+    "bank_statement",
+    "currency",
+    "worker",
+    "pay_group"
+   ],
+   "bps": [
+    "bank_statement_load"
+   ],
+   "domains": [
+    "Integration Configuration",
+    "Process: Accounting Center",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management",
+    "Worker Data: Benefit Elections",
+    "Person Data: Certifications"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "covers": [
+    "HR-PAY",
+    "HR-BEN"
+   ],
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   }
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Journal_Source",
+   "what": "One source per feed (property tax, permits, court, utility billing, investments, payroll, the full accrual conversion and manual journals) so each one can be proved and reversed on its own.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_detailed_journal_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "covers": [
+    "FIN-RULES"
+   ],
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
+    }
+   },
+   "kind": "setup"
+  },
+  {
+   "id": "budgets",
+   "title": "Adopted budget (proof data)",
+   "file": "adopted_budget.csv",
+   "method": "eib",
+   "operation": "Financial_Management.Import_Budget",
+   "kind": "proof",
+   "what": "The FY2028 adopted budget by appropriation, as the board resolution adopted it, loaded as the original budget that budget check spends against.",
+   "tables": [
+    "appropriation"
+   ],
+   "bps": [
+    "check_budget"
+   ],
+   "domains": [
+    "Process: Budget",
+    "Set Up: Budget General"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "adopted_budget.csv": {
+     "Fiscal year": null,
+     "Appropriation": "appropriation.id",
+     "Fund": {
+      "via": "budgets",
+      "why": "Import_Budget carries the worktags of each budget line"
+     },
+     "Cost center": {
+      "via": "budgets",
+      "why": "Import_Budget carries the worktags of each budget line"
+     },
+     "Program": {
+      "via": "budgets",
+      "why": "Import_Budget carries the worktags of each budget line"
+     },
+     "Amount": {
+      "via": "budgets",
+      "why": "Import_Budget carries the amount of each budget line"
+     },
+     "Board resolution": null
+    }
+   }
+  },
+  {
+   "id": "budget_amendments",
+   "title": "Budget amendments (proof data)",
+   "file": "budget_amendments.csv",
+   "method": "eib",
+   "operation": "Financial_Management.Import_Budget_Amendment",
+   "kind": "proof",
+   "what": "Three amendments: contingency moved to snow and ice by board resolution, an administrator transfer inside the sheriff's budget, and a new grant appropriated with its revenue.",
+   "tables": [
+    "budget_amendment"
+   ],
+   "bps": [
+    "budget_amendment_event"
+   ],
+   "domains": [
+    "Process: Budget",
+    "Process: Manager Budget Amendments"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "budget_amendments.csv": {
+     "Amendment ID": "budget_amendment.id",
+     "From appropriation": {
+      "via": "budget_amendments",
+      "why": "Import_Budget_Amendment moves authority between budget lines"
+     },
+     "To appropriation": {
+      "via": "budget_amendments",
+      "why": "Import_Budget_Amendment moves authority between budget lines"
+     },
+     "Amount": null,
+     "Reason": null,
+     "Approved by": null
+    }
+   }
+  },
+  {
+   "id": "customers",
+   "title": "Customers (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "operation": "Revenue_Management.Submit_Customer",
+   "kind": "proof",
+   "what": "Four other governments, a state agency and a local business, so interlocal billing and receivables have something to show.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "covers": [
+    "FIN-REV"
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": {
+      "via": "customer_contracts",
+      "why": "A customer belongs to no company; its contracts and invoices carry the company"
+     },
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category"
+    }
+   }
+  },
+  {
+   "id": "customer_contracts",
+   "title": "Interlocal agreements (proof data)",
+   "file": "customer_contracts.csv",
+   "method": "api",
+   "operation": "Revenue_Management.Submit_Customer_Contract",
+   "kind": "proof",
+   "what": "Five agreements: dispatch for a town, road work for a township, snow plowing for the school district, inmate housing for a neighbouring county and an annual liquor licence, each on the fund that earns it.",
+   "tables": [
+    "customer_contract",
+    "customer_contract_line",
+    "customer_contract_type"
+   ],
+   "bps": [
+    "customer_contract_event"
+   ],
+   "domains": [
+    "Process: Customer Contract - View",
+    "Customer Central Webservice"
+   ],
+   "decisions": [
+    "D1",
+    "D6"
+   ],
+   "covers": [
+    "FIN-REV"
+   ],
+   "fields": {
+    "customer_contracts.csv": {
+     "Contract ID": "customer_contract.id",
+     "Customer": "customer_contract.bill_to_customer",
+     "Company": "customer_contract.company",
+     "Contract type": "customer_contract.contract_type",
+     "Line": null,
+     "Sales item": "customer_contract_line.sales_item",
+     "Fund": "customer_contract.fund",
+     "Quantity": "customer_contract_line.quantity",
+     "Unit price": "customer_contract_line.list_unit_price",
+     "Currency": null,
+     "Start": "customer_contract.effective_date",
+     "End": null,
+     "Billing": null
+    }
+   }
+  },
+  {
+   "id": "projects",
+   "title": "Capital projects (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "operation": "Resource_Management.Submit_Project",
+   "kind": "proof",
+   "what": "Four capital projects: a grant-funded road resurfacing, the radio system, a water main replacement funded by a state loan and a library branch fit-out, so construction in progress, retainage, bond proceeds and grant draws can be proved.",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "covers": [
+    "FIN-PROJ"
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Fund": {
+      "via": "projects",
+      "why": "Submit_Project carries its worktags"
+     },
+     "Grant": {
+      "via": "projects",
+      "why": "Submit_Project carries its worktags"
+     },
+     "Kind": null,
+     "Capitalise to": null,
+     "Start": null,
+     "End": null
+    }
+   }
+  },
+  {
+   "id": "positions",
+   "title": "Establishment positions (proof data)",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "kind": "proof",
+   "what": "Sixteen budgeted establishment positions across the departments, each with its union, agreement, grade and FTE; one deputy post is frozen to show a funded vacancy held by the budget office.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type",
+     "Company": "position.company",
+     "Union": "position.union_for_position",
+     "Collective agreement": "position.collective_agreement",
+     "Grade": "position.compensation_grade",
+     "FTE": "position.fte",
+     "Frozen": "position.frozen"
+    }
+   },
+   "decisions": []
+  },
+  {
+   "id": "position_budgets",
+   "title": "Position budgets (proof data)",
+   "file": "position_budgets.csv",
+   "method": "eib",
+   "operation": "Financial_Management.Import_Position_Budget",
+   "kind": "proof",
+   "what": "The FY2028 funding of every position by fund and appropriation, including a grants accountant split 60/40 between the general fund and a grant and a grant-funded caseworker, so the establishment report shows funded, filled and frozen posts.",
+   "tables": [
+    "position_budget"
+   ],
+   "bps": [
+    "position_budget_event"
+   ],
+   "domains": [
+    "Process: Position Budget"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "covers": [
+    "HR-POS"
+   ],
+   "fields": {
+    "position_budgets.csv": {
+     "Position budget ID": "position_budget.id",
+     "Position": {
+      "via": "position_budgets",
+      "why": "Import_Position_Budget names the position each line funds"
+     },
+     "Fiscal year": null,
+     "Fund": {
+      "via": "position_budgets",
+      "why": "Import_Position_Budget carries the worktags of each funding line"
+     },
+     "Appropriation": {
+      "via": "position_budgets",
+      "why": "Import_Position_Budget carries the worktags of each funding line"
+     },
+     "Grant": {
+      "via": "position_budgets",
+      "why": "Import_Position_Budget carries the worktags of each funding line"
+     },
+     "Funding %": null,
+     "Annual amount (USD)": null
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers (proof data)",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "kind": "proof",
+   "what": "Fifteen invented employees hired into the positions, so the headcount, establishment, step, certification and onboarding reports have people to show.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   },
+   "decisions": []
+  },
+  {
+   "id": "union_enrolments",
+   "title": "Union enrolment and agreement assignments (proof data)",
+   "file": "union_enrolments.csv",
+   "method": "eib",
+   "operation": [
+    "Human_Resources.Manage_Union_Membership",
+    "Human_Resources.Assign_Employee_Collective_Agreement_Event"
+   ],
+   "kind": "proof",
+   "what": "Each represented worker joins the union of their position and is assigned its collective agreement with a seniority date, so dues, layoff order and the union report work.",
+   "tables": [
+    "worker",
+    "collective_agreement"
+   ],
+   "domains": [
+    "Worker Data: Unions",
+    "Worker Data: Collective Agreements"
+   ],
+   "covers": [
+    "HR-ER",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "union_enrolments.csv": {
+     "Enrolment ID": null,
+     "Employee ID": "worker.employee_id",
+     "Union": "worker.unions_active",
+     "Collective agreement": "worker.collective_agreement",
+     "Seniority date": "worker.seniority_date",
+     "Dues": null
+    }
+   },
+   "bps": [],
+   "decisions": []
+  }
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "The FY2028 adopted budget loads by appropriation (adopted_budget.csv) against the appropriations the board adopted; budget check runs on every requisition, purchase order and invoice, blocking spending past the available balance in the general, road and library funds and warning elsewhere; amendments move authority by resolution.",
+   "bps": [
+    "check_budget",
+    "budget_amendment_event"
+   ],
+   "tables": [
+    "appropriation",
+    "appropriation_hierarchy",
+    "budget_amendment",
+    "funds_availability"
+   ]
+  },
+  "RC-02": {
+   "how": "An approved requisition is a pre-encumbrance in the commitment ledger; the purchase order moves it to the obligation ledger; the matched supplier invoice relieves the encumbrance and posts the expenditure to the spend category account with fund, appropriation, department, function and program; the treasurer releases payment from pooled cash 1000 through 2000.",
+   "bps": [
+    "requisition_event",
+    "check_budget",
+    "purchase_order_event",
+    "supplier_invoice_event",
+    "payment_release_event"
+   ],
+   "tables": [
+    "requisition",
+    "purchase_order",
+    "purchase_order_line",
+    "supplier_invoice_line"
+   ]
+  },
+  "RC-03": {
+   "how": "The property tax system posts the levy (1100 to 2405, then 4000 as the year it finances begins) and daily collections to journal source PS_JS_PROPTAX; permits and court fines arrive the same way (PS_JS_PERMITS, PS_JS_COURT) on revenue categories PS_RC_PERMIT and PS_RC_FINES; the batch control totals must match the source before approval.",
+   "bps": [
+    "accounting_center_detailed_journal_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "revenue_category"
+   ]
+  },
+  "RC-04": {
+   "how": "Every fund owns a share of one pooled bank account (1000) through the fund worktag; a transfer between funds posts 5950 and 4700, and cash moved for another fund posts 1140 and 2070, which the interfund report proves net to zero; interest is allocated monthly to funds by average daily balance (4500); the treasurer moves pooled cash between bank and investments.",
+   "bps": [
+    "accounting_journal_event",
+    "bank_account_transfer_event",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "fund",
+    "ledger_account",
+    "bank_account"
+   ]
+  },
+  "RC-05": {
+   "how": "Cost charged to grant PS_GR_HWY on project PS_PJ_RESURF is reimbursable: award billing builds the draw (1130 and 4200), the grants accountant submits it on the grantor portal, and the payment clears 1130; advance-funded grants sit in 2080 until the cost is spent.",
+   "bps": [
+    "award_event",
+    "award_billing",
+    "customer_payment_event"
+   ],
+   "tables": [
+    "grant",
+    "award",
+    "grant_draw_detail"
+   ]
+  },
+  "RC-06": {
+   "how": "At year-end the conversion rule set posts to book code PS_BK_FULLACC: capital outlay 5700 to capital assets 1350, depreciation 5800, debt principal 5710 and bond proceeds 4710 to 2300, unavailable revenue 2400 to 4000, and pensions from the actuarial feed (2340, 1400, 2410, 5110); the government-wide statements read the primary book plus this book code.",
+   "bps": [
+    "accounting_journal_event",
+    "depreciate_assets",
+    "consolidation"
+   ],
+   "tables": [
+    "book",
+    "account_posting_rule",
+    "account_posting_rule_set"
+   ]
+  },
+  "RC-07": {
+   "how": "On 30 June the budgetary roll forward carries each open purchase order into the FY2029 appropriation of the same fund and department and assigns fund balance 3035 in the fund book; lapsed balances return to fund balance.",
+   "bps": [
+    "budgetary_roll_forward_close_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "budget_year_end_process_type",
+    "appropriation",
+    "purchase_order"
+   ]
+  },
+  "RC-08": {
+   "how": "Close period 13, certify accounts, and run the reporting entity (county plus the library district as a separate column); the fund balance report by fund and class, the statement of activities by function and the budget-to-actual schedule by appropriation feed the annual report.",
+   "bps": [
+    "account_certification_event",
+    "period_close_event",
+    "consolidation"
+   ],
+   "tables": [
+    "fund_hierarchy",
+    "ledger_period_status",
+    "book"
+   ]
+  }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD is active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, supervisory and custom.",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
+  "management_level": "Workday delivers the management levels the job profiles name; check Executive, Director, Manager, Supervisor and Individual contributor exist before the profiles load.",
+  "unit_of_measure": "Create the units the sales items name before loading them (Month, Inmate day, Lane mile, Event, Permit, Review, Licence year, Day, Document, Thousand gallons, Hour).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current is the one used).",
+  "location_type": "Created in the tenant before locations load: Government center, Public safety facility, Field operations site and Library branch.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "accounting_worktag_type": "Workday delivers the worktag types, including Fund, Appropriation, Program and Grant; the worktag step only turns them on and sets the required rules."
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "functions.csv",
+   "Organization ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "contract_types.csv",
+   "Contract type ID"
+  ],
+  [
+   "contract_types.csv",
+   "Name"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade ID"
+  ],
+  [
+   "compensation_steps.csv",
+   "Step ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "retirement_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
+  ],
+  [
+   "fund_types.csv",
+   "Fund type ID"
+  ],
+  [
+   "funds.csv",
+   "Fund ID"
+  ],
+  [
+   "fund_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "programs.csv",
+   "Program ID"
+  ],
+  [
+   "program_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "grants.csv",
+   "Grant ID"
+  ],
+  [
+   "grant_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "appropriations.csv",
+   "Appropriation ID"
+  ],
+  [
+   "appropriation_hierarchy.csv",
+   "Hierarchy ID"
+  ],
+  [
+   "budget_amendments.csv",
+   "Amendment ID"
+  ],
+  [
+   "unions.csv",
+   "Union ID"
+  ],
+  [
+   "collective_agreements.csv",
+   "Agreement ID"
+  ],
+  [
+   "job_classifications.csv",
+   "Job classification ID"
+  ],
+  [
+   "job_classification_groups.csv",
+   "Group ID"
+  ],
+  [
+   "position_budgets.csv",
+   "Position budget ID"
+  ],
+  [
+   "union_enrolments.csv",
+   "Enrolment ID"
+  ],
+  [
+   "case_types.csv",
+   "Case type ID"
+  ],
+  [
+   "books.csv",
+   "Book code ID"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "department hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "fund_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "fund_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "fund hierarchy"
+  },
+  {
+   "file": "funds.csv",
+   "column": "Fund type",
+   "to": [
+    [
+     "fund_types.csv",
+     "Fund type ID"
+    ]
+   ],
+   "what": "fund type"
+  },
+  {
+   "file": "funds.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "fund_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "fund hierarchy"
+  },
+  {
+   "file": "functions.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "functions.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "function"
+  },
+  {
+   "file": "program_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "program_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "program hierarchy"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "program_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "program hierarchy"
+  },
+  {
+   "file": "programs.csv",
+   "column": "Default fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "grant_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "grant_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "grant hierarchy"
+  },
+  {
+   "file": "grants.csv",
+   "column": "Hierarchy",
+   "to": [
+    [
+     "grant_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "grant hierarchy"
+  },
+  {
+   "file": "grants.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "program"
+  },
+  {
+   "file": "appropriations.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "appropriations.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "appropriations.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "program"
+  },
+  {
+   "file": "appropriation_hierarchy.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "appropriation_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "appropriation hierarchy"
+  },
+  {
+   "file": "appropriation_hierarchy.csv",
+   "column": "Appropriations",
+   "to": [
+    [
+     "appropriations.csv",
+     "Appropriation ID"
+    ]
+   ],
+   "what": "appropriation",
+   "many": true
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "compensation_steps.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "job_classifications.csv",
+   "column": "Group",
+   "to": [
+    [
+     "job_classification_groups.csv",
+     "Group ID"
+    ]
+   ],
+   "what": "job classification group"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "job_profile_classifications.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "job_profile_classifications.csv",
+   "column": "Job classifications",
+   "to": [
+    [
+     "job_classifications.csv",
+     "Job classification ID"
+    ]
+   ],
+   "what": "job classification",
+   "many": true
+  },
+  {
+   "file": "job_profile_classifications.csv",
+   "column": "Allowed unions",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "adopted_budget.csv",
+   "column": "Appropriation",
+   "to": [
+    [
+     "appropriations.csv",
+     "Appropriation ID"
+    ]
+   ],
+   "what": "appropriation"
+  },
+  {
+   "file": "adopted_budget.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "adopted_budget.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "adopted_budget.csv",
+   "column": "Program",
+   "to": [
+    [
+     "programs.csv",
+     "Program ID"
+    ]
+   ],
+   "what": "program"
+  },
+  {
+   "file": "budget_amendments.csv",
+   "column": "From appropriation",
+   "to": [
+    [
+     "appropriations.csv",
+     "Appropriation ID"
+    ]
+   ],
+   "what": "appropriation"
+  },
+  {
+   "file": "budget_amendments.csv",
+   "column": "To appropriation",
+   "to": [
+    [
+     "appropriations.csv",
+     "Appropriation ID"
+    ]
+   ],
+   "what": "appropriation"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Customer",
+   "to": [
+    [
+     "customers.csv",
+     "Customer ID"
+    ]
+   ],
+   "what": "customer"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Contract type",
+   "to": [
+    [
+     "contract_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "contract type"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Sales item",
+   "to": [
+    [
+     "sales_items.csv",
+     "Sales item ID"
+    ]
+   ],
+   "what": "sales item"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Grant",
+   "to": [
+    [
+     "grants.csv",
+     "Grant ID"
+    ]
+   ],
+   "what": "grant"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Collective agreement",
+   "to": [
+    [
+     "collective_agreements.csv",
+     "Agreement ID"
+    ]
+   ],
+   "what": "collective agreement"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "position_budgets.csv",
+   "column": "Position",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "position_budgets.csv",
+   "column": "Fund",
+   "to": [
+    [
+     "funds.csv",
+     "Fund ID"
+    ]
+   ],
+   "what": "fund"
+  },
+  {
+   "file": "position_budgets.csv",
+   "column": "Appropriation",
+   "to": [
+    [
+     "appropriations.csv",
+     "Appropriation ID"
+    ]
+   ],
+   "what": "appropriation"
+  },
+  {
+   "file": "position_budgets.csv",
+   "column": "Grant",
+   "to": [
+    [
+     "grants.csv",
+     "Grant ID"
+    ]
+   ],
+   "what": "grant"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "union_enrolments.csv",
+   "column": "Employee ID",
+   "to": [
+    [
+     "workers.csv",
+     "Employee ID"
+    ]
+   ],
+   "what": "worker"
+  },
+  {
+   "file": "union_enrolments.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "union_enrolments.csv",
+   "column": "Collective agreement",
+   "to": [
+    [
+     "collective_agreements.csv",
+     "Agreement ID"
+    ]
+   ],
+   "what": "collective agreement"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ],
+  [
+   "projects.csv",
+   "Capitalise to"
+  ]
+ ],
+ "not_applicable": {}
+}
