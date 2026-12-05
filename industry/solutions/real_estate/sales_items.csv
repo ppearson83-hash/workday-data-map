@@ -1,0 +1,16 @@
+Sales item ID,Name,Sales item group,Revenue category,Unit,List price (USD),How revenue is earned
+RE_SI_BASERENT,Base rent,Rent,RE_RC_BASERENT,Month,0,"Straight-line over the lease term; the price is on the lease, not a list"
+RE_SI_RESIRENT,Residential rent,Rent,RE_RC_RESIRENT,Month,0,Each month of occupancy; billed by the property management system
+RE_SI_PCTRENT,Percentage rent,Rent,RE_RC_PCTRENT,Each,0,When the tenant's sales pass the breakpoint in the lease
+RE_SI_CAMEST,Common area maintenance - estimated,Recoveries,RE_RC_CAM,Month,0,Monthly estimate in advance; trued up once the year's recoverable costs are known
+RE_SI_CAMRECON,Common area maintenance - annual reconciliation,Recoveries,RE_RC_CAM,Each,0,At reconciliation: actual share less estimates billed
+RE_SI_TAXREC,Real estate tax recovery,Recoveries,RE_RC_TAXREC,Month,0,Tenant's pro rata share of the tax bill over the tax year
+RE_SI_INSREC,Insurance and utility recovery,Recoveries,RE_RC_INSREC,Month,0,Monthly estimate trued up at reconciliation
+RE_SI_SVCCHG,Service charge (UK),Recoveries,RE_RC_SVCCHG,Quarter,0,Quarterly on account; balanced against the certified service charge accounts
+RE_SI_PARKING,Monthly parking permit,Other property income,RE_RC_PARKING,Month,250,Each month the permit is valid
+RE_SI_LATEFEE,Late payment fee,Other property income,RE_RC_OTHER,Each,0,When charged under the lease
+RE_SI_TERMFEE,Lease termination fee,Other property income,RE_RC_OTHER,Each,0,Over the remaining shortened term once the surrender is agreed
+RE_SI_PMFEE,Property management fee,Fees,RE_RC_PMFEE,Month,0,Monthly at the agreed percentage of collected revenue
+RE_SI_LEASEFEE,Leasing fee,Fees,RE_RC_LEASEFEE,Each,0,When the lease is signed
+RE_SI_AMFEE,Asset management fee,Fees,RE_RC_AMFEE,Quarter,0,Quarterly at 1.25% a year of committed capital
+RE_SI_DEVFEE,Development management fee,Fees,RE_RC_DEVFEE,Month,0,As construction cost is incurred

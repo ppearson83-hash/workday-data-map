@@ -1,0 +1,24 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+RE_SC_REPAIRS,Repairs and maintenance,Property operating - recoverable,5000,no,no
+RE_SC_HVAC,HVAC service contracts,Property operating - recoverable,5000,no,yes
+RE_SC_ELEVATOR,Elevator and lift maintenance,Property operating - recoverable,5000,no,yes
+RE_SC_CLEANING,Cleaning and janitorial services,Property operating - recoverable,5010,no,no
+RE_SC_SECURITY,Security guarding,Property operating - recoverable,5020,no,no
+RE_SC_UTILITIES,Utilities - common areas,Property operating - recoverable,5030,no,no
+RE_SC_LANDSCAPE,Landscaping and snow removal,Property operating - recoverable,5040,no,no
+RE_SC_NONRECREP,Non-recoverable repairs,Property operating - non-recoverable,5100,no,no
+RE_SC_MARKETING,Property marketing,Property operating - non-recoverable,5140,no,no
+RE_SC_BROKER,External leasing broker commissions,Leasing costs,1470,no,no
+RE_SC_TIALLOW,Tenant improvement allowance,Leasing costs,1480,no,no
+RE_SC_TIWORK,Tenant improvement works,Capital expenditure,1330,yes,no
+RE_SC_CONSTRUCT,Construction contracts,Capital expenditure,1400,yes,no
+RE_SC_DESIGN,Architects and engineers,Capital expenditure,1400,yes,no
+RE_SC_BUILDIMP,Building improvements,Capital expenditure,1400,yes,no
+RE_SC_VALUATION,External valuation,Corporate,6130,no,no
+RE_SC_FUNDADMIN,Fund administration,Corporate,6140,no,no
+RE_SC_PROFFEES,"Audit, legal and tax",Corporate,6120,no,no
+RE_SC_DEALCOST,Acquisition due diligence,Corporate,6150,no,no
+RE_SC_SOFTWARE,Software and subscriptions,Corporate,6110,no,yes
+RE_SC_OFFICE,Office rent and occupancy,Corporate,6100,no,no
+RE_SC_TRAINING,Training and licence fees,Corporate,6060,no,no
+RE_SC_TRAVEL,Travel,Corporate,6160,no,no

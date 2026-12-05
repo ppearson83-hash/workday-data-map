@@ -1,0 +1,5 @@
+Contract type ID,Name,Used for
+RE_CTT_COMMERCIAL,Commercial lease,Office and industrial leases with rent steps and recoveries
+RE_CTT_RETAIL,Retail lease,Shop leases with percentage rent and common area maintenance
+RE_CTT_RESI,Residential lease pool,Residential leases pooled by property
+RE_CTT_MGMT,Management agreement,Property management and leasing agreements between the management company and the owners

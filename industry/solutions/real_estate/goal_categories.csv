@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+RE_GC_COMPANY,Company objective,Cascaded from the yearly plan: funds from operations and occupancy
+RE_GC_PROPERTY,Property plan,"Each property's targets: net operating income, occupancy, tenant satisfaction and capital projects"
+RE_GC_SAFETY,Safety and compliance,"Site staff and managers: incident-free days, inspections passed, licences current"
+RE_GC_GROWTH,Personal growth,Learning and career goals
