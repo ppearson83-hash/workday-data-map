@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+BANK_PF_BANKING,Banking book - customer lending,Portfolio,Loans held to collect
+BANK_PF_LIQUIDITY,Liquidity buffer,Portfolio,High-quality liquid assets held at fair value
+BANK_PF_HEDGE,Hedging portfolio,Portfolio,Swaps hedging fixed-rate mortgages and savings
+BANK_PF_TRADING,Trading book - customer FX,Portfolio,Back-to-back customer FX; no proprietary positions
+BANK_PF_COVERED,Covered bond pool,Portfolio,Mortgages that secure the covered bonds
+BANK_PF_FUNDING,Wholesale funding,Portfolio,

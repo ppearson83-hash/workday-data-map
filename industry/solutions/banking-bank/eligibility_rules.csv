@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+BANK_ER_UK_STAFF,UK staff outside branches and fraud operations,"Company is Example Harbour Bank plc, the job is classified Not a material risk taker, and the supervisory organisation is not a branch or fraud operations"
+BANK_ER_UK_BRANCH,UK branch staff,"Company is Example Harbour Bank plc, the job is classified Not a material risk taker, and the location is a branch"
+BANK_ER_UK_SHIFT,UK fraud operations on the 24/7 rota,Company is Example Harbour Bank plc and the supervisory organisation is Fraud operations (24/7)
+BANK_ER_UK_MRT,UK material risk takers,Company is Example Harbour Bank plc and the job is classified Material risk taker
+BANK_ER_IE_STAFF,Ireland staff,Company is Example Harbour Bank Ireland DAC and the job is classified Not a material risk taker
+BANK_ER_IE_MRT,Ireland material risk takers,Company is Example Harbour Bank Ireland DAC and the job is classified Material risk taker

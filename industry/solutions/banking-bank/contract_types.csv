@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+BANK_CTT_CASH,Cash management agreement,"Cash management platform, payment processing and pooling"
+BANK_CTT_AGENCY,Facility agency agreement,Agency and commitment fees on syndicated and bilateral facilities
+BANK_CTT_IC,Intercompany services agreement,The plc recharging the card company and the Irish bank for shared services

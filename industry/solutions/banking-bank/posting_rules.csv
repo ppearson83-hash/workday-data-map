@@ -1,0 +1,30 @@
+Rule set,Posting rule type,When,Ledger account
+BANK_PR_STANDARD,Revenue category to revenue,Revenue category is any BANK_RC_ value,Revenue account on revenue_categories.csv
+BANK_PR_STANDARD,Revenue category to deferred revenue,Revenue category is cash management or agency,Deferred revenue account on revenue_categories.csv
+BANK_PR_STANDARD,Spend category to expense,Spend category is any BANK_SC_ value,Expense account on spend_categories.csv
+BANK_PR_STANDARD,Receivables,Every customer invoice,1300
+BANK_PR_STANDARD,Payables,Every supplier invoice,2200
+BANK_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2210
+BANK_PR_STANDARD,Bank and cash,Settlement from the bank's own operating account,1030
+BANK_PR_STANDARD,Nostro settlement,Treasury settlements in foreign currency,1020
+BANK_PR_STANDARD,Payment scheme suspense,Customer payments in flight through the payment schemes,1040 and 2290
+BANK_PR_STANDARD,Loan drawdown,Accounting Center event from the loan servicing system,1100 to 1140 against 1040
+BANK_PR_STANDARD,Interest accrual,Daily accrual events from core banking,1150 and 4000 to 4030; 4100 and 2030
+BANK_PR_STANDARD,Effective interest deferral,Arrangement fees and broker costs on new loans,1160 released to 4000 to 4030
+BANK_PR_STANDARD,Expected credit loss,Monthly result from the credit risk model,5000 against 1190 and 2260
+BANK_PR_STANDARD,Funds transfer pricing,"Monthly FTP from the asset and liability engine, management book only",4050 and 4120
+BANK_PR_STANDARD,Fair value through OCI,Monthly valuation of the liquidity buffer,1210 against 3030
+BANK_PR_STANDARD,Hedge accounting,Monthly hedge valuations,1220 and 2130 against 3040 and 4320
+BANK_PR_STANDARD,Card interchange and rewards,Daily card processor settlement,1330 and 4210; 4240 and 2280; 4250
+BANK_PR_STANDARD,Sales tax payable,Tax on standard-rated customer invoices,2300
+BANK_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices after partial exemption,1340
+BANK_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+BANK_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+BANK_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7000
+BANK_PR_STANDARD,Unrealised currency gain or loss,Daily revaluation,7010
+BANK_PR_STANDARD,Translation adjustment,Translation of BANK_CO_IE,3200
+BANK_PR_STANDARD,Retained earnings,Year-end close,3100
+BANK_PR_STANDARD,Bad debt write-off,Fee receivable write-off,6300
+BANK_PR_STANDARD,Payroll salaries,Pay results earnings,6000
+BANK_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+BANK_PR_STANDARD,Deferred variable pay,Deferred cash awards each month over vesting,6040 against 2230

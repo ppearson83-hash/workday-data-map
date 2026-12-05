@@ -1,0 +1,136 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash in branches and ATMs,Asset,BANK_S_CASH,Branch,D6,Counted daily under dual control; branch cash limits apply
+1010,Balances with the central bank,Asset,BANK_S_CASH,,D6,Reserve account; reconciled to the central bank statement every day
+1020,Nostro accounts with correspondent banks,Asset,BANK_S_CASH,Counterparty,D7,One per currency and correspondent; matched against the statement daily
+1030,Cash at bank - own operating account,Asset,BANK_S_CASH,,D6,"Pays suppliers, payroll and tax for the bank itself"
+1040,Payment scheme settlement suspense,Asset,BANK_S_CASH,Channel,D7,"Faster payments, card and direct debit settlement in flight; cleared to zero every day"
+1100,Mortgage loans to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,"Balances by product, portfolio and stage from the core banking system each day"
+1110,Personal loans to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
+1120,Card receivables,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Credit stage;Channel,D1,Credit card balances from the card processor
+1130,Overdrafts,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
+1140,Commercial loans and advances to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty,D1,"Business and commercial lending, by borrower"
+1150,Accrued interest receivable on loans,Asset,BANK_S_LOANS,Product;Portfolio;Credit stage,D1,Daily accrual from the core banking system
+1160,Deferred loan fees and costs (effective interest),Asset,BANK_S_LOANS,Product;Portfolio,D5,Contra asset: arrangement fees and broker costs spread over the expected life of the loan
+1190,Expected credit loss allowance - loans,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Credit stage,D5,"Contra asset by stage 1, 2 and 3; set by the risk model each month"
+1200,Debt securities at amortised cost,Asset,BANK_S_TREASURY,Portfolio,D3,Held to collect
+1210,Debt securities at fair value through other comprehensive income,Asset,BANK_S_TREASURY,Portfolio,D5,Liquidity buffer; fair value changes go to 3030
+1220,Derivative assets - hedging,Asset,BANK_S_TREASURY,Portfolio;Counterparty,D5,Interest rate swaps hedging fixed-rate mortgages and deposits
+1230,Trading assets - customer foreign exchange,Asset,BANK_S_TREASURY,Portfolio;Counterparty,D5,Back-to-back customer FX forwards
+1240,Reverse repurchase agreements,Asset,BANK_S_TREASURY,Counterparty,D6,
+1300,Trade receivables - invoiced fees,Asset,BANK_S_OTHER_A,Customer;Customer contract,D6,Control account for customer invoices (corporate service and agency fees)
+1310,Allowance for doubtful fee receivables,Asset,BANK_S_OTHER_A,Customer,D5,
+1320,Prepaid expenses,Asset,BANK_S_OTHER_A,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1330,Interchange and card scheme receivables,Asset,BANK_S_OTHER_A,Channel,D1,Interchange earned and not yet settled by the card schemes
+1340,VAT recoverable,Asset,BANK_S_OTHER_A,,D8,"Partial exemption: most banking income is exempt, so little VAT is recoverable"
+1400,Property - branches and office buildings,Asset,BANK_S_NCA,Cost center;Branch,D5,Freehold branches and offices
+1410,Accumulated depreciation - buildings,Asset,BANK_S_NCA,Cost center;Branch,D5,
+1420,Computer equipment and ATMs,Asset,BANK_S_NCA,Cost center;Branch,D5,
+1430,Accumulated depreciation - equipment and ATMs,Asset,BANK_S_NCA,Cost center;Branch,D5,
+1440,Capitalised software (core banking and digital),Asset,BANK_S_NCA,Cost center;Product,D5,Development time capitalised from change programme projects
+1450,Accumulated amortisation - capitalised software,Asset,BANK_S_NCA,Cost center;Product,D5,
+1460,Right-of-use assets - branch and office leases,Asset,BANK_S_NCA,Cost center;Branch,D3,
+1470,Accumulated depreciation - right-of-use assets,Asset,BANK_S_NCA,Cost center;Branch,D3,
+1480,Deferred tax asset,Asset,BANK_S_NCA,,D3,
+1500,Intercompany receivable,Asset,BANK_S_IC_A,Intercompany affiliate,D8,Service recharges; settled monthly
+1510,Intercompany funding loan receivable,Asset,BANK_S_IC_A,Intercompany affiliate,D8,The plc funds the card company; interest priced at the transfer pricing rate
+1520,Investment in subsidiaries,Asset,BANK_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Customer deposits - current accounts,Liability,BANK_S_DEPOSITS,Product;Customer segment;Branch;Channel,D1,Balances by product from the core banking system each day
+2010,Customer deposits - instant access savings,Liability,BANK_S_DEPOSITS,Product;Customer segment;Branch;Channel,D1,
+2020,Customer deposits - fixed term savings,Liability,BANK_S_DEPOSITS,Product;Customer segment;Branch;Channel,D1,
+2030,Accrued interest payable on customer deposits,Liability,BANK_S_DEPOSITS,Product,D1,Daily accrual from the core banking system
+2040,Deposits from banks,Liability,BANK_S_DEPOSITS,Counterparty,D1,
+2100,Debt securities in issue - covered bonds,Liability,BANK_S_FUNDING,Portfolio,D3,Secured on the mortgage portfolio
+2110,Central bank term funding,Liability,BANK_S_FUNDING,,D1,
+2120,Repurchase agreements,Liability,BANK_S_FUNDING,Counterparty,D6,
+2130,Derivative liabilities - hedging,Liability,BANK_S_FUNDING,Portfolio;Counterparty,D5,
+2140,Subordinated liabilities (tier 2 capital),Liability,BANK_S_FUNDING,,D3,
+2200,Accounts payable,Liability,BANK_S_OTHER_L,,D6,Control account for supplier invoices
+2210,Accrued expenses,Liability,BANK_S_OTHER_L,Cost center;Spend category,D5,
+2220,Accrued variable pay - current year,Liability,BANK_S_OTHER_L,Cost center,D5,Bonus pool accrued monthly and paid in March
+2230,Deferred cash bonus awards (unvested),Liability,BANK_S_OTHER_L,Cost center,D5,"Deferred cash part of material risk taker awards; reduced for malus, released at vesting"
+2240,Deferred fee income (contract liabilities),Liability,BANK_S_OTHER_L,Customer;Customer contract;Revenue category,D5,Corporate service and agency fees billed in advance
+2250,Provisions for customer redress,Liability,BANK_S_OTHER_L,Product,D5,Complaints and remediation programmes
+2260,Expected credit loss provision - undrawn commitments,Liability,BANK_S_OTHER_L,Product;Credit stage,D5,"Undrawn overdraft, card and loan commitments"
+2270,Lease liabilities,Liability,BANK_S_OTHER_L,,D3,
+2280,Card rewards liability,Liability,BANK_S_OTHER_L,Product;Channel,D5,Points earned by cardholders and not yet redeemed
+2290,Unallocated customer payments suspense,Liability,BANK_S_OTHER_L,Channel,D7,Inbound payments not yet matched to an account; aged daily
+2300,VAT payable,Liability,BANK_S_TAXL,,D8,
+2310,Payroll taxes payable,Liability,BANK_S_TAXL,,D6,"PAYE and national insurance (UK), PAYE, PRSI and USC (Ireland)"
+2320,Net wages payable,Liability,BANK_S_TAXL,,D6,
+2330,Pension contributions payable,Liability,BANK_S_TAXL,,D6,
+2340,Corporation tax payable,Liability,BANK_S_TAXL,,D8,Includes the bank surcharge
+2350,Bank levy payable,Liability,BANK_S_TAXL,,D8,
+2400,Intercompany payable,Liability,BANK_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany funding loan payable,Liability,BANK_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,BANK_S_EQUITY,,D8,
+3010,Additional tier 1 capital instruments,Equity,BANK_S_EQUITY,,D3,
+3020,Share-based payment reserve,Equity,BANK_S_EQUITY,,D5,Credit side of deferred share awards
+3030,Fair value through other comprehensive income reserve,Equity,BANK_S_EQUITY,Portfolio,D5,
+3040,Cash flow hedge reserve,Equity,BANK_S_EQUITY,Portfolio,D3,Effective part of cash flow hedges
+3100,Retained earnings,Equity,BANK_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Foreign currency translation reserve,Equity,BANK_S_EQUITY,,D8,Translation of the Irish subsidiary
+4000,Interest income - mortgages,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,"Effective interest, accrued daily by the core banking system"
+4010,Interest income - personal loans and overdrafts,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
+4020,Interest income - cards,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Credit stage;Channel,D1,
+4030,Interest income - commercial lending,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty,D1,
+4040,Interest income - treasury assets and central bank,Revenue,BANK_S_NII,Portfolio,D1,
+4050,Funds transfer pricing - credit for funds provided,Revenue,BANK_S_NII,Product;Cost center,D3,Management book only: deposit businesses are paid for the funding they bring
+4100,Interest expense - customer deposits,Expense,BANK_S_NII,Product;Customer segment,D1,
+4110,Interest expense - wholesale funding and subordinated debt,Expense,BANK_S_NII,Portfolio,D1,
+4120,Funds transfer pricing - charge for funds used,Expense,BANK_S_NII,Product;Cost center,D3,Management book only: lending businesses pay for the funding they use; nets to zero with 4050
+4200,Fee and commission income - current accounts,Revenue,BANK_S_FEES,Product;Customer segment;Branch;Channel,D1,Account and transaction fees from the core banking system
+4210,Fee and commission income - card interchange,Revenue,BANK_S_FEES,Product;Channel,D1,Interchange from the card processor
+4220,Fee and commission income - lending fees outside effective interest,Revenue,BANK_S_FEES,Product;Portfolio,D1,Late payment and other fees not spread with the loan
+4230,Fee and commission income - corporate services,Revenue,BANK_S_FEES,Customer;Customer contract;Revenue category;Sales item;Product;Region,D1,Invoiced cash management and agency fees from customer contracts
+4240,Card rewards cost (contra fee income),Revenue,BANK_S_FEES,Product;Channel,D5,Rewards earned by cardholders reduce interchange income
+4250,Cost of sales - card scheme and processing fees,Expense,BANK_S_FEES,Channel,D1,Fee and commission expense paid to the schemes and the card processor
+4300,Net trading income - customer foreign exchange,Revenue,BANK_S_TRADING,Portfolio;Counterparty,D5,Margin on customer FX
+4310,Gains on sale of debt securities,Revenue,BANK_S_TRADING,Portfolio,D5,Recycled from 3030 on sale
+4320,Net hedge ineffectiveness,Revenue,BANK_S_TRADING,Portfolio,D5,
+4330,Other operating revenue,Revenue,BANK_S_TRADING,,D1,
+4400,Intercompany income - service recharges,Revenue,BANK_S_TRADING,Intercompany affiliate,D8,Cost plus recharge from the plc; eliminated on consolidation
+5000,Credit impairment charge - expected credit loss,Expense,BANK_S_IMPAIR,Product;Portfolio;Customer segment;Credit stage,D5,Movement in 1190 and 2260 each month
+5010,Loan write-offs net of recoveries,Expense,BANK_S_IMPAIR,Product;Portfolio,D5,
+6000,Salaries and wages,Expense,BANK_S_PEOPLE,Cost center,D1,
+6010,Employer national insurance and social security,Expense,BANK_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,BANK_S_PEOPLE,Cost center,D1,
+6030,Variable pay - current year cash bonus,Expense,BANK_S_PEOPLE,Cost center,D5,
+6040,Variable pay - deferred cash awards,Expense,BANK_S_PEOPLE,Cost center,D5,Deferred cash awards expensed over their vesting periods
+6050,Share-based payments - deferred share awards,Expense,BANK_S_PEOPLE,Cost center,D5,Fair value at grant spread over vesting; reversed for malus
+6060,Contractors and agency staff,Expense,BANK_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting and pre-employment screening,Expense,BANK_S_PEOPLE,Cost center;Spend category,D1,
+6080,Training and regulatory qualifications,Expense,BANK_S_PEOPLE,Cost center;Spend category,D1,
+6090,Staff banking benefits,Expense,BANK_S_PEOPLE,Cost center,D1,Cost of staff mortgage and loan rate discounts
+6100,Branch and office rent and occupancy,Expense,BANK_S_PREMISES,Cost center;Branch;Spend category,D1,
+6110,Cash handling and secure transport,Expense,BANK_S_PREMISES,Branch;Spend category,D1,
+6120,Core banking and IT services,Expense,BANK_S_PREMISES,Cost center;Spend category,D1,
+6130,Software subscriptions and licences,Expense,BANK_S_PREMISES,Cost center;Spend category,D1,
+6140,Telecommunications,Expense,BANK_S_PREMISES,Cost center;Spend category,D1,
+6150,Capitalised development labour credit,Expense,BANK_S_PREMISES,Cost center,D5,Contra expense that moves capitalised hours to 1440
+6200,Marketing and advertising,Expense,BANK_S_GA,Cost center;Spend category;Product,D1,
+6210,Regulatory fees and levies,Expense,BANK_S_GA,Cost center;Spend category,D8,Regulator fees and the deposit guarantee scheme levy
+6220,Legal and professional fees,Expense,BANK_S_GA,Cost center;Spend category,D1,
+6230,Audit fees,Expense,BANK_S_GA,Cost center;Spend category,D1,
+6240,Customer redress and complaints costs,Expense,BANK_S_GA,Product,D5,Movement in 2250
+6250,Fraud losses,Expense,BANK_S_GA,Product;Channel,D5,
+6260,"Postage, printing and statements",Expense,BANK_S_GA,Cost center;Spend category,D1,
+6270,Travel and accommodation,Expense,BANK_S_GA,Cost center;Spend category,D1,
+6280,Insurance,Expense,BANK_S_GA,Cost center;Spend category,D1,
+6290,Irrecoverable VAT,Expense,BANK_S_GA,Cost center,D8,Partial exemption
+6300,Bad debt expense - fee receivables,Expense,BANK_S_GA,Customer,D5,
+6400,Intercompany expense - service recharges,Expense,BANK_S_GA,Intercompany affiliate,D8,Eliminated on consolidation
+6500,Depreciation - buildings,Expense,BANK_S_DA,Cost center;Branch,D5,
+6510,Depreciation - equipment and ATMs,Expense,BANK_S_DA,Cost center;Branch,D5,
+6520,Amortisation of capitalised software,Expense,BANK_S_DA,Cost center;Product,D5,
+6530,Depreciation - right-of-use assets,Expense,BANK_S_DA,Cost center;Branch,D3,
+7000,Realised foreign exchange gain or loss,Expense,BANK_S_OTHER,,D8,
+7010,Unrealised foreign exchange gain or loss,Expense,BANK_S_OTHER,,D8,Daily revaluation of foreign-currency balances
+7020,Interest expense - lease liabilities,Expense,BANK_S_OTHER,,D3,
+7030,Intercompany funding interest,Revenue,BANK_S_OTHER,Intercompany affiliate,D8,Interest on 1510 and 2410 at the transfer pricing rate; eliminated on consolidation
+8000,Current income tax expense,Expense,BANK_S_TAX,,D8,Includes the bank surcharge
+8010,Deferred income tax expense,Expense,BANK_S_TAX,,D3,
+8020,Bank levy expense,Expense,BANK_S_TAX,,D8,
+9000,Headcount (statistical),Statistical,BANK_S_STAT,Cost center,D4,Drives allocations and per-head metrics
+9010,Average interest-earning assets (statistical),Statistical,BANK_S_STAT,Product;Portfolio,D7,Daily average balance; the divisor of net interest margin
+9020,Customer accounts open (statistical),Statistical,BANK_S_STAT,Product;Channel,D7,
+9030,Risk-weighted assets (statistical),Statistical,BANK_S_STAT,Product;Portfolio,D8,From the regulatory reporting platform each quarter
