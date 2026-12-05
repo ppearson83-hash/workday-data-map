@@ -58,6 +58,10 @@ permissions:
   contents: read
 
 jobs:
+  # CI-007/AI-046: every job that calls a model also checks github.workflow == 'evals'. When ci.yml calls this file
+  # (workflow_call), github.workflow is the caller's name and the event is the caller's, with inputs null (null ==
+  # false in expressions), so a dispatched or pushed ci.yml on main would otherwise start these jobs and spend the
+  # eval share a second time.
   golden-questions:
     if: github.event_name != 'schedule' && !inputs.daily
     runs-on: ubuntu-24.04
@@ -142,7 +146,7 @@ jobs:
   # not gating: free-model scores move from day to day (AI-043). Not part of the daily run, so it cannot use up the
   # allowance the daily samples need; a run past the allowance is reported as skipped.
   release-models:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_models == true
+    if: github.workflow == 'evals' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_models == true
     permissions:
       contents: read
       id-token: write
@@ -199,7 +203,7 @@ jobs:
   # (whose secret is limited to main); a pull request that changes the live tools gets the scripted pack in
   # golden-questions. Skipped, with a note, until the environment has an ANTHROPIC_API_KEY secret.
   live-behaviour-model:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.workflow == 'evals' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: model-evals
     permissions:
       contents: read
@@ -244,7 +248,7 @@ jobs:
 
   # AI-003 model run, by hand from main only (SEC-040): scores a deployed endpoint, or a model with the tools.
   model-run:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.daily == false && inputs.release_models == false
+    if: github.workflow == 'evals' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.daily == false && inputs.release_models == false
     environment: model-evals
     permissions:
       contents: read
@@ -297,7 +301,7 @@ jobs:
   # allowance no longer leaves the others unscored, and one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
   # hand; deploy-cloudflare's eval-freshness job warns when no daily run has succeeded in 36 hours.
   free-model:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily))
+    if: github.workflow == 'evals' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily))
     permissions:
       contents: read
       id-token: write
