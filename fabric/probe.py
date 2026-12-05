@@ -204,19 +204,39 @@ def probe_sql_once(host, token, tables, found):
             pass
 
 
+# Fabric system views the endpoint lists in INFORMATION_SCHEMA for every login (seen live in run 47452074677).
+# Exact names only. Each must still refuse the reader or return no rows (checked in run_queries).
+SYSTEM_VIEWS = [('sys', 'dm_db_external_tables_log_status')]
+NOT_ALLOWED = 'NOT (' + ' OR '.join(f"(TABLE_SCHEMA = '{s}' AND TABLE_NAME = '{n}')" for s, n in SYSTEM_VIEWS) + ')'
+
+
 def run_queries(conn, tables, leaks):
     """Appends to `leaks` as it goes, so an interrupted run still reports what it found."""
     cur = conn.cursor()
-    cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
+    cur.execute(f'SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE {NOT_ALLOWED}')
     n = cur.fetchone()[0]
     if n:
         # name them (schema.table, type): only synthetic model or system object names, never row data
-        cur.execute('SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES ORDER BY 1, 2')
+        cur.execute(f'SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES WHERE {NOT_ALLOWED} '
+                    'ORDER BY 1, 2')
         names = ', '.join('.'.join(str(x) for x in row) for row in cur.fetchall()[:20])
         leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s): {redact(names)[:400]}')
-    cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
+    cur.execute(f'SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE {NOT_ALLOWED}')
     if cur.fetchone()[0]:
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
+    for schema, name in SYSTEM_VIEWS:  # listed for every login, but must give the reader no rows
+        try:
+            cur.execute(f'SELECT TOP 1 * FROM [{schema}].[{name}]')
+            if cur.fetchall():
+                leaks.append(f'the system view {schema}.{name} returns rows to the reader')
+        except Exception as e:  # noqa: BLE001
+            if is_metadata_busy(e):
+                raise
+            if not is_select_denied(e):
+                sys.exit(f'sql probe got an unexpected error on a system view ({type(e).__name__}: {sql_error(e)}); '
+                         'refusing to count it as a denial')
+        if not alive(cur):
+            sys.exit('sql probe lost its connection mid-run; refusing to count the remaining tables as denied')
     denied = 0
     for t in tables:
         schema, name = sql_name(t)
