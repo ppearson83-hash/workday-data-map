@@ -1,11 +1,5 @@
 [
  {
-  "number": 460,
-  "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
- },
- {
   "number": 473,
   "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
   "state": "Ready for review",
@@ -58,11 +52,5 @@
   "title": "INT-041: generic SCIM 2.0 connector (workers to SCIM Users)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/515"
- },
- {
-  "number": 516,
-  "title": "SEC-011 slice 1: erasure decision and retention schedule",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/516"
  }
 ]
