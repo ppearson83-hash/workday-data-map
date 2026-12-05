@@ -12718,7 +12718,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12744,7 +12744,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },

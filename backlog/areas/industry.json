@@ -338,7 +338,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "IND-015",
@@ -362,7 +362,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "IND-016",

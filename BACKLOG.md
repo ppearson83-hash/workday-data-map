@@ -9004,7 +9004,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-014 Full Workday solution for energy and utilities
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in energy and utilities have no ready build to start from.
 
@@ -9020,7 +9020,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-015 Full Workday solution for real estate
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in real estate have no ready build to start from.
 
