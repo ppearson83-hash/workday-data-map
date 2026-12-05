@@ -164,6 +164,9 @@ in its Authorise section and save. The card then shows its connector URL, `<site
 - The connection has its own issuer (`<site>/t/<id>`), so its tokens are sealed under a key of their own and never
   open for another connection or for the default `/live/mcp`.
 - Writes keep every guard of mcp/LIVE.md. They are on only for a tenant named on `WRITE_TENANTS`.
+- Sessions, the write ledger and `WRITE_TENANTS` go by tenant name, so a tenant name offered on two different hosts
+  (or also the Worker's own tenant on other hosts) is refused. `AUDIT_READERS` applies to the Worker's own tenant
+  only; a connection's tenant has no audit readers.
 - Unticking stops new and existing sessions within a minute (the Worker keeps a 60 second cache per isolate). Lookups
   of uncached ids are rate limited per address.
 

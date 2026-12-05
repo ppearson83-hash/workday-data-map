@@ -64,6 +64,15 @@ async function resolve(env, id) {
   let c;
   try { c = await cfg.store.get(id); } catch { return null; }
   if (!liveOffered(c)) return null;
+  // The session registry, write ledger, history and WRITE_TENANTS are keyed by tenant name alone, so a tenant name
+  // must mean one tenant: refuse a connection whose name is also used on other hosts by the Worker's own tenant or
+  // by another offered connection.
+  const sameName = (u, s2) => u === c.ui_host && s2 === c.services_host;
+  const w0 = cfg.workerClient;
+  if (w0 && w0.tenant === c.tenant && !sameName(w0.ui_host, w0.services_host)) return null;
+  let all;
+  try { all = await cfg.store.list(); } catch { return null; }
+  if ((all || []).some((o) => o.id !== c.id && o.tenant === c.tenant && liveOffered(o) && !sameName(o.ui_host, o.services_host))) return null;
   const s = parse(c);
   let clientId, clientSecret;
   if (s.worker_client) {
