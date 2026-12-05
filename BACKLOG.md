@@ -9040,7 +9040,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-024, IND-026. Evidence:
 
 ### IND-008 Full Workday solution for healthcare providers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in healthcare providers have no ready build to start from.
 
@@ -9168,7 +9168,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-019 Full Workday solution for life sciences (pharma)
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.
 
@@ -9201,7 +9201,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-021 Full Workday solution for health insurers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Health insurers have no ready build to start from.
 
@@ -9217,7 +9217,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-022 Full Workday solution for insurance brokers and MGAs
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Insurance brokers and MGAs have no ready build to start from.
 
@@ -9233,7 +9233,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-023 Full Workday solution for reinsurers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Reinsurers have no ready build to start from.
 
@@ -9265,7 +9265,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-025 Full Workday solution for P&C insurance carriers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** P&C insurance carriers have no ready build to start from.
 

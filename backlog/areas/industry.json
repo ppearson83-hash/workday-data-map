@@ -194,7 +194,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-009",
@@ -459,7 +459,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-020",
@@ -507,7 +507,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-022",
@@ -531,7 +531,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-023",
@@ -555,7 +555,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-024",
@@ -603,7 +603,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-026",
