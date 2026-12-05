@@ -170,7 +170,7 @@
     "IND-024",
     "IND-026"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "IND-008",
@@ -627,7 +627,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

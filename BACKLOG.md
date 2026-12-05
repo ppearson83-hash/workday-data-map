@@ -9024,7 +9024,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-020, IND-021, IND-022, IND-02
 
 ### IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in banking and capital markets have no ready build to start from.
 
@@ -9281,7 +9281,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-026 Full Workday solution for retail banks
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Retail banks have no ready build to start from.
 

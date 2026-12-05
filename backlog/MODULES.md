@@ -223,6 +223,4 @@ Owns: `industry/`.
 | 7 | IND-014 Full Workday solution for energy and utilities | P3 | in_progress | yes |
 | 8 | IND-015 Full Workday solution for real estate | P3 | in_progress | yes |
 | 9 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
-| 10 | IND-026 Full Workday solution for retail banks | P3 | in_progress | yes |
-| 11 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020 |
-| 12 | IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions) | P3 | proposed | waits on IND-026 |
+| 10 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020 |
