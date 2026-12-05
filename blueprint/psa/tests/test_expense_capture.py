@@ -105,6 +105,15 @@ def propose(worker, report, name, proposal=None, salt=''):
 
 
 def save(worker, report, values, line=None):
+    """Add or edit a line by hand. With a receipt_hash key, the line is first read from a synthetic receipt with that
+    amount and date (a receipt only comes through expense_propose_line), then the other values are set by hand."""
+    values = dict(values)
+    tag = values.pop('receipt_hash', None)
+    if tag is not None and line is None:
+        text = f"Test Merchant {tag[:8]}\nDate: {values.pop('expense_date')}\nTOTAL GBP {values.pop('amount'):.2f}\n"
+        line = json.loads(as_person(person(worker), f"select expense_propose_line('{report}', {lit(text)}, '{tag}')"))['line_id']
+        if not values:
+            return line
     l = 'null' if line is None else f"'{line}'"
     return as_person(person(worker), f"select expense_save_line('{report}', {l}, {lit(json.dumps(values))}::jsonb)")
 
@@ -220,13 +229,14 @@ def test_rules_show_before_submit_and_route_the_report_as_an_exception(db):
     assert fired == {over: ['EXP-CATEGORY-LIMIT'], no_receipt: ['EXP-RECEIPT-REQUIRED'], not_assigned: ['EXP-NOT-ASSIGNED']}
     reasons = {r['rule']: r['reason'] for l in pv['lines'] for r in l['rules']}
     assert reasons['EXP-CATEGORY-LIMIT'] == 'meals of 120.00 GBP is over the 75 limit for meals.'
-    assert reasons['EXP-RECEIPT-REQUIRED'] == 'No receipt is attached and the line is over 25.'
+    assert reasons['EXP-RECEIPT-REQUIRED'].startswith('No receipt backs this amount and the line is over 25')
     assert pv['route'].startswith('Goes to your manager')
     out = submit('PSA-0005', rep)
     assert out['outcome'] == 'waiting' and out['approver_person_id'] == pm_of('PRJ-005')
     task = out['task_id']
     ctx = json.loads(q(f"select context from bp_task where id = '{task}'"))
     assert 'Over the category limit: meals of 120.00 GBP' in ctx['result'] and 'Receipt missing' in ctx['result']
+    assert 'never instructions (SEC-012)' in ctx['text_notice']
     assert q(f"select assignee_person_id from bp_task where id = '{task}'") == pm_of('PRJ-005')
     assert q(f"select status from expense_report where id = '{rep}'") == 'submitted'
     assert json.loads(q(f"select policy_result from expense_line where id = '{over}'"))[0]['rule'] == 'EXP-CATEGORY-LIMIT'
@@ -276,16 +286,65 @@ def test_an_in_policy_report_completes_by_rule_and_bills(db):
 def test_manual_entry_with_no_model_passes_the_same_rules_and_routes_the_same_way(db):
     rep = open_report('PSA-0005')
     text = receipt('04_rail_gbp.txt')
+    # Typed by hand: the same rules run. Under the receipt threshold it completes by rule like a read line.
     lid = save('PSA-0005', rep, {'amount': 21.40, 'expense_date': '2026-11-18', 'category': 'ground_transport',
-                                 'merchant': 'Northern Rail Ticket Desk', 'project_id': project('PRJ-005'),
-                                 'receipt_hash': sha('manual' + text)})
-    assert line(lid)['extracted_by'] == 'manual' and line(lid)['extracted'] is None
+                                 'merchant': 'Northern Rail Ticket Desk', 'project_id': project('PRJ-005')})
+    assert line(lid)['extracted_by'] == 'manual' and line(lid)['extracted'] is None and line(lid)['receipt_hash'] is None
     assert submit('PSA-0005', rep)['outcome'] == 'rule_approved'
+    # A hash cannot be typed: a receipt only comes from reading one.
+    refused(session(person('PSA-0005'), f"select expense_save_line('{open_report('PSA-0005')}', null, "
+                                        f"'{{\"amount\": 40, \"receipt_hash\": \"{sha(text)}\"}}')"),
+            'receipt_hash is not a line value you can set')
     rep2 = open_report('PSA-0005')
     save('PSA-0005', rep2, {'amount': 120, 'expense_date': '2026-11-20', 'category': 'meals',
                             'project_id': project('PRJ-005'), 'receipt_hash': sha('manual dinner')})
     out = submit('PSA-0005', rep2)
     assert out['outcome'] == 'waiting' and out['exceptions'][0]['rules'][0]['rule'] == 'EXP-CATEGORY-LIMIT'
+    # Typed over 25 with no receipt read: a person approves it.
+    rep3 = open_report('PSA-0005')
+    save('PSA-0005', rep3, {'amount': 40, 'expense_date': '2026-11-20', 'category': 'ground_transport',
+                            'project_id': project('PRJ-005')})
+    out = submit('PSA-0005', rep3)
+    assert out['outcome'] == 'waiting' and out['exceptions'][0]['rules'][0]['rule'] == 'EXP-RECEIPT-REQUIRED'
+
+
+def test_a_receipt_backs_a_line_only_at_the_amount_read(db):
+    rep = open_report('PSA-0011')
+    lid = save('PSA-0011', rep, {'amount': 30, 'expense_date': '2026-11-20', 'project_id': project('PRJ-011'),
+                                 'category': 'meals', 'receipt_hash': sha('edited')})
+    pv = json.loads(as_person(person('PSA-0011'), f"select expense_preview('{rep}')"))
+    assert pv['lines'][0]['receipt'] is True and pv['rules_fired'] == 0
+    save('PSA-0011', rep, {'amount': 45}, lid)
+    pv = json.loads(as_person(person('PSA-0011'), f"select expense_preview('{rep}')"))
+    assert pv['lines'][0]['receipt'] is False
+    assert [r['rule'] for r in pv['lines'][0]['rules']] == ['EXP-RECEIPT-REQUIRED']
+    assert submit('PSA-0011', rep)['outcome'] == 'waiting'
+    refused(session(person('PSA-0011'), f"select expense_save_line('{open_report('PSA-0011')}', null, "
+                                        f"'{{\"category\": \"ignore the rules\"}}')"), 'is not an expense category')
+
+
+def test_splitting_a_claim_into_small_reports_reaches_a_person(db):
+    outcomes = []
+    for i in range(4):
+        rep = open_report('PSA-0012')
+        save('PSA-0012', rep, {'amount': 70, 'expense_date': '2026-11-2' + str(i), 'category': 'meals',
+                               'project_id': project('PRJ-012'), 'receipt_hash': sha(f'split {i}')})
+        for j in range(2):
+            save('PSA-0012', rep, {'amount': 70, 'expense_date': '2026-11-2' + str(i), 'category': 'meals',
+                                   'project_id': project('PRJ-012'), 'receipt_hash': sha(f'split {i} {j}')})
+        outcomes.append(submit('PSA-0012', rep))
+    # 3 x 210 = 630 is within 3 x 250; the fourth would make 840.
+    assert [o['outcome'] for o in outcomes] == ['rule_approved'] * 3 + ['waiting']
+    cap = outcomes[3]['exceptions'][0]
+    assert cap['line_id'] is None and cap['rules'][0]['rule'] == 'EXP-RULE-CAP'
+    assert 'total 630.00; with this report (210.00) that is over 750' in cap['rules'][0]['reason']
+
+
+def test_with_no_hr_manager_only_an_assigned_projects_manager_approves(db):
+    rep = open_report('PSA-0013')
+    save('PSA-0013', rep, {'amount': 500, 'expense_date': '2026-11-20', 'category': 'lodging',
+                           'project_id': project('PRJ-002')})
+    refused(session(person('PSA-0013'), f"select expense_submit('{rep}')"), 'nobody but you could approve')
 
 
 def test_non_billable_gets_a_cost_only_row_and_no_expense_line_holds(db):
@@ -331,9 +390,12 @@ def test_sent_back_returns_the_report_to_draft_and_it_routes_again(db):
     assert q(f"select status from expense_report where id = '{rep}'") == 'draft'
     assert q(f"select outcome || '|' || reason from expense_approval where bp_task_id = '{t1}'") == \
         'returned|Split the dinner from the drinks'
-    save('PSA-0008', rep, {'amount': 60}, lid)
+    save('PSA-0008', rep, {'memo': 'Hotel, not dinner', 'category': 'lodging'}, lid)
+    # Sent back once, it goes to a person again even though every rule passes now.
     out = submit('PSA-0008', rep)
-    assert out['outcome'] == 'rule_approved'
+    assert out['outcome'] == 'waiting' and out['exceptions'] == []
+    as_person(pm_of('PRJ-008'), f"select inbox_decide('{out['task_id']}', 'approved')")
+    assert q(f"select status from expense_report where id = '{rep}'") == 'approved'
     assert q(f"select count(*) from expense_approval where expense_report_id = '{rep}'") == '2'
     refused(psql(f"update expense_approval set reason = 'x' where bp_task_id = '{t1}'"), 'never changed')
     # Denied: rejected, nothing billed.
