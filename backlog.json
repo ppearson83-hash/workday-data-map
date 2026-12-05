@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 394,
+  "items": 396,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -9581,6 +9581,35 @@
    "recommended": false
   },
   {
+   "id": "OPM-006",
+   "title": "Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map",
+   "type": "build",
+   "problem": "The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.",
+   "outcome": "Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Security groups are in the map's catalogue and held by the task's team; the build fails otherwise",
+    "Cycles name a value chain from the process map and only known tasks; the process map links back to them",
+    "BPMN export has one lane per team and a flow per hand-off, with node tests",
+    "Role level and invented: no tenant data"
+   ],
+   "depends_on": [
+    "OPM-005"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 after OPM-005 went live",
+   "status": "in_progress",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-009",
    "title": "Forecast estimate at completion with what-if and drift alerts",
    "type": "build",
@@ -10344,7 +10373,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -10370,7 +10399,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12706,6 +12735,33 @@
     "industry/solutions/real_estate/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
     "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
     "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "proposed",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-019",
+   "title": "Full Workday solution for life sciences (pharma)",
+   "type": "build",
+   "problem": "Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.",
+   "outcome": "An industry model and a complete Workday build for an invented life sciences company, kept as load files.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/life_sciences/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry.",
+    "industry/frameworks.json gains a life sciences model answering the same eight decisions."
    ],
    "depends_on": [
     "IND-003"

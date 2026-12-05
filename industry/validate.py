@@ -20,7 +20,7 @@ For each component it checks:
 A gap fails the build (industry/solutions.py raises); a note is shown on the page but does not fail it.
 Needs duckdb (in requirements.lock) and the Atlas data in data/.
 """
-import os, re
+import json, os, re
 
 import duckdb
 
@@ -279,6 +279,38 @@ def validate(sol, key, edges=()):
         elif file_at[ref] > file_at[f]:
             gaps.append(f'{comps[file_at[f]]["id"]}: {f} "{col}" refers to {ref}, built later at {where(file_at[ref])}')
 
+    # IND-005: the checklist of finance and HR areas every solution covers, or says why it does not
+    with open(os.path.join(HERE, 'checklist.json'), encoding='utf-8') as fh:
+        cl = json.load(fh)
+    items = [dict(i, part=part) for part in ('finance', 'hr') for i in cl[part]]
+    known = {i['id'] for i in items}
+    for k in sorted({i['id'] for i in items if [j['id'] for j in items].count(i['id']) > 1}):
+        gaps.append(f'industry/checklist.json lists {k} twice')
+    na = meta.get('not_applicable', {})
+    if not isinstance(na, dict):
+        gaps.append('not_applicable must map a checklist id to the reason it does not apply')
+        na = {}
+    coverage = []
+    for c in comps:
+        if 'covers' in c and not (isinstance(c['covers'], list) and c['covers']):
+            gaps.append(f"{c['id']}: covers must be a non-empty list of checklist ids, or left out")
+            continue
+        for k in c.get('covers', []):
+            if k not in known:
+                gaps.append(f"{c['id']}: covers {k}, which is not in industry/checklist.json")
+    for k in na:
+        if k not in known:
+            gaps.append(f'not_applicable: {k} is not in industry/checklist.json')
+    for it in items:
+        by = [c['id'] for c in comps if it['id'] in c.get('covers', [])]
+        why = str(na.get(it['id'], '')).strip()
+        if by and why:
+            gaps.append(f"{it['id']} is covered by {', '.join(by)} and also marked not applicable")
+        elif not by and not why:
+            gaps.append(f"{it['id']} ({it['name']}) is not covered by any component; cover it or say why under not_applicable")
+        coverage.append({'id': it['id'], 'part': it['part'], 'name': it['name'], 'by': by, 'not_applicable': why or None})
+    n['checklist_items'] = len(items)
+
     # Tenant Build dry run through its own template reader
     tpl = tb_template()
     for f, obj in {**TEMPLATES, **meta.get('templates', {})}.items():
@@ -291,4 +323,4 @@ def validate(sol, key, edges=()):
             n['dry_run_rows'] += len(ok)
             for r in rejects[:5]:
                 gaps.append(f'{f}: Tenant Build template {obj} rejects a row: {r}')
-    return {'checked': n, 'gaps': gaps, 'notes': notes, 'buildable': not gaps}
+    return {'checked': n, 'gaps': gaps, 'notes': notes, 'coverage': coverage, 'buildable': not gaps}
