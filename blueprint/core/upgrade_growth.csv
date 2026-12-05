@@ -48,3 +48,7 @@ migration,table,reason
 0060_employment_business_title.sql,sensitivity_register,INT-042 registers employment.business_title (employment)
 0061_production_gate.sql,sensitivity_register,SEC-014 registers environment_gate, gate_evidence and gate_writing (internal)
 0061_production_gate.sql,environment_gate,SEC-014 adds the one gate row (development)
+0063_merit_cycle.sql,bp_definition,HR-012 registers compensation_review (the merit cycle)
+0063_merit_cycle.sql,bp_action_policy,HR-012 lets managers and HR partners and HR admins open a merit cycle
+0063_merit_cycle.sql,sensitivity_register,HR-012 registers merit_line (compensation)
+0063_merit_cycle.sql,catalog_column_class,HR-012 register rows (merit_cycle and merit_line and merit_budget_hook) loaded by the policy file migrate.sh applies

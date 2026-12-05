@@ -226,16 +226,16 @@ def test_amounts_and_currencies_are_checked_before_submit(w):
 def test_the_review_is_never_the_manager_who_approves_first(w):
     # Person 8 asks for a rise for person 7, the other HR partner: no HR partner is left, so the review falls back
     # to the HR owner, who must not be the manager approving the first step.
-    r = w.as_(8, f"select hr_event('{PAY}', '{json.dumps(raise_to(7, 999999))}'::jsonb, true, null);")
-    if r.returncode == 0:
-        p = json.loads(w.last(r))
+    p = w.event(8, PAY, raise_to(7, 999999))
+    if steps(p) == ['manager_approval', 'pay_review']:
         people = [x['assignee_person_id'] for x in p['route']]
-        assert steps(p) == ['manager_approval', 'pay_review'] and len(set(people)) == 2
-        assert p['route'][1]['fallback_reason'] == 'no_role_holder'
+        assert len(set(people)) == 2 and p['route'][1]['fallback_reason'] == 'no_role_holder'
         s = w.event(8, PAY, raise_to(7, 999999), dry_run=False)          # the fallback reason is accepted
         assert s['status'] == 'in_progress'
     else:
-        assert 'nobody holds role hr_partner' in r.stderr, r.stderr
+        # The HR owner is the manager approving first, so nobody is left to review: blocked, with the reason (0063).
+        assert p['blocked'] and 'HR-012-NO-REVIEWER' in rules(p)
+        assert 'cannot submit' in w.fail(8, PAY, raise_to(7, 999999), dry_run=False)
 
 
 def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):

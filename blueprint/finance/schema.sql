@@ -5186,6 +5186,74 @@ begin
   end loop;
 end $$;
 
+-- HR-012 merit budget (core 0063 merit_budget_hook): the position-budget headroom of an org, annual, in its currency.
+-- Headroom is the budgeted cost of the filled positions in the org subtree (vacancies leave their budget out) from the
+-- period holding the effective date to the end of that fiscal year, in the latest version known now, less the current
+-- base pay of the people in those positions over the same periods; scaled to the year's periods so it compares with
+-- the annualised merit spend.
+-- Null when it cannot be said honestly: no company above the org, no period or one position budget for the year, a
+-- currency other than the company's (no conversion), base pay in another currency or not annualisable, or (SEC-010)
+-- anyone in the org whose pay the caller may not read: a subtree cannot take complementary suppression, so any hidden
+-- person would let one org's figure less a child org's give the rest's pay.
+create function fin_merit_budget(p_org uuid, p_effective date, p_currency text) returns numeric
+language plpgsql stable security definer as $$
+declare co uuid; ccy text; per fiscal_period; b uuid; v int; nb int; np int; ny int; budgeted numeric; pay numeric;
+        odd int; hidden boolean;
+        aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
+begin
+  select o.company_id into co from org_closure x join org_unit o on o.id = x.ancestor_id
+   where x.descendant_id = p_org and o.company_id is not null order by x.depth limit 1;
+  select c.base_currency into ccy from company c where c.id = co;
+  if co is null or ccy is distinct from upper(p_currency) then
+    return null;
+  end if;
+  select * into per from fiscal_period f where f.company_id = co and p_effective between f.starts_on and f.ends_on;
+  if per.id is null then
+    return null;
+  end if;
+  select count(*), min(id::text)::uuid into nb, b from budget where company_id = co and fiscal_year = per.year and kind = 'position';
+  v := case when nb = 1 then fin_budget_version_at(b, now()) end;
+  if v is null or v < 1 then
+    return null;
+  end if;
+  select count(*), count(*) filter (where f.period >= per.period) into ny, np from fiscal_period f
+   where f.company_id = co and f.year = per.year;
+  -- The positions of the org filled on the effective date, and the base pay of the people in them.
+  with fill as (
+    select a.position_id, a.employment_id from assignment a
+      join position p on p.id = a.position_id and p.valid_during @> p_effective
+      join org_closure x on x.descendant_id = p.supervisory_org_id and x.ancestor_id = p_org
+     where a.valid_during @> p_effective and upper_inf(a.recorded_during)),
+  pos as (select distinct position_id id from fill),
+  who as (select distinct employment_id from fill),
+  base as (
+    select w.employment_id, c.amount, c.currency, merit_annual_factor(c.frequency) f
+      from who w join compensation c on c.employment_id = w.employment_id and c.component = 'base'
+                                    and c.valid_during @> p_effective and upper_inf(c.recorded_during))
+  select (select sum(x.amount) from fin_position_budget x join fiscal_period f on f.id = x.fiscal_period_id
+           where x.budget_id = b and x.version = v and x.position_id in (select id from pos)
+             and f.year = per.year and f.period >= per.period),
+         (select sum(base.amount * base.f) from base),
+         (select count(*)::int from base where base.currency <> ccy or base.f is null),
+         exists (select 1 from who where not (aud or core_can_employment_read(who.employment_id, 'compensation')))
+    into budgeted, pay, odd, hidden;
+  if budgeted is null or odd > 0 or hidden then
+    return null;
+  end if;
+  return round((budgeted - coalesce(pay, 0) * np / ny) * ny / np, 2);
+end $$;
+comment on function fin_merit_budget(uuid, date, text) is 'HR-012 / FIN-014: the annual merit budget of an org for core''s merit_budget_hook: position-budget headroom (budgeted cost of the org''s filled positions from the effective date to year end, latest version, less current base pay) scaled to the year''s periods. Vacant positions are left out. Null without one position budget for the year, in another currency, or when the caller may not read the pay of everyone in the org (SEC-010: no differencing between orgs).';
+revoke execute on function fin_merit_budget(uuid, date, text) from public;
+do $$
+begin
+  execute format('alter function fin_merit_budget(uuid, date, text) set search_path = %s, pg_temp',
+                 (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n));
+end $$;
+insert into merit_budget_hook (handler, purpose)
+values ('fin_merit_budget(uuid, date, text)',
+        'FIN-014 position-budget headroom: budgeted cost of the org''s filled positions to year end less current base pay, per year; vacancies left out')
+on conflict (id) do update set handler = excluded.handler, purpose = excluded.purpose;
+
 -- reporting views (examples)
 create view v_trial_balance as
   select j.company_id, j.fiscal_period_id, l.ledger_account_id, sum(l.debit) debit, sum(l.credit) credit, sum(l.debit - l.credit) net
