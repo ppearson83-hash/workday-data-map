@@ -118,6 +118,7 @@ const modeBadge = m => badge(...MODE[m]);
 const STORE = 'opm-assumptions';
 const today = new Date();
 let cal = { y: today.getUTCFullYear(), m: today.getUTCMonth() + 1 };
+let lens = 'month'; // OPM-008: month, team, group or role
 function assumptions() {
   const a = Object.fromEntries(Object.entries(M.calendar.assumptions).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v.value]));
   try { Object.assign(a, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* ignore a bad saved value */ }
@@ -163,6 +164,92 @@ function agenda(a) {
     <p class="desc">Daily tasks show on the first working day only. Also when something happens: ${events.map(t => `<a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a>`).join(', ')}.</p>`;
 }
 
+// ---- Lenses (OPM-008): one set of tasks seen by month, team, security group or business role ----
+const LENSES = [['month', 'By month'], ['team', 'By team'], ['group', 'By security group'], ['role', 'By business role']];
+const grp = s => M.calendar.lenses.groups.find(g => g.slug === s);
+const rol = s => M.calendar.lenses.roles.find(r => r.slug === s);
+const groupLink = g => `<a class="pill" href="#opmodel/group:${esc(g.slug)}" title="${g.in_map === false ? 'Assumed from the team: the map does not link this group to these processes' : 'The map links this group to the task\'s business processes'}">${esc(g.name)}${g.in_map === false ? ' (assumed)' : ''}</a>`;
+const roleLink = t => `<a href="#opmodel/role:${esc(t.role_slug)}">${esc(t.role)}</a>`;
+const taskLink = t => `<a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a>`;
+
+/** Which months of cal.y each task falls in (a task spanning two months counts in both). */
+function monthsOf(tasks, a) {
+  const by = new Map(tasks.map(t => [t.id, new Set()]));
+  for (let m = 1; m <= 12; m++) for (const o of occurrences(tasks, a, cal.y, m)) by.get(o.task.id)?.add(m);
+  for (const t of tasks) if (t.at.anchor === 'event') by.set(t.id, null);
+  return by;
+}
+
+function lensRows(tasks) {
+  if (lens === 'team') return [...new Set(tasks.map(t => t.team))].map(id => ({ key: id, name: tname(id), href: `#opmodel/team:${id}`, sub: team(id)?.function || '', tasks: tasks.filter(t => t.team === id) }))
+    .sort((p, q) => p.sub.localeCompare(q.sub) || p.name.localeCompare(q.name));
+  if (lens === 'group') return M.calendar.lenses.groups.map(g => ({ key: g.slug, name: g.name, href: `#opmodel/group:${g.slug}`, sub: g.teams.map(tname).join(', '), tasks: tasks.filter(t => g.tasks.includes(t.id)) })).filter(r => r.tasks.length);
+  return M.calendar.lenses.roles.map(r => ({ key: r.slug, name: r.name, href: `#opmodel/role:${r.slug}`, sub: r.teams.map(tname).join(', '), tasks: tasks.filter(t => r.tasks.includes(t.id)) })).filter(r => r.tasks.length);
+}
+
+/** The macro view: one row per team, group or role, one column per month, the number of tasks that fall in it. */
+function yearGrid(a) {
+  const tasks = M.calendar.tasks.filter(inFn), mo = monthsOf(tasks, a), rows = lensRows(tasks);
+  const cell = (r, m) => { const n = r.tasks.filter(t => mo.get(t.id)?.has(m)).length; return `<td class="opm-yr${m === cal.m ? ' opm-yr-now' : ''}">${n ? `<button type="button" class="opm-yr-n" data-m="${m}" style="--n:${Math.min(1, n / 8)}" title="${esc(r.name)}: ${n} tasks in ${esc(MONTHS[m - 1])}">${n}</button>` : ''}</td>`; };
+  const head = `<tr><th scope="col">${esc(LENSES.find(l => l[0] === lens)[1].replace('By ', ''))}</th>${MONTHS.map((n, i) => `<th scope="col" class="opm-yr${i + 1 === cal.m ? ' opm-yr-now' : ''}">${esc(n.slice(0, 3))}</th>`).join('')}<th scope="col">On an event</th></tr>`;
+  const body = rows.map(r => `<tr><th scope="row"><a href="${esc(r.href)}">${esc(r.name)}</a><small>${esc(r.sub)}</small></th>${MONTHS.map((_, i) => cell(r, i + 1)).join('')}
+    <td class="opm-yr">${r.tasks.filter(t => mo.get(t.id) === null).length || ''}</td></tr>`).join('');
+  return `<p class="desc">The year at a glance for ${cal.y}: how many recurring tasks each ${lens === 'team' ? 'team' : lens === 'group' ? 'security group' : 'business role'} has in each month. Pick a number to open that month; pick a name to see its tasks, the process steps it does and the domains it needs.</p>
+    <div class="ds-table-wrap"><table class="ds-table opm-year"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+function lensBar() {
+  return `<div class="ds-segmented opm-lens" role="group" aria-label="Look at the work">${LENSES.map(([k, l]) => `<button type="button" data-lens="${k}" aria-pressed="${lens === k}">${esc(l)}</button>`).join('')}</div>`;
+}
+
+/** A 12-month strip for one task list: the months each task falls in. */
+function taskYear(tasks, a) {
+  const mo = monthsOf(tasks, a);
+  return `<div class="ds-table-wrap"><table class="ds-table opm-year"><thead><tr><th scope="col">Task</th>${MONTHS.map(n => `<th scope="col" class="opm-yr">${esc(n.slice(0, 1))}</th>`).join('')}<th scope="col">When</th></tr></thead><tbody>
+    ${tasks.map(t => `<tr><th scope="row">${taskLink(t)}<small>${esc(tname(t.team))}</small></th>${MONTHS.map((_, i) => `<td class="opm-yr">${mo.get(t.id)?.has(i + 1) ? '<span class="opm-yr-dot" aria-label="yes">●</span>' : ''}</td>`).join('')}<td><small>${esc(when(t, a))}</small></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function stepsList(steps) {
+  return steps.length ? `<ul>${steps.map(x => `<li><a href="#flows/bp:${esc(x.bp_id)}:${esc(x.id)}">${esc(x.name)}</a> <small class="desc">in <a href="#flows/bp:${esc(x.bp_id)}">${esc(x.bp)}</a></small></li>`).join('')}</ul>`
+    : '<p class="desc">The map has no business process step in this group\'s lane for these tasks: the work is Workday tasks, reports and steps outside Workday.</p>';
+}
+
+function groupDetail(slugId, a) {
+  const g = grp(slugId);
+  if (!g) return '';
+  const ts = M.calendar.tasks.filter(t => g.tasks.includes(t.id));
+  const doms = [...new Set(ts.flatMap(t => t.workday.filter(w => w.domain).map(w => w.domain)))];
+  return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Security group · ${g.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
+    <h2>${esc(g.name)}</h2>
+    <p><b>Business roles.</b> ${[...new Map(ts.map(t => [t.role_slug, t])).values()].map(roleLink).join(', ')}</p>
+    <h3>Through the year</h3>${taskYear(ts, a)}
+    <h3>Business process steps in this group's lane (L5)</h3>${stepsList(g.steps)}
+    <h3>Security domains the tasks need</h3><p>${doms.map(d => `${domLink(d)}${g.typical_domains.includes(d) ? '' : ' <small class="desc">(not in this group\'s usual domains)</small>'}`).join(' ') || '<span class="desc">None named</span>'}</p>
+    <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
+}
+
+function roleDetail(slugId, a) {
+  const r = rol(slugId);
+  if (!r) return '';
+  const ts = M.calendar.tasks.filter(t => r.tasks.includes(t.id));
+  const steps = ts.flatMap(t => t.processes.flatMap(p => p.steps.filter(x => x.mine).map(x => ({ ...x, bp_id: p.bp_id, bp: p.name }))));
+  return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Business role · ${r.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
+    <h2>${esc(r.name)}</h2>
+    <p><b>Through the security groups.</b> ${r.groups.map(s => groupLink({ ...grp(s) })).join(' ')}</p>
+    <h3>Through the year</h3>${taskYear(ts, a)}
+    <h3>Business process steps this role does (L5)</h3>${stepsList([...new Map(steps.map(x => [x.bp_id + x.id, x])).values()])}
+    <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
+}
+
+/** Task detail drill-down: each business process from value chain (L1) to its steps (L5), marking the steps in this task's groups' lanes. */
+function drill(t) {
+  if (!t.processes.length) return '';
+  return `<h3>Drill down: value chain to step</h3><ol class="opm-drill">${t.processes.map(p => `<li><div class="opm-crumbs">
+    ${p.l1 ? `<a href="#flows/l1:${esc(p.l1)}"><small>L1</small> ${esc(p.l1_name)}</a> › <a href="#flows/l2:${esc(p.l2)}"><small>L2</small> ${esc(p.l2_name)}</a> › ` : ''}<a href="#flows/bp:${esc(p.bp_id)}"><small>L3</small> ${esc(p.name)}</a> › <a href="#flows/bp:${esc(p.bp_id)}"><small>L4</small> flow</a></div>
+    <ul class="opm-steps">${p.steps.map(x => `<li class="${x.mine ? 'opm-mine' : ''}"><a href="#flows/bp:${esc(p.bp_id)}:${esc(x.id)}"><small>L5</small> ${esc(x.name)}</a> <small class="desc">${x.auto ? 'system' : esc(x.lane || 'no lane')}${x.mine ? ' · this task\'s group' : ''}</small></li>`).join('')}</ul></li>`).join('')}</ol>`;
+}
+
 const WD_KIND = { task: 'Workday task', setup: 'Workday set-up task', report: 'Workday report' };
 const domLink = d => `<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`;
 /** OPM-007: one Workday task, set-up task or report, with the security domain that secures it and whether the task's groups usually hold it. */
@@ -187,7 +274,7 @@ function taskDetail(id, a) {
   return `<article class="ds-card opm-detail" id="opm-task"><span class="ds-eyebrow">${esc(tname(t.team))} · ${esc(when(t, a))}</span>
     <h2>${esc(t.title)}</h2>
     <p><b>Why.</b> ${esc(t.why)}</p>
-    <p><b>Who.</b> ${esc(t.role)} in ${esc(tname(t.team))}, through the Workday security groups ${t.groups.map(g => `<span class="pill" title="${g.in_map ? 'The map links this group to the task\'s business processes' : 'Assumed from the team: the map does not link this group to these processes'}">${esc(g.name)}${g.in_map ? '' : ' (assumed)'}</span>`).join(' ')}</p>
+    <p><b>Who.</b> ${roleLink(t)} in <a href="#opmodel/team:${esc(t.team)}">${esc(tname(t.team))}</a>, through the Workday security groups ${t.groups.map(groupLink).join(' ')}</p>
     ${t.cycles.length ? `<p><b>Part of.</b> ${t.cycles.map(c => `<a href="#opmodel/cycle:${esc(c)}">${esc(M.calendar.cycles.find(x => x.id === c)?.name || c)}</a>`).join(', ')}</p>` : ''}
     <h3>Activities</h3>
     <ol class="opm-acts">${[
@@ -196,6 +283,7 @@ function taskDetail(id, a) {
       ...t.workday.filter(w => w.kind !== 'report').map(wdItem),
       ...t.workday.filter(w => w.kind === 'report').map(wdItem),
       ...t.manual.map(m => `<li><span class="opm-where opm-w-man">Outside Workday</span> ${esc(m)}</li>`)].join('')}</ol>
+    ${drill(t)}
     <p><b>Agent fit.</b> ${modeBadge(t.mode)} ${esc(t.mode_why)}</p>
     <p><b>What an agent does.</b> ${esc(t.agent)}</p>
     ${t.redesign ? `<p><b>Redesign.</b> ${esc(t.redesign)}</p>` : ''}
@@ -290,7 +378,8 @@ function calendarSection(a) {
     ${assumptionForm(a)}
     <h3>End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
     ${cycleCards()}
-    <h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>${agenda(a)}
+    <h3 id="opm-lenses">Look at the work</h3>${lensBar()}
+    ${lens === 'month' ? `<h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>${agenda(a)}` : yearGrid(a)}
     <details class="opm-more"><summary>Every task as a standard operating procedure</summary>${sopTable(a)}</details>`;
 }
 
@@ -315,7 +404,7 @@ function render(arg = '') {
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--build"><span class="ds-eyebrow">Build · Operating model</span>
       <h1 class="ds-title">Who runs each process, and how the work is shared</h1>
       <p class="ds-lede">The process map grouped into the teams that run it: ${M.teams.length} teams across ${M.tiers.length} service tiers, where they overlap, who is responsible and accountable in each area, where duties must be split, and where agents help.</p></section>
-    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}${arg.startsWith('task:') ? taskDetail(arg.slice(5), assumptions()) : ''}${arg.startsWith('cycle:') ? cycleDetail(arg.slice(6)) : ''}
+    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}${arg.startsWith('task:') ? taskDetail(arg.slice(5), assumptions()) : ''}${arg.startsWith('cycle:') ? cycleDetail(arg.slice(6)) : ''}${arg.startsWith('group:') ? groupDetail(arg.slice(6), assumptions()) : ''}${arg.startsWith('role:') ? roleDetail(arg.slice(5), assumptions()) : ''}
     <div class="ds-callout ds-callout--warning"><b>How sure this is.</b> Teams group the delivered Workday security groups by role. Of ${b.links} links between a team and a process, ${b.links - b.inferred_links} come from Workday documentation and ${b.inferred_links} were inferred; ${b.areas_inferred} processes were placed in an area by their name. None is checked against a tenant yet, and documented approval chains have often been wrong against a real one, so treat this as the starting design and confirm it with the tenant's own routing.</div>
     <div class="ds-grid ds-grid--stats">
       ${statTile({ label: 'Teams', value: M.teams.length, note: `${M.tiers.length} service tiers` })}
@@ -339,6 +428,7 @@ function render(arg = '') {
   if (arg.startsWith('team:')) el.querySelector('#opm-team')?.scrollIntoView({ block: 'start' });
   if (arg.startsWith('task:')) el.querySelector('#opm-task')?.scrollIntoView({ block: 'start' });
   if (arg.startsWith('cycle:')) el.querySelector('#opm-cycle')?.scrollIntoView({ block: 'start' });
+  if (/^(group|role):/.test(arg)) el.querySelector('#opm-lensdetail')?.scrollIntoView({ block: 'start' });
   el.querySelector('#opm-bpmn')?.addEventListener('click', e => {
     const c = M.calendar.cycles.find(x => x.id === e.target.dataset.c);
     const a = document.createElement('a');
@@ -352,6 +442,8 @@ function wireCalendar(el) {
   const wrap = el.querySelector('#opm-calwrap');
   const redraw = (keepOpen) => { wrap.innerHTML = calendarSection(assumptions()); if (keepOpen) wrap.querySelector('#opm-assume').open = true; wireCalendar(el); };
   wrap.querySelector('#opm-month')?.addEventListener('change', e => { cal.m = +e.target.value; redraw(); });
+  wrap.querySelector('.opm-lens')?.addEventListener('click', e => { const k = e.target.closest('button')?.dataset.lens; if (k) { lens = k; redraw(); wrap.querySelector(`[data-lens="${k}"]`)?.focus(); } });
+  wrap.querySelectorAll('.opm-yr-n').forEach(b => b.addEventListener('click', () => { cal.m = +b.dataset.m; lens = 'month'; redraw(); wrap.querySelector('#opm-lenses')?.scrollIntoView({ block: 'start' }); }));
   wrap.querySelector('#opm-year')?.addEventListener('change', e => { const y = +e.target.value; if (y >= 2000 && y <= 2100) { cal.y = y; redraw(); } });
   wrap.querySelector('#opm-reset')?.addEventListener('click', () => { localStorage.removeItem(STORE); redraw(true); });
   wrap.querySelectorAll('#opm-assume [data-k]').forEach(inp => inp.addEventListener('change', () => {

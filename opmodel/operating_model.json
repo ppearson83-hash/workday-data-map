@@ -4398,10 +4398,12 @@
     "groups": [
      {
       "name": "Accounts Payable Specialist",
+      "slug": "accounts-payable-specialist",
       "in_map": true
      },
      {
       "name": "Accounts Payable Data Entry Specialist",
+      "slug": "accounts-payable-data-entry-specialist",
       "in_map": true
      }
     ],
@@ -4416,8 +4418,67 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Supplier Invoice / Invoice Workbench / OCR / EIB)",
+        "lane": "Accounts Payable Data Entry Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Initiate Supplier Accounts Match Event (service)",
+        "lane": "Accounts Payable Data Entry Specialist",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Check Budget",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Review Supplier Invoice (optional)",
+        "lane": "Supplier Invoice Designated Approver",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Approval (Supplier Invoice Designated Approver / cost center manager)",
+        "lane": "Supplier Invoice Designated Approver",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Initiate Register Business Assets from Invoice (optional)",
+        "lane": "Accounts Payable Data Entry Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s7",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "supplier_accounts_match_event",
@@ -4425,8 +4486,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Service: run match rules (2/3-way, tolerances)",
+        "lane": "Accounts Payable Operations Lead",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Route match exceptions to AP / Buyer",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion (matched / overridden)",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4445,7 +4533,8 @@
     "cycles": [
      "month_end_close",
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "accounts-payable-specialist"
    },
    {
     "id": "receipt_accruals",
@@ -4498,10 +4587,12 @@
     "groups": [
      {
       "name": "Buyer",
+      "slug": "buyer",
       "in_map": false
      },
      {
       "name": "Receiver",
+      "slug": "receiver",
       "in_map": false
      }
     ],
@@ -4515,8 +4606,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.requisition_and_buy",
-      "l2_name": "Requisition and buy"
+      "l2_name": "Requisition and buy",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Receipt Accrual Event",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4527,7 +4645,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "buyer"
    },
    {
     "id": "manual_accruals",
@@ -4588,6 +4707,7 @@
     "groups": [
      {
       "name": "Accountant",
+      "slug": "accountant",
       "in_map": true
      }
     ],
@@ -4602,8 +4722,43 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Journal / EIB / Import Accounting Journal)",
+        "lane": "Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Check Budget (optional service step)",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Review/Approval by Accounting Manager or Controller",
+        "lane": "Accounting Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Post Journal (manual or auto-complete)",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "prepaid_spend_amortization_event",
@@ -4611,8 +4766,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Prepaid Spend Amortization Event",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "recurring_journal_generation",
@@ -4620,8 +4802,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Create recurring template",
+        "lane": "Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Scheduled job generates journals",
+        "lane": "Accountant",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Journals follow Accounting Journal Event",
+        "lane": "Accountant",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4638,7 +4847,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "accountant"
    },
    {
     "id": "depreciation",
@@ -4681,10 +4891,12 @@
     "groups": [
      {
       "name": "Asset Accountant",
+      "slug": "asset-accountant",
       "in_map": true
      },
      {
       "name": "Asset Specialist",
+      "slug": "asset-specialist",
       "in_map": true
      }
     ],
@@ -4698,8 +4910,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "a2r",
+      "l1_name": "Acquire to Retire",
       "l2": "a2r.register_and_maintain_assets",
-      "l2_name": "Register and maintain assets"
+      "l2_name": "Register and maintain assets",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Depreciate Assets job per company/book/period",
+        "lane": "Asset Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Review",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Post depreciation journals",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "asset_registration_event",
@@ -4707,8 +4946,51 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "a2r",
+      "l1_name": "Acquire to Retire",
       "l2": "a2r.register_and_maintain_assets",
-      "l2_name": "Register and maintain assets"
+      "l2_name": "Register and maintain assets",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Register Assets, or from Receipt/Supplier Invoice)",
+        "lane": "Asset Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Register Asset and Review Trackable Lines",
+        "lane": "Controller",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Assign Asset Accounting Information (capital assets)",
+        "lane": "Asset Accountant",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Approval",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "asset_disposal_event",
@@ -4716,8 +4998,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "a2r",
+      "l1_name": "Acquire to Retire",
       "l2": "a2r.register_and_maintain_assets",
-      "l2_name": "Register and maintain assets"
+      "l2_name": "Register and maintain assets",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Dispose Business Asset)",
+        "lane": "Asset Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4735,7 +5044,8 @@
     "domains_more": 14,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "asset-accountant"
    },
    {
     "id": "payroll_journal",
@@ -4786,6 +5096,7 @@
     "groups": [
      {
       "name": "Accountant",
+      "slug": "accountant",
       "in_map": true
      }
     ],
@@ -4799,8 +5110,43 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Journal / EIB / Import Accounting Journal)",
+        "lane": "Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Check Budget (optional service step)",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Review/Approval by Accounting Manager or Controller",
+        "lane": "Accounting Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Post Journal (manual or auto-complete)",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "allocation_run",
@@ -4808,8 +5154,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Run Allocation task",
+        "lane": "Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Review generated journal",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Post",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4827,7 +5200,8 @@
     "cycles": [
      "month_end_close",
      "payroll_cycle"
-    ]
+    ],
+    "role_slug": "accountant"
    },
    {
     "id": "bank_rec",
@@ -4889,10 +5263,12 @@
     "groups": [
      {
       "name": "Cash Manager",
+      "slug": "cash-manager",
       "in_map": true
      },
      {
       "name": "Settlement Specialist",
+      "slug": "settlement-specialist",
       "in_map": false
      }
     ],
@@ -4907,8 +5283,19 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Import BAI2/CAMT.053 via integration or manual entry",
+        "lane": "Cash Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "bank_reconciliation",
@@ -4916,8 +5303,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Auto Reconcile Bank Statements job (rules)",
+        "lane": "Cash Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Manual reconcile exceptions",
+        "lane": "Cash Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Create ad hoc bank transactions for fees/interest",
+        "lane": "Cash Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -4935,7 +5349,8 @@
     "domains_more": 1,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "cash-manager"
    },
    {
     "id": "subledger_tieout",
@@ -4986,10 +5401,12 @@
     "groups": [
      {
       "name": "Accounting Manager",
+      "slug": "accounting-manager",
       "in_map": false
      },
      {
       "name": "Accountant",
+      "slug": "accountant",
       "in_map": false
      }
     ],
@@ -5004,8 +5421,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Reconciliation Period Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5016,7 +5460,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "accounting-manager"
    },
    {
     "id": "intercompany",
@@ -5064,6 +5509,7 @@
     "groups": [
      {
       "name": "Accountant",
+      "slug": "accountant",
       "in_map": false
      }
     ],
@@ -5077,8 +5523,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Accounting Journal Intercompany Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "direct_intercompany_netting_transaction_group_event",
@@ -5086,8 +5559,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Direct Intercompany Netting Transaction Group Event",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5096,7 +5596,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "accountant"
    },
    {
     "id": "fx_reval",
@@ -5141,6 +5642,7 @@
     "groups": [
      {
       "name": "Accountant",
+      "slug": "accountant",
       "in_map": false
      }
     ],
@@ -5154,8 +5656,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Revaluation Run Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5166,7 +5695,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "accountant"
    },
    {
     "id": "allocations",
@@ -5210,6 +5740,7 @@
     "groups": [
      {
       "name": "Accounting Manager",
+      "slug": "accounting-manager",
       "in_map": true
      }
     ],
@@ -5223,8 +5754,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Run Allocation task",
+        "lane": "Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review generated journal",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Post",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5240,7 +5798,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "accounting-manager"
    },
    {
     "id": "revenue_rec",
@@ -5292,10 +5851,12 @@
     "groups": [
      {
       "name": "Revenue Accountant",
+      "slug": "revenue-accountant",
       "in_map": true
      },
      {
       "name": "Revenue Specialist",
+      "slug": "revenue-specialist",
       "in_map": false
      }
     ],
@@ -5309,8 +5870,27 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.recognise_revenue",
-      "l2_name": "Recognise revenue"
+      "l2_name": "Recognise revenue",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Scheduled job recognizes due installments",
+        "lane": "Revenue Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Posts revenue journals",
+        "lane": "Revenue Accountant",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "revenue_recognition_schedule_event",
@@ -5318,8 +5898,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.recognise_revenue",
-      "l2_name": "Recognise revenue"
+      "l2_name": "Recognise revenue",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (from contract)",
+        "lane": "Revenue Accountant",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval",
+        "lane": "Approver per BP policy (Billing and revenue)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5337,7 +5944,8 @@
     "domains_more": 6,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "revenue-accountant"
    },
    {
     "id": "close_pack",
@@ -5395,6 +6003,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": true
      }
     ],
@@ -5408,8 +6017,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Close/Open Period)",
+        "lane": "Accounting Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval by Controller",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Period status change (Open -> Close in Progress -> Closed)",
+        "lane": "Accounting Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5422,7 +6058,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "period_close",
@@ -5476,6 +6113,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": true
      }
     ],
@@ -5489,8 +6127,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Close/Open Period)",
+        "lane": "Accounting Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval by Controller",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Period status change (Open -> Close in Progress -> Closed)",
+        "lane": "Accounting Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5503,7 +6168,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "consolidation",
@@ -5549,6 +6215,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": true
      }
     ],
@@ -5562,8 +6229,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Run currency translation",
+        "lane": "Controller",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Generate elimination journals",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Review consolidated trial balance",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "cta_run_event",
@@ -5571,8 +6265,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate CTA Run Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5583,7 +6304,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "budget_vs_actual",
@@ -5630,10 +6352,12 @@
     "groups": [
      {
       "name": "Budget Analyst",
+      "slug": "budget-analyst",
       "in_map": false
      },
      {
       "name": "Budget Manager",
+      "slug": "budget-manager",
       "in_map": true
      }
     ],
@@ -5647,8 +6371,27 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Service/sub-step in spend BPs",
+        "lane": "Budget Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Override request to Budget Manager on failure",
+        "lane": "Budget Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5659,7 +6402,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "budget-analyst"
    },
    {
     "id": "reforecast",
@@ -5700,10 +6444,12 @@
     "groups": [
      {
       "name": "Budget Manager",
+      "slug": "budget-manager",
       "in_map": true
      },
      {
       "name": "Budget Analyst",
+      "slug": "budget-analyst",
       "in_map": true
      }
     ],
@@ -5717,8 +6463,43 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Budget/Plan or import)",
+        "lane": "Budget Analyst",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Review",
+        "lane": "Controller",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval (Budget Manager / Controller)",
+        "lane": "Budget Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Completion (budget available for budget checking)",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "budget_amendment_event",
@@ -5726,8 +6507,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Budget Amendment / for Organization)",
+        "lane": "Budget Analyst",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion (amounts become Available)",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5745,7 +6553,8 @@
     "domains_more": 25,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "budget-manager"
    },
    {
     "id": "account_certification",
@@ -5783,6 +6592,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": false
      }
     ],
@@ -5796,8 +6606,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Account Certification Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5806,7 +6643,8 @@
     "domains_more": 0,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "vat_return",
@@ -5853,6 +6691,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": false
      }
     ],
@@ -5867,8 +6706,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Tax Declaration Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5878,7 +6744,8 @@
      "Reports: Transaction Tax"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "controller"
    },
    {
     "id": "year_end",
@@ -5923,10 +6790,12 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": true
      },
      {
       "name": "Auditor",
+      "slug": "auditor",
       "in_map": false
      }
     ],
@@ -5940,8 +6809,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.account_and_close",
-      "l2_name": "Account and close"
+      "l2_name": "Account and close",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Close/Open Period)",
+        "lane": "Accounting Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval by Controller",
+        "lane": "Controller",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Period status change (Open -> Close in Progress -> Closed)",
+        "lane": "Accounting Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "budgetary_roll_forward_close_event",
@@ -5949,8 +6845,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Budgetary Roll Forward Close Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -5963,7 +6886,8 @@
     "domains_more": 0,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "annual_budget",
@@ -6009,10 +6933,12 @@
     "groups": [
      {
       "name": "Budget Manager",
+      "slug": "budget-manager",
       "in_map": true
      },
      {
       "name": "Budget Analyst",
+      "slug": "budget-analyst",
       "in_map": true
      }
     ],
@@ -6027,8 +6953,43 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Budget/Plan or import)",
+        "lane": "Budget Analyst",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Review",
+        "lane": "Controller",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval (Budget Manager / Controller)",
+        "lane": "Budget Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Completion (budget available for budget checking)",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "position_budget_event",
@@ -6036,8 +6997,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Position Budget Event",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6055,7 +7043,8 @@
     "domains_more": 24,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "budget-manager"
    },
    {
     "id": "payment_proposal",
@@ -6102,6 +7091,7 @@
     "groups": [
      {
       "name": "Accounts Payable Settlement Specialist",
+      "slug": "accounts-payable-settlement-specialist",
       "in_map": true
      }
     ],
@@ -6115,8 +7105,59 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Settlement Run, manual or scheduled with auto-select filters)",
+        "lane": "Settlement Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Manage exceptions",
+        "lane": "Settlement Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval",
+        "lane": "Settlement Specialist",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Process payments",
+        "lane": "Settlement Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Payment Release (subprocess)",
+        "lane": "Settlement Specialist",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Payment Printing / Print Checks (subprocess)",
+        "lane": "Settlement Specialist",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6134,7 +7175,8 @@
     "domains_more": 30,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "accounts-payable-settlement-specialist"
    },
    {
     "id": "payment_release",
@@ -6182,10 +7224,12 @@
     "groups": [
      {
       "name": "Treasurer",
+      "slug": "treasurer",
       "in_map": true
      },
      {
       "name": "Cash Manager",
+      "slug": "cash-manager",
       "in_map": false
      }
     ],
@@ -6199,8 +7243,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Approval of payment release",
+        "lane": "Settlement Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Transmit payment file (ISO 20022/ACH/EDI)",
+        "lane": "Settlement Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Await acknowledgement",
+        "lane": "Settlement Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6212,7 +7283,8 @@
     "domains_more": 0,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "treasurer"
    },
    {
     "id": "supplier_bank_change",
@@ -6260,6 +7332,7 @@
     "groups": [
      {
       "name": "Supplier Administrator",
+      "slug": "supplier-administrator",
       "in_map": true
      }
     ],
@@ -6274,8 +7347,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Supplier Settlement Bank Account Change Event",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "supplier_change_event",
@@ -6283,8 +7383,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Change Supplier)",
+        "lane": "Supplier Administrator",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval (esp. bank detail changes)",
+        "lane": "Supplier Administrator",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6299,7 +7426,8 @@
     "domains_more": 0,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "supplier-administrator"
    },
    {
     "id": "cash_position",
@@ -6337,6 +7465,7 @@
     "groups": [
      {
       "name": "Cash Manager",
+      "slug": "cash-manager",
       "in_map": true
      }
     ],
@@ -6350,8 +7479,19 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Import BAI2/CAMT.053 via integration or manual entry",
+        "lane": "Cash Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6367,7 +7507,8 @@
     "domains_more": 0,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "cash-manager"
    },
    {
     "id": "cash_forecast",
@@ -6404,10 +7545,12 @@
     "groups": [
      {
       "name": "Cash Manager",
+      "slug": "cash-manager",
       "in_map": false
      },
      {
       "name": "Treasurer",
+      "slug": "treasurer",
       "in_map": false
      }
     ],
@@ -6421,8 +7564,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Cash Forecast Event 2.0",
+        "lane": "Process owner (Finance and accounting)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Finance and accounting)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6431,7 +7601,8 @@
      "Process: Cash Forecast Reporting"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "cash-manager"
    },
    {
     "id": "cash_application",
@@ -6474,10 +7645,12 @@
     "groups": [
      {
       "name": "Customer Payment Specialist",
+      "slug": "customer-payment-specialist",
       "in_map": true
      },
      {
       "name": "Accounts Receivable Specialist",
+      "slug": "accounts-receivable-specialist",
       "in_map": false
      }
     ],
@@ -6491,8 +7664,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Record Customer Payment / from Bank Statement Line / lockbox)",
+        "lane": "Customer Payment Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval (if configured)",
+        "lane": "Customer Payment Specialist",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Apply (subprocess)",
+        "lane": "Customer Payment Specialist",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "customer_payment_application_event",
@@ -6500,8 +7700,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "r2r",
+      "l1_name": "Record to Report",
       "l2": "r2r.bank_settle_and_pay",
-      "l2_name": "Bank, settle and pay"
+      "l2_name": "Bank, settle and pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Apply / Auto-Apply Customer Payments)",
+        "lane": "Customer Payment Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval",
+        "lane": "Customer Payment Specialist",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6519,7 +7746,8 @@
     "domains_more": 10,
     "cycles": [
      "order_to_cash"
-    ]
+    ],
+    "role_slug": "customer-payment-specialist"
    },
    {
     "id": "collections",
@@ -6559,10 +7787,12 @@
     "groups": [
      {
       "name": "Collector",
+      "slug": "collector",
       "in_map": true
      },
      {
       "name": "Accounts Receivable Specialist",
+      "slug": "accounts-receivable-specialist",
       "in_map": false
      }
     ],
@@ -6576,8 +7806,19 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.invoice_and_collect",
-      "l2_name": "Invoice and collect"
+      "l2_name": "Invoice and collect",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Maintain Dispute / Maintain Collection tasks",
+        "lane": "Collector",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "dunning_letter_email_event",
@@ -6585,8 +7826,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.invoice_and_collect",
-      "l2_name": "Invoice and collect"
+      "l2_name": "Invoice and collect",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Dunning Letter Email Event",
+        "lane": "Process owner (Billing and revenue)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Billing and revenue)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6600,7 +7868,8 @@
     "domains_more": 0,
     "cycles": [
      "order_to_cash"
-    ]
+    ],
+    "role_slug": "collector"
    },
    {
     "id": "bad_debt_review",
@@ -6641,6 +7910,7 @@
     "groups": [
      {
       "name": "Accounts Receivable Analyst",
+      "slug": "accounts-receivable-analyst",
       "in_map": false
      }
     ],
@@ -6654,8 +7924,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.invoice_and_collect",
-      "l2_name": "Invoice and collect"
+      "l2_name": "Invoice and collect",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Write Off Customer Invoice)",
+        "lane": "Collector",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (Accounting Manager / Controller by threshold)",
+        "lane": "Accounting Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6669,7 +7966,8 @@
     "domains_more": 0,
     "cycles": [
      "order_to_cash"
-    ]
+    ],
+    "role_slug": "accounts-receivable-analyst"
    },
    {
     "id": "customer_invoicing",
@@ -6722,6 +8020,7 @@
     "groups": [
      {
       "name": "Customer Billing Specialist",
+      "slug": "customer-billing-specialist",
       "in_map": true
      }
     ],
@@ -6735,8 +8034,59 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.invoice_and_collect",
-      "l2_name": "Invoice and collect"
+      "l2_name": "Invoice and collect",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Customer Invoice / from Billing Schedule / EIB)",
+        "lane": "Accounts Receivable Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Custom validations",
+        "lane": "Accounts Receivable Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval",
+        "lane": "Customer Payment Specialist",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Print Customer Invoice Service",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Email Customer Invoice Service",
+        "lane": "Workday (system)",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "create_customer_invoices_for_billing_installments",
@@ -6744,8 +8094,27 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.bill",
-      "l2_name": "Bill"
+      "l2_name": "Bill",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Scheduled run",
+        "lane": "Billing Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Invoices created (draft or submitted to Customer Invoice Event)",
+        "lane": "Billing Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6764,7 +8133,8 @@
     "cycles": [
      "month_end_close",
      "order_to_cash"
-    ]
+    ],
+    "role_slug": "customer-billing-specialist"
    },
    {
     "id": "expense_audit",
@@ -6805,10 +8175,12 @@
     "groups": [
      {
       "name": "Expense Analyst",
+      "slug": "expense-analyst",
       "in_map": true
      },
      {
       "name": "Expense Partner",
+      "slug": "expense-partner",
       "in_map": true
      }
     ],
@@ -6822,8 +8194,59 @@
       "autonomy": "rule_completed",
       "start_and_approve": true,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.expenses",
-      "l2_name": "Expenses"
+      "l2_name": "Expenses",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (self-service or delegate; receipt scanning)",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Expense Partner review (audit)",
+        "lane": "Expense Partner",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Manager approval",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Cost center manager approval (conditional)",
+        "lane": "Cost Center Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Check Budget",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Settlement",
+        "lane": "Employee As Self",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6841,7 +8264,8 @@
     "domains_more": 26,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "expense-analyst"
    },
    {
     "id": "po_cleanup",
@@ -6874,6 +8298,7 @@
     "groups": [
      {
       "name": "Buyer",
+      "slug": "buyer",
       "in_map": true
      }
     ],
@@ -6887,8 +8312,51 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.requisition_and_buy",
-      "l2_name": "Requisition and buy"
+      "l2_name": "Requisition and buy",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (from sourced requisition or Create PO)",
+        "lane": "Buyer",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Check Budget",
+        "lane": "Workday (system)",
+        "kind": "system",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval",
+        "lane": "Buyer",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Purchase Order Issue (subprocess)",
+        "lane": "Buyer",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "procurement_roll_forward",
@@ -6896,8 +8364,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.requisition_and_buy",
-      "l2_name": "Requisition and buy"
+      "l2_name": "Requisition and buy",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate Procurement Roll Forward",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6915,7 +8410,8 @@
     "domains_more": 11,
     "cycles": [
      "procure_to_pay"
-    ]
+    ],
+    "role_slug": "buyer"
    },
    {
     "id": "supplier_review",
@@ -6947,6 +8443,7 @@
     "groups": [
      {
       "name": "Supplier Administrator",
+      "slug": "supplier-administrator",
       "in_map": true
      }
     ],
@@ -6960,8 +8457,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Change Supplier)",
+        "lane": "Supplier Administrator",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval (esp. bank detail changes)",
+        "lane": "Supplier Administrator",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -6974,7 +8498,8 @@
      "Set Up: Bank Entity"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "supplier-administrator"
    },
    {
     "id": "form_1099",
@@ -7008,6 +8533,7 @@
     "groups": [
      {
       "name": "1099 Specialist",
+      "slug": "1099-specialist",
       "in_map": false
      }
     ],
@@ -7022,8 +8548,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate 1099 Adjustment",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "form_1099_electronic_filing_run_event",
@@ -7031,8 +8584,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2p",
+      "l1_name": "Procure to Pay",
       "l2": "p2p.manage_suppliers_and_invoices",
-      "l2_name": "Manage suppliers and invoices"
+      "l2_name": "Manage suppliers and invoices",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate 1099 Electronic Filing Run Event",
+        "lane": "Process owner (Procurement and AP)",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (per BP policy)",
+        "lane": "Approver per BP policy (Procurement and AP)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Complete and update records",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -7041,7 +8621,8 @@
      "Reports: Supplier Accounts 1099 - USA"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "1099-specialist"
    },
    {
     "id": "hr_changes_chase",
@@ -7095,6 +8676,7 @@
     "groups": [
      {
       "name": "HR Administrator",
+      "slug": "hr-administrator",
       "in_map": true
      }
     ],
@@ -7108,8 +8690,107 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Hire Employee",
+        "lane": "HR Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Propose Compensation Hire",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Change Organization Assignments for Worker",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Assign Pay Group",
+        "lane": "Payroll Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Edit Government IDs",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Consolidated approval (Manager / HR / Compensation)",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Create Workday Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Onboarding",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Benefit Event - New Hire",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s10",
+        "name": "Third-party payroll / IT provisioning integration",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s11",
+        "name": "Prepare workspace / equipment",
+        "lane": "IT Support / Facilities",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s12",
+        "name": "Notify manager and HR of completed hire",
+        "lane": "Manager",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "change_job",
@@ -7117,8 +8798,83 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Change Job (reason: transfer/promotion/demotion/lateral)",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Proposed manager approval (transfer)",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Change Organization Assignments for Worker",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Propose Compensation Change",
+        "lane": "Manager",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Compensation approval",
+        "lane": "Compensation Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "HR Partner approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Assign Pay Group",
+        "lane": "Payroll Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Onboarding (internal mover)",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Notify worker / managers",
+        "lane": "Employee As Self",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "termination",
@@ -7126,8 +8882,107 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Terminate Employee / Submit Resignation",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review Worker Initiated Termination",
+        "lane": "Manager",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "HR Partner approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Manage Business Processes for Worker (cancel pending)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Assign Roles (reassign managed roles)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Benefit Event - Termination",
+        "lane": "Benefits Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Request One-Time Payment (payout/severance)",
+        "lane": "Compensation Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Exit interview questionnaire",
+        "lane": "Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Collect equipment / revoke access",
+        "lane": "IT Support",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s10",
+        "name": "Terminate User Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s11",
+        "name": "Payroll / IT deprovisioning integration",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s12",
+        "name": "Notify payroll, IT and manager",
+        "lane": "Payroll Partner",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7152,7 +9007,8 @@
     "domains_more": 24,
     "cycles": [
      "payroll_cycle"
-    ]
+    ],
+    "role_slug": "hr-administrator"
    },
    {
     "id": "payroll_inputs",
@@ -7191,10 +9047,12 @@
     "groups": [
      {
       "name": "Payroll Administrator",
+      "slug": "payroll-administrator",
       "in_map": true
      },
      {
       "name": "Payroll Partner",
+      "slug": "payroll-partner",
       "in_map": true
      }
     ],
@@ -7208,8 +9066,27 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.pay",
-      "l2_name": "Pay"
+      "l2_name": "Pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Add Payroll Input",
+        "lane": "Payroll Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Payroll review",
+        "lane": "Payroll Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "request_one_time_payment",
@@ -7217,8 +9094,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.reward",
-      "l2_name": "Reward"
+      "l2_name": "Reward",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Request One-Time Payment",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Compensation approval",
+        "lane": "Compensation Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Notify payroll",
+        "lane": "Payroll Partner",
+        "kind": "notification",
+        "auto": true,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -7233,7 +9137,8 @@
      "payroll_cycle",
      "reward_cycle",
      "benefits_year"
-    ]
+    ],
+    "role_slug": "payroll-administrator"
    },
    {
     "id": "payroll_reconcile",
@@ -7280,6 +9185,7 @@
     "groups": [
      {
       "name": "Payroll Partner",
+      "slug": "payroll-partner",
       "in_map": true
      }
     ],
@@ -7293,8 +9199,27 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.pay",
-      "l2_name": "Pay"
+      "l2_name": "Pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Add Payroll Input",
+        "lane": "Payroll Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Payroll review",
+        "lane": "Payroll Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -7307,7 +9232,8 @@
     "domains_more": 0,
     "cycles": [
      "payroll_cycle"
-    ]
+    ],
+    "role_slug": "payroll-partner"
    },
    {
     "id": "payroll_approve",
@@ -7354,10 +9280,12 @@
     "groups": [
      {
       "name": "Payroll Partner",
+      "slug": "payroll-partner",
       "in_map": true
      },
      {
       "name": "Payroll Settlement Specialist",
+      "slug": "payroll-settlement-specialist",
       "in_map": false
      }
     ],
@@ -7371,8 +9299,27 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.pay",
-      "l2_name": "Pay"
+      "l2_name": "Pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Add Payroll Input",
+        "lane": "Payroll Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Payroll review",
+        "lane": "Payroll Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -7385,7 +9332,8 @@
     "domains_more": 0,
     "cycles": [
      "payroll_cycle"
-    ]
+    ],
+    "role_slug": "payroll-partner"
    },
    {
     "id": "absence_review",
@@ -7432,10 +9380,12 @@
     "groups": [
      {
       "name": "Absence Partner",
+      "slug": "absence-partner",
       "in_map": true
      },
      {
       "name": "Absence Administrator",
+      "slug": "absence-administrator",
       "in_map": false
      }
     ],
@@ -7450,8 +9400,51 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.time_off_and_leave",
-      "l2_name": "Time off and leave"
+      "l2_name": "Time off and leave",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Request Leave of Absence",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Manager approval",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Absence Partner approval",
+        "lane": "Absence Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Benefit Event - Leave",
+        "lane": "Benefits Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Payroll impact review",
+        "lane": "Payroll Partner",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "return_from_leave",
@@ -7459,8 +9452,35 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.time_off_and_leave",
-      "l2_name": "Time off and leave"
+      "l2_name": "Time off and leave",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Return from Leave",
+        "lane": "Absence Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Absence Partner approval",
+        "lane": "Absence Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Benefit Event - Return",
+        "lane": "Benefits Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7479,7 +9499,8 @@
     "cycles": [
      "payroll_cycle",
      "leave_year"
-    ]
+    ],
+    "role_slug": "absence-partner"
    },
    {
     "id": "time_off_approvals",
@@ -7523,6 +9544,7 @@
     "groups": [
      {
       "name": "Manager",
+      "slug": "manager",
       "in_map": true
      }
     ],
@@ -7536,8 +9558,35 @@
       "autonomy": "rule_completed",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.time_off_and_leave",
-      "l2_name": "Time off and leave"
+      "l2_name": "Time off and leave",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Request Time Off",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Manager approval",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Notify worker",
+        "lane": "Employee As Self",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -7558,7 +9607,8 @@
     "cycles": [
      "payroll_cycle",
      "leave_year"
-    ]
+    ],
+    "role_slug": "line-manager"
    },
    {
     "id": "headcount_pack",
@@ -7604,6 +9654,7 @@
     "groups": [
      {
       "name": "HR Partner",
+      "slug": "hr-partner",
       "in_map": false
      }
     ],
@@ -7615,7 +9666,8 @@
     "informed": [],
     "domains": [],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "hr-business-partner"
    },
    {
     "id": "contract_ends",
@@ -7654,6 +9706,7 @@
     "groups": [
      {
       "name": "HR Partner",
+      "slug": "hr-partner",
       "in_map": true
      }
     ],
@@ -7667,8 +9720,43 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "End Contingent Worker Contract",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "HR Partner approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Assign Roles",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Terminate User Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "termination",
@@ -7676,8 +9764,107 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Terminate Employee / Submit Resignation",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review Worker Initiated Termination",
+        "lane": "Manager",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "HR Partner approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Manage Business Processes for Worker (cancel pending)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Assign Roles (reassign managed roles)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s6",
+        "name": "Benefit Event - Termination",
+        "lane": "Benefits Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Request One-Time Payment (payout/severance)",
+        "lane": "Compensation Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Exit interview questionnaire",
+        "lane": "Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Collect equipment / revoke access",
+        "lane": "IT Support",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s10",
+        "name": "Terminate User Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s11",
+        "name": "Payroll / IT deprovisioning integration",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s12",
+        "name": "Notify payroll, IT and manager",
+        "lane": "Payroll Partner",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7699,7 +9886,8 @@
      "Worker Data: Historical Staffing Information"
     ],
     "domains_more": 2,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "hr-business-partner"
    },
    {
     "id": "requisitions",
@@ -7743,10 +9931,12 @@
     "groups": [
      {
       "name": "Recruiter",
+      "slug": "recruiter",
       "in_map": true
      },
      {
       "name": "Recruiting Administrator",
+      "slug": "recruiting-administrator",
       "in_map": false
      }
     ],
@@ -7761,8 +9951,59 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.attract_and_recruit",
-      "l2_name": "Attract and recruit"
+      "l2_name": "Attract and recruit",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Create Job Requisition",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approve requisition (management chain)",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "HR / budget approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Assign Roles (Recruiter, Hiring Manager)",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Post job to career site",
+        "lane": "Recruiter",
+        "kind": "to-do",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s6",
+        "name": "Notify recruiter requisition open",
+        "lane": "Recruiter",
+        "kind": "notification",
+        "auto": true,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "job_application",
@@ -7770,8 +10011,83 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.attract_and_recruit",
-      "l2_name": "Attract and recruit"
+      "l2_name": "Attract and recruit",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Apply / add candidate",
+        "lane": "Candidate or Recruiter",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Screen (move forward or disposition)",
+        "lane": "Recruiter",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Assessment",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Interview (schedule, feedback)",
+        "lane": "Recruiting Coordinator / Interviewers",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Reference Check",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s6",
+        "name": "Offer",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s7",
+        "name": "Background Check",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s8",
+        "name": "Ready for Hire",
+        "lane": "Recruiter",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s9",
+        "name": "Hire",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "offer",
@@ -7779,8 +10095,59 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.attract_and_recruit",
-      "l2_name": "Attract and recruit"
+      "l2_name": "Attract and recruit",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiate offer",
+        "lane": "Recruiter",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Propose Compensation Offer",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Offer approval (Compensation / Manager)",
+        "lane": "Compensation Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Generate offer letter",
+        "lane": "Recruiter",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Candidate reviews and signs offer",
+        "lane": "Candidate",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Notify recruiter of acceptance",
+        "lane": "Recruiter",
+        "kind": "notification",
+        "auto": true,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7798,7 +10165,8 @@
      "Job Profile: View"
     ],
     "domains_more": 19,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "recruiter"
    },
    {
     "id": "onboarding",
@@ -7851,10 +10219,12 @@
     "groups": [
      {
       "name": "HR Administrator",
+      "slug": "hr-administrator",
       "in_map": true
      },
      {
       "name": "Onboarding Partner",
+      "slug": "onboarding-partner",
       "in_map": false
      }
     ],
@@ -7869,8 +10239,107 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Hire Employee",
+        "lane": "HR Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Propose Compensation Hire",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Change Organization Assignments for Worker",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Assign Pay Group",
+        "lane": "Payroll Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Edit Government IDs",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Consolidated approval (Manager / HR / Compensation)",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Create Workday Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Onboarding",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Benefit Event - New Hire",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s10",
+        "name": "Third-party payroll / IT provisioning integration",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s11",
+        "name": "Prepare workspace / equipment",
+        "lane": "IT Support / Facilities",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s12",
+        "name": "Notify manager and HR of completed hire",
+        "lane": "Manager",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "onboarding",
@@ -7878,8 +10347,83 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.onboard",
-      "l2_name": "Onboard"
+      "l2_name": "Onboard",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Onboarding (auto from parent)",
+        "lane": "Workday (system)",
+        "kind": "initiation",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Onboarding Plan Assignment (service)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Personal info / contact / emergency contacts tasks",
+        "lane": "Pre-Hire As Self / Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Payment and withholding elections",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Review Documents (policies e-sign)",
+        "lane": "Employee As Self",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Complete Form I-9 (US)",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Change Benefit Elections",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Manager welcome / buddy assignment",
+        "lane": "Manager",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "E-Verify / IT provisioning",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7900,7 +10444,8 @@
      "Manage Pre-Hire Process: Manage Pre-Hires"
     ],
     "domains_more": 42,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "hr-administrator"
    },
    {
     "id": "leaver",
@@ -7947,6 +10492,7 @@
     "groups": [
      {
       "name": "HR Administrator",
+      "slug": "hr-administrator",
       "in_map": true
      }
     ],
@@ -7961,8 +10507,107 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Terminate Employee / Submit Resignation",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review Worker Initiated Termination",
+        "lane": "Manager",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "HR Partner approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Manage Business Processes for Worker (cancel pending)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Assign Roles (reassign managed roles)",
+        "lane": "HR Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Benefit Event - Termination",
+        "lane": "Benefits Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s7",
+        "name": "Request One-Time Payment (payout/severance)",
+        "lane": "Compensation Partner",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s8",
+        "name": "Exit interview questionnaire",
+        "lane": "Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s9",
+        "name": "Collect equipment / revoke access",
+        "lane": "IT Support",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s10",
+        "name": "Terminate User Account (service step)",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s11",
+        "name": "Payroll / IT deprovisioning integration",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s12",
+        "name": "Notify payroll, IT and manager",
+        "lane": "Payroll Partner",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "offboarding",
@@ -7970,8 +10615,43 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.offboard",
-      "l2_name": "Offboard"
+      "l2_name": "Offboard",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Offboarding (auto)",
+        "lane": "Workday (system)",
+        "kind": "initiation",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Return equipment",
+        "lane": "Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Knowledge transfer",
+        "lane": "Manager",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Revoke facilities/IT access",
+        "lane": "IT Support",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -7992,7 +10672,8 @@
      "Worker Data: All Positions"
     ],
     "domains_more": 3,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "hr-administrator"
    },
    {
     "id": "merit_cycle",
@@ -8037,10 +10718,12 @@
     "groups": [
      {
       "name": "Compensation Partner",
+      "slug": "compensation-partner",
       "in_map": true
      },
      {
       "name": "Compensation Administrator",
+      "slug": "compensation-administrator",
       "in_map": true
      }
     ],
@@ -8055,8 +10738,59 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.reward",
-      "l2_name": "Reward"
+      "l2_name": "Reward",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Start Compensation Review",
+        "lane": "Compensation Administrator",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Managers propose merit/bonus in worksheet",
+        "lane": "Manager",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval chain up org hierarchy",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Compensation Partner final review",
+        "lane": "Compensation Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Finalize: create compensation changes",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Compensation statements to workers",
+        "lane": "Employee As Self",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -8078,7 +10812,8 @@
     "domains_more": 7,
     "cycles": [
      "reward_cycle"
-    ]
+    ],
+    "role_slug": "compensation-partner"
    },
    {
     "id": "pay_equity",
@@ -8123,6 +10858,7 @@
     "groups": [
      {
       "name": "Compensation Partner",
+      "slug": "compensation-partner",
       "in_map": false
      }
     ],
@@ -8136,7 +10872,8 @@
     "domains_more": 0,
     "cycles": [
      "reward_cycle"
-    ]
+    ],
+    "role_slug": "compensation-partner"
    },
    {
     "id": "open_enrollment",
@@ -8170,10 +10907,12 @@
     "groups": [
      {
       "name": "Benefits Partner",
+      "slug": "benefits-partner",
       "in_map": true
      },
      {
       "name": "Benefits Administrator",
+      "slug": "benefits-administrator",
       "in_map": true
      }
     ],
@@ -8187,8 +10926,43 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.reward",
-      "l2_name": "Reward"
+      "l2_name": "Reward",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Start Open Enrollment",
+        "lane": "Benefits Administrator",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Change Benefit Elections",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Benefits review",
+        "lane": "Benefits Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Carrier feeds",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "benefit_change",
@@ -8196,8 +10970,51 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.reward",
-      "l2_name": "Reward"
+      "l2_name": "Reward",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Change Benefits (life event)",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review documents / evidence",
+        "lane": "Benefits Partner",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Change Benefit Elections",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Benefits Partner approval",
+        "lane": "Benefits Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s5",
+        "name": "Carrier feed",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8214,7 +11031,8 @@
     "domains_more": 0,
     "cycles": [
      "benefits_year"
-    ]
+    ],
+    "role_slug": "benefits-partner"
    },
    {
     "id": "performance_review",
@@ -8252,6 +11070,7 @@
     "groups": [
      {
       "name": "Talent Administrator",
+      "slug": "talent-administrator",
       "in_map": true
      }
     ],
@@ -8266,8 +11085,67 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.develop_talent",
-      "l2_name": "Develop talent"
+      "l2_name": "Develop talent",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Start Performance Review",
+        "lane": "Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Self evaluation",
+        "lane": "Employee As Self",
+        "kind": "to-do",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Get Feedback",
+        "lane": "Manager",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Manager evaluation",
+        "lane": "Manager",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Next-level manager / HR approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s6",
+        "name": "Calibration",
+        "lane": "Talent Administrator",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s7",
+        "name": "Employee acknowledgment",
+        "lane": "Employee As Self",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "manage_goals",
@@ -8275,8 +11153,27 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.develop_talent",
-      "l2_name": "Develop talent"
+      "l2_name": "Develop talent",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Manage Goals",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Manager approval",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [
@@ -8297,7 +11194,8 @@
     "domains_more": 0,
     "cycles": [
      "reward_cycle"
-    ]
+    ],
+    "role_slug": "talent-administrator"
    },
    {
     "id": "position_hygiene",
@@ -8338,6 +11236,7 @@
     "groups": [
      {
       "name": "Organization / Position Administrator",
+      "slug": "organization-position-administrator",
       "in_map": false
      }
     ],
@@ -8351,8 +11250,27 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Close Position",
+        "lane": "HR Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "HR approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "edit_position_restrictions",
@@ -8360,8 +11278,27 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.manage_workforce_changes",
-      "l2_name": "Manage workforce changes"
+      "l2_name": "Manage workforce changes",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Edit Position Restrictions",
+        "lane": "HR Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "HR approval",
+        "lane": "HR Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8371,7 +11308,8 @@
      "Worker Data: All Positions"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "position-administrator"
    },
    {
     "id": "time_entry",
@@ -8415,6 +11353,7 @@
     "groups": [
      {
       "name": "Employee As Self",
+      "slug": "employee-as-self",
       "in_map": true
      }
     ],
@@ -8426,8 +11365,43 @@
       "autonomy": "rule_completed",
       "start_and_approve": true,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.capture_time",
-      "l2_name": "Capture time"
+      "l2_name": "Capture time",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Submit",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval (manager via Review Time and/or project manager via Review Project Time; Create Independent Events splits per project)",
+        "lane": "Project Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Time calculation",
+        "lane": "Employee As Self",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Notification",
+        "lane": "Workday (system)",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8446,7 +11420,8 @@
     "cycles": [
      "payroll_cycle",
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "employee"
    },
    {
     "id": "time_approval",
@@ -8492,6 +11467,7 @@
     "groups": [
      {
       "name": "Project Manager",
+      "slug": "project-manager",
       "in_map": true
      }
     ],
@@ -8505,8 +11481,43 @@
       "autonomy": "rule_completed",
       "start_and_approve": true,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.capture_time",
-      "l2_name": "Capture time"
+      "l2_name": "Capture time",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Submit",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Approval (manager via Review Time and/or project manager via Review Project Time; Create Independent Events splits per project)",
+        "lane": "Project Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Time calculation",
+        "lane": "Employee As Self",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Notification",
+        "lane": "Workday (system)",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8525,7 +11536,8 @@
     "cycles": [
      "order_to_cash",
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "project-manager"
    },
    {
     "id": "missing_time",
@@ -8560,6 +11572,7 @@
     "groups": [
      {
       "name": "Resource Manager",
+      "slug": "resource-manager",
       "in_map": false
      }
     ],
@@ -8575,7 +11588,8 @@
     "domains_more": 0,
     "cycles": [
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "resource-manager"
    },
    {
     "id": "unbilled_review",
@@ -8618,6 +11632,7 @@
     "groups": [
      {
       "name": "Project Accountant",
+      "slug": "project-accountant",
       "in_map": false
      }
     ],
@@ -8631,8 +11646,35 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "q2c",
+      "l1_name": "Quote to Cash",
       "l2": "q2c.bill",
-      "l2_name": "Bill"
+      "l2_name": "Bill",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Transactions priced",
+        "lane": "Billing Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review (hold/release/adjust)",
+        "lane": "Approver per BP policy (Billing and revenue)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Ready to invoice",
+        "lane": "Billing Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8651,7 +11693,8 @@
     "cycles": [
      "order_to_cash",
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "project-accountant"
    },
    {
     "id": "project_review",
@@ -8697,10 +11740,12 @@
     "groups": [
      {
       "name": "Project Manager",
+      "slug": "project-manager",
       "in_map": true
      },
      {
       "name": "Project Owner",
+      "slug": "project-owner",
       "in_map": true
      }
     ],
@@ -8714,8 +11759,27 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.plan_projects",
-      "l2_name": "Plan projects"
+      "l2_name": "Plan projects",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Edit plan",
+        "lane": "Project Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Save (no routing)",
+        "lane": "Project Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      },
      {
       "bp_id": "project_budget_event",
@@ -8723,8 +11787,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.set_up_projects",
-      "l2_name": "Set up projects"
+      "l2_name": "Set up projects",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation",
+        "lane": "Project Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Approval",
+        "lane": "Approver per BP policy (Projects and delivery)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Completion",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8742,7 +11833,8 @@
     "domains_more": 6,
     "cycles": [
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "project-manager"
    },
    {
     "id": "resource_plan",
@@ -8787,10 +11879,12 @@
     "groups": [
      {
       "name": "Resource Manager",
+      "slug": "resource-manager",
       "in_map": true
      },
      {
       "name": "Project Resource Manager",
+      "slug": "project-resource-manager",
       "in_map": false
      }
     ],
@@ -8804,8 +11898,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.staff_projects",
-      "l2_name": "Staff projects"
+      "l2_name": "Staff projects",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Scheduled run",
+        "lane": "Resource Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Forecast lines produced",
+        "lane": "Resource Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Review in capacity reports",
+        "lane": "Process owner (Projects and delivery)",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       }
+      ]
      },
      {
       "bp_id": "project_resource_request",
@@ -8813,8 +11934,51 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.staff_projects",
-      "l2_name": "Staff projects"
+      "l2_name": "Staff projects",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation",
+        "lane": "Project Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review (resource manager)",
+        "lane": "Resource Manager",
+        "kind": "review",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Approval",
+        "lane": "Resource Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s4",
+        "name": "Fill: assign worker (Resource Plan Line (Assignment) for Request)",
+        "lane": "Project Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s5",
+        "name": "Notification",
+        "lane": "Workday (system)",
+        "kind": "notification",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8832,7 +11996,8 @@
     "domains_more": 16,
     "cycles": [
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "resource-manager"
    },
    {
     "id": "award_billing",
@@ -8864,10 +12029,12 @@
     "groups": [
      {
       "name": "Grant Billing Specialist",
+      "slug": "grant-billing-specialist",
       "in_map": true
      },
      {
       "name": "Grants Accountant",
+      "slug": "grants-accountant",
       "in_map": false
      }
     ],
@@ -8881,8 +12048,27 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.manage_grants",
-      "l2_name": "Manage grants"
+      "l2_name": "Manage grants",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Generate billing installments (cost reimbursable/fixed)",
+        "lane": "Grant Billing Specialist",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Customer Invoice Event",
+        "lane": "Grant Billing Specialist",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8898,7 +12084,8 @@
      "Reports Organization: Customer Invoice Document"
     ],
     "domains_more": 4,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "grant-billing-specialist"
    },
    {
     "id": "project_close",
@@ -8937,10 +12124,12 @@
     "groups": [
      {
       "name": "Project Owner",
+      "slug": "project-owner",
       "in_map": false
      },
      {
       "name": "Project Manager",
+      "slug": "project-manager",
       "in_map": true
      }
     ],
@@ -8954,8 +12143,35 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2pr",
+      "l1_name": "Project to Profit",
       "l2": "p2pr.set_up_projects",
-      "l2_name": "Set up projects"
+      "l2_name": "Set up projects",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Verify no open billing/revenue",
+        "lane": "Project Manager",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Edit Project (status Closed)",
+        "lane": "Project Manager",
+        "kind": "action",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s3",
+        "name": "Approval via Edit Project BP",
+        "lane": "Approver per BP policy (Projects and delivery)",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -8973,7 +12189,8 @@
     "domains_more": 10,
     "cycles": [
      "project_to_profit"
-    ]
+    ],
+    "role_slug": "project-owner"
    },
    {
     "id": "access_review",
@@ -9032,10 +12249,12 @@
     "groups": [
      {
       "name": "Security Administrator",
+      "slug": "security-administrator",
       "in_map": false
      },
      {
       "name": "Security Auditor",
+      "slug": "security-auditor",
       "in_map": false
      }
     ],
@@ -9052,7 +12271,8 @@
     "domains_more": 0,
     "cycles": [
      "access_governance"
-    ]
+    ],
+    "role_slug": "security-administrator"
    },
    {
     "id": "service_accounts",
@@ -9089,10 +12309,12 @@
     "groups": [
      {
       "name": "Security Administrator",
+      "slug": "security-administrator",
       "in_map": false
      },
      {
       "name": "Integration System User (ISSG)",
+      "slug": "integration-system-user-issg",
       "in_map": false
      }
     ],
@@ -9106,7 +12328,8 @@
     "domains_more": 0,
     "cycles": [
      "access_governance"
-    ]
+    ],
+    "role_slug": "security-administrator"
    },
    {
     "id": "integration_watch",
@@ -9142,6 +12365,7 @@
     "groups": [
      {
       "name": "Finance Integration Administrator",
+      "slug": "finance-integration-administrator",
       "in_map": false
      }
     ],
@@ -9155,7 +12379,8 @@
     "domains_more": 0,
     "cycles": [
      "access_governance"
-    ]
+    ],
+    "role_slug": "integration-administrator"
    },
    {
     "id": "release_testing",
@@ -9190,10 +12415,12 @@
     "groups": [
      {
       "name": "Business Process Administrator",
+      "slug": "business-process-administrator",
       "in_map": false
      },
      {
       "name": "Security Configurator",
+      "slug": "security-configurator",
       "in_map": false
      }
     ],
@@ -9208,7 +12435,8 @@
     "domains_more": 0,
     "cycles": [
      "access_governance"
-    ]
+    ],
+    "role_slug": "business-process-administrator"
    },
    {
     "id": "config_change",
@@ -9257,10 +12485,12 @@
     "groups": [
      {
       "name": "Security Configurator",
+      "slug": "security-configurator",
       "in_map": false
      },
      {
       "name": "Business Process Administrator",
+      "slug": "business-process-administrator",
       "in_map": false
      }
     ],
@@ -9277,7 +12507,8 @@
     "domains_more": 0,
     "cycles": [
      "access_governance"
-    ]
+    ],
+    "role_slug": "security-configurator"
    },
    {
     "id": "leave_year_end",
@@ -9324,10 +12555,12 @@
     "groups": [
      {
       "name": "Absence Administrator",
+      "slug": "absence-administrator",
       "in_map": false
      },
      {
       "name": "Absence Partner",
+      "slug": "absence-partner",
       "in_map": true
      }
     ],
@@ -9342,8 +12575,27 @@
       "autonomy": "draft_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.time_off_and_leave",
-      "l2_name": "Time off and leave"
+      "l2_name": "Time off and leave",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Correct Time Off",
+        "lane": "Employee As Self",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Manager approval",
+        "lane": "Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -9358,7 +12610,8 @@
     "domains_more": 0,
     "cycles": [
      "leave_year"
-    ]
+    ],
+    "role_slug": "absence-administrator"
    },
    {
     "id": "leave_balance_projection",
@@ -9401,6 +12654,7 @@
     "groups": [
      {
       "name": "Absence Partner",
+      "slug": "absence-partner",
       "in_map": false
      }
     ],
@@ -9414,7 +12668,8 @@
     "domains_more": 0,
     "cycles": [
      "leave_year"
-    ]
+    ],
+    "role_slug": "absence-partner"
    },
    {
     "id": "holiday_calendar",
@@ -9458,6 +12713,7 @@
     "groups": [
      {
       "name": "Business Process Administrator",
+      "slug": "business-process-administrator",
       "in_map": false
      }
     ],
@@ -9473,7 +12729,8 @@
     "domains_more": 0,
     "cycles": [
      "leave_year"
-    ]
+    ],
+    "role_slug": "business-process-administrator"
    },
    {
     "id": "benefit_plan_review",
@@ -9515,6 +12772,7 @@
     "groups": [
      {
       "name": "Benefits Partner",
+      "slug": "benefits-partner",
       "in_map": false
      }
     ],
@@ -9531,7 +12789,8 @@
     "domains_more": 0,
     "cycles": [
      "benefits_year"
-    ]
+    ],
+    "role_slug": "benefits-partner"
    },
    {
     "id": "open_enrollment_setup",
@@ -9573,6 +12832,7 @@
     "groups": [
      {
       "name": "Benefits Administrator",
+      "slug": "benefits-administrator",
       "in_map": true
      }
     ],
@@ -9586,8 +12846,43 @@
       "autonomy": "human_only",
       "start_and_approve": false,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.reward",
-      "l2_name": "Reward"
+      "l2_name": "Reward",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Start Open Enrollment",
+        "lane": "Benefits Administrator",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Change Benefit Elections",
+        "lane": "Employee As Self",
+        "kind": "subprocess",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Benefits review",
+        "lane": "Benefits Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Carrier feeds",
+        "lane": "Workday (system)",
+        "kind": "integration",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -9603,7 +12898,8 @@
     "domains_more": 0,
     "cycles": [
      "benefits_year"
-    ]
+    ],
+    "role_slug": "benefits-administrator"
    },
    {
     "id": "pay_range_review",
@@ -9648,6 +12944,7 @@
     "groups": [
      {
       "name": "Compensation Partner",
+      "slug": "compensation-partner",
       "in_map": false
      }
     ],
@@ -9662,7 +12959,8 @@
     "domains_more": 0,
     "cycles": [
      "reward_cycle"
-    ]
+    ],
+    "role_slug": "compensation-partner"
    },
    {
     "id": "merit_planning",
@@ -9714,10 +13012,12 @@
     "groups": [
      {
       "name": "Compensation Partner",
+      "slug": "compensation-partner",
       "in_map": false
      },
      {
       "name": "Compensation Administrator",
+      "slug": "compensation-administrator",
       "in_map": false
      }
     ],
@@ -9731,8 +13031,43 @@
       "autonomy": "draft_only",
       "start_and_approve": false,
       "l1": "p2perf",
+      "l1_name": "Plan to Perform",
       "l2": "p2perf.budget_and_check",
-      "l2_name": "Budget and check"
+      "l2_name": "Budget and check",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Initiation (Create Budget/Plan or import)",
+        "lane": "Budget Analyst",
+        "kind": "initiation",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s2",
+        "name": "Review",
+        "lane": "Controller",
+        "kind": "review",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s3",
+        "name": "Approval (Budget Manager / Controller)",
+        "lane": "Budget Manager",
+        "kind": "approval",
+        "auto": false,
+        "mine": false
+       },
+       {
+        "id": "s4",
+        "name": "Completion (budget available for budget checking)",
+        "lane": "Workday (system)",
+        "kind": "completion",
+        "auto": true,
+        "mine": false
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -9750,7 +13085,8 @@
     "domains_more": 26,
     "cycles": [
      "reward_cycle"
-    ]
+    ],
+    "role_slug": "compensation-partner"
    },
    {
     "id": "payroll_year_end",
@@ -9799,10 +13135,12 @@
     "groups": [
      {
       "name": "Payroll Partner",
+      "slug": "payroll-partner",
       "in_map": true
      },
      {
       "name": "Payroll Administrator",
+      "slug": "payroll-administrator",
       "in_map": true
      }
     ],
@@ -9817,8 +13155,27 @@
       "autonomy": "human_only",
       "start_and_approve": true,
       "l1": "h2r",
+      "l1_name": "Hire to Retire",
       "l2": "h2r.pay",
-      "l2_name": "Pay"
+      "l2_name": "Pay",
+      "steps": [
+       {
+        "id": "s1",
+        "name": "Add Payroll Input",
+        "lane": "Payroll Partner",
+        "kind": "initiation",
+        "auto": false,
+        "mine": true
+       },
+       {
+        "id": "s2",
+        "name": "Payroll review",
+        "lane": "Payroll Partner",
+        "kind": "approval",
+        "auto": false,
+        "mine": true
+       }
+      ]
      }
     ],
     "consulted": [],
@@ -9832,7 +13189,8 @@
     "domains_more": 0,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "payroll-partner"
    },
    {
     "id": "next_fiscal_year",
@@ -9879,6 +13237,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": false
      }
     ],
@@ -9894,7 +13253,8 @@
     "domains_more": 0,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "pay_period_schedule",
@@ -9938,6 +13298,7 @@
     "groups": [
      {
       "name": "Payroll Administrator",
+      "slug": "payroll-administrator",
       "in_map": false
      }
     ],
@@ -9953,7 +13314,8 @@
     "domains_more": 0,
     "cycles": [
      "year_end_plan"
-    ]
+    ],
+    "role_slug": "payroll-administrator"
    },
    {
     "id": "complete_pay_period",
@@ -9996,6 +13358,7 @@
     "groups": [
      {
       "name": "Payroll Administrator",
+      "slug": "payroll-administrator",
       "in_map": false
      }
     ],
@@ -10009,7 +13372,8 @@
     "domains_more": 0,
     "cycles": [
      "payroll_cycle"
-    ]
+    ],
+    "role_slug": "payroll-administrator"
    },
    {
     "id": "open_next_period",
@@ -10052,6 +13416,7 @@
     "groups": [
      {
       "name": "Controller",
+      "slug": "controller",
       "in_map": false
      }
     ],
@@ -10065,7 +13430,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "controller"
    },
    {
     "id": "currency_rates",
@@ -10109,6 +13475,7 @@
     "groups": [
      {
       "name": "Finance Integration Administrator",
+      "slug": "finance-integration-administrator",
       "in_map": false
      }
     ],
@@ -10123,7 +13490,8 @@
     "domains_more": 0,
     "cycles": [
      "month_end_close"
-    ]
+    ],
+    "role_slug": "finance-integration-administrator"
    },
    {
     "id": "org_maintenance",
@@ -10168,6 +13536,7 @@
     "groups": [
      {
       "name": "Organization / Position Administrator",
+      "slug": "organization-position-administrator",
       "in_map": false
      }
     ],
@@ -10182,7 +13551,8 @@
      "Reports: Organization"
     ],
     "domains_more": 0,
-    "cycles": []
+    "cycles": [],
+    "role_slug": "organisation-administrator"
    }
   ],
   "cycles": [
@@ -10734,6 +14104,2256 @@
     }
    }
   ],
+  "lenses": {
+   "groups": [
+    {
+     "slug": "1099-specialist",
+     "name": "1099 Specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "form_1099"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Reports: Supplier Accounts"
+     ]
+    },
+    {
+     "slug": "absence-administrator",
+     "name": "Absence Administrator",
+     "teams": [
+      "time_absence"
+     ],
+     "tasks": [
+      "absence_review",
+      "leave_year_end"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Set Up: Time Off (Calculations - Absence Specific)",
+      "Worker Data: Time Off (Accrual and Time Off Adjustments/Overrides by Batch ID)."
+     ]
+    },
+    {
+     "slug": "absence-partner",
+     "name": "Absence Partner",
+     "teams": [
+      "time_absence"
+     ],
+     "tasks": [
+      "absence_review",
+      "leave_year_end",
+      "leave_balance_projection"
+     ],
+     "steps": [
+      {
+       "bp_id": "place_worker_on_leave",
+       "bp": "Place Worker on Leave",
+       "id": "s3",
+       "name": "Absence Partner approval",
+       "task": "absence_review"
+      },
+      {
+       "bp_id": "return_from_leave",
+       "bp": "Return from Leave",
+       "id": "s1",
+       "name": "Return from Leave",
+       "task": "absence_review"
+      },
+      {
+       "bp_id": "return_from_leave",
+       "bp": "Return from Leave",
+       "id": "s2",
+       "name": "Absence Partner approval",
+       "task": "absence_review"
+      }
+     ],
+     "typical_domains": [
+      "Worker Data: Leave of Absence",
+      "Worker Data: Time Off (Adjustments and Overrides)",
+      "Worker Data: Time Off (Time Off Balances)",
+      "Worker Data: Time Off (Time Off)"
+     ]
+    },
+    {
+     "slug": "accountant",
+     "name": "Accountant",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "manual_accruals",
+      "payroll_journal",
+      "subledger_tieout",
+      "intercompany",
+      "fx_reval"
+     ],
+     "steps": [
+      {
+       "bp_id": "accounting_journal_event",
+       "bp": "Accounting Journal Event",
+       "id": "s1",
+       "name": "Initiation (Create Journal / EIB / Import Accounting Journal)",
+       "task": "payroll_journal"
+      },
+      {
+       "bp_id": "recurring_journal_generation",
+       "bp": "Recurring Journal Generation",
+       "id": "s1",
+       "name": "Create recurring template",
+       "task": "manual_accruals"
+      },
+      {
+       "bp_id": "recurring_journal_generation",
+       "bp": "Recurring Journal Generation",
+       "id": "s2",
+       "name": "Scheduled job generates journals",
+       "task": "manual_accruals"
+      },
+      {
+       "bp_id": "recurring_journal_generation",
+       "bp": "Recurring Journal Generation",
+       "id": "s3",
+       "name": "Journals follow Accounting Journal Event",
+       "task": "manual_accruals"
+      },
+      {
+       "bp_id": "allocation_run",
+       "bp": "Allocation Run",
+       "id": "s1",
+       "name": "Run Allocation task",
+       "task": "payroll_journal"
+      }
+     ],
+     "typical_domains": [
+      "Process: Accounting Adjustment",
+      "Process: Allocations",
+      "Process: Intercompany Payment/Settlement",
+      "Process: Journal Entry"
+     ]
+    },
+    {
+     "slug": "accounting-manager",
+     "name": "Accounting Manager",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "subledger_tieout",
+      "allocations"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Accounting Adjustment",
+      "Process: Journal Entry",
+      "Set Up: Period Close"
+     ]
+    },
+    {
+     "slug": "accounts-payable-data-entry-specialist",
+     "name": "Accounts Payable Data Entry Specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "ap_cutoff"
+     ],
+     "steps": [
+      {
+       "bp_id": "supplier_invoice_event",
+       "bp": "Supplier Invoice Event",
+       "id": "s1",
+       "name": "Initiation (Create Supplier Invoice / Invoice Workbench / OCR / EIB)",
+       "task": "ap_cutoff"
+      },
+      {
+       "bp_id": "supplier_invoice_event",
+       "bp": "Supplier Invoice Event",
+       "id": "s2",
+       "name": "Initiate Supplier Accounts Match Event (service)",
+       "task": "ap_cutoff"
+      },
+      {
+       "bp_id": "supplier_invoice_event",
+       "bp": "Supplier Invoice Event",
+       "id": "s6",
+       "name": "Initiate Register Business Assets from Invoice (optional)",
+       "task": "ap_cutoff"
+      }
+     ],
+     "typical_domains": [
+      "Process: Supplier Invoice - Core",
+      "Process: Supplier Invoice - Invoice Workbench"
+     ]
+    },
+    {
+     "slug": "accounts-payable-settlement-specialist",
+     "name": "Accounts Payable Settlement Specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "payment_proposal"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Ad Hoc Payment Settlement",
+      "Process: Supplier Invoice Payment/Settlement"
+     ]
+    },
+    {
+     "slug": "accounts-payable-specialist",
+     "name": "Accounts Payable Specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "ap_cutoff"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Supplier Invoice - Core"
+     ]
+    },
+    {
+     "slug": "accounts-receivable-analyst",
+     "name": "Accounts Receivable Analyst",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "bad_debt_review"
+     ],
+     "steps": [],
+     "typical_domains": []
+    },
+    {
+     "slug": "accounts-receivable-specialist",
+     "name": "Accounts Receivable Specialist",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "cash_application",
+      "collections"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Access Customer (Segmented)",
+      "Manage: Customer Invoice",
+      "Process: Customer Invoice",
+      "Process: Customer Invoice - View",
+      "Process: Customer Refund/Payment",
+      "Reports: Customer Accounts"
+     ]
+    },
+    {
+     "slug": "asset-accountant",
+     "name": "Asset Accountant",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "depreciation"
+     ],
+     "steps": [
+      {
+       "bp_id": "depreciate_assets",
+       "bp": "Depreciate Assets (Depreciation Run)",
+       "id": "s1",
+       "name": "Depreciate Assets job per company/book/period",
+       "task": "depreciation"
+      },
+      {
+       "bp_id": "asset_registration_event",
+       "bp": "Asset Registration Event",
+       "id": "s1",
+       "name": "Initiation (Register Assets, or from Receipt/Supplier Invoice)",
+       "task": "depreciation"
+      },
+      {
+       "bp_id": "asset_registration_event",
+       "bp": "Asset Registration Event",
+       "id": "s3",
+       "name": "Assign Asset Accounting Information (capital assets)",
+       "task": "depreciation"
+      },
+      {
+       "bp_id": "asset_disposal_event",
+       "bp": "Asset Disposal Event",
+       "id": "s1",
+       "name": "Initiation (Dispose Business Asset)",
+       "task": "depreciation"
+      }
+     ],
+     "typical_domains": [
+      "Process: Business Asset Depreciation",
+      "Process: Business Asset Disposal",
+      "Process: Business Asset Registration",
+      "Process: Business Asset Transfer"
+     ]
+    },
+    {
+     "slug": "asset-specialist",
+     "name": "Asset Specialist",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "depreciation"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Business Asset Registration",
+      "Process: Business Asset Tracking"
+     ]
+    },
+    {
+     "slug": "auditor",
+     "name": "Auditor",
+     "teams": [
+      "controllership"
+     ],
+     "tasks": [
+      "year_end"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Audits: Workday Support",
+      "Reports: Billing",
+      "Reports: Customer Accounts",
+      "Reports: Projects",
+      "Reports: Revenue",
+      "View: Supplier Invoice"
+     ]
+    },
+    {
+     "slug": "benefits-administrator",
+     "name": "Benefits Administrator",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "open_enrollment",
+      "open_enrollment_setup"
+     ],
+     "steps": [
+      {
+       "bp_id": "open_enrollment_event",
+       "bp": "Open Enrollment Event",
+       "id": "s1",
+       "name": "Start Open Enrollment",
+       "task": "open_enrollment_setup"
+      }
+     ],
+     "typical_domains": [
+      "Access Healthcare Information",
+      "Affordable Care Act (ACA) Administration - USA",
+      "Benefits Development",
+      "Worker Data: Benefit Elections"
+     ]
+    },
+    {
+     "slug": "benefits-partner",
+     "name": "Benefits Partner",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "open_enrollment",
+      "benefit_plan_review"
+     ],
+     "steps": [
+      {
+       "bp_id": "open_enrollment_event",
+       "bp": "Open Enrollment Event",
+       "id": "s3",
+       "name": "Benefits review",
+       "task": "open_enrollment"
+      },
+      {
+       "bp_id": "benefit_change",
+       "bp": "Benefit Change (Benefit Event)",
+       "id": "s2",
+       "name": "Review documents / evidence",
+       "task": "open_enrollment"
+      },
+      {
+       "bp_id": "benefit_change",
+       "bp": "Benefit Change (Benefit Event)",
+       "id": "s4",
+       "name": "Benefits Partner approval",
+       "task": "open_enrollment"
+      }
+     ],
+     "typical_domains": [
+      "Worker Data: Beneficiaries and Dependents",
+      "Worker Data: Benefit Elections",
+      "Worker Data: Retirement Savings"
+     ]
+    },
+    {
+     "slug": "budget-analyst",
+     "name": "Budget Analyst",
+     "teams": [
+      "fpa"
+     ],
+     "tasks": [
+      "budget_vs_actual",
+      "reforecast",
+      "annual_budget"
+     ],
+     "steps": [
+      {
+       "bp_id": "plan_event",
+       "bp": "Plan Event",
+       "id": "s1",
+       "name": "Initiation (Create Budget/Plan or import)",
+       "task": "annual_budget"
+      },
+      {
+       "bp_id": "budget_amendment_event",
+       "bp": "Budget Amendment Event",
+       "id": "s1",
+       "name": "Initiation (Create Budget Amendment / for Organization)",
+       "task": "reforecast"
+      }
+     ],
+     "typical_domains": [
+      "Process: Budget",
+      "Process: Budget Amendment"
+     ]
+    },
+    {
+     "slug": "budget-manager",
+     "name": "Budget Manager",
+     "teams": [
+      "fpa"
+     ],
+     "tasks": [
+      "budget_vs_actual",
+      "reforecast",
+      "annual_budget"
+     ],
+     "steps": [
+      {
+       "bp_id": "check_budget",
+       "bp": "Check Budget (Financial)",
+       "id": "s1",
+       "name": "Service/sub-step in spend BPs",
+       "task": "budget_vs_actual"
+      },
+      {
+       "bp_id": "check_budget",
+       "bp": "Check Budget (Financial)",
+       "id": "s2",
+       "name": "Override request to Budget Manager on failure",
+       "task": "budget_vs_actual"
+      },
+      {
+       "bp_id": "plan_event",
+       "bp": "Plan Event",
+       "id": "s3",
+       "name": "Approval (Budget Manager / Controller)",
+       "task": "annual_budget"
+      }
+     ],
+     "typical_domains": [
+      "Process: Budget",
+      "Process: Budget Override"
+     ]
+    },
+    {
+     "slug": "business-process-administrator",
+     "name": "Business Process Administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "release_testing",
+      "config_change",
+      "holiday_calendar"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Business Process Administration",
+      "Business Process Reporting",
+      "Manage: Business Process Definitions"
+     ]
+    },
+    {
+     "slug": "buyer",
+     "name": "Buyer",
+     "teams": [
+      "procurement"
+     ],
+     "tasks": [
+      "receipt_accruals",
+      "po_cleanup"
+     ],
+     "steps": [
+      {
+       "bp_id": "purchase_order_event",
+       "bp": "Purchase Order Event",
+       "id": "s1",
+       "name": "Initiation (from sourced requisition or Create PO)",
+       "task": "po_cleanup"
+      },
+      {
+       "bp_id": "purchase_order_event",
+       "bp": "Purchase Order Event",
+       "id": "s3",
+       "name": "Approval",
+       "task": "po_cleanup"
+      },
+      {
+       "bp_id": "purchase_order_event",
+       "bp": "Purchase Order Event",
+       "id": "s4",
+       "name": "Purchase Order Issue (subprocess)",
+       "task": "po_cleanup"
+      }
+     ],
+     "typical_domains": [
+      "Process: Purchase Order",
+      "Process: Purchase Order Create/Edit",
+      "Process: Request for Quote",
+      "Process: Requisition"
+     ]
+    },
+    {
+     "slug": "cash-manager",
+     "name": "Cash Manager",
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "bank_rec",
+      "payment_release",
+      "cash_position",
+      "cash_forecast"
+     ],
+     "steps": [
+      {
+       "bp_id": "bank_statement_load",
+       "bp": "Bank Statement Load",
+       "id": "s1",
+       "name": "Import BAI2/CAMT.053 via integration or manual entry",
+       "task": "cash_position"
+      },
+      {
+       "bp_id": "bank_reconciliation",
+       "bp": "Bank Reconciliation",
+       "id": "s1",
+       "name": "Auto Reconcile Bank Statements job (rules)",
+       "task": "bank_rec"
+      },
+      {
+       "bp_id": "bank_reconciliation",
+       "bp": "Bank Reconciliation",
+       "id": "s2",
+       "name": "Manual reconcile exceptions",
+       "task": "bank_rec"
+      },
+      {
+       "bp_id": "bank_reconciliation",
+       "bp": "Bank Reconciliation",
+       "id": "s3",
+       "name": "Create ad hoc bank transactions for fees/interest",
+       "task": "bank_rec"
+      }
+     ],
+     "typical_domains": [
+      "Process: Ad Hoc Bank Transaction",
+      "Process: Bank Account Transfer",
+      "Process: Bank Reconciliation"
+     ]
+    },
+    {
+     "slug": "collector",
+     "name": "Collector",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "collections"
+     ],
+     "steps": [
+      {
+       "bp_id": "customer_dispute_collection_case",
+       "bp": "Customer Dispute / Collection Case",
+       "id": "s1",
+       "name": "Maintain Dispute / Maintain Collection tasks",
+       "task": "collections"
+      }
+     ],
+     "typical_domains": [
+      "Manage: Customer Invoice",
+      "Process: Customer Write-off"
+     ]
+    },
+    {
+     "slug": "compensation-administrator",
+     "name": "Compensation Administrator",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "merit_cycle",
+      "merit_planning"
+     ],
+     "steps": [
+      {
+       "bp_id": "compensation_review",
+       "bp": "Compensation Review",
+       "id": "s1",
+       "name": "Start Compensation Review",
+       "task": "merit_cycle"
+      }
+     ],
+     "typical_domains": [
+      "Set Up: Compensation General",
+      "Set Up: Compensation Guidelines",
+      "Set Up: Compensation Packages",
+      "Worker Data: Compensation Management"
+     ]
+    },
+    {
+     "slug": "compensation-partner",
+     "name": "Compensation Partner",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "merit_cycle",
+      "pay_equity",
+      "pay_range_review",
+      "merit_planning"
+     ],
+     "steps": [
+      {
+       "bp_id": "compensation_review",
+       "bp": "Compensation Review",
+       "id": "s4",
+       "name": "Compensation Partner final review",
+       "task": "merit_cycle"
+      }
+     ],
+     "typical_domains": [
+      "Worker Data: Compensation Management",
+      "Worker Data: Compensation by Organization",
+      "Worker Data: Stock Grants"
+     ]
+    },
+    {
+     "slug": "controller",
+     "name": "Controller",
+     "teams": [
+      "controllership"
+     ],
+     "tasks": [
+      "close_pack",
+      "period_close",
+      "consolidation",
+      "account_certification",
+      "vat_return",
+      "year_end",
+      "next_fiscal_year",
+      "open_next_period"
+     ],
+     "steps": [
+      {
+       "bp_id": "period_close_event",
+       "bp": "Period Close Event",
+       "id": "s2",
+       "name": "Approval by Controller",
+       "task": "year_end"
+      },
+      {
+       "bp_id": "consolidation",
+       "bp": "Consolidation (Translate & Consolidate)",
+       "id": "s1",
+       "name": "Run currency translation",
+       "task": "consolidation"
+      }
+     ],
+     "typical_domains": [
+      "Process: Consolidation",
+      "Process: Customer Write-off",
+      "Process: Journal Entry",
+      "Set Up: Period Close"
+     ]
+    },
+    {
+     "slug": "customer-billing-specialist",
+     "name": "Customer Billing Specialist",
+     "teams": [
+      "billing"
+     ],
+     "tasks": [
+      "customer_invoicing"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Billing Schedule",
+      "Process: Customer Invoice"
+     ]
+    },
+    {
+     "slug": "customer-payment-specialist",
+     "name": "Customer Payment Specialist",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "cash_application"
+     ],
+     "steps": [
+      {
+       "bp_id": "customer_payment_event",
+       "bp": "Customer Payment Event",
+       "id": "s1",
+       "name": "Initiation (Record Customer Payment / from Bank Statement Line / lockbox)",
+       "task": "cash_application"
+      },
+      {
+       "bp_id": "customer_payment_event",
+       "bp": "Customer Payment Event",
+       "id": "s2",
+       "name": "Approval (if configured)",
+       "task": "cash_application"
+      },
+      {
+       "bp_id": "customer_payment_event",
+       "bp": "Customer Payment Event",
+       "id": "s3",
+       "name": "Apply (subprocess)",
+       "task": "cash_application"
+      },
+      {
+       "bp_id": "customer_payment_application_event",
+       "bp": "Customer Payment Application Event",
+       "id": "s1",
+       "name": "Initiation (Apply / Auto-Apply Customer Payments)",
+       "task": "cash_application"
+      },
+      {
+       "bp_id": "customer_payment_application_event",
+       "bp": "Customer Payment Application Event",
+       "id": "s2",
+       "name": "Approval",
+       "task": "cash_application"
+      }
+     ],
+     "typical_domains": [
+      "Process: Customer Cash Sale Payment",
+      "Process: Customer Payment",
+      "Process: Customer Payment Auto-Application"
+     ]
+    },
+    {
+     "slug": "employee-as-self",
+     "name": "Employee As Self",
+     "teams": [
+      "employee_self"
+     ],
+     "tasks": [
+      "time_entry"
+     ],
+     "steps": [
+      {
+       "bp_id": "enter_time",
+       "bp": "Enter Time",
+       "id": "s1",
+       "name": "Submit",
+       "task": "time_entry"
+      },
+      {
+       "bp_id": "enter_time",
+       "bp": "Enter Time",
+       "id": "s3",
+       "name": "Time calculation",
+       "task": "time_entry"
+      }
+     ],
+     "typical_domains": [
+      "Self-Service: Benefit Elections",
+      "Self-Service: Contact Information",
+      "Self-Service: Leave of Absence",
+      "Self-Service: Payroll (My Payslips)",
+      "Self-Service: Personal Information",
+      "Self-Service: Talent",
+      "Self-Service: Time Off"
+     ]
+    },
+    {
+     "slug": "expense-analyst",
+     "name": "Expense Analyst",
+     "teams": [
+      "expenses"
+     ],
+     "tasks": [
+      "expense_audit"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Organization: Manage Central Travel Card Transactions",
+      "Reports: Organization Expense Report Reporting"
+     ]
+    },
+    {
+     "slug": "expense-partner",
+     "name": "Expense Partner",
+     "teams": [
+      "expenses"
+     ],
+     "tasks": [
+      "expense_audit"
+     ],
+     "steps": [
+      {
+       "bp_id": "expense_report_event",
+       "bp": "Expense Report Event",
+       "id": "s2",
+       "name": "Expense Partner review (audit)",
+       "task": "expense_audit"
+      }
+     ],
+     "typical_domains": [
+      "Process: Expense Report - View",
+      "Process: Expense Reports",
+      "Process: Receivable Repayment",
+      "Process: Spend Authorization",
+      "Set Up: Expense Item",
+      "View: Organization Expense Report"
+     ]
+    },
+    {
+     "slug": "finance-integration-administrator",
+     "name": "Finance Integration Administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "integration_watch",
+      "currency_rates"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Integration Build",
+      "Process: Bank Statement"
+     ]
+    },
+    {
+     "slug": "grant-billing-specialist",
+     "name": "Grant Billing Specialist",
+     "teams": [
+      "grants"
+     ],
+     "tasks": [
+      "award_billing"
+     ],
+     "steps": [
+      {
+       "bp_id": "award_billing",
+       "bp": "Award Billing (Grant Billing)",
+       "id": "s1",
+       "name": "Generate billing installments (cost reimbursable/fixed)",
+       "task": "award_billing"
+      },
+      {
+       "bp_id": "award_billing",
+       "bp": "Award Billing (Grant Billing)",
+       "id": "s2",
+       "name": "Customer Invoice Event",
+       "task": "award_billing"
+      }
+     ],
+     "typical_domains": [
+      "Process: Billing Schedule",
+      "Process: Customer Invoice"
+     ]
+    },
+    {
+     "slug": "grants-accountant",
+     "name": "Grants Accountant",
+     "teams": [
+      "grants"
+     ],
+     "tasks": [
+      "award_billing"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Award",
+      "Process: Award Costs"
+     ]
+    },
+    {
+     "slug": "hr-administrator",
+     "name": "HR Administrator",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "hr_changes_chase",
+      "onboarding",
+      "leaver"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Manage: Supervisory Organization",
+      "Person Data: Personal Data",
+      "Set Up: Contact Info, IDs, and Personal Data",
+      "Set Up: Job",
+      "Worker Data: Historical Staffing Information",
+      "Worker Data: Staffing"
+     ]
+    },
+    {
+     "slug": "hr-partner",
+     "name": "HR Partner",
+     "teams": [
+      "hrbp"
+     ],
+     "tasks": [
+      "headcount_pack",
+      "contract_ends"
+     ],
+     "steps": [
+      {
+       "bp_id": "end_contingent_worker_contract",
+       "bp": "End Contingent Worker Contract",
+       "id": "s2",
+       "name": "HR Partner approval",
+       "task": "contract_ends"
+      },
+      {
+       "bp_id": "end_contingent_worker_contract",
+       "bp": "End Contingent Worker Contract",
+       "id": "s3",
+       "name": "Assign Roles",
+       "task": "contract_ends"
+      },
+      {
+       "bp_id": "termination",
+       "bp": "Termination",
+       "id": "s3",
+       "name": "HR Partner approval",
+       "task": "contract_ends"
+      },
+      {
+       "bp_id": "termination",
+       "bp": "Termination",
+       "id": "s4",
+       "name": "Manage Business Processes for Worker (cancel pending)",
+       "task": "contract_ends"
+      },
+      {
+       "bp_id": "termination",
+       "bp": "Termination",
+       "id": "s5",
+       "name": "Assign Roles (reassign managed roles)",
+       "task": "contract_ends"
+      }
+     ],
+     "typical_domains": [
+      "Person Data: Home Contact Information",
+      "Person Data: Personal Data",
+      "Worker Data: Current Staffing Information",
+      "Worker Data: Employee Contracts",
+      "Worker Data: Historical Staffing Information",
+      "Worker Data: Leave of Absence",
+      "Worker Data: Staffing",
+      "Worker Data: Terminations"
+     ]
+    },
+    {
+     "slug": "integration-system-user-issg",
+     "name": "Integration System User (ISSG)",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "service_accounts"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Person Data: Personal Data (Get)"
+     ]
+    },
+    {
+     "slug": "manager",
+     "name": "Manager",
+     "teams": [
+      "people_managers"
+     ],
+     "tasks": [
+      "time_off_approvals"
+     ],
+     "steps": [
+      {
+       "bp_id": "request_time_off",
+       "bp": "Request Time Off",
+       "id": "s2",
+       "name": "Manager approval",
+       "task": "time_off_approvals"
+      }
+     ],
+     "typical_domains": [
+      "Job Requisition Data",
+      "Process: Expense Reports",
+      "Process: Requisition",
+      "Reports: Manager",
+      "Reports: Time Tracking",
+      "Worker Data: Compensation Management",
+      "Worker Data: Current Staffing Information",
+      "Worker Data: Leave of Absence (Leave of Absence Manager View)",
+      "Worker Data: Talent",
+      "Worker Data: Time Calendar",
+      "Worker Data: Time Off (Time Off Manager View)"
+     ]
+    },
+    {
+     "slug": "onboarding-partner",
+     "name": "Onboarding Partner",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "onboarding"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Pre-Hire Data: Employment Agreement",
+      "Worker Data: Onboarding"
+     ]
+    },
+    {
+     "slug": "organization-position-administrator",
+     "name": "Organization / Position Administrator",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "position_hygiene",
+      "org_maintenance"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Manage: Location",
+      "Manage: Supervisory Organization",
+      "Set Up: Job",
+      "Worker Data: All Positions"
+     ]
+    },
+    {
+     "slug": "payroll-administrator",
+     "name": "Payroll Administrator",
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_inputs",
+      "payroll_year_end",
+      "pay_period_schedule",
+      "complete_pay_period"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Payroll Settlement",
+      "Reports: Pay Calculation Results for Worker (Payslips)",
+      "Set Up: Payroll - Pay Group Specific"
+     ]
+    },
+    {
+     "slug": "payroll-partner",
+     "name": "Payroll Partner",
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_inputs",
+      "payroll_reconcile",
+      "payroll_approve",
+      "payroll_year_end"
+     ],
+     "steps": [
+      {
+       "bp_id": "payroll_input",
+       "bp": "Payroll Input",
+       "id": "s1",
+       "name": "Add Payroll Input",
+       "task": "payroll_year_end"
+      },
+      {
+       "bp_id": "payroll_input",
+       "bp": "Payroll Input",
+       "id": "s2",
+       "name": "Payroll review",
+       "task": "payroll_year_end"
+      },
+      {
+       "bp_id": "request_one_time_payment",
+       "bp": "Request One-Time Payment",
+       "id": "s3",
+       "name": "Notify payroll",
+       "task": "payroll_inputs"
+      }
+     ],
+     "typical_domains": [
+      "Reports: Pay Calculation Results for Worker (Results)",
+      "Worker Data: Payroll Interface (Tax Elections)"
+     ]
+    },
+    {
+     "slug": "payroll-settlement-specialist",
+     "name": "Payroll Settlement Specialist",
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_approve"
+     ],
+     "steps": [],
+     "typical_domains": []
+    },
+    {
+     "slug": "project-accountant",
+     "name": "Project Accountant",
+     "teams": [
+      "project_finance"
+     ],
+     "tasks": [
+      "unbilled_review"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Billing Schedule",
+      "Process: Project"
+     ]
+    },
+    {
+     "slug": "project-manager",
+     "name": "Project Manager",
+     "teams": [
+      "project_delivery"
+     ],
+     "tasks": [
+      "time_approval",
+      "project_review",
+      "project_close"
+     ],
+     "steps": [
+      {
+       "bp_id": "enter_time",
+       "bp": "Enter Time",
+       "id": "s2",
+       "name": "Approval (manager via Review Time and/or project manager via Review Project Time; Create Independent Events splits per project)",
+       "task": "time_approval"
+      },
+      {
+       "bp_id": "maintain_project_plan",
+       "bp": "Maintain Project Plan (Edit Project Plan / Build Projects)",
+       "id": "s1",
+       "name": "Edit plan",
+       "task": "project_review"
+      },
+      {
+       "bp_id": "maintain_project_plan",
+       "bp": "Maintain Project Plan (Edit Project Plan / Build Projects)",
+       "id": "s2",
+       "name": "Save (no routing)",
+       "task": "project_review"
+      },
+      {
+       "bp_id": "project_budget_event",
+       "bp": "Project Budget Event",
+       "id": "s1",
+       "name": "Initiation",
+       "task": "project_review"
+      },
+      {
+       "bp_id": "close_project",
+       "bp": "Close Project (Edit Project status = Closed)",
+       "id": "s1",
+       "name": "Verify no open billing/revenue",
+       "task": "project_close"
+      },
+      {
+       "bp_id": "close_project",
+       "bp": "Close Project (Edit Project status = Closed)",
+       "id": "s2",
+       "name": "Edit Project (status Closed)",
+       "task": "project_close"
+      }
+     ],
+     "typical_domains": [
+      "Manage: Project Details",
+      "Manage: Project Plan",
+      "Manage: Project Resources",
+      "Process: Project",
+      "Process: Project Billing - View",
+      "Process: Project Budget",
+      "Reports: Projects",
+      "View: Project"
+     ]
+    },
+    {
+     "slug": "project-owner",
+     "name": "Project Owner",
+     "teams": [
+      "project_delivery"
+     ],
+     "tasks": [
+      "project_review",
+      "project_close"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Manage: Project Budget",
+      "Manage: Project Details",
+      "Reports: Projects",
+      "View: Project"
+     ]
+    },
+    {
+     "slug": "project-resource-manager",
+     "name": "Project Resource Manager",
+     "teams": [
+      "resourcing"
+     ],
+     "tasks": [
+      "resource_plan"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Manage: Project Resource Requests",
+      "Manage: Project Resources",
+      "Manage: Project Task Resources"
+     ]
+    },
+    {
+     "slug": "receiver",
+     "name": "Receiver",
+     "teams": [
+      "procurement"
+     ],
+     "tasks": [
+      "receipt_accruals"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Receipt"
+     ]
+    },
+    {
+     "slug": "recruiter",
+     "name": "Recruiter",
+     "teams": [
+      "talent_acquisition"
+     ],
+     "tasks": [
+      "requisitions"
+     ],
+     "steps": [
+      {
+       "bp_id": "create_job_requisition",
+       "bp": "Create Job Requisition",
+       "id": "s4",
+       "name": "Assign Roles (Recruiter, Hiring Manager)",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "create_job_requisition",
+       "bp": "Create Job Requisition",
+       "id": "s5",
+       "name": "Post job to career site",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "create_job_requisition",
+       "bp": "Create Job Requisition",
+       "id": "s6",
+       "name": "Notify recruiter requisition open",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s2",
+       "name": "Screen (move forward or disposition)",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s3",
+       "name": "Assessment",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s5",
+       "name": "Reference Check",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s6",
+       "name": "Offer",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s7",
+       "name": "Background Check",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "job_application",
+       "bp": "Job Application",
+       "id": "s8",
+       "name": "Ready for Hire",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "offer",
+       "bp": "Offer",
+       "id": "s1",
+       "name": "Initiate offer",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "offer",
+       "bp": "Offer",
+       "id": "s2",
+       "name": "Propose Compensation Offer",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "offer",
+       "bp": "Offer",
+       "id": "s4",
+       "name": "Generate offer letter",
+       "task": "requisitions"
+      },
+      {
+       "bp_id": "offer",
+       "bp": "Offer",
+       "id": "s6",
+       "name": "Notify recruiter of acceptance",
+       "task": "requisitions"
+      }
+     ],
+     "typical_domains": [
+      "Candidate Data: Job Application",
+      "Candidate Data: Offer Details",
+      "Candidate Data: Personal Information",
+      "Find Candidates: Internal and External",
+      "Job Requisition Data"
+     ]
+    },
+    {
+     "slug": "recruiting-administrator",
+     "name": "Recruiting Administrator",
+     "teams": [
+      "talent_acquisition"
+     ],
+     "tasks": [
+      "requisitions"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "All External Candidate Accounts",
+      "Set Up: Career Sites",
+      "Set Up: Recruiting"
+     ]
+    },
+    {
+     "slug": "resource-manager",
+     "name": "Resource Manager",
+     "teams": [
+      "resourcing"
+     ],
+     "tasks": [
+      "missing_time",
+      "resource_plan"
+     ],
+     "steps": [
+      {
+       "bp_id": "resource_forecast_generation",
+       "bp": "Resource Forecast / Capacity (generate forecast lines)",
+       "id": "s1",
+       "name": "Scheduled run",
+       "task": "resource_plan"
+      },
+      {
+       "bp_id": "resource_forecast_generation",
+       "bp": "Resource Forecast / Capacity (generate forecast lines)",
+       "id": "s2",
+       "name": "Forecast lines produced",
+       "task": "resource_plan"
+      },
+      {
+       "bp_id": "project_resource_request",
+       "bp": "Project Resource Request",
+       "id": "s2",
+       "name": "Review (resource manager)",
+       "task": "resource_plan"
+      },
+      {
+       "bp_id": "project_resource_request",
+       "bp": "Project Resource Request",
+       "id": "s3",
+       "name": "Approval",
+       "task": "resource_plan"
+      }
+     ],
+     "typical_domains": [
+      "Manage: Advanced Project Resource Management",
+      "Manage: Project Resource Forecast",
+      "Manage: Resource Pool",
+      "Self-Service: Resource Management"
+     ]
+    },
+    {
+     "slug": "revenue-accountant",
+     "name": "Revenue Accountant",
+     "teams": [
+      "revenue"
+     ],
+     "tasks": [
+      "revenue_rec"
+     ],
+     "steps": [
+      {
+       "bp_id": "recognize_revenue",
+       "bp": "Recognize Revenue (Revenue Recognition Run)",
+       "id": "s1",
+       "name": "Scheduled job recognizes due installments",
+       "task": "revenue_rec"
+      },
+      {
+       "bp_id": "recognize_revenue",
+       "bp": "Recognize Revenue (Revenue Recognition Run)",
+       "id": "s2",
+       "name": "Posts revenue journals",
+       "task": "revenue_rec"
+      },
+      {
+       "bp_id": "revenue_recognition_schedule_event",
+       "bp": "Revenue Recognition Schedule Event",
+       "id": "s1",
+       "name": "Initiation (from contract)",
+       "task": "revenue_rec"
+      }
+     ],
+     "typical_domains": [
+      "Process: Customer Contract",
+      "Process: Revenue Recognition",
+      "Process: Revenue Schedule - View/Core",
+      "Reports: Revenue",
+      "Set Up: Advanced Revenue Allocations",
+      "Set Up: Revenue Categories"
+     ]
+    },
+    {
+     "slug": "revenue-specialist",
+     "name": "Revenue Specialist",
+     "teams": [
+      "revenue"
+     ],
+     "tasks": [
+      "revenue_rec"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Customer Contract - View",
+      "Process: Revenue Schedule - View"
+     ]
+    },
+    {
+     "slug": "security-administrator",
+     "name": "Security Administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "access_review",
+      "service_accounts"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Security Activation",
+      "Security Administration",
+      "Security Configuration",
+      "Set Up: Assignable Roles",
+      "Workday Accounts"
+     ]
+    },
+    {
+     "slug": "security-auditor",
+     "name": "Security Auditor",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "access_review"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Audits: Workday Support",
+      "Security Configuration"
+     ]
+    },
+    {
+     "slug": "security-configurator",
+     "name": "Security Configurator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "release_testing",
+      "config_change"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Security Configuration"
+     ]
+    },
+    {
+     "slug": "settlement-specialist",
+     "name": "Settlement Specialist",
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "bank_rec"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Settlement",
+      "Set Up: Settlement"
+     ]
+    },
+    {
+     "slug": "supplier-administrator",
+     "name": "Supplier Administrator",
+     "teams": [
+      "procurement"
+     ],
+     "tasks": [
+      "supplier_bank_change",
+      "supplier_review"
+     ],
+     "steps": [
+      {
+       "bp_id": "supplier_change_event",
+       "bp": "Supplier Change Event",
+       "id": "s1",
+       "name": "Initiation (Change Supplier)",
+       "task": "supplier_review"
+      },
+      {
+       "bp_id": "supplier_change_event",
+       "bp": "Supplier Change Event",
+       "id": "s2",
+       "name": "Approval (esp. bank detail changes)",
+       "task": "supplier_review"
+      }
+     ],
+     "typical_domains": [
+      "Process: Supplier Change",
+      "Process: Supplier Create",
+      "Process: Supplier Request"
+     ]
+    },
+    {
+     "slug": "talent-administrator",
+     "name": "Talent Administrator",
+     "teams": [
+      "talent_coe"
+     ],
+     "tasks": [
+      "performance_review"
+     ],
+     "steps": [
+      {
+       "bp_id": "performance_review",
+       "bp": "Performance Review (Employee Review)",
+       "id": "s6",
+       "name": "Calibration",
+       "task": "performance_review"
+      }
+     ],
+     "typical_domains": [
+      "Set Up: Skills and Experience",
+      "Worker Data: Succession",
+      "Worker Data: Talent"
+     ]
+    },
+    {
+     "slug": "treasurer",
+     "name": "Treasurer",
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "payment_release",
+      "cash_forecast"
+     ],
+     "steps": [],
+     "typical_domains": [
+      "Process: Bank Account Transfer",
+      "Process: Settlement",
+      "Set Up: Bank Account"
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "slug": "1099-specialist",
+     "name": "1099 specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "form_1099"
+     ],
+     "groups": [
+      "1099-specialist"
+     ]
+    },
+    {
+     "slug": "absence-administrator",
+     "name": "Absence administrator",
+     "teams": [
+      "time_absence"
+     ],
+     "tasks": [
+      "leave_year_end"
+     ],
+     "groups": [
+      "absence-administrator",
+      "absence-partner"
+     ]
+    },
+    {
+     "slug": "absence-partner",
+     "name": "Absence partner",
+     "teams": [
+      "time_absence"
+     ],
+     "tasks": [
+      "absence_review",
+      "leave_balance_projection"
+     ],
+     "groups": [
+      "absence-partner",
+      "absence-administrator"
+     ]
+    },
+    {
+     "slug": "accountant",
+     "name": "Accountant",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "manual_accruals",
+      "payroll_journal",
+      "intercompany",
+      "fx_reval"
+     ],
+     "groups": [
+      "accountant"
+     ]
+    },
+    {
+     "slug": "accounting-manager",
+     "name": "Accounting manager",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "subledger_tieout",
+      "allocations"
+     ],
+     "groups": [
+      "accounting-manager",
+      "accountant"
+     ]
+    },
+    {
+     "slug": "accounts-payable-settlement-specialist",
+     "name": "Accounts payable settlement specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "payment_proposal"
+     ],
+     "groups": [
+      "accounts-payable-settlement-specialist"
+     ]
+    },
+    {
+     "slug": "accounts-payable-specialist",
+     "name": "Accounts payable specialist",
+     "teams": [
+      "ap"
+     ],
+     "tasks": [
+      "ap_cutoff"
+     ],
+     "groups": [
+      "accounts-payable-specialist",
+      "accounts-payable-data-entry-specialist"
+     ]
+    },
+    {
+     "slug": "accounts-receivable-analyst",
+     "name": "Accounts receivable analyst",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "bad_debt_review"
+     ],
+     "groups": [
+      "accounts-receivable-analyst"
+     ]
+    },
+    {
+     "slug": "asset-accountant",
+     "name": "Asset accountant",
+     "teams": [
+      "gl_close"
+     ],
+     "tasks": [
+      "depreciation"
+     ],
+     "groups": [
+      "asset-accountant",
+      "asset-specialist"
+     ]
+    },
+    {
+     "slug": "benefits-administrator",
+     "name": "Benefits administrator",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "open_enrollment_setup"
+     ],
+     "groups": [
+      "benefits-administrator"
+     ]
+    },
+    {
+     "slug": "benefits-partner",
+     "name": "Benefits partner",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "open_enrollment",
+      "benefit_plan_review"
+     ],
+     "groups": [
+      "benefits-partner",
+      "benefits-administrator"
+     ]
+    },
+    {
+     "slug": "budget-analyst",
+     "name": "Budget analyst",
+     "teams": [
+      "fpa"
+     ],
+     "tasks": [
+      "budget_vs_actual"
+     ],
+     "groups": [
+      "budget-analyst",
+      "budget-manager"
+     ]
+    },
+    {
+     "slug": "budget-manager",
+     "name": "Budget manager",
+     "teams": [
+      "fpa"
+     ],
+     "tasks": [
+      "reforecast",
+      "annual_budget"
+     ],
+     "groups": [
+      "budget-manager",
+      "budget-analyst"
+     ]
+    },
+    {
+     "slug": "business-process-administrator",
+     "name": "Business process administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "release_testing",
+      "holiday_calendar"
+     ],
+     "groups": [
+      "business-process-administrator",
+      "security-configurator"
+     ]
+    },
+    {
+     "slug": "buyer",
+     "name": "Buyer",
+     "teams": [
+      "procurement"
+     ],
+     "tasks": [
+      "receipt_accruals",
+      "po_cleanup"
+     ],
+     "groups": [
+      "buyer",
+      "receiver"
+     ]
+    },
+    {
+     "slug": "cash-manager",
+     "name": "Cash manager",
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "bank_rec",
+      "cash_position",
+      "cash_forecast"
+     ],
+     "groups": [
+      "cash-manager",
+      "settlement-specialist",
+      "treasurer"
+     ]
+    },
+    {
+     "slug": "collector",
+     "name": "Collector",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "collections"
+     ],
+     "groups": [
+      "collector",
+      "accounts-receivable-specialist"
+     ]
+    },
+    {
+     "slug": "compensation-partner",
+     "name": "Compensation partner",
+     "teams": [
+      "comp_bens"
+     ],
+     "tasks": [
+      "merit_cycle",
+      "pay_equity",
+      "pay_range_review",
+      "merit_planning"
+     ],
+     "groups": [
+      "compensation-partner",
+      "compensation-administrator"
+     ]
+    },
+    {
+     "slug": "controller",
+     "name": "Controller",
+     "teams": [
+      "controllership"
+     ],
+     "tasks": [
+      "close_pack",
+      "period_close",
+      "consolidation",
+      "account_certification",
+      "vat_return",
+      "year_end",
+      "next_fiscal_year",
+      "open_next_period"
+     ],
+     "groups": [
+      "controller",
+      "auditor"
+     ]
+    },
+    {
+     "slug": "customer-billing-specialist",
+     "name": "Customer billing specialist",
+     "teams": [
+      "billing"
+     ],
+     "tasks": [
+      "customer_invoicing"
+     ],
+     "groups": [
+      "customer-billing-specialist"
+     ]
+    },
+    {
+     "slug": "customer-payment-specialist",
+     "name": "Customer payment specialist",
+     "teams": [
+      "ar"
+     ],
+     "tasks": [
+      "cash_application"
+     ],
+     "groups": [
+      "customer-payment-specialist",
+      "accounts-receivable-specialist"
+     ]
+    },
+    {
+     "slug": "employee",
+     "name": "Employee",
+     "teams": [
+      "employee_self"
+     ],
+     "tasks": [
+      "time_entry"
+     ],
+     "groups": [
+      "employee-as-self"
+     ]
+    },
+    {
+     "slug": "expense-analyst",
+     "name": "Expense analyst",
+     "teams": [
+      "expenses"
+     ],
+     "tasks": [
+      "expense_audit"
+     ],
+     "groups": [
+      "expense-analyst",
+      "expense-partner"
+     ]
+    },
+    {
+     "slug": "finance-integration-administrator",
+     "name": "Finance integration administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "currency_rates"
+     ],
+     "groups": [
+      "finance-integration-administrator"
+     ]
+    },
+    {
+     "slug": "grant-billing-specialist",
+     "name": "Grant billing specialist",
+     "teams": [
+      "grants"
+     ],
+     "tasks": [
+      "award_billing"
+     ],
+     "groups": [
+      "grant-billing-specialist",
+      "grants-accountant"
+     ]
+    },
+    {
+     "slug": "hr-administrator",
+     "name": "HR administrator",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "hr_changes_chase",
+      "onboarding",
+      "leaver"
+     ],
+     "groups": [
+      "hr-administrator",
+      "onboarding-partner"
+     ]
+    },
+    {
+     "slug": "hr-business-partner",
+     "name": "HR business partner",
+     "teams": [
+      "hrbp"
+     ],
+     "tasks": [
+      "headcount_pack",
+      "contract_ends"
+     ],
+     "groups": [
+      "hr-partner"
+     ]
+    },
+    {
+     "slug": "integration-administrator",
+     "name": "Integration administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "integration_watch"
+     ],
+     "groups": [
+      "finance-integration-administrator"
+     ]
+    },
+    {
+     "slug": "line-manager",
+     "name": "Line manager",
+     "teams": [
+      "people_managers"
+     ],
+     "tasks": [
+      "time_off_approvals"
+     ],
+     "groups": [
+      "manager"
+     ]
+    },
+    {
+     "slug": "organisation-administrator",
+     "name": "Organisation administrator",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "org_maintenance"
+     ],
+     "groups": [
+      "organization-position-administrator"
+     ]
+    },
+    {
+     "slug": "payroll-administrator",
+     "name": "Payroll administrator",
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_inputs",
+      "pay_period_schedule",
+      "complete_pay_period"
+     ],
+     "groups": [
+      "payroll-administrator",
+      "payroll-partner"
+     ]
+    },
+    {
+     "slug": "payroll-partner",
+     "name": "Payroll partner",
+     "teams": [
+      "payroll"
+     ],
+     "tasks": [
+      "payroll_reconcile",
+      "payroll_approve",
+      "payroll_year_end"
+     ],
+     "groups": [
+      "payroll-partner",
+      "payroll-settlement-specialist",
+      "payroll-administrator"
+     ]
+    },
+    {
+     "slug": "position-administrator",
+     "name": "Position administrator",
+     "teams": [
+      "hr_ops"
+     ],
+     "tasks": [
+      "position_hygiene"
+     ],
+     "groups": [
+      "organization-position-administrator"
+     ]
+    },
+    {
+     "slug": "project-accountant",
+     "name": "Project accountant",
+     "teams": [
+      "project_finance"
+     ],
+     "tasks": [
+      "unbilled_review"
+     ],
+     "groups": [
+      "project-accountant"
+     ]
+    },
+    {
+     "slug": "project-manager",
+     "name": "Project manager",
+     "teams": [
+      "project_delivery"
+     ],
+     "tasks": [
+      "time_approval",
+      "project_review"
+     ],
+     "groups": [
+      "project-manager",
+      "project-owner"
+     ]
+    },
+    {
+     "slug": "project-owner",
+     "name": "Project owner",
+     "teams": [
+      "project_delivery"
+     ],
+     "tasks": [
+      "project_close"
+     ],
+     "groups": [
+      "project-owner",
+      "project-manager"
+     ]
+    },
+    {
+     "slug": "recruiter",
+     "name": "Recruiter",
+     "teams": [
+      "talent_acquisition"
+     ],
+     "tasks": [
+      "requisitions"
+     ],
+     "groups": [
+      "recruiter",
+      "recruiting-administrator"
+     ]
+    },
+    {
+     "slug": "resource-manager",
+     "name": "Resource manager",
+     "teams": [
+      "resourcing"
+     ],
+     "tasks": [
+      "missing_time",
+      "resource_plan"
+     ],
+     "groups": [
+      "resource-manager",
+      "project-resource-manager"
+     ]
+    },
+    {
+     "slug": "revenue-accountant",
+     "name": "Revenue accountant",
+     "teams": [
+      "revenue"
+     ],
+     "tasks": [
+      "revenue_rec"
+     ],
+     "groups": [
+      "revenue-accountant",
+      "revenue-specialist"
+     ]
+    },
+    {
+     "slug": "security-administrator",
+     "name": "Security administrator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "access_review",
+      "service_accounts"
+     ],
+     "groups": [
+      "security-administrator",
+      "security-auditor",
+      "integration-system-user-issg"
+     ]
+    },
+    {
+     "slug": "security-configurator",
+     "name": "Security configurator",
+     "teams": [
+      "systems"
+     ],
+     "tasks": [
+      "config_change"
+     ],
+     "groups": [
+      "security-configurator",
+      "business-process-administrator"
+     ]
+    },
+    {
+     "slug": "supplier-administrator",
+     "name": "Supplier administrator",
+     "teams": [
+      "procurement"
+     ],
+     "tasks": [
+      "supplier_bank_change",
+      "supplier_review"
+     ],
+     "groups": [
+      "supplier-administrator"
+     ]
+    },
+    {
+     "slug": "talent-administrator",
+     "name": "Talent administrator",
+     "teams": [
+      "talent_coe"
+     ],
+     "tasks": [
+      "performance_review"
+     ],
+     "groups": [
+      "talent-administrator"
+     ]
+    },
+    {
+     "slug": "treasurer",
+     "name": "Treasurer",
+     "teams": [
+      "treasury"
+     ],
+     "tasks": [
+      "payment_release"
+     ],
+     "groups": [
+      "treasurer",
+      "cash-manager"
+     ]
+    }
+   ]
+  },
   "summary": {
    "tasks": 76,
    "by_mode": {

@@ -126,3 +126,25 @@ def test_workday_tasks_are_typed_and_secured_by_catalogued_domains():
     assert setup and sum(bool(w.get('domain')) for w in setup) >= 0.75 * len(setup), 'most set-up tasks name their domain'
     ids = {t['id'] for t in tasks}
     assert {'pay_period_schedule', 'complete_pay_period', 'open_next_period', 'currency_rates'} <= ids
+
+
+def test_lenses_index_every_task_by_group_and_role_and_drill_to_steps():
+    """OPM-008: one set of tasks, seen through lenses. Every task appears under each of its security groups and under
+    its business role; group lenses list only process steps (L5) in that group's lane; each task's processes carry
+    their value chain (L1), process group (L2) and steps so the page can drill down and link to #flows."""
+    C = M['calendar']
+    groups = {g['slug']: g for g in C['lenses']['groups']}
+    roles = {r['slug']: r for r in C['lenses']['roles']}
+    for t in C['tasks']:
+        assert t['id'] in roles[t['role_slug']]['tasks'], t['id']
+        for g in t['groups']:
+            assert t['id'] in groups[g['slug']]['tasks'], (t['id'], g['name'])
+        for p in t['processes']:
+            assert p['l1'] and p['l2'] and p['l1_name'], (t['id'], p['bp_id'])
+            assert all(s['mine'] == (s['lane'].lower() in {g['name'].lower() for g in t['groups']}) for s in p['steps'])
+    for g in groups.values():
+        for s in g['steps']:
+            task = next(t for t in C['tasks'] if t['id'] == s['task'])
+            step = next(x for p in task['processes'] if p['bp_id'] == s['bp_id'] for x in p['steps'] if x['id'] == s['id'])
+            assert step['lane'].lower() == g['name'].lower()
+    assert len({g['slug'] for g in C['lenses']['groups']}) == len(C['lenses']['groups'])

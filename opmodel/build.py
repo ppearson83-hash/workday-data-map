@@ -258,6 +258,32 @@ def map_groups():
     return out, names
 
 
+def slug(name):
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+
+
+def lenses(tasks, group_doms):
+    """OPM-008: the same tasks indexed by security group and by business role, so the page can show any one of them
+    as a lens (month and team come from the tasks themselves). Each lens entry lists its tasks, the teams they sit in,
+    and the business process steps (L5) whose lane is that group."""
+    groups, roles = {}, {}
+    for t in tasks:
+        for g in t['groups']:
+            e = groups.setdefault(g['slug'], {'slug': g['slug'], 'name': g['name'], 'teams': [], 'tasks': [], 'steps': [],
+                                              'typical_domains': sorted(group_doms.get(g['name'], ()))})
+            e['tasks'].append(t['id'])
+            e['teams'] = sorted(set(e['teams']) | {t['team']})
+            e['steps'] += [{'bp_id': p['bp_id'], 'bp': p['name'], 'id': st['id'], 'name': st['name'], 'task': t['id']}
+                           for p in t['processes'] for st in p['steps'] if st['lane'].lower() == g['name'].lower()]
+        r = roles.setdefault(t['role_slug'], {'slug': t['role_slug'], 'name': t['role'], 'teams': [], 'tasks': [], 'groups': []})
+        r['tasks'].append(t['id'])
+        r['teams'] = sorted(set(r['teams']) | {t['team']})
+        r['groups'] = list(dict.fromkeys(r['groups'] + [g['slug'] for g in t['groups']]))
+    for e in groups.values():
+        e['steps'] = list({(x['bp_id'], x['id']): x for x in e['steps']}.values())
+    return {'groups': sorted(groups.values(), key=lambda x: x['name']), 'roles': sorted(roles.values(), key=lambda x: x['name'])}
+
+
 def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     """OPM-005: the role task calendar from opmodel/tasks.json, every link checked against the map, the backlog, the
     close checklist and the autonomy policy. Dates are not computed here: the page does it from the assumptions."""
@@ -286,6 +312,7 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
         group_doms[g].update(x.strip() for x in (ds or '').split(';') if x.strip())
     pm = json.load(open(os.path.join(ROOT, 'data/process_model.json'), encoding='utf-8'))
     pm_bp = {b['id']: (b['l1'], b['l2']) for b in pm['bps']}
+    pm_steps = {b['id']: b.get('steps', []) for b in pm['bps']}
     l1_ids = {x['id']: x['name'] for x in pm['l1']}
     l2_names = {x['id']: x['name'] for x in pm['l2']}
     errors, out, ids = [], [], set()
@@ -359,9 +386,12 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
         own_doms = [w['domain'] for w in t['workday'] if w.get('domain')]
         d = list(dict.fromkeys(own_doms)) + sorted(set().union(*[doms[b] for b in t['bps']]) - set(own_doms)) if t['bps'] else list(dict.fromkeys(own_doms))
         mapped = set().union(*[bp_groups[b] for b in t['bps']]) if t['bps'] else set()
-        t = {**t, 'groups': [{'name': g, 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
+        mine = {g.lower() for g in t.get('groups', [])}
+        t = {**t, 'groups': [{'name': g, 'slug': slug(g), 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
         out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict,
-                                        **({'l1': pm_bp[b][0], 'l2': pm_bp[b][1], 'l2_name': l2_names.get(pm_bp[b][1], '')} if b in pm_bp else {})} for b in t['bps']],
+                                        **({'l1': pm_bp[b][0], 'l1_name': l1_ids.get(pm_bp[b][0], ''), 'l2': pm_bp[b][1], 'l2_name': l2_names.get(pm_bp[b][1], '')} if b in pm_bp else {}),
+                                        'steps': [{'id': st['id'], 'name': st['name'], 'lane': st.get('lane', ''), 'kind': st.get('kind', ''), 'auto': bool(st.get('auto')),
+                                                   'mine': st.get('lane', '').lower() in mine} for st in pm_steps.get(b, [])]} for b in t['bps']],
                     'consulted': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'consulted'} - {t['team'], t.get('approver')}),
                     'informed': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'informed'} - {t['team'], t.get('approver')}),
                     'domains': d[:8], 'domains_more': max(0, len(d) - 8),
@@ -395,12 +425,13 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
                        'by_mode': {m: sum(t['mode'] == m for t in ts) for m in MODES}})
     for t in out:
         t['cycles'] = [c['id'] for c in cycles if t['id'] in c['tasks']]
+        t['role_slug'] = slug(t['role'])
     if errors:
         sys.exit('opmodel/tasks.json:\n  ' + '\n  '.join(errors))
     by_team = defaultdict(Counter)
     for t in out:
         by_team[t['team']][t['mode']] += 1
-    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles,
+    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles, 'lenses': lenses(out, group_doms),
             'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
                         'by_team': {k: dict(v) for k, v in sorted(by_team.items())},
                         'workday_items': {k: sum(w['kind'] == k for t in out for w in t['workday']) for k in WD_KINDS},

@@ -8728,7 +8728,7 @@ Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM
 
 ### OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step
 
-P2 · value 4 · effort L · build · status planned
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.
 
