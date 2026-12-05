@@ -24,3 +24,10 @@ regexTarget = "secret"
 # ab12CD34ef56GH78, a plant from an early SEC-037 commit that stays in the history gitleaks scans.
 regexes = ['''^(?:fake_|placeholder-|DUMMY_|notreal_|Test-|test_|test-|EXAMPLE_|sample-|example_)?(?:Zq81kP0|Rt4kW9pQ2z|Ab1/xY2\+zQ9=kLm8nP0)''', '''^(?:dummy\.)?ab12CD34ef56GH78''']
 paths = ['''^security/tests/test_pull_gate\.py$''']
+
+[[allowlists]]
+description = "CONN-002 broker tests: a made-up GitHub OAuth client id from an early #507 commit that stays in the PR history gitleaks scans (the file now uses Iv1.fakeclient01)"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^Iv1\.abcdefgh$''']
+paths = ['''^connections/test/connections\.test\.mjs$''']

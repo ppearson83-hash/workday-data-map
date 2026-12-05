@@ -19,7 +19,8 @@ function derive(root) {
     const kid = createHash('sha256').update(key).update('kid').digest('hex').slice(0, 8);
     const log = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'log-pseudonym', 32));
     const person = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'person-token', 32));
-    d = { key, kid, log, person };
+    const pin = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'tenant-pin', 32));
+    d = { key, kid, log, person, pin };
     if (derived.size > 8) derived.clear();
     derived.set(root, d);
   }
@@ -36,6 +37,11 @@ export const keyId = (root) => derive(root).kid;
  * and host are part of it, so one tenant's finding never touches another's.
  */
 export const personTokenHash = (root, tenant, host, token) => 'pt_' + createHmac('sha256', derive(root).person).update(`${host}\n${tenant}\n${token}`).digest('base64url');
+/**
+ * CONN-002: a connection's tenant pin, for a public request file to name the tenant without naming it. Keyed, so it
+ * cannot be guessed from a tenant name; over the connection id and its whole binding, so it changes when that does.
+ */
+export const tenantPin = (root, c) => 'tp_' + createHmac('sha256', derive(root).pin).update([c.id, c.method, c.tenant, c.ui_host, c.services_host].join('\n')).digest('base64url').slice(0, 22);
 export const logPseudonym = (root, value) => 'own_' + createHmac('sha256', derive(root).log).update(String(value)).digest('hex').slice(0, 16);
 
 /** Seal `secrets` (a plain object) for the connection described by `binding` ({id, method, tenant, ui_host, services_host}). */

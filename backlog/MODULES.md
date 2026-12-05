@@ -46,16 +46,15 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | CI-007 Cut slow CI runs with parallel database tests and a pre-push check | P1 | in_progress | yes |
-| 4 | AI-046 Share the nightly eval allowance so every scorecard runs | P1 | in_progress | waits on AI-043 |
+| 4 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | in_progress | waits on AI-043 |
 | 5 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
 | 6 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 7 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | picked | waits on AI-043 |
-| 8 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 9 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 10 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 11 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 12 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 7 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 8 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 9 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 10 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 11 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 12 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 
@@ -216,21 +215,7 @@ Owns: `industry/`.
 |---|---|---|---|---|
 | 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
 | 2 | IND-017 Full Workday solution for professional services | P2 | in_progress | yes |
-| 3 | IND-008 Full Workday solution for healthcare providers | P3 | in_progress | yes |
-| 4 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
-| 5 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
-| 6 | IND-011 Full Workday solution for not-for-profit | P3 | in_progress | yes |
-| 7 | IND-012 Full Workday solution for manufacturing and distribution | P3 | in_progress | yes |
-| 8 | IND-013 Full Workday solution for retail and consumer | P3 | in_progress | yes |
-| 9 | IND-014 Full Workday solution for energy and utilities | P3 | in_progress | yes |
-| 10 | IND-015 Full Workday solution for real estate | P3 | in_progress | yes |
-| 11 | IND-019 Full Workday solution for life sciences (pharma) | P3 | in_progress | yes |
-| 12 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
-| 13 | IND-021 Full Workday solution for health insurers | P3 | in_progress | yes |
-| 14 | IND-022 Full Workday solution for insurance brokers and MGAs | P3 | in_progress | yes |
-| 15 | IND-023 Full Workday solution for reinsurers | P3 | in_progress | yes |
-| 16 | IND-024 Full Workday solution for asset managers | P3 | in_progress | yes |
-| 17 | IND-025 Full Workday solution for P&C insurance carriers | P3 | in_progress | yes |
-| 18 | IND-026 Full Workday solution for retail banks | P3 | in_progress | yes |
-| 19 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020, IND-021, IND-022, IND-023, IND-025 |
-| 20 | IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions) | P3 | proposed | waits on IND-024, IND-026 |
+| 3 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
+| 4 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
+| 5 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
+| 6 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020 |

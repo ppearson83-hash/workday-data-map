@@ -16,7 +16,7 @@ import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
+export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url), { ledgerMapFile } = {}) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
   const ids = new Set();
   for (const e of cfg.entities) {
@@ -25,7 +25,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
     for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
   }
   // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
-  cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
+  // INT-032: a company may name its own map of the same shape (migrate/src/company.js checks the file name).
+  cfg.ledger_map = loadLedgerMap(new URL(ledgerMapFile || cfg.ledger_map_file || './ledger_map.json', path));
   // INT-025: worker data moves only inside the published people scope.
   cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
   const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
@@ -304,7 +305,8 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     }
     report.periods.push(row);
     // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
-    console.error(`${period} ${r.status} lines=${r.source_lines}`);
+    // In Actions (MIGRATE_SEAL_DIR set) the log is public, so the line count stays in the sealed result (SEC-048).
+    console.error(process.env.MIGRATE_SEAL_DIR ? `${period} ${r.status}` : `${period} ${r.status} lines=${r.source_lines}`);
     if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
   }
   report.status = 'ok';

@@ -4803,7 +4803,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6328,7 +6328,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -12744,7 +12744,7 @@
     "IND-024",
     "IND-026"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12770,7 +12770,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12848,7 +12848,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12874,7 +12874,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12900,7 +12900,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12926,7 +12926,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12952,7 +12952,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12979,7 +12979,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13031,7 +13031,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13057,7 +13057,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13083,7 +13083,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13109,7 +13109,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13135,7 +13135,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -13161,7 +13161,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
