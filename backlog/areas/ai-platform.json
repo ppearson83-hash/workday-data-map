@@ -1284,6 +1284,97 @@
     "SEC-005"
    ],
    "status": "done"
+  },
+  {
+   "id": "AI-046",
+   "title": "Share the nightly eval allowance so every scorecard runs",
+   "type": "build",
+   "problem": "The nightly evals ran for the first time since 3 December, but the live-tool pack (multi-turn agent calls with tool definitions) used 6,546 of the 7,000 free units, was refused before finishing and reported the whole pack as skipped; the map pack then found the share empty. Question-to-SQL goes through its own share.",
+   "outcome": "Every pack gets its own slice of the free daily allowance, the live-tool pack is capped and reports partial results, and all scorecards are scored each night at no cost.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A nightly run scores all three packs within the 7,000-unit share; none is skipped for budget.",
+    "Each pack has its own cap and a pack that hits its cap reports partial results instead of starving the others.",
+    "The live-tool pack stays inside its cap and reports the cases it finished instead of skipping the whole pack.",
+    "Paid model spend stays 0."
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "AI-047",
+   "title": "Raise the question-to-SQL score from 40% to the 75% bar",
+   "type": "build",
+   "problem": "The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.",
+   "outcome": "The question-to-SQL feature meets the 75% bar on the golden questions, with each failure explained and fixed in the prompt, the schema hints or the guard.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the three failing cases (NL-012, NL-008, NL-006) has a written cause.",
+    "The nightly score is at or above 75% on two runs in a row.",
+    "The gate moves from report-only to blocking once it holds.",
+    "Still free: Workers AI only."
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "picked"
+  },
+  {
+   "id": "CI-006",
+   "title": "Merge the module and sensitivity registers row by row",
+   "type": "build",
+   "problem": "Two pull requests that each add a row to the module register or the sensitivity register conflict, which drops them from the release queue.",
+   "outcome": "A merge script joins both registers row by row and the refresh bot uses it, so only the same row changed on both sides needs a person.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two branches adding different rows merge with no conflict.",
+    "The same row changed on both sides stops with a clear message."
+   ],
+   "depends_on": [],
+   "status": "done"
+  },
+  {
+   "id": "CI-007",
+   "title": "Cut slow CI runs with parallel database tests and a pre-push check",
+   "type": "build",
+   "problem": "The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.",
+   "outcome": "Database tests run in four parallel shards, a local pre-push check catches the common failures before CI, and the pipeline runs its tests once.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The schema upgrade job finishes in under 10 minutes and the core job in under 7.",
+    "tools/precheck.sh runs the fast checks locally in under two minutes.",
+    "No test is skipped or removed to save time."
+   ],
+   "depends_on": [],
+   "status": "in_progress"
   }
  ]
 }
