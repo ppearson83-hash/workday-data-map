@@ -3,6 +3,8 @@
     python3 .github/scripts/test_shards.py SHARDS INDEX DIR [DIR ...]   # print INDEX's files (1-based), one per line
     python3 .github/scripts/test_shards.py --check SHARDS DIR [DIR ...]  # every file in exactly one shard (exit 1 if not)
     python3 .github/scripts/test_shards.py --show SHARDS DIR [DIR ...]   # each shard's files and expected seconds
+    python3 .github/scripts/test_shards.py --ignore SHARDS INDEX DIR ... # --ignore=FILE for every file NOT in INDEX
+                                    # (PYTEST_ADDOPTS for a script that names whole folders, e.g. upgrade_check.sh)
 
 Files are test_*.py and *_test.py anywhere under each DIR, as pytest collects them by default. Each is
 weighed by .github/ci/test_weights.json (seconds measured on a runner; a file not listed weighs DEFAULT) and handed,
@@ -43,7 +45,7 @@ def main(argv):
     n = int(argv.pop(0))
     if n < 1:
         sys.exit('SHARDS must be at least 1')
-    if mode is None:
+    if mode in (None, '--ignore'):
         i = int(argv.pop(0))
         if not 1 <= i <= n:
             sys.exit(f'INDEX must be between 1 and {n}')
@@ -64,6 +66,9 @@ def main(argv):
                 print(f'  {p}')
     elif mode is None:
         print('\n'.join(sorted(shards[i - 1][1])))
+    elif mode == '--ignore':
+        mine = set(shards[i - 1][1])
+        print(' '.join(f'--ignore={p}' for p in sorted(paths) if p not in mine))
     else:
         sys.exit(f'unknown option {mode}')
 

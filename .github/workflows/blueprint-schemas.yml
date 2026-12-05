@@ -193,7 +193,8 @@ jobs:
     # already test with blueprint/core/tests and blueprint/finance/tests; then the ~20-minute upgraded test run is
     # skipped and only blueprint/psa/tests, which no other job runs, run here (shard 1; the other shards stop).
     # CI-007: the full upgraded run (about 26 minutes in one job, 2026-12-04) is split into four shards like `core`;
-    # each shard builds and checks the upgrade itself, then runs its share of the core, finance and PSA tests.
+    # each shard builds and checks the upgrade itself, then runs its share of the core, finance and PSA tests
+    # (PYTEST_ADDOPTS --ignore for the other shards' files, so upgrade_check.sh and the core tree stay unchanged).
     name: upgrade (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -246,9 +247,9 @@ jobs:
           else
             dirs="blueprint/core/tests blueprint/finance/tests blueprint/psa/tests"
             python3 .github/scripts/test_shards.py --check 4 $dirs
-            UPGRADE_TESTS="$(python3 .github/scripts/test_shards.py 4 "$SHARD" $dirs | tr '\n' ' ')"
-            echo "this shard's upgraded tests: $UPGRADE_TESTS"
-            UPGRADE_TESTS="$UPGRADE_TESTS" blueprint/core/upgrade_check.sh "$base"
+            python3 .github/scripts/test_shards.py 4 "$SHARD" $dirs
+            # upgrade_check.sh runs pytest on the three folders; the other shards' files are left out of collection.
+            PYTEST_ADDOPTS="$(python3 .github/scripts/test_shards.py --ignore 4 "$SHARD" $dirs)" blueprint/core/upgrade_check.sh "$base"
           fi
 
   supabase:

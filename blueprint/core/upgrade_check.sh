@@ -12,7 +12,7 @@
 #    they follow those files, not the migrations. A new register row or command must not need a core migration.
 # 3. Compares the upgraded schema with a core built fresh from this branch: they must be the same.
 # 4. Runs the core and area database tests with CORE_UPGRADE_FROM set, so every test database is built by the
-#    released core and then upgraded by this branch (UPGRADE_TESTS narrows them to one CI shard's files).
+#    released core and then upgraded by this branch.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 BASE="${1:-origin/main}"
@@ -51,8 +51,5 @@ if ! diff <(dump "$DB") <(dump "$FRESH") > "$TMP/schema.diff"; then
 fi
 echo "upgraded schema matches a fresh build"
 if [ "${UPGRADE_SKIP_TESTS:-}" != 1 ]; then
-  # UPGRADE_TESTS (CI-007): the test files of one CI shard, space-separated; by default every core, finance and PSA test.
-  # shellcheck disable=SC2086
-  CORE_UPGRADE_FROM="$OLD" CORE_UPGRADE_INTO="$PWD/blueprint/core" python3 -m pytest -q -p no:cacheprovider \
-    ${UPGRADE_TESTS:-blueprint/core/tests blueprint/finance/tests blueprint/psa/tests}
+  CORE_UPGRADE_FROM="$OLD" CORE_UPGRADE_INTO="$PWD/blueprint/core" python3 -m pytest -q -p no:cacheprovider blueprint/core/tests blueprint/finance/tests blueprint/psa/tests
 fi
