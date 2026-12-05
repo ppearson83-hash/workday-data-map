@@ -1,5 +1,5 @@
 Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
-RTL_INT_POS,Inbound,Sales audit system,"Audited store-day totals by store, channel, merchandise category and tender",Accounting Center batch (journal source RTL_JS_POS); summary cash sales,Accounting Center import with control totals per store-day,Daily by 06:00
+RTL_INT_POS,Inbound,Sales audit system,"Audited store-day totals by store, channel, merchandise category and tender",Accounting Center batch (journal source RTL_JS_POS); the only route store sales take into Workday,Accounting Center import with control totals per store-day,Daily by 06:00
 RTL_INT_ECOM,Inbound,Order management system,"Shipped, collected and returned online orders",Accounting Center batch (RTL_JS_ECOM),Accounting Center import,Daily
 RTL_INT_CARD,Inbound,Card processor,"Settlements by store and card scheme, fees split out",Journal source RTL_JS_CARD; bank statement match,Settlement file; fees to 5100,Daily
 RTL_INT_GIFT,Inbound,Gift card processor,"Activations, redemptions and expiries",Accounting Center batch (RTL_JS_GIFT),Accounting Center import; intercompany between the US and gift card companies,Daily

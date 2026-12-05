@@ -1,5 +1,4 @@
 Customer category ID,Name,What it drives
-RTL_CC_CAT_CASH,Cash sale,Summary customers that carry daily cash sales; never invoiced or dunned
 RTL_CC_CAT_MARKET,Marketplace,Marketplace operators: payouts net of commission are matched to the settlement report
 RTL_CC_CAT_CORP,Corporate,Businesses that buy gift cards in bulk; credit checked before the first order
 RTL_CC_CAT_WHOLESALE,Wholesale,Trade customers that buy cartons on account

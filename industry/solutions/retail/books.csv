@@ -1,6 +1,6 @@
 Book code ID,Name,Basis,Companies,What goes in it
 RTL_BK_PRIMARY,Primary (US GAAP),Primary,RTL_CO_US;RTL_CO_UK;RTL_CO_GC;RTL_CO_ELIM,Every operational transaction; group reporting basis
 RTL_BK_TAX,Tax adjustments,Adjustment,RTL_CO_US;RTL_CO_UK;RTL_CO_GC,"Book-to-tax differences: inventory (uniform capitalisation), gift card deferral, fixtures depreciation"
-RTL_BK_IFRS,IFRS adjustments,Adjustment,RTL_CO_UK,Differences for the UK statutory accounts
-RTL_BK_LOCAL,Local GAAP adjustments,Adjustment,RTL_CO_UK,FRS 102 differences where the UK company files under it
+RTL_BK_IFRS,IFRS adjustments,Adjustment,RTL_CO_UK,IFRS 15 and IFRS 16 view the UK lender asks for in its covenant reporting
+RTL_BK_LOCAL,Local GAAP adjustments,Adjustment,RTL_CO_UK,FRS 102 differences for the UK company's statutory accounts
 RTL_BK_MGMT,Management adjustments,Adjustment,RTL_CO_US;RTL_CO_UK;RTL_CO_GC;RTL_CO_ELIM,Like-for-like and 53rd-week reclassifications for the board that never reach statutory accounts

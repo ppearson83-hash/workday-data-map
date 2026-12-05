@@ -1,5 +1,5 @@
 Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
-RTL_HR_US,Hourly,US hourly pay,USD,Hourly range of the grade in the store's pay zone; never below the local minimum wage,US hourly employees
+RTL_HR_US,Hourly,US hourly pay,USD,"Hourly range of the grade in the store's pay zone (A Seattle, B Denver, Chicago and Minneapolis, C the rest); never below the local minimum wage",US hourly employees
 RTL_HR_UK,Hourly,UK hourly pay,GBP,Hourly range of the grade (national or London); never below the national living wage,UK hourly employees
 RTL_SAL_US,Salary,US base salary,USD,Pay range of the grade,US salaried employees
 RTL_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,UK salaried employees

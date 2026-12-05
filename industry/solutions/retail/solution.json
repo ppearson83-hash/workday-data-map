@@ -2,7 +2,7 @@
  "_comment": "IND-013. Retail and consumer industry solution: a complete Workday build for an invented US and UK store group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses, people and IDs are invented.",
  "industry": "retail",
  "name": "Example Outfitters: retail solution",
- "summary": "A US and UK store group (twelve stores, two distribution centres, an online store and marketplaces) with its own brands and a separate gift card company, on a 4-5-4 retail calendar. Point of sale reaches the ledger as audited store-day summaries by store, channel, merchandise category and tender; card, gift card, loyalty, marketplace and stock ledger feeds come in through Accounting Center; store-day tie-out proves every day. The people side is as retail as the finance: stores as supervisory organisations and locations, hourly pay by zone, weekly payroll on the retail week, seasonal and agency workers, shifts, labour forecasts and predictive scheduling rules, minors' work permits, age-restricted sales and forklift certificates, and a union agreement at the UK distribution centre.",
+ "summary": "A US and UK store group (twelve stores, two distribution centres, an online store and marketplaces) with its own brands and a separate gift card company, on a 4-5-4 retail calendar. Point of sale reaches the ledger as audited store-day summaries by store, channel, merchandise category and tender; card, gift card, loyalty, marketplace and stock ledger feeds come in through Accounting Center; store-day tie-out proves every day. The people side is as retail as the finance: stores as supervisory organisations and locations, hourly pay by zone, weekly payroll on the retail week, seasonal and agency workers, shifts, labour forecasts and predictive scheduling rules in Chicago and Seattle, minors' work permits, age-restricted sales and forklift certificates, and a union agreement at the UK distribution centre.",
  "scenario": [
   "Customers buy in twelve stores, online (delivered or click and collect) and on two marketplaces; the store, channel, brand and merchandise category travel on every sales line.",
   "The sales audit system checks every store-day overnight and sends one summary per store, channel, merchandise category and tender; nothing at basket level reaches the ledger.",
@@ -10,7 +10,7 @@
   "US gift cards are issued by a separate gift card company; redemptions in the US company settle weekly through intercompany, and breakage is released in proportion to redemptions.",
   "Merchandising certifies the shrink, markdown and returns rates each period; the stock ledger posts receipts, cost of goods sold, markdowns and count results by store and category.",
   "About 1,400 people at peak: most store staff are hourly and part time, paid weekly on the Sunday-to-Saturday retail week; seasonal hires join from September and leave in late January, and the best are converted.",
-  "Store schedules follow a weekly sales forecast and are published 14 days ahead; Chicago, Philadelphia and Seattle add predictive scheduling penalties and rest rules, and minors' hours are limited.",
+  "Store schedules follow a weekly sales forecast and are published 14 days ahead; Chicago and Seattle add predictive scheduling penalties and rest rules, and minors' hours are limited.",
   "The UK distribution centre has a recognised union and a collective agreement setting premiums, rotas and hearings; payroll and benefits run with outside providers in each country."
  ],
  "components": [
@@ -20,7 +20,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "A 4-5-4 retail calendar for fiscal years 2027 to 2029: each year ends on the Saturday nearest 31 January, quarters run four, five and four weeks, and the 53rd week of fiscal 2028 goes into period 12. A thirteenth adjustment period closes each year. Add the next year before each year-end.",
+   "what": "A 4-5-4 retail calendar for fiscal years 2027 to 2029: each year ends on the Saturday nearest 31 January, the months in each quarter run four, five and four weeks, and the 53rd week of fiscal 2028 goes into period 12. A thirteenth adjustment period closes each year. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -493,7 +493,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Trading regions and districts; each store belongs to one district (store_regions.csv), so district and regional P&Ls come straight from the store worktag. A separate region holds online and marketplace sales.",
+   "what": "Trading regions and districts, and a separate region for online and marketplace sales.",
    "tables": [
     "region"
    ],
@@ -511,26 +511,49 @@
      "Region ID": "region.id",
      "Name": null,
      "Parent": "region.superior_organization"
-    },
-    "store_regions.csv": {
-     "Location ID": {
-      "via": "locations",
-      "why": "The store is the location loaded earlier; this file only places it in a district"
-     },
-     "District region": "region.id",
-     "Selling square feet": null,
-     "Opened": null,
-     "Comparable from": null
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
    "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "covers": [
     "FIN-WT"
-   ],
-   "also": [
-    "store_regions.csv"
    ]
+  },
+  {
+   "id": "store_districts",
+   "title": "Store to district (related worktags)",
+   "file": "store_regions.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Related_Worktags_for_Worktag",
+   "what": "Each store location gets its district region as a related worktag, so a store sale or cost fills in the region by itself and district and regional P&Ls come straight from the store. Selling space and comparable dates feed like-for-like reporting.",
+   "tables": [
+    "location"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location",
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "store_regions.csv": {
+     "Location ID": "location.id",
+     "District region": {
+      "via": "store_districts",
+      "why": "Put_Related_Worktags_for_Worktag sets the region as a related worktag of the location; the catalog holds no column for related worktags"
+     },
+     "Selling square feet": null,
+     "Opened": null,
+     "Comparable from": null
+    }
+   }
   },
   {
    "id": "brands",
@@ -706,7 +729,7 @@
       "why": "The sales audit and stock ledger feeds put the brand worktag on each line they post for the merchandise category"
      },
      "Unit": "sales_item.unit_of_measure",
-     "Average unit retail (USD)": "sales_item.unit_price",
+     "Average unit retail (USD)": null,
      "How revenue is earned": null
     }
    },
@@ -730,7 +753,7 @@
     "Financial_Management.Put_Payment_Term",
     "Revenue_Management.Put_Customer_Category"
    ],
-   "what": "Four payment terms and four customer categories: summary cash sale customers that are never invoiced, marketplace operators, corporate gift card buyers and wholesale customers.",
+   "what": "Three payment terms and three customer categories for the customers that are invoiced: marketplace operators, corporate gift card buyers and wholesale customers. Store and online shoppers are not customers in Workday: their sales arrive as Accounting Center summaries.",
    "tables": [
     "payment_terms",
     "customer_category"
@@ -766,7 +789,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: merchandise revenue by channel, tender by type on cash sales, control accounts, sales tax by store, cash over and short, intercompany, exchange differences, retained earnings and payroll by store.",
+   "what": "One rule set for every company: merchandise revenue by channel for the Accounting Center lines (tender lines map to the clearing accounts in the same batches), control accounts, sales tax by store, cash over and short, intercompany, exchange differences, retained earnings and payroll by store.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -880,7 +903,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Grade",
    "tb": "compensation.grades",
-   "what": "Three hourly grades priced by pay zone (US zone A for the high-minimum-wage cities, zone B elsewhere, UK national and London) and five salaried grades in each currency. Hourly ranges sit above every local minimum wage; the minimum moves on its legal date.",
+   "what": "Three hourly grades priced by pay zone (US zone A Seattle, zone B Denver, Chicago and Minneapolis, zone C the Ohio and Pennsylvania stores and the distribution centre; UK national and London), and five salaried grades in each currency with a Washington store manager range above the state exempt salary threshold. Hourly ranges sit above every local minimum wage; the minimum moves on its legal date.",
    "tables": [
     "compensation_pay_range"
    ],
@@ -1448,8 +1471,8 @@
      "Issuer": "certification.certification_issuer",
      "Renew every (months)": "certification.renewable_in_months",
      "Required for": {
-      "via": "job_profiles",
-      "why": "Added to each job profile's required certifications"
+      "via": "certifications",
+      "why": "Once the certifications exist, each job profile is edited to add them as required certifications"
      },
      "Why": null
     }
@@ -1525,10 +1548,7 @@
      "Topic": "learning_content.topic",
      "Minutes": "learning_content.duration_in_minutes",
      "Retrain every (months)": "learning_content.recurring_expiration_period",
-     "Keeps certification": {
-      "via": "learning",
-      "why": "Manage_Learning_Course records the certification the course renews on completion"
-     },
+     "Keeps certification": "learning_content.certification",
      "Audience": null
     }
    }
@@ -1753,7 +1773,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Retail processes with their approvals: summary cash sales from the sales audit with a variance approval, count adjustments, store hiring started by the store manager, seasonal conversion through change job, weekly time approval before payroll, the peak time off blackout, agency workers, and terminations with loss prevention and union steps where they apply.",
+   "what": "Retail processes with their approvals: store-day variances approved by sales audit and reconciled by an accountant, cash application kept apart from billing, count adjustments, store hiring started by the store manager, seasonal conversion through change job, weekly time approval before payroll, the peak time off blackout, agency workers, and terminations with a loss prevention review and union hearings where they apply.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1868,14 +1888,12 @@
    ],
    "bps": [
     "bank_statement_load",
-    "cash_sale_event",
     "enter_time",
     "accounting_center_batch_initiation_event"
    ],
    "domains": [
     "Integration Configuration",
     "Process: Accounting Center",
-    "Process: Cash Sale Payment - View",
     "Worker Data: Payroll Interface (Pay Group Specific)",
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
@@ -1946,7 +1964,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Summary cash sale customers for US stores, UK stores and online shoppers, a marketplace operator, a corporate gift card buyer and a UK wholesale customer.",
+   "what": "A marketplace operator, a corporate gift card buyer and a UK wholesale customer: the customers that are invoiced.",
    "tables": [
     "customer"
    ],
@@ -1966,7 +1984,7 @@
      "Name": null,
      "Company": {
       "via": "customers",
-      "why": "A customer belongs to no company; its cash sales and invoices carry the company"
+      "why": "A customer belongs to no company; its invoices carry the company"
      },
      "Region": "customer.region",
      "Currency": {
@@ -2188,11 +2206,10 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "The sales audit sends audited store-day totals to journal source RTL_JS_POS; each line carries store, channel, sales item and brand and posts 4000, 4050, 4060 and 4070 against tender 1040 to 1080, with sales tax to 2200; statistical transactions and units go to 9010 and 9020.",
+   "how": "The sales audit sends audited store-day totals to journal source RTL_JS_POS, the only route store sales take; each line carries store, channel, sales item and brand and posts 4000, 4050, 4060 and 4070 against tender 1040 to 1080, with sales tax to 2200; statistical transactions and units go to 9010 and 9020.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "accounting_center_detailed_journal_approval_event",
-    "cash_sale_event"
+    "accounting_center_detailed_journal_approval_event"
    ],
    "tables": [
     "accounting_center_event",
@@ -2271,7 +2288,7 @@
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD and GBP are active.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",

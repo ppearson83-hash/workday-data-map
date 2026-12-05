@@ -3,13 +3,14 @@ RTL Accountant,Role-based constrained,RTL Accountant,"Posts journals and reconci
 RTL Controller,Role-based constrained,RTL Controller,Approves journals and closes periods for their companies
 RTL Sales Audit Analyst,Role-based constrained,RTL Sales Audit Analyst,Ties each store-day from the tills to the bank and the ledger
 RTL AP Specialist,Role-based constrained,RTL AP Specialist,Enters and pays supplier invoices for their companies
+RTL Collections Specialist,Role-based constrained,RTL Collections Specialist,Applies customer payments and works collections; cannot raise invoices
 RTL Cost Center Manager,Role-based constrained,RTL Cost Center Manager,Approves spend on their cost centers
 RTL CFO,User-based,,Chief financial officer
 RTL Finance Setup Admin,User-based,,Keeps the finance setup after go-live
 RTL Finance Auditor,User-based,,Internal and external auditors: view only
 RTL Store Manager,Role-based constrained,RTL Store Manager,"Store managers: their own store's people, schedule and reports"
 RTL District Manager,Role-based constrained,RTL District Manager,District managers: the stores in their district
-RTL Loss Prevention,Role-based constrained,RTL Loss Prevention,"Investigators: stores in their region, view only on people"
+RTL Loss Prevention,Role-based constrained,RTL Loss Prevention,"Investigators: stores in their region; view only on people, and a review step on misconduct terminations"
 RTL People Partner,Role-based constrained,RTL People Partner,People partners for their organisations
 RTL Compensation Partner,Role-based constrained,RTL Compensation Partner,Reward team for their companies
 RTL Absence Partner,Role-based constrained,RTL Absence Partner,Leave team for their companies

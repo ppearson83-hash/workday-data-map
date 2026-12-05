@@ -11,4 +11,5 @@ RTL Accountant,RTL Accountant,Company,Retail accountants for the companies they 
 RTL Controller,RTL Controller,Company,One controller per company; approves journals and closes periods,no
 RTL Sales Audit Analyst,RTL Sales Audit Analyst,Company,Ties out each store-day for their companies,no
 RTL AP Specialist,RTL AP Specialist,Company,Payables for their companies,no
+RTL Collections Specialist,RTL Collections Specialist,Company,"Applies customer cash and chases wholesale, marketplace and corporate receivables",no
 RTL Cost Center Manager,RTL Cost Center Manager,Cost center,Budget holder of each cost center,no

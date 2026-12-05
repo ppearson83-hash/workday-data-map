@@ -1,11 +1,10 @@
 Business process,Order,Step,Who,Condition,Notes
-cash_sale_event,1,Initiate,RTL Retail Integrations,,The sales audit integration posts each audited store-day as summary cash sales
-cash_sale_event,2,Approve,RTL Sales Audit Analyst,Store-day tender variance above 50 USD or 40 GBP,Variance goes to 6540 once approved
-customer_event,1,Initiate,RTL Accountant,,Cash sale and marketplace customers are set up once; corporate and wholesale customers after a credit check
-customer_event,2,Approve,RTL Controller,Customer category is Corporate or Wholesale,
+customer_event,1,Initiate,RTL Accountant,,"Marketplace, corporate and wholesale customers; corporate and wholesale after a credit check"
+customer_event,2,Approve,RTL Controller,,The accountant who raises invoices cannot also create customers unapproved
 customer_invoice_event,1,Initiate,RTL Accountant,,Wholesale and corporate gift card invoices
 customer_invoice_event,2,Approve,RTL Controller,Credit note above 5000 USD,
-customer_payment_event,1,Initiate,RTL Accountant,,
+customer_payment_event,1,Initiate,RTL Collections Specialist,,Cash application is kept apart from billing
+customer_payment_application_event,1,Initiate,RTL Collections Specialist,,
 customer_refund_event,1,Initiate,RTL Accountant,,"Refunds outside the till, for example on wholesale credit notes"
 customer_refund_event,2,Approve,RTL Controller,,
 supplier_invoice_event,1,Initiate,RTL AP Specialist,,Merchandise invoices match to stock ledger receipts in 2010
@@ -18,10 +17,10 @@ accounting_journal_event,2,Approve,RTL Controller,,Separation of duties: set on 
 accounting_journal_intercompany_event,1,Initiate,RTL Accountant,,Weekly gift card redemption settlement between the US and gift card companies
 accounting_journal_intercompany_event,2,Approve,RTL Controller,,
 accounting_center_batch_initiation_event,1,Initiate,RTL Retail Integrations,,"Sales audit, e-commerce, gift card, loyalty, stock ledger and marketplace batches"
-accounting_center_detailed_journal_approval_event,1,Approve,RTL Sales Audit Analyst,Batch from RTL_JS_POS or RTL_JS_ECOM fails its control total,
+accounting_center_detailed_journal_approval_event,1,Approve,RTL Sales Audit Analyst,"Batch from RTL_JS_POS or RTL_JS_ECOM fails its control total, or a store-day tender variance is above 50 USD or 40 GBP",Approved variances post to 6540
 accounting_center_detailed_journal_approval_event,2,Approve,RTL Accountant,Batch from RTL_JS_STOCK carries a count adjustment above 10000 USD,Shrink certified by merchandising first
 bank_statement_load,1,Initiate,RTL Retail Integrations,,
-bank_reconciliation,1,Initiate,RTL Sales Audit Analyst,,Store deposits and card settlements matched to store-days
+bank_reconciliation,1,Initiate,RTL Accountant,,Store deposits and card settlements matched to store-days; done by someone other than the analyst who approves store-day variances
 revaluation_run_event,1,Initiate,RTL Accountant,,
 cta_run_event,1,Initiate,RTL Accountant,,
 consolidation,1,Initiate,RTL Controller,,
@@ -74,5 +73,5 @@ contract_contingent_worker,2,Approve,RTL People Partner,,Supplier and end date r
 end_contingent_worker_contract,1,Initiate,RTL Store Manager,,End of peak for agency workers
 termination,1,Initiate,RTL Store Manager,,End of seasonal contract runs in bulk in late January with the rehire-eligible flag from the season-end review
 termination,2,Approve,RTL People Partner,Involuntary reason other than end of seasonal contract,UK distribution centre: hearing held under the collective agreement first
-termination,3,Approve,RTL Loss Prevention,Reason is gross misconduct: theft or fraud,Investigation file attached
+termination,3,Review,RTL Loss Prevention,Reason is gross misconduct: theft or fraud,Investigation file attached; the people partner's approval decides
 offboarding,1,To do,RTL People Integrations,,"Keys and alarm codes changed, till access removed, final pay sent with the next weekly payroll"

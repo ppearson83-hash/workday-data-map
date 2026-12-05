@@ -1,7 +1,7 @@
 Rule ID,Name,Condition
-RTL_ER_US_HOURLY,US hourly,Company is Example Outfitters Inc and the job is non-exempt
-RTL_ER_US_STOREMGR,US store management,Company is Example Outfitters Inc and the job family is Store management
-RTL_ER_US_SALARIED,US salaried support,"Company is Example Outfitters Inc, the job is exempt and not in Store management"
-RTL_ER_UK_HOURLY,UK hourly outside the agreement,"Company is Example Outfitters UK Ltd, hourly, and no collective agreement"
-RTL_ER_UK_DC,UK distribution centre (collective agreement),Company is Example Outfitters UK Ltd and the worker is covered by RTL_CA_UKDC
-RTL_ER_UK_SALARIED,UK salaried,Company is Example Outfitters UK Ltd and the job is salaried
+RTL_ER_US_HOURLY,US hourly ladder,"Company is Example Outfitters Inc and the job level is on the Hourly ladder (H1 to H3), whatever the job family"
+RTL_ER_US_STOREMGR,US salaried store management,"Company is Example Outfitters Inc, the job level is on the Salaried ladder and the job family is Store management"
+RTL_ER_US_SALARIED,US salaried store support,"Company is Example Outfitters Inc, the job level is on the Salaried ladder and the job family is not Store management"
+RTL_ER_UK_HOURLY,UK hourly ladder outside the agreement,"Company is Example Outfitters UK Ltd, the job level is on the Hourly ladder and the worker is not covered by RTL_CA_UKDC"
+RTL_ER_UK_DC,UK hourly ladder under the agreement,"Company is Example Outfitters UK Ltd, the job level is on the Hourly ladder and the worker is covered by RTL_CA_UKDC"
+RTL_ER_UK_SALARIED,UK salaried ladder,Company is Example Outfitters UK Ltd and the job level is on the Salaried ladder

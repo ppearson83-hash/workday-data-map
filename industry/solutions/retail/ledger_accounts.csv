@@ -40,7 +40,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2020,Accrued expenses,Liability,RTL_S_AP,Cost center;Spend category,D5,
 2030,Accrued wages - hourly,Liability,RTL_S_AP,Cost center;Location,D5,"Hours worked since the last weekly pay run, accrued at period end from time clock hours"
 2040,Accrued bonuses and incentives,Liability,RTL_S_AP,Cost center,D5,Store manager quarterly bonus and the support office annual bonus
-2050,Accrued holiday pay,Liability,RTL_S_AP,Cost center,D5,"Earned and untaken holiday, including rolled-up holiday pay for irregular-hours UK workers"
+2050,Accrued holiday pay,Liability,RTL_S_AP,Cost center,D5,Earned and untaken holiday for fixed-hours staff; rolled-up holiday pay for irregular-hours UK workers is paid each pay run and never accrues here
 2100,Gift card liability,Liability,RTL_S_CUSTL,Channel,D5,Cards sold and not yet redeemed; held in the gift card company for US cards
 2110,Loyalty points liability,Liability,RTL_S_CUSTL,Channel,D5,"Value of points issued and expected to be redeemed, after expected forfeiture"
 2120,Sales returns reserve,Liability,RTL_S_CUSTL,Sales item;Channel,D5,Refunds expected on sales already made; returns rate certified by merchandising each period
@@ -63,7 +63,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 3100,Retained earnings,Equity,RTL_S_EQUITY,,D8,
 3200,Currency translation reserve,Equity,RTL_S_EQUITY,,D8,Translation of the UK company into USD
 4000,Sales - stores,Revenue,RTL_S_REV,Location;Channel;Sales item;Brand,D1,"Daily summary per store, channel and merchandise category from the sales audit"
-4010,Sales - online,Revenue,RTL_S_REV,Channel;Sales item;Brand,D1,Recognised when the order ships or is collected
+4010,Sales - online,Revenue,RTL_S_REV,Channel;Sales item;Brand,D1,"Online delivered orders, recognised when the order ships; click and collect sales go to 4000 at the collecting store"
 4020,Sales - marketplace,Revenue,RTL_S_REV,Customer;Channel;Sales item;Brand,D1,Gross sales on marketplaces; commission goes to 5110
 4030,Sales - wholesale and corporate,Revenue,RTL_S_REV,Customer;Sales item,D1,Invoiced trade sales
 4050,Sales returns,Revenue,RTL_S_REV,Location;Channel;Sales item,D5,"Contra revenue: refunds and exchanges, and the change in the returns reserve"
@@ -73,7 +73,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 4100,Gift card breakage income,Revenue,RTL_S_REV,Channel,D5,"Released in proportion to redemptions, using the certified breakage rate"
 4110,Delivery and service income,Revenue,RTL_S_REV,Channel,D1,"Delivery charges, alterations and assembly"
 5000,Cost of goods sold - merchandise,Expense,RTL_S_COGS,Location;Sales item;Brand,D1,Weighted average cost from the stock ledger
-5010,Freight in and duty,Expense,RTL_S_COGS,Sales item,D1,Capitalised into inventory and released with cost of goods sold
+5010,Freight in and duty,Expense,RTL_S_COGS,Sales item,D1,"Freight and duty capitalised into inventory, released by the stock ledger with cost of goods sold"
 5020,Inventory shrink,Expense,RTL_S_COGS,Location;Sales item,D5,"Book-to-physical differences at count, plus the change in the shrink reserve"
 5030,Inventory write-downs and damages,Expense,RTL_S_COGS,Location;Sales item,D5,"Damaged, obsolete and below-cost stock"
 5040,Vendor allowances and rebates,Expense,RTL_S_COGS,Sales item,D5,Contra cost of goods sold

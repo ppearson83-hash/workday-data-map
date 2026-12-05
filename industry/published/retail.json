@@ -5,7 +5,7 @@
  "industry": "retail",
  "sub_sector": null,
  "name": "Example Outfitters: retail solution",
- "summary": "A US and UK store group (twelve stores, two distribution centres, an online store and marketplaces) with its own brands and a separate gift card company, on a 4-5-4 retail calendar. Point of sale reaches the ledger as audited store-day summaries by store, channel, merchandise category and tender; card, gift card, loyalty, marketplace and stock ledger feeds come in through Accounting Center; store-day tie-out proves every day. The people side is as retail as the finance: stores as supervisory organisations and locations, hourly pay by zone, weekly payroll on the retail week, seasonal and agency workers, shifts, labour forecasts and predictive scheduling rules, minors' work permits, age-restricted sales and forklift certificates, and a union agreement at the UK distribution centre.",
+ "summary": "A US and UK store group (twelve stores, two distribution centres, an online store and marketplaces) with its own brands and a separate gift card company, on a 4-5-4 retail calendar. Point of sale reaches the ledger as audited store-day summaries by store, channel, merchandise category and tender; card, gift card, loyalty, marketplace and stock ledger feeds come in through Accounting Center; store-day tie-out proves every day. The people side is as retail as the finance: stores as supervisory organisations and locations, hourly pay by zone, weekly payroll on the retail week, seasonal and agency workers, shifts, labour forecasts and predictive scheduling rules in Chicago and Seattle, minors' work permits, age-restricted sales and forklift certificates, and a union agreement at the UK distribution centre.",
  "scenario": [
   "Customers buy in twelve stores, online (delivered or click and collect) and on two marketplaces; the store, channel, brand and merchandise category travel on every sales line.",
   "The sales audit system checks every store-day overnight and sends one summary per store, channel, merchandise category and tender; nothing at basket level reaches the ledger.",
@@ -13,7 +13,7 @@
   "US gift cards are issued by a separate gift card company; redemptions in the US company settle weekly through intercompany, and breakage is released in proportion to redemptions.",
   "Merchandising certifies the shrink, markdown and returns rates each period; the stock ledger posts receipts, cost of goods sold, markdowns and count results by store and category.",
   "About 1,400 people at peak: most store staff are hourly and part time, paid weekly on the Sunday-to-Saturday retail week; seasonal hires join from September and leave in late January, and the best are converted.",
-  "Store schedules follow a weekly sales forecast and are published 14 days ahead; Chicago, Philadelphia and Seattle add predictive scheduling penalties and rest rules, and minors' hours are limited.",
+  "Store schedules follow a weekly sales forecast and are published 14 days ahead; Chicago and Seattle add predictive scheduling penalties and rest rules, and minors' hours are limited.",
   "The UK distribution centre has a recognised union and a collective agreement setting premiums, rotas and hearings; payroll and benefits run with outside providers in each country."
  ],
  "methods": {
@@ -30,7 +30,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "A 4-5-4 retail calendar for fiscal years 2027 to 2029: each year ends on the Saturday nearest 31 January, quarters run four, five and four weeks, and the 53rd week of fiscal 2028 goes into period 12. A thirteenth adjustment period closes each year. Add the next year before each year-end.",
+   "what": "A 4-5-4 retail calendar for fiscal years 2027 to 2029: each year ends on the Saturday nearest 31 January, the months in each quarter run four, five and four weeks, and the 53rd week of fiscal 2028 goes into period 12. A thirteenth adjustment period closes each year. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -910,7 +910,7 @@
        "",
        "London",
        "",
-       "W1A 1AA",
+       "SE1 9ZZ",
        "GB",
        "no"
       ]
@@ -2631,7 +2631,7 @@
        "RTL_S_AP",
        "Cost center",
        "D5",
-       "Earned and untaken holiday, including rolled-up holiday pay for irregular-hours UK workers"
+       "Earned and untaken holiday for fixed-hours staff; rolled-up holiday pay for irregular-hours UK workers is paid each pay run and never accrues here"
       ],
       [
        "2100",
@@ -2838,7 +2838,7 @@
        "RTL_S_REV",
        "Channel;Sales item;Brand",
        "D1",
-       "Recognised when the order ships or is collected"
+       "Online delivered orders, recognised when the order ships; click and collect sales go to 4000 at the collecting store"
       ],
       [
        "4020",
@@ -2928,7 +2928,7 @@
        "RTL_S_COGS",
        "Sales item",
        "D1",
-       "Capitalised into inventory and released with cost of goods sold"
+       "Freight and duty capitalised into inventory, released by the stock ledger with cost of goods sold"
       ],
       [
        "5020",
@@ -3488,14 +3488,14 @@
        "IFRS adjustments",
        "Adjustment",
        "RTL_CO_UK",
-       "Differences for the UK statutory accounts"
+       "IFRS 15 and IFRS 16 view the UK lender asks for in its covenant reporting"
       ],
       [
        "RTL_BK_LOCAL",
        "Local GAAP adjustments",
        "Adjustment",
        "RTL_CO_UK",
-       "FRS 102 differences where the UK company files under it"
+       "FRS 102 differences for the UK company's statutory accounts"
       ],
       [
        "RTL_BK_MGMT",
@@ -3513,7 +3513,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Trading regions and districts; each store belongs to one district (store_regions.csv), so district and regional P&Ls come straight from the store worktag. A separate region holds online and marketplace sales.",
+   "what": "Trading regions and districts, and a separate region for online and marketplace sales.",
    "tables": [
     "region"
    ],
@@ -3531,25 +3531,12 @@
      "Region ID": "region.id",
      "Name": null,
      "Parent": "region.superior_organization"
-    },
-    "store_regions.csv": {
-     "Location ID": {
-      "via": "locations",
-      "why": "The store is the location loaded earlier; this file only places it in a district"
-     },
-     "District region": "region.id",
-     "Selling square feet": null,
-     "Opened": null,
-     "Comparable from": null
     }
    },
    "operation": "Human_Resources.Add_Update_Organization",
    "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "covers": [
     "FIN-WT"
-   ],
-   "also": [
-    "store_regions.csv"
    ],
    "n": 14,
    "files": [
@@ -3622,7 +3609,46 @@
        "RTL_RG_ALL"
       ]
      ]
-    },
+    }
+   ]
+  },
+  {
+   "id": "store_districts",
+   "title": "Store to district (related worktags)",
+   "file": "store_regions.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Related_Worktags_for_Worktag",
+   "what": "Each store location gets its district region as a related worktag, so a store sale or cost fills in the region by itself and district and regional P&Ls come straight from the store. Selling space and comparable dates feed like-for-like reporting.",
+   "tables": [
+    "location"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location",
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "store_regions.csv": {
+     "Location ID": "location.id",
+     "District region": {
+      "via": "store_districts",
+      "why": "Put_Related_Worktags_for_Worktag sets the region as a related worktag of the location; the catalog holds no column for related worktags"
+     },
+     "Selling square feet": null,
+     "Opened": null,
+     "Comparable from": null
+    }
+   },
+   "n": 15,
+   "files": [
     {
      "name": "store_regions.csv",
      "columns": [
@@ -3751,7 +3777,7 @@
    "covers": [
     "FIN-WT"
    ],
-   "n": 15,
+   "n": 16,
    "files": [
     {
      "name": "brands.csv",
@@ -3825,7 +3851,7 @@
    "covers": [
     "FIN-WT"
    ],
-   "n": 16,
+   "n": 17,
    "files": [
     {
      "name": "channels.csv",
@@ -3917,7 +3943,7 @@
    "covers": [
     "FIN-REV"
    ],
-   "n": 17,
+   "n": 18,
    "files": [
     {
      "name": "revenue_categories.csv",
@@ -4007,7 +4033,7 @@
    "covers": [
     "FIN-SPEND"
    ],
-   "n": 18,
+   "n": 19,
    "files": [
     {
      "name": "spend_categories.csv",
@@ -4024,7 +4050,7 @@
        "RTL_SC_MERCH",
        "Merchandise for resale",
        "Merchandise",
-       "1210",
+       "2010",
        "no",
        "no"
       ],
@@ -4032,7 +4058,7 @@
        "RTL_SC_FREIGHT_IN",
        "Inbound freight and duty",
        "Merchandise",
-       "5010",
+       "1210",
        "no",
        "no"
       ],
@@ -4255,7 +4281,7 @@
       "why": "The sales audit and stock ledger feeds put the brand worktag on each line they post for the merchandise category"
      },
      "Unit": "sales_item.unit_of_measure",
-     "Average unit retail (USD)": "sales_item.unit_price",
+     "Average unit retail (USD)": null,
      "How revenue is earned": null
     }
    },
@@ -4266,7 +4292,7 @@
    "covers": [
     "FIN-REV"
    ],
-   "n": 19,
+   "n": 20,
    "files": [
     {
      "name": "sales_items.csv",
@@ -4447,7 +4473,7 @@
     "Financial_Management.Put_Payment_Term",
     "Revenue_Management.Put_Customer_Category"
    ],
-   "what": "Four payment terms and four customer categories: summary cash sale customers that are never invoiced, marketplace operators, corporate gift card buyers and wholesale customers.",
+   "what": "Three payment terms and three customer categories for the customers that are invoiced: marketplace operators, corporate gift card buyers and wholesale customers. Store and online shoppers are not customers in Workday: their sales arrive as Accounting Center summaries.",
    "tables": [
     "payment_terms",
     "customer_category"
@@ -4477,7 +4503,7 @@
    "covers": [
     "FIN-REV"
    ],
-   "n": 20,
+   "n": 21,
    "files": [
     {
      "name": "payment_terms.csv",
@@ -4488,12 +4514,6 @@
       "Used by"
      ],
      "lines": [
-      [
-       "RTL_PT_IMMEDIATE",
-       "Due on receipt",
-       "0",
-       "Store and online cash sales customers"
-      ],
       [
        "RTL_PT_NET15",
        "Net 15",
@@ -4523,11 +4543,6 @@
      ],
      "lines": [
       [
-       "RTL_CC_CAT_CASH",
-       "Cash sale",
-       "Summary customers that carry daily cash sales; never invoiced or dunned"
-      ],
-      [
        "RTL_CC_CAT_MARKET",
        "Marketplace",
        "Marketplace operators: payouts net of commission are matched to the settlement report"
@@ -4551,7 +4566,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: merchandise revenue by channel, tender by type on cash sales, control accounts, sales tax by store, cash over and short, intercompany, exchange differences, retained earnings and payroll by store.",
+   "what": "One rule set for every company: merchandise revenue by channel for the Accounting Center lines (tender lines map to the clearing accounts in the same batches), control accounts, sales tax by store, cash over and short, intercompany, exchange differences, retained earnings and payroll by store.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -4578,7 +4593,7 @@
    "covers": [
     "FIN-RULES"
    ],
-   "n": 21,
+   "n": 22,
    "files": [
     {
      "name": "posting_rules.csv",
@@ -4592,7 +4607,7 @@
       [
        "RTL_PR_STANDARD",
        "Revenue category to revenue",
-       "Revenue category RTL_RC_MERCH by channel",
+       "Accounting Center lines with revenue category RTL_RC_MERCH, by channel (tender lines map to 1040 to 1080 in the same batches)",
        "4000 for Store and Click and collect; 4010 for Online delivered; 4020 for Marketplace"
       ],
       [
@@ -4651,26 +4666,8 @@
       ],
       [
        "RTL_PR_STANDARD",
-       "Cash sale tender - card",
-       "Card tender on store and online cash sales",
-       "1050"
-      ],
-      [
-       "RTL_PR_STANDARD",
-       "Cash sale tender - cash",
-       "Cash tender on store cash sales until deposited",
-       "1040"
-      ],
-      [
-       "RTL_PR_STANDARD",
-       "Cash sale tender - gift card",
-       "Gift card tender on cash sales in the US company",
-       "1080"
-      ],
-      [
-       "RTL_PR_STANDARD",
        "Sales tax payable",
-       "Tax on cash sales and invoices, by store or ship-to state",
+       "Tax on customer invoices; store and online sales tax comes in with the sales audit and e-commerce batches",
        "2200"
       ],
       [
@@ -4816,7 +4813,7 @@
    "covers": [
     "HR-JOB"
    ],
-   "n": 22,
+   "n": 23,
    "files": [
     {
      "name": "job_families.csv",
@@ -5011,7 +5008,7 @@
      "Notes": null
     }
    },
-   "n": 23,
+   "n": 24,
    "files": [
     {
      "name": "worker_types.csv",
@@ -5076,7 +5073,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Grade",
    "tb": "compensation.grades",
-   "what": "Three hourly grades priced by pay zone (US zone A for the high-minimum-wage cities, zone B elsewhere, UK national and London) and five salaried grades in each currency. Hourly ranges sit above every local minimum wage; the minimum moves on its legal date.",
+   "what": "Three hourly grades priced by pay zone (US zone A Seattle, zone B Denver, Chicago and Minneapolis, zone C the Ohio and Pennsylvania stores and the distribution centre; UK national and London), and five salaried grades in each currency with a Washington store manager range above the state exempt salary threshold. Hourly ranges sit above every local minimum wage; the minimum moves on its legal date.",
    "tables": [
     "compensation_pay_range"
    ],
@@ -5106,7 +5103,7 @@
      "Frequency": "compensation_pay_range.pay_range_frequency_id"
     }
    },
-   "n": 24,
+   "n": 25,
    "files": [
     {
      "name": "pay_ranges.csv",
@@ -5125,18 +5122,29 @@
       [
        "RTL_GR_H1",
        "RTL_GP_H1_USD_A",
-       "H1 USD pay zone A (Seattle, Chicago, Philadelphia)",
+       "H1 USD pay zone A (Seattle)",
        "RTL_CO_US",
        "USD",
-       "20.24",
-       "23.00",
-       "25.76",
+       "22.88",
+       "26.00",
+       "29.12",
        "Hourly"
       ],
       [
        "RTL_GR_H1",
        "RTL_GP_H1_USD_B",
-       "H1 USD pay zone B (other US stores and the distribution centre)",
+       "H1 USD pay zone B (Denver, Chicago, Minneapolis)",
+       "RTL_CO_US",
+       "USD",
+       "20.68",
+       "23.50",
+       "26.32",
+       "Hourly"
+      ],
+      [
+       "RTL_GR_H1",
+       "RTL_GP_H1_USD_C",
+       "H1 USD pay zone C (Ohio and Pennsylvania stores and the distribution centre)",
        "RTL_CO_US",
        "USD",
        "14.96",
@@ -5150,9 +5158,9 @@
        "H1 GBP national",
        "RTL_CO_UK",
        "GBP",
-       "12.73",
-       "13.40",
-       "14.07",
+       "13.30",
+       "14.00",
+       "14.70",
        "Hourly"
       ],
       [
@@ -5161,26 +5169,37 @@
        "H1 GBP London",
        "RTL_CO_UK",
        "GBP",
-       "14.06",
-       "14.80",
-       "15.54",
+       "14.63",
+       "15.40",
+       "16.17",
        "Hourly"
       ],
       [
        "RTL_GR_H2",
        "RTL_GP_H2_USD_A",
-       "H2 USD pay zone A (Seattle, Chicago, Philadelphia)",
+       "H2 USD pay zone A (Seattle)",
        "RTL_CO_US",
        "USD",
-       "22.44",
-       "25.50",
-       "28.56",
+       "25.08",
+       "28.50",
+       "31.92",
        "Hourly"
       ],
       [
        "RTL_GR_H2",
        "RTL_GP_H2_USD_B",
-       "H2 USD pay zone B (other US stores and the distribution centre)",
+       "H2 USD pay zone B (Denver, Chicago, Minneapolis)",
+       "RTL_CO_US",
+       "USD",
+       "22.88",
+       "26.00",
+       "29.12",
+       "Hourly"
+      ],
+      [
+       "RTL_GR_H2",
+       "RTL_GP_H2_USD_C",
+       "H2 USD pay zone C (Ohio and Pennsylvania stores and the distribution centre)",
        "RTL_CO_US",
        "USD",
        "16.72",
@@ -5194,9 +5213,9 @@
        "H2 GBP national",
        "RTL_CO_UK",
        "GBP",
-       "13.87",
-       "14.60",
-       "15.33",
+       "14.44",
+       "15.20",
+       "15.96",
        "Hourly"
       ],
       [
@@ -5205,26 +5224,37 @@
        "H2 GBP London",
        "RTL_CO_UK",
        "GBP",
-       "15.29",
-       "16.10",
-       "16.91",
+       "15.86",
+       "16.70",
+       "17.54",
        "Hourly"
       ],
       [
        "RTL_GR_H3",
        "RTL_GP_H3_USD_A",
-       "H3 USD pay zone A (Seattle, Chicago, Philadelphia)",
+       "H3 USD pay zone A (Seattle)",
        "RTL_CO_US",
        "USD",
-       "25.08",
-       "28.50",
-       "31.92",
+       "28.16",
+       "32.00",
+       "35.84",
        "Hourly"
       ],
       [
        "RTL_GR_H3",
        "RTL_GP_H3_USD_B",
-       "H3 USD pay zone B (other US stores and the distribution centre)",
+       "H3 USD pay zone B (Denver, Chicago, Minneapolis)",
+       "RTL_CO_US",
+       "USD",
+       "25.52",
+       "29.00",
+       "32.48",
+       "Hourly"
+      ],
+      [
+       "RTL_GR_H3",
+       "RTL_GP_H3_USD_C",
+       "H3 USD pay zone C (Ohio and Pennsylvania stores and the distribution centre)",
        "RTL_CO_US",
        "USD",
        "18.92",
@@ -5238,9 +5268,9 @@
        "H3 GBP national",
        "RTL_CO_UK",
        "GBP",
-       "15.39",
-       "16.20",
-       "17.01",
+       "15.96",
+       "16.80",
+       "17.64",
        "Hourly"
       ],
       [
@@ -5249,9 +5279,9 @@
        "H3 GBP London",
        "RTL_CO_UK",
        "GBP",
-       "17.00",
-       "17.90",
-       "18.79",
+       "17.57",
+       "18.50",
+       "19.43",
        "Hourly"
       ],
       [
@@ -5285,6 +5315,17 @@
        "62400",
        "78000",
        "93600",
+       "Annual"
+      ],
+      [
+       "RTL_GR_S2",
+       "RTL_GP_S2_USD_WA",
+       "S2 USD Washington (above the state exempt salary threshold)",
+       "RTL_CO_US",
+       "USD",
+       "88000",
+       "110000",
+       "132000",
        "Annual"
       ],
       [
@@ -5399,7 +5440,7 @@
      "Description": "job_category.job_category_description"
     }
    },
-   "n": 25,
+   "n": 26,
    "files": [
     {
      "name": "job_levels.csv",
@@ -5540,7 +5581,7 @@
    "also": [
     "job_exempt_status.csv"
    ],
-   "n": 26,
+   "n": 27,
    "files": [
     {
      "name": "job_profiles.csv",
@@ -6151,7 +6192,7 @@
      "Eligibility": null
     }
    },
-   "n": 27,
+   "n": 28,
    "files": [
     {
      "name": "other_comp_plans.csv",
@@ -6169,7 +6210,7 @@
        "Hourly",
        "US hourly pay",
        "USD",
-       "Hourly range of the grade in the store's pay zone; never below the local minimum wage",
+       "Hourly range of the grade in the store's pay zone (A Seattle, B Denver, Chicago and Minneapolis, C the rest); never below the local minimum wage",
        "US hourly employees"
       ],
       [
@@ -6302,7 +6343,7 @@
        "Distribution centre performance bonus",
        "10% of base pay",
        "Half-yearly",
-       "Distribution centre managers and shift supervisors",
+       "Distribution centre managers (salaried); hourly shift supervisors get the hourly package",
        "Units per hour, accuracy and safety incidents"
       ],
       [
@@ -6384,7 +6425,7 @@
      "Condition": null
     }
    },
-   "n": 28,
+   "n": 29,
    "files": [
     {
      "name": "comp_packages.csv",
@@ -6398,7 +6439,7 @@
      "lines": [
       [
        "RTL_PKG_US_HOURLY",
-       "US hourly store and distribution",
+       "US hourly ladder (stores, distribution and hourly support jobs)",
        "RTL_GR_H1;RTL_GR_H2;RTL_GR_H3",
        "RTL_HR_US;RTL_ALW_KEY_US;RTL_OTP_PEAK;RTL_OTP_SIGNUP;RTL_MP_HOURLY",
        "RTL_ER_US_HOURLY"
@@ -6450,33 +6491,33 @@
      "lines": [
       [
        "RTL_ER_US_HOURLY",
-       "US hourly",
-       "Company is Example Outfitters Inc and the job is non-exempt"
+       "US hourly ladder",
+       "Company is Example Outfitters Inc and the job level is on the Hourly ladder (H1 to H3), whatever the job family"
       ],
       [
        "RTL_ER_US_STOREMGR",
-       "US store management",
-       "Company is Example Outfitters Inc and the job family is Store management"
+       "US salaried store management",
+       "Company is Example Outfitters Inc, the job level is on the Salaried ladder and the job family is Store management"
       ],
       [
        "RTL_ER_US_SALARIED",
-       "US salaried support",
-       "Company is Example Outfitters Inc, the job is exempt and not in Store management"
+       "US salaried store support",
+       "Company is Example Outfitters Inc, the job level is on the Salaried ladder and the job family is not Store management"
       ],
       [
        "RTL_ER_UK_HOURLY",
-       "UK hourly outside the agreement",
-       "Company is Example Outfitters UK Ltd, hourly, and no collective agreement"
+       "UK hourly ladder outside the agreement",
+       "Company is Example Outfitters UK Ltd, the job level is on the Hourly ladder and the worker is not covered by RTL_CA_UKDC"
       ],
       [
        "RTL_ER_UK_DC",
-       "UK distribution centre (collective agreement)",
-       "Company is Example Outfitters UK Ltd and the worker is covered by RTL_CA_UKDC"
+       "UK hourly ladder under the agreement",
+       "Company is Example Outfitters UK Ltd, the job level is on the Hourly ladder and the worker is covered by RTL_CA_UKDC"
       ],
       [
        "RTL_ER_UK_SALARIED",
-       "UK salaried",
-       "Company is Example Outfitters UK Ltd and the job is salaried"
+       "UK salaried ladder",
+       "Company is Example Outfitters UK Ltd and the job level is on the Salaried ladder"
       ]
      ]
     }
@@ -6513,7 +6554,7 @@
      "End": null
     }
    },
-   "n": 29,
+   "n": 30,
    "files": [
     {
      "name": "work_shifts.csv",
@@ -6591,30 +6632,21 @@
        "20:30"
       ],
       [
-       "RTL_SH_UK_DC_EARLY",
-       "Distribution early (UK)",
-       "Collective agreement early shift",
+       "RTL_SH_UK_DC_DAY",
+       "Distribution day (UK)",
+       "Collective agreement 12-hour day shift",
        "Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday",
        "GB",
        "06:00",
-       "14:00"
-      ],
-      [
-       "RTL_SH_UK_DC_LATE",
-       "Distribution late (UK)",
-       "Collective agreement late shift",
-       "Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday",
-       "GB",
-       "14:00",
-       "22:00"
+       "18:00"
       ],
       [
        "RTL_SH_UK_DC_NIGHT",
        "Distribution night (UK)",
-       "Collective agreement night shift; night premium applies",
+       "Collective agreement 12-hour night shift; night premium from 22:00 to 06:00",
        "Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday",
        "GB",
-       "22:00",
+       "18:00",
        "06:00"
       ],
       [
@@ -6672,7 +6704,7 @@
      "Used by": null
     }
    },
-   "n": 30,
+   "n": 31,
    "files": [
     {
      "name": "work_schedules.csv",
@@ -6716,7 +6748,7 @@
        "RTL_WS_UK_DC_4ON4OFF",
        "UK distribution four on four off",
        "42 average",
-       "Four 10.5-hour shifts then four days off, rotating early, late and night as the collective agreement sets",
+       "Four 12-hour shifts then four days off, crews rotating between days and nights as the collective agreement sets",
        "UK distribution centre hourly staff"
       ],
       [
@@ -6790,7 +6822,7 @@
      "How it is applied": null
     }
    },
-   "n": 31,
+   "n": 32,
    "files": [
     {
      "name": "scheduling_rules.csv",
@@ -6806,14 +6838,14 @@
        "RTL_SR_PUBLISH",
        "All stores",
        "Publish each week's schedule 14 days ahead; changes after that need the store manager and pay a penalty where the law requires",
-       "Predictive scheduling laws in Chicago, Philadelphia and Seattle; company standard elsewhere",
+       "Predictive scheduling laws in Chicago and Seattle; company standard in every other store",
        "Scheduling settings per store; predictive scheduling penalties calculated on schedule changes"
       ],
       [
        "RTL_SR_REST",
-       "Stores in Chicago, Philadelphia and Seattle",
-       "At least 10 hours between a closing and the next opening shift unless the worker agrees; extra pay if they do",
-       "Predictive scheduling laws",
+       "Stores in Chicago and Seattle",
+       "At least 10 hours between a closing and the next opening shift unless the worker agrees, with extra pay if they do; other stores aim for 10 hours as a company standard",
+       "Predictive scheduling laws in Chicago and Seattle",
        "Schedule rule warning plus penalty pay"
       ],
       [
@@ -6847,7 +6879,7 @@
       [
        "RTL_SR_LABOUR",
        "All stores",
-       "Weekly labour hours follow the sales forecast: target labour cost 9% to 11% of sales, with fixed hours for opening, closing and deliveries",
+       "Weekly labour hours follow the sales forecast: target labour cost (pay plus employer costs) 10% to 13% of sales, with fixed hours for opening, closing and deliveries",
        "Store labour model",
        "Productivity data loaded each week; schedules generated against labour demand"
       ],
@@ -6905,7 +6937,7 @@
      "Continuous service needed": null
     }
    },
-   "n": 32,
+   "n": 33,
    "files": [
     {
      "name": "time_off_plans.csv",
@@ -6924,8 +6956,8 @@
        "US paid time off (hourly)",
        "US",
        "Hours",
-       "1 hour for every 30 hours worked, up to 80 hours a year; meets the sick time laws where the stores are",
-       "Up to 40 hours",
+       "1 hour for every 30 hours worked; set to the most generous sick time rule among the store cities",
+       "Up to 80 hours",
        "US hourly regular and seasonal employees from the first day worked"
       ],
       [
@@ -6941,9 +6973,9 @@
        "RTL_TO_US_SICK_SAL",
        "US sick time (salaried)",
        "US",
-       "Days",
-       "5 days",
-       "None",
+       "Hours",
+       "48 hours given up front each year",
+       "None (the full 48 hours is given again each year)",
        "US salaried employees"
       ],
       [
@@ -7072,7 +7104,7 @@
      "What they get": null
     }
    },
-   "n": 33,
+   "n": 34,
    "files": [
     {
      "name": "benefit_groups.csv",
@@ -7170,7 +7202,7 @@
    "also": [
     "period_schedules.csv"
    ],
-   "n": 34,
+   "n": 35,
    "files": [
     {
      "name": "pay_groups.csv",
@@ -7309,7 +7341,7 @@
      "Regretted by default": null
     }
    },
-   "n": 35,
+   "n": 36,
    "files": [
     {
      "name": "probation_periods.csv",
@@ -7358,7 +7390,7 @@
       [
        "RTL_NP_UK_HOURLY",
        "GB",
-       "1 week, plus 1 week per full year of service up to 12",
+       "1 week after one month's service; from two years, 1 week per full year up to 12",
        "Statutory minimum"
       ],
       [
@@ -7460,7 +7492,7 @@
      "Owner": null
     }
    },
-   "n": 36,
+   "n": 37,
    "files": [
     {
      "name": "onboarding_plans.csv",
@@ -7586,13 +7618,13 @@
      "Issuer": "certification.certification_issuer",
      "Renew every (months)": "certification.renewable_in_months",
      "Required for": {
-      "via": "job_profiles",
-      "why": "Added to each job profile's required certifications"
+      "via": "certifications",
+      "why": "Once the certifications exist, each job profile is edited to add them as required certifications"
      },
      "Why": null
     }
    },
-   "n": 37,
+   "n": 38,
    "files": [
     {
      "name": "certification_issuers.csv",
@@ -7683,8 +7715,8 @@
        "Work permit for minors",
        "RTL_CI_STATE",
        "12",
-       "RTL_JP_SALES_ASSOC;RTL_JP_CASHIER;RTL_JP_STOCK_ASSOC",
-       "Under-18s in states that require working papers: on file before the first shift, ends at 18"
+       "",
+       "Not a job requirement: the hire process asks for it when the new hire is under 18 in a state that requires working papers; on file before the first shift, ends at 18"
       ],
       [
        "RTL_CERT_LP",
@@ -7736,7 +7768,7 @@
      "If it fails or lapses": null
     }
    },
-   "n": 38,
+   "n": 39,
    "files": [
     {
      "name": "background_checks.csv",
@@ -7832,14 +7864,11 @@
      "Topic": "learning_content.topic",
      "Minutes": "learning_content.duration_in_minutes",
      "Retrain every (months)": "learning_content.recurring_expiration_period",
-     "Keeps certification": {
-      "via": "learning",
-      "why": "Manage_Learning_Course records the certification the course renews on completion"
-     },
+     "Keeps certification": "learning_content.certification",
      "Audience": null
     }
    },
-   "n": 39,
+   "n": 40,
    "files": [
     {
      "name": "learning_topics.csv",
@@ -7993,7 +8022,7 @@
      }
     }
    },
-   "n": 40,
+   "n": 41,
    "files": [
     {
      "name": "skills.csv",
@@ -8097,7 +8126,7 @@
      "Rating scale": null
     }
    },
-   "n": 41,
+   "n": 42,
    "files": [
     {
      "name": "goal_categories.csv",
@@ -8218,7 +8247,7 @@
      "Key terms": null
     }
    },
-   "n": 42,
+   "n": 43,
    "files": [
     {
      "name": "unions.csv",
@@ -8231,7 +8260,7 @@
      "lines": [
       [
        "RTL_UN_UKDC",
-       "Shop and Distribution Workers Union (example)",
+       "Example Warehouse Workers Union",
        "GB",
        "Hourly staff at the UK distribution centre"
       ]
@@ -8258,7 +8287,7 @@
        "Hourly staff at RTL_LOC_DC_UK, agency workers excluded",
        "2027-04-01",
        "2029-03-31",
-       "Pay rates by grade reviewed each April; night 15%, Sunday 25%, overtime 1.5x; four-on four-off rota; peak rota agreed four weeks ahead; grievance and disciplinary hearings with a union representative; union dues deducted through payroll"
+       "Pay rates by grade reviewed each April; night 15%, Sunday 25%, overtime 1.5x; four-on four-off rota of 12-hour shifts; peak rota agreed four weeks ahead; grievance and disciplinary hearings with a union representative; union dues deducted through payroll"
       ]
      ]
     }
@@ -8293,7 +8322,7 @@
    "covers": [
     "HR-SEC"
    ],
-   "n": 43,
+   "n": 44,
    "files": [
     {
      "name": "assignable_roles.csv",
@@ -8390,6 +8419,13 @@
        "no"
       ],
       [
+       "RTL Collections Specialist",
+       "RTL Collections Specialist",
+       "Company",
+       "Applies customer cash and chases wholesale, marketplace and corporate receivables",
+       "no"
+      ],
+      [
        "RTL Cost Center Manager",
        "RTL Cost Center Manager",
        "Cost center",
@@ -8430,7 +8466,7 @@
    "covers": [
     "HR-SEC"
    ],
-   "n": 44,
+   "n": 45,
    "files": [
     {
      "name": "security_groups.csv",
@@ -8464,6 +8500,12 @@
        "Role-based constrained",
        "RTL AP Specialist",
        "Enters and pays supplier invoices for their companies"
+      ],
+      [
+       "RTL Collections Specialist",
+       "Role-based constrained",
+       "RTL Collections Specialist",
+       "Applies customer payments and works collections; cannot raise invoices"
       ],
       [
        "RTL Cost Center Manager",
@@ -8505,7 +8547,7 @@
        "RTL Loss Prevention",
        "Role-based constrained",
        "RTL Loss Prevention",
-       "Investigators: stores in their region, view only on people"
+       "Investigators: stores in their region; view only on people, and a review step on misconduct terminations"
       ],
       [
        "RTL People Partner",
@@ -8609,7 +8651,7 @@
    "covers": [
     "HR-SEC"
    ],
-   "n": 45,
+   "n": 46,
    "files": [
     {
      "name": "domain_policies.csv",
@@ -9223,13 +9265,7 @@
       [
        "Reports: Financial Accounting",
        "RTL Tenant Build Team",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Financial Accounting",
-       "RTL HR Administrator",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9283,25 +9319,13 @@
       [
        "Reports: Schedule Shift Details",
        "RTL Tenant Build Team",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Schedule Shift Details",
-       "RTL HR Administrator",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
        "Reports: Time Tracking",
        "RTL Tenant Build Team",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Time Tracking",
-       "RTL HR Administrator",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9331,13 +9355,7 @@
       [
        "Reports: Customer",
        "RTL Tenant Build Team",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Customer",
-       "RTL HR Administrator",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9367,13 +9385,7 @@
       [
        "Reports: Scheduling Labor Demand and Productivity",
        "RTL Tenant Build Team",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Scheduling Labor Demand and Productivity",
-       "RTL HR Administrator",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9403,17 +9415,17 @@
       [
        "Reports: Financial Accounting",
        "RTL Accountant",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Reports: Financial Accounting",
-       "RTL Controller",
        "View only",
        "None"
       ],
       [
        "Reports: Financial Accounting",
+       "RTL Controller",
+       "View only",
+       "None"
+      ],
+      [
+       "Reports: Financial Accounting",
        "RTL Sales Audit Analyst",
        "View only",
        "None"
@@ -9437,27 +9449,9 @@
        "None"
       ],
       [
-       "Process: Cash Sale Payment - View",
-       "RTL Accountant",
-       "View and modify",
-       "None"
-      ],
-      [
-       "Process: Cash Sale Payment - View",
-       "RTL Controller",
-       "View only",
-       "None"
-      ],
-      [
-       "Process: Cash Sale Payment - View",
-       "RTL Sales Audit Analyst",
-       "View and modify",
-       "None"
-      ],
-      [
        "Reports: Customer",
        "RTL Accountant",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9469,6 +9463,18 @@
       [
        "Reports: Customer",
        "RTL Sales Audit Analyst",
+       "View only",
+       "None"
+      ],
+      [
+       "Process: Customer Invoice Payment",
+       "RTL Collections Specialist",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Reports: Customer",
+       "RTL Collections Specialist",
        "View only",
        "None"
       ],
@@ -9533,12 +9539,6 @@
        "Get and put"
       ],
       [
-       "Process: Cash Sale Payment - View",
-       "RTL Retail Integrations",
-       "None",
-       "Get only"
-      ],
-      [
        "Integration Configuration",
        "RTL Retail Integrations",
        "None",
@@ -9590,7 +9590,7 @@
        "Worker Data: Current Staffing Information",
        "RTL People Integrations",
        "None",
-       "Get and put"
+       "Get only"
       ],
       [
        "Worker Data: Current Staffing Information",
@@ -9872,7 +9872,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Retail processes with their approvals: summary cash sales from the sales audit with a variance approval, count adjustments, store hiring started by the store manager, seasonal conversion through change job, weekly time approval before payroll, the peak time off blackout, agency workers, and terminations with loss prevention and union steps where they apply.",
+   "what": "Retail processes with their approvals: store-day variances approved by sales audit and reconciled by an accountant, cash application kept apart from billing, count adjustments, store hiring started by the store manager, seasonal conversion through change job, weekly time approval before payroll, the peak time off blackout, agency workers, and terminations with a loss prevention review and union hearings where they apply.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -9903,7 +9903,7 @@
    "covers": [
     "HR-BP"
    ],
-   "n": 46,
+   "n": 47,
    "files": [
     {
      "name": "business_processes.csv",
@@ -9917,36 +9917,20 @@
      ],
      "lines": [
       [
-       "cash_sale_event",
-       "1",
-       "Initiate",
-       "RTL Retail Integrations",
-       "",
-       "The sales audit integration posts each audited store-day as summary cash sales"
-      ],
-      [
-       "cash_sale_event",
-       "2",
-       "Approve",
-       "RTL Sales Audit Analyst",
-       "Store-day tender variance above 50 USD or 40 GBP",
-       "Variance goes to 6540 once approved"
-      ],
-      [
        "customer_event",
        "1",
        "Initiate",
        "RTL Accountant",
        "",
-       "Cash sale and marketplace customers are set up once; corporate and wholesale customers after a credit check"
+       "Marketplace, corporate and wholesale customers; corporate and wholesale after a credit check"
       ],
       [
        "customer_event",
        "2",
        "Approve",
        "RTL Controller",
-       "Customer category is Corporate or Wholesale",
-       ""
+       "",
+       "The accountant who raises invoices cannot also create customers unapproved"
       ],
       [
        "customer_invoice_event",
@@ -9968,7 +9952,15 @@
        "customer_payment_event",
        "1",
        "Initiate",
-       "RTL Accountant",
+       "RTL Collections Specialist",
+       "",
+       "Cash application is kept apart from billing"
+      ],
+      [
+       "customer_payment_application_event",
+       "1",
+       "Initiate",
+       "RTL Collections Specialist",
        "",
        ""
       ],
@@ -10073,8 +10065,8 @@
        "1",
        "Approve",
        "RTL Sales Audit Analyst",
-       "Batch from RTL_JS_POS or RTL_JS_ECOM fails its control total",
-       ""
+       "Batch from RTL_JS_POS or RTL_JS_ECOM fails its control total, or a store-day tender variance is above 50 USD or 40 GBP",
+       "Approved variances post to 6540"
       ],
       [
        "accounting_center_detailed_journal_approval_event",
@@ -10096,9 +10088,9 @@
        "bank_reconciliation",
        "1",
        "Initiate",
-       "RTL Sales Audit Analyst",
+       "RTL Accountant",
        "",
-       "Store deposits and card settlements matched to store-days"
+       "Store deposits and card settlements matched to store-days; done by someone other than the analyst who approves store-day variances"
       ],
       [
        "revaluation_run_event",
@@ -10519,10 +10511,10 @@
       [
        "termination",
        "3",
-       "Approve",
+       "Review",
        "RTL Loss Prevention",
        "Reason is gross misconduct: theft or fraud",
-       "Investigation file attached"
+       "Investigation file attached; the people partner's approval decides"
       ],
       [
        "offboarding",
@@ -10563,7 +10555,7 @@
    "covers": [
     "HR-RPT"
    ],
-   "n": 47,
+   "n": 48,
    "files": [
     {
      "name": "calculated_fields.csv",
@@ -10680,7 +10672,7 @@
    "covers": [
     "HR-RPT"
    ],
-   "n": 48,
+   "n": 49,
    "files": [
     {
      "name": "reports.csv",
@@ -10849,14 +10841,12 @@
    ],
    "bps": [
     "bank_statement_load",
-    "cash_sale_event",
     "enter_time",
     "accounting_center_batch_initiation_event"
    ],
    "domains": [
     "Integration Configuration",
     "Process: Accounting Center",
-    "Process: Cash Sale Payment - View",
     "Worker Data: Payroll Interface (Pay Group Specific)",
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
@@ -10882,7 +10872,7 @@
    "covers": [
     "HR-PAY"
    ],
-   "n": 49,
+   "n": 50,
    "files": [
     {
      "name": "integrations.csv",
@@ -10901,7 +10891,7 @@
        "Inbound",
        "Sales audit system",
        "Audited store-day totals by store, channel, merchandise category and tender",
-       "Accounting Center batch (journal source RTL_JS_POS); summary cash sales",
+       "Accounting Center batch (journal source RTL_JS_POS); the only route store sales take into Workday",
        "Accounting Center import with control totals per store-day",
        "Daily by 06:00"
       ],
@@ -11062,7 +11052,7 @@
    "covers": [
     "FIN-RULES"
    ],
-   "n": 50,
+   "n": 51,
    "files": [
     {
      "name": "journal_sources.csv",
@@ -11155,7 +11145,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Summary cash sale customers for US stores, UK stores and online shoppers, a marketplace operator, a corporate gift card buyer and a UK wholesale customer.",
+   "what": "A marketplace operator, a corporate gift card buyer and a UK wholesale customer: the customers that are invoiced.",
    "tables": [
     "customer"
    ],
@@ -11175,7 +11165,7 @@
      "Name": null,
      "Company": {
       "via": "customers",
-      "why": "A customer belongs to no company; its cash sales and invoices carry the company"
+      "why": "A customer belongs to no company; its invoices carry the company"
      },
      "Region": "customer.region",
      "Currency": {
@@ -11190,7 +11180,7 @@
    "covers": [
     "FIN-REV"
    ],
-   "n": 51,
+   "n": 52,
    "files": [
     {
      "name": "customers.csv",
@@ -11204,33 +11194,6 @@
       "Category"
      ],
      "lines": [
-      [
-       "RTL_CU_CASH_US",
-       "Store cash sales US (example)",
-       "RTL_CO_US",
-       "RTL_RG_US",
-       "USD",
-       "Due on receipt",
-       "Cash sale"
-      ],
-      [
-       "RTL_CU_CASH_UK",
-       "Store cash sales UK (example)",
-       "RTL_CO_UK",
-       "RTL_RG_UK",
-       "GBP",
-       "Due on receipt",
-       "Cash sale"
-      ],
-      [
-       "RTL_CU_ONLINE_US",
-       "Online shoppers US (example)",
-       "RTL_CO_US",
-       "RTL_RG_ONLINE",
-       "USD",
-       "Due on receipt",
-       "Cash sale"
-      ],
       [
        "RTL_CU_MARKET",
        "Sample Marketplace Co (example)",
@@ -11309,7 +11272,7 @@
    "covers": [
     "FIN-PROJ"
    ],
-   "n": 52,
+   "n": 53,
    "files": [
     {
      "name": "projects.csv",
@@ -11406,7 +11369,7 @@
      "Time type": "position.time_type"
     }
    },
-   "n": 53,
+   "n": 54,
    "files": [
     {
      "name": "positions.csv",
@@ -11679,7 +11642,7 @@
      }
     }
    },
-   "n": 54,
+   "n": 55,
    "files": [
     {
      "name": "workers.csv",
@@ -12097,7 +12060,7 @@
      "Labour cost % of sales": "scheduling_productivity_entry.ratio_pct"
     }
    },
-   "n": 55,
+   "n": 56,
    "files": [
     {
      "name": "scheduling_forecast.csv",
@@ -12113,57 +12076,57 @@
        "RTL_LOC_S101",
        "2027-11-21",
        "62000",
-       "560",
-       "9.5"
+       "330",
+       "11.5"
       ],
       [
        "RTL_LOC_S102",
        "2027-11-21",
        "48000",
-       "470",
-       "10.3"
+       "267",
+       "12.0"
       ],
       [
        "RTL_LOC_S201",
        "2027-11-21",
        "81000",
-       "690",
-       "10.8"
+       "338",
+       "12.5"
       ],
       [
        "RTL_LOC_S204",
        "2027-11-21",
        "70000",
-       "620",
-       "11.0"
+       "276",
+       "13.0"
       ],
       [
        "RTL_LOC_S501",
        "2027-11-21",
        "30000",
-       "520",
-       "10.2"
+       "207",
+       "12.0"
       ],
       [
        "RTL_LOC_S504",
        "2027-11-21",
        "44000",
-       "640",
-       "10.6"
+       "286",
+       "12.5"
       ],
       [
        "RTL_LOC_S101",
        "2027-11-28",
        "95000",
-       "780",
-       "9.0"
+       "462",
+       "10.5"
       ],
       [
        "RTL_LOC_S201",
        "2027-11-28",
        "118000",
-       "950",
-       "10.4"
+       "452",
+       "11.5"
       ]
      ]
     }
@@ -12208,7 +12171,7 @@
      "Notes": "schedule_shift.notes"
     }
    },
-   "n": 56,
+   "n": 57,
    "files": [
     {
      "name": "schedule_shifts.csv",
@@ -12330,11 +12293,10 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "The sales audit sends audited store-day totals to journal source RTL_JS_POS; each line carries store, channel, sales item and brand and posts 4000, 4050, 4060 and 4070 against tender 1040 to 1080, with sales tax to 2200; statistical transactions and units go to 9010 and 9020.",
+   "how": "The sales audit sends audited store-day totals to journal source RTL_JS_POS, the only route store sales take; each line carries store, channel, sales item and brand and posts 4000, 4050, 4060 and 4070 against tender 1040 to 1080, with sales tax to 2200; statistical transactions and units go to 9010 and 9020.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "accounting_center_detailed_journal_approval_event",
-    "cash_sale_event"
+    "accounting_center_detailed_journal_approval_event"
    ],
    "tables": [
     "accounting_center_event",
@@ -12413,7 +12375,7 @@
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD and GBP are active.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
@@ -12433,14 +12395,14 @@
  },
  "validation": {
   "checked": {
-   "components": 56,
-   "tables": 91,
+   "components": 57,
+   "tables": 92,
    "fields": 187,
-   "relationships": 117,
-   "operations": 46,
-   "domains": 90,
-   "business_processes": 13,
-   "dry_run_rows": 379,
+   "relationships": 118,
+   "operations": 47,
+   "domains": 91,
+   "business_processes": 12,
+   "dry_run_rows": 373,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12496,6 +12458,7 @@
      "cost_center_hierarchy",
      "worktag_types",
      "regions",
+     "store_districts",
      "brands",
      "channels"
     ],
@@ -12730,8 +12693,8 @@
   "buildable": true
  },
  "counts": {
-  "components": 56,
+  "components": 57,
   "files": 73,
-  "lines": 1137
+  "lines": 1126
  }
 }

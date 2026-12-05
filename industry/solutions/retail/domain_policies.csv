@@ -99,8 +99,7 @@ Custom Field Management,RTL Tenant Build Team,View and modify,None
 Custom Field Management,RTL Report Writer,View and modify,None
 Custom Report Creation,RTL Tenant Build Team,View and modify,None
 Custom Report Creation,RTL Report Writer,View and modify,None
-Reports: Financial Accounting,RTL Tenant Build Team,View and modify,None
-Reports: Financial Accounting,RTL HR Administrator,View and modify,None
+Reports: Financial Accounting,RTL Tenant Build Team,View only,None
 Worker Data: Current Staffing Information,RTL Tenant Build Team,View and modify,None
 Worker Data: Current Staffing Information,RTL HR Administrator,View and modify,None
 Worker Data: Compensation Pay Range,RTL Tenant Build Team,View and modify,None
@@ -109,38 +108,33 @@ Worker Data: Time Off (Time Off Balances),RTL Tenant Build Team,View and modify,
 Worker Data: Time Off (Time Off Balances),RTL HR Administrator,View and modify,None
 Worker Data: Onboarding,RTL Tenant Build Team,View and modify,None
 Worker Data: Onboarding,RTL HR Administrator,View and modify,None
-Reports: Schedule Shift Details,RTL Tenant Build Team,View and modify,None
-Reports: Schedule Shift Details,RTL HR Administrator,View and modify,None
-Reports: Time Tracking,RTL Tenant Build Team,View and modify,None
-Reports: Time Tracking,RTL HR Administrator,View and modify,None
+Reports: Schedule Shift Details,RTL Tenant Build Team,View only,None
+Reports: Time Tracking,RTL Tenant Build Team,View only,None
 Process: Accounting Center,RTL Tenant Build Team,View and modify,Get and put
 Process: Accounting Center,RTL Finance Setup Admin,View and modify,None
 Customer Central Webservice,RTL Tenant Build Team,View and modify,None
 Customer Central Webservice,RTL Finance Setup Admin,View and modify,None
-Reports: Customer,RTL Tenant Build Team,View and modify,None
-Reports: Customer,RTL HR Administrator,View and modify,None
+Reports: Customer,RTL Tenant Build Team,View only,None
 Manage: Project,RTL Tenant Build Team,View and modify,None
 Manage: Project,RTL Finance Setup Admin,View and modify,None
 Worker Data: All Positions,RTL Tenant Build Team,View and modify,None
 Worker Data: All Positions,RTL HR Administrator,View and modify,None
-Reports: Scheduling Labor Demand and Productivity,RTL Tenant Build Team,View and modify,None
-Reports: Scheduling Labor Demand and Productivity,RTL HR Administrator,View and modify,None
+Reports: Scheduling Labor Demand and Productivity,RTL Tenant Build Team,View only,None
 Set Up: Currencies,RTL Tenant Build Team,View and modify,None
 Set Up: Currencies,RTL Finance Setup Admin,View and modify,None
 Set Up: Currency Rates,RTL Tenant Build Team,View and modify,None
 Set Up: Currency Rates,RTL Finance Setup Admin,View and modify,None
-Reports: Financial Accounting,RTL Accountant,View and modify,None
+Reports: Financial Accounting,RTL Accountant,View only,None
 Reports: Financial Accounting,RTL Controller,View only,None
 Reports: Financial Accounting,RTL Sales Audit Analyst,View only,None
 Process: Accounting Center,RTL Accountant,View and modify,None
 Process: Accounting Center,RTL Controller,View only,None
 Process: Accounting Center,RTL Sales Audit Analyst,View only,None
-Process: Cash Sale Payment - View,RTL Accountant,View and modify,None
-Process: Cash Sale Payment - View,RTL Controller,View only,None
-Process: Cash Sale Payment - View,RTL Sales Audit Analyst,View and modify,None
-Reports: Customer,RTL Accountant,View and modify,None
+Reports: Customer,RTL Accountant,View only,None
 Reports: Customer,RTL Controller,View only,None
 Reports: Customer,RTL Sales Audit Analyst,View only,None
+Process: Customer Invoice Payment,RTL Collections Specialist,View and modify,None
+Reports: Customer,RTL Collections Specialist,View only,None
 Reports: Financial Accounting,RTL CFO,View only,None
 Reports: Financial Accounting,RTL Finance Auditor,View only,None
 Reports: Financial Accounting,RTL Loss Prevention,View only,None
@@ -151,7 +145,6 @@ Manage: Project,RTL Accountant,View and modify,None
 Manage: Project,RTL CFO,View only,None
 Customer Central Webservice,RTL Retail Integrations,None,Get and put
 Process: Accounting Center,RTL Retail Integrations,None,Get and put
-Process: Cash Sale Payment - View,RTL Retail Integrations,None,Get only
 Integration Configuration,RTL Retail Integrations,None,Get only
 Integration Configuration,RTL People Integrations,None,Get only
 Worker Data: Current Staffing Information,RTL People Partner,View and modify,None
@@ -160,7 +153,7 @@ Worker Data: Current Staffing Information,RTL District Manager,View only,None
 Worker Data: All Positions,RTL People Partner,View and modify,None
 Worker Data: All Positions,RTL Store Manager,View only,None
 Worker Data: All Positions,RTL District Manager,View only,None
-Worker Data: Current Staffing Information,RTL People Integrations,None,Get and put
+Worker Data: Current Staffing Information,RTL People Integrations,None,Get only
 Worker Data: Current Staffing Information,RTL Loss Prevention,View only,None
 Worker Data: Current Staffing Information,RTL Scheduling Analyst,View only,None
 Worker Data: Current Staffing Information,RTL Payroll Specialist,View only,None

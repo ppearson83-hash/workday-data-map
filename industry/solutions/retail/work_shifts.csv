@@ -6,7 +6,6 @@ RTL_SH_US_DC_DAY,Distribution day,Inbound and store picks,Monday;Tuesday;Wednesd
 RTL_SH_US_DC_NIGHT,Distribution night,Online orders picked for next-day dispatch,Sunday;Monday;Tuesday;Wednesday;Thursday,US,22:00,06:30
 RTL_SH_UK_OPEN,Store open (UK),Opening keyholder and stock team,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,07:30,15:30
 RTL_SH_UK_CLOSE,Store close (UK),Closing keyholder and cash office,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,12:30,20:30
-RTL_SH_UK_DC_EARLY,Distribution early (UK),Collective agreement early shift,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,06:00,14:00
-RTL_SH_UK_DC_LATE,Distribution late (UK),Collective agreement late shift,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,14:00,22:00
-RTL_SH_UK_DC_NIGHT,Distribution night (UK),Collective agreement night shift; night premium applies,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,22:00,06:00
+RTL_SH_UK_DC_DAY,Distribution day (UK),Collective agreement 12-hour day shift,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,06:00,18:00
+RTL_SH_UK_DC_NIGHT,Distribution night (UK),Collective agreement 12-hour night shift; night premium from 22:00 to 06:00,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,GB,18:00,06:00
 RTL_SH_OFFICE,Store support office day,Standard office day,Monday;Tuesday;Wednesday;Thursday;Friday,US,09:00,17:30

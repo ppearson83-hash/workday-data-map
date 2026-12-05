@@ -1,6 +1,6 @@
 Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
-RTL_SC_MERCH,Merchandise for resale,Merchandise,1210,no,no
-RTL_SC_FREIGHT_IN,Inbound freight and duty,Merchandise,5010,no,no
+RTL_SC_MERCH,Merchandise for resale,Merchandise,2010,no,no
+RTL_SC_FREIGHT_IN,Inbound freight and duty,Merchandise,1210,no,no
 RTL_SC_STORE_SUPPLIES,Store supplies,Store operations,6140,no,no
 RTL_SC_PACKAGING,Shopping bags and packaging,Store operations,6140,no,no
 RTL_SC_CLEANING,Store cleaning,Store operations,6130,no,no

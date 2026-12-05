@@ -1,5 +1,4 @@
 Payment terms ID,Name,Days to pay,Used by
-RTL_PT_IMMEDIATE,Due on receipt,0,Store and online cash sales customers
 RTL_PT_NET15,Net 15,15,Marketplace operators
 RTL_PT_NET30,Net 30,30,Corporate gift card buyers
 RTL_PT_NET45,Net 45,45,Wholesale customers
