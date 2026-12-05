@@ -969,7 +969,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-034",

@@ -7870,7 +7870,7 @@ Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014.
 
 ### INT-033 Keep a migration playbook of rules and lessons for other targets
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
 

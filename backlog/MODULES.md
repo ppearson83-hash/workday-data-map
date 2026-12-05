@@ -147,7 +147,6 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | yes |
 | 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
-| 5 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | in_progress | yes |
 
 ## Fabric and analytics
 
