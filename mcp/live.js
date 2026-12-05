@@ -84,7 +84,8 @@ export function config(env = process.env) {
     // Workday IDs that may read every record (everyone else sees only their own).
     ledger: env.WRITE_LEDGER || null,
     auditKey: env.AUDIT_PSEUDONYM_KEY || (env.WORKDAY_CLIENT_SECRET ? Buffer.from(hkdfSync('sha256', env.WORKDAY_CLIENT_SECRET, 'workday-data-map/live/v1', 'audit-pseudonym', 32)) : null),
-    auditReaders: new Set(String(env.AUDIT_READERS || '').split(',').map(x => x.trim()).filter(Boolean)),
+    // AUDIT_READERS are Workday ids in the Worker's own tenant: a connection's tenant has none (CONN-003).
+    auditReaders: conn ? new Set() : new Set(String(env.AUDIT_READERS || '').split(',').map(x => x.trim()).filter(Boolean)),
     // AI-040: the Tenant Atlas history store (a Durable Object binding, mcp/atlas.js). Without it atlas_history says so.
     history: env.ATLAS_HISTORY || null,
   };

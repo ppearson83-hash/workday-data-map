@@ -179,6 +179,12 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    `{history, imported, dropped, trimmed, trend, sim}`: the history adapter (`history.mjs`) merging runs from a file
    the person picked into the snapshots this browser holds. Nothing is read from the tenant and nothing is stored.
 
+### Another tenant (CONN-003)
+
+Each Authorise connection offered to the live tools on /connections also has its own health page,
+`/t/<connection id>/health`: the same checks against that tenant, signed in through that connection's API client. Its
+cookie and the browser's snapshots stay under that path, so tenants never mix (connections/README.md).
+
 ## History (`history.mjs`)
 
 One place turns "runs over time", wherever they come from, into what the score and the trend chart take:
