@@ -20,7 +20,7 @@ Set Up: Consolidation,SAAS Controller,View and modify,None
 Set Up: Tax,SAAS Finance Setup Admin,View and modify,None
 Process: Customer Contract - View,SAAS Revenue Accountant,View only,None
 Process: Customer Contract - View,SAAS Deal Desk,View only,None
-Process: Customer Contract - View,SAAS Revenue Integrations,None,Get only
+Process: Customer Contract - View,SAAS Revenue Integrations,None,Get and put
 Process: Revenue Schedule - View,SAAS Revenue Accountant,View only,None
 Process: Revenue Schedule - View,SAAS Finance Auditor,View only,None
 Process: Billing Schedule - View,SAAS Billing Specialist,View only,None
@@ -51,3 +51,41 @@ Reports: Organization Customer Contract,SAAS Revenue Accountant,View only,None
 Reports: Banking,SAAS Controller,View only,None
 Reports: Currency Rates,SAAS Accountant,View only,None
 Customer Central Webservice,SAAS Revenue Integrations,None,Get and put
+Manage: Company,SAAS Tenant Build Team,View and modify,None
+Manage: Location,SAAS Tenant Build Team,View and modify,None
+Manage: Cost Center,SAAS Tenant Build Team,View and modify,None
+Maintain: Org Designs,SAAS Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,SAAS Tenant Build Team,View and modify,None
+Manage: Region,SAAS Tenant Build Team,View and modify,None
+Manage: Custom Organization,SAAS Tenant Build Team,View and modify,None
+Set Up: Spend Categories,SAAS Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,SAAS Tenant Build Team,View and modify,None
+Set Up: Customer Categories,SAAS Tenant Build Team,View and modify,None
+Job Information,SAAS Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,SAAS Tenant Build Team,View and modify,None
+Security Configuration,SAAS Tenant Build Team,View and modify,None
+Business Process Administration,SAAS Tenant Build Team,View and modify,None
+Custom Field Management,SAAS Tenant Build Team,View and modify,None
+Custom Report Creation,SAAS Tenant Build Team,View and modify,None
+Integration Configuration,SAAS Tenant Build Team,View and modify,None
+Manage: Project,SAAS Tenant Build Team,View and modify,None
+Manage: Project,SAAS Accountant,View and modify,None
+Manage: Project,SAAS Controller,View only,None
+Manage: Company,SAAS Finance Setup Admin,View and modify,None
+Manage: Cost Center,SAAS Finance Setup Admin,View and modify,None
+Maintain: Org Designs,SAAS Finance Setup Admin,View and modify,None
+Manage: Region,SAAS Finance Setup Admin,View and modify,None
+Manage: Custom Organization,SAAS Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,SAAS Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,SAAS Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,SAAS Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,SAAS Tenant Build Team,View and modify,None
+Security Configuration,SAAS Security Administrator,View and modify,None
+Set Up: Assignable Roles,SAAS Security Administrator,View and modify,None
+Business Process Administration,SAAS Security Administrator,View and modify,None
+Integration Configuration,SAAS Security Administrator,View and modify,None
+Custom Report Creation,SAAS Report Writer,View and modify,None
+Custom Field Management,SAAS Report Writer,View and modify,None
+Manage: Location,SAAS HR Administrator,View and modify,None
+Manage: Supervisory Organization,SAAS HR Administrator,View and modify,None
+Job Information,SAAS HR Administrator,View and modify,None
