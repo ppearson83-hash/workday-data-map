@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+AM_PTERM_FUND10,Fund depositary 10 days,10,Management and administration fees invoiced to the funds; the depositary pays from the fund's account
+AM_PTERM_NET30,Net 30,30,Segregated mandate and sub-advisory clients
+AM_PTERM_CALL,With the capital call,15,Private credit fees collected with each capital call notice

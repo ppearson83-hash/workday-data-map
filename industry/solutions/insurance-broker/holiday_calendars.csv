@@ -1,0 +1,4 @@
+Holiday calendar ID,Name,Country,Used by
+IB_HC_UK,England bank holidays,GB,London and Manchester
+IB_HC_US,US company holidays,US,New York and Dallas
+IB_HC_BM,Bermuda public holidays,BM,Hamilton (cell company board meetings are scheduled around them)

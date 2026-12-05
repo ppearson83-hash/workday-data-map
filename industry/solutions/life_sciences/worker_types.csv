@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+LS_ET_REGULAR,Employee,Regular,Permanent staff in every company,
+LS_ET_FIXED,Employee,Fixed term,"Cover for leave, study-length roles and plant campaigns; end date required",UK and Irish fixed-term rules apply
+LS_ET_TEMP,Employee,Temporary,Summer research students and placement students in the labs,"Paid hourly; supervised, no unsupervised GxP tasks"
+LS_CWT_AGENCY,Contingent worker,Agency operator,Production operators supplied by an agency to cover shift peaks,GMP induction and gowning qualification before entering classified areas; agency named on the contract
+LS_CWT_FSP,Contingent worker,CRO functional service provider,CRA and data management staff seconded from a CRO,GCP certificate checked before study system access; access ends with the work order
+LS_CWT_CONTRACTOR,Contingent worker,Contractor,"Individual consultants (validation, regulatory writing)",Contract end date and supplier required; no equity

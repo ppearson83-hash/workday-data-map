@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Period schedule,Payroll provider
+RTL_PG_US_WEEKLY,US hourly weekly,RTL_CO_US,Weekly,RTL_PS_US_WEEKLY,External payroll provider (US)
+RTL_PG_US_BIWEEKLY,US salaried biweekly,RTL_CO_US,Biweekly,RTL_PS_US_BIWEEKLY,External payroll provider (US)
+RTL_PG_UK_WEEKLY,UK hourly weekly,RTL_CO_UK,Weekly,RTL_PS_UK_WEEKLY,External payroll provider (UK)
+RTL_PG_UK_MONTHLY,UK salaried monthly,RTL_CO_UK,Monthly,RTL_PS_UK_MONTHLY,External payroll provider (UK)

@@ -1,0 +1,8 @@
+Journal source ID,Name,Feed,Grain,Integration
+RE_JS_RENTROLL,Rent roll billing,Monthly rent roll and tenant charges from the property management system,One line per property and lease per charge code per month,RE_INT_PMS
+RE_JS_RECOVERY,Recovery reconciliation,Annual recovery reconciliation results by lease,One line per lease per recovery pool,RE_INT_PMS
+RE_JS_VALUATION,Property valuations,Quarterly fair values signed by the external valuer,One line per property per quarter,RE_INT_VALUER
+RE_JS_INVESTOR,Investor allocations,Quarterly allocation of fund income and capital to investors from the fund administrator,One line per investor per fund per quarter,RE_INT_FUNDADMIN
+RE_JS_PAYROLL,Payroll results,Pay results from the US and UK payroll providers each pay period,"One line per cost center, property and pay component",RE_INT_PAYROLLGL
+RE_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+RE_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

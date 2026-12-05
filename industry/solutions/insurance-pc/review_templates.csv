@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+EXC_RT_ANNUAL,Annual performance and conduct review,"November to December; ratings feed merit, bonus and incentive",Goals; file quality; conduct rating; manager rating; calibration,1 to 5 with a separate conduct rating (meets / needs improvement / unsatisfactory)
+EXC_RT_PROBATION,End of introductory period,Two weeks before the introductory or probation period ends,"Goals; licence held; outcome: confirm, extend or end",Confirm / extend / end
+EXC_RT_EXAM,Actuarial exam programme check-in,After each exam sitting,Exam result; study plan; next sitting,None
+EXC_RT_KEYFN,Key function succession review,Each year before the own risk and solvency assessment,"Appointed actuary, chief underwriting officer, chief claims officer, chief financial officer and chief risk officer: ready-now and ready-later successors and their credentials",Ready now / ready in 1-2 years / not ready

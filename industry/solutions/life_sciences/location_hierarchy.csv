@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+LS_LH_GLOBAL,Example Therapeutics Global,Location hierarchy,Global region,,,,,
+LS_LH_AMER,Example Therapeutics Americas,Location hierarchy,Region,LS_LH_GLOBAL,,,,
+LS_LH_EMEA,Example Therapeutics Europe,Location hierarchy,Region,LS_LH_GLOBAL,,,,

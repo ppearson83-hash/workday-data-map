@@ -1,0 +1,35 @@
+Summary ID,Name,Parent,Statement
+XRE_S_BS,Balance sheet,,Balance sheet
+XRE_S_ASSETS,Assets,XRE_S_BS,Balance sheet
+XRE_S_CASH,Cash and restricted cash,XRE_S_ASSETS,Balance sheet
+XRE_S_INVEST,Investments,XRE_S_ASSETS,Balance sheet
+XRE_S_REBAL,Reinsurance balances and funds withheld,XRE_S_ASSETS,Balance sheet
+XRE_S_RETRO_A,Retrocession assets,XRE_S_ASSETS,Balance sheet
+XRE_S_OTHER_A,Prepaids and other receivables,XRE_S_ASSETS,Balance sheet
+XRE_S_NCA,Non-current assets,XRE_S_ASSETS,Balance sheet
+XRE_S_IC_A,Intercompany assets,XRE_S_ASSETS,Balance sheet
+XRE_S_IFRS17_A,IFRS 17 reinsurance contract assets,XRE_S_ASSETS,Balance sheet
+XRE_S_LIAB,Liabilities,XRE_S_BS,Balance sheet
+XRE_S_RESERVES,Technical reserves,XRE_S_LIAB,Balance sheet
+XRE_S_REPAY,Reinsurance balances payable and funds withheld,XRE_S_LIAB,Balance sheet
+XRE_S_AP,Payables and accruals,XRE_S_LIAB,Balance sheet
+XRE_S_TAXL,Tax and payroll liabilities,XRE_S_LIAB,Balance sheet
+XRE_S_NCL,Non-current liabilities,XRE_S_LIAB,Balance sheet
+XRE_S_IC_L,Intercompany liabilities,XRE_S_LIAB,Balance sheet
+XRE_S_IFRS17_L,IFRS 17 insurance contract liabilities,XRE_S_LIAB,Balance sheet
+XRE_S_EQUITY,Equity,XRE_S_BS,Balance sheet
+XRE_S_PL,Income statement,,Income statement
+XRE_S_UW,Underwriting result,XRE_S_PL,Income statement
+XRE_S_PREMIUM,Premiums,XRE_S_UW,Income statement
+XRE_S_CLAIMS,Claims,XRE_S_UW,Income statement
+XRE_S_ACQ,Acquisition costs,XRE_S_UW,Income statement
+XRE_S_FEES,Fee income,XRE_S_PL,Income statement
+XRE_S_INVRES,Investment result,XRE_S_PL,Income statement
+XRE_S_OPEX,Operating expenses,XRE_S_PL,Income statement
+XRE_S_PEOPLE,People costs,XRE_S_OPEX,Income statement
+XRE_S_TECHX,Technology models and facilities,XRE_S_OPEX,Income statement
+XRE_S_GA,General and administrative,XRE_S_OPEX,Income statement
+XRE_S_DA,Depreciation and amortisation,XRE_S_OPEX,Income statement
+XRE_S_OTHER,Other income and expense,XRE_S_PL,Income statement
+XRE_S_TAX,Income tax,XRE_S_PL,Income statement
+XRE_S_STAT,Statistics,,Statistical

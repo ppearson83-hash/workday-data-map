@@ -5,7 +5,7 @@
 import { css, siteHeader, siteFooter } from '../design/dist/design.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { suggestServicesHost } from './workday.mjs';
-import { jobEligibility } from './eligibility.mjs';
+import { jobEligibility, BROKER_WORKFLOWS } from './eligibility.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -33,6 +33,7 @@ export const MESSAGES = Object.freeze({
   bad_label: ['critical', 'Name: 1 to 80 letters, numbers, spaces or simple punctuation.'],
   bad_host: ['critical', 'Hosts must be Workday tenant hosts, such as name.wd5.myworkday.com or wd2-impl.workday.com.'],
   bad_host_pair: ['critical', 'The sign-in host and the services host must be in the same data centre (for example name.wd5.myworkday.com and name-services1.wd5.myworkday.com).'],
+  bad_report_owner: ['critical', 'The report owner must be one Workday user name (letters, digits, _ $ ~ @ -).'],
   needs_owner_of_record: ['critical', 'Name the person or role accountable for this service account (owner of record).'],
   needs_grant: ['critical', 'Say what this service account is granted (its security group or domains), in 3 to 400 characters.'],
   changed_meanwhile: ['warning', 'Someone or something changed this connection while you were editing it. Nothing was saved; check it and try again.'],
@@ -94,7 +95,10 @@ ${wc}<label>Client id<input name="client_id" value="${esc(s.client_id || '')}" s
 <fieldset><legend>Refresh token or direct login: an unattended service account, so it needs an owner and a grant on record</legend>
 <label>Owner of record (person or role)<input name="owner_of_record" maxlength="80" value="${esc(s.owner_of_record || '')}" placeholder="Integration owner: HR systems lead"></label>
 <label class="cn-wide">Grant (security group or domains it holds)<input name="grant" maxlength="400" value="${esc(s.grant || '')}" placeholder="ISSG_Data_Map: Get on Worker Data: Public Worker Reports, Job Information"></label>
-<label class="cn-check cn-wide"><input type="checkbox" name="service_account"${s.service_account ? ' checked' : ''}> This credential belongs to an Integration System User, not a person (needed before any job may use it)</label></fieldset>
+<label class="cn-check cn-wide"><input type="checkbox" name="service_account"${s.service_account ? ' checked' : ''}> This credential belongs to an Integration System User, not a person (needed before any job may use it)</label>
+<label>Report owner (user name that owns the custom reports jobs run)<input name="report_owner" maxlength="100" value="${esc(s.report_owner || '')}" spellcheck="false" placeholder="wd-implementer01"></label>
+<p class="cn-wide cn-meta">Jobs on main that may read through the broker with this connection (read only; refresh token method):</p>
+${BROKER_WORKFLOWS.map((w) => `<label class="cn-check"><input type="checkbox" name="job_${esc(w)}"${(s.jobs || []).includes(w) ? ' checked' : ''}> ${esc(w)}</label>`).join('\n')}</fieldset>
 <fieldset><legend>Direct login: an Integration System User (SOAP and reports)</legend>
 <label>User name<input name="username" value="${esc(s.username || '')}" spellcheck="false" placeholder="ISU_Data_Map"></label>
 <label>Password<input type="password" name="password" autocomplete="new-password" placeholder="${stored()}"></label></fieldset>
@@ -110,8 +114,10 @@ function card(c, form, focus, workerClient, base) {
   return `<article class="ds-card${focus === c.id ? ' cn-focus' : ''}" id="${esc(c.id)}">
 <div class="ds-row ds-row--between"><h3 class="ds-title">${esc(c.label)}${c.is_default ? ' <span class="ds-tag ds-tag--plain">default</span>' : ''}</h3><span class="ds-badge ds-badge--${tone}">${esc(label)}</span></div>
 <p class="cn-meta">${esc(c.env_kind)} · tenant <code>${esc(c.tenant)}</code> · <code>${esc(c.ui_host)}</code> / <code>${esc(c.services_host)}</code></p>
-${c.method === 'oauth_code' && c.settings.live ? `<p class="cn-meta">Live tenant tools: add <code>${esc(`${base}/t/${c.id}/live/mcp`)}</code> as a connector in Claude. Each person signs in as themselves. The API client's redirect URI must be <code>${esc(`${base}/oauth/workday/callback`)}</code>.</p>` : ''}
+${c.method === 'oauth_code' && c.settings.live ? `<p class="cn-meta">Live tenant tools: add <code>${esc(`${base}/t/${c.id}/live/mcp`)}</code> as a connector in Claude. Tenant health: <a href="${esc(`${base}/t/${c.id}/health`)}">${esc(`${base}/t/${c.id}/health`)}</a>. Each person signs in as themselves. The API client's redirect URI must be <code>${esc(`${base}/oauth/workday/callback`)}</code>.</p>` : ''}
 ${c.settings.owner_of_record ? `<p class="cn-meta">Owner of record: ${esc(c.settings.owner_of_record)} · grant: ${esc(c.settings.grant || '')}</p>` : ''}
+${(c.settings.jobs || []).length ? `<p class="cn-meta">Jobs that may read through the broker: ${c.settings.jobs.map(esc).join(', ')}${c.settings.report_owner ? ` · report owner ${esc(c.settings.report_owner)}` : ''}</p>` : ''}
+${c.pin ? `<p class="cn-meta">Tenant pin for job requests: <code>${esc(c.pin)}</code> (request files name this connection and pin, never the tenant; it changes when the sealing key is rotated)</p>` : ''}
 <p class="cn-meta">${(() => { const j = jobEligibility(c); return j.eligible ? 'Eligible for unattended jobs' : `Not for unattended jobs: ${esc(j.reason)}`; })()}</p>
 <p class="cn-meta">${esc(m?.label || c.method)} · ${m?.use === 'interactive' ? 'interactive use only' : 'unattended service account'} · ${esc(who)} · secrets ${c.has_creds ? 'stored (encrypted)' : 'none stored'}${c.last_test_at ? ` · last test ${esc(c.last_test_at.slice(0, 16).replace('T', ' '))} UTC: ${esc(c.last_test_note)}` : ''}</p>
 <div class="cn-actions">

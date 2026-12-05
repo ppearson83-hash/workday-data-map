@@ -89,6 +89,194 @@
     }
   },
   {
+    "type": "expense_approval_policy.delete",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_approval_policy",
+    "description": "A row of psa.expense_approval_policy was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/expense_report_event",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "expense_approval_policy.insert",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_approval_policy",
+    "description": "A row of psa.expense_approval_policy was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/expense_report_event",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "expense_approval_policy.truncate",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_approval_policy",
+    "description": "A row of psa.expense_approval_policy was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/expense_report_event",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "expense_approval_policy.update",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_approval_policy",
+    "description": "A row of psa.expense_approval_policy was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/expense_report_event",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "expense_category_hint.delete",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_category_hint",
+    "description": "A row of psa.expense_category_hint was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "keyword": "hotel",
+      "category": "lodging"
+    }
+  },
+  {
+    "type": "expense_category_hint.insert",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_category_hint",
+    "description": "A row of psa.expense_category_hint was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "keyword": "hotel",
+      "category": "lodging"
+    }
+  },
+  {
+    "type": "expense_category_hint.truncate",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_category_hint",
+    "description": "A row of psa.expense_category_hint was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "keyword": "hotel",
+      "category": "lodging"
+    }
+  },
+  {
+    "type": "expense_category_hint.update",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_category_hint",
+    "description": "A row of psa.expense_category_hint was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "keyword": "hotel",
+      "category": "lodging"
+    }
+  },
+  {
+    "type": "expense_report.approved",
+    "version": 1,
+    "emitted_by": "psa 0020 expense_apply_decision (PSA-012)",
+    "subject_type": "expense_report",
+    "description": "A named person other than the worker approved an expense report; its billable lines were billed. Actor: the approver.",
+    "example": {
+      "report_number": "EXP-000001",
+      "report_total": 160.0,
+      "currency": "GBP",
+      "exceptions": 1
+    }
+  },
+  {
+    "type": "expense_report.approved_by_rule",
+    "version": 1,
+    "emitted_by": "psa 0020 expense_submit (PSA-012)",
+    "subject_type": "expense_report",
+    "description": "Rule R-EXP-001 completed the approval of an in-policy expense report under the autonomy policy: every expense rule passed and the total is within the limit. The manager named in the payload owns the exceptions. Actor: the worker whose submit ran the rule, else the built-in service account psa_expense_route.",
+    "example": {
+      "rule_id": "R-EXP-001",
+      "rule_version": 1,
+      "report_total": 21.4,
+      "currency": "GBP",
+      "lines": 1,
+      "amount_limit": 250,
+      "sampled": false,
+      "reason": "Approved by rule R-EXP-001 v1, not by a person"
+    }
+  },
+  {
+    "type": "expense_report.rejected",
+    "version": 1,
+    "emitted_by": "psa 0020 expense_apply_decision (PSA-012)",
+    "subject_type": "expense_report",
+    "description": "The approver denied an expense report with a reason; nothing on it is billed. Actor: the approver.",
+    "example": {
+      "report_number": "EXP-000003",
+      "reason": "Not a project cost"
+    }
+  },
+  {
+    "type": "expense_report.returned",
+    "version": 1,
+    "emitted_by": "psa 0020 expense_apply_decision (PSA-012)",
+    "subject_type": "expense_report",
+    "description": "The approver sent an expense report back to the worker with a reason; it is a draft again. Actor: the approver.",
+    "example": {
+      "report_number": "EXP-000002",
+      "reason": "Split the dinner from the drinks"
+    }
+  },
+  {
+    "type": "expense_rule.delete",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_rule",
+    "description": "A row of psa.expense_rule was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "EXP-CATEGORY-LIMIT",
+      "version": 1,
+      "active": true
+    }
+  },
+  {
+    "type": "expense_rule.insert",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_rule",
+    "description": "A row of psa.expense_rule was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "EXP-CATEGORY-LIMIT",
+      "version": 1,
+      "active": true
+    }
+  },
+  {
+    "type": "expense_rule.truncate",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_rule",
+    "description": "A row of psa.expense_rule was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "EXP-CATEGORY-LIMIT",
+      "version": 1,
+      "active": true
+    }
+  },
+  {
+    "type": "expense_rule.update",
+    "version": 1,
+    "emitted_by": "psa 0020 time_policy_audit (PSA-012)",
+    "subject_type": "expense_rule",
+    "description": "A row of psa.expense_rule was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "EXP-CATEGORY-LIMIT",
+      "version": 1,
+      "active": true
+    }
+  },
+  {
     "type": "fiscal_period.reopened",
     "version": 1,
     "emitted_by": "blueprint/finance/schema.sql",
@@ -179,6 +367,20 @@
       "period": "2026-11",
       "from": "open",
       "to": "closing"
+    }
+  },
+  {
+    "type": "gate.evidence",
+    "version": 1,
+    "emitted_by": "core 0061 core_gate_evidence_stamp (production gate evidence)",
+    "subject_type": "environment",
+    "description": "Production gate evidence was recorded (SEC-014): a backup, restore drill, key scan or tier change, as its id, kind, outcome, time and a hash of its detail. Never row data.",
+    "example": {
+      "evidence_id": 42,
+      "kind": "restore_drill",
+      "ok": true,
+      "at": "2026-12-05T02:00:00Z",
+      "detail_sha256": "…"
     }
   },
   {

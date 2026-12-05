@@ -1,0 +1,7 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+EXC_CO_HOLD,Example Casualty Holdings Inc,1000,USD,US,EXC_FY_CAL,EXC_CH_GROUP,"Parent: holds the insurance companies, raises debt and capital, and keeps the group investment portfolio not held by the carriers"
+EXC_CO_PC,Example Casualty Insurance Company,2000,USD,US,EXC_FY_CAL,EXC_CH_GROUP,"Admitted carrier: personal auto, homeowners, commercial package and workers' compensation in twelve states through independent agents and the direct contact centre"
+EXC_CO_ES,Example Specialty Insurance Company,3000,USD,US,EXC_FY_CAL,EXC_CH_GROUP,Excess and surplus lines carrier: hard-to-place property and casualty written through wholesale brokers and two managing general agents under delegated authority
+EXC_CO_CA,Example Casualty Insurance Company of Canada,4000,CAD,CA,EXC_FY_CAL,EXC_CH_GROUP,Ontario personal auto and property; reports under IFRS 17 and the Canadian solvency rules
+EXC_CO_SVC,Example Claims Services LLC,5000,USD,US,EXC_FY_CAL,EXC_CH_GROUP,"Employs every US worker and charges the carriers under the intercompany expense-sharing agreement; also sells claims administration and loss control to self-insured clients"
+EXC_CO_ELIM,Example Casualty Eliminations,9000,USD,US,EXC_FY_CAL,EXC_CH_GROUP,"Consolidation entries only: intercompany expense sharing, intercompany reinsurance and investments in subsidiaries"

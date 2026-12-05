@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Parent,What sits under it
+UTIL_PH_ALL,All work orders,,"Every capital, retirement, O&M and billable work order"
+UTIL_PH_CAP_ELEC,Electric capital programme,UTIL_PH_ALL,"Substations, feeders, transmission lines and meters"
+UTIL_PH_CAP_GAS,Gas main replacement programme,UTIL_PH_ALL,Cast iron and bare steel main replacement under the commission-approved rider
+UTIL_PH_CAP_WATER,Water capital programme,UTIL_PH_ALL,Treatment plant and main renewals
+UTIL_PH_OM,Operations and maintenance work orders,UTIL_PH_ALL,"Storms, inspections and expensed repairs"
+UTIL_PH_BILLABLE,Billable work orders,UTIL_PH_ALL,Relocations and damage repairs billed to others

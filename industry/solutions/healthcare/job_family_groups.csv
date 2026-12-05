@@ -1,0 +1,4 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+HC_JFG_CLINICAL,Clinical,Jobs that need a professional licence or certification to treat patients.,HC_JF_NURSING;HC_JF_NURS_SUPPORT;HC_JF_PHYSICIAN;HC_JF_APP;HC_JF_ALLIED,2000-01-01,no
+HC_JFG_OPERATIONS,Operations,Jobs that keep the hospitals running and paid.,HC_JF_SUPPORT;HC_JF_REVCYCLE,2000-01-01,no
+HC_JFG_CORPORATE,Corporate,"Finance, people and leadership jobs.",HC_JF_FINANCE;HC_JF_PEOPLE;HC_JF_LEADERSHIP,2000-01-01,no

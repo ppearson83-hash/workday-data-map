@@ -1,0 +1,10 @@
+Sales item ID,Name,Sales item group,Revenue category,Line of business,Product,Unit,List price (USD),How revenue is earned
+HLT_SI_ASO_PEPM,Administrative services fee,Self-funded administration,HLT_RC_ASO_FEE,HLT_LOB_ASO,HLT_PRD_ASO,Employee per month,42,In the month of cover for each enrolled employee
+HLT_SI_ASO_IMPL,Implementation fee,Self-funded administration,HLT_RC_ASO_IMPL,HLT_LOB_ASO,HLT_PRD_ASO,Package,15000,Ratably over the first plan year
+HLT_SI_ASO_RUNOUT,Claims run-out administration,Self-funded administration,HLT_RC_ASO_FEE,HLT_LOB_ASO,HLT_PRD_ASO,Month,2500,Monthly for the run-out period after the client leaves
+HLT_SI_NETWORK,Network access fee,Network and care,HLT_RC_NETWORK_FEE,HLT_LOB_ASO,HLT_PRD_ASO,Employee per month,9,In the month of cover
+HLT_SI_CAREMGMT,Care management programme fee,Network and care,HLT_RC_NETWORK_FEE,HLT_LOB_ASO,HLT_PRD_ASO,Member per month,3,In the month of cover
+HLT_SI_STOPLOSS_SPEC,Specific stop-loss premium,Stop-loss,HLT_RC_PREM_STOPLOSS,HLT_LOB_STOPLOSS,HLT_PRD_STOPLOSS,Employee per month,65,Earned evenly over each coverage month
+HLT_SI_STOPLOSS_AGG,Aggregate stop-loss premium,Stop-loss,HLT_RC_PREM_STOPLOSS,HLT_LOB_STOPLOSS,HLT_PRD_STOPLOSS,Employee per month,6,Earned evenly over each coverage month
+HLT_SI_IC_MGMT,Intercompany management services fee,Intercompany,HLT_RC_IC_FEE,HLT_LOB_ALL,HLT_PRD_ASO,Monthly charge,0,Monthly: a set percentage of each insurer's premium under the management agreement; eliminated at consolidation
+HLT_SI_IC_PH,Intercompany service centre fee (cost plus),Intercompany,HLT_RC_IC_FEE,HLT_LOB_ALL,HLT_PRD_ASO,Monthly charge,0,Monthly: the Manila centre's costs plus a 7 percent mark-up; eliminated at consolidation

@@ -1,0 +1,16 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Line of business,Product,Quantity,Unit price,Currency,Start,End,Billing
+HLT_CT_001,HLT_CU_001,HLT_CO_SVC,Administrative services agreement,1,HLT_SI_ASO_PEPM,HLT_LOB_ASO,HLT_PRD_ASO,1200,42,USD,2027-01-01,2029-12-31,Monthly in advance on enrolled employees
+HLT_CT_001,HLT_CU_001,HLT_CO_SVC,Administrative services agreement,2,HLT_SI_NETWORK,HLT_LOB_ASO,HLT_PRD_ASO,1200,9,USD,2027-01-01,2029-12-31,Monthly in advance on enrolled employees
+HLT_CT_001,HLT_CU_001,HLT_CO_SVC,Administrative services agreement,3,HLT_SI_CAREMGMT,HLT_LOB_ASO,HLT_PRD_ASO,2600,3,USD,2027-01-01,2029-12-31,Monthly in advance on enrolled members
+HLT_CT_001,HLT_CU_001,HLT_CO_SVC,Administrative services agreement,4,HLT_SI_ASO_IMPL,HLT_LOB_ASO,HLT_PRD_ASO,1,15000,USD,2027-01-01,2027-12-31,On signature
+HLT_CT_001SL,HLT_CU_001,HLT_CO_INS,Stop-loss policy,1,HLT_SI_STOPLOSS_SPEC,HLT_LOB_STOPLOSS,HLT_PRD_STOPLOSS,1200,65,USD,2027-01-01,2027-12-31,Monthly in advance
+HLT_CT_002,HLT_CU_002,HLT_CO_SVC,Administrative services agreement,1,HLT_SI_ASO_PEPM,HLT_LOB_ASO,HLT_PRD_ASO,800,45,USD,2027-04-01,2028-03-31,Monthly in advance on enrolled employees
+HLT_CT_002,HLT_CU_002,HLT_CO_SVC,Administrative services agreement,2,HLT_SI_NETWORK,HLT_LOB_ASO,HLT_PRD_ASO,800,9,USD,2027-04-01,2028-03-31,Monthly in advance on enrolled employees
+HLT_CT_003,HLT_CU_003,HLT_CO_SVC,Administrative services agreement,1,HLT_SI_ASO_PEPM,HLT_LOB_ASO,HLT_PRD_ASO,3400,38,USD,2027-07-01,2029-06-30,Monthly in advance on enrolled employees
+HLT_CT_003,HLT_CU_003,HLT_CO_SVC,Administrative services agreement,2,HLT_SI_ASO_RUNOUT,HLT_LOB_ASO,HLT_PRD_ASO,0,2500,USD,2029-07-01,2029-12-31,Monthly during run-out if the agreement ends
+HLT_CT_004,HLT_CU_004,HLT_CO_SVC,Administrative services agreement,1,HLT_SI_ASO_PEPM,HLT_LOB_ASO,HLT_PRD_ASO,150,48,USD,2027-01-01,2027-12-31,Monthly level-funded invoice
+HLT_CT_004SL,HLT_CU_004,HLT_CO_INS,Stop-loss policy,1,HLT_SI_STOPLOSS_SPEC,HLT_LOB_STOPLOSS,HLT_PRD_STOPLOSS,150,70,USD,2027-01-01,2027-12-31,Monthly in advance
+HLT_CT_004SL,HLT_CU_004,HLT_CO_INS,Stop-loss policy,2,HLT_SI_STOPLOSS_AGG,HLT_LOB_STOPLOSS,HLT_PRD_STOPLOSS,150,6,USD,2027-01-01,2027-12-31,Monthly in advance
+HLT_CT_IC_INS,HLT_CO_INS,HLT_CO_SVC,Intercompany services agreement,1,HLT_SI_IC_MGMT,HLT_LOB_ALL,HLT_PRD_ASO,1,0,USD,2027-01-01,2027-12-31,Monthly management fee
+HLT_CT_IC_GOV,HLT_CO_GOV,HLT_CO_SVC,Intercompany services agreement,1,HLT_SI_IC_MGMT,HLT_LOB_ALL,HLT_PRD_ASO,1,0,USD,2027-01-01,2027-12-31,Monthly management fee
+HLT_CT_IC_PH,HLT_CO_SVC,HLT_CO_PH,Intercompany services agreement,1,HLT_SI_IC_PH,HLT_LOB_ALL,HLT_PRD_ASO,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 7 percent

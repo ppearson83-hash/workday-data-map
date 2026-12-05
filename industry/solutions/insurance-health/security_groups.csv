@@ -1,0 +1,26 @@
+Group name,Type,Role,Comment
+HLT Accountant,Role-based constrained,HLT Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+HLT Controller,Role-based constrained,HLT Controller,Approves journals and reserving batches and closes periods for their companies
+HLT Premium Accountant,Role-based constrained,HLT Premium Accountant,Reconciles premium and sets up fee contracts and schedules for their companies
+HLT Billing Specialist,Role-based constrained,HLT Billing Specialist,Creates invoices and credit notes for self-funded employers
+HLT Collections Specialist,Role-based constrained,HLT Collections Specialist,Applies payments and works overdue employer accounts
+HLT AP Specialist,Role-based constrained,HLT AP Specialist,"Enters supplier invoices, capitation and provider settlements and runs payments"
+HLT Cost Center Manager,Role-based constrained,HLT Cost Center Manager,Approves spend for their cost centers
+HLT Actuarial Reserving,User-based,,The appointed actuary and reserving actuaries: approve reserve and estimate batches before they post
+HLT Supplier Maintenance,User-based,,"Creates and changes suppliers and their bank details; holds no invoice, payment or settlement access"
+HLT Provider Contracting,User-based,,Provider contracting managers: request new provider suppliers and approve capitation and settlements against the contract
+HLT CFO,User-based,,Final approver above the thresholds on the business processes
+HLT Finance Auditor,User-based,,Read-only access to accounting for external auditors and regulators' examiners
+HLT Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
+HLT Finance Integrations,Integration system,,"Integration accounts for the premium, claims, pharmacy, actuarial, commission, custodian and bank feeds"
+HLT Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+HLT Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+HLT Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+HLT HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue and HR set-up after go-live"
+HLT HR Partner,Role-based constrained,HLT HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+HLT Compensation Partner,Role-based constrained,HLT Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+HLT Absence Partner,Role-based constrained,HLT Absence Partner,Approves leave of absence and corrects time off for their organisations
+HLT Employee Relations,User-based,,"Keeps unions and the collective agreement, and handles grievance and disciplinary cases"
+HLT Compliance Officer,User-based,,"Sees licences, certifications and exclusion screening for every worker; approves hires into government programme work after a screening match is cleared"
+HLT Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+HLT People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning, screening and licence verification"

@@ -1,0 +1,8 @@
+Journal source ID,Name,Feed,Grain,Integration
+AM_JS_FEECALC,Fee engine accruals from assets under management,Daily fee accruals per fund and share class from the fee calculation engine,One line per fund share class and fee type per day,AM_INT_FEECALC
+AM_JS_TA,Transfer agency dealing and trade settlement,Daily subscriptions and redemptions on the fund dealing account from the transfer agent,One line per fund and dealing day,AM_INT_TA
+AM_JS_TREASURY,Treasury system: seed loans deposits and hedges,"Loan drawdowns and repayments, daily interest, deposit placements and derivative valuations",One line per deal per day,AM_INT_TREASURY
+AM_JS_SEEDVAL,Seed investment valuations,Month-end net asset value per unit for seed holdings from the fund administrator,One line per fund and share class,AM_INT_FUNDADMIN
+AM_JS_DEFBONUS,Deferred award administrator,Monthly deferred bonus and carried interest expense and fund unit revaluation,Summarised by company cost center and fund,AM_INT_DEFAWARDS
+AM_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+AM_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

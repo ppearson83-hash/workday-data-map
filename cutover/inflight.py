@@ -93,6 +93,7 @@ def owner(item):
     return (item['delegator'] if item['kind'] == 'delegation' else item['awaiting']) or UNASSIGNED
 
 
+# MIGRATION RULE MIG-16 (migrate/PLAYBOOK.md)
 def outcome(item, cutover, target):
     """(outcome, reason) for one checked open item."""
     kind, status = item['kind'], item['status']

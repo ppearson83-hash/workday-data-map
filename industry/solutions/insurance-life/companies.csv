@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+LIFE_CO_US,Example Life Insurance Company,1000,USD,US,LIFE_FY_CAL,LIFE_CH_GROUP,"US life insurer: term, whole and universal life and variable and fixed annuities; holds the separate accounts and the general account investments"
+LIFE_CO_UK,Example Life Assurance UK Ltd,2000,GBP,GB,LIFE_FY_CAL,LIFE_CH_GROUP,"UK life insurer: unit-linked personal pensions, individual protection and group life schemes for employers; employs the UK staff"
+LIFE_CO_SVC,Example Life Services LLC,3000,USD,US,LIFE_FY_CAL,LIFE_CH_GROUP,Employs the US home office staff and the career agents; charges the US insurer for administration and distribution at cost plus
+LIFE_CO_ELIM,Example Life Eliminations,9000,USD,US,LIFE_FY_CAL,LIFE_CH_GROUP,"Consolidation entries only: intercompany fees, balances and investment in subsidiaries"

@@ -113,9 +113,19 @@ test('health checks tab filters the catalogue and opens a check with its tables'
     await page.locator(sel).selectOption('');
     await expect(page.locator('#hcount')).toHaveText(`${all} checks`);
   }
-  // summary tiles: catalogue size, then a bar per pillar, severity and impact area; a bar filters the list and clears on a second click
-  await expect(page.locator('#hctiles .tile')).toHaveCount(4);
-  await expect(page.locator('#hctiles .tile').first()).toContainText(String(all));
+  // HC-UX: laid out like the design system's reference page: a hero, the catalogue at a glance, the severity 5
+  // checks as insight cards, all checks, and how the score works (an example gauge, labelled as one)
+  await expect(page.locator('#v-health .ds-hero h1')).toHaveText('What a tenant health check looks for');
+  await expect(page.locator('#v-health .ds-eyebrow').first()).toHaveText('Check · Health checks');
+  await expect(page.locator('#hcfirst .ds-insight--critical')).toHaveCount(3);
+  await expect(page.locator('#hcfirst .ds-insight').first()).toContainText('Why it matters');
+  await expect(page.locator('#hcgauge')).toContainText('An example, not a tenant');
+  await expect(page.locator('#toclist a')).toHaveText(['The catalogue at a glance', 'Start with these', 'All checks', 'How the health score works']);
+  // at the top of the page the first part is the one marked, even though the page filled in after the list was built
+  await expect(page.locator('#toclist a').first()).toHaveAttribute('aria-current', 'true');
+  // summary: stat tiles, then a bar per severity, pillar and impact area; a bar filters the list and clears on a second click
+  await expect(page.locator('#hctiles .ds-stat').first()).toContainText(String(all));
+  await expect(page.locator('#hctiles .ds-chart')).toContainText('high or critical');
   await expect(page.locator('#hctiles button[data-f="hpillar"]')).toHaveCount(3);
   const bar = page.locator('#hctiles button[data-f="hpillar"][data-v="integration"]');
   const n = Number(await bar.locator('.hbar-n').textContent());
@@ -134,7 +144,9 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await expect(page.locator('#hcount')).not.toHaveText(`${all} checks`);
   const first = rows.first();
   const id = await first.getAttribute('data-id');
-  await first.click();
+  // a row opens from the keyboard too
+  await first.focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`#health/${id}$`));
   await expect(page.locator('#hdetail .meta')).toContainText(id);
   await expect(page.locator('#hdetail')).toContainText('Red');
@@ -154,12 +166,20 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await expect(page.locator('#tdetail .meta')).toContainText(table);
 });
 
+test('a check link opens at the check, not the top of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openExplorer(page, 'health/HC-C-001');
+  await expect(page.locator('#hdetail .meta')).toContainText('HC-C-001');
+  await expect(page.locator('#hdetail h3.hc-title')).toBeInViewport();
+  await expect(page.locator('#hcscore')).toContainText('Exceptional 800 to 850');
+});
+
 test('health checks tab fits a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page, 'health');
   await expect(page.locator('#hctable tbody tr[data-id]').first()).toBeVisible();
   await page.locator('#hctable tbody tr[data-id]').first().click();
-  await expect(page.locator('#hdetail h2')).toBeVisible();
+  await expect(page.locator('#hdetail h3.hc-title')).toBeInViewport();   // the detail scrolls into view under the list
   const { overflow, culprits } = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
     const culprits = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > w + 1 && e.offsetParent)

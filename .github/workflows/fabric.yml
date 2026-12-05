@@ -48,6 +48,8 @@ jobs:
         run: |
           createdb staging_fixture
           staging/fixture/build.sh "$STAGING_RUN" -d staging_fixture
+      - name: The staging run meets the contract (INT-029)
+        run: python3 -m staging.validate "$STAGING_RUN"
       - name: Fabric items are up to date (FAB-001)
         run: python3 fabric/build.py --staging "$STAGING_RUN" --check
       - name: Tests

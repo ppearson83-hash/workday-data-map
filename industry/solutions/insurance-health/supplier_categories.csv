@@ -1,0 +1,5 @@
+Supplier category ID,Name,Who
+HLT_SUC_CAPITATED,Capitated medical group,Delegated medical groups paid per member per month
+HLT_SUC_VALUEBASED,Value-based care partner,Provider groups with shared savings contracts
+HLT_SUC_REINSURER,Reinsurer,Reinsurers on the group's treaties
+HLT_SUC_VENDOR,Operating vendor,"Everyone else: technology, print, agencies and professional firms"

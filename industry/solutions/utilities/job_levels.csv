@@ -1,0 +1,11 @@
+Job level ID,Name,Ladder,Grade
+UTIL_JL_U1,Apprentice,Craft,UTIL_GR_U1
+UTIL_JL_U2,Journeyman,Craft,UTIL_GR_U2
+UTIL_JL_U3,Crew lead or foreman,Craft,UTIL_GR_U3
+UTIL_JL_U4,Certified operator,Craft,UTIL_GR_U4
+UTIL_JL_N1,Professional 1,Professional,UTIL_GR_N1
+UTIL_JL_N2,Professional 2,Professional,UTIL_GR_N2
+UTIL_JL_N3,Senior professional,Professional,UTIL_GR_N3
+UTIL_JL_M1,Supervisor or manager,Management,UTIL_GR_M1
+UTIL_JL_M2,Director,Management,UTIL_GR_M2
+UTIL_JL_E1,Executive,Management,UTIL_GR_E1

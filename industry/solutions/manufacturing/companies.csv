@@ -1,0 +1,4 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+MFG_CO_US,Example Fabrication Inc,1000,USD,US,MFG_FY_445,MFG_CH_GROUP,"Parent and main operating company: two plants and the distribution centre; owns the designs and sells in the Americas"
+MFG_CO_UK,Example Fabrication UK Ltd,2000,GBP,GB,MFG_FY_445,MFG_CH_GROUP,"One assembly plant: buys pump modules from the parent at a transfer price, assembles and sells in Europe"
+MFG_CO_ELIM,Example Fabrication Eliminations,9000,USD,US,MFG_FY_445,MFG_CH_GROUP,"Consolidation entries only: intercompany sales, payables and unrealised profit in inventory"

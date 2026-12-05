@@ -1,0 +1,31 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+UTIL_JP_APPR_LINE,UTIL_JP_APPR_LINE,Apprentice Lineworker,"Learns line work through the four-year joint apprenticeship, moving up a wage step every six months.",UTIL_JF_LINE,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_LINEWORKER,UTIL_JP_LINEWORKER,Journeyman Lineworker,"Builds, maintains and restores energised overhead and underground lines.",UTIL_JF_LINE,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_LINE_FOREMAN,UTIL_JP_LINE_FOREMAN,Line Crew Foreman,Leads a line crew on site and holds the switching clearance for the job.,UTIL_JF_LINE,Supervisor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_SUBSTN_TECH,UTIL_JP_SUBSTN_TECH,Substation Technician,"Maintains transformers, breakers and switchgear.",UTIL_JF_SUBSTN,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_RELAY_TECH,UTIL_JP_RELAY_TECH,Relay and Protection Technician,Tests and sets protective relays and control circuits.,UTIL_JF_SUBSTN,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_SYS_OPERATOR,UTIL_JP_SYS_OPERATOR,Transmission System Operator,Runs the transmission system from the control room on 12-hour rotating shifts; must hold the reliability operator certification.,UTIL_JF_SYSOPS,Individual contributor,UTIL_JC_CONTROL,yes,2000-01-01,no
+UTIL_JP_DIST_DISPATCH,UTIL_JP_DIST_DISPATCH,Distribution Dispatcher,Dispatches crews to outages and issues switching orders.,UTIL_JF_SYSOPS,Individual contributor,UTIL_JC_CONTROL,yes,2000-01-01,no
+UTIL_JP_GAS_CONTROLLER,UTIL_JP_GAS_CONTROLLER,Gas Controller,Monitors pressures and flows on the gas system around the clock.,UTIL_JF_SYSOPS,Individual contributor,UTIL_JC_CONTROL,yes,2000-01-01,no
+UTIL_JP_SHIFT_SUPV,UTIL_JP_SHIFT_SUPV,Control Room Shift Supervisor,Leads a control room shift and owns the shift handover.,UTIL_JF_SYSOPS,Supervisor,UTIL_JC_CONTROL,yes,2000-01-01,no
+UTIL_JP_PLANT_OPERATOR,UTIL_JP_PLANT_OPERATOR,Plant Operator,Operates the generating units on rotating shifts.,UTIL_JF_GEN,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_HYDRO_OPERATOR,UTIL_JP_HYDRO_OPERATOR,Hydro Plant Operator,Operates and maintains the run-of-river hydro plant.,UTIL_JF_GEN,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_PLANT_MANAGER,UTIL_JP_PLANT_MANAGER,Plant Manager,"Runs a generating plant: safety, availability and the outage plan.",UTIL_JF_GEN,Manager,UTIL_JC_TECH,yes,2000-01-01,no
+UTIL_JP_GAS_TECH,UTIL_JP_GAS_TECH,Gas Service Technician,"Answers gas leak calls, makes services safe and relights appliances.",UTIL_JF_GAS,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_GAS_WELDER,UTIL_JP_GAS_WELDER,Gas Pipeline Welder,Welds steel gas mains under a qualified procedure.,UTIL_JF_GAS,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_WATER_OPERATOR,UTIL_JP_WATER_OPERATOR,Water Treatment Operator,Runs the treatment plant and its testing; must hold the state operator licence for the plant class.,UTIL_JF_WATER,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_METER_TECH,UTIL_JP_METER_TECH,Meter Technician,"Installs and tests electric, gas and water meters.",UTIL_JF_CUST,Individual contributor,UTIL_JC_CRAFT,yes,2000-01-01,no
+UTIL_JP_OPS_MANAGER,UTIL_JP_OPS_MANAGER,Operations Manager,Runs a service centre and its crews.,UTIL_JF_LINE,Manager,UTIL_JC_TECH,yes,2000-01-01,no
+UTIL_JP_PROT_ENGINEER,UTIL_JP_PROT_ENGINEER,Protection Engineer,Designs protection schemes and approves relay settings.,UTIL_JF_ENG,Individual contributor,UTIL_JC_TECH,yes,2000-01-01,no
+UTIL_JP_ASSET_PLANNER,UTIL_JP_ASSET_PLANNER,Asset Management Planner,Plans the capital programme and raises the work orders.,UTIL_JF_ENG,Individual contributor,UTIL_JC_TECH,yes,2000-01-01,no
+UTIL_JP_CSR,UTIL_JP_CSR,Customer Service Representative,"Answers customer calls about bills, moves and outages.",UTIL_JF_CUST,Individual contributor,UTIL_JC_CUST,yes,2000-01-01,no
+UTIL_JP_SAFETY_ADVISOR,UTIL_JP_SAFETY_ADVISOR,Safety and Training Advisor,"Runs safety training, tracks qualifications and investigates incidents.",UTIL_JF_SAFETY,Individual contributor,UTIL_JC_TECH,yes,2000-01-01,no
+UTIL_JP_PLANT_ACCT,UTIL_JP_PLANT_ACCT,Plant Accountant,"Keeps the work order and plant records: AFUDC, unitisation, retirements and depreciation.",UTIL_JF_ACCT,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_GLACCT,UTIL_JP_GLACCT,General Ledger Accountant,Posts journals and reconciles accounts.,UTIL_JF_ACCT,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_AP,UTIL_JP_AP,Accounts Payable Specialist,Processes supplier invoices and payments.,UTIL_JF_ACCT,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_BILLING,UTIL_JP_BILLING,Billing and Collections Specialist,"Bills and collects non-tariff customers: the power purchaser, joint users and damage claims.",UTIL_JF_ACCT,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_CONTROLLER,UTIL_JP_CONTROLLER,Controller,"Owns the close and the accounting policies, including regulatory accounting.",UTIL_JF_ACCT,Director,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_REG_ANALYST,UTIL_JP_REG_ANALYST,Regulatory Analyst,"Builds the rate base, cost of service and revenue requirement for rate cases.",UTIL_JF_REG,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_HRBP,UTIL_JP_HRBP,People Partner,Advises managers on people matters.,UTIL_JF_PEOPLE,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_LABOR_REL,UTIL_JP_LABOR_REL,Labour Relations Specialist,"Administers the collective agreements, handles grievances and supports bargaining.",UTIL_JF_PEOPLE,Individual contributor,UTIL_JC_AG,yes,2000-01-01,no
+UTIL_JP_CFO,UTIL_JP_CFO,Chief Financial Officer,"Leads finance, regulatory and corporate services.",UTIL_JF_EXEC,Executive vice president,UTIL_JC_AG,no,2000-01-01,no

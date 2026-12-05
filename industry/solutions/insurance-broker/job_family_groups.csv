@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+IB_JFG_CLIENT,Client service,Broking and placing jobs.,IB_JF_BROKING;IB_JF_PLACING;IB_JF_CLAIMS,2000-01-01,no
+IB_JFG_DIST,Distribution,Producer jobs.,IB_JF_PRODUCERS,2000-01-01,no
+IB_JFG_RISK,Underwriting and risk solutions,MGA and captive jobs.,IB_JF_UNDERWRITING;IB_JF_CAPTIVE,2000-01-01,no
+IB_JFG_CORP,Corporate,Support and leadership jobs.,IB_JF_FINANCE;IB_JF_COMPLIANCE;IB_JF_PEOPLE;IB_JF_TECH;IB_JF_EXEC,2000-01-01,no

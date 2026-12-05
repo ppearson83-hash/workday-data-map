@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+XRE_LH_GLOBAL,Example Re Global,Location hierarchy,Global region,,,,,
+XRE_LH_ATLANTIC,Example Re Bermuda and Americas,Location hierarchy,Region,XRE_LH_GLOBAL,,,,
+XRE_LH_EUROPE,Example Re Europe,Location hierarchy,Region,XRE_LH_GLOBAL,,,,

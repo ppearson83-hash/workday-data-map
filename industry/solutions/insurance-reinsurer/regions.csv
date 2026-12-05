@@ -1,0 +1,11 @@
+Region ID,Name,Parent
+XRE_RG_WORLD,Worldwide,
+XRE_RG_AMER,Americas,XRE_RG_WORLD
+XRE_RG_NA,North America,XRE_RG_AMER
+XRE_RG_LATAM,Latin America and Caribbean,XRE_RG_AMER
+XRE_RG_EMEA,Europe Middle East and Africa,XRE_RG_WORLD
+XRE_RG_UKI,UK and Ireland,XRE_RG_EMEA
+XRE_RG_EUR,Continental Europe,XRE_RG_EMEA
+XRE_RG_APAC,Asia Pacific,XRE_RG_WORLD
+XRE_RG_JP,Japan,XRE_RG_APAC
+XRE_RG_ANZ,Australia and New Zealand,XRE_RG_APAC

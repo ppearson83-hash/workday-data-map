@@ -1,0 +1,8 @@
+Region ID,Name,Parent
+EXC_RG_ALL,All territories,
+EXC_RG_US,United States,EXC_RG_ALL
+EXC_RG_GL,Great Lakes,EXC_RG_US
+EXC_RG_MW,Midwest,EXC_RG_US
+EXC_RG_SW,Southwest and Gulf,EXC_RG_US
+EXC_RG_CAN,Canada,EXC_RG_ALL
+EXC_RG_ON,Ontario,EXC_RG_CAN

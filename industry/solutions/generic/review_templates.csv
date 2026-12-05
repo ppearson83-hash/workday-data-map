@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+GEN_RT_ANNUAL,Annual performance review,November to December; ratings feed the pay review and bonus,Goals; values; safety behaviours (field staff); manager rating; calibration,1 to 5
+GEN_RT_PROBATION,End of probation review,"Two weeks before probation ends (UK six months, US 90 days)","Goals; outcome: confirm, extend or end",Confirm / extend / end
+GEN_RT_30DAY,30-day check-in,30 days after hire,Settling in; training done; support needed,None

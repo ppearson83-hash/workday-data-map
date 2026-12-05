@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+BANK_GC_BUSINESS,Business objectives,Financial and customer targets cascaded from the yearly plan (no product sales targets for customer-facing staff)
+BANK_GC_RISK,Risk and control objectives,Every employee has at least one; control functions are measured mainly on these
+BANK_GC_CUSTOMER,Customer outcomes,"Complaints, outcomes testing and treatment of vulnerable customers"
+BANK_GC_GROWTH,Personal development,Qualifications and skills agreed with the manager

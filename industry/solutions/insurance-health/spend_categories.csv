@@ -1,0 +1,28 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+HLT_SC_CAPITATION,Capitation to delegated medical groups,Provider payments,5020,no,no
+HLT_SC_SHAREDSAV,Provider incentive and shared savings settlements,Provider payments,5040,no,no
+HLT_SC_REVIEW,Independent clinical review and medical records,Health care services,5300,no,no
+HLT_SC_REINS_PREMIUM,Reinsurance statement - ceded premium,Reinsurance,2220,no,no
+HLT_SC_REINS_RECOVERY,Reinsurance statement - recoveries on paid claims,Reinsurance,1150,no,no
+HLT_SC_PBM_ADMIN,Pharmacy benefit manager administration fees,Health care services,5300,no,no
+HLT_SC_NURSE_AGENCY,Agency clinical reviewers,Health care services,6060,no,no
+HLT_SC_PRINT,Identity cards and member mail,Member operations,6250,no,no
+HLT_SC_HOSTING,Hosting and data centre,Technology,6210,no,no
+HLT_SC_SW,Software subscriptions,Technology,6200,no,yes
+HLT_SC_LAPTOPS,Laptops and computer equipment,Technology,1300,yes,no
+HLT_SC_IT_SMALL,Peripherals and small equipment,Technology,6230,no,no
+HLT_SC_TELECOM,Telephone and contact centre lines,Technology,6240,no,no
+HLT_SC_ADS,Advertising and member marketing,Marketing,6100,no,no
+HLT_SC_EVENTS,Broker events and sponsorships,Marketing,6110,no,yes
+HLT_SC_CONTRACTORS,Contractors,People,6060,no,no
+HLT_SC_RECRUIT,Recruiting fees and job boards,People,6070,no,no
+HLT_SC_LICENSING,Licence fees and continuing education,People,6080,no,no
+HLT_SC_RENT,Rent and service charges,Facilities,6220,no,yes
+HLT_SC_FURNITURE,Furniture and fit-out,Facilities,1320,yes,no
+HLT_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+HLT_SC_MEALS,Meals and entertainment,Travel,6310,no,no
+HLT_SC_LEGAL,Legal services,Professional fees,6320,no,no
+HLT_SC_AUDIT,Audit and actuarial review,Professional fees,6330,no,no
+HLT_SC_INSURANCE,Insurance premiums,Professional fees,6340,no,yes
+HLT_SC_REGFEES,Regulatory and filing fees,Professional fees,6395,no,no
+HLT_SC_OFFICE,Office supplies,General,6370,no,no

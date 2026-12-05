@@ -1,0 +1,29 @@
+Summary ID,Name,Parent,Statement
+RTL_S_BS,Balance sheet,,Balance sheet
+RTL_S_ASSETS,Assets,RTL_S_BS,Balance sheet
+RTL_S_CASH,Cash and tender clearing,RTL_S_ASSETS,Balance sheet
+RTL_S_AR,Receivables,RTL_S_ASSETS,Balance sheet
+RTL_S_INV,Merchandise inventory,RTL_S_ASSETS,Balance sheet
+RTL_S_PREPAID,Prepaids and other current assets,RTL_S_ASSETS,Balance sheet
+RTL_S_NCA,Store assets and leases,RTL_S_ASSETS,Balance sheet
+RTL_S_IC_A,Intercompany assets,RTL_S_ASSETS,Balance sheet
+RTL_S_LIAB,Liabilities,RTL_S_BS,Balance sheet
+RTL_S_AP,Payables and accruals,RTL_S_LIAB,Balance sheet
+RTL_S_CUSTL,Customer liabilities,RTL_S_LIAB,Balance sheet
+RTL_S_TAXL,Tax and payroll liabilities,RTL_S_LIAB,Balance sheet
+RTL_S_NCL,Leases and borrowings,RTL_S_LIAB,Balance sheet
+RTL_S_IC_L,Intercompany liabilities,RTL_S_LIAB,Balance sheet
+RTL_S_EQUITY,Equity,RTL_S_BS,Balance sheet
+RTL_S_PL,Income statement,,Income statement
+RTL_S_REV,Net sales,RTL_S_PL,Income statement
+RTL_S_COGS,Cost of goods sold,RTL_S_PL,Income statement
+RTL_S_STORE,Store operating costs,RTL_S_PL,Income statement
+RTL_S_PEOPLE,Store and distribution labour,RTL_S_STORE,Income statement
+RTL_S_OCC,Occupancy,RTL_S_STORE,Income statement
+RTL_S_SUPPLY,Distribution and fulfilment,RTL_S_PL,Income statement
+RTL_S_SM,Marketing and loyalty,RTL_S_PL,Income statement
+RTL_S_GA,Central costs,RTL_S_PL,Income statement
+RTL_S_DA,"Depreciation, impairment and pre-opening",RTL_S_PL,Income statement
+RTL_S_OTHER,Finance costs and other,RTL_S_PL,Income statement
+RTL_S_TAX,Income tax,RTL_S_PL,Income statement
+RTL_S_STAT,Store statistics,,Statistical

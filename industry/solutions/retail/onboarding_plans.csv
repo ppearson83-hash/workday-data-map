@@ -1,0 +1,10 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+RTL_OB_STORE,Store associate first week,"Store associates, cashiers and keyholders",Before first shift,"Right-to-work check (I-9 and E-Verify, or UK right to work) and, for under-18s, the work permit on file",Store manager
+RTL_OB_STORE,Store associate first week,"Store associates, cashiers and keyholders",First shift,"Fire exits, safety tour and the age-restricted sales course before using a till",New hire
+RTL_OB_STORE,Store associate first week,"Store associates, cashiers and keyholders",Week 1,Cash handling and card data courses; three buddy shifts,Department team leader
+RTL_OB_STORE,Store associate first week,"Store associates, cashiers and keyholders",Day 30,Check-in with the store manager; availability confirmed for the next schedule,Store manager
+RTL_OB_SEASONAL,Seasonal fast track,Seasonal workers,Before first shift,"Right-to-work check; age-restricted sales, cash handling and card data courses in one session",Store manager
+RTL_OB_SEASONAL,Seasonal fast track,Seasonal workers,First two shifts,Buddy shifts on the till and the floor,Keyholder
+RTL_OB_DC,Distribution centre induction,Distribution centre staff and agency workers,Day 1,"Site safety induction, manual handling and the hazardous goods briefing",Shift supervisor
+RTL_OB_DC,Distribution centre induction,Forklift and MHE operators,Week 1,Licence checked or assessed; no truck driving until the certificate is recorded,Distribution centre manager
+RTL_OB_MGR,Store manager onboarding,Store and assistant store managers,Weeks 1 to 4,"Background check cleared; cash office, scheduling, labour model, loss prevention and fire marshal courses; two weeks in a training store",District manager

@@ -137,6 +137,33 @@ sooner and merges wait less.
 A change to `backlog/health/` or `backlog/tools/` still runs the full pipeline, because `backlog/health/checks.json`
 feeds `data/health_checks.parquet` and pytest runs the backlog tool tests.
 
+### Parallel database shards (CI-007)
+
+The database tests in `blueprint-schemas.yml` run in parallel shards, each on its own Postgres: `core (1/4)` to
+`core (4/4)`, and `upgrade (1/4)` to `upgrade (4/4)` when the core build changed (CI-005). `finance` runs beside
+`check`. `.github/scripts/test_shards.py` splits the test files by the seconds in `.github/ci/test_weights.json`,
+heaviest first onto the lightest shard, and each shard runs `--check` first, which fails unless every test file is
+in exactly one shard. A new test file is picked up by itself (it weighs 15 seconds until measured). The slowest
+single file (`test_access.py`, the leak suite) sets the floor: about 4 minutes. Same tests, same gates, run side by
+side instead of one after another.
+
+### Check before you push (CI-007)
+
+`tools/precheck.sh` plans the suites like `ci.yml` (committed changes against `origin/main`) and runs the ones that
+run locally: the cheap checks, the pipeline rebuild, drift check and pytest, and with `PGHOST` set the
+`blueprint-schemas` schema load, collision checks and the database test files the branch changed (`--db-all`: every
+core test, about 12 minutes). Anything it cannot run (no Postgres, Node, `node_modules`, or a suite with its own
+toolchain) is listed as not run, never as passed. `--quick` runs only the static checks. The pipeline job runs
+pytest once, after the drift check proves the rebuild left every file in the checkout as committed.
+
+### Narrow e2e (CI-007)
+
+`e2e` runs on a pull request only when something it serves can change: the files `pipeline/publish.json` publishes
+and every module `e2e/serve.mjs`, `mcp/node.js` and `worker/index.js` import. `tests/test_ci_suites.py` follows
+those imports and fails if a reached file falls outside the filter, so a new import cannot silently escape it. Main
+still runs every suite before each deploy (`deploy-cloudflare.yml`), which is the backstop for anything the filters
+let through.
+
 ### Superseded runs
 
 Every pull request workflow has a concurrency group per pull request with `cancel-in-progress`, so a new push

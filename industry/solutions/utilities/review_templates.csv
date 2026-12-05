@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+UTIL_RT_ANNUAL,Annual performance review (non-represented),November to December; ratings feed merit and the incentive plan,Goals by category; safety leadership; manager rating; calibration,1 to 5
+UTIL_RT_APPR_STEP,Apprentice step review,"Every six months, after the step test","Step test result; supervisor and foreman feedback; outcome: advance, repeat or end",Advance / repeat / end
+UTIL_RT_PROBATION,End of probation review (represented),Two weeks before the six-month probation ends,Attendance; safety; work quality; outcome: confirm or end,Confirm / end
+UTIL_RT_SUCCESSION,Critical role succession review,Yearly in September,"Ready-now and ready-later successors for every control room supervisor, plant manager and foreman; retirement eligibility in the next five years",Ready now / 1-2 years / 3-5 years

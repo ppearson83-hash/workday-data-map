@@ -1,0 +1,9 @@
+Skill ID,Name,Category,Job families
+IB_SK_PLACEMENT,Placement negotiation,Broking,IB_JF_PLACING;IB_JF_BROKING
+IB_SK_WORDINGS,Policy wordings and contract certainty,Broking,IB_JF_PLACING;IB_JF_BROKING;IB_JF_CLAIMS
+IB_SK_PROSPECTING,New business prospecting,Distribution,IB_JF_PRODUCERS
+IB_SK_PRICING,Risk pricing and rating,Underwriting,IB_JF_UNDERWRITING
+IB_SK_CLAIMS_NEG,Claims negotiation,Claims,IB_JF_CLAIMS
+IB_SK_CAPTIVE,Captive structuring and cell accounting,Risk solutions,IB_JF_CAPTIVE;IB_JF_FINANCE
+IB_SK_CM_RECON,Client money reconciliation,Finance,IB_JF_FINANCE
+IB_SK_SANCTIONS,Sanctions screening,Compliance,IB_JF_COMPLIANCE;IB_JF_PLACING

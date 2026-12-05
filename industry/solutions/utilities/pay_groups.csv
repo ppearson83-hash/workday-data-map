@@ -1,0 +1,7 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+UTIL_PG_ELEC_WEEKLY,Electric weekly (hourly crafts),UTIL_CO_ELEC,Weekly,"External payroll provider (US); overtime, differentials and standby from the time system"
+UTIL_PG_GAS_WEEKLY,Gas weekly (hourly crafts),UTIL_CO_GAS,Weekly,External payroll provider (US)
+UTIL_PG_WATER_WEEKLY,Water weekly (hourly crafts),UTIL_CO_WATER,Weekly,External payroll provider (US)
+UTIL_PG_SERV_WEEKLY,Service company weekly (control room),UTIL_CO_SERV,Weekly,External payroll provider (US)
+UTIL_PG_SERV_BIWEEKLY,Service company biweekly (salaried),UTIL_CO_SERV,Biweekly,External payroll provider (US)
+UTIL_PG_CA_BIWEEKLY,Canada biweekly,UTIL_CO_HYDRO,Biweekly,External payroll provider (Canada)

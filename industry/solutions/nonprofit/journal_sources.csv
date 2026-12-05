@@ -1,0 +1,7 @@
+Journal source ID,Name,Feed,Grain,Integration
+NFP_JS_GIFTS,CRM gift and pledge batches,"Daily pledges, receipts and Gift Aid claims from the fundraising CRM","One line per gift with donor, gift, fund and restriction class",NFP_INT_CRM
+NFP_JS_PROCESSOR,Online donation processor payouts,Daily payout file from the donation processor,One line per payout with fees split out,NFP_INT_PROCESSOR
+NFP_JS_INKIND,In-kind contribution valuations,Certified values of donated goods and services,"One line per in-kind gift with donor, fund and program",NFP_INT_INKIND
+NFP_JS_INVEST,Investment manager statements,Monthly endowment and reserve investment results,One line per fund and result type,NFP_INT_INVEST
+NFP_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+NFP_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

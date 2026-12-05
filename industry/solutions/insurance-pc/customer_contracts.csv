@@ -1,0 +1,9 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+EXC_CT_001,EXC_CU_001,EXC_CO_SVC,Claims administration agreement,1,EXC_SI_PROGRAM_FEE,3,24000,USD,2027-01-01,2029-12-31,Annual in advance
+EXC_CT_001,EXC_CU_001,EXC_CO_SVC,Claims administration agreement,2,EXC_SI_CLAIM_WC,400,950,USD,2027-01-01,2029-12-31,Monthly in arrears per claim set up
+EXC_CT_001,EXC_CU_001,EXC_CO_SVC,Claims administration agreement,3,EXC_SI_CLAIM_AUTO,150,600,USD,2027-01-01,2029-12-31,Monthly in arrears per claim set up
+EXC_CT_002,EXC_CU_002,EXC_CO_SVC,Claims administration agreement,1,EXC_SI_PROGRAM_FEE,1,18000,USD,2027-07-01,2028-06-30,Annual in advance
+EXC_CT_002,EXC_CU_002,EXC_CO_SVC,Claims administration agreement,2,EXC_SI_CLAIM_LIAB,60,1400,USD,2027-07-01,2028-06-30,Monthly in arrears per claim set up
+EXC_CT_003,EXC_CU_003,EXC_CO_SVC,Claims administration agreement,1,EXC_SI_CLAIM_LIAB,120,1300,USD,2027-01-01,2028-12-31,Monthly in arrears per claim set up
+EXC_CT_003,EXC_CU_003,EXC_CO_SVC,Risk services agreement,2,EXC_SI_LOSS_CTRL,24,1800,USD,2027-01-01,2028-12-31,On delivery
+EXC_CT_004,EXC_CU_004,EXC_CO_SVC,Risk services agreement,1,EXC_SI_SAFETY_TRAIN,12,2200,USD,2027-03-01,2027-12-31,On delivery

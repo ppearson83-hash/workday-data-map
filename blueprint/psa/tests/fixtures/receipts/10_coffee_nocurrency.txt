@@ -1,0 +1,5 @@
+Corner Coffee House
+Date 2026-11-25
+Latte 3.40
+Muffin 2.80
+TOTAL 6.20

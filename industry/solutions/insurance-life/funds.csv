@@ -1,0 +1,10 @@
+Fund ID,Name,Fund type,Company,Mandate
+LIFE_FD_SA_EQUITY,Separate account - US equity index,LIFE_FT_SEPARATE,LIFE_CO_US,Tracks a broad US equity index
+LIFE_FD_SA_BOND,Separate account - core bond,LIFE_FT_SEPARATE,LIFE_CO_US,Investment grade bonds
+LIFE_FD_SA_BAL,Separate account - balanced,LIFE_FT_SEPARATE,LIFE_CO_US,60/40 equity and bonds
+LIFE_FD_SA_MM,Separate account - money market,LIFE_FT_SEPARATE,LIFE_CO_US,
+LIFE_FD_UL_GLOBAL,Unit-linked - global equity,LIFE_FT_UNITLINKED,LIFE_CO_UK,
+LIFE_FD_UL_MANAGED,Unit-linked - managed,LIFE_FT_UNITLINKED,LIFE_CO_UK,Default fund for pension auto-enrolment
+LIFE_FD_UL_CASH,Unit-linked - cash,LIFE_FT_UNITLINKED,LIFE_CO_UK,
+LIFE_FD_GA_US,General account - US,LIFE_FT_GENERAL,LIFE_CO_US,
+LIFE_FD_GA_UK,General account - UK,LIFE_FT_GENERAL,LIFE_CO_UK,

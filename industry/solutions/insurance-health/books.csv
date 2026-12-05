@@ -1,0 +1,7 @@
+Book code ID,Name,Basis,Companies,What goes in it
+HLT_BK_PRIMARY,Primary (US GAAP),Primary,HLT_CO_INS;HLT_CO_GOV;HLT_CO_SVC;HLT_CO_PH;HLT_CO_ELIM,Every operational transaction; group reporting basis
+HLT_BK_STAT,Statutory accounting adjustments (local GAAP for insurers),Adjustment,HLT_CO_INS;HLT_CO_GOV,"Non-admitted assets (premium over 90 days, prepaids, equipment), statutory reserve differences and deferred acquisition cost write-off"
+HLT_BK_IFRS17,IFRS 17 adjustments,Adjustment,HLT_CO_INS;HLT_CO_GOV,"Premium allocation approach from the measurement engine, for the owner's IFRS group reporting"
+HLT_BK_PHGAAP,Philippine local GAAP adjustments,Adjustment,HLT_CO_PH,Local financial reporting differences for the Manila company
+HLT_BK_TAX,Tax adjustments,Adjustment,HLT_CO_INS;HLT_CO_GOV;HLT_CO_SVC;HLT_CO_PH,Book-to-tax differences for returns (including discounting of unpaid claims)
+HLT_BK_MGMT,Management adjustments,Adjustment,HLT_CO_INS;HLT_CO_GOV;HLT_CO_SVC;HLT_CO_PH;HLT_CO_ELIM,Reclassifications for the board view of medical cost and admin ratios

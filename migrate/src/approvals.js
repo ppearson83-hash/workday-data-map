@@ -144,6 +144,7 @@ export function planApprovals(staged, cfg, target) {
 
 // The command. Default route is staging: the plan is made only from what the staging run holds.
 export async function approvals({ wd }, cfg, { via = 'staging', target = 'business_central', runId, stage, extra = {}, apply = false, today = new Date() } = {}) {
+  // MIGRATION RULE MIG-10 (migrate/PLAYBOOK.md)
   if (apply) throw Object.assign(new Error('creating workflows in the target is a separate step that needs a named go-ahead; this command only writes the plan'), { code: 'approvals_plan_only' });
   if (via !== 'staging' && via !== 'direct') throw Object.assign(new Error('unknown route'), { code: 'unknown_route' });
   const acfg = cfg.approvals || loadApprovalConfig(), tgt = target && typeof target === 'object' ? target : loadApprovalTarget(String(target));

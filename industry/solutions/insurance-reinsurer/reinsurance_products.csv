@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+XRE_PRD_QS,Quota share,Reinsurance product,Proportional: a fixed share of every policy in the portfolio with a ceding commission
+XRE_PRD_SURPLUS,Surplus,Reinsurance product,Proportional: the share above the cedant's retention per risk
+XRE_PRD_XL_RISK,Per risk excess of loss,Reinsurance product,Non-proportional: pays above a retention for each risk
+XRE_PRD_XL_CAT,Catastrophe excess of loss,Reinsurance product,Non-proportional: pays above a retention for each event; reinstatements apply
+XRE_PRD_STOPLOSS,Aggregate stop loss,Reinsurance product,Non-proportional: pays when the year's loss ratio passes the attachment point
+XRE_PRD_YRT,Yearly renewable term,Reinsurance product,Life: mortality cover priced per life per year

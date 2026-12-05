@@ -1,0 +1,3 @@
+Holiday calendar ID,Name,Country,Used by
+HC_HC_HOSP,Hospital holidays (24/7 units),US,Inpatient and emergency units: holiday premium pay at time and a half; staff work holidays in rotation
+HC_HC_CLINIC,Clinic and corporate holidays,US,Clinics and system services: closed on the six observed holidays

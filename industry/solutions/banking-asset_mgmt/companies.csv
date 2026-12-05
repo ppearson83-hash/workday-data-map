@@ -1,0 +1,6 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+AM_CO_UK,Example Asset Management Ltd,1000,GBP,GB,AM_FY_CAL,AM_CH_GROUP,"Group parent and UK investment manager: employs the investment teams, runs the UK funds and is delegated portfolio management of the Luxembourg funds"
+AM_CO_LU,Example Fund Management S.A.,2000,EUR,LU,AM_FY_CAL,AM_CH_GROUP,"Luxembourg management company and alternative fund manager: earns the management and performance fees on the Luxembourg funds, pays the UK company for portfolio management and runs the Frankfurt distribution branch"
+AM_CO_US,Example Asset Management (US) LLC,3000,USD,US,AM_FY_CAL,AM_CH_GROUP,Registered investment adviser for US institutional separate accounts; sub-delegates portfolio management to the UK company
+AM_CO_GP,Example Private Credit GP S.a r.l.,4000,EUR,LU,AM_FY_CAL,AM_CH_GROUP,General partner of the private credit fund: holds the general partner commitment and receives carried interest
+AM_CO_ELIM,Example Asset Management Eliminations,9000,GBP,GB,AM_FY_CAL,AM_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

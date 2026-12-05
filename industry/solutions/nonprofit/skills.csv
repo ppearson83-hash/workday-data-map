@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+NFP_SK_PROG_DESIGN,Programme design and log frames,Programmes,NFP_JF_PROG;NFP_JF_MEAL
+NFP_SK_HUMANITARIAN,Humanitarian standards and coordination,Programmes,NFP_JF_HUM;NFP_JF_PROG
+NFP_SK_WATER,Water and sanitation engineering,Programmes,NFP_JF_PROG
+NFP_SK_COMMUNITY,Community engagement and accountability,Programmes,NFP_JF_PROG;NFP_JF_HUM;NFP_JF_MEAL
+NFP_SK_SAFEGUARDING,Safeguarding case management,Safeguarding,NFP_JF_SAFEGUARD;NFP_JF_PEOPLE
+NFP_SK_GRANT_COMPLIANCE,Grant compliance and donor rules,Finance and funding,NFP_JF_GRANTS;NFP_JF_FINANCE
+NFP_SK_FUND_ACCOUNTING,Fund accounting,Finance and funding,NFP_JF_FINANCE
+NFP_SK_DONOR_STEWARDSHIP,Donor stewardship,Fundraising,NFP_JF_FUNDRAISING;NFP_JF_GRANTS
+NFP_SK_DATA,Survey design and data analysis,Programmes,NFP_JF_MEAL
+NFP_SK_SWAHILI,Swahili,Languages,NFP_JF_PROG;NFP_JF_HUM;NFP_JF_OPS

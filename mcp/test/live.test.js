@@ -1167,3 +1167,8 @@ test('a connection\'s live tools have their own issuer, prefixed sign-in state a
   assert.equal((await ask(CE, def.access_token)).status, 401, 'and the default token does not open on the connection');
   assert.match((await ask(CE, 'nope')).headers['WWW-Authenticate'], new RegExp(`resource_metadata="https://map.test/.well-known/oauth-protected-resource/t/${CONN}/live/mcp"`));
 });
+
+test('a connection\'s tenant has no audit readers from the Worker\'s own list', () => {
+  assert.equal(config({ ...ENV, AUDIT_READERS: 'w1' }).auditReaders.has('w1'), true);
+  assert.equal(config({ ...ENV, AUDIT_READERS: 'w1', LIVE_CONNECTION: 'c_0123456789ab' }).auditReaders.size, 0);
+});

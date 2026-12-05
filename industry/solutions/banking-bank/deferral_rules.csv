@@ -1,0 +1,7 @@
+Rule ID,Bonus plan,Population,Deferred part,Deferral period,Paid in shares,Retention,Malus and clawback
+BANK_DR_STD,BANK_BP_MRT,UK material risk takers with variable pay below the higher pay threshold,40%,"Four years, pro rata from year one",50% of the upfront and of the deferred part,12 months on shares,Malus until vesting; clawback for seven years from award
+BANK_DR_HIGH_PAY,BANK_BP_MRT,UK material risk takers above the higher pay threshold who are not senior managers,60%,"Four years, pro rata from year one",50% of the upfront and of the deferred part,12 months on shares,Malus until vesting; clawback for seven years from award
+BANK_DR_SMF,BANK_BP_MRT,UK senior managers,40% (60% above the higher pay threshold),"Five years, pro rata from year one",50% of the upfront and of the deferred part,12 months on shares,"Malus until vesting; clawback for seven years from award, extendable for senior managers under investigation"
+BANK_DR_IE,BANK_BP_MRT,Irish material risk takers,40% (60% above the higher threshold),"Four years (five for management body and senior management), pro rata",50% of the upfront and of the deferred part,12 months on shares,Malus until vesting; clawback for seven years; variable pay capped at 100% of fixed pay
+BANK_DR_DEMINIMIS,BANK_BP_MRT,Material risk takers whose variable pay is under the de minimis threshold,0%,None,None,None,Malus before payment; clawback for seven years
+BANK_DR_SCORECARD,BANK_BP_SCORECARD,Everyone on the balanced scorecard bonus,0%,None,None,None,Malus before payment for a proven conduct rule breach

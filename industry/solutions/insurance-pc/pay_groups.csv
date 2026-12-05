@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+EXC_PG_US_BIWEEKLY,US biweekly (hourly),EXC_CO_SVC,Biweekly,External payroll provider (US)
+EXC_PG_US_SEMI,US semi-monthly (salaried),EXC_CO_SVC,Semi-monthly,External payroll provider (US)
+EXC_PG_CA,Canada biweekly,EXC_CO_CA,Biweekly,External payroll provider (Canada)

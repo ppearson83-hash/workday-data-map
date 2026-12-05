@@ -1,0 +1,7 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+RE_LV_PARENTAL,Parental leave (company),All,12 weeks full pay,52 weeks,6 months
+RE_LV_US_FMLA,Family and medical leave,US,Unpaid; runs alongside company parental leave,12 weeks,12 months
+RE_LV_US_WORKCOMP,Work injury leave,US,Paid by the workers' compensation carrier,Until fit to return,None
+RE_LV_UK_MAT,Maternity leave,GB,Statutory maternity pay plus company top-up,52 weeks,None
+RE_LV_UNION,Union business leave,US,Unpaid; the union reimburses where the agreement says so,10 days a year,None
+RE_LV_MILITARY,Military leave,All,Unpaid with job protection,As required by law,None
