@@ -252,4 +252,31 @@ fields:
     confidence: high
   transform: []
   class: public
+- record: detail
+  field_id: business_title
+  name: business_title
+  seq: 10
+  type: string
+  required: O
+  alias: business_title
+  review: []
+  concept: job.job_title
+  match: synonym
+  source:
+    kind: workday
+    table: position
+    column: business_title
+    raas_field: Business Title
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Job_Data/Position_Data/Business_Title
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: All Positions'
+    confidence: high
+    path: Worker > Position
+  transform:
+  - op: trim
+  send_reason: The title the worker shows on their profile; targets such as Salesforce Contact.Title read it (INT-042)
+  class: employment
+  security_domain: 'Worker Data: All Positions'
 minimised: []

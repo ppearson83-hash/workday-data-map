@@ -69,6 +69,12 @@ staging run (Parquet + manifest)
   - runs `fabric/probe.py` as a real reader app: it must see the lakehouse item (positive control), then every table
     folder over OneLake and every table over the endpoint (`INFORMATION_SCHEMA` and `SELECT TOP 1`) must give
     nothing. Any row, column name or file fails the run.
+  - Known limits, seen live (run 47452074677): the reader's SQL **login is accepted** (item Read grants connect), so
+    the SQL protection rests on every `SELECT` being refused, which the probe checks table by table. The endpoint
+    also lists one system view to every login, `sys.dm_db_external_tables_log_status`; the probe excludes that exact
+    name from the metadata check and instead requires it to refuse the reader or return no rows (`SYSTEM_VIEWS`).
+    Right after a load the endpoint may drop sessions or report metadata sync (3961); the probe retries the SQL
+    part up to 6 times and then fails closed.
   The endpoint's identity mode has no API, so the probe's outcome is the check: if someone switches it, the probe
   catches any access that results.
 - **Analyst SQL is a later, separate change (decision B), never a portal switch.** Do not switch the endpoint to

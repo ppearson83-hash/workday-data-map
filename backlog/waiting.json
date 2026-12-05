@@ -1,5 +1,10 @@
 [
  {
+  "title": "Release PR 460 (expenses from a receipt)",
+  "note": "Security has reviewed it and it is ready. Auto mode stopped the thread from releasing it, so it needs your tap on the card in the Finance app thread.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
+ },
+ {
   "title": "Add three secrets to the fabric environment: FABRIC_READER_CLIENT_SECRET, FABRIC_READER_CLIENT_ID and FABRIC_READER_OBJECT_ID",
   "note": "Every Fabric deploy now signs in as a plain reader and proves it cannot reach data outside the model (pull request 380, merged). The reader app, the read-only share and the admin setting are already set up. Deploys stop on purpose until these three secrets exist, and secrets have to come from you.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
@@ -18,11 +23,6 @@
   "title": "Limit the integration-runs environment to main, then run bash engine/host/new_key.sh",
   "note": "Generated integrations now have a weekly reference run on synthetic data (pull request 363). Until the environment is locked to main and the key exists, the Monday run fails on purpose and opens one alert issue. The key is a secret, so it has to be you.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/363"
- },
- {
-  "title": "Set up a free Salesforce Developer Edition org for the connector's live test",
-  "note": "The Salesforce connector is built and merged (pull request 371). Its last step is a live dry run and apply against a free test org. The prebuilt connectors thread has the details of what it needs from you.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
  },
  {
   "title": "In the Fabric admin settings, turn off \"Publish to web\" and turn off \"People in your organization\" sharing links",

@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+SAAS_PT_STARTER,Starter,Plan tier,Self-serve plan billed monthly by card
+SAAS_PT_GROWTH,Growth,Plan tier,Annual plan for mid-sized customers
+SAAS_PT_ENTERPRISE,Enterprise,Plan tier,Negotiated multi-year plan with an order form
+SAAS_PT_NONE,Not plan-based,Plan tier,"Services, training and usage lines"

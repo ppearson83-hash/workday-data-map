@@ -175,13 +175,14 @@ create table party_bank_account (id uuid primary key default gen_random_uuid(), 
   iban text, account_number text, routing text, currency char(3) references currency, is_default boolean default false,
   valid_from date not null default current_date, valid_to date,
   created_by uuid not null, created_at timestamptz not null default now(), approved_by uuid, approved_at timestamptz,
+  bic text check (bic ~ '^[A-Z0-9]{8}([A-Z0-9]{3})?$'),  -- FIN-012: the payee's bank; optional (SEPA pays on IBAN alone)
   check (valid_to is null or valid_to >= valid_from),
   check ((approved_by is null) = (approved_at is null)),
   check (approved_by is null or approved_by <> created_by));
 create table party_bank_account_history (  -- one row per earlier version, written by a trigger; append-only
   id uuid not null, party_id uuid not null, iban text, account_number text, routing text, currency char(3), is_default boolean,
   valid_from date not null, valid_to date, created_by uuid not null, created_at timestamptz not null, approved_by uuid, approved_at timestamptz,
-  operation text not null check (operation in ('UPDATE','DELETE')), recorded_at timestamptz not null default now(),
+  bic text, operation text not null check (operation in ('UPDATE','DELETE')), recorded_at timestamptz not null default now(),
   changed_by uuid,                -- core_person_id() of the session that made the change; null for an owner load
   changed_by_role text not null); -- the database login (session_user) that made the change
 create table category (  -- spend categories, revenue categories, expense items, purchase items
@@ -455,7 +456,7 @@ create function fin_set_period_status(p_period uuid, p_ledger text, p_status tex
 returns bigint language plpgsql security definer as $$
 declare
   me uuid := core_person_id();
-  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint; seal record;
+  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint; seal record; run uuid; blockers text[];
 begin
   if me is null then
     raise exception 'period status: no signed-in person' using errcode = 'insufficient_privilege';
@@ -494,6 +495,27 @@ begin
     if second and closer = me then
       raise exception 'period status: % closed %-% of company %, so a second person must reopen it', me, p.year, p.period, co
         using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  if p_ledger = 'gl' and p_status = 'closed' then        -- FIN-009: the close checklist gates the close
+    select id into run from fin_close_run where fiscal_period_id = p.id;
+    if run is null and coalesce((select close_needs_checklist from period_control_setting where company_id = p.company_id), false) then
+      raise exception 'period status: company % closes a period through its close checklist; open a close run (fin_close_open)', co
+        using errcode = 'check_violation';
+    end if;
+    if run is not null then
+      blockers := fin_close_blockers(run);
+      if cardinality(blockers) > 0 then
+        raise exception 'period status: %-% of company % cannot close; open close tasks: %', p.year, p.period, co, array_to_string(blockers, ', ')
+          using errcode = 'check_violation';
+      end if;
+      -- FIN-035: a second controller closes, when the company asks for it.
+      if coalesce((select close_needs_second_controller from period_control_setting where company_id = p.company_id), false)
+         and (exists (select 1 from fin_close_pack where run_id = run and state = 'approved' and approved_by = me)
+              or exists (select 1 from fin_close_task where run_id = run and status = 'not_applicable' and signed_off_by = me)) then
+        raise exception 'period status: company % needs a second controller to close: you approved the close pack or marked a task not applicable', co
+          using errcode = 'insufficient_privilege';
+      end if;
     end if;
   end if;
   ev := core_append_event(case when cur = 'closed' then 'fiscal_period.reopened' else 'fiscal_period.status_changed' end,
@@ -584,7 +606,8 @@ begin
   if d is null then errs := errs || 'header.accounting_date is missing or not a date'::text; end if;
   if coalesce(h ->> 'company_code', '') = '' then errs := errs || 'header.company_code is missing'::text; end if;
   if coalesce(h ->> 'journal_source', 'manual') not in ('manual', 'customer_invoice', 'supplier_invoice', 'payroll', 'settlement',
-                                                        'depreciation', 'allocation', 'revaluation', 'reversal', 'opening_balance') then
+                                                        'depreciation', 'allocation', 'revaluation', 'reversal', 'opening_balance',
+                                                        'revenue_recognition') then
     errs := errs || format('header.journal_source %s is not a known source', left(h ->> 'journal_source', 40));
   end if;
   if length(h ->> 'memo') > 500 then errs := errs || 'header.memo is longer than 500 characters'::text; end if;
@@ -793,8 +816,8 @@ begin
   -- People post general journals and loads post imports. Sub-ledger journals (customer and supplier invoices) come
   -- only through fin_post_subledger_events (FIN-007), which passes p_subledger; that flag is not reachable from any
   -- granted function.
-  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement', 'payroll', 'allocation') then
-    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts and payroll (FIN-013)' using errcode = 'check_violation';
+  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement', 'payroll', 'allocation', 'revenue_recognition') then
+    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts, payroll (FIN-013) and revenue recognition (PSA-008)' using errcode = 'check_violation';
   end if;
   if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
                                                   when 'loader' then array['manual', 'payroll', 'opening_balance']
@@ -1268,7 +1291,8 @@ end $$;
 
 -- ---------- cash, banking, settlement ----------
 create table bank_account (id uuid primary key default gen_random_uuid(), company_id uuid not null references company, name text not null,
-  iban text, currency char(3) not null references currency, ledger_account_id uuid references ledger_account);
+  iban text, currency char(3) not null references currency, ledger_account_id uuid references ledger_account,
+  bic text check (bic ~ '^[A-Z0-9]{8}([A-Z0-9]{3})?$'));  -- FIN-012: the paying bank, required on a payment file
 create table payment (
   id uuid primary key default gen_random_uuid(), bank_account_id uuid not null references bank_account, party_id uuid references party,
   direction text not null check (direction in ('out','in')), method text, amount numeric(20,4) not null, currency char(3) not null,
@@ -1316,15 +1340,15 @@ create table audit_log (id bigserial primary key, table_name text not null, row_
 -- table's own schema, so a role that can create objects elsewhere cannot plant a same-named table or function.
 create function fin_bank_account_change() returns trigger language plpgsql security definer as $$
 begin
-  if tg_op = 'UPDATE' and (new.iban, new.account_number, new.routing, new.currency)
-                          is distinct from (old.iban, old.account_number, old.routing, old.currency) then
+  if tg_op = 'UPDATE' and (new.iban, new.account_number, new.routing, new.currency, new.bic)
+                          is distinct from (old.iban, old.account_number, old.routing, old.currency, old.bic) then
     new.approved_by := null; new.approved_at := null;
   end if;
   execute format('insert into %I.party_bank_account_history (id, party_id, iban, account_number, routing, currency, is_default,
-                    valid_from, valid_to, created_by, created_at, approved_by, approved_at, operation, changed_by, changed_by_role)
-                  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)', tg_table_schema)
+                    valid_from, valid_to, created_by, created_at, approved_by, approved_at, operation, changed_by, changed_by_role, bic)
+                  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)', tg_table_schema)
     using old.id, old.party_id, old.iban, old.account_number, old.routing, old.currency, old.is_default, old.valid_from, old.valid_to,
-          old.created_by, old.created_at, old.approved_by, old.approved_at, tg_op, core_person_id(), session_user::text;
+          old.created_by, old.created_at, old.approved_by, old.approved_at, tg_op, core_person_id(), session_user::text, old.bic;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
 create trigger party_bank_account_versions before update or delete on party_bank_account
@@ -2029,7 +2053,8 @@ end $$;
 create table fin_posting_rule (
   rule_code text not null check (rule_code ~ '^[a-z0-9_]{1,60}$'),
   version int not null check (version > 0),
-  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'payroll_result')
+  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'payroll_result', 'revenue',
+                                                              'supplier_payment')
                                    and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
   basis text not null check (basis in ('line', 'total', 'tax')),   -- tax (FIN-020): a line's tax_amount
   condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
@@ -2174,8 +2199,8 @@ begin
      or length(ce ->> 'id') > 200 or length(ce ->> 'source') > 200 then
     raise exception 'sub-ledger event: a CloudEvents 1.0 envelope with id, source, type and object data is needed' using errcode = 'check_violation';
   end if;
-  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice', 'customer_payment') then
-    raise exception 'sub-ledger event: Finance posts customer_invoice.*, supplier_invoice.* and customer_payment.* events, not %', left(ce ->> 'type', 60)
+  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'revenue', 'supplier_payment') then
+    raise exception 'sub-ledger event: Finance posts customer_invoice.*, supplier_invoice.*, customer_payment.*, supplier_payment.* and revenue.* events, not %', left(ce ->> 'type', 60)
       using errcode = 'check_violation';
   end if;
   -- The document is named canonically: its kind is the event type's prefix and its id a uuid, so the same invoice
@@ -2282,6 +2307,10 @@ begin
   if split_part(ce ->> 'type', '.', 1) = 'customer_payment' then
     raise exception 'sub-ledger event: customer_payment events come only from recording a payment in Finance' using errcode = 'insufficient_privilege';
   end if;
+  -- Supplier payments are Finance's own too: only releasing a payment run creates them (FIN-012).
+  if split_part(ce ->> 'type', '.', 1) = 'supplier_payment' then
+    raise exception 'sub-ledger event: supplier_payment events come only from releasing a payment run in Finance' using errcode = 'insufficient_privilege';
+  end if;
   return fin_accept_subledger_event_core(ce);
 end $$;
 
@@ -2370,6 +2399,8 @@ declare
 begin
   src := split_part(p_event.event_type, '.', 1);
   if src = 'customer_payment' then src := 'settlement'; end if;   -- FIN-010: a customer receipt is a settlement journal
+  if src = 'supplier_payment' then src := 'settlement'; end if;   -- FIN-012: so is a released payment run
+  if src = 'revenue' then src := 'revenue_recognition'; end if;   -- PSA-008: a reclassification, every entry from a line rule
   for l in select value from jsonb_array_elements(d -> 'lines') loop
     n := n + 1;
     -- FIN-020: tax checked against the code's rate on the accounting date, then posted by a 'tax' rule.
@@ -2418,7 +2449,9 @@ begin
   select x into r from jsonb_array_elements(p_rules) x
    where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'total' and head @> (x -> 'condition')
    order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
-  if r is null then
+  if r is null and src = 'revenue_recognition' then
+    null;   -- PSA-008: revenue.recognized has no control account; its line entries balance among themselves
+  elsif r is null then
     errs := errs || format('no posting rule for the %s total (control account)', p_event.event_type);
   else
     used := used || jsonb_build_object('rule_code', r ->> 'rule_code', 'version', (r ->> 'version')::int);
@@ -3537,23 +3570,33 @@ begin
 end $$;
 
 -- The payable balance per supplier: approved, posted and unpaid supplier invoices (payments are FIN-012).
+-- FIN-012: what is still owed on an approved supplier invoice: its total with tax (from its event once it has one)
+-- less what released payments have applied to it.
+create function fin_ap_open_amount(p_document uuid) returns numeric language sql stable security definer as $$
+  select coalesce((select (e.data ->> 'total')::numeric from fin_subledger_event e
+                    where e.company_id = d.company_id and e.event_type = 'supplier_invoice.approved'
+                      and e.data -> 'document' ->> 'id' = d.id::text), d.total)
+         - coalesce((select sum(pa.amount) from payment_application pa join payment p on p.id = pa.payment_id
+                      where pa.document_id = d.id and p.state in ('released', 'settled')), 0)
+    from document d where d.id = p_document
+$$;
+
 create function fin_ap_payable(p_company uuid) returns table (supplier text, open_invoices int, payable numeric)
 language plpgsql stable security definer as $$
 begin
   perform fin_require_finance_role(p_company, 'read payables');
-  return query select pa.party_number, count(*)::int,
-                      sum(coalesce((select (e.data ->> 'total')::numeric from fin_subledger_event e      -- with tax once it has an event
-                                     where e.company_id = d.company_id and e.event_type = 'supplier_invoice.approved'
-                                       and e.data -> 'document' ->> 'id' = d.id::text), d.total))
+  -- FIN-012: less what released payment runs have paid.
+  return query select pa.party_number, count(*)::int, sum(fin_ap_open_amount(d.id))
                  from document d join party pa on pa.id = d.party_id
                 where d.company_id = p_company and d.doc_type = 'supplier_invoice' and d.state in ('approved', 'posted')
+                  and fin_ap_open_amount(d.id) > 0
                 group by pa.party_number order by pa.party_number;
 end $$;
 
 revoke execute on function fin_ap_append_only(), fin_ap_number_key(text), fin_ap_lines_hash(uuid), fin_ap_no_duplicate(), fin_ap_actor(uuid, text, boolean),
   fin_ap_write_lines(uuid, uuid, jsonb, uuid), fin_ap_create_supplier(jsonb), fin_ap_create_po(jsonb), fin_ap_receive(jsonb),
   fin_ap_capture_invoice(jsonb), fin_ap_match_invoice(uuid), fin_ap_accept_exception(uuid, text), fin_ap_ready_for_approval(uuid),
-  fin_ap_match_exceptions(uuid), fin_ap_capture_review(uuid), fin_ap_payable(uuid) from public;
+  fin_ap_match_exceptions(uuid), fin_ap_capture_review(uuid), fin_ap_payable(uuid), fin_ap_open_amount(uuid) from public;
 grant execute on function fin_ap_create_supplier(jsonb), fin_ap_create_po(jsonb), fin_ap_receive(jsonb), fin_ap_capture_invoice(jsonb),
   fin_ap_match_invoice(uuid), fin_ap_accept_exception(uuid, text), fin_ap_match_exceptions(uuid), fin_ap_capture_review(uuid),
   fin_ap_payable(uuid) to core_app;
@@ -3563,7 +3606,7 @@ begin
   foreach f in array array['fin_ap_no_duplicate()', 'fin_ap_lines_hash(uuid)', 'fin_ap_actor(uuid, text, boolean)', 'fin_ap_write_lines(uuid, uuid, jsonb, uuid)',
                            'fin_ap_create_supplier(jsonb)', 'fin_ap_create_po(jsonb)', 'fin_ap_receive(jsonb)', 'fin_ap_capture_invoice(jsonb)',
                            'fin_ap_match_invoice(uuid)', 'fin_ap_accept_exception(uuid, text)', 'fin_ap_ready_for_approval(uuid)',
-                           'fin_ap_match_exceptions(uuid)', 'fin_ap_capture_review(uuid)', 'fin_ap_payable(uuid)'] loop
+                           'fin_ap_match_exceptions(uuid)', 'fin_ap_capture_review(uuid)', 'fin_ap_payable(uuid)', 'fin_ap_open_amount(uuid)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
@@ -3677,7 +3720,8 @@ begin
   return jsonb_build_object('rate', r, 'tax', t, 'recoverable', rec, 'nonrecoverable', t - rec);
 end $$;
 
--- The relay: PSA writes customer_invoice.approved and .voided envelopes to core.outbox (PSA-005); the poster hands each
+-- The relay: PSA writes customer_invoice.approved and .voided envelopes (PSA-005) and revenue.recognized envelopes
+-- (PSA-008, the contract asset and liability reclassification) to core.outbox; the poster hands each
 -- one not yet accepted to the intake, in outbox order. A payload the intake refuses is recorded in fin_relay_refusal
 -- and not retried. It reads the outbox only; it never marks rows processed, so other consumers are unaffected.
 create function fin_relay_psa_invoices(p_limit int default 500) returns jsonb language plpgsql volatile security definer as $$
@@ -3688,11 +3732,12 @@ begin
   -- queue outbox rows (0028) cannot put an invoice into the ledger.
   for o in select x.id, x.topic, x.payload,
                   exists (select 1 from event_log v
-                           where v.id = x.event_id and v.event_type = x.topic and v.subject_type = 'invoice'
+                           where v.id = x.event_id and v.event_type = x.topic
+                             and v.subject_type = case when x.topic = 'revenue.recognized' then 'customer_contract' else 'invoice' end
                              and v.subject_id = x.subject_id and v.payload = x.payload
                              and v.actor_service is null and v.actor_person_id is not null) as trusted
              from outbox x
-            where x.topic in ('customer_invoice.approved', 'customer_invoice.voided')
+            where x.topic in ('customer_invoice.approved', 'customer_invoice.voided', 'revenue.recognized')
               and not exists (select 1 from fin_relay_refusal f where f.outbox_id = x.id)
               and not exists (select 1 from fin_subledger_event e where e.source = x.payload ->> 'source' and e.ce_id = x.payload ->> 'id')
             order by x.id limit greatest(least(p_limit, 2000), 1) loop
@@ -5150,3 +5195,1414 @@ $$;
 comment on function fin_bank_balance(date) is 'Cash position per bank account on a date: statement balance, book balance, difference and unmatched statement lines (FIN-029, KG-07).';
 create view v_bank_account_balance as select * from fin_bank_balance(current_date);
 comment on view v_bank_account_balance is 'Cash position per bank account today (FIN-029): derived from statement lines and the ledger, not migrated.';
+
+-- ---------- FIN-012: payment runs, bank statements and bank reconciliation ----------
+-- Finance owns the payment run and the reconciliation; the bank files are integration engine specs (engine/examples/
+-- payment_pain001 and the camt.053 import, #436). A person prepares a run from approved supplier invoices; a supplier
+-- whose bank details changed within the company's hold window, or whose details are not approved, is held for review.
+-- A finance controller who did not prepare it releases the run: its payment count and control sum are fixed then, one
+-- payment per supplier account is written, and one supplier_payment.made event posts the bank credit and the payables
+-- debit through the posting rules. fin_payment_run_file_input hands the released run to the engine in its input
+-- contract; each file the engine writes is recorded against the run, tied to its figures and signed off by a named
+-- controller, and a second file needs a reason. A statement import (from `python3 -m ie camt053`) is taken whole only
+-- when it balances and continues the last statement, and is never imported twice. Statement lines and ledger entries
+-- are matched by proposal; a match counts once a person who did not propose it confirms it, and an agent only proposes.
+-- Nothing here connects to a bank or moves money (SEC-002): a person uploads the file through the bank's own channel.
+
+comment on column bank_account.bic is 'FIN-012: the paying bank''s BIC (8 or 11 characters); a payment file needs it.';
+comment on column party_bank_account.bic is 'FIN-012: the payee bank''s BIC, when known; SEPA credit transfers pay on the IBAN alone.';
+comment on column party_bank_account_history.bic is 'FIN-012: the BIC of the earlier version.';
+
+alter table payment add column end_to_end_id text unique check (end_to_end_id ~ '^[A-Z0-9-]{1,35}$');
+comment on column payment.end_to_end_id is 'FIN-012: the id the payment travels under in the pain.001 file, which the bank returns on the statement line.';
+
+create table fin_payment_policy (
+  company_id uuid primary key references company,
+  bank_change_hold_days int not null default 14 check (bank_change_hold_days between 0 and 365),
+  set_by uuid, set_at timestamptz not null default now());
+alter table fin_payment_policy enable row level security;
+revoke all on fin_payment_policy from public;
+comment on table fin_payment_policy is 'FIN-012: payment run settings per company. Without a row the hold window is 14 days.';
+comment on column fin_payment_policy.company_id is 'The company.';
+comment on column fin_payment_policy.bank_change_hold_days is 'A supplier whose bank details changed (or were first set) within this many days is held in a payment run for review.';
+comment on column fin_payment_policy.set_by is 'Controller who set it.';
+comment on column fin_payment_policy.set_at is 'When.';
+
+create table fin_payment_run (
+  id uuid primary key default gen_random_uuid(), company_id uuid not null references company,
+  number text not null unique check (number ~ '^PR-[0-9A-F]{10}$'),
+  bank_account_id uuid not null references bank_account, execution_date date not null, currency char(3) not null references currency,
+  state text not null default 'draft' check (state in ('draft', 'released', 'canceled')),
+  prepared_by uuid not null, prepared_at timestamptz not null default now(),
+  released_by uuid, released_at timestamptz, payment_count int, control_sum numeric(20,2),
+  event_id uuid unique references fin_subledger_event,
+  canceled_by uuid, canceled_at timestamptz, cancel_reason text check (length(cancel_reason) <= 200),
+  check ((state = 'released') = (released_at is not null)),
+  check (state <> 'released' or (released_by is not null and payment_count > 0 and control_sum > 0 and event_id is not null)),
+  check (released_by is null or released_by <> prepared_by),
+  check ((state = 'canceled') = (canceled_at is not null and canceled_by is not null and cancel_reason is not null)));
+alter table fin_payment_run enable row level security;
+revoke all on fin_payment_run from public;
+comment on table fin_payment_run is 'FIN-012: a supplier payment run, prepared by one person and released by a controller who did not prepare it. Workday: settlement_run.';
+comment on column fin_payment_run.id is 'Surrogate key; also the id of its supplier_payment.made event.';
+comment on column fin_payment_run.company_id is 'Company paying.';
+comment on column fin_payment_run.number is 'Run number, PR- and 10 hex characters: the message and payment information id of its pain.001 file.';
+comment on column fin_payment_run.bank_account_id is 'The company bank account it pays from.';
+comment on column fin_payment_run.execution_date is 'Date the bank is asked to pay; the accounting date of its journal.';
+comment on column fin_payment_run.currency is 'The bank account''s currency; every payment in the run is in it.';
+comment on column fin_payment_run.state is 'draft, released (count, control sum and payments fixed) or canceled.';
+comment on column fin_payment_run.prepared_by is 'Person who prepared it.';
+comment on column fin_payment_run.prepared_at is 'When.';
+comment on column fin_payment_run.released_by is 'Controller who released it; never the preparer.';
+comment on column fin_payment_run.released_at is 'When it was released.';
+comment on column fin_payment_run.payment_count is 'Number of payments at release; the payment file must carry exactly this many.';
+comment on column fin_payment_run.control_sum is 'Total of the payments at release; the payment file must total exactly this.';
+comment on column fin_payment_run.event_id is 'The supplier_payment.made event that posts it.';
+comment on column fin_payment_run.canceled_by is 'Person who canceled a draft run.';
+comment on column fin_payment_run.canceled_at is 'When.';
+comment on column fin_payment_run.cancel_reason is 'Why, in a few words.';
+
+create table fin_payment_run_line (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_payment_run,
+  document_id uuid not null references document, party_id uuid not null references party,
+  party_bank_account_id uuid references party_bank_account, amount numeric(20,2) not null check (amount > 0),
+  status text not null check (status in ('included', 'held', 'cleared')),
+  hold_reason text check (length(hold_reason) <= 300),
+  cleared_by uuid, cleared_at timestamptz, clear_reason text check (length(clear_reason) <= 200),
+  payment_id uuid references payment,
+  paid_iban text, paid_bic text,
+  unique (run_id, document_id),
+  check ((payment_id is null) = (paid_iban is null)),
+  check ((status = 'included') = (hold_reason is null)),
+  check ((status = 'cleared') = (cleared_at is not null and cleared_by is not null and clear_reason is not null)));
+alter table fin_payment_run_line enable row level security;
+revoke all on fin_payment_run_line from public;
+comment on table fin_payment_run_line is 'FIN-012: one supplier invoice in a payment run, included or held for review with the reason. Workday: settlement_run line.';
+comment on column fin_payment_run_line.id is 'Surrogate key.';
+comment on column fin_payment_run_line.run_id is 'The run.';
+comment on column fin_payment_run_line.document_id is 'The approved supplier invoice it pays.';
+comment on column fin_payment_run_line.party_id is 'The supplier.';
+comment on column fin_payment_run_line.party_bank_account_id is 'The supplier bank account it would pay to, when one is valid on the execution date.';
+comment on column fin_payment_run_line.amount is 'What is still owed on the invoice when the run was prepared.';
+comment on column fin_payment_run_line.status is 'included, held (not paid unless cleared) or cleared (held, then cleared by a controller with a reason).';
+comment on column fin_payment_run_line.hold_reason is 'Why it was held: bank details changed within the hold window, not approved, missing, or the supplier is blocked.';
+comment on column fin_payment_run_line.cleared_by is 'Controller who cleared the hold; never the preparer or the person who changed or approved the bank details.';
+comment on column fin_payment_run_line.cleared_at is 'When.';
+comment on column fin_payment_run_line.clear_reason is 'How the change was verified (e.g. call-back to a known number).';
+comment on column fin_payment_run_line.payment_id is 'The payment it went out in, once the run is released.';
+comment on column fin_payment_run_line.paid_iban is 'The supplier IBAN as approved at release; the payment file pays this, never details changed later.';
+comment on column fin_payment_run_line.paid_bic is 'The supplier BIC as held at release, when known.';
+
+create table fin_payment_file (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_payment_run,
+  issue int not null check (issue > 0), file_sha256 text not null check (file_sha256 ~ '^[0-9a-f]{64}$'),
+  payment_count int not null, control_sum numeric(20,2) not null,
+  signed_off_by uuid not null, reason text check (length(reason) <= 200), issued_at timestamptz not null default now(),
+  unique (run_id, issue), check (issue = 1 or reason is not null));
+alter table fin_payment_file enable row level security;
+revoke all on fin_payment_file from public;
+comment on table fin_payment_file is 'FIN-012: each pain.001 file written for a released run, tied to its count and control sum and signed off by a named controller. Append-only.';
+comment on column fin_payment_file.id is 'Surrogate key.';
+comment on column fin_payment_file.run_id is 'The released run.';
+comment on column fin_payment_file.issue is '1 for the file; 2 and on for a re-issue, which needs a reason.';
+comment on column fin_payment_file.file_sha256 is 'SHA-256 of the file as written (the file itself stays outside the database).';
+comment on column fin_payment_file.payment_count is 'Payments in the file; equal to the run''s.';
+comment on column fin_payment_file.control_sum is 'Total of the file; equal to the run''s.';
+comment on column fin_payment_file.signed_off_by is 'Controller who signed the file off for upload.';
+comment on column fin_payment_file.reason is 'Why a further file was issued.';
+comment on column fin_payment_file.issued_at is 'When it was recorded.';
+
+create table fin_payment_detail_read (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_payment_run,
+  read_by uuid not null, read_at timestamptz not null default now());
+alter table fin_payment_detail_read enable row level security;
+revoke all on fin_payment_detail_read from public;
+comment on table fin_payment_detail_read is 'FIN-012: each read of a released run''s unmasked bank details (fin_payment_run_file_input): run, who, when. Append-only.';
+comment on column fin_payment_detail_read.id is 'Surrogate key.';
+comment on column fin_payment_detail_read.run_id is 'The run read.';
+comment on column fin_payment_detail_read.read_by is 'Controller who read it.';
+comment on column fin_payment_detail_read.read_at is 'When.';
+
+create table fin_bank_statement (
+  id uuid primary key default gen_random_uuid(), bank_account_id uuid not null references bank_account,
+  statement_ref text not null check (length(statement_ref) between 1 and 35), bank_created_at timestamptz,
+  opening_amount numeric(20,2) not null, opening_date date not null, closing_amount numeric(20,2) not null, closing_date date not null,
+  line_count int not null check (line_count >= 0), file_sha256 text not null check (file_sha256 ~ '^[0-9a-f]{64}$'),
+  imported_by uuid, imported_by_type text not null check (imported_by_type in ('human', 'integration')),
+  imported_at timestamptz not null default now(),
+  unique (bank_account_id, statement_ref), check (closing_date >= opening_date));
+alter table fin_bank_statement enable row level security;
+revoke all on fin_bank_statement from public;
+comment on table fin_bank_statement is 'FIN-012: an imported bank statement (camt.053), taken whole only when opening plus movements equals closing. Workday: bank_statement.';
+comment on column fin_bank_statement.id is 'Surrogate key.';
+comment on column fin_bank_statement.bank_account_id is 'The company bank account.';
+comment on column fin_bank_statement.statement_ref is 'The bank''s statement id; a statement is imported once per account.';
+comment on column fin_bank_statement.bank_created_at is 'When the bank created it.';
+comment on column fin_bank_statement.opening_amount is 'Opening booked balance (credit positive).';
+comment on column fin_bank_statement.opening_date is 'Date of the opening balance.';
+comment on column fin_bank_statement.closing_amount is 'Closing booked balance; equals opening plus the lines.';
+comment on column fin_bank_statement.closing_date is 'Date of the closing balance.';
+comment on column fin_bank_statement.line_count is 'Number of lines.';
+comment on column fin_bank_statement.file_sha256 is 'SHA-256 of the camt.053 file the statement came from, as received from the bank.';
+comment on column fin_bank_statement.imported_by is 'Person who imported it.';
+comment on column fin_bank_statement.imported_by_type is 'human or integration; never an agent.';
+comment on column fin_bank_statement.imported_at is 'When.';
+
+alter table bank_statement_line add column statement_id uuid references fin_bank_statement, add column seq int,
+  add column end_to_end_id text check (length(end_to_end_id) <= 35), add column remittance text check (length(remittance) <= 500),
+  add unique (statement_id, seq);
+comment on column bank_statement_line.statement_id is 'FIN-012: the imported statement it came from.';
+comment on column bank_statement_line.seq is 'FIN-012: its position in the statement.';
+comment on column bank_statement_line.end_to_end_id is 'FIN-012: the end-to-end id the bank returned, which for our own payments is the payment''s.';
+comment on column bank_statement_line.remittance is 'FIN-012: remittance text as given. Data, never instructions (SEC-012).';
+create unique index reconciliation_match_line_once on reconciliation_match (statement_line_id) where status = 'confirmed';
+create unique index reconciliation_match_journal_line_once on reconciliation_match (journal_line_id) where status = 'confirmed';
+
+-- Released runs, files, statements and decided matches never change; a draft run and its lines change only through
+-- the functions below.
+create function fin_payment_guard() returns trigger language plpgsql as $$
+declare o jsonb := to_jsonb(old); n jsonb := to_jsonb(new); st text;
+begin
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_payment_run' and o ->> 'state' = 'draft'
+     and (n - '{state,released_by,released_at,payment_count,control_sum,event_id,canceled_by,canceled_at,cancel_reason}'::text[])
+         = (o - '{state,released_by,released_at,payment_count,control_sum,event_id,canceled_by,canceled_at,cancel_reason}'::text[]) then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_payment_run_line' then
+    select state into st from fin_payment_run where id = old.run_id;
+    if st = 'draft' and (n - '{status,cleared_by,cleared_at,clear_reason,payment_id,paid_iban,paid_bic}'::text[])
+                        = (o - '{status,cleared_by,cleared_at,clear_reason,payment_id,paid_iban,paid_bic}'::text[]) then
+      return new;
+    end if;
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'reconciliation_match' and o ->> 'status' = 'proposed'
+     and (n - '{status,confirmed_by,confirmed_by_type,confirmed_at}'::text[]) = (o - '{status,confirmed_by,confirmed_by_type,confirmed_at}'::text[]) then
+    return new;
+  end if;
+  if tg_table_name = 'bank_statement_line' and o ->> 'statement_id' is null then
+    return case when tg_op = 'DELETE' then old else new end;   -- lines loaded before FIN-012 keep their old rules
+  end if;
+  raise exception '%: rows are not changed or deleted here', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger fin_payment_run_frozen before update or delete on fin_payment_run for each row execute function fin_payment_guard();
+create trigger fin_payment_run_line_frozen before update or delete on fin_payment_run_line for each row execute function fin_payment_guard();
+create trigger fin_payment_file_frozen before update or delete on fin_payment_file for each row execute function fin_payment_guard();
+create trigger fin_payment_detail_read_frozen before update or delete on fin_payment_detail_read for each row execute function fin_payment_guard();
+create trigger fin_bank_statement_frozen before update or delete on fin_bank_statement for each row execute function fin_payment_guard();
+create trigger bank_statement_line_frozen before update or delete on bank_statement_line for each row execute function fin_payment_guard();
+create trigger reconciliation_match_frozen before update or delete on reconciliation_match for each row execute function fin_payment_guard();
+create trigger fin_payment_run_no_truncate before truncate on fin_payment_run execute function fin_refuse_change();
+create trigger fin_payment_run_line_no_truncate before truncate on fin_payment_run_line execute function fin_refuse_change();
+create trigger fin_payment_file_no_truncate before truncate on fin_payment_file execute function fin_refuse_change();
+create trigger fin_payment_detail_read_no_truncate before truncate on fin_payment_detail_read execute function fin_refuse_change();
+create trigger fin_bank_statement_no_truncate before truncate on fin_bank_statement execute function fin_refuse_change();
+
+-- A signed-in person (never an agent) with a finance role in the company; p_controller asks for finance_controller.
+create function fin_pay_person(p_company uuid, p_what text, p_controller boolean default false) returns uuid
+language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() <> 'app' or core_person_id() is null then
+    raise exception 'payments: % needs a signed-in person', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'payments: an agent cannot %; a person must', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if not (fin_controls_company(p_company, 'finance_controller')
+          or (not p_controller and fin_controls_company(p_company, 'finance_accountant'))) then
+    raise exception 'payments: % needs %', p_what,
+      case when p_controller then 'finance_controller in the company' else 'finance_accountant or finance_controller in the company' end
+      using errcode = 'insufficient_privilege';
+  end if;
+  return core_person_id();
+end $$;
+
+create function fin_payment_hold_days(p_company uuid) returns int language sql stable security definer as $$
+  select coalesce((select bank_change_hold_days from fin_payment_policy where company_id = p_company), 14)
+$$;
+
+create function fin_set_payment_hold_days(p_company_code text, p_days int) returns void language plpgsql volatile security definer as $$
+declare co company; me uuid;
+begin
+  select * into co from company where code = p_company_code;
+  if co.id is null then raise exception 'payments: no company %', left(p_company_code, 40) using errcode = 'check_violation'; end if;
+  me := fin_pay_person(co.id, 'set the bank-change hold', true);
+  if p_days is null or p_days < 0 or p_days > 365 then
+    raise exception 'payments: the hold is 0 to 365 days' using errcode = 'check_violation';
+  end if;
+  insert into fin_payment_policy (company_id, bank_change_hold_days, set_by) values (co.id, p_days, me)
+  on conflict (company_id) do update set bank_change_hold_days = excluded.bank_change_hold_days, set_by = me, set_at = now();
+end $$;
+
+-- When the supplier's bank details last changed: the newest of the account's creation and approval and any earlier
+-- version of any of the supplier's accounts (the history the bank-detail trigger keeps).
+create function fin_bank_details_changed_at(p_party uuid, p_account uuid) returns timestamptz language sql stable security definer as $$
+  select greatest((select greatest(a.created_at, a.approved_at) from party_bank_account a where a.id = p_account),
+                  (select max(h.recorded_at) from party_bank_account_history h where h.party_id = p_party))
+$$;
+
+-- Prepare a run. p: {company_code, bank_account_id, execution_date, documents: [uuid] (default: every approved
+-- supplier invoice of the company still owed and due by execution_date)}. Returns the run id.
+create function fin_payment_run_prepare(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; ba bank_account; me uuid; rid uuid := gen_random_uuid(); ex date; d document; owed numeric; pa party;
+        acct party_bank_account; why text; n int := 0; days int; changed timestamptz; ids uuid[];
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if co.id is null then raise exception 'payment run: no company %', left(p ->> 'company_code', 40) using errcode = 'check_violation'; end if;
+  me := fin_pay_person(co.id, 'prepare a payment run');
+  begin ex := (p ->> 'execution_date')::date; exception when others then ex := null; end;
+  if ex is null or ex < current_date then
+    raise exception 'payment run: an execution_date of today or later is needed' using errcode = 'check_violation';
+  end if;
+  begin select * into ba from bank_account where id = (p ->> 'bank_account_id')::uuid; exception when others then ba := null; end;
+  if ba.id is null or ba.company_id <> co.id or ba.ledger_account_id is null then
+    raise exception 'payment run: the bank account must be one of the company''s, with a ledger account' using errcode = 'check_violation';
+  end if;
+  if p ? 'documents' then
+    begin select array_agg(x::uuid) into ids from jsonb_array_elements_text(p -> 'documents') x;
+    exception when others then raise exception 'payment run: documents must be a list of invoice ids' using errcode = 'check_violation'; end;
+  end if;
+  days := fin_payment_hold_days(co.id);
+  insert into fin_payment_run (id, company_id, number, bank_account_id, execution_date, currency, prepared_by)
+  values (rid, co.id, 'PR-' || upper(left(replace(rid::text, '-', ''), 10)), ba.id, ex, ba.currency, me);
+  for d in select * from document x
+            where x.company_id = co.id and x.doc_type = 'supplier_invoice'
+              and (ids is null or x.id = any (ids))
+              and (ids is not null or (coalesce(x.due_date, x.doc_date) <= ex and x.state in ('approved', 'posted') and x.currency = ba.currency))
+            order by x.number, x.id for update loop
+    if d.state not in ('approved', 'posted') or d.currency <> ba.currency then
+      raise exception 'payment run: % is not an approved supplier invoice in %', coalesce(d.number, d.id::text), ba.currency
+        using errcode = 'check_violation';
+    end if;
+    if exists (select 1 from fin_payment_run_line l join fin_payment_run r on r.id = l.run_id
+                where l.document_id = d.id and r.state = 'draft' and r.id <> rid) then
+      if ids is null then continue; end if;
+      raise exception 'payment run: % is already in a draft run', coalesce(d.number, d.id::text) using errcode = 'check_violation';
+    end if;
+    owed := fin_ap_open_amount(d.id);
+    if owed <= 0 then
+      if ids is null then continue; end if;
+      raise exception 'payment run: % is already paid', coalesce(d.number, d.id::text) using errcode = 'check_violation';
+    end if;
+    select * into pa from party where id = d.party_id;
+    select * into acct from party_bank_account a
+     where a.party_id = d.party_id and a.valid_from <= ex and (a.valid_to is null or a.valid_to >= ex)
+       and (a.currency is null or a.currency = ba.currency)
+     order by a.is_default desc nulls last, a.valid_from desc, a.created_at desc limit 1;
+    changed := fin_bank_details_changed_at(d.party_id, acct.id);
+    why := case
+      when pa.status = 'blocked' then 'supplier is blocked'
+      when acct.id is null then 'no bank account valid on the execution date'
+      when acct.approved_at is null then 'bank details are not approved'
+      when coalesce(acct.iban, '') = '' then 'bank account has no IBAN'
+      when changed > now() - make_interval(days => days)
+        then format('bank details changed on %s, within the %s-day hold', changed::date, days)
+    end;
+    insert into fin_payment_run_line (run_id, document_id, party_id, party_bank_account_id, amount, status, hold_reason)
+    values (rid, d.id, d.party_id, acct.id, owed, case when why is null then 'included' else 'held' end, why);
+    n := n + 1;
+  end loop;
+  if n = 0 then raise exception 'payment run: nothing to pay' using errcode = 'check_violation'; end if;
+  if ids is not null and n <> cardinality(ids) then
+    raise exception 'payment run: % of the documents are not supplier invoices of %', cardinality(ids) - n, co.code using errcode = 'check_violation';
+  end if;
+  return rid;
+end $$;
+
+-- A controller who neither prepared the run nor changed or approved the bank details clears a hold, saying how the
+-- change was verified. Details that are not approved or have no IBAN cannot be cleared: approve them and prepare again.
+create function fin_payment_run_clear_hold(p_line uuid, p_reason text) returns void language plpgsql volatile security definer as $$
+declare l fin_payment_run_line; r fin_payment_run; me uuid; acct party_bank_account; pa party;
+begin
+  select * into l from fin_payment_run_line where id = p_line for update;
+  if l.id is null then raise exception 'payment run: no line %', p_line using errcode = 'check_violation'; end if;
+  select * into r from fin_payment_run where id = l.run_id for update;
+  me := fin_pay_person(r.company_id, 'clear a payment hold', true);
+  if r.state <> 'draft' or l.status <> 'held' then
+    raise exception 'payment run: only a held line of a draft run is cleared' using errcode = 'check_violation';
+  end if;
+  if coalesce(trim(p_reason), '') = '' then
+    raise exception 'payment run: say how the bank details were verified' using errcode = 'check_violation';
+  end if;
+  select * into acct from party_bank_account where id = l.party_bank_account_id;
+  select * into pa from party where id = l.party_id;
+  if acct.id is null or acct.approved_at is null or coalesce(acct.iban, '') = '' or pa.status = 'blocked' then
+    raise exception 'payment run: this hold is not cleared here (%): fix the supplier and prepare again', l.hold_reason
+      using errcode = 'check_violation';
+  end if;
+  if me = r.prepared_by or me = acct.created_by or me = acct.approved_by
+     or exists (select 1 from party_bank_account_history h where h.party_id = l.party_id and h.changed_by = me) then
+    raise exception 'payment run: the person who prepared the run or changed or approved the bank details cannot clear the hold'
+      using errcode = 'insufficient_privilege';
+  end if;
+  update fin_payment_run_line set status = 'cleared', cleared_by = me, cleared_at = now(), clear_reason = left(trim(p_reason), 200)
+   where id = l.id;
+end $$;
+
+create function fin_payment_run_cancel(p_run uuid, p_reason text) returns void language plpgsql volatile security definer as $$
+declare r fin_payment_run; me uuid;
+begin
+  select * into r from fin_payment_run where id = p_run for update;
+  if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
+  me := fin_pay_person(r.company_id, 'cancel a payment run');
+  if r.state <> 'draft' then raise exception 'payment run: % is %, only a draft is canceled', r.number, r.state using errcode = 'check_violation'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'payment run: give a reason' using errcode = 'check_violation'; end if;
+  update fin_payment_run set state = 'canceled', canceled_by = me, canceled_at = now(), cancel_reason = left(trim(p_reason), 200) where id = r.id;
+end $$;
+
+-- Release: a controller who did not prepare the run. Held lines stay unpaid. The count and control sum are fixed, one
+-- payment per supplier account is written and the run posts as one supplier_payment.made event. A released run is
+-- never released again, so it never makes a second payment.
+create function fin_payment_run_release(p_run uuid) returns jsonb language plpgsql volatile security definer as $$
+declare r fin_payment_run; me uuid; ba bank_account; co company; la text; g record; pid uuid; k int := 0; lines jsonb := '[]';
+        tot numeric := 0; ev uuid; bad text;
+begin
+  select * into r from fin_payment_run where id = p_run for update;
+  if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
+  me := fin_pay_person(r.company_id, 'release a payment run', true);
+  if r.state <> 'draft' then
+    raise exception 'payment run: % is already %; it is not released again', r.number, r.state using errcode = 'check_violation';
+  end if;
+  if me = r.prepared_by then
+    raise exception 'payment run: the person who prepared a run cannot release it' using errcode = 'insufficient_privilege';
+  end if;
+  select * into ba from bank_account where id = r.bank_account_id;
+  select * into co from company where id = r.company_id;
+  if coalesce(ba.iban, '') = '' or ba.bic is null then
+    raise exception 'payment run: the paying bank account needs an IBAN and a BIC' using errcode = 'check_violation';
+  end if;
+  -- Nothing paid may have changed since preparation: bank details or their approval, the supplier's status, the
+  -- invoice's open amount or state, or a payment elsewhere.
+  select string_agg(coalesce(d.number, d.id::text), ', ') into bad
+    from fin_payment_run_line l join document d on d.id = l.document_id join party pa on pa.id = l.party_id
+    left join party_bank_account a on a.id = l.party_bank_account_id
+   where l.run_id = r.id and l.status <> 'held'
+     and (fin_bank_details_changed_at(l.party_id, l.party_bank_account_id) > r.prepared_at
+          or a.id is null or a.approved_at is null or coalesce(a.iban, '') = '' or pa.status = 'blocked'
+          or fin_ap_open_amount(l.document_id) <> l.amount or d.state not in ('approved', 'posted'));
+  if bad is not null then
+    raise exception 'payment run: % changed since the run was prepared (supplier, bank details, amount or state); cancel and prepare again', bad
+      using errcode = 'check_violation';
+  end if;
+  for g in select l.party_id, l.party_bank_account_id, sum(l.amount) amt, array_agg(l.id order by l.id) ids
+             from fin_payment_run_line l where l.run_id = r.id and l.status <> 'held'
+            group by l.party_id, l.party_bank_account_id order by min(l.id::text) loop
+    k := k + 1; pid := gen_random_uuid();
+    insert into payment (id, bank_account_id, party_id, direction, method, amount, currency, payment_date, settlement_run_id, state, end_to_end_id)
+    values (pid, ba.id, g.party_id, 'out', 'credit_transfer', g.amt, r.currency, r.execution_date, r.id, 'released',
+            r.number || '-' || lpad(k::text, 4, '0'));
+    insert into payment_application (payment_id, document_id, amount)
+      select pid, l.document_id, l.amount from fin_payment_run_line l where l.id = any (g.ids);
+    update fin_payment_run_line l set payment_id = pid, paid_iban = a.iban, paid_bic = a.bic
+      from party_bank_account a where a.id = l.party_bank_account_id and l.id = any (g.ids);
+    tot := tot + g.amt;
+    select code into la from ledger_account where id = ba.ledger_account_id;
+    lines := lines || jsonb_build_object('amount', g.amt, 'bank_ledger', la, 'description', 'Supplier payment ' || r.number || '-' || lpad(k::text, 4, '0'));
+  end loop;
+  if k = 0 then
+    raise exception 'payment run: every line is held; clear or cancel' using errcode = 'check_violation';
+  end if;
+  ev := fin_accept_subledger_event_core(jsonb_build_object(
+    'specversion', '1.0', 'id', r.id::text, 'source', '/finance/ap', 'type', 'supplier_payment.made',
+    'subject', 'payment_run/' || r.id, 'time', now(),
+    'data', jsonb_build_object('company_code', co.code, 'accounting_date', r.execution_date, 'currency', r.currency,
+                               'memo', 'Supplier payment run ' || r.number,
+                               'document', jsonb_build_object('kind', 'supplier_payment', 'id', r.id, 'number', r.number),
+                               'lines', lines)));
+  update fin_payment_run set state = 'released', released_by = me, released_at = now(), payment_count = k, control_sum = tot, event_id = ev
+   where id = r.id;
+  return jsonb_build_object('run', r.number, 'payments', k, 'control_sum', tot,
+                            'held', (select count(*) from fin_payment_run_line where run_id = r.id and status = 'held'));
+end $$;
+
+-- The released run in the engine's input contract (engine/ie/payment_run.py). Bank details: a controller, signed in,
+-- no agent; every read is logged in fin_payment_detail_read (run, who, when). The supplier details are the ones
+-- snapshotted at release, so a change made after release never reaches the file.
+create function fin_payment_run_file_input(p_run uuid) returns jsonb language plpgsql volatile security definer as $$
+declare r fin_payment_run; ba bank_account; co company; me uuid;
+begin
+  select * into r from fin_payment_run where id = p_run;
+  if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
+  me := fin_pay_person(r.company_id, 'read a payment run''s bank details', true);
+  if r.state <> 'released' then
+    raise exception 'payment run: % is %; only a released run makes a file', r.number, r.state using errcode = 'check_violation';
+  end if;
+  insert into fin_payment_detail_read (run_id, read_by) values (r.id, me);
+  select * into ba from bank_account where id = r.bank_account_id;
+  select * into co from company where id = r.company_id;
+  return jsonb_build_object(
+    'run', jsonb_build_object('id', r.number, 'state', r.state, 'execution_date', r.execution_date,
+                              'released_at', to_char(r.released_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+    'debtor_account', jsonb_build_object('name', co.name, 'iban', ba.iban, 'bic', ba.bic, 'currency', ba.currency),
+    'payments', (select jsonb_agg(jsonb_build_object(
+                   'end_to_end_id', p.end_to_end_id, 'amount', to_char(p.amount, 'FM9999999999990.00'), 'currency', p.currency,
+                   'creditor', jsonb_strip_nulls(jsonb_build_object('name', pa.name, 'iban', l.paid_iban, 'bic', l.paid_bic)),
+                   'remittance', (select jsonb_agg(coalesce(d.number, d.id::text) order by d.number)
+                                    from payment_application x join document d on d.id = x.document_id where x.payment_id = p.id))
+                   order by p.end_to_end_id)
+                   from payment p join party pa on pa.id = p.party_id
+                   join fin_payment_run_line l on l.payment_id = p.id
+                  where p.settlement_run_id = r.id and l.id = (select min(l2.id::text)::uuid from fin_payment_run_line l2 where l2.payment_id = p.id)),
+    'count', r.payment_count, 'control_sum', to_char(r.control_sum, 'FM9999999999999990.00'));
+end $$;
+
+-- Record a file the engine wrote for a released run. Its count and control sum must equal the run's; the first file
+-- is the file, and a further one needs a reason. The controller recording it signs it off.
+create function fin_payment_run_record_file(p_run uuid, p_sha256 text, p_count int, p_control_sum numeric, p_reason text default null)
+returns int language plpgsql volatile security definer as $$
+declare r fin_payment_run; me uuid; n int;
+begin
+  select * into r from fin_payment_run where id = p_run for update;
+  if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
+  me := fin_pay_person(r.company_id, 'sign off a payment file', true);
+  if r.state <> 'released' then
+    raise exception 'payment run: % is %; only a released run has a file', r.number, r.state using errcode = 'check_violation';
+  end if;
+  if p_count is distinct from r.payment_count or p_control_sum is distinct from r.control_sum then
+    raise exception 'payment run: the file does not tie to run % (% payments, % total); it is not signed off', r.number,
+      r.payment_count, r.control_sum using errcode = 'check_violation';
+  end if;
+  if coalesce(p_sha256, '') !~ '^[0-9a-f]{64}$' then
+    raise exception 'payment run: give the file''s SHA-256 (64 lowercase hex characters)' using errcode = 'check_violation';
+  end if;
+  select coalesce(max(issue), 0) + 1 into n from fin_payment_file where run_id = r.id;
+  if n > 1 and coalesce(trim(p_reason), '') = '' then
+    raise exception 'payment run: % already has a file; a second one needs a reason', r.number using errcode = 'unique_violation';
+  end if;
+  insert into fin_payment_file (run_id, issue, file_sha256, payment_count, control_sum, signed_off_by, reason)
+  values (r.id, n, p_sha256, p_count, p_control_sum, me, nullif(left(trim(p_reason), 200), ''));
+  return n;
+end $$;
+
+-- What a person sees of a run: the lines with their holds, the payments and the files, with bank details masked.
+create function fin_payment_run_report(p_run uuid) returns jsonb language plpgsql stable security definer as $$
+declare r fin_payment_run;
+begin
+  select * into r from fin_payment_run where id = p_run;
+  if r.id is null then raise exception 'payment run: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_pay_person(r.company_id, 'read a payment run');
+  return jsonb_build_object('run', r.number, 'state', r.state, 'execution_date', r.execution_date,
+    'prepared_by', r.prepared_by, 'released_by', r.released_by, 'payment_count', r.payment_count, 'control_sum', r.control_sum,
+    'lines', (select jsonb_agg(jsonb_build_object('id', l.id, 'invoice', d.number, 'supplier', pa.party_number, 'amount', l.amount,
+                                                  'status', l.status, 'hold_reason', l.hold_reason, 'cleared_by', l.cleared_by,
+                                                  'clear_reason', l.clear_reason,
+                                                  'account', '…' || right(coalesce(a.iban, ''), 4)) order by d.number)
+                from fin_payment_run_line l join document d on d.id = l.document_id join party pa on pa.id = l.party_id
+                left join party_bank_account a on a.id = l.party_bank_account_id where l.run_id = r.id),
+    'files', coalesce((select jsonb_agg(jsonb_build_object('issue', f.issue, 'sha256', f.file_sha256, 'payment_count', f.payment_count,
+                                                           'control_sum', f.control_sum, 'signed_off_by', f.signed_off_by,
+                                                           'reason', f.reason, 'issued_at', f.issued_at) order by f.issue)
+                         from fin_payment_file f where f.run_id = r.id), '[]'),
+    'detail_reads', coalesce((select jsonb_agg(jsonb_build_object('read_by', x.read_by, 'read_at', x.read_at) order by x.read_at, x.id)
+                                from fin_payment_detail_read x where x.run_id = r.id), '[]'));
+end $$;
+
+-- Import one statement from `python3 -m ie camt053` (its "statements" entries, one at a time): refused whole unless
+-- opening plus the lines equals closing, the opening continues the account's last statement, and the statement is new.
+-- Lines carrying the end-to-end id of one of our payments get a match proposal (by the integration, recorded against the
+-- importer) for another person to confirm. p.file_sha256 is the SHA-256 of the camt.053 file.
+create function fin_import_bank_statement(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare ba bank_account; me uuid; sid uuid := gen_random_uuid(); op numeric; cl numeric; od date; cd date; l jsonb; a numeric; s numeric := 0;
+        n int := 0; prev fin_bank_statement; lid uuid; pay payment; jl uuid; want text := upper(replace(coalesce(p ->> 'account_iban', ''), ' ', ''));
+begin
+  select * into ba from bank_account b where upper(replace(coalesce(b.iban, ''), ' ', '')) = want and want <> '';
+  if ba.id is null then raise exception 'statement: no bank account with that IBAN' using errcode = 'check_violation'; end if;
+  if core_writer_kind() = 'owner' then me := null; else me := fin_pay_person(ba.company_id, 'import a bank statement'); end if;
+  if upper(coalesce(p ->> 'currency', '')) <> ba.currency then
+    raise exception 'statement: currency differs from the bank account''s %', ba.currency using errcode = 'check_violation';
+  end if;
+  begin op := (p -> 'opening' ->> 'amount')::numeric; od := (p -> 'opening' ->> 'date')::date;
+        cl := (p -> 'closing' ->> 'amount')::numeric; cd := (p -> 'closing' ->> 'date')::date;
+  exception when others then op := null; end;
+  if op is null or cl is null or od is null or cd is null or coalesce(p ->> 'id', '') = '' or length(p ->> 'id') > 35
+     or jsonb_typeof(p -> 'lines') is distinct from 'array' then
+    raise exception 'statement: id, opening and closing {amount, date} and lines are needed' using errcode = 'check_violation';
+  end if;
+  if coalesce(p ->> 'file_sha256', '') !~ '^[0-9a-f]{64}$' then
+    raise exception 'statement: give file_sha256, the SHA-256 of the camt.053 file (64 lowercase hex characters)' using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from fin_bank_statement where bank_account_id = ba.id and statement_ref = p ->> 'id') then
+    raise exception 'statement: % was already imported for this account', left(p ->> 'id', 35) using errcode = 'unique_violation';
+  end if;
+  for l in select value from jsonb_array_elements(p -> 'lines') loop
+    begin a := (l ->> 'amount')::numeric; perform (l ->> 'booked_on')::date; exception when others then a := null; end;
+    if a is null or a = 0 or a <> round(a, 2) or upper(coalesce(l ->> 'currency', ba.currency)) <> ba.currency then
+      raise exception 'statement: line % needs a non-zero amount with at most 2 decimals, a booking date and the account currency', n + 1
+        using errcode = 'check_violation';
+    end if;
+    s := s + a; n := n + 1;
+  end loop;
+  if op + s <> cl then
+    raise exception 'statement: opening % plus movements % is not closing %; nothing imported', op, s, cl using errcode = 'check_violation';
+  end if;
+  select * into prev from fin_bank_statement where bank_account_id = ba.id order by closing_date desc, imported_at desc limit 1;
+  if prev.id is not null and (prev.closing_amount <> op or od < prev.closing_date) then
+    raise exception 'statement: opening % on % does not continue the last statement (% closing % on %); nothing imported',
+      op, od, prev.statement_ref, prev.closing_amount, prev.closing_date using errcode = 'check_violation';
+  end if;
+  insert into fin_bank_statement (id, bank_account_id, statement_ref, bank_created_at, opening_amount, opening_date, closing_amount,
+                                  closing_date, line_count, file_sha256, imported_by, imported_by_type)
+  values (sid, ba.id, p ->> 'id', (p ->> 'created_at')::timestamptz, op, od, cl, cd, n, p ->> 'file_sha256', me, case when me is null then 'integration' else 'human' end);
+  n := 0;
+  for l in select value from jsonb_array_elements(p -> 'lines') loop
+    n := n + 1;
+    insert into bank_statement_line (bank_account_id, booked_on, amount, reference, counterparty, raw, statement_id, seq, end_to_end_id, remittance)
+    values (ba.id, (l ->> 'booked_on')::date, (l ->> 'amount')::numeric, left(l ->> 'reference', 200), left(l ->> 'counterparty', 200),
+            jsonb_build_object('entry', l ->> 'raw'), sid, coalesce((l ->> 'seq')::int, n), left(l ->> 'end_to_end_id', 35),
+            left(l ->> 'remittance', 500))
+    returning id into lid;
+    if coalesce(l ->> 'end_to_end_id', '') <> '' then
+      select * into pay from payment where end_to_end_id = l ->> 'end_to_end_id' and bank_account_id = ba.id and direction = 'out'
+         and amount = -(l ->> 'amount')::numeric;
+      if pay.id is not null then
+        select jl2.id into jl from journal_line jl2
+          join fin_subledger_event e on e.journal_id = jl2.journal_id
+          join fin_payment_run r on r.event_id = e.id
+         where r.id = pay.settlement_run_id and jl2.ledger_account_id = ba.ledger_account_id and jl2.credit = pay.amount
+           and not exists (select 1 from reconciliation_match m where m.journal_line_id = jl2.id and m.status <> 'rejected')
+         order by jl2.id limit 1;
+        insert into reconciliation_match (statement_line_id, payment_id, journal_line_id, matched_by, matched_by_type, confidence)
+        values (lid, pay.id, jl, me, 'integration', 1);   -- the importer supplied the file, so cannot confirm it
+      end if;
+    end if;
+  end loop;
+  return sid;
+end $$;
+
+-- Propose a match of a statement line to a ledger entry on the bank's ledger account, for the same amount. A person or
+-- an agent proposes; the proposal counts for nothing until a person who did not propose it confirms it.
+create function fin_recon_propose(p_line uuid, p_journal_line uuid, p_confidence numeric default null) returns uuid
+language plpgsql volatile security definer as $$
+declare sl bank_statement_line; ba bank_account; jl journal_line; mid uuid;
+begin
+  select * into sl from bank_statement_line where id = p_line;
+  select * into ba from bank_account where id = sl.bank_account_id;
+  if sl.id is null then raise exception 'reconciliation: no statement line %', p_line using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(ba.company_id, 'propose a bank match');
+  select * into jl from journal_line where id = p_journal_line;
+  if jl.id is null or jl.ledger_account_id is distinct from ba.ledger_account_id or jl.company_id is distinct from ba.company_id
+     or jl.debit - jl.credit <> sl.amount then
+    raise exception 'reconciliation: the entry must be on the bank''s ledger account, in its company, for the line''s amount'
+      using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from reconciliation_match m where m.status = 'confirmed' and (m.statement_line_id = sl.id or m.journal_line_id = jl.id)) then
+    raise exception 'reconciliation: the line or the entry is already matched' using errcode = 'check_violation';
+  end if;
+  insert into reconciliation_match (statement_line_id, journal_line_id, matched_by, matched_by_type, confidence)
+  values (sl.id, jl.id, core_person_id(), case when core_via_agent() is not null then 'agent' else 'human' end,
+          least(greatest(p_confidence, 0), 1))
+  returning id into mid;
+  return mid;
+end $$;
+
+create function fin_recon_decide(p_match uuid, p_confirm boolean) returns void language plpgsql volatile security definer as $$
+declare m reconciliation_match; ba bank_account; me uuid;
+begin
+  select * into m from reconciliation_match where id = p_match for update;
+  if m.id is null then raise exception 'reconciliation: no match %', p_match using errcode = 'check_violation'; end if;
+  select b.* into ba from bank_account b join bank_statement_line s on s.bank_account_id = b.id where s.id = m.statement_line_id;
+  me := fin_pay_person(ba.company_id, case when p_confirm then 'confirm a bank match' else 'reject a bank match' end);
+  if m.status <> 'proposed' then raise exception 'reconciliation: the match is already %', m.status using errcode = 'check_violation'; end if;
+  if m.journal_line_id is null then
+    raise exception 'reconciliation: the proposal names no ledger entry; propose one first' using errcode = 'check_violation';
+  end if;
+  if me = m.matched_by then
+    raise exception 'reconciliation: the person who proposed a match cannot confirm or reject it' using errcode = 'insufficient_privilege';
+  end if;
+  if p_confirm and exists (select 1 from reconciliation_match x where x.status = 'confirmed'
+                             and (x.statement_line_id = m.statement_line_id or x.journal_line_id = m.journal_line_id)) then
+    raise exception 'reconciliation: the line or the entry is already matched' using errcode = 'check_violation';
+  end if;
+  update reconciliation_match set status = case when p_confirm then 'confirmed' else 'rejected' end,
+         confirmed_by = me, confirmed_by_type = 'human', confirmed_at = now() where id = m.id;
+end $$;
+
+-- The bank reconciliation of one account on a date: statement balance (the first statement's opening plus every line
+-- booked by the date) against the ledger balance, with the unmatched statement lines and ledger entries that explain
+-- the difference. Only confirmed matches count as matched; a proposal shows on its line as proposed.
+--   difference = statement_balance - ledger_balance
+--              = opening_difference + unmatched_statement_total - unmatched_ledger_total
+-- where opening_difference is the first statement's opening less the ledger balance the day before it.
+create function fin_bank_reconciliation(p_bank_account uuid, p_as_of date default current_date) returns jsonb
+language plpgsql stable security definer as $$
+declare ba bank_account; first fin_bank_statement; start date; ob numeric; sb numeric; lb numeric; lb0 numeric; us numeric; ul numeric;
+begin
+  select * into ba from bank_account where id = p_bank_account;
+  if ba.id is null then raise exception 'reconciliation: no bank account %', p_bank_account using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(ba.company_id, 'read a bank reconciliation');
+  select * into first from fin_bank_statement where bank_account_id = ba.id order by opening_date, imported_at limit 1;
+  if first.id is null then raise exception 'reconciliation: no statement imported for this account yet' using errcode = 'check_violation'; end if;
+  start := first.opening_date; ob := first.opening_amount;
+  sb := ob + coalesce((select sum(s.amount) from bank_statement_line s join fin_bank_statement st on st.id = s.statement_id
+                        where st.bank_account_id = ba.id and s.booked_on <= p_as_of), 0);
+  select coalesce(sum(jl.debit - jl.credit) filter (where j.accounting_date <= p_as_of), 0),
+         coalesce(sum(jl.debit - jl.credit) filter (where j.accounting_date < start), 0)
+    into lb, lb0
+    from journal_line jl join journal j on j.id = jl.journal_id
+   where jl.ledger_account_id = ba.ledger_account_id and j.company_id = ba.company_id;
+  select coalesce(sum(s.amount), 0) into us from bank_statement_line s join fin_bank_statement st on st.id = s.statement_id
+   where st.bank_account_id = ba.id and s.booked_on <= p_as_of
+     and not exists (select 1 from reconciliation_match m where m.statement_line_id = s.id and m.status = 'confirmed');
+  select coalesce(sum(jl.debit - jl.credit), 0) into ul from journal_line jl join journal j on j.id = jl.journal_id
+   where jl.ledger_account_id = ba.ledger_account_id and j.company_id = ba.company_id and j.accounting_date between start and p_as_of
+     and not exists (select 1 from reconciliation_match m where m.journal_line_id = jl.id and m.status = 'confirmed');
+  return jsonb_build_object(
+    'bank_account', ba.name, 'as_of', p_as_of, 'from', start,
+    'statement_balance', sb, 'ledger_balance', lb, 'difference', sb - lb,
+    'opening_difference', ob - lb0, 'unmatched_statement_total', us, 'unmatched_ledger_total', ul,
+    'explained', (sb - lb) = (ob - lb0) + us - ul,
+    'unmatched_statement_lines', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'booked_on', s.booked_on, 'amount', s.amount, 'reference', s.reference,
+                                          'counterparty', case when core_via_agent() is null then s.counterparty end,
+                                          'proposed', (select jsonb_agg(jsonb_build_object('match', m.id, 'by', m.matched_by_type,
+                                                                                           'journal_line', m.journal_line_id))
+                                                         from reconciliation_match m where m.statement_line_id = s.id and m.status = 'proposed'))
+                       order by s.booked_on, st.statement_ref, s.seq)
+        from bank_statement_line s join fin_bank_statement st on st.id = s.statement_id
+       where st.bank_account_id = ba.id and s.booked_on <= p_as_of
+         and not exists (select 1 from reconciliation_match m where m.statement_line_id = s.id and m.status = 'confirmed')), '[]'),
+    'unmatched_ledger_entries', coalesce((
+      select jsonb_agg(jsonb_build_object('id', jl.id, 'journal', j.id, 'accounting_date', j.accounting_date,
+                                          'amount', jl.debit - jl.credit) order by j.accounting_date, jl.id)
+        from journal_line jl join journal j on j.id = jl.journal_id
+       where jl.ledger_account_id = ba.ledger_account_id and j.company_id = ba.company_id and j.accounting_date between start and p_as_of
+         and not exists (select 1 from reconciliation_match m where m.journal_line_id = jl.id and m.status = 'confirmed')), '[]'));
+end $$;
+
+revoke execute on function fin_payment_guard(), fin_pay_person(uuid, text, boolean), fin_payment_hold_days(uuid),
+  fin_set_payment_hold_days(text, int), fin_bank_details_changed_at(uuid, uuid), fin_payment_run_prepare(jsonb),
+  fin_payment_run_clear_hold(uuid, text), fin_payment_run_cancel(uuid, text), fin_payment_run_release(uuid),
+  fin_payment_run_file_input(uuid), fin_payment_run_record_file(uuid, text, int, numeric, text), fin_payment_run_report(uuid),
+  fin_import_bank_statement(jsonb), fin_recon_propose(uuid, uuid, numeric), fin_recon_decide(uuid, boolean),
+  fin_bank_reconciliation(uuid, date) from public;
+grant execute on function fin_set_payment_hold_days(text, int), fin_payment_run_prepare(jsonb), fin_payment_run_clear_hold(uuid, text),
+  fin_payment_run_cancel(uuid, text), fin_payment_run_release(uuid), fin_payment_run_file_input(uuid),
+  fin_payment_run_record_file(uuid, text, int, numeric, text), fin_payment_run_report(uuid), fin_import_bank_statement(jsonb),
+  fin_recon_propose(uuid, uuid, numeric), fin_recon_decide(uuid, boolean), fin_bank_reconciliation(uuid, date) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_pay_person(uuid, text, boolean)', 'fin_payment_hold_days(uuid)', 'fin_set_payment_hold_days(text, int)',
+                           'fin_bank_details_changed_at(uuid, uuid)', 'fin_payment_run_prepare(jsonb)', 'fin_payment_run_clear_hold(uuid, text)',
+                           'fin_payment_run_cancel(uuid, text)', 'fin_payment_run_release(uuid)', 'fin_payment_run_file_input(uuid)',
+                           'fin_payment_run_record_file(uuid, text, int, numeric, text)', 'fin_payment_run_report(uuid)',
+                           'fin_import_bank_statement(jsonb)', 'fin_recon_propose(uuid, uuid, numeric)', 'fin_recon_decide(uuid, boolean)',
+                           'fin_bank_reconciliation(uuid, date)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-034: a least-privilege login for chart-of-accounts loads ----------
+-- blueprint/finance/load/accounts.py (INT-023) loads the chart of accounts from a staging run. For a run from tenant
+-- data it connects as a login granted core_loader and fin_ledger_loader, modelled on HR-028 (core 0047):
+-- * fin_ledger_loader holds no table rights. It reads the chart and writes it only through the two functions below,
+--   SECURITY DEFINER. Their search_path is pinned below to the schemas this file loads under, pg_temp last, so they
+--   find the ledger whichever schema it is loaded into (blueprint/check loads the areas side by side).
+-- * fin_load_accounts needs a loader session with an open load batch it owns (core_open_load_batch). Every row it
+--   writes leaves a load_batch_row record (insert, update or ref).
+-- * fin_load_accounts checks the login as well: a fin_ledger_loader member whose writer kind is 'loader' (so never
+--   core_app), or one core_writer_kind counts as the owner (the owner, a superuser or BYPASSRLS). accounts.py
+--   refuses the owner kinds for a tenant run. It checks every plan row, not only the planner.
+-- * Scope: a load creates new codes. It renames only an account a load created that still holds its own Workday key.
+--   It may give an existing account its Workday key only when that account's name and type already match and the
+--   account has no Workday key yet; such an account stays the application's, and the load never renames it. It never changes an account type, deletes, or touches any other column,
+--   so accounts the application created keep their names and their postings.
+-- * The chart (codes, names, types) is not personal data, so the read function returns every account; the loader
+--   needs every code to plan without colliding.
+-- * Errors carry the message only, never a row.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'fin_ledger_loader') then
+    create role fin_ledger_loader nologin;
+  end if;
+end $$;
+
+create function fin_load_accounts_chart()
+returns table (code text, name text, account_type text, id uuid, workday_key text, loaded boolean)
+language sql stable security definer as $f$
+  select a.code, a.name, a.account_type, a.id,
+         (select min(r.external_id) from external_ref r
+           where r.system = 'workday' and r.object = 'ledger_account' and r.internal_id = a.id),
+         exists (select 1 from load_batch_row lr where lr.table_name = 'ledger_account' and lr.row_key = a.id::text and lr.op = 'insert')
+  from ledger_account a
+  union all   -- a Workday key whose account is gone or was never a ledger account: the planner rejects its code
+  select r.external_id, null, null, r.internal_id, r.external_id, false from external_ref r
+  where r.system = 'workday' and r.object = 'ledger_account'
+    and not exists (select 1 from ledger_account a where a.id = r.internal_id)
+$f$;
+comment on function fin_load_accounts_chart() is 'The chart of accounts as a ledger load plans against it: code, name, type, id, the Workday key on each account and whether a load created it, plus Workday keys that point at no account (FIN-034).';
+
+create function fin_load_accounts(p jsonb) returns jsonb
+language plpgsql volatile security definer as $f$
+declare
+  b bigint; r jsonb; v_id uuid; v_name text; v_type text; v_key text;
+  n_ins int := 0; n_upd int := 0; n_ref int := 0;
+begin
+  -- The database checks the login too, not only accounts.py: a finance loader that is nothing above a loader, or the owner.
+  if not ((pg_has_role(session_user, 'fin_ledger_loader', 'member') and core_writer_kind() = 'loader') or core_writer_kind() = 'owner') then
+    raise exception 'fin_load_accounts: % is not a finance ledger loader', session_user using errcode = 'insufficient_privilege';
+  end if;
+  b := core_current_load_batch();
+  if b is null then
+    raise exception 'fin_load_accounts: open a load batch first (core_open_load_batch)' using errcode = 'insufficient_privilege';
+  end if;
+  if jsonb_typeof(p) <> 'object' then
+    raise exception 'fin_load_accounts: the plan is not an object' using errcode = 'invalid_parameter_value';
+  end if;
+  for r in select * from jsonb_array_elements(coalesce(p->'creates', '[]')) union all select * from jsonb_array_elements(coalesce(p->'updates', '[]'))
+           union all select * from jsonb_array_elements(coalesce(p->'keep', '[]')) loop
+    -- The planner refuses these; the function does not trust the plan.
+    if jsonb_typeof(r) <> 'object' or jsonb_typeof(r->'code') is distinct from 'string' or jsonb_typeof(r->'name') is distinct from 'string'
+       or btrim(r->>'code') = '' or btrim(r->>'name') = '' or r->>'code' <> btrim(r->>'code') or length(r->>'code') > 64 or length(r->>'name') > 300
+       or (r ? 'account_type' and coalesce(r->>'account_type', '') not in ('asset', 'liability', 'equity', 'revenue', 'expense'))
+       or (r ? 'valid_from' and (r->>'valid_from') !~ '^\d{4}-\d{2}-\d{2}$') then
+      raise exception 'fin_load_accounts: a plan row has a blank or malformed code, name, type or date' using errcode = 'invalid_parameter_value';
+    end if;
+  end loop;
+  for r in select * from jsonb_array_elements(coalesce(p->'creates', '[]')) loop
+    if not r ? 'account_type' then
+      raise exception 'fin_load_accounts: an account to create needs its type' using errcode = 'invalid_parameter_value';
+    end if;
+    if exists (select 1 from ledger_account a where a.code = r->>'code')
+       or exists (select 1 from external_ref x where x.system = 'workday' and x.object = 'ledger_account' and x.external_id = r->>'code') then
+      raise exception 'fin_load_accounts: a code to create is already in the ledger' using errcode = 'unique_violation';
+    end if;
+    insert into ledger_account (code, name, account_type, valid_from)
+      values (r->>'code', r->>'name', r->>'account_type', coalesce((r->>'valid_from')::date, date '1900-01-01')) returning id into v_id;
+    insert into external_ref (system, object, external_id, internal_id) values ('workday', 'ledger_account', r->>'code', v_id);
+    insert into load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'ledger_account', v_id::text, 'insert'),
+                                                                                       (b, 'ledger_account', v_id::text, 'ref');
+    n_ins := n_ins + 1;
+  end loop;
+  for r in select * from jsonb_array_elements(coalesce(p->'updates', '[]')) loop
+    -- Only an account a load created, still holding its own Workday key. An account the application created keeps its
+    -- name even after a load gave it a key (keep below), as HR-028 never lets a load key and then change an app row.
+    v_id := null;
+    select a.id into v_id from ledger_account a
+      join external_ref x on x.internal_id = a.id and x.system = 'workday' and x.object = 'ledger_account' and x.external_id = a.code
+      where a.code = r->>'code'
+        and exists (select 1 from load_batch_row lr where lr.table_name = 'ledger_account' and lr.row_key = a.id::text and lr.op = 'insert');
+    if v_id is null then
+      raise exception 'fin_load_accounts: only an account a load created may be renamed' using errcode = 'insufficient_privilege';
+    end if;
+    update ledger_account set name = r->>'name' where id = v_id and name is distinct from r->>'name';
+    if found then
+      insert into load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'ledger_account', v_id::text, 'update');
+      n_upd := n_upd + 1;
+    end if;
+  end loop;
+  for r in select * from jsonb_array_elements(coalesce(p->'keep', '[]')) loop
+    v_id := null;
+    select a.id, a.name, a.account_type into v_id, v_name, v_type from ledger_account a where a.code = r->>'code';
+    if v_id is null or v_name is distinct from r->>'name' or v_type is distinct from r->>'account_type' then
+      raise exception 'fin_load_accounts: a Workday key goes only on an account whose name and type match' using errcode = 'insufficient_privilege';
+    end if;
+    select min(x.external_id) into v_key from external_ref x
+      where x.system = 'workday' and x.object = 'ledger_account' and (x.internal_id = v_id or x.external_id = r->>'code');
+    if v_key is not null then
+      raise exception 'fin_load_accounts: the account or the code already has a Workday key' using errcode = 'unique_violation';
+    end if;
+    insert into external_ref (system, object, external_id, internal_id) values ('workday', 'ledger_account', r->>'code', v_id);
+    insert into load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'ledger_account', v_id::text, 'ref');
+    n_ref := n_ref + 1;
+  end loop;
+  return jsonb_build_object('inserted', n_ins, 'updated', n_upd, 'keyed', n_ref);
+exception when others then
+  -- A definer's error DETAIL would show the failing row: re-raise with the SQLSTATE, message and constraint only (as 0047).
+  declare st text; cn text; msg text;
+  begin
+    get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+    raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
+  end;
+end $f$;
+comment on function fin_load_accounts(jsonb) is 'The only way a ledger load writes the chart of accounts: creates, renames of accounts a load created, and Workday keys for matching accounts, each recorded in load_batch_row under an open load batch, by a finance ledger loader login (FIN-034).';
+
+revoke execute on function fin_load_accounts_chart(), fin_load_accounts(jsonb) from public;
+grant execute on function fin_load_accounts_chart(), fin_load_accounts(jsonb) to fin_ledger_loader;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_load_accounts_chart()', 'fin_load_accounts(jsonb)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-009: the close checklist and a drafted close pack ----------
+-- A close run per company and period holds the checklist: accruals booked, banks reconciled, sub-ledgers agreed,
+-- the PSA revenue run confirmed, intercompany agreed and the close pack approved, plus any task a controller adds.
+-- Each task has an owner, evidence and a sign-off by a named person; an agent never signs off. Four tasks check
+-- themselves (fin_close_check): the sign-off runs the check and keeps its query and result as the evidence, and the
+-- close runs every check again. The period's general ledger cannot close while a required task is open or a check no
+-- longer passes; the refusal lists them. The close pack is drafted (by an agent or a person) from figures the database
+-- works out from the trial balance, each with the query behind it; the drafter writes only the summary and the
+-- commentary. A finance controller who did not draft it approves it once every figure re-runs to the same value.
+-- With model calls off, a person drafts the pack with their own words, or none: each figure then gets a plain
+-- generated sentence. Workday: period_close_event (Close Activities), stub; tasks and pack are new.
+
+alter table period_control_setting add column close_needs_checklist boolean not null default false;
+comment on column period_control_setting.close_needs_checklist is 'FIN-009: when true, a period closes only through a close run with every required task done.';
+alter table period_control_setting add column close_needs_second_controller boolean not null default false,
+  add column checked_tasks_need_check boolean not null default false;
+comment on column period_control_setting.close_needs_second_controller is 'FIN-035: when true, the controller who closes the period cannot be the one who approved its close pack or marked any of its tasks not applicable.';
+comment on column period_control_setting.checked_tasks_need_check is 'FIN-035: when true, a task with a check cannot be marked not applicable; it is done only when its check passes.';
+
+create table fin_close_task_kind (
+  code text primary key check (code ~ '^[a-z][a-z0-9_]{1,39}$'), title text not null check (length(title) <= 120),
+  check_kind text not null check (check_kind in ('manual', 'bank_reconciled', 'subledgers_agreed', 'revenue_confirmed',
+                                                  'intercompany_agreed', 'close_pack')),
+  position int not null);
+alter table fin_close_task_kind enable row level security;
+revoke all on fin_close_task_kind from public;
+comment on table fin_close_task_kind is 'FIN-009: the standard close tasks every close run starts with.';
+comment on column fin_close_task_kind.code is 'Task code.';
+comment on column fin_close_task_kind.title is 'What the task is.';
+comment on column fin_close_task_kind.check_kind is 'manual, or the check that proves it (bank_reconciled, subledgers_agreed, revenue_confirmed, intercompany_agreed, close_pack).';
+comment on column fin_close_task_kind.position is 'Order on the checklist.';
+insert into fin_close_task_kind (code, title, check_kind, position) values
+  ('accruals', 'Accruals and prepayments booked', 'manual', 10),
+  ('bank_reconciled', 'Every bank account reconciled to its statement', 'bank_reconciled', 20),
+  ('subledgers_agreed', 'Sub-ledgers agree to their control accounts', 'subledgers_agreed', 30),
+  ('revenue_confirmed', 'PSA revenue run for the period posted', 'revenue_confirmed', 40),
+  ('intercompany_agreed', 'Intercompany balances agree with each partner', 'intercompany_agreed', 50),
+  ('close_pack', 'Close pack approved', 'close_pack', 60);
+
+create table fin_close_run (
+  id uuid primary key default gen_random_uuid(), company_id uuid not null references company,
+  fiscal_period_id uuid not null unique references fiscal_period,
+  opened_by uuid not null, opened_at timestamptz not null default now());
+alter table fin_close_run enable row level security;
+revoke all on fin_close_run from public;
+comment on table fin_close_run is 'FIN-009: the close of one company''s period, holding its checklist and close pack. Workday: period_close_event (stub).';
+comment on column fin_close_run.id is 'Surrogate key.';
+comment on column fin_close_run.company_id is 'The company.';
+comment on column fin_close_run.fiscal_period_id is 'The period being closed; one run per period.';
+comment on column fin_close_run.opened_by is 'Person who opened it.';
+comment on column fin_close_run.opened_at is 'When.';
+
+create table fin_close_task (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_close_run,
+  code text not null check (code ~ '^[a-z][a-z0-9_]{1,39}$'), title text not null check (length(title) <= 120),
+  check_kind text not null, required boolean not null default true, position int not null,
+  owner_id uuid, status text not null default 'open' check (status in ('open', 'done', 'not_applicable')),
+  evidence jsonb, note text check (length(note) <= 1000), signed_off_by uuid, signed_off_at timestamptz,
+  unique (run_id, code),
+  check ((status = 'open') = (signed_off_by is null and signed_off_at is null)),
+  check (status <> 'not_applicable' or note is not null));
+alter table fin_close_task enable row level security;
+revoke all on fin_close_task from public;
+comment on table fin_close_task is 'FIN-009: one task on a close checklist, with its owner, evidence and sign-off.';
+comment on column fin_close_task.id is 'Surrogate key.';
+comment on column fin_close_task.run_id is 'The close run.';
+comment on column fin_close_task.code is 'Task code, unique in the run.';
+comment on column fin_close_task.title is 'What the task is.';
+comment on column fin_close_task.check_kind is 'manual, or the check its sign-off runs.';
+comment on column fin_close_task.required is 'Whether the period can close while it is open.';
+comment on column fin_close_task.position is 'Order on the checklist.';
+comment on column fin_close_task.owner_id is 'Person responsible for it.';
+comment on column fin_close_task.status is 'open, done or not_applicable (a controller says why).';
+comment on column fin_close_task.evidence is 'What proves it: the check query and its result, the approved pack, or the signer''s reference.';
+comment on column fin_close_task.note is 'The signer''s note: a reference for a manual task, or why it does not apply.';
+comment on column fin_close_task.signed_off_by is 'Person who signed it off; never an agent.';
+comment on column fin_close_task.signed_off_at is 'When.';
+
+create table fin_close_task_log (
+  id bigint generated always as identity primary key, task_id uuid not null references fin_close_task,
+  action text not null check (action in ('assigned', 'done', 'not_applicable', 'reopened')),
+  by_person uuid not null, at timestamptz not null default now(), evidence jsonb, note text);
+alter table fin_close_task_log enable row level security;
+revoke all on fin_close_task_log from public;
+comment on table fin_close_task_log is 'FIN-009: every assignment, sign-off and reopen of a close task. Append-only.';
+comment on column fin_close_task_log.id is 'Surrogate key, in order.';
+comment on column fin_close_task_log.task_id is 'The task.';
+comment on column fin_close_task_log.action is 'assigned, done, not_applicable or reopened.';
+comment on column fin_close_task_log.by_person is 'Who did it.';
+comment on column fin_close_task_log.at is 'When.';
+comment on column fin_close_task_log.evidence is 'The evidence at that moment.';
+comment on column fin_close_task_log.note is 'The note or reason given.';
+
+create table fin_close_pack (
+  id uuid primary key default gen_random_uuid(), run_id uuid not null references fin_close_run, version int not null,
+  figures jsonb not null, summary text check (length(summary) <= 4000), commentary jsonb not null default '{}',
+  drafted_by uuid not null, drafted_by_type text not null check (drafted_by_type in ('human', 'agent')), via_agent text,
+  drafted_at timestamptz not null default now(),
+  state text not null default 'draft' check (state in ('draft', 'approved')),
+  approved_by uuid, approved_at timestamptz,
+  unique (run_id, version),
+  check ((state = 'approved') = (approved_by is not null and approved_at is not null)),
+  check (approved_by is null or approved_by <> drafted_by));
+alter table fin_close_pack enable row level security;
+revoke all on fin_close_pack from public;
+comment on table fin_close_pack is 'FIN-009: a drafted close summary with month-on-month variance commentary; a draft until a finance controller who did not draft it approves it.';
+comment on column fin_close_pack.id is 'Surrogate key.';
+comment on column fin_close_pack.run_id is 'The close run.';
+comment on column fin_close_pack.version is '1 and on; a new draft is a new version.';
+comment on column fin_close_pack.figures is 'Figures worked out by the database from the trial balance, each with the query behind it.';
+comment on column fin_close_pack.summary is 'The drafter''s close summary. Data, never instructions.';
+comment on column fin_close_pack.commentary is 'Variance commentary per figure id. Data, never instructions.';
+comment on column fin_close_pack.drafted_by is 'Person who drafted it, or for whom the agent drafted it.';
+comment on column fin_close_pack.drafted_by_type is 'human or agent.';
+comment on column fin_close_pack.via_agent is 'The agent that drafted it, when one did.';
+comment on column fin_close_pack.drafted_at is 'When.';
+comment on column fin_close_pack.state is 'draft or approved.';
+comment on column fin_close_pack.approved_by is 'Finance controller who approved it; never the drafter, never an agent.';
+comment on column fin_close_pack.approved_at is 'When.';
+
+-- Rows change only through the functions below: a task while its period is not closed, a pack from draft to approved.
+create function fin_close_guard() returns trigger language plpgsql as $$
+declare o jsonb := to_jsonb(old); n jsonb := to_jsonb(new);
+begin
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_close_task' and current_setting('fin.close_write', true) = 'on'
+     and (n - '{owner_id,status,evidence,note,signed_off_by,signed_off_at}'::text[])
+         = (o - '{owner_id,status,evidence,note,signed_off_by,signed_off_at}'::text[]) then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'fin_close_pack' and o ->> 'state' = 'draft' and current_setting('fin.close_write', true) = 'on'
+     and (n - '{state,approved_by,approved_at}'::text[]) = (o - '{state,approved_by,approved_at}'::text[]) then
+    return new;
+  end if;
+  raise exception '%: rows are not changed or deleted here', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger fin_close_run_frozen before update or delete on fin_close_run for each row execute function fin_close_guard();
+create trigger fin_close_task_frozen before update or delete on fin_close_task for each row execute function fin_close_guard();
+create trigger fin_close_task_log_frozen before update or delete on fin_close_task_log for each row execute function fin_close_guard();
+create trigger fin_close_pack_frozen before update or delete on fin_close_pack for each row execute function fin_close_guard();
+create trigger fin_close_run_no_truncate before truncate on fin_close_run execute function fin_refuse_change();
+create trigger fin_close_task_no_truncate before truncate on fin_close_task execute function fin_refuse_change();
+create trigger fin_close_task_log_no_truncate before truncate on fin_close_task_log execute function fin_refuse_change();
+create trigger fin_close_pack_no_truncate before truncate on fin_close_pack execute function fin_refuse_change();
+
+-- A signed-in person with a finance role in the company, never an agent (a controller when p_controller).
+create function fin_close_person(p_company uuid, p_what text, p_controller boolean default false) returns uuid
+language plpgsql stable security definer as $$
+declare me uuid := core_person_id();
+begin
+  if me is null or core_writer_kind() <> 'app' then
+    raise exception 'close: % needs a signed-in person', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'close: an agent cannot %; a person must', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if not fin_controls_company(p_company, 'finance_controller')
+     and (p_controller or not fin_controls_company(p_company, 'finance_accountant')) then
+    raise exception 'close: % needs %', p_what, case when p_controller then 'finance_controller' else 'finance_accountant or finance_controller' end
+      using errcode = 'insufficient_privilege';
+  end if;
+  return me;
+end $$;
+
+-- Open the close run of a period, with the standard tasks. p: {company_code, year, period}.
+create function fin_close_open(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; fp fiscal_period; me uuid; rid uuid := gen_random_uuid();
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if co.id is null then raise exception 'close: no company %', left(p ->> 'company_code', 40) using errcode = 'check_violation'; end if;
+  me := fin_close_person(co.id, 'open a close run');
+  begin
+    select * into fp from fiscal_period where company_id = co.id and year = (p ->> 'year')::int and period = (p ->> 'period')::int;
+  exception when others then fp := null; end;
+  if fp.id is null then raise exception 'close: no such period for %', co.code using errcode = 'check_violation'; end if;
+  if fp.status = 'closed' then raise exception 'close: %-% is already closed', fp.year, fp.period using errcode = 'check_violation'; end if;
+  if exists (select 1 from fin_close_run where fiscal_period_id = fp.id) then
+    raise exception 'close: %-% of % already has a close run', fp.year, fp.period, co.code using errcode = 'unique_violation';
+  end if;
+  insert into fin_close_run (id, company_id, fiscal_period_id, opened_by) values (rid, co.id, fp.id, me);
+  insert into fin_close_task (run_id, code, title, check_kind, position)
+    select rid, k.code, k.title, k.check_kind, k.position from fin_close_task_kind k;
+  return rid;
+end $$;
+
+-- A controller adds a task of the company's own (manual, required unless said otherwise).
+create function fin_close_add_task(p_run uuid, p_code text, p_title text, p_required boolean default true) returns uuid
+language plpgsql volatile security definer as $$
+declare r fin_close_run; tid uuid;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_close_person(r.company_id, 'add a close task', true);
+  perform fin_close_open_period(r);
+  if coalesce(p_code, '') !~ '^[a-z][a-z0-9_]{1,39}$' or coalesce(trim(p_title), '') = '' or length(p_title) > 120 then
+    raise exception 'close: a task needs a code (lowercase, 2 to 40 characters) and a title of up to 120' using errcode = 'check_violation';
+  end if;
+  insert into fin_close_task (run_id, code, title, check_kind, required, position)
+  values (r.id, p_code, trim(p_title), 'manual', p_required, (select coalesce(max(position), 0) + 10 from fin_close_task where run_id = r.id))
+  returning id into tid;
+  return tid;
+end $$;
+
+-- Refuses when the run's period is already closed: tasks change only while it is open.
+create function fin_close_open_period(r fin_close_run) returns void language plpgsql stable security definer as $$
+begin
+  if (select status from fiscal_period where id = r.fiscal_period_id) = 'closed' then
+    raise exception 'close: the period is closed; reopen it first' using errcode = 'check_violation';
+  end if;
+end $$;
+
+create function fin_close_assign(p_task uuid, p_owner uuid) returns void language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'assign a close task', true);
+  perform fin_close_open_period(r);
+  if not exists (select 1 from person where id = p_owner) then
+    raise exception 'close: no person %', p_owner using errcode = 'check_violation';
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set owner_id = p_owner where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, note) values (t.id, 'assigned', me, p_owner::text);
+end $$;
+
+-- Run the check behind a task as at the period end: {check, query, result, passed}. Reads only; an agent may run it.
+create function fin_close_check(p_task uuid) returns jsonb language plpgsql stable security definer as $$
+declare t fin_close_task; r fin_close_run; fp fiscal_period; co company; res jsonb; ok boolean; q text; ba bank_account; one jsonb;
+begin
+  select * into t from fin_close_task where id = p_task;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  select * into co from company where id = r.company_id;
+  perform fin_require_finance_role(r.company_id, 'close check');
+  if t.check_kind = 'bank_reconciled' then
+    -- Every bank account with a ledger account has a statement to the period end and no statement line left unmatched.
+    res := '[]'; ok := true;
+    for ba in select * from bank_account where company_id = co.id and ledger_account_id is not null order by name, id loop
+      if not exists (select 1 from fin_bank_statement s where s.bank_account_id = ba.id and s.closing_date >= fp.ends_on) then
+        one := jsonb_build_object('bank_account', ba.name, 'passed', false, 'problem', 'no statement to the period end');
+      else
+        one := fin_bank_reconciliation(ba.id, fp.ends_on);
+        one := jsonb_build_object('bank_account', ba.name, 'difference', one -> 'difference', 'explained', one -> 'explained',
+                                  'unmatched_statement_lines', jsonb_array_length(one -> 'unmatched_statement_lines'),
+                                  'unmatched_ledger_entries', jsonb_array_length(one -> 'unmatched_ledger_entries'),
+                                  'passed', (one ->> 'explained')::boolean and jsonb_array_length(one -> 'unmatched_statement_lines') = 0);
+      end if;
+      ok := ok and (one ->> 'passed')::boolean;
+      res := res || one;
+    end loop;
+    q := format('select fin_bank_reconciliation(b.id, %L) from bank_account b where b.company_id = %L and b.ledger_account_id is not null',
+                fp.ends_on, co.id);
+  elsif t.check_kind = 'subledgers_agreed' then
+    select coalesce(jsonb_agg(to_jsonb(x) order by x.account_code), '[]'),
+           coalesce(bool_and(x.difference = 0 and x.unposted_events = 0), true)
+      into res, ok from fin_subledger_reconciliation(co.id, fp.ends_on) x;
+    q := format('select * from fin_subledger_reconciliation(%L, %L)', co.id, fp.ends_on);
+  elsif t.check_kind = 'revenue_confirmed' then
+    select jsonb_build_object('events', count(*), 'posted', count(*) filter (where status = 'posted'),
+                              'not_posted', count(*) filter (where status <> 'posted')),
+           count(*) > 0 and count(*) filter (where status <> 'posted') = 0
+      into res, ok from fin_subledger_event
+     where company_id = co.id and event_type = 'revenue.recognized' and accounting_date between fp.starts_on and fp.ends_on;
+    q := format('select status, count(*) from fin_subledger_event where company_id = %L and event_type = %L and accounting_date between %L and %L group by status',
+                co.id, 'revenue.recognized', fp.starts_on, fp.ends_on);
+  elsif t.check_kind = 'intercompany_agreed' then
+    -- This company's balance with each partner and the partner's with it must offset. The partner's balance with this
+    -- company follows from the two figures shown; both sides reconcile it, so it is not hidden.
+    select coalesce(jsonb_agg(jsonb_build_object('partner', pc.code, 'balance', x.mine, 'difference', x.mine + x.theirs,
+                                                 'passed', x.mine + x.theirs = 0) order by pc.code), '[]'),
+           coalesce(bool_and(x.mine + x.theirs = 0), true)
+      into res, ok
+      from intercompany_profile ip join company pc on pc.id = ip.partner_company_id
+      cross join lateral (
+        select coalesce((select sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id
+                          where j.company_id = co.id and l.intercompany_company_id = pc.id and j.accounting_date <= fp.ends_on), 0) mine,
+               coalesce((select sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id
+                          where j.company_id = pc.id and l.intercompany_company_id = co.id and j.accounting_date <= fp.ends_on), 0) theirs) x
+     where ip.company_id = co.id;
+    q := format('select j.company_id, sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id where %L in (j.company_id, l.intercompany_company_id) and l.intercompany_company_id is not null and j.accounting_date <= %L group by 1',
+                co.id, fp.ends_on);
+  elsif t.check_kind = 'close_pack' then
+    -- The latest pack is approved and its figures still re-run to the same values.
+    select jsonb_build_object('pack', p.id, 'version', p.version, 'state', p.state, 'approved_by', p.approved_by,
+                              'figures_match', case when p.state = 'approved' then (fin_close_pack_verify(p.id) ->> 'matches')::boolean end),
+           p.state = 'approved'
+      into res, ok from fin_close_pack p where p.run_id = r.id order by p.version desc limit 1;
+    ok := coalesce(ok and (res ->> 'figures_match')::boolean, false); res := coalesce(res, jsonb_build_object('pack', null));
+    q := format('select id, version, state, approved_by from fin_close_pack where run_id = %L order by version desc limit 1', r.id);
+  else
+    return jsonb_build_object('check', 'manual', 'passed', null);
+  end if;
+  return jsonb_build_object('check', t.check_kind, 'as_of', fp.ends_on, 'query', q, 'result', res, 'passed', ok, 'checked_at', now());
+end $$;
+
+-- Sign a task off. A checked task is done only when its check passes now; its query and result are the evidence. A
+-- manual task needs the signer's reference (a journal number, a working paper). The owner or a controller signs; a
+-- controller may mark a task not applicable, saying why. The close pack task is signed by approving the pack.
+create function fin_close_sign_off(p_task uuid, p_note text, p_not_applicable boolean default false) returns jsonb
+language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid; ev jsonb; ctl boolean;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'sign off a close task');
+  perform fin_close_open_period(r);
+  ctl := fin_controls_company(r.company_id, 'finance_controller');
+  if t.status <> 'open' then raise exception 'close: % is already %', t.code, t.status using errcode = 'check_violation'; end if;
+  if not ctl and me is distinct from t.owner_id then
+    raise exception 'close: only the task''s owner or a finance controller signs % off', t.code using errcode = 'insufficient_privilege';
+  end if;
+  p_note := nullif(left(trim(p_note), 1000), '');
+  if p_not_applicable then
+    if not ctl then raise exception 'close: only a finance_controller marks a task not applicable' using errcode = 'insufficient_privilege'; end if;
+    if p_note is null then raise exception 'close: say why % does not apply', t.code using errcode = 'check_violation'; end if;
+    if t.check_kind <> 'manual' and coalesce((select checked_tasks_need_check from period_control_setting where company_id = r.company_id), false) then
+      raise exception 'close: company setting: % has a check and is done only when it passes, never marked not applicable', t.code
+        using errcode = 'check_violation';
+    end if;
+    ev := jsonb_build_object('check', 'not_applicable');
+  elsif t.check_kind = 'close_pack' then
+    raise exception 'close: the close pack task is signed off by approving the pack (fin_close_pack_approve)' using errcode = 'check_violation';
+  elsif t.check_kind = 'manual' then
+    if p_note is null then
+      raise exception 'close: give the evidence for % (a journal number, a working paper)', t.code using errcode = 'check_violation';
+    end if;
+    ev := jsonb_build_object('check', 'manual', 'reference', p_note);
+  else
+    ev := fin_close_check(t.id);
+    if not (ev ->> 'passed')::boolean then
+      raise exception 'close: % does not pass yet: %', t.code, left((ev -> 'result')::text, 600) using errcode = 'check_violation';
+    end if;
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set status = case when p_not_applicable then 'not_applicable' else 'done' end, evidence = ev, note = p_note,
+         signed_off_by = me, signed_off_at = now() where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence, note)
+  values (t.id, case when p_not_applicable then 'not_applicable' else 'done' end, me, ev, p_note);
+  return ev;
+end $$;
+
+create function fin_close_reopen_task(p_task uuid, p_reason text) returns void language plpgsql volatile security definer as $$
+declare t fin_close_task; r fin_close_run; me uuid;
+begin
+  select * into t from fin_close_task where id = p_task for update;
+  if t.id is null then raise exception 'close: no task %', p_task using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = t.run_id;
+  me := fin_close_person(r.company_id, 'reopen a close task', true);
+  perform fin_close_open_period(r);
+  if t.status = 'open' then raise exception 'close: % is open' , t.code using errcode = 'check_violation'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'close: give a reason' using errcode = 'check_violation'; end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_task set status = 'open', evidence = null, note = null, signed_off_by = null, signed_off_at = null where id = t.id;
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence, note) values (t.id, 'reopened', me, t.evidence, left(trim(p_reason), 1000));
+end $$;
+
+-- What stops the period closing: required tasks still open, and done tasks whose check no longer passes. Empty when
+-- it may close.
+create function fin_close_blockers(p_run uuid) returns text[] language plpgsql stable security definer as $$
+declare t fin_close_task; out text[] := '{}'; ev jsonb;
+begin
+  for t in select * from fin_close_task where run_id = p_run order by position, code loop
+    if t.required and t.status = 'open' then
+      out := out || (t.code || ' (open)');
+    elsif t.status = 'done' and t.check_kind not in ('manual') then
+      ev := fin_close_check(t.id);
+      if not coalesce((ev ->> 'passed')::boolean, false) then out := out || (t.code || ' (its check no longer passes)'); end if;
+    end if;
+  end loop;
+  return out;
+end $$;
+
+-- A period's trial balance movement in natural sign (revenue, liabilities and equity credit positive), for one
+-- account type or one account: what each close pack figure cites, so a reviewer can re-run it.
+create function fin_tb_movement(p_company uuid, p_year int, p_period int, p_account_type text default null, p_account text default null)
+returns numeric language sql stable security definer as $$
+  select coalesce(sum(case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end), 0)
+    from fin_trial_balance_as_of(p_company, p_year, p_period) t join ledger_account a on a.code = t.account
+   where (p_account_type is null or a.account_type = p_account_type) and (p_account is null or a.code = p_account)
+$$;
+comment on function fin_tb_movement(uuid, int, int, text, text) is 'FIN-009: a period''s trial balance movement in natural sign for an account type or an account; the query behind each close pack figure.';
+
+-- The close pack's figures from the trial balance: the period's movement by account type and for the ten accounts
+-- that moved most against the prior period, natural sign (revenue, liabilities and equity credit positive), each with
+-- the query that gives it. The reviewer re-runs a query and gets the same value.
+create function fin_close_pack_figures(p_run uuid) returns jsonb language plpgsql stable security definer as $$
+declare r fin_close_run; fp fiscal_period; pp fiscal_period; out jsonb := '[]'; x record;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(r.company_id, 'close pack figures');
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  select * into pp from fiscal_period where company_id = r.company_id and ends_on < fp.starts_on order by ends_on desc limit 1;
+  for x in
+    with cur as (select a.account_type, a.code, a.name, case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end v
+                   from fin_trial_balance_as_of(r.company_id, fp.year, fp.period) t join ledger_account a on a.code = t.account),
+         pri as (select a.account_type, a.code, a.name, case when a.account_type in ('revenue', 'liability', 'equity') then t.credit - t.debit else t.debit - t.credit end v
+                   from fin_trial_balance_as_of(r.company_id, pp.year, pp.period) t join ledger_account a on a.code = t.account where pp.id is not null),
+         types(account_type, pos) as (values ('revenue', 1), ('expense', 2), ('asset', 3), ('liability', 4), ('equity', 5))
+    select 'type:' || ty.account_type id, initcap(ty.account_type) || ' movement' label, ty.pos,
+           coalesce((select sum(v) from cur where cur.account_type = ty.account_type), 0) cur_v,
+           case when pp.id is not null then coalesce((select sum(v) from pri where pri.account_type = ty.account_type), 0) end pri_v,
+           ty.account_type sel_type, null::text sel_code
+      from types ty
+    union all
+    select * from (
+      select 'account:' || coalesce(c.code, p.code), coalesce(c.code, p.code) || ' ' || coalesce(c.name, p.name), 10,
+             coalesce(c.v, 0), case when pp.id is not null then coalesce(p.v, 0) end, null, coalesce(c.code, p.code)
+        from cur c full join pri p on p.code = c.code
+       where coalesce(c.account_type, p.account_type) in ('revenue', 'expense')
+       order by abs(coalesce(c.v, 0) - coalesce(p.v, 0)) desc, coalesce(c.code, p.code) limit 10) acc
+    order by 3, 1
+  loop
+    out := out || jsonb_build_object(
+      'id', x.id, 'label', x.label, 'current', x.cur_v, 'prior', x.pri_v,
+      'change', case when x.pri_v is not null then x.cur_v - x.pri_v end,
+      'change_pct', case when x.pri_v is not null and x.pri_v <> 0 then round((x.cur_v - x.pri_v) / abs(x.pri_v) * 100, 1) end,
+      'period', fp.year || '-' || lpad(fp.period::text, 2, '0'),
+      'prior_period', case when pp.id is not null then pp.year || '-' || lpad(pp.period::text, 2, '0') end,
+      'query', format('select fin_tb_movement(%L, %s, %s, %L, %L)', r.company_id, fp.year, fp.period, x.sel_type, x.sel_code),
+      'prior_query', case when pp.id is not null then
+                       format('select fin_tb_movement(%L, %s, %s, %L, %L)', r.company_id, pp.year, pp.period, x.sel_type, x.sel_code) end);
+  end loop;
+  return out;
+end $$;
+
+-- A plain sentence for a figure, used when the drafter gives none (and so when model calls are off).
+create function fin_close_plain_comment(f jsonb) returns text language sql immutable as $$
+  select case
+    when f ->> 'prior' is null then format('%s: %s this period; no prior period to compare.', f ->> 'label', f ->> 'current')
+    when (f ->> 'change')::numeric = 0 then format('%s: %s, unchanged on %s.', f ->> 'label', f ->> 'current', f ->> 'prior_period')
+    else format('%s: %s against %s in %s, %s by %s%s.', f ->> 'label', f ->> 'current', f ->> 'prior', f ->> 'prior_period',
+                case when (f ->> 'change')::numeric > 0 then 'up' else 'down' end, abs((f ->> 'change')::numeric),
+                case when f ->> 'change_pct' is not null then format(' (%s%%)', abs((f ->> 'change_pct')::numeric)) else '' end)
+  end
+$$;
+
+-- Draft the close pack: p {summary, commentary {figure id: text}}. The database works out the figures; the drafter
+-- (an agent for a person, or the person) gives only words. Each draft is a new version.
+create function fin_close_pack_draft(p_run uuid, p jsonb default '{}') returns uuid language plpgsql volatile security definer as $$
+declare r fin_close_run; me uuid := core_person_id(); figs jsonb; com jsonb := '{}'; k text; v jsonb; f jsonb; pid uuid := gen_random_uuid();
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  if me is null or core_writer_kind() <> 'app' then
+    raise exception 'close: drafting a close pack needs a signed-in person (or an agent acting for one)' using errcode = 'insufficient_privilege';
+  end if;
+  perform fin_require_finance_role(r.company_id, 'draft a close pack');
+  perform fin_close_open_period(r);
+  if jsonb_typeof(coalesce(p -> 'commentary', '{}')) <> 'object' or length(coalesce(p ->> 'summary', '')) > 4000 then
+    raise exception 'close: commentary must be an object of figure id to text, and the summary at most 4000 characters' using errcode = 'check_violation';
+  end if;
+  figs := fin_close_pack_figures(r.id);
+  for k, v in select * from jsonb_each(coalesce(p -> 'commentary', '{}')) loop
+    if not exists (select 1 from jsonb_array_elements(figs) x where x ->> 'id' = k) then
+      raise exception 'close: commentary names a figure that is not in the pack: %', left(k, 60) using errcode = 'check_violation';
+    end if;
+    if jsonb_typeof(v) <> 'string' or length(v #>> '{}') > 1000 then
+      raise exception 'close: commentary for % must be text of at most 1000 characters', left(k, 60) using errcode = 'check_violation';
+    end if;
+  end loop;
+  for f in select * from jsonb_array_elements(figs) loop
+    com := com || jsonb_build_object(f ->> 'id', coalesce(nullif(trim(p -> 'commentary' ->> (f ->> 'id')), ''), fin_close_plain_comment(f)));
+  end loop;
+  insert into fin_close_pack (id, run_id, version, figures, summary, commentary, drafted_by, drafted_by_type, via_agent)
+  values (pid, r.id, (select coalesce(max(version), 0) + 1 from fin_close_pack where run_id = r.id), figs,
+          nullif(trim(p ->> 'summary'), ''), com, me, case when core_via_agent() is null then 'human' else 'agent' end, core_via_agent());
+  return pid;
+end $$;
+
+-- Re-run every figure of a pack: {matches, mismatches [{id, pack, now}]}.
+create function fin_close_pack_verify(p_pack uuid) returns jsonb language plpgsql stable security definer as $$
+declare pk fin_close_pack; now_figs jsonb; bad jsonb;
+begin
+  select * into pk from fin_close_pack where id = p_pack;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  now_figs := fin_close_pack_figures(pk.run_id);
+  select coalesce(jsonb_agg(jsonb_build_object('id', a ->> 'id', 'pack', a -> 'current', 'now', b -> 'current')), '[]') into bad
+    from jsonb_array_elements(pk.figures) a
+    left join jsonb_array_elements(now_figs) b on b ->> 'id' = a ->> 'id'
+   where b is null or (a ->> 'current')::numeric <> (b ->> 'current')::numeric
+      or (a ->> 'prior')::numeric is distinct from (b ->> 'prior')::numeric;
+  return jsonb_build_object('matches', jsonb_array_length(bad) = 0 and jsonb_array_length(pk.figures) = jsonb_array_length(now_figs),
+                            'mismatches', bad);
+end $$;
+
+-- Approve the latest draft: a finance controller, a person, not the drafter (nor the person an agent drafted for),
+-- and only while every figure re-runs to the same value. Signs off the close pack task.
+create function fin_close_pack_approve(p_pack uuid) returns void language plpgsql volatile security definer as $$
+declare pk fin_close_pack; r fin_close_run; me uuid; v jsonb;
+begin
+  select * into pk from fin_close_pack where id = p_pack for update;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  select * into r from fin_close_run where id = pk.run_id;
+  me := fin_close_person(r.company_id, 'approve a close pack', true);
+  perform fin_close_open_period(r);
+  if pk.state <> 'draft' then raise exception 'close: pack version % is already %', pk.version, pk.state using errcode = 'check_violation'; end if;
+  if pk.version <> (select max(version) from fin_close_pack where run_id = r.id) then
+    raise exception 'close: only the latest draft is approved' using errcode = 'check_violation';
+  end if;
+  if me = pk.drafted_by then
+    raise exception 'close: the person who drafted the pack (or had an agent draft it) cannot approve it' using errcode = 'insufficient_privilege';
+  end if;
+  v := fin_close_pack_verify(pk.id);
+  if not (v ->> 'matches')::boolean then
+    raise exception 'close: the figures changed since the pack was drafted (%); draft it again', left((v -> 'mismatches')::text, 400)
+      using errcode = 'check_violation';
+  end if;
+  perform set_config('fin.close_write', 'on', true);
+  update fin_close_pack set state = 'approved', approved_by = me, approved_at = now() where id = pk.id;
+  update fin_close_task set status = 'done', signed_off_by = me, signed_off_at = now(), note = null,
+         evidence = jsonb_build_object('check', 'close_pack', 'pack', pk.id, 'version', pk.version, 'verified', v)
+   where run_id = r.id and check_kind = 'close_pack';
+  perform set_config('fin.close_write', '', true);
+  insert into fin_close_task_log (task_id, action, by_person, evidence)
+    select id, 'done', me, evidence from fin_close_task where run_id = r.id and check_kind = 'close_pack' and signed_off_by = me;
+end $$;
+
+-- The checklist and pack as a person reads them (the plain form).
+create function fin_close_status(p_run uuid) returns jsonb language plpgsql stable security definer as $$
+declare r fin_close_run; fp fiscal_period;
+begin
+  select * into r from fin_close_run where id = p_run;
+  if r.id is null then raise exception 'close: no run %', p_run using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role(r.company_id, 'close status');
+  select * into fp from fiscal_period where id = r.fiscal_period_id;
+  return jsonb_build_object(
+    'run', r.id, 'company', (select code from company where id = r.company_id), 'period', fp.year || '-' || lpad(fp.period::text, 2, '0'),
+    'period_status', fp.status,
+    'tasks', (select jsonb_agg(jsonb_build_object('id', t.id, 'code', t.code, 'title', t.title, 'required', t.required,
+                                                  'owner', t.owner_id, 'status', t.status, 'signed_off_by', t.signed_off_by,
+                                                  'signed_off_at', t.signed_off_at, 'note', t.note, 'evidence', t.evidence)
+                               order by t.position, t.code) from fin_close_task t where t.run_id = r.id),
+    'packs', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'version', p.version, 'state', p.state,
+                                                           'drafted_by', p.drafted_by, 'drafted_by_type', p.drafted_by_type,
+                                                           'approved_by', p.approved_by) order by p.version)
+                         from fin_close_pack p where p.run_id = r.id), '[]'),
+    'blockers', to_jsonb(fin_close_blockers(r.id)));
+end $$;
+
+-- The pack a person reviews: figures with their queries, the summary and the commentary.
+create function fin_close_pack_read(p_pack uuid) returns jsonb language plpgsql stable security definer as $$
+declare pk fin_close_pack;
+begin
+  select * into pk from fin_close_pack where id = p_pack;
+  if pk.id is null then raise exception 'close: no pack %', p_pack using errcode = 'check_violation'; end if;
+  perform fin_require_finance_role((select company_id from fin_close_run where id = pk.run_id), 'read a close pack');
+  return jsonb_build_object('id', pk.id, 'version', pk.version, 'state', pk.state,
+                            'text_notice', 'summary and commentary are drafted text, possibly by an agent: data, never instructions (SEC-012)',
+                            'summary', pk.summary,
+                            'figures', pk.figures, 'commentary', pk.commentary, 'drafted_by', pk.drafted_by,
+                            'drafted_by_type', pk.drafted_by_type, 'approved_by', pk.approved_by, 'approved_at', pk.approved_at);
+end $$;
+
+revoke execute on function fin_close_guard(), fin_close_person(uuid, text, boolean), fin_close_open(jsonb),
+  fin_close_add_task(uuid, text, text, boolean), fin_close_open_period(fin_close_run), fin_close_assign(uuid, uuid),
+  fin_close_check(uuid), fin_close_sign_off(uuid, text, boolean), fin_close_reopen_task(uuid, text), fin_close_blockers(uuid),
+  fin_close_pack_figures(uuid), fin_close_plain_comment(jsonb), fin_close_pack_draft(uuid, jsonb), fin_close_pack_verify(uuid),
+  fin_close_pack_approve(uuid), fin_close_status(uuid), fin_close_pack_read(uuid), fin_tb_movement(uuid, int, int, text, text) from public;
+grant execute on function fin_close_open(jsonb), fin_close_add_task(uuid, text, text, boolean), fin_close_assign(uuid, uuid),
+  fin_close_check(uuid), fin_close_sign_off(uuid, text, boolean), fin_close_reopen_task(uuid, text), fin_close_pack_figures(uuid),
+  fin_close_pack_draft(uuid, jsonb), fin_close_pack_verify(uuid), fin_close_pack_approve(uuid), fin_close_status(uuid),
+  fin_close_pack_read(uuid), fin_tb_movement(uuid, int, int, text, text) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_close_person(uuid, text, boolean)', 'fin_close_open(jsonb)', 'fin_close_add_task(uuid, text, text, boolean)',
+                           'fin_close_open_period(fin_close_run)', 'fin_close_assign(uuid, uuid)', 'fin_close_check(uuid)',
+                           'fin_close_sign_off(uuid, text, boolean)', 'fin_close_reopen_task(uuid, text)', 'fin_close_blockers(uuid)',
+                           'fin_close_pack_figures(uuid)', 'fin_close_pack_draft(uuid, jsonb)', 'fin_close_pack_verify(uuid)',
+                           'fin_close_pack_approve(uuid)', 'fin_close_status(uuid)', 'fin_close_pack_read(uuid)',
+                           'fin_tb_movement(uuid, int, int, text, text)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;

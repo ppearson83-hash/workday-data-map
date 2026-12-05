@@ -132,6 +132,7 @@ core,employment,hire_date,employment,Employment record.,blueprint/core/migration
 core,employment,original_hire_date,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
 core,employment,termination_date,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
 core,employment,is_primary,employment,Employment record.,blueprint/core/migrations/0004_employment.sql
+core,employment,business_title,employment,"The title a worker shows on their profile, work identity only (INT-042).",blueprint/core/migrations/0060_employment_business_title.sql
 core,bp_definition,bp_type,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_definition,version,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_definition,active,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -1950,6 +1951,152 @@ finance,fin_operating_budget,cost_center_id,internal,"FIN-014 operating budget v
 finance,fin_operating_budget,amount,internal,"FIN-014 operating budget versions: amounts per account and cost center. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
 core,aggregate_noise_key,id,internal,"The random key that seeds the noise on value figures a suppressed reader gets from rpt_aggregate (SEC-050); owner only, never read by the app.",blueprint/core/migrations/0057_aggregate_only.sql
 core,aggregate_noise_key,key,internal,"The random key that seeds the noise on value figures a suppressed reader gets from rpt_aggregate (SEC-050); owner only, never read by the app.",blueprint/core/migrations/0057_aggregate_only.sql
+psa,revenue_recognition,id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,contract_line_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,period_start,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,period_end,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,method,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,amount,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,cumulative,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,inputs,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,installment_ids,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,status,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_by,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_via_agent,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,drafted_at,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decided_by,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decided_at,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,decision_reason,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,billed_to_date,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,net_to_date,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,batch_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+psa,revenue_recognition,event_id,internal,"Revenue recognised on customer contract lines: contract amounts and who drafted and approved them, no pay or personal data.",blueprint/psa/schema.sql
+finance,party_bank_account,bic,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,bic,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,bank_account,bic,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,payment,end_to_end_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,bank_statement_line,statement_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,bank_statement_line,seq,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,bank_statement_line,end_to_end_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,bank_statement_line,remittance,bank,Remittance text from the bank statement (may name the payer).,blueprint/finance/schema.sql
+finance,fin_payment_policy,company_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_policy,bank_change_hold_days,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_policy,set_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_policy,set_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,company_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,number,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,bank_account_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,execution_date,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,currency,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,state,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,prepared_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,prepared_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,released_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,released_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,payment_count,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,control_sum,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,event_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,canceled_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,canceled_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run,cancel_reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,run_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,document_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,party_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,party_bank_account_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,amount,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,status,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,hold_reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,cleared_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,cleared_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,clear_reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,payment_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_run_line,paid_iban,bank,Supplier IBAN as approved at release (FIN-012); the payment file pays it.,blueprint/finance/schema.sql
+finance,fin_payment_run_line,paid_bic,bank,Supplier BIC as held at release (FIN-012).,blueprint/finance/schema.sql
+finance,fin_payment_file,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,run_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,issue,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,file_sha256,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,payment_count,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,control_sum,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,signed_off_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,reason,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_file,issued_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,run_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,read_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_payment_detail_read,read_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,bank_account_id,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,statement_ref,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,bank_created_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,opening_amount,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,opening_date,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,closing_amount,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,closing_date,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,line_count,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,file_sha256,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,imported_by,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,imported_by_type,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+finance,fin_bank_statement,imported_at,internal,"FIN-012 payment run, statement or reconciliation data; bank details stay in the bank-class tables.",blueprint/finance/schema.sql
+core,pay_change_reason,code,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,label,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,applies_to,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,pay_change_reason,active,internal,"Reason codes for pay changes and one-time payments: a code list, not a person's pay.",blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,employment_id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,amount,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,currency,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,pay_date,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,reason_code,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,recorded_during,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+core,one_time_payment,event_id,compensation,Approved one-time payments to a worker (HR-012).,blueprint/core/migrations/0058_pay_changes.sql
+finance,period_control_setting,close_needs_checklist,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_kind,code,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_kind,title,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_kind,check_kind,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_kind,position,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_run,id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_run,company_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_run,fiscal_period_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_run,opened_by,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_run,opened_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,run_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,code,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,title,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,check_kind,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,required,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,position,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,owner_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,status,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,evidence,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,note,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,signed_off_by,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task,signed_off_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,task_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,action,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,by_person,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,evidence,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_task_log,note,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,run_id,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,version,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,figures,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,summary,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,commentary,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,drafted_by,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,drafted_by_type,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,via_agent,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,drafted_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,state,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,approved_by,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,fin_close_pack,approved_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,period_control_setting,close_needs_second_controller,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql
+finance,period_control_setting,checked_tasks_need_check,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql
 core,environment_gate,id,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,environment_gate,name,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,environment_gate,tier,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql

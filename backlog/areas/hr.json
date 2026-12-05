@@ -462,7 +462,7 @@
     "FIN-014"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.6 (compensation) and roadmap phase 3; hr-kb/docs/business-processes.md Compensation Review, Request Compensation Change, Request One-Time Payment",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-013",
@@ -898,7 +898,7 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-026",
@@ -1013,7 +1013,7 @@
     "AI-045"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-030",
@@ -1039,7 +1039,7 @@
     "AI-013"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-029",
@@ -1067,6 +1067,32 @@
    ],
    "evidence": "Platform core review of PR #398 (2026-12-03)",
    "status": "in_progress"
+  },
+  {
+   "id": "HR-031",
+   "title": "A load login cannot undo HR events by inserting rescind or correction rows",
+   "type": "bug",
+   "problem": "A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.",
+   "outcome": "Only rescinds and corrections made through hr_rescind or hr_correct undo an event; a loader cannot fake one.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Either the loader event_log insert refuses *.rescinded and *.corrected types, or hr_fix_target and hr_events_in_effect trust only rows written under the hr_staffing_writing marker",
+    "A test shows a load login inserting such a row leaves the target event in effect",
+    "Security reviews the chosen fix"
+   ],
+   "depends_on": [
+    "HR-028"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "done"
   }
  ]
 }

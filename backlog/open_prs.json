@@ -1,50 +1,38 @@
 [
  {
-  "number": 373,
-  "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
+  "number": 440,
+  "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
  },
  {
-  "number": 400,
-  "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
+  "number": 446,
+  "title": "SEC-014: production gate the database enforces (core 0061)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
+ },
+ {
+  "number": 449,
+  "title": "INT-026: cutover list of in-flight approvals per manager",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
  },
  {
-  "number": 401,
-  "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
+  "number": 460,
+  "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
  },
  {
-  "number": 402,
-  "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/402"
+  "number": 464,
+  "title": "NAV-002: side rail for section pages, one-row header, breadcrumb",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/464"
  },
  {
-  "number": 403,
-  "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
+  "number": 466,
+  "title": "CI-007: run the database tests in parallel shards",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/403"
- },
- {
-  "number": 404,
-  "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
- },
- {
-  "number": 405,
-  "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
- },
- {
-  "number": 406,
-  "title": "SEC-049: API roles cannot create temporary objects",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/406"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
  }
 ]

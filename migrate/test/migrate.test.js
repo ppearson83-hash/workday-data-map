@@ -450,7 +450,10 @@ test('staging path: workers go through the blueprint tables and the target maps 
   ];
   const staged = STAGERS.employee(people);
   assert.deepEqual(staged.rejects, { duplicate_employee_id: 1, no_active_flag: 1 });
-  assert.deepEqual(staged.cannot_map.map(c => [c.source_field, c.rows]), [['businessTitle', 1]]);
+  // INT-042 (core 0060): the profile title is staged now, not listed as something the blueprint cannot hold.
+  assert.deepEqual(staged.cannot_map, []);
+  assert.deepEqual(staged.tables.employment.map(e => e.business_title), ['Clerk', null, null]);
+  assert.equal(STAGERS.employee([{ employeeID: '21020', legalName_LastName: 'Long', activeStatus: true, businessTitle: 'é'.repeat(300) }]).tables.employment[0].business_title.length, 255);
   assert.equal(staged.tables.person[0].id, stableId('person', '21001'));
   assert.deepEqual(STAGERS.employee(structuredClone(people)), staged);
   assert.match(stageSql(staged.tables), /'Ada O''Neil'/);
@@ -462,7 +465,7 @@ test('staging path: workers go through the blueprint tables and the target maps 
   const direct = await masters({ bc, wd: {} }, { ...cfg, entities: [employee] }, {});
   const viaStaging = await masters({ bc, wd: {} }, { ...cfg, entities: [employee] }, { via: 'staging', stage });
   assert.deepEqual(viaStaging.steps[0].counts, direct.steps[0].counts);
-  assert.equal(viaStaging.steps[0].staging.cannot_map[0].source_field, 'businessTitle');
+  assert.deepEqual(viaStaging.steps[0].staging.cannot_map, []);
   // A row the stager refuses stops a real load, as a rejected row does on the direct route.
   const bad = [{ ...people[0] }, { employeeID: '21009', legalName_LastName: 'Day', activeStatus: true, hireDate: '05/01/2020' }, { employeeID: '21010', legalName_LastName: 'Twin', activeStatus: true, email_PrimaryWork: 'ADA@demo.invalid' }, { employeeID: '21011', legalName_LastName: 'Feb', activeStatus: true, hireDate: '2020-02-30' }];
   assert.deepEqual(STAGERS.employee(bad).rejects, { bad_date: 2, work_email_already_used: 1 });

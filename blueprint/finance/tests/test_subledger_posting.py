@@ -453,3 +453,44 @@ def test_exceptions_retry_least_recently_tried_first(db):
         db.as_person('acct', 'select fin_post_subledger_events(false, 1)')
         tried.add(db.run("select id::text from fin_subledger_event where status = 'exception' order by last_attempt_at desc nulls last limit 1"))
     assert tried == set(map(str, stuck))
+
+
+# ---- PSA-008: revenue.recognized from PSA's revenue recognition ---------------------------------------------------
+def psa_revenue_event(db, lines, day='current_date', event=True):
+    """As PSA's decide_revenue does: a revenue.recognized event for a person and its outbox row, then the relay."""
+    batch, contract = str(uuid.uuid4()), str(uuid.uuid4())
+    env = {'specversion': '1.0', 'id': batch, 'source': '/psa/revenue', 'type': 'revenue.recognized', 'subject': f'contract/{contract}',
+           'datacontenttype': 'application/json',
+           'data': {'company_code': 'DEMO-US', 'accounting_date': None, 'currency': 'USD', 'memo': 'Revenue recognition CC-0001',
+                    'document': {'kind': 'revenue', 'id': batch, 'number': 'CC-0001-' + batch[:6]},
+                    'party': {'kind': 'customer', 'code': 'C-0042', 'name': 'Customer'}, 'lines': lines}}
+    payload = f"jsonb_set('{json.dumps(env)}'::jsonb, '{{data,accounting_date}}', to_jsonb({day}::date))"
+    le = 'null'
+    if event:
+        le = db.run(f"""insert into event_log (event_type, subject_type, subject_id, payload, actor_person_id)
+                        values ('revenue.recognized', 'customer_contract', '{contract}', {payload}, '{pid('acct')}') returning id""")
+    db.run(f"""insert into outbox (topic, event_id, subject_id, payload)
+               select 'revenue.recognized', {le}, '{contract}', coalesce((select payload from event_log where id = {le}), {payload});
+               select fin_relay_psa_invoices();""")
+    return db.run(f"select id from fin_subledger_event where source = '/psa/revenue' and ce_id = '{batch}'")
+
+
+def test_a_revenue_reclassification_posts_to_the_contract_asset_and_liability_without_a_control_line(db):
+    entry = lambda amount, kind, direction: {'amount': amount, 'entry': kind, 'direction': direction,
+                                             'description': kind, 'dimensions': {'project': 'PRJ-001'}}
+    ev = psa_revenue_event(db, [entry(43200, 'contract_asset', 'increase'), entry(43200, 'revenue', 'increase'),
+                                entry(6100, 'contract_liability', 'increase'), entry(6100, 'revenue', 'decrease')])
+    assert ev
+    db.post()
+    assert db.run(f"select status from fin_subledger_event where id = '{ev}'") == 'posted'
+    j = journal_of(db, ev)
+    assert db.run(f"select journal_source from journal where id = '{j}'") == 'revenue_recognition'
+    got = [(l['account'], l['debit'], l['credit']) for l in lines_of(db, j)]
+    assert got == [('1250', 43200, 0), ('2350', 0, 6100), ('4000', 0, 43200), ('4000', 6100, 0)]
+    assert all(l['dimensions'] == {'project': 'PRJ-001'} for l in lines_of(db, j))
+    # An entry no rule covers lands on the exception list; an outbox row with no event from PSA's command is refused.
+    odd = psa_revenue_event(db, [entry(5, 'revenue', 'sideways'), entry(5, 'revenue', 'increase')])
+    db.post()
+    assert 'no posting rule' in db.run(f"select status_reason from fin_subledger_event where id = '{odd}'")
+    assert psa_revenue_event(db, [entry(1, 'revenue', 'increase')], event=False) == ''
+    assert 'not from PSA' in db.run("select error from fin_relay_refusal order by outbox_id desc limit 1")
