@@ -145,3 +145,25 @@ def test_a_company_that_needs_the_checklist_cannot_close_without_a_run(db):
     r = db.as_person('ctrl', f"select fin_close_period('{period}')", check=False)
     refused(r, 'tax_provision (open)')
     assert uuid.UUID(tid)
+
+
+def test_company_close_controls_need_a_check_and_a_second_controller(db):
+    """FIN-035: per-company settings refuse not applicable on checked tasks and need a second controller to close."""
+    db.run(f"""update period_control_setting set checked_tasks_need_check = true, close_needs_second_controller = true
+               where company_id = '{CO2}'""")
+    period = db.run(f"select id from fiscal_period where company_id = '{CO2}' and year = 2026 and period = 12")
+    run = db.run(f"select id from fin_close_run where fiscal_period_id = '{period}'")
+    rev = task(db, run, 'revenue_confirmed')
+    refused(db.as_person('ctrl', f"select fin_close_sign_off('{rev}', 'no projects', true)", check=False), 'never marked not applicable')
+    # A manual task may still be marked not applicable; then that controller cannot also close.
+    tax = task(db, run, 'tax_provision')
+    db.as_person('ctrl', f"select fin_close_sign_off('{tax}', 'No taxable profit this year', true)")
+    db.run(f"""update period_control_setting set checked_tasks_need_check = false where company_id = '{CO2}'""")
+    for code in ('accruals', 'bank_reconciled', 'subledgers_agreed', 'revenue_confirmed', 'intercompany_agreed'):
+        tid = task(db, run, code)
+        if db.run(f"select status from fin_close_task where id = '{tid}'") == 'open':
+            db.as_person('ctrl', f"select fin_close_sign_off('{tid}', 'Not used by this company', true)")
+    v = db.as_person('acct', f"select fin_close_pack_draft('{run}')").stdout.strip()
+    db.as_person('ctrl', f"select fin_close_pack_approve('{v}')")
+    refused(db.as_person('ctrl', f"select fin_close_period('{period}')", check=False), 'needs a second controller')
+    assert db.run(f"select status from fiscal_period where id = '{period}'") != 'closed'
