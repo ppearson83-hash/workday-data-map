@@ -121,6 +121,8 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await expect(page.locator('#hcfirst .ds-insight').first()).toContainText('Why it matters');
   await expect(page.locator('#hcgauge')).toContainText('An example, not a tenant');
   await expect(page.locator('#toclist a')).toHaveText(['The catalogue at a glance', 'Start with these', 'All checks', 'How the health score works']);
+  // at the top of the page the first part is the one marked, even though the page filled in after the list was built
+  await expect(page.locator('#toclist a').first()).toHaveAttribute('aria-current', 'true');
   // summary: stat tiles, then a bar per severity, pillar and impact area; a bar filters the list and clears on a second click
   await expect(page.locator('#hctiles .ds-stat').first()).toContainText(String(all));
   await expect(page.locator('#hctiles .ds-chart')).toContainText('high or critical');
