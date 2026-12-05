@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+LIFE_LH_GLOBAL,Example Life Global,Location hierarchy,Global region,,,,,
+LIFE_LH_AMER,Example Life Americas,Location hierarchy,Region,LIFE_LH_GLOBAL,,,,
+LIFE_LH_EUROPE,Example Life Europe,Location hierarchy,Region,LIFE_LH_GLOBAL,,,,

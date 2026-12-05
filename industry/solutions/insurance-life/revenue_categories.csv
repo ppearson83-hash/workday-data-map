@@ -1,0 +1,7 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+LIFE_RC_PREM_IND,Individual life premiums,Premiums,4000,
+LIFE_RC_PREM_GRP,Group scheme premiums,Premiums,4010,2050
+LIFE_RC_COI,Cost of insurance and policy fees,Policy charges,4100,
+LIFE_RC_FUND_CHG,Separate account and unit-linked fund charges,Policy charges,4110,
+LIFE_RC_ADMIN,Group scheme administration fees,Fees,4120,2170
+LIFE_RC_IC_FEE,Intercompany fees,Intercompany,4300,

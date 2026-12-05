@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Product,Start,End
+LIFE_PJ_PAS,Migrate in-force policies to the new policy administration platform,LIFE_CO_US,LIFE_CC_IT,Capital,1640,LIFE_PR_NONE,2027-01-01,2028-06-30
+LIFE_PJ_IFRS17,Build the IFRS 17 measurement engine,LIFE_CO_UK,LIFE_CC_ACT_VAL,Capital,1640,LIFE_PR_NONE,2027-02-01,2027-12-31
+LIFE_PJ_ASSUMPTION,Annual assumption review 2027,LIFE_CO_US,LIFE_CC_ACT_VAL,Expense,,LIFE_PR_TERM,2027-06-01,2027-09-30
