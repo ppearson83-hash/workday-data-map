@@ -7010,7 +7010,7 @@ Personas: manager, chro, cio. From wishes: MGR-26, HC-D-022, HC-D-023, HC-D-021,
 
 ### TH-026 Trend the Tenant Health Score from the daily snapshots
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The score is computed from one capture, so it cannot show whether health is improving or why it moved.
 
