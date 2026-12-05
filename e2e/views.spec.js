@@ -319,3 +319,54 @@ test('navigation by keyboard: skip link, sections, then the rail in the order it
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#mydata$/);
 });
+
+// NAV-003: a long page lists its parts under "On this page" (a right-hand column on wide screens, a folded list
+// above the page otherwise), a part opens without changing the page's address, and every page ends with
+// previous and next links that walk the sections in order.
+test('on this page and previous/next', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openExplorer(page, 'opmodel');
+  const toc = page.locator('#toc');
+  await expect(toc).toBeVisible();
+  await expect(toc).toHaveAttribute('open', '');
+  await expect(page.locator('#toclist a').first()).toHaveText('Service tiers');
+  // a right-hand column that cannot be folded on a wide screen
+  const [tb, mb] = await Promise.all([toc.boundingBox(), page.locator('#main').boundingBox()]);
+  expect(tb.x).toBeGreaterThanOrEqual(mb.x + mb.width);
+  await toc.locator('summary').focus({ timeout: 1000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await expect(toc).toHaveAttribute('open', '');
+  const target = await page.locator('#toclist a').nth(2).getAttribute('data-to');
+  await page.locator('#toclist a').nth(2).click();
+  await expect(page).toHaveURL(/#opmodel$/);
+  await expect(page.locator('#' + target)).toBeFocused();
+  await expect(page.locator('#toclist a').nth(2)).toHaveAttribute('aria-current', 'true');
+  // Previous and next: Blueprint before, Industry models after, then across into the next section
+  await expect(page.locator('#pager a.prev')).toHaveAttribute('href', '#blueprint');
+  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#industry');
+  await openExplorer(page, 'industry');
+  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#move');
+  await expect(page.locator('#pager a.next')).toContainText('Move overview');
+  // A view that switches its own tabs (Blueprint hides panes) gets a list of what is now showing
+  await openExplorer(page, 'blueprint');
+  const before = await page.locator('#toclist a').allTextContents();
+  await page.locator('#bptabs button').nth(1).click();
+  await expect.poll(() => page.locator('#toclist a').allTextContents()).not.toEqual(before);
+  // The full-height data map ends at the screen's edge: no pager under it
+  await openExplorer(page, 'map');
+  await expect(page.locator('#pager')).toBeHidden();
+  // A short page has no contents list; a phone folds it above the page
+  await openExplorer(page, 'tables');
+  await expect(toc).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'opmodel');
+  await expect(toc).toBeVisible();
+  await expect(toc).not.toHaveAttribute('open', '');
+  const [tp, mp] = await Promise.all([toc.boundingBox(), page.locator('#main').boundingBox()]);
+  expect(tp.y + tp.height).toBeLessThanOrEqual(mp.y + 1);           // folded above the page
+  await toc.locator('summary').click();
+  await page.locator('#toclist a').first().click();
+  await expect(toc).not.toHaveAttribute('open', '');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
+});

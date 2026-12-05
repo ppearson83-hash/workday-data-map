@@ -123,12 +123,43 @@ nav#nav .rail-sub[aria-current]{color:var(--accent-ink);background:var(--accent-
 .sub{color:var(--ink-3);font-size:11px;line-height:1.4}
 .sub.is-error{color:var(--critical);font-size:var(--fs-sm)}
 .rail-foot .ds-badge{white-space:normal;font-size:11px;line-height:1.4;height:auto}
-main{padding:12px 0 32px;min-width:0}
+main{padding-bottom:24px;min-width:0}
 main:focus{outline:none}
-.page-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px;margin:4px 0 10px;font-size:var(--fs-sm);color:var(--ink-3)}
+.page-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px;font-size:var(--fs-sm);color:var(--ink-3)}
 .page-crumbs:empty{display:none}
 .page-crumbs a{color:var(--ink-2);text-decoration:none}.page-crumbs a:hover{color:var(--accent-ink);text-decoration:underline}
 .page-crumbs [aria-current]{color:var(--ink);font-weight:var(--fw-medium)}
+/* NAV-003: grid areas. Wide: rail | crumbs, page, pager | On this page. Medium: On this page folds above the page. */
+.shell{grid-template-areas:"rail crumbs" "rail toc" "rail main" "rail pager";grid-template-rows:auto auto auto 1fr}
+.rail{grid-area:rail;align-self:start}.page-crumbs{grid-area:crumbs;margin:16px 0 0}.toc{grid-area:toc}main{grid-area:main;padding-top:10px}.pager{grid-area:pager}
+@media (min-width:1280px){
+  .shell.has-toc{grid-template-columns:216px minmax(0,1fr) 200px;grid-template-areas:"rail crumbs toc" "rail main toc" "rail pager toc";grid-template-rows:auto auto 1fr}
+  .shell.has-toc .toc{position:sticky;top:var(--hdr);align-self:start;max-height:calc(100vh - var(--hdr));overflow:auto;padding:20px 0 16px;margin:0;border:0;background:none}
+  .shell.has-toc .toc summary{pointer-events:none;list-style:none;padding:0 0 6px 12px}
+  .shell.has-toc .toc summary::-webkit-details-marker{display:none}
+  .shell.has-toc .toc summary::after{display:none}
+}
+.toc{margin:12px 0 0;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);font-size:var(--fs-sm)}
+.toc[hidden]{display:none}
+.toc summary{cursor:pointer;padding:9px 12px;font-size:var(--fs-xs);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--ink-3);list-style:none;display:flex;align-items:center}
+.toc summary::-webkit-details-marker{display:none}
+.toc summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg) translateY(-2px)}
+.toc[open] summary::after{transform:rotate(-135deg) translate(-2px,-1px)}
+.toc ol{list-style:none;margin:0;padding:0 6px 8px}
+.toc a{display:block;padding:5px 6px 5px 10px;border-left:2px solid var(--line);color:var(--ink-2);text-decoration:none;line-height:1.35}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current]{border-left-color:var(--accent);color:var(--accent-ink);font-weight:var(--fw-medium)}
+main .view h2{scroll-margin-top:calc(var(--hdr) + 16px)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);margin:8px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
+.pager[hidden]{display:none}
+.pager a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);text-decoration:none;color:var(--ink)}
+.pager a:hover{border-color:var(--accent);background:var(--accent-soft)}
+.pager .next{grid-column:2;text-align:right;align-items:flex-end}
+.pager small{font-size:var(--fs-xs);color:var(--ink-3)}
+.pager b{font-weight:var(--fw-semibold);color:var(--accent-ink)}
+.pager span{font-size:var(--fs-sm);color:var(--ink-2)}
+@media (max-width:960px){.shell{grid-template-areas:"rail" "toc" "main" "pager";grid-template-rows:auto}}
+@media (max-width:560px){.pager{grid-template-columns:1fr}.pager .next{grid-column:1}.pager span{display:none}}
 @media (max-width:960px){
   .shell{grid-template-columns:minmax(0,1fr);padding:0 16px}
   .rail{position:static;max-height:none;overflow:visible;padding:0;margin:0 -16px;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -413,8 +444,10 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
   <ul id="findlist" class="find-list" tabindex="-1"></ul>
   <p class="find-foot"><a href="#sitemap">All pages</a> · <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open</p>
 </dialog>
+<nav class="page-crumbs" id="pagecrumbs" aria-label="Breadcrumb"></nav>
+<!-- NAV-003: "On this page", built from the open page's h2 headings; a right-hand column on wide screens. -->
+<details class="toc" id="toc" hidden><summary>On this page</summary><ol id="toclist"></ol></details>
 <main id="main" tabindex="-1">
-  <nav class="page-crumbs" id="pagecrumbs" aria-label="Breadcrumb"></nav>
   <section class="view on" id="v-overview">
     <a class="card-link mydata-entry" href="#coverage"><b>Coverage</b><span class="desc">How much of the catalogue the knowledge bases explain, and the gaps.</span></a>
     <div class="ds-grid ds-grid--stats" id="ovstats" aria-label="Headline numbers"></div>
@@ -564,6 +597,7 @@ from tbl group by all order by area, tables desc;</textarea>
     <div class="tablewrap" id="sqlout"></div>
   </section>
 </main>
+<nav class="pager" id="pager" aria-label="Previous and next page" hidden></nav>
 </div>
 <script type="module" src="app.js"></script>
 <script type="module" src="procmap.js"></script>
