@@ -10,7 +10,7 @@ import { handleConnections, connectionsConfig, isConnectionsState, connectionsCa
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 import { _setFetch as _setLiveFetch } from '../../mcp/live.js';
-import { handleBroker, verifyCaller, _setOidcVerifier, _resetBroker, BROKER_WORKFLOWS, RUN_CALL_CAP } from '../broker.mjs';
+import { handleBroker, refusal, verifyCaller, _setOidcVerifier, _resetBroker, BROKER_WORKFLOWS, RUN_CALL_CAP } from '../broker.mjs';
 import { splitConnectionPath, stateConnection, connectionEnv, liveOffered, _resetLiveCache, CACHE_MS } from '../live.mjs';
 
 // Tamper with a sealed value for certain: flip one bit inside the GCM tag (the last 16 decoded bytes). Editing the
@@ -1189,5 +1189,17 @@ test('CONN-002 broker: read-only: no write shape gets through, and SOAP is a cat
     if (x.url.endsWith(`/ccx/oauth2/${B_C.tenant}/token`)) { assert.equal(x.method, 'POST'); continue; }
     assert.ok(x.url.startsWith(`https://${B_C.services_host}/`), x.url);
     if (x.method === 'POST') assert.match(x.body, /<wd:Get_[A-Za-z_]+_Request /); else assert.equal(x.method, 'GET');
+  }
+});
+
+test('CONN-002 broker: refusal() holds person_check === not_worker on its own, even past an eligible-looking row', async () => {
+  const t = bsetup();
+  const cfg = connectionsConfig(t.env);
+  const base = { ...B_C, method: 'refresh_token', status: 'ready', creds: 'x', settings: JSON.stringify({ client_id: 'cid-1', owner_of_record: 'o', grant: 'g', service_account: true, jobs: ['capture.yml'] }) };
+  assert.equal(await refusal(cfg, t.store, { ...base, person_check: 'not_worker' }, 'capture.yml', B_SECRET), null);
+  // jobEligibility() is bypassed here by a row whose method passes it but whose person_check would not: only the
+  // broker's own line refuses these (defence in depth).
+  for (const pc of ['inconclusive', null, 'person', 'something_new']) {
+    assert.equal(await refusal(cfg, t.store, { ...base, person_check: pc, method: 'refresh_token' }, 'capture.yml', B_SECRET, { skipEligibility: true }), 'not_eligible', String(pc));
   }
 });

@@ -56,11 +56,11 @@ export async function verifyCaller(token, now = Date.now()) {
 const parse = (c) => { try { const v = JSON.parse(c?.settings || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 /** Why a connection may not serve this workflow, or null. The order is fixed so refusals say nothing beyond the code. */
-export async function refusal(cfg, store, c, workflow, secrets) {
+export async function refusal(cfg, store, c, workflow, secrets, { skipEligibility = false } = {}) {
   if (!c) return 'not_eligible';
   if (c.method === 'oauth_code') return 'not_eligible'; // a person's sign-in is never a source of job reads, by design
   if (c.method !== 'refresh_token') return 'method_not_served'; // isu_password: step 2 (WS-Security / RaaS basic auth)
-  if (!jobEligibility(c).eligible) return 'not_eligible';
+  if (!skipEligibility && !jobEligibility(c).eligible) return 'not_eligible'; // skipEligibility: tests only
   if (c.person_check !== 'not_worker') return 'not_eligible'; // 'person', 'inconclusive' and never checked are all refused
   if (!secrets?.refresh_token || await isPersonToken(cfg, store, c, secrets.refresh_token)) return 'not_eligible';
   const s = parse(c);
