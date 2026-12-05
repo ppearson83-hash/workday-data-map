@@ -7,7 +7,7 @@ extracts from one file instead of guessing.
 |---|---|
 | `source_map.csv` | One row per column of every psa-owned table (`ownership.csv`): `source_type` (`wws` SOAP web service, `rest`, `raas` custom report, `data_lake`, `none`), the Workday table, the operation in KB form (`Resource_Management.Get_Projects`), the response field path or report field, `confidence` (high, medium, low), `inferred` (yes or no), and for `none` the database default or the manual step the load takes instead. |
 | `raas_reports.csv` | The custom reports the load needs where no read-only operation returns the data: billable transactions, invoice proposals, utilisation, budget vs actual and project time. Each names its proposed Workday data source, its prompts, the PSA tables it feeds and every field it must return. |
-| `overrides.csv` | Reviewed hand corrections; a row here wins over the generated one. Empty today. |
+| `overrides.csv` | Reviewed hand corrections; a row here wins over the generated one and its `note` is kept. Empty today; a row for a column that does not exist fails the check. |
 | `build.py` | Generates both CSVs from public inputs only. `--check` fails on a stale file or a broken rule. |
 
 ```bash
@@ -22,14 +22,19 @@ reads each one from `data/extraction_plan.parquet`. Each column is then matched 
 (`data/api_fields.parquet`), after the Workday entity prefix is dropped (`Customer_Contract_Line_Start_Date` is
 `start_date` on a contract line):
 
+Only the Workday table's own fields count: the group named after it (`Customer_Contract_Line_Replacement_Data`) or
+the object's top data element, never a child list (installments, tasks, attendees, qualifications). The primary table
+may also take the reference to the object it sits in (a contract line's `Customer_Contract_Reference`).
+
 - **exact**: the column is the field, or `x_id` is `X_Reference`. High confidence.
 - **synonym**: a reviewed synonym in `build.py` (`employment_id` is `Worker_Reference`). Medium, inferred. Only the
   primary Workday table gives synonyms; merged tables give references only.
-- **SOAP operation with no field list in the KB**, or a **REST resource**: the field is named by guess, and only for
-  a column whose name is a Workday field somewhere in the KB. Low, inferred.
+- **SOAP operation with no field list in the KB**, or a **REST resource**: the field is named by guess, a Workday
+  field name from the KB that matches the column (`Expense_Report_Reference` for `expense_report_id`). Low, inferred.
 - **raas**: the column is routed to a named report field in `build.py`. Medium, inferred.
 - **none**: `id`, `created_at`, `updated_at` and `attributes` are set by the database; PSA-native tables (no Workday
   equivalent) start empty; any other column gets its database default, null, or a manual step when it is required.
+  These unmatched rows are low confidence and inferred: the KB has no field, which does not prove Workday has none.
 
 ## Limits
 

@@ -42,7 +42,7 @@ RAAS_FILE = HERE / 'raas_reports.csv'
 OVERRIDES = HERE / 'overrides.csv'
 
 MAP_HEADER = ['table', 'column', 'source_type', 'workday_table', 'op_id', 'field_path', 'raas_report',
-              'confidence', 'inferred', 'default_or_step', 'rule']
+              'confidence', 'inferred', 'default_or_step', 'rule', 'note']
 SOURCE_TYPES = {'wws', 'rest', 'raas', 'data_lake', 'none'}
 CONFIDENCE = {'high', 'medium', 'low'}
 
@@ -141,7 +141,8 @@ RAAS = [
                  'project_budget_line.task_id': 'Project_Task', 'project_budget_line.project_role_id': 'Project_Role',
                  'project_budget_line.version': 'Plan_Version', 'project_budget_line.measure': 'Cost_Revenue_Type',
                  'project_budget_line.labor': 'Labor_Nonlabor', 'project_budget_line.period_start': 'Plan_Period_Start',
-                 'project_budget_line.amount': 'Budget_Amount'},
+                 'project_budget_line.amount': 'Budget_Amount',
+                 'project_budget_line.budget_version_id': 'Plan_Structure'},
      'extra_fields': 'Plan_Structure;Actual_Amount;Committed_Amount;Currency;Last_Functionally_Updated'},
     {'report': 'PSA_Project_Time', 'area': 'project time', 'workday_table': 'time_block',
      'data_source': 'Time Blocks, reported, with project worktags (proposed)',
@@ -178,23 +179,35 @@ def column_defs() -> dict[tuple[str, str], str]:
             depth += {'(': 1, ')': -1}.get(sql[i], 0)
             i += 1
         body = sql[m.end():i - 1]
-        parts, d, cur = [], 0, []
-        for ch in body:
-            d += {'(': 1, ')': -1}.get(ch, 0)
-            if ch == ',' and d == 0:
-                parts.append(''.join(cur)); cur = []
-            else:
-                cur.append(ch)
-        parts.append(''.join(cur))
-        for p in parts:
+        for p in split_top(body):
             words = p.split()
             if words:
                 defs[(table, words[0].strip('"').lower())] = ' '.join(words[1:])
     for m in re.finditer(r'ALTER TABLE (?:IF EXISTS )?(?:ONLY )?([\w."]+)([^;]*);', sql, flags=re.I):
         table = m.group(1).split('.')[-1].strip('"').lower()
-        for a in re.finditer(r'ADD COLUMN (?:IF NOT EXISTS )?("?\w+"?)\s+([^,]*)', m.group(2), flags=re.I):
-            defs[(table, a.group(1).strip('"').lower())] = a.group(2).strip()
+        for action in split_top(m.group(2)):
+            a = re.match(r'\s*ADD COLUMN (?:IF NOT EXISTS )?("?\w+"?)\s+(.*)$', action, flags=re.I | re.S)
+            if a:
+                defs[(table, a.group(1).strip('"').lower())] = ' '.join(a.group(2).split())
+                continue
+            a = re.match(r'\s*ALTER (?:COLUMN )?("?\w+"?)\s+SET\s+(NOT NULL|DEFAULT\s+.*)$', action, flags=re.I | re.S)
+            if a:
+                key = (table, a.group(1).strip('"').lower())
+                defs[key] = (defs.get(key, '') + ' ' + ' '.join(a.group(2).split())).strip()
     return defs
+
+
+def split_top(body: str) -> list[str]:
+    """Split on commas outside parentheses."""
+    parts, d, cur = [], 0, []
+    for ch in body:
+        d += {'(': 1, ')': -1}.get(ch, 0)
+        if ch == ',' and d == 0:
+            parts.append(''.join(cur)); cur = []
+        else:
+            cur.append(ch)
+    parts.append(''.join(cur))
+    return [p for p in parts if p.strip()]
 
 
 def fallback(table: str, column: str, defn: str) -> str:
@@ -253,6 +266,7 @@ def build() -> tuple[list[dict], list[dict]]:
             cols[table].append(column)
 
     rows, raas_fields = [], defaultdict(set)
+    used_overrides, used_raas = set(), set()
     for table in sorted(own):
         wd_tables = [w for _, w in sorted(cross.get(table, []))]
         # Candidate sources in crosswalk order: (workday_table, kind, op_key, op_id)
@@ -279,7 +293,9 @@ def build() -> tuple[list[dict], list[dict]]:
                 o = overrides[(table, column)]
                 row.update({k: o[k] for k in MAP_HEADER if k in o})
                 row['rule'] = 'override'
+                used_overrides.add((table, column))
             elif f'{table}.{column}' in RAAS_COLUMNS:
+                used_raas.add(f'{table}.{column}')
                 rep, w, field = RAAS_COLUMNS[f'{table}.{column}']
                 row.update(source_type='raas', workday_table=w, raas_report=rep, field_path=field,
                            confidence='medium', inferred='yes', rule='raas')
@@ -301,19 +317,36 @@ def build() -> tuple[list[dict], list[dict]]:
                         'workday_table': r['workday_table'], 'prompts': r['prompts'],
                         'feeds_psa_tables': ';'.join(feeds) or '(reconciliation only)',
                         'fields': ';'.join(f), 'why': r['why']})
+    UNUSED[:] = [f'overrides.csv: {t}.{c} is not a column of a psa-owned table' for t, c in sorted(set(overrides) - used_overrides)]
+    UNUSED.extend(f'RAAS columns in build.py: {k} is not a column of a psa-owned table' for k in sorted(set(RAAS_COLUMNS) - used_raas))
     return rows, reports
 
 
-_VOCAB: set[str] = set()
+UNUSED: list[str] = []  # override rows and report columns that matched no column, filled by build()
 
 
-def workday_vocabulary() -> set[str]:
-    """Every response field name in the KB, normalised."""
+_VOCAB: dict[str, str] = {}
+
+
+def workday_vocabulary() -> dict[str, str]:
+    """Every response field name in the KB: normalised name -> the name as Workday spells it."""
     if not _VOCAB:
         import pyarrow.parquet as pq
-        _VOCAB.update(norm(n) for n in pq.read_table(ROOT / 'data/api_fields.parquet', columns=['field_name'])
-                      .column(0).to_pylist() if n)
+        for n in sorted(x for x in pq.read_table(ROOT / 'data/api_fields.parquet', columns=['field_name'])
+                        .column(0).to_pylist() if x):
+            _VOCAB.setdefault(norm(n), n)
     return _VOCAB
+
+
+def entity_scope(w: str, flds) -> set[str]:
+    """The response groups that hold the Workday table's own fields: a group named after it (Customer_Contract_Line_
+    Replacement_Data for customer_contract_line), or, when no group is, the top data element of each response object
+    (/Response_Data/<Object>/<Object>_Data). Child lists (installments, tasks, attendees, qualifications) are out."""
+    own = {parent for _p, _n, parent, _d in flds if parent.startswith(norm(w))
+           and re.fullmatch(r'(replacement)?data', parent[len(norm(w)):])}
+    if own:
+        return own
+    return {parent for p, _n, parent, depth in flds if depth == 4 and p.split('/')[3].endswith('_Data')}
 
 
 def _strip_prefix(n: str, prefixes: list[str]) -> str:
@@ -333,14 +366,18 @@ def match(table: str, column: str, sources, fields) -> dict:
         if kind != 'wws':
             continue
         prefixes = sorted({norm(w), norm(table), norm(w.split('_')[-1])}, key=len, reverse=True)
-        for path, name, parent, depth in fields.get(key, []):
+        flds = fields.get(key, [])
+        scope = entity_scope(w, flds)
+        for path, name, parent, depth in flds:
             n = norm(name)
             is_ref = n.endswith('reference')
             core = n[:-len('reference')] if is_ref else n
             stripped = _strip_prefix(core, prefixes)
-            in_entity = parent in (norm(w), norm(w) + 'data')
-            if 'line' in parent and 'line' not in norm(w):
-                continue  # a line's field never feeds a header table
+            # The row's own fields only. The primary table may also take a reference to the object it sits in
+            # (a contract line's Customer_Contract_Reference); a merged table may not, since that is its own key.
+            parent_ref = order == 0 and is_ref and depth == 3
+            if parent not in scope and not parent_ref:
+                continue
             rank = None
             if order > 0 and not (want_ref and is_ref):
                 continue  # a merged table only gives references (x_id = X_Reference), never a generic field
@@ -350,7 +387,7 @@ def match(table: str, column: str, sources, fields) -> dict:
                 rank, conf, inf, rule = 1, 'medium', 'yes', 'synonym'
             if rank is None:
                 continue
-            score = (rank, 0 if in_entity else 1, order, depth, path)
+            score = (rank, order, depth, path)
             if best is None or score < best[0]:
                 best = (score, dict(source_type='wws', workday_table=w, op_id=op_id, field_path=path,
                                     confidence=conf, inferred=inf, rule=rule))
@@ -361,19 +398,23 @@ def match(table: str, column: str, sources, fields) -> dict:
     # PSA-only column.
     w, kind, key, op_id = sources[0]
     vocab = workday_vocabulary()
-    if norm(column) not in vocab and not (want_ref and want_ref + 'reference' in vocab) \
-            and not any(s in vocab or s + 'reference' in vocab for s in syn):
-        return dict(source_type='none', confidence='high', inferred='no', rule='unmatched')
+    guess = next((vocab[k] for k in ([want_ref + 'reference'] if want_ref else []) + [norm(column)]
+                  + [x for s in syn for x in (s, s + 'reference')] if k in vocab), None)
+    unmatched = dict(source_type='none', confidence='low', inferred='yes', rule='unmatched',
+                     note='no field found in the KB; Workday may still hold it: check before go-live')
+    if guess is None:
+        return unmatched
+    note = 'field named by guess from a KB field name: confirm against a live response'
     if kind == 'wws_nofields':
-        return dict(source_type='wws', workday_table=w, op_id=op_id, field_path=column,
-                    confidence='low', inferred='yes', rule='wws_no_field_list')
+        return dict(source_type='wws', workday_table=w, op_id=op_id, field_path=guess,
+                    confidence='low', inferred='yes', rule='wws_no_field_list', note=note)
     if kind == 'rest':
-        return dict(source_type='rest', workday_table=w, op_id=op_id, field_path=column,
-                    confidence='low', inferred='yes', rule='rest')
+        return dict(source_type='rest', workday_table=w, op_id=op_id, field_path=guess,
+                    confidence='low', inferred='yes', rule='rest', note=note)
     if kind == 'data_lake':
-        return dict(source_type='data_lake', workday_table=w, field_path=column,
-                    confidence='low', inferred='yes', rule='lake')
-    return dict(source_type='none', confidence='high', inferred='no', rule='unmatched')
+        return dict(source_type='data_lake', workday_table=w, field_path=guess,
+                    confidence='low', inferred='yes', rule='lake', note=note)
+    return unmatched
 
 
 def render(rows: list[dict], header: list[str]) -> str:
@@ -389,9 +430,9 @@ RAAS_HEADER = ['report', 'area', 'data_source', 'workday_table', 'prompts', 'fee
 
 def problems(rows: list[dict], reports: list[dict]) -> list[str]:
     """The PSA-015 acceptance rules, as checks."""
-    from kb.keys import Resolver
-    resolver = Resolver()
-    out = []
+    resolver, _ops, fields = load_fields()
+    paths = {(resolver.op_key(op_id), p) for key, lst in fields.items() for op_id in [_ops[key]] for p, *_ in lst}
+    out = list(UNUSED)
     own = {r['table'] for r in csv.DictReader(open(ROOT / 'blueprint/psa/ownership.csv', newline=''))
            if r['status'] == 'psa-owned'}
     want = {(t, c) for a, _f, t, c in all_columns() if a == 'psa' and t in own}
@@ -419,6 +460,8 @@ def problems(rows: list[dict], reports: list[dict]) -> list[str]:
                 out.append(f"{where}: op_id '{r['op_id']}' does not resolve in the KB")
         elif r['op_id']:
             out.append(f'{where}: op_id set on a {r["source_type"]} row')
+        if r['rule'] in ('exact', 'synonym') and (resolver.op_key(r['op_id']), r['field_path']) not in paths:
+            out.append(f"{where}: field {r['field_path']} is not a response field of {r['op_id']}")
         if r['source_type'] == 'raas' and r['raas_report'] not in names:
             out.append(f"{where}: raas_report '{r['raas_report']}' is not in raas_reports.csv")
         if r['source_type'] == 'none' and not r['default_or_step']:
@@ -438,7 +481,7 @@ def main(argv: list[str]) -> int:
     if '--check' in argv:
         for path, text in ((MAP_FILE, text_map), (RAAS_FILE, text_raas)):
             if not path.exists() or path.read_text(encoding='utf-8') != text:
-                bad.append(f'{path.relative_to(ROOT)} is stale: run python3 blueprint/psa/source_map/build.py')
+                bad.append(f'{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path} is stale: run python3 blueprint/psa/source_map/build.py')
     else:
         MAP_FILE.write_text(text_map, encoding='utf-8')
         RAAS_FILE.write_text(text_raas, encoding='utf-8')

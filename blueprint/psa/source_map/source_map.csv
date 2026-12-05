@@ -1,752 +1,752 @@
-table,column,source_type,workday_table,op_id,field_path,raas_report,confidence,inferred,default_or_step,rule
-ai_embedding,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-ai_embedding,entity_type,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,entity_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,field,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,chunk_no,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,content,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,model,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,embedding,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-ai_embedding,created_at,none,,,,,high,no,set by the database at load time (now()),database
-ai_embedding,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-billable_action,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-billable_action,billable_transaction_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,action,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,from_status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,to_status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,amount,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,event_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-billable_action,created_at,none,,,,,high,no,set by the database at load time (now()),database
-billable_transaction,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-billable_transaction,project_transaction_id,none,,,,,high,no,left null,unmatched
-billable_transaction,contract_line_id,raas,billing_line,,Customer_Contract_Line,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,project_id,raas,billing_line,,Project,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,employment_id,raas,billing_line,,Worker,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,txn_date,raas,billing_line,,Transaction_Date,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,quantity,raas,billing_line,,Quantity,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,rate,raas,billing_line,,Rate,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,amount,raas,billing_line,,Extended_Amount,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,currency,raas,billing_line,,Currency,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,status,raas,billing_line,,Billing_Status,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,unbillable_reason,raas,billing_line,,Unbillable_Reason,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,invoice_line_id,raas,billing_line,,Customer_Invoice_Line,PSA_Billable_Transactions,medium,yes,,raas
-billable_transaction,created_at,none,,,,,high,no,set by the database at load time (now()),database
-billable_transaction,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-billable_transaction,rate_card_line_id,none,,,,,high,no,left null,unmatched
-billable_transaction,rate_rule,none,,,,,high,no,left null,unmatched
-billable_transaction,rate_valid_from,none,,,,,high,no,left null,unmatched
-billable_transaction,rate_valid_to,none,,,,,high,no,left null,unmatched
-billable_transaction,priced_at,none,,,,,high,no,left null,unmatched
-billable_transaction,schedule_installment_id,none,,,,,high,no,left null,unmatched
-billing_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-billing_installment,billing_schedule_id,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Reference,,high,no,,exact
-billing_installment,milestone_task_id,none,,,,,high,no,left null,unmatched
-billing_installment,installment_date,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Installment_Date,,high,no,,exact
-billing_installment,amount,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Total_Amount,,medium,yes,,synonym
-billing_installment,status,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Status_Reference,,medium,yes,,synonym
-billing_installment,invoice_line_id,none,,,,,high,no,left null,unmatched
-billing_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-billing_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-billing_schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-billing_schedule,contract_line_id,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Contract_Line_Reference,,high,no,,exact
-billing_schedule,schedule_type,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-billing_schedule,frequency,none,,,,,high,no,left null,unmatched
-billing_schedule,start_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/From_Date,,medium,yes,,synonym
-billing_schedule,end_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/To_Date,,medium,yes,,synonym
-billing_schedule,retention_pct,none,,,,,high,no,left null,unmatched
-billing_schedule,status,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym
-billing_schedule,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-billing_schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database
-billing_schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-budget_version,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-budget_version,project_id,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,project_id,,low,yes,,wws_no_field_list
-budget_version,version_no,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-budget_version,effective_from,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,effective_from,,low,yes,,wws_no_field_list
-budget_version,reason,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-budget_version,created_by,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,created_by,,low,yes,,wws_no_field_list
-budget_version,created_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_amendment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-contract_amendment,contract_id,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,contract_id,,low,yes,,wws_no_field_list
-contract_amendment,amendment_number,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_amendment,amendment_type,none,,,,,high,no,left null,unmatched
-contract_amendment,effective_date,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,effective_date,,low,yes,,wws_no_field_list
-contract_amendment,signed_date,none,,,,,high,no,left null,unmatched
-contract_amendment,change_amount,none,,,,,high,no,left null,unmatched
-contract_amendment,description,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,description,,low,yes,,wws_no_field_list
-contract_amendment,snapshot,none,,,,,high,no,left null,unmatched
-contract_amendment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_amendment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-contract_line,contract_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym
-contract_line,line_number,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Line_Number,,high,no,,exact
-contract_line,service_item_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Sales_Item_Reference,,medium,yes,,synonym
-contract_line,line_type,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_line,project_id,none,,,,,high,no,left null,unmatched
-contract_line,rate_card_id,none,,,,,high,no,left null,unmatched
-contract_line,quantity,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Quantity,,high,no,,exact
-contract_line,unit_price,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Unit_Cost,,medium,yes,,synonym
-contract_line,amount,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Extended_Amount,,medium,yes,,synonym
-contract_line,revenue_category,none,,,,,high,no,left null,unmatched
-contract_line,revenue_treatment,none,,,,,high,no,left null,unmatched
-contract_line,start_date,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Customer_Contract_Line_Start_Date,,high,no,,exact
-contract_line,end_date,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Customer_Contract_Line_End_Date,,high,no,,exact
-contract_line,status,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Document_Status_Reference,,medium,yes,,synonym
-contract_line,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-contract_line,created_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_margin_floor,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-contract_margin_floor,project_role_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-contract_margin_floor,pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-contract_margin_floor,set_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-contract_margin_floor,created_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_margin_floor,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_source_document,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-contract_source_document,contract_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym
-contract_source_document,file_name,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,sha256,none,,,,,high,no,left null,unmatched
-contract_source_document,page_count,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,pages,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,citations,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,terms,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,read_by,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_source_document,read_via_agent,none,,,,,high,no,left null,unmatched
-contract_source_document,terms_acknowledged_by,none,,,,,high,no,left null,unmatched
-contract_source_document,terms_acknowledged_at,none,,,,,high,no,left null,unmatched
-contract_source_document,acknowledgement_note,none,,,,,high,no,left null,unmatched
-contract_source_document,created_at,none,,,,,high,no,set by the database at load time (now()),database
-contract_version,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-contract_version,contract_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym
-contract_version,version,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Version,,high,no,,exact
-contract_version,valid_from,none,,,,,high,no,left null,unmatched
-contract_version,valid_to,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_version,snapshot,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_version,replaced_by_amendment,none,,,,,high,no,left null,unmatched
-contract_version,reason,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-contract_version,amended_by,none,,,,,high,no,left null,unmatched
-contract_version,created_at,none,,,,,high,no,set by the database at load time (now()),database
-customer_account,party_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-customer_account,category,wws,customer,Revenue_Management.Get_Customers,/Response_Data/Customer/Customer_Data/Customer_Category_Reference,,medium,yes,,synonym
-customer_account,billing_email,none,,,,,high,no,left null,unmatched
-customer_account,billing_address,none,,,,,high,no,left null,unmatched
-customer_account,notes,none,,,,,high,no,left null,unmatched
-customer_account,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-customer_account,created_at,none,,,,,high,no,set by the database at load time (now()),database
-customer_account,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-customer_contract,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-customer_contract,contract_number,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Number,,medium,yes,,synonym
-customer_contract,name,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Contract_Name,,high,no,,exact
-customer_contract,company_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Company_Reference,,high,no,,exact
-customer_contract,customer_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Bill_To_Customer_Reference,,medium,yes,,synonym
-customer_contract,bill_to_customer_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Bill_To_Customer_Reference,,high,no,,exact
-customer_contract,opportunity_id,none,,,,,high,no,left null,unmatched
-customer_contract,status,none,,,,,high,no,database default ('draft'),unmatched
-customer_contract,currency,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Currency_Reference,,medium,yes,,synonym
-customer_contract,total_amount,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Current_Contract_Amount,,medium,yes,,synonym
-customer_contract,effective_date,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Effective_Date,,high,no,,exact
-customer_contract,end_date,none,,,,,high,no,left null,unmatched
-customer_contract,signed_date,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Contract_Signed_Date,,high,no,,exact
-customer_contract,payment_terms_days,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Payment_Terms_Reference,,medium,yes,,synonym
-customer_contract,po_number,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/PO_Number,,high,no,,exact
-customer_contract,salesperson_person_id,none,,,,,high,no,left null,unmatched
-customer_contract,version,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Version,,high,no,,exact
-customer_contract,terms_text,none,,,,,high,no,left null,unmatched
-customer_contract,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-customer_contract,created_at,none,,,,,high,no,set by the database at load time (now()),database
-customer_contract,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-customer_contract,drafted_by,none,,,,,high,no,left null,unmatched
-customer_contract,drafted_via_agent,none,,,,,high,no,left null,unmatched
-customer_contract,activated_by,none,,,,,high,no,left null,unmatched
-customer_contract,activated_at,none,,,,,high,no,left null,unmatched
-expense_approval,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-expense_approval,expense_report_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,bp_instance_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,bp_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,outcome,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,checks,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,report_total,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,rule_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,exception_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,on_behalf_of_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,sampled,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,sample_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_approval,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_approval_policy,command_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,tier,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,threshold,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,accountable_role,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,exception_route,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,review_sample_rate,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,switched_off,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_approval_policy,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_approval_policy,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_category_hint,keyword,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_category_hint,category,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_category_hint,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_category_hint,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-expense_line,expense_report_id,wws,expense_item,Resource_Management.Get_Expense_Items,expense_report_id,,low,yes,,wws_no_field_list
-expense_line,project_id,wws,expense_item,Resource_Management.Get_Expense_Items,project_id,,low,yes,,wws_no_field_list
-expense_line,task_id,wws,expense_item,Resource_Management.Get_Expense_Items,task_id,,low,yes,,wws_no_field_list
-expense_line,expense_date,wws,expense_item,Resource_Management.Get_Expense_Items,expense_date,,low,yes,,wws_no_field_list
-expense_line,category,wws,expense_item,Resource_Management.Get_Expense_Items,category,,low,yes,,wws_no_field_list
-expense_line,amount,wws,expense_item,Resource_Management.Get_Expense_Items,amount,,low,yes,,wws_no_field_list
-expense_line,currency,wws,expense_item,Resource_Management.Get_Expense_Items,currency,,low,yes,,wws_no_field_list
-expense_line,is_billable,wws,expense_item,Resource_Management.Get_Expense_Items,is_billable,,low,yes,,wws_no_field_list
-expense_line,merchant,wws,expense_item,Resource_Management.Get_Expense_Items,merchant,,low,yes,,wws_no_field_list
-expense_line,receipt_url,none,,,,,high,no,left null,unmatched
-expense_line,memo,wws,expense_item,Resource_Management.Get_Expense_Items,memo,,low,yes,,wws_no_field_list
-expense_line,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-expense_line,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_line,receipt_hash,none,,,,,high,no,left null,unmatched
-expense_line,extracted,none,,,,,high,no,left null,unmatched
-expense_line,extracted_by,none,,,,,high,no,database default ('manual'),unmatched
-expense_line,policy_result,none,,,,,high,no,left null,unmatched
-expense_line,status,wws,expense_item,Resource_Management.Get_Expense_Items,status,,low,yes,,wws_no_field_list
-expense_report,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-expense_report,employment_id,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Expense_Report_Lines_Reference_Data/Expense_Item_Details_Data/Attendee_Reference_Data/Worker_Reference,,medium,yes,,synonym
-expense_report,company_id,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Company_Reference,,high,no,,exact
-expense_report,report_number,none,,,,,high,no,left null,unmatched
-expense_report,report_date,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-expense_report,currency,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Currency_Reference,,medium,yes,,synonym
-expense_report,total_amount,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Expense_Report_Total_Amount,,high,no,,exact
-expense_report,status,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Expense_Report_Status,,high,no,,exact
-expense_report,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-expense_report,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_report,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_rule,rule_key,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,name,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,params,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,reason_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,advice_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,active,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-expense_rule,created_at,none,,,,,high,no,set by the database at load time (now()),database
-expense_rule,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-forecast_alert_state,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,threshold_pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,crossed,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,eac_pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,measure,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,checked_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,crossed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_alert_state,event_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_threshold,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-forecast_threshold,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_threshold,pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_threshold,set_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-forecast_threshold,created_at,none,,,,,high,no,set by the database at load time (now()),database
-forecast_threshold,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-invoice,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-invoice,invoice_number,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Invoice_Number,,high,no,,exact
-invoice,company_id,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Company_Reference,,high,no,,exact
-invoice,customer_id,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Reference,,high,no,,exact
-invoice,contract_id,none,,,,,high,no,left null,unmatched
-invoice,invoice_date,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Invoice_Date,,high,no,,exact
-invoice,due_date,none,,,,,high,no,left null,unmatched
-invoice,currency,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Currency_Reference,,medium,yes,,synonym
-invoice,net_amount,none,,,,,high,no,left null,unmatched
-invoice,tax_amount,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Tax_Code_Data/Tax_Amount,,high,no,,exact
-invoice,total_amount,none,,,,,high,no,left null,unmatched
-invoice,status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Document_Status,,high,no,,exact
-invoice,payment_status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Payment_Status,,high,no,,exact
-invoice,po_number,none,,,,,high,no,left null,unmatched
-invoice,narrative,none,,,,,high,no,left null,unmatched
-invoice,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-invoice,created_at,none,,,,,high,no,set by the database at load time (now()),database
-invoice,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-invoice,scope_project_id,none,,,,,high,no,left null,unmatched
-invoice,through_date,none,,,,,high,no,left null,unmatched
-invoice,drafted_by,none,,,,,high,no,left null,unmatched
-invoice,approved_by,none,,,,,high,no,left null,unmatched
-invoice,approved_at,none,,,,,high,no,left null,unmatched
-invoice,reverses_invoice_id,none,,,,,high,no,left null,unmatched
-invoice,status_reason,none,,,,,high,no,left null,unmatched
-invoice,event_id,none,,,,,high,no,left null,unmatched
-invoice_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-invoice_line,invoice_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-invoice_line,contract_line_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Customer_Contract_Line_Reference,,medium,yes,,synonym
-invoice_line,project_id,none,,,,,high,no,left null,unmatched
-invoice_line,task_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Project_Plan_Task_Reference,,medium,yes,,synonym
-invoice_line,service_item_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Sales_Item_Reference,,medium,yes,,synonym
-invoice_line,description,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Memo,,medium,yes,,synonym
-invoice_line,quantity,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Quantity,,high,no,,exact
-invoice_line,unit_price,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Unit_Cost,,medium,yes,,synonym
-invoice_line,amount,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Extended_Amount,,medium,yes,,synonym
-invoice_line,tax_code,none,,,,,high,no,left null,unmatched
-invoice_line,revenue_category,none,,,,,high,no,left null,unmatched
-invoice_line,created_at,none,,,,,high,no,set by the database at load time (now()),database
-invoice_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-invoice_line,tax_amount,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Tax_Code_Data/Tax_Amount,,high,no,,exact
-invoice_line_source,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-invoice_line_source,invoice_line_id,raas,customer_contract_line_invoice_application,,Customer_Invoice_Line,PSA_Invoice_Proposals,medium,yes,,raas
-invoice_line_source,billable_transaction_id,raas,customer_contract_line_invoice_application,,Billable_Transaction,PSA_Invoice_Proposals,medium,yes,,raas
-invoice_line_source,amount,raas,customer_contract_line_invoice_application,,Applied_Amount,PSA_Invoice_Proposals,medium,yes,,raas
-invoice_line_source,released_at,none,,,,,high,no,left null,unmatched
-invoice_line_source,created_at,none,,,,,high,no,set by the database at load time (now()),database
-note,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-note,entity_type,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-note,entity_id,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-note,author_person_id,none,,,,,high,no,left null,unmatched
-note,body,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-note,kind,none,,,,,high,no,database default ('note'),unmatched
-note,created_at,none,,,,,high,no,set by the database at load time (now()),database
-note,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-opportunity,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-opportunity,customer_id,wws,opportunity,Revenue_Management.Get_Opportunities,customer_id,,low,yes,,wws_no_field_list
-opportunity,name,wws,opportunity,Revenue_Management.Get_Opportunities,name,,low,yes,,wws_no_field_list
-opportunity,status,wws,opportunity,Revenue_Management.Get_Opportunities,status,,low,yes,,wws_no_field_list
-opportunity,amount,wws,opportunity,Revenue_Management.Get_Opportunities,amount,,low,yes,,wws_no_field_list
-opportunity,currency,wws,opportunity,Revenue_Management.Get_Opportunities,currency,,low,yes,,wws_no_field_list
-opportunity,close_date,none,,,,,high,no,left null,unmatched
-opportunity,probability,wws,opportunity,Revenue_Management.Get_Opportunities,probability,,low,yes,,wws_no_field_list
-opportunity,owner_person_id,none,,,,,high,no,left null,unmatched
-opportunity,description,wws,opportunity,Revenue_Management.Get_Opportunities,description,,low,yes,,wws_no_field_list
-opportunity,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-opportunity,created_at,none,,,,,high,no,set by the database at load time (now()),database
-opportunity,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project,code,none,,,,,high,no,left null,unmatched
-project,name,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Name,,high,no,,exact
-project,company_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Company_Reference,,high,no,,exact
-project,customer_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Customer_Reference,,high,no,,exact
-project,contract_id,none,,,,,high,no,left null,unmatched
-project,parent_id,none,,,,,high,no,left null,unmatched
-project,portfolio,none,,,,,high,no,left null,unmatched
-project,manager_person_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Owner_Reference,,medium,yes,,synonym
-project,org_unit_id,none,,,,,high,no,left null,unmatched
-project,status,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Status_Reference,,medium,yes,,synonym
-project,billing_type,none,,,,,high,no,database default ('time_and_materials'),unmatched
-project,currency,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Currency_Reference,,medium,yes,,synonym
-project,start_date,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Start_Date,,high,no,,exact
-project,end_date,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/End_Date,,high,no,,exact
-project,budget_hours,none,,,,,high,no,left null,unmatched
-project,budget_cost,none,,,,,high,no,left null,unmatched
-project,budget_revenue,none,,,,,high,no,left null,unmatched
-project,health,none,,,,,high,no,left null,unmatched
-project,description,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Description,,high,no,,exact
-project,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-project,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_budget_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project_budget_line,project_id,raas,plan_entry_line,,Project,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,phase_id,raas,plan_entry_line,,Project_Phase,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,task_id,raas,plan_entry_line,,Project_Task,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,version,raas,plan_entry_line,,Plan_Version,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,measure,raas,plan_entry_line,,Cost_Revenue_Type,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,labor,raas,plan_entry_line,,Labor_Nonlabor,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,period_start,raas,plan_entry_line,,Plan_Period_Start,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,amount,raas,plan_entry_line,,Budget_Amount,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,project_role_id,raas,plan_entry_line,,Project_Role,PSA_Budget_vs_Actual,medium,yes,,raas
-project_budget_line,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_budget_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_budget_line,budget_version_id,none,,,,,high,no,left null,unmatched
-project_phase,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project_phase,project_id,wws,project_plan_phase,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Reference,,high,no,,exact
-project_phase,parent_id,none,,,,,high,no,left null,unmatched
-project_phase,name,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-project_phase,sort_order,none,,,,,high,no,database default (0),unmatched
-project_phase,start_date,wws,project_plan_phase,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Start_Date,,high,no,,exact
-project_phase,end_date,wws,project_plan_phase,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/End_Date,,high,no,,exact
-project_phase,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-project_phase,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_phase,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_role,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project_role,name,wws,project_role,Resource_Management.Get_Project_Worker_Roles,name,,low,yes,,wws_no_field_list
-project_role,category,wws,project_role,Resource_Management.Get_Project_Worker_Roles,category,,low,yes,,wws_no_field_list
-project_role,default_bill_rate,none,,,,,high,no,left null,unmatched
-project_role,default_cost_rate,none,,,,,high,no,left null,unmatched
-project_role,currency,wws,project_role,Resource_Management.Get_Project_Worker_Roles,currency,,low,yes,,wws_no_field_list
-project_role,description,wws,project_role,Resource_Management.Get_Project_Worker_Roles,description,,low,yes,,wws_no_field_list
-project_role,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-project_role,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_role,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_skill,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-project_skill,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-project_skill,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-project_skill,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_task,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project_task,project_id,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Reference,,high,no,,exact
-project_task,phase_id,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Phase_Reference,,high,no,,exact
-project_task,parent_id,none,,,,,high,no,left null,unmatched
-project_task,name,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-project_task,description,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Memo,,medium,yes,,synonym
-project_task,sort_order,none,,,,,high,no,database default (0),unmatched
-project_task,start_date,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Start_Date,,high,no,,exact
-project_task,end_date,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/End_Date,,high,no,,exact
-project_task,estimated_hours,none,,,,,high,no,left null,unmatched
-project_task,percent_complete,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Percent_Complete,,high,no,,exact
-project_task,is_milestone,none,,,,,high,no,database default (false),unmatched
-project_task,is_billable,none,,,,,high,no,database default (true),unmatched
-project_task,closed_for_time,none,,,,,high,no,database default (false),unmatched
-project_task,depends_on,none,,,,,high,no,left null,unmatched
-project_task,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-project_task,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_task,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_task,completed_on,none,,,,,high,no,left null,unmatched
-project_transaction,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-project_transaction,project_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Reference,,high,no,,exact
-project_transaction,task_id,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Ad_Hoc_Project_Expense_Transaction_Data/Project_Task_Reference,,medium,yes,,synonym
-project_transaction,employment_id,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Ad_Hoc_Project_Expense_Transaction_Data/Worker_Reference,,medium,yes,,synonym
-project_transaction,project_role_id,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Ad_Hoc_Project_Time_Transaction_Data/Project_Role_Reference,,high,no,,exact
-project_transaction,source_type,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-project_transaction,source_id,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Project_Transaction_Source_Reference,,high,no,,exact
-project_transaction,txn_date,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-project_transaction,quantity,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Ad_Hoc_Project_Expense_Transaction_Data/Quantity,,high,no,,exact
-project_transaction,cost_amount,none,,,,,high,no,database default (0),unmatched
-project_transaction,currency,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-project_transaction,is_billable,none,,,,,high,no,database default (true),unmatched
-project_transaction,memo,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Ad_Hoc_Project_Expense_Transaction_Data/Memo,,high,no,,exact
-project_transaction,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-project_transaction,created_at,none,,,,,high,no,set by the database at load time (now()),database
-project_transaction,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-project_transaction,reverses_transaction_id,none,,,,,high,no,left null,unmatched
-project_transaction,reason,none,,,,,high,no,left null,unmatched
-project_transaction,recorded_by,none,,,,,high,no,left null,unmatched
-rate_card,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-rate_card,name,wws,contract_rate_sheet,Revenue_Management.Get_Contract_Rate_Sheets,name,,low,yes,,wws_no_field_list
-rate_card,currency,wws,contract_rate_sheet,Revenue_Management.Get_Contract_Rate_Sheets,currency,,low,yes,,wws_no_field_list
-rate_card,valid_from,none,,,,,high,no,left null,unmatched
-rate_card,valid_to,none,,,,,high,no,left null,unmatched
-rate_card,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-rate_card,created_at,none,,,,,high,no,set by the database at load time (now()),database
-rate_card,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-rate_card_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-rate_card_line,rate_card_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-rate_card_line,project_role_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,project_role_id,,low,yes,,rest
-rate_card_line,employment_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,employment_id,,low,yes,,rest
-rate_card_line,service_item_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,service_item_id,,low,yes,,rest
-rate_card_line,rate,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,rate,,low,yes,,rest
-rate_card_line,unit,none,,,,,high,no,database default ('hour'),unmatched
-rate_card_line,created_at,none,,,,,high,no,set by the database at load time (now()),database
-rate_card_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_allocation,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-resource_allocation,resource_assignment_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-resource_allocation,period_start,rest,resource_forecast_line_allocation,Projects.get_projects_resource_forecast_lines_allocations,period_start,,low,yes,,rest
-resource_allocation,hours,rest,resource_forecast_line_allocation,Projects.get_projects_resource_forecast_lines_allocations,hours,,low,yes,,rest
-resource_allocation,created_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_allocation,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_assignment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-resource_assignment,resource_request_id,none,,,,,high,no,left null,unmatched
-resource_assignment,project_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,project_id,,low,yes,,rest
-resource_assignment,employment_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,employment_id,,low,yes,,rest
-resource_assignment,project_role_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,project_role_id,,low,yes,,rest
-resource_assignment,task_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,task_id,,low,yes,,rest
-resource_assignment,booking_type,none,,,,,high,no,database default ('hard'),unmatched
-resource_assignment,source,none,,,,,high,no,database default ('manual'),unmatched
-resource_assignment,match_score,none,,,,,high,no,left null,unmatched
-resource_assignment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_assignment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_assignment,start_date,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,start_date,,low,yes,,rest
-resource_assignment,end_date,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,end_date,,low,yes,,rest
-resource_assignment,hours_per_week,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,hours_per_week,,low,yes,,rest
-resource_assignment,booked_by_person_id,none,,,,,high,no,left null,unmatched
-resource_assignment,hard_booked_by_person_id,none,,,,,high,no,left null,unmatched
-resource_assignment,hard_booked_at,none,,,,,high,no,left null,unmatched
-resource_pool,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-resource_pool,name,wws,resource_pool,Resource_Management.Get_Resource_Pools,name,,low,yes,,wws_no_field_list
-resource_pool,owner_person_id,none,,,,,high,no,left null,unmatched
-resource_pool,rule,none,,,,,high,no,left null,unmatched
-resource_pool,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-resource_pool,created_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_pool,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_pool_member,pool_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-resource_pool_member,employment_id,wws,resource_pool,Resource_Management.Get_Resource_Pools,employment_id,,low,yes,,wws_no_field_list
-resource_pool_member,created_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_pool_member,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_request,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-resource_request,project_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Reference,,high,no,,exact
-resource_request,project_role_id,wws,project_resource_plan,Resource_Management.Get_Resource_Plans,/Response_Data/Resource_Plan/Resource_Plan_Data/Project_Resource_Plan_Detail_Data/Project_Role_Reference,,high,no,,exact
-resource_request,pool_id,none,,,,,high,no,left null,unmatched
-resource_request,status,none,,,,,high,no,database default ('open'),unmatched
-resource_request,start_date,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-resource_request,end_date,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-resource_request,hours,none,,,,,high,no,left null,unmatched
-resource_request,pct_allocation,none,,,,,high,no,left null,unmatched
-resource_request,bill_rate,none,,,,,high,no,left null,unmatched
-resource_request,cost_rate,none,,,,,high,no,left null,unmatched
-resource_request,currency,none,,,,,high,no,left null,unmatched
-resource_request,to_be_hired,none,,,,,high,no,database default (false),unmatched
-resource_request,requirements,none,,,,,high,no,left null,unmatched
-resource_request,required_skills,none,,,,,high,no,left null,unmatched
-resource_request,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-resource_request,created_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_request,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-resource_request,hours_per_week,none,,,,,high,no,left null,unmatched
-resource_request,requested_by_person_id,none,,,,,high,no,left null,unmatched
-resource_request,filled_at,none,,,,,high,no,left null,unmatched
-revenue_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-revenue_installment,revenue_schedule_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-revenue_installment,period_start,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/From_Date,,medium,yes,,synonym
-revenue_installment,period_end,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/To_Date,,medium,yes,,synonym
-revenue_installment,amount,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Total_Amount,,medium,yes,,synonym
-revenue_installment,percent_complete,none,,,,,high,no,left null,unmatched
-revenue_installment,status,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Status_Reference,,medium,yes,,synonym
-revenue_installment,recognized_at,none,,,,,high,no,left null,unmatched
-revenue_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-revenue_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-revenue_recognition,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-revenue_recognition,contract_line_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-revenue_recognition,period_start,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/From_Date,,medium,yes,,synonym
-revenue_recognition,period_end,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/To_Date,,medium,yes,,synonym
-revenue_recognition,method,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-revenue_recognition,amount,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Total_Amount,,medium,yes,,synonym
-revenue_recognition,cumulative,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-revenue_recognition,inputs,none,,,,,high,no,database default ('{}'),unmatched
-revenue_recognition,installment_ids,none,,,,,high,no,database default ('{}'),unmatched
-revenue_recognition,status,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Status_Reference,,medium,yes,,synonym
-revenue_recognition,drafted_by,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-revenue_recognition,drafted_via_agent,none,,,,,high,no,left null,unmatched
-revenue_recognition,drafted_at,none,,,,,high,no,database default (now()),unmatched
-revenue_recognition,decided_by,none,,,,,high,no,left null,unmatched
-revenue_recognition,decided_at,none,,,,,high,no,left null,unmatched
-revenue_recognition,decision_reason,none,,,,,high,no,left null,unmatched
-revenue_recognition,billed_to_date,none,,,,,high,no,left null,unmatched
-revenue_recognition,net_to_date,none,,,,,high,no,left null,unmatched
-revenue_recognition,batch_id,none,,,,,high,no,left null,unmatched
-revenue_recognition,event_id,none,,,,,high,no,left null,unmatched
-revenue_schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-revenue_schedule,contract_line_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-revenue_schedule,method,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-revenue_schedule,start_date,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/From_Date,,medium,yes,,synonym
-revenue_schedule,end_date,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/To_Date,,medium,yes,,synonym
-revenue_schedule,total_amount,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Total_Amount,,high,no,,exact
-revenue_schedule,status,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym
-revenue_schedule,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-revenue_schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database
-revenue_schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-schedule,kind,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-schedule,contract_line_id,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Contract_Line_Reference,,high,no,,exact
-schedule,template_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-schedule,total_amount,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Total_Amount,,high,no,,exact
-schedule,currency,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Currency_Reference,,medium,yes,,synonym
-schedule,start_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/From_Date,,medium,yes,,synonym
-schedule,status,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym
-schedule,created_by,none,,,,,high,no,left null,unmatched
-schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-schedule_installment,schedule_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-schedule_installment,seq,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-schedule_installment,share,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-schedule_installment,label,none,,,,,high,no,left null,unmatched
-schedule_installment,planned_date,none,,,,,high,no,left null,unmatched
-schedule_installment,milestone_task_id,none,,,,,high,no,left null,unmatched
-schedule_installment,amount,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Total_Amount,,medium,yes,,synonym
-schedule_installment,status,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Status_Reference,,medium,yes,,synonym
-schedule_installment,due_date,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Due_Date,,high,no,,exact
-schedule_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule_template,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-schedule_template,code,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,code,,low,yes,,wws_no_field_list
-schedule_template,name,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,name,,low,yes,,wws_no_field_list
-schedule_template,description,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,description,,low,yes,,wws_no_field_list
-schedule_template,created_at,none,,,,,high,no,set by the database at load time (now()),database
-schedule_template_line,template_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-schedule_template_line,seq,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-schedule_template_line,share,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-schedule_template_line,offset_months,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-schedule_template_line,by_milestone,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-schedule_template_line,label,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-service_item,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-service_item,name,wws,sales_item,Revenue_Management.Get_Sales_Items,name,,low,yes,,wws_no_field_list
-service_item,line_type,none,,,,,high,no,database default ('time_and_materials'),unmatched
-service_item,unit,none,,,,,high,no,database default ('hour'),unmatched
-service_item,unit_price,wws,sales_item,Revenue_Management.Get_Sales_Items,unit_price,,low,yes,,wws_no_field_list
-service_item,revenue_category,none,,,,,high,no,left null,unmatched
-service_item,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-service_item,created_at,none,,,,,high,no,set by the database at load time (now()),database
-service_item,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-skill,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-skill,name,wws,competency,Performance_Management.Get_Competencies,name,,low,yes,,wws_no_field_list
-skill,category,wws,competency,Performance_Management.Get_Competencies,category,,low,yes,,wws_no_field_list
-skill,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-skill,created_at,none,,,,,high,no,set by the database at load time (now()),database
-skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-skill_suggestion,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-skill_suggestion,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-skill_suggestion,created_at,none,,,,,high,no,set by the database at load time (now()),database
-skill_suggestion,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-staffing_ranking,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-staffing_ranking,resource_request_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,rank,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,score,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,skill_factor,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,availability_factor,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,factors,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,ranked_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,ranked_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-staffing_ranking,created_at,none,,,,,high,no,set by the database at load time (now()),database
-staffing_ranking,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-staffing_role,person_id,wws,resource_pool,Resource_Management.Get_Resource_Pools,person_id,,low,yes,,wws_no_field_list
-staffing_role,role,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-staffing_role,created_at,none,,,,,high,no,set by the database at load time (now()),database
-staffing_role,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-task_assignment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-task_assignment,task_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-task_assignment,employment_id,none,,,,,high,no,left null,unmatched
-task_assignment,resource_request_id,none,,,,,high,no,left null,unmatched
-task_assignment,estimated_hours,none,,,,,high,no,left null,unmatched
-task_assignment,pct_allocation,none,,,,,high,no,left null,unmatched
-task_assignment,start_date,none,,,,,high,no,left null,unmatched
-task_assignment,end_date,none,,,,,high,no,left null,unmatched
-task_assignment,created_at,none,,,,,high,no,set by the database at load time (now()),database
-task_assignment,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-tax_code,code,wws,tax_code,Financial_Management.Get_Transaction_Tax_Codes,/Response_Data/Tax_Code/Tax_Code_Data/Tax_Code_ID,,medium,yes,,synonym
-tax_code,name,wws,tax_code,Financial_Management.Get_Transaction_Tax_Codes,/Response_Data/Tax_Code/Tax_Code_Data/Tax_Code_Name,,high,no,,exact
-tax_code,rate_pct,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-tax_code,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_approval,time_entry_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,bp_instance_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,bp_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,outcome,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,checks,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,corrected,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,advice,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,billable_value,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,rule_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,exception_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,on_behalf_of_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,reject_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,sampled,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,sample_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_approval,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-time_approval_policy,command_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,tier,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,threshold,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,accountable_role,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,exception_route,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,review_sample_rate,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,switched_off,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_approval_policy,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_approval_policy,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-time_draft_removal,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-time_draft_removal,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,source,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,entry_count,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,removed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_draft_removal,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_draft_removal,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-time_entry,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-time_entry,timesheet_id,none,,,,,high,no,left null,unmatched
-time_entry,employment_id,raas,time_block,,Worker,PSA_Project_Time,medium,yes,,raas
-time_entry,project_id,raas,time_block,,Project,PSA_Project_Time,medium,yes,,raas
-time_entry,task_id,raas,time_block,,Project_Plan_Task,PSA_Project_Time,medium,yes,,raas
-time_entry,project_role_id,raas,time_block,,Project_Role,PSA_Project_Time,medium,yes,,raas
-time_entry,work_date,raas,time_block,,Reported_Date,PSA_Project_Time,medium,yes,,raas
-time_entry,hours,raas,time_block,,Quantity,PSA_Project_Time,medium,yes,,raas
-time_entry,time_type,raas,time_block,,Time_Type,PSA_Project_Time,medium,yes,,raas
-time_entry,is_billable,raas,time_block,,Billable,PSA_Project_Time,medium,yes,,raas
-time_entry,status,raas,time_block,,Status,PSA_Project_Time,medium,yes,,raas
-time_entry,comment,raas,time_block,,Comment,PSA_Project_Time,medium,yes,,raas
-time_entry,source,none,,,,,high,no,database default ('manual'),unmatched
-time_entry,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-time_entry,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_entry,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-time_entry,resubmits_time_entry_id,none,,,,,high,no,left null,unmatched
-time_period,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-time_period,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_period,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_period,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_period,closed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_period,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_period,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-time_pull_back,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-time_pull_back,time_entry_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-time_pull_back,pulled_by,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-time_pull_back,reason,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-time_pull_back,assigned_to,none,,,,,high,no,manual step: required and not in Workday; the load review sets it before go-live,unmatched
-time_pull_back,bp_instance_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-time_pull_back,bp_task_id,none,,,,,high,no,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched
-time_pull_back,held_billable_id,none,,,,,high,no,left null,unmatched
-time_pull_back,outcome,none,,,,,high,no,database default ('open'),unmatched
-time_pull_back,decided_by,none,,,,,high,no,left null,unmatched
-time_pull_back,decided_at,none,,,,,high,no,left null,unmatched
-time_pull_back,decision_comment,none,,,,,high,no,left null,unmatched
-time_pull_back,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_rule,rule_key,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,name,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,reason_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,advice_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,params,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,active,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-time_rule,created_at,none,,,,,high,no,set by the database at load time (now()),database
-time_rule,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-timesheet,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-timesheet,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,submitted_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,approved_by_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,approved_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet,created_at,none,,,,,high,no,set by the database at load time (now()),database
-timesheet,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-timesheet_submission,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-timesheet_submission,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,timesheet_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,entry_count,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,total_hours,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,submitted_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-timesheet_submission,created_at,none,,,,,high,no,set by the database at load time (now()),database
-timesheet_submission,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_profile,employment_id,wws,worker,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Reference,,medium,yes,,synonym
-worker_profile,weekly_capacity_hours,none,,,,,high,no,database default (37.5),unmatched
-worker_profile,cost_rate,none,,,,,high,no,left null,unmatched
-worker_profile,cost_currency,none,,,,,high,no,left null,unmatched
-worker_profile,location,wws,worker,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Qualification_Data/Education/Education_Data/Location,,high,no,,exact
-worker_profile,bio,none,,,,,high,no,left null,unmatched
-worker_profile,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database
-worker_profile,created_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_profile,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_skill,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_skill,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_skill,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_skill,source,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_skill,created_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_skill,last_confirmed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_skill,changed_by_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native
-worker_unavailability,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database
-worker_unavailability,employment_id,rest,time_off_entry,General.get_common_workers_time_off_entries,employment_id,,low,yes,,rest
-worker_unavailability,start_date,rest,time_off_entry,General.get_common_workers_time_off_entries,start_date,,low,yes,,rest
-worker_unavailability,end_date,rest,time_off_entry,General.get_common_workers_time_off_entries,end_date,,low,yes,,rest
-worker_unavailability,hours_per_day,none,,,,,high,no,left null,unmatched
-worker_unavailability,reason,none,,,,,high,no,left null,unmatched
-worker_unavailability,created_at,none,,,,,high,no,set by the database at load time (now()),database
-worker_unavailability,updated_at,none,,,,,high,no,set by the database at load time (now()),database
+table,column,source_type,workday_table,op_id,field_path,raas_report,confidence,inferred,default_or_step,rule,note
+ai_embedding,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+ai_embedding,entity_type,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,entity_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,field,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,chunk_no,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,content,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,model,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,embedding,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+ai_embedding,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+ai_embedding,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+billable_action,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+billable_action,billable_transaction_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,action,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,from_status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,to_status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,amount,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,event_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+billable_action,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+billable_transaction,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+billable_transaction,project_transaction_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,contract_line_id,raas,billing_line,,Customer_Contract_Line,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,project_id,raas,billing_line,,Project,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,employment_id,raas,billing_line,,Worker,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,txn_date,raas,billing_line,,Transaction_Date,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,quantity,raas,billing_line,,Quantity,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,rate,raas,billing_line,,Rate,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,amount,raas,billing_line,,Extended_Amount,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,currency,raas,billing_line,,Currency,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,status,raas,billing_line,,Billing_Status,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,unbillable_reason,raas,billing_line,,Unbillable_Reason,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,invoice_line_id,raas,billing_line,,Customer_Invoice_Line,PSA_Billable_Transactions,medium,yes,,raas,
+billable_transaction,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+billable_transaction,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+billable_transaction,rate_card_line_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,rate_rule,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,rate_valid_from,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,rate_valid_to,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,priced_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billable_transaction,schedule_installment_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+billing_installment,billing_schedule_id,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Reference,,high,no,,exact,
+billing_installment,milestone_task_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_installment,installment_date,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Installment_Date,,high,no,,exact,
+billing_installment,amount,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Total_Amount,,medium,yes,,synonym,
+billing_installment,status,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Status_Reference,,medium,yes,,synonym,
+billing_installment,invoice_line_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+billing_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+billing_schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+billing_schedule,contract_line_id,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Contract_Line_Reference,,high,no,,exact,
+billing_schedule,schedule_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_schedule,frequency,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_schedule,start_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/From_Date,,medium,yes,,synonym,
+billing_schedule,end_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/To_Date,,medium,yes,,synonym,
+billing_schedule,retention_pct,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+billing_schedule,status,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym,
+billing_schedule,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+billing_schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+billing_schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+budget_version,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+budget_version,project_id,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,Project_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+budget_version,version_no,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+budget_version,effective_from,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,Effective_From,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+budget_version,reason,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+budget_version,created_by,wws,plan_structure,Resource_Management.Get_Project_Budget_Templates,Created_By,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+budget_version,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_amendment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+contract_amendment,contract_id,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,Contract_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+contract_amendment,amendment_number,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_amendment,amendment_type,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_amendment,effective_date,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,Effective_Date,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+contract_amendment,signed_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_amendment,change_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_amendment,description,wws,customer_contract_amendment,Revenue_Management.Get_Customer_Contract_Amendments,Description,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+contract_amendment,snapshot,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_amendment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_amendment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+contract_line,contract_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym,
+contract_line,line_number,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Line_Number,,high,no,,exact,
+contract_line,service_item_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Sales_Item_Reference,,medium,yes,,synonym,
+contract_line,line_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,project_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,rate_card_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,quantity,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Quantity,,high,no,,exact,
+contract_line,unit_price,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Unit_Cost,,medium,yes,,synonym,
+contract_line,amount,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Extended_Amount,,medium,yes,,synonym,
+contract_line,revenue_category,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,revenue_treatment,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,start_date,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Customer_Contract_Line_Start_Date,,high,no,,exact,
+contract_line,end_date,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Customer_Contract_Line_End_Date,,high,no,,exact,
+contract_line,status,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Document_Status_Reference,,medium,yes,,synonym,
+contract_line,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+contract_line,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_margin_floor,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+contract_margin_floor,project_role_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+contract_margin_floor,pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+contract_margin_floor,set_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+contract_margin_floor,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_margin_floor,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_source_document,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+contract_source_document,contract_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym,
+contract_source_document,file_name,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,sha256,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,page_count,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,pages,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,citations,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,terms,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,read_by,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,read_via_agent,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,terms_acknowledged_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,terms_acknowledged_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,acknowledgement_note,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_source_document,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+contract_version,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+contract_version,contract_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym,
+contract_version,version,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Version,,high,no,,exact,
+contract_version,valid_from,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,valid_to,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,snapshot,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,replaced_by_amendment,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,reason,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,amended_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_version,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+customer_account,party_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_account,category,wws,customer,Revenue_Management.Get_Customers,/Response_Data/Customer/Customer_Data/Customer_Category_Reference,,medium,yes,,synonym,
+customer_account,billing_email,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_account,billing_address,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_account,notes,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_account,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+customer_account,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+customer_account,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+customer_contract,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+customer_contract,contract_number,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Number,,medium,yes,,synonym,
+customer_contract,name,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Contract_Name,,high,no,,exact,
+customer_contract,company_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Company_Reference,,high,no,,exact,
+customer_contract,customer_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Bill_To_Customer_Reference,,medium,yes,,synonym,
+customer_contract,bill_to_customer_id,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Bill_To_Customer_Reference,,high,no,,exact,
+customer_contract,opportunity_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,status,none,,,,,low,yes,database default ('draft'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,currency,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Currency_Reference,,medium,yes,,synonym,
+customer_contract,total_amount,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Current_Contract_Amount,,medium,yes,,synonym,
+customer_contract,effective_date,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Effective_Date,,high,no,,exact,
+customer_contract,end_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,signed_date,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Contract_Signed_Date,,high,no,,exact,
+customer_contract,payment_terms_days,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Payment_Terms_Reference,,medium,yes,,synonym,
+customer_contract,po_number,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/PO_Number,,high,no,,exact,
+customer_contract,salesperson_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,version,wws,customer_contract,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Version,,high,no,,exact,
+customer_contract,terms_text,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+customer_contract,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+customer_contract,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+customer_contract,drafted_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,drafted_via_agent,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,activated_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_contract,activated_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_approval,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+expense_approval,expense_report_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,bp_instance_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,bp_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,outcome,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,checks,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,report_total,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,rule_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,exception_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,on_behalf_of_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,sampled,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,sample_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_approval,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_approval_policy,command_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,tier,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,threshold,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,accountable_role,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,exception_route,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,review_sample_rate,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,switched_off,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_approval_policy,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_approval_policy,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_category_hint,keyword,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_category_hint,category,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_category_hint,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_category_hint,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+expense_line,expense_report_id,wws,expense_item,Resource_Management.Get_Expense_Items,Expense_Report_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,project_id,wws,expense_item,Resource_Management.Get_Expense_Items,Project_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,task_id,wws,expense_item,Resource_Management.Get_Expense_Items,Task_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,expense_date,wws,expense_item,Resource_Management.Get_Expense_Items,Date,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,category,wws,expense_item,Resource_Management.Get_Expense_Items,Category_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,amount,wws,expense_item,Resource_Management.Get_Expense_Items,Amount,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,currency,wws,expense_item,Resource_Management.Get_Expense_Items,Currency_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,is_billable,wws,expense_item,Resource_Management.Get_Expense_Items,Billable,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,merchant,wws,expense_item,Resource_Management.Get_Expense_Items,Merchant,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,receipt_url,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_line,memo,wws,expense_item,Resource_Management.Get_Expense_Items,Memo,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+expense_line,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_line,receipt_hash,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_line,extracted,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_line,extracted_by,none,,,,,low,yes,database default ('manual'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_line,policy_result,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_line,status,wws,expense_item,Resource_Management.Get_Expense_Items,Status,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_report,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+expense_report,employment_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_report,company_id,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Company_Reference,,high,no,,exact,
+expense_report,report_number,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_report,report_date,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+expense_report,currency,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Currency_Reference,,medium,yes,,synonym,
+expense_report,total_amount,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Expense_Report_Total_Amount,,high,no,,exact,
+expense_report,status,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Expense_Report_Status,,high,no,,exact,
+expense_report,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+expense_report,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_report,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_rule,rule_key,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,name,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,params,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,reason_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,advice_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,active,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_rule,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_rule,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+forecast_alert_state,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,threshold_pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,crossed,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,eac_pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,measure,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,checked_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,crossed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_alert_state,event_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_threshold,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+forecast_threshold,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_threshold,pct,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_threshold,set_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+forecast_threshold,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+forecast_threshold,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+invoice,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+invoice,invoice_number,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Invoice_Number,,high,no,,exact,
+invoice,company_id,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Company_Reference,,high,no,,exact,
+invoice,customer_id,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Reference,,high,no,,exact,
+invoice,contract_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,invoice_date,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Invoice_Date,,high,no,,exact,
+invoice,due_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,currency,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Currency_Reference,,medium,yes,,synonym,
+invoice,net_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,tax_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,total_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Document_Status,,high,no,,exact,
+invoice,payment_status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Payment_Status,,high,no,,exact,
+invoice,po_number,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,narrative,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+invoice,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+invoice,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+invoice,scope_project_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,through_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,drafted_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,approved_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,approved_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,reverses_invoice_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,status_reason,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,event_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+invoice_line,invoice_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line,contract_line_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Customer_Contract_Line_Reference,,medium,yes,,synonym,
+invoice_line,project_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line,task_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Project_Plan_Task_Reference,,medium,yes,,synonym,
+invoice_line,service_item_id,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Sales_Item_Reference,,medium,yes,,synonym,
+invoice_line,description,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Memo,,medium,yes,,synonym,
+invoice_line,quantity,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Quantity,,high,no,,exact,
+invoice_line,unit_price,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Unit_Cost,,medium,yes,,synonym,
+invoice_line,amount,wws,customer_invoice_line,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data/Extended_Amount,,medium,yes,,synonym,
+invoice_line,tax_code,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line,revenue_category,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+invoice_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+invoice_line,tax_amount,none,,,,,low,yes,database default (0),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line_source,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+invoice_line_source,invoice_line_id,raas,customer_contract_line_invoice_application,,Customer_Invoice_Line,PSA_Invoice_Proposals,medium,yes,,raas,
+invoice_line_source,billable_transaction_id,raas,customer_contract_line_invoice_application,,Billable_Transaction,PSA_Invoice_Proposals,medium,yes,,raas,
+invoice_line_source,amount,raas,customer_contract_line_invoice_application,,Applied_Amount,PSA_Invoice_Proposals,medium,yes,,raas,
+invoice_line_source,released_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice_line_source,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+note,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+note,entity_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+note,entity_id,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+note,author_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+note,body,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+note,kind,none,,,,,low,yes,database default ('note'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+note,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+note,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+opportunity,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+opportunity,customer_id,wws,opportunity,Revenue_Management.Get_Opportunities,Customer_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,name,wws,opportunity,Revenue_Management.Get_Opportunities,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,status,wws,opportunity,Revenue_Management.Get_Opportunities,Status,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,amount,wws,opportunity,Revenue_Management.Get_Opportunities,Amount,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,currency,wws,opportunity,Revenue_Management.Get_Opportunities,Currency_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,close_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+opportunity,probability,wws,opportunity,Revenue_Management.Get_Opportunities,Probability,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,owner_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+opportunity,description,wws,opportunity,Revenue_Management.Get_Opportunities,Description,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+opportunity,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+opportunity,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+opportunity,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project,code,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,name,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Name,,high,no,,exact,
+project,company_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Company_Reference,,high,no,,exact,
+project,customer_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Customer_Reference,,high,no,,exact,
+project,contract_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,parent_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,portfolio,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,manager_person_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Owner_Reference,,medium,yes,,synonym,
+project,org_unit_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,status,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Status_Reference,,medium,yes,,synonym,
+project,billing_type,none,,,,,low,yes,database default ('time_and_materials'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,currency,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Currency_Reference,,medium,yes,,synonym,
+project,start_date,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Start_Date,,high,no,,exact,
+project,end_date,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/End_Date,,high,no,,exact,
+project,budget_hours,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,budget_cost,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,budget_revenue,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,health,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,description,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Description,,high,no,,exact,
+project,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+project,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_budget_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project_budget_line,project_id,raas,plan_entry_line,,Project,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,phase_id,raas,plan_entry_line,,Project_Phase,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,task_id,raas,plan_entry_line,,Project_Task,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,version,raas,plan_entry_line,,Plan_Version,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,measure,raas,plan_entry_line,,Cost_Revenue_Type,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,labor,raas,plan_entry_line,,Labor_Nonlabor,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,period_start,raas,plan_entry_line,,Plan_Period_Start,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,amount,raas,plan_entry_line,,Budget_Amount,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,project_role_id,raas,plan_entry_line,,Project_Role,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_budget_line,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_budget_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_budget_line,budget_version_id,raas,plan_entry_line,,Plan_Structure,PSA_Budget_vs_Actual,medium,yes,,raas,
+project_phase,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project_phase,project_id,wws,project_plan_phase,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Reference,,high,no,,exact,
+project_phase,parent_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_phase,name,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_phase,sort_order,none,,,,,low,yes,database default (0),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_phase,start_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_phase,end_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_phase,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+project_phase,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_phase,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_role,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project_role,name,wws,project_role,Resource_Management.Get_Project_Worker_Roles,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+project_role,category,wws,project_role,Resource_Management.Get_Project_Worker_Roles,Category_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+project_role,default_bill_rate,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_role,default_cost_rate,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_role,currency,wws,project_role,Resource_Management.Get_Project_Worker_Roles,Currency_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+project_role,description,wws,project_role,Resource_Management.Get_Project_Worker_Roles,Description,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+project_role,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+project_role,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_role,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_skill,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+project_skill,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+project_skill,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+project_skill,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_task,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project_task,project_id,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Reference,,high,no,,exact,
+project_task,phase_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,parent_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,name,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,description,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Memo,,medium,yes,,synonym,
+project_task,sort_order,none,,,,,low,yes,database default (0),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,start_date,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Start_Date,,high,no,,exact,
+project_task,end_date,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/End_Date,,high,no,,exact,
+project_task,estimated_hours,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,percent_complete,wws,project_plan_task,Resource_Management.Get_Project_Plans,/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data/Percent_Complete,,high,no,,exact,
+project_task,is_milestone,none,,,,,low,yes,database default (false),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,is_billable,none,,,,,low,yes,database default (true),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,closed_for_time,none,,,,,low,yes,database default (false),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,depends_on,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_task,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+project_task,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_task,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_task,completed_on,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+project_transaction,project_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,task_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,employment_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,project_role_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,source_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,source_id,wws,ad_hoc_project_transaction,Revenue_Management.Get_Ad_Hoc_Project_Transactions,/Response_Data/Ad_Hoc_Project_Transaction/Ad_Hoc_Project_Transaction_Data/Project_Transaction_Source_Reference,,high,no,,exact,
+project_transaction,txn_date,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,quantity,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,cost_amount,none,,,,,low,yes,database default (0),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,currency,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,is_billable,none,,,,,low,yes,database default (true),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,memo,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+project_transaction,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_transaction,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+project_transaction,reverses_transaction_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,reason,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project_transaction,recorded_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+rate_card,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+rate_card,name,wws,contract_rate_sheet,Revenue_Management.Get_Contract_Rate_Sheets,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+rate_card,currency,wws,contract_rate_sheet,Revenue_Management.Get_Contract_Rate_Sheets,Currency_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+rate_card,valid_from,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+rate_card,valid_to,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+rate_card,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+rate_card,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+rate_card,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+rate_card_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+rate_card_line,rate_card_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+rate_card_line,project_role_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,Project_Role_Reference,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+rate_card_line,employment_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,Worker,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+rate_card_line,service_item_id,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,Sales_Item_Reference,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+rate_card_line,rate,rest,billing_rate_application,Common_Financial_Management.get_revenue_billable_transactions_billing_rate_application,Rate,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+rate_card_line,unit,none,,,,,low,yes,database default ('hour'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+rate_card_line,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+rate_card_line,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_allocation,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+resource_allocation,resource_assignment_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_allocation,period_start,rest,resource_forecast_line_allocation,Projects.get_projects_resource_forecast_lines_allocations,From_Date,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_allocation,hours,rest,resource_forecast_line_allocation,Projects.get_projects_resource_forecast_lines_allocations,Hours,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_allocation,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_allocation,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_assignment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+resource_assignment,resource_request_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,project_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Project_Reference,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,employment_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Worker,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,project_role_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Project_Role_Reference,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,task_id,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Task_Reference,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,booking_type,none,,,,,low,yes,database default ('hard'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,source,none,,,,,low,yes,database default ('manual'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,match_score,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_assignment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_assignment,start_date,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Start_Date,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,end_date,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,End_Date,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,hours_per_week,rest,resource_forecast_line,Projects.get_projects_resource_forecast_lines_allocations,Hours_Per_Week,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+resource_assignment,booked_by_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,hard_booked_by_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_assignment,hard_booked_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_pool,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+resource_pool,name,wws,resource_pool,Resource_Management.Get_Resource_Pools,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+resource_pool,owner_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_pool,rule,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_pool,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+resource_pool,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_pool,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_pool_member,pool_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_pool_member,employment_id,wws,resource_pool,Resource_Management.Get_Resource_Pools,Worker,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+resource_pool_member,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_pool_member,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_request,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+resource_request,project_id,wws,project_resource_plan,Resource_Management.Get_Resource_Plans,/Response_Data/Resource_Plan/Resource_Plan_Data/Project_Reference,,high,no,,exact,
+resource_request,project_role_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,pool_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,status,none,,,,,low,yes,database default ('open'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,start_date,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,end_date,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,hours,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,pct_allocation,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,bill_rate,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,cost_rate,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,currency,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,to_be_hired,none,,,,,low,yes,database default (false),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,requirements,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,required_skills,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+resource_request,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_request,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+resource_request,hours_per_week,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,requested_by_person_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+resource_request,filled_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+revenue_installment,revenue_schedule_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_installment,period_start,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/From_Date,,medium,yes,,synonym,
+revenue_installment,period_end,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/To_Date,,medium,yes,,synonym,
+revenue_installment,amount,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Total_Amount,,medium,yes,,synonym,
+revenue_installment,percent_complete,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_installment,status,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Status_Reference,,medium,yes,,synonym,
+revenue_installment,recognized_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+revenue_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+revenue_recognition,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+revenue_recognition,contract_line_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,period_start,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/From_Date,,medium,yes,,synonym,
+revenue_recognition,period_end,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/To_Date,,medium,yes,,synonym,
+revenue_recognition,method,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,amount,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Total_Amount,,medium,yes,,synonym,
+revenue_recognition,cumulative,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,inputs,none,,,,,low,yes,database default ('{}'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,installment_ids,none,,,,,low,yes,database default ('{}'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,status,wws,revenue_recognition_installment,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Revenue_Recognition_Installment_Data/Status_Reference,,medium,yes,,synonym,
+revenue_recognition,drafted_by,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,drafted_via_agent,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,drafted_at,none,,,,,low,yes,database default (now()),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,decided_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,decided_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,decision_reason,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,billed_to_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,net_to_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,batch_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_recognition,event_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+revenue_schedule,contract_line_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_schedule,method,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_schedule,start_date,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/From_Date,,medium,yes,,synonym,
+revenue_schedule,end_date,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/To_Date,,medium,yes,,synonym,
+revenue_schedule,total_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+revenue_schedule,status,wws,revenue_recognition_schedule,Revenue_Management.Get_Revenue_Recognition_Schedules,/Response_Data/Revenue_Recognition_Schedule/Revenue_Recognition_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym,
+revenue_schedule,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+revenue_schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+revenue_schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+schedule,kind,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule,contract_line_id,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Contract_Line_Reference,,high,no,,exact,
+schedule,template_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule,total_amount,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule,currency,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Currency_Reference,,medium,yes,,synonym,
+schedule,start_date,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/From_Date,,medium,yes,,synonym,
+schedule,status,wws,billing_schedule,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Schedule_Status_Reference,,medium,yes,,synonym,
+schedule,created_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule_installment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+schedule_installment,schedule_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,seq,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,share,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,label,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,planned_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,milestone_task_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+schedule_installment,amount,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Total_Amount,,medium,yes,,synonym,
+schedule_installment,status,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Status_Reference,,medium,yes,,synonym,
+schedule_installment,due_date,wws,billing_installment,Revenue_Management.Get_Billing_Schedules,/Response_Data/Billing_Schedule/Billing_Schedule_Data/Billing_Installment_Data/Due_Date,,high,no,,exact,
+schedule_installment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule_installment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule_template,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+schedule_template,code,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,Code,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+schedule_template,name,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+schedule_template,description,wws,billing_schedule_template,Revenue_Management.Get_Billing_Schedule_Templates,Description,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+schedule_template,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+schedule_template_line,template_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+schedule_template_line,seq,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+schedule_template_line,share,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+schedule_template_line,offset_months,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+schedule_template_line,by_milestone,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+schedule_template_line,label,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+service_item,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+service_item,name,wws,sales_item,Revenue_Management.Get_Sales_Items,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+service_item,line_type,none,,,,,low,yes,database default ('time_and_materials'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+service_item,unit,none,,,,,low,yes,database default ('hour'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+service_item,unit_price,wws,sales_item,Revenue_Management.Get_Sales_Items,Unit_Price,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+service_item,revenue_category,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+service_item,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+service_item,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+service_item,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+skill,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+skill,name,wws,competency,Performance_Management.Get_Competencies,Name,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+skill,category,wws,competency,Performance_Management.Get_Competencies,Category_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+skill,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+skill,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+skill_suggestion,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+skill_suggestion,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,project_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+skill_suggestion,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+skill_suggestion,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+staffing_ranking,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+staffing_ranking,resource_request_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,rank,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,score,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,skill_factor,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,availability_factor,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,factors,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,ranked_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,ranked_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+staffing_ranking,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+staffing_ranking,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+staffing_role,person_id,wws,resource_pool,Resource_Management.Get_Resource_Pools,Person_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+staffing_role,role,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+staffing_role,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+staffing_role,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+task_assignment,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+task_assignment,task_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,employment_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,resource_request_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,estimated_hours,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,pct_allocation,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,start_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,end_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+task_assignment,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+task_assignment,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+tax_code,code,wws,tax_code,Financial_Management.Get_Transaction_Tax_Codes,/Response_Data/Tax_Code/Tax_Code_Data/Tax_Code_ID,,medium,yes,,synonym,
+tax_code,name,wws,tax_code,Financial_Management.Get_Transaction_Tax_Codes,/Response_Data/Tax_Code/Tax_Code_Data/Tax_Code_Name,,high,no,,exact,
+tax_code,rate_pct,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+tax_code,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_approval,time_entry_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,bp_instance_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,bp_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,outcome,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,checks,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,corrected,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,advice,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,billable_value,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,rule_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,exception_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,decided_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,on_behalf_of_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,decided_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,reject_reason,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,sampled,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,sample_task_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_approval,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_approval_policy,command_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,tier,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,rule_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,rule_version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,threshold,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,amount_limit,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,accountable_role,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,exception_route,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,review_sample_rate,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,switched_off,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_approval_policy,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_approval_policy,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_draft_removal,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+time_draft_removal,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,source,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,entry_count,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,removed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_draft_removal,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_draft_removal,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_entry,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+time_entry,timesheet_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_entry,employment_id,raas,time_block,,Worker,PSA_Project_Time,medium,yes,,raas,
+time_entry,project_id,raas,time_block,,Project,PSA_Project_Time,medium,yes,,raas,
+time_entry,task_id,raas,time_block,,Project_Plan_Task,PSA_Project_Time,medium,yes,,raas,
+time_entry,project_role_id,raas,time_block,,Project_Role,PSA_Project_Time,medium,yes,,raas,
+time_entry,work_date,raas,time_block,,Reported_Date,PSA_Project_Time,medium,yes,,raas,
+time_entry,hours,raas,time_block,,Quantity,PSA_Project_Time,medium,yes,,raas,
+time_entry,time_type,raas,time_block,,Time_Type,PSA_Project_Time,medium,yes,,raas,
+time_entry,is_billable,raas,time_block,,Billable,PSA_Project_Time,medium,yes,,raas,
+time_entry,status,raas,time_block,,Status,PSA_Project_Time,medium,yes,,raas,
+time_entry,comment,raas,time_block,,Comment,PSA_Project_Time,medium,yes,,raas,
+time_entry,source,none,,,,,low,yes,database default ('manual'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_entry,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+time_entry,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_entry,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_entry,resubmits_time_entry_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_period,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+time_period,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_period,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_period,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_period,closed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_period,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_period,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_pull_back,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+time_pull_back,time_entry_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,pulled_by,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,reason,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,assigned_to,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,bp_instance_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,bp_task_id,none,,,,,low,yes,manual step: the loader resolves it from the parent row loaded earlier (load key match),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,held_billable_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,outcome,none,,,,,low,yes,database default ('open'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,decided_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,decided_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,decision_comment,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+time_pull_back,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_rule,rule_key,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,version,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,name,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,reason_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,advice_template,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,params,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,active,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+time_rule,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+time_rule,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+timesheet,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+timesheet,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,status,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,submitted_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,approved_by_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,approved_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+timesheet,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+timesheet_submission,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+timesheet_submission,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,period_start,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,period_end,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,timesheet_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,entry_count,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,total_hours,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,submitted_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+timesheet_submission,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+timesheet_submission,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_profile,employment_id,wws,worker,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Reference,,medium,yes,,synonym,
+worker_profile,weekly_capacity_hours,none,,,,,low,yes,database default (37.5),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_profile,cost_rate,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_profile,cost_currency,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_profile,location,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_profile,bio,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_profile,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields with no column here (worktags, custom fields)",database,
+worker_profile,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_profile,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_skill,employment_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_skill,skill_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_skill,proficiency,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_skill,source,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_skill,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_skill,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_skill,last_confirmed_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_skill,changed_by_person_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+worker_unavailability,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+worker_unavailability,employment_id,rest,time_off_entry,General.get_common_workers_time_off_entries,Worker,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+worker_unavailability,start_date,rest,time_off_entry,General.get_common_workers_time_off_entries,Start_Date,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+worker_unavailability,end_date,rest,time_off_entry,General.get_common_workers_time_off_entries,End_Date,,low,yes,,rest,field named by guess from a KB field name: confirm against a live response
+worker_unavailability,hours_per_day,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_unavailability,reason,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+worker_unavailability,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+worker_unavailability,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
