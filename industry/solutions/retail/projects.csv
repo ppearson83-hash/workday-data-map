@@ -1,0 +1,5 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Location,Start,End
+RTL_PJ_S205,Open store 205 (new US store),RTL_CO_US,RTL_CC_PROPERTY,Capital,"1380 until opening, then 1300 and 1320; pre-opening costs to 6630",RTL_LOC_HQ,2027-03-07,2027-10-02
+RTL_PJ_REFIT_S102,Refit store 102 Cleveland,RTL_CO_US,RTL_CC_PROPERTY,Capital,"1380 until handover, then 1300 and 1320",RTL_LOC_S102,2027-05-02,2027-08-07
+RTL_PJ_S505,Open store 505 (new UK store),RTL_CO_UK,RTL_CC_PROPERTY,Capital,"1380 until opening, then 1300 and 1320; pre-opening costs to 6630",RTL_LOC_UK_SO,2027-04-04,2027-11-06
+RTL_PJ_PEAK27,Peak trading readiness 2027,RTL_CO_US,RTL_CC_STORES_US,Expense,,RTL_LOC_HQ,2027-08-01,2028-01-29

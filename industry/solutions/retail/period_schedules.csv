@@ -1,0 +1,5 @@
+Period schedule ID,Name,Frequency,Period ends,Pay date,Time entry cut-off
+RTL_PS_US_WEEKLY,"US weekly, retail week",Weekly,Saturday (Sunday to Saturday retail week),Following Friday,Monday 10:00 store time: managers approve time clock hours
+RTL_PS_US_BIWEEKLY,US biweekly,Biweekly,Every other Saturday,Following Friday,Monday 10:00
+RTL_PS_UK_WEEKLY,UK weekly in arrears,Weekly,Saturday,Friday of the following week,Monday 12:00
+RTL_PS_UK_MONTHLY,UK monthly,Monthly,Last day of the calendar month,Last working day,20th of the month

@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+RTL_RT_90DAY,90-day review,90 days after hire,Attendance; customer service; till accuracy; outcome: confirm or end,Confirm / end
+RTL_RT_HOURLY,Hourly annual conversation,"February, after peak",Strengths; one thing to improve; availability for next year,Meets / exceeds / below
+RTL_RT_MGR,Store manager annual review,February to March; feeds the April merit,Store KPIs; people; safety and compliance; manager rating; district calibration,1 to 5
+RTL_RT_SEASON_END,End of season review,Last week of the seasonal contract,Attendance; performance; rehire eligible yes or no; offer of a permanent role,Rehire / do not rehire

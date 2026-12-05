@@ -1,0 +1,10 @@
+Course ID,Title,Topic,Minutes,Retrain every (months),Keeps certification,Audience
+RTL_LC_AGE,Age-restricted sales,RTL_LT_COMPLIANCE,30,12,RTL_CERT_AGE,Everyone who uses a till
+RTL_LC_CASH,Cash handling and till procedures,RTL_LT_COMPLIANCE,45,24,RTL_CERT_CASH,Store staff
+RTL_LC_CARD,Card data handling,RTL_LT_COMPLIANCE,20,12,RTL_CERT_CARD,"Store, customer service and sales audit staff"
+RTL_LC_FIRE,Fire marshal,RTL_LT_SAFETY,180,36,RTL_CERT_FIRE,Keyholders and managers
+RTL_LC_MANUAL,Manual handling,RTL_LT_SAFETY,40,24,,Stock associates and distribution staff
+RTL_LC_HAZGOODS,Hazardous goods shipping,RTL_LT_SAFETY,60,24,RTL_CERT_HAZGOODS,Distribution staff
+RTL_LC_SERVICE,Serving customers well,RTL_LT_SERVICE,60,,,Store associates
+RTL_LC_SCHEDULING,Scheduling and the labour model,RTL_LT_LEADERSHIP,90,,,Store and assistant store managers
+RTL_LC_LP,Lawful detention and evidence handling,RTL_LT_COMPLIANCE,120,12,RTL_CERT_LP,Loss prevention
