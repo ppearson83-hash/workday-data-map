@@ -1,0 +1,125 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - corporate bank account,Asset,AM_S_CASH,Branch,D6,One per bank account; bank statements reconcile against it
+1010,Cash - fee collection account,Asset,AM_S_CASH,,D6,Fees paid by the funds' depositaries and by mandate clients land here
+1020,Cash - payroll account,Asset,AM_S_CASH,,D6,
+1030,Nostro account - fund dealing,Asset,AM_S_CASH,Fund,D7,Dealing account of the UK authorised fund manager: subscription and redemption cash passes through within the delivery-versus-payment window; anything held past it moves to a client money account held off balance sheet; reconciled to the transfer agent every day
+1040,Dealing suspense,Asset,AM_S_CASH,Fund,D7,Unmatched dealing cash; must be cleared within two business days and aged daily
+1050,Cash in transit,Asset,AM_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Trade receivables - management fees,Asset,AM_S_AR,Customer;Customer contract;Fund,D6,Control account for fee invoices to funds and mandate clients
+1110,Expected credit loss allowance - fee receivables,Asset,AM_S_AR,Customer;Credit stage,D5,Contra asset under the simplified approach (provision matrix by days past due)
+1120,Accrued management fee income,Asset,AM_S_AR,Customer contract;Fund;Share class,D5,Fees earned daily from assets under management and not yet invoiced (invoiced monthly in arrears)
+1130,Accrued performance fee income,Asset,AM_S_AR,Customer contract;Fund;Share class,D5,Performance fees only once crystallised at the end of the performance period
+1140,Unapplied client cash,Asset,AM_S_AR,Customer,D6,Contra asset until payments are matched to fee invoices
+1150,Other receivables,Asset,AM_S_AR,,D6,
+1200,Seed investments in funds,Asset,AM_S_INVEST,Fund;Share class;Portfolio book,D5,Group units in its own funds at net asset value; fair value through profit or loss
+1210,Derivative financial instruments - assets,Asset,AM_S_INVEST,Portfolio book;Fund,D5,Futures and forwards hedging seed investments at fair value
+1220,Money market fund and treasury deposits,Asset,AM_S_INVEST,Portfolio book,D6,Liquid assets held against the regulatory liquidity requirement
+1230,General partner commitment in private credit fund,Asset,AM_S_INVEST,Fund;Portfolio book,D5,The general partner's own commitment to the private credit fund at fair value
+1240,Carried interest receivable,Asset,AM_S_INVEST,Fund,D5,"Accrued carried interest of the general partner, at the amount not expected to reverse"
+1300,Loans and advances to customers - fund bridge loans,Asset,AM_S_LOANS,Customer;Fund;Credit stage;Portfolio book,D1,Bridge loans to the private credit fund ahead of capital calls; amortised cost
+1310,Expected credit loss allowance - loans,Asset,AM_S_LOANS,Customer;Credit stage,D5,Staged allowance on bridge loans certified by risk each quarter
+1320,Accrued interest receivable,Asset,AM_S_LOANS,Customer;Portfolio book,D1,Daily interest on bridge loans and deposits
+1400,Prepaid expenses,Asset,AM_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1410,Prepaid investment data licences,Asset,AM_S_PREPAID,Cost center,D5,Annual index and market data licences paid in advance
+1420,Fund launch cost reimbursement receivable,Asset,AM_S_PREPAID,Fund;Project,D5,Recognised only once the fund has reached the size at which it repays launch costs and repayment is virtually certain; the costs themselves are expensed to 6145
+1450,VAT recoverable,Asset,AM_S_PREPAID,Branch,D8,
+1500,Computer equipment,Asset,AM_S_NCA,Cost center,D5,Business assets register
+1510,Accumulated depreciation - computer equipment,Asset,AM_S_NCA,Cost center,D5,
+1520,Leasehold improvements and furniture,Asset,AM_S_NCA,Cost center,D5,
+1530,Accumulated depreciation - leasehold and furniture,Asset,AM_S_NCA,Cost center,D5,
+1550,Right-of-use assets,Asset,AM_S_NCA,Cost center,D3,"Office leases in London, Luxembourg, Frankfurt and New York"
+1560,Accumulated depreciation - right-of-use assets,Asset,AM_S_NCA,Cost center,D3,
+1600,Intercompany receivable,Asset,AM_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1610,Intercompany loan receivable,Asset,AM_S_IC_A,Intercompany affiliate,D8,
+1620,Investment in subsidiaries,Asset,AM_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,AM_S_AP,,D6,Control account for supplier invoices
+2010,Goods and services received not invoiced,Liability,AM_S_AP,Cost center;Spend category,D5,Receipt accruals
+2020,Accrued expenses,Liability,AM_S_AP,Cost center;Spend category,D5,
+2030,Accrued distribution rebates and trail commission,Liability,AM_S_AP,Customer;Fund;Share class,D5,Rebates owed to platforms and trail owed to distributors; paid quarterly
+2040,Accrued fund expense cap support,Liability,AM_S_AP,Fund,D5,Fund costs above the capped ongoing charge that the manager must reimburse
+2060,Expense reports payable,Liability,AM_S_AP,,D6,
+2070,Corporate card payable,Liability,AM_S_AP,,D6,
+2100,Accrued bonus - current year,Liability,AM_S_REM,Cost center,D5,Bonus pool accrued monthly; the upfront cash part is paid in March
+2110,Deferred bonus liability - cash,Liability,AM_S_REM,Cost center,D5,Deferred cash awards spread over the vesting period; subject to malus and clawback
+2120,Deferred bonus liability - fund units,Liability,AM_S_REM,Cost center;Fund,D5,Deferred awards notionally invested in the group's funds; revalued to the fund's price each month
+2130,Carried interest payable to employees,Liability,AM_S_REM,Fund,D5,The share of carried interest allocated to the private credit team; vests and pays only when the general partner receives cash
+2150,Customer deposits - subscription monies received before dealing,Liability,AM_S_CLIENT,Customer;Fund,D7,Investor money received ahead of the dealing point within the delivery-versus-payment window; passed to the fund at the next valuation
+2160,Redemption monies payable to investors,Liability,AM_S_CLIENT,Customer;Fund,D7,
+2170,Deferred revenue - fees invoiced in advance,Liability,AM_S_CLIENT,Customer;Customer contract;Revenue category,D5,Quarterly-in-advance mandate fees released over the quarter
+2180,Derivative financial instruments - liabilities,Liability,AM_S_CLIENT,Portfolio book;Fund,D5,
+2200,VAT payable,Liability,AM_S_TAXL,Branch,D8,Luxembourg and German VAT on non-exempt services
+2210,Payroll taxes payable,Liability,AM_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,AM_S_TAXL,,D6,
+2230,Net wages payable,Liability,AM_S_TAXL,,D6,
+2240,Income tax payable,Liability,AM_S_TAXL,Branch,D8,
+2300,Lease liabilities - current,Liability,AM_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,AM_S_NCL,,D3,
+2320,Deferred tax liability,Liability,AM_S_NCL,,D3,
+2330,Deferred bonus liability - non-current,Liability,AM_S_NCL,Cost center,D5,Deferred awards vesting after more than 12 months
+2400,Intercompany payable,Liability,AM_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,AM_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,AM_S_EQUITY,,D8,
+3010,Share premium,Equity,AM_S_EQUITY,,D8,
+3020,Share-based payment reserve,Equity,AM_S_EQUITY,,D5,Credit side of the partner equity incentive plan
+3030,Hedging reserve - cash flow hedges of fee income,Equity,AM_S_EQUITY,,D3,Effective part of forwards that hedge forecast US dollar fee income of the UK company
+3100,Retained earnings,Equity,AM_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,AM_S_EQUITY,,D8,Translation of the euro and US dollar companies into sterling
+4000,Management fee revenue,Revenue,AM_S_FEES,Customer;Customer contract;Revenue category;Sales item;Fund;Share class;Product strategy;Region;Client segment,D1,Accrued daily on assets under management at the share class rate; invoiced monthly in arrears
+4010,Performance fee revenue,Revenue,AM_S_FEES,Customer;Customer contract;Revenue category;Sales item;Fund;Share class;Product strategy,D5,Recognised only when it crystallises and can no longer reverse (end of the performance period)
+4020,Carried interest income,Revenue,AM_S_FEES,Fund;Revenue category,D5,"General partner's carried interest, recognised only to the extent a significant reversal is highly unlikely"
+4030,Fee and commission income - fund administration and registrar fees,Revenue,AM_S_FEES,Customer;Customer contract;Revenue category;Sales item;Fund;Region;Client segment,D1,Fixed fees charged to the funds for oversight and transfer agency services
+4040,Segregated mandate fee revenue,Revenue,AM_S_FEES,Customer;Customer contract;Revenue category;Sales item;Fund;Product strategy;Region;Client segment,D1,"Tiered fee on mandate assets, invoiced quarterly"
+4100,Distribution rebates and trail commission,Revenue,AM_S_DISTCOST,Customer;Fund;Share class;Region;Client segment,D1,Contra revenue: rebates to platforms and trail to distributors
+4110,Fund expense cap support,Revenue,AM_S_FUNDCOST,Fund,D5,Contra revenue: fund costs reimbursed above the capped ongoing charge
+4120,Cost of sales - third-party sub-advisory fees,Expense,AM_S_DISTCOST,Fund;Product strategy;Spend category,D1,Fees paid to outside sub-advisers that run part of a fund; netted from gross fees for the net revenue line
+4300,Intercompany revenue - delegated portfolio management fees,Revenue,AM_S_FEES,Intercompany affiliate,D8,Fee from the Luxembourg and US companies for delegated portfolio management; eliminated on consolidation
+5000,Interest income,Revenue,AM_S_INVINC,Customer;Portfolio book,D1,Interest on bridge loans and treasury deposits (effective interest method)
+5010,Interest expense,Expense,AM_S_INVINC,Portfolio book,D1,Includes lease interest and the revolving credit facility
+5020,Net gain or loss on seed investments,Expense,AM_S_INVINC,Fund;Share class;Portfolio book,D5,Fair value movement on seed units each month at net asset value
+5030,Net gain or loss on derivatives - seed hedging,Expense,AM_S_INVINC,Fund;Portfolio book,D5,Futures and forwards that offset seed market risk
+5040,Expected credit loss charge,Expense,AM_S_INVINC,Customer;Credit stage,D5,Movement in the allowances on accounts 1110 and 1310
+5050,Treasury funding charge (transfer pricing),Expense,AM_S_INVINC,Cost center;Portfolio book;Product strategy,D3,Internal charge from treasury to the investment teams for seed capital and liquidity; nets to zero across the group
+5060,Treasury funding credit (transfer pricing),Revenue,AM_S_INVINC,Cost center;Portfolio book,D3,Treasury's side of the internal funding charge
+6000,Salaries and wages,Expense,AM_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,AM_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,AM_S_PEOPLE,Cost center,D1,
+6030,Annual bonus - upfront cash,Expense,AM_S_PEOPLE,Cost center,D5,
+6040,Deferred bonus expense,Expense,AM_S_PEOPLE,Cost center;Fund,D5,"Deferred awards expensed over the vesting period, including the fund unit revaluation"
+6050,Share-based payment expense,Expense,AM_S_PEOPLE,Cost center,D5,Partner equity incentive plan spread over vesting
+6060,Carried interest expense,Expense,AM_S_PEOPLE,Cost center;Fund,D5,The team's share of carried interest as an employee benefit
+6070,Performance fee share,Expense,AM_S_PEOPLE,Cost center;Fund,D5,Share of crystallised performance fees paid to the fund managers through payroll
+6080,Contractors,Expense,AM_S_PEOPLE,Cost center;Spend category,D1,
+6090,Recruiting,Expense,AM_S_PEOPLE,Cost center;Spend category,D1,
+6095,Training and professional qualifications,Expense,AM_S_PEOPLE,Cost center;Spend category,D1,
+6100,Market data and index licences,Expense,AM_S_DATA,Cost center;Spend category;Product strategy,D1,
+6110,Research and broker research payments,Expense,AM_S_DATA,Cost center;Spend category;Product strategy,D1,Research paid from the manager's own resources
+6120,Portfolio management and trading systems,Expense,AM_S_DATA,Cost center;Spend category,D1,
+6130,Fund administration and transfer agency fees,Expense,AM_S_DATA,Cost center;Spend category;Fund,D1,Third-party administrator fees the manager bears
+6140,Distribution and marketing costs,Expense,AM_S_DATA,Cost center;Spend category;Region;Client segment,D1,
+6145,Fund launch costs,Expense,AM_S_DATA,Cost center;Spend category;Fund;Project,D1,"Start-up costs of a new fund, expensed as incurred"
+6200,Software subscriptions (corporate),Expense,AM_S_TECH,Cost center;Spend category,D1,
+6210,Hosting and data services,Expense,AM_S_TECH,Cost center;Spend category,D1,
+6220,Rent and occupancy,Expense,AM_S_TECH,Cost center;Spend category,D1,
+6230,Computer equipment (expensed),Expense,AM_S_TECH,Cost center;Spend category,D1,
+6300,Travel and accommodation,Expense,AM_S_GA,Cost center;Spend category,D1,
+6310,Client entertainment,Expense,AM_S_GA,Cost center;Spend category,D1,Recorded against the gifts and entertainment register
+6320,Legal fees,Expense,AM_S_GA,Cost center;Spend category,D1,
+6330,Audit and accounting fees,Expense,AM_S_GA,Cost center;Spend category,D1,
+6340,Professional indemnity and directors insurance,Expense,AM_S_GA,Cost center;Spend category,D1,
+6350,Regulatory fees and levies,Expense,AM_S_GA,Cost center;Spend category;Branch,D8,"Regulator, compensation scheme and supervisory levies in each country"
+6360,Bank charges,Expense,AM_S_GA,Cost center,D6,
+6370,Bad debt expense,Expense,AM_S_GA,Customer,D5,Write-offs not covered by the allowance
+6380,Intercompany fee - delegated portfolio management,Expense,AM_S_GA,Intercompany affiliate,D8,Paid by the Luxembourg and US companies to the UK company; eliminated on consolidation
+6390,Office supplies and sundry,Expense,AM_S_GA,Cost center;Spend category,D1,
+6400,Depreciation - computer equipment,Expense,AM_S_DA,Cost center,D5,
+6410,Depreciation - leasehold and furniture,Expense,AM_S_DA,Cost center,D5,
+6420,Depreciation - right-of-use assets,Expense,AM_S_DA,Cost center,D3,
+7000,Realised foreign exchange gain or loss,Expense,AM_S_OTHER,,D8,
+7010,Unrealised foreign exchange gain or loss,Expense,AM_S_OTHER,,D8,Revaluation of open foreign-currency balances
+7020,Hedge ineffectiveness,Expense,AM_S_OTHER,,D5,Ineffective part of the fee income cash flow hedges
+8000,Current income tax expense,Expense,AM_S_TAX,Branch,D8,
+8010,Deferred income tax expense,Expense,AM_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,AM_S_STAT,Cost center,D4,Drives allocations and per-head metrics
+9010,Assets under management (statistical),Statistical,AM_S_STAT,Fund;Share class;Product strategy;Client segment,D7,Month-end assets under management from the fund administrator; the base for fee accruals and the regulatory K-factor
+9020,Net flows (statistical),Statistical,AM_S_STAT,Fund;Share class;Client segment;Region,D7,Subscriptions less redemptions in the month
+9030,Fee margin in basis points (statistical),Statistical,AM_S_STAT,Fund;Share class,D7,Net fee revenue over average assets under management

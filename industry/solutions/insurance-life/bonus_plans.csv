@@ -1,0 +1,4 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+LIFE_BP_CORP,Company bonus,"8% of salary (IC), 15% (M1-M2), 30% (E1)",Annually in March,Salaried employees not on a commission or regulated plan,Funded on operating earnings and new business value; a conduct breach removes it
+LIFE_BP_REGULATED,Senior manager and material risk taker deferred bonus (UK),30% to 60% of salary,60% in March; 40% deferred in equal parts over three years,Senior manager function holders and material risk takers in the UK company,Malus before vesting and clawback for seven years; the remuneration committee approves every award
+LIFE_BP_ADVISER,Adviser balanced scorecard bonus (UK),Up to 20% of salary,Quarterly,Financial advisers,Paid only when the quarter's advice file reviews pass; a failed suitability review removes that quarter

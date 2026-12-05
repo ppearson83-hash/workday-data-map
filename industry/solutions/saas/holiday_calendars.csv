@@ -1,0 +1,4 @@
+Holiday calendar ID,Name,Country,Used by
+SAAS_HC_US,US company holidays,US,US locations and remote US
+SAAS_HC_UK,England bank holidays,GB,London
+SAAS_HC_AU,New South Wales public holidays,AU,Sydney

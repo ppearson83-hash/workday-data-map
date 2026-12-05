@@ -228,7 +228,7 @@
     "HR-022"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-007",
@@ -1093,6 +1093,83 @@
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
    "status": "done"
+  },
+  {
+   "id": "HR-032",
+   "title": "Pay-bearing HR corrections need approval and the pay-change guards",
+   "type": "build",
+   "problem": "An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.",
+   "outcome": "A correction that changes pay goes through an approval and the same guards as a normal pay change, so there is no side door around pay controls.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A correction that changes pay does not apply until someone other than the requester approves it.",
+    "Two people cannot approve each other's pay corrections; the reciprocity test from the pay-change guards passes for corrections.",
+    "A correction that does not touch pay still works as it does today.",
+    "Every pay-bearing correction is logged with who asked, who approved and the before and after values."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "HR-033",
+   "title": "Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads",
+   "type": "build",
+   "problem": "Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.",
+   "outcome": "A reader without the compensation grant sees the task but no pay figures, and every read of pay figures in a task is logged.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A delegate without the compensation grant sees no amount, percentage, grade range or compa-ratio on pay change, job change and hire tasks.",
+    "A reader with the grant still sees them, and the read is written to the read log.",
+    "The leak suite covers all three task kinds."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "HR-034",
+   "title": "Pay-carrying process columns readable only by the initiator and logged functions",
+   "type": "build",
+   "problem": "The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.",
+   "outcome": "For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.",
+    "A reader with the grant gets them through a function that writes to the read log.",
+    "Processes that carry no pay are unchanged.",
+    "The leak suite covers the fallback case."
+   ],
+   "depends_on": [
+    "HR-033"
+   ],
+   "status": "proposed"
   }
  ]
 }

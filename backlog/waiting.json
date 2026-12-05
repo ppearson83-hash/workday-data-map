@@ -1,25 +1,5 @@
 [
  {
-  "title": "Release PR 460 (expenses from a receipt)",
-  "note": "Security has reviewed it and it is ready. Auto mode stopped the thread from releasing it, so it needs your tap on the card in the Finance app thread.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
- },
- {
-  "title": "Sign off sending job titles to Salesforce",
-  "note": "The code is merged (PR 440). The live load now sends each worker's job title to the Salesforce contact, which widens the people data you signed off earlier, so it waits for your yes in the prebuilt connectors thread.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
- },
- {
-  "title": "Add three secrets to the fabric environment: FABRIC_READER_CLIENT_SECRET, FABRIC_READER_CLIENT_ID and FABRIC_READER_OBJECT_ID",
-  "note": "Every Fabric deploy now signs in as a plain reader and proves it cannot reach data outside the model (pull request 380, merged). The reader app, the read-only share and the admin setting are already set up. Deploys stop on purpose until these three secrets exist, and secrets have to come from you.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
- },
- {
-  "title": "Sign in to the demo tenant in Chrome so the report packs can be built, and add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret",
-  "note": "You said go for building the 13 proof reports in the demo tenant. That work is waiting on you being signed in to the tenant in Chrome. The read-back check (pull request 359) also needs the secret to name the report owner.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
- },
- {
   "title": "Run bash tenantbuild/inputs/new_key.sh once, before the first customer input file",
   "note": "Customer input files are now stored sealed and only opened in memory with the TB_INPUT_KEY secret (pull request 361). The script makes that key. It has to be you, because only you handle secrets.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"

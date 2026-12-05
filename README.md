@@ -28,6 +28,14 @@ Then open http://localhost:4000/hub. It links every page and document:
 
 `local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. Everything is served from this repo, DuckDB-WASM and fonts included (MAP-010), so it works offline.
 
+## Check before you push
+
+`tools/precheck.sh` runs, on your own machine, the CI suites your committed branch will trigger (the same plan as
+`ci.yml`): the cheap checks, the pipeline rebuild with its drift check and pytest, and, with a local Postgres, the
+schema load, collision checks and the database tests you changed. `--quick` does the static checks in seconds;
+`--db-all` adds every core database test. `--help` gives the one-line Postgres container. CI still runs everything
+and `ci-gate` stays the required check; see `.github/CI_GATE.md`.
+
 ## Coverage scorecard
 
 The explorer's **Coverage** view shows, for HR, Finance and PSA, how many catalog tables there are, how many are stubs, how many have a mapped API operation, and how many are in a knowledge base, with each number clickable to list the tables behind it. `pipeline/coverage.py` builds it into `data/coverage.parquet` (one row per table) and `data/coverage_areas.parquet` (one row per area), reading the KB conformance counts from `kb/reports/<kb>.json`.

@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+XRE_LYR_PRORATA,Pro rata (no layer),Layer,Quota share and surplus treaties share from the first unit of loss
+XRE_LYR_WORKING,Working layer,Layer,Low layer expected to pay most years
+XRE_LYR_L1,Layer 1,Layer,First excess layer above the retention
+XRE_LYR_L2,Layer 2,Layer,Middle catastrophe layer
+XRE_LYR_L3,Layer 3,Layer,Upper catastrophe layer
+XRE_LYR_TOP,Top layer,Layer,Remote layer; priced mostly on catastrophe model output

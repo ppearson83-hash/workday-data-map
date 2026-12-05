@@ -1,0 +1,4 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+RTL_CU_MARKET,Sample Marketplace Co (example),RTL_CO_US,RTL_RG_ONLINE,USD,Net 15,Marketplace
+RTL_CU_CORP,Placeholder Rewards Inc (example),RTL_CO_GC,RTL_RG_US,USD,Net 30,Corporate
+RTL_CU_WHOLESALE,Fictional Outdoor Supply Ltd (example),RTL_CO_UK,RTL_RG_UK,GBP,Net 45,Wholesale

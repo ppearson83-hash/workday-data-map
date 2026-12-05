@@ -1,0 +1,22 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payroll and operating expense lines, so IFRS 17 attributable expenses can be split from the rest"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Chief underwriting officer,regions.csv,Assumed premium and claims (where the cedant's risks are)
+Line of business,Custom worktag (Line of business),,Custom,Chief underwriting officer,lines_of_business.csv,"Every premium, commission, claims and reserve line"
+Underwriting year,Custom worktag (Underwriting year),,Custom,Head of technical accounting,underwriting_years.csv,"Every premium, commission, claims, reserve and funds withheld line"
+Reinsurance product,Custom worktag (Reinsurance product),,Custom,Chief underwriting officer,reinsurance_products.csv,Premium and claims
+Treaty,Custom worktag (Treaty),,Custom,Head of technical accounting,treaties.csv,"Every technical account line, reinsurance balance and funds withheld line"
+Layer,Custom worktag (Layer),,Custom,Chief underwriting officer,layers.csv,Non-proportional premium and claims
+Peril,Custom worktag (Peril),,Custom,Head of catastrophe and exposure management,perils.csv,Non-proportional premium and claims
+IFRS 17 cohort,Custom worktag (IFRS 17 cohort),,Custom,Chief actuary,ifrs17_cohorts.csv,IFRS 17 book lines (liability for remaining coverage and incurred claims)
+Distribution channel,Custom worktag (Distribution channel),,Custom,Chief underwriting officer,distribution_channels.csv,Assumed premium and acquisition costs
+Cedant group,Custom organization (Cedant group),,Custom,Client management lead,cedant_groups.csv,Assumed premium and claims and reinsurance balances (credit and concentration reporting)
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Head of technical accounting,revenue_categories.csv,Premium and fee revenue
+Sales item,Sales item,SALES_ITEM,Delivered,Third-party capital finance lead,sales_items.csv,Fee revenue
+Customer,Customer,CUSTOMER,Delivered,Head of technical accounting,customers.csv,"Reinsurance balances, funds withheld and fee receivables (cedants are customers)"
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Third-party capital finance lead,customer_contracts.csv,Fee revenue and deferred fees
+Project,Project,PROJECT,Delivered,Finance change lead,projects.csv,Capitalised software
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,"Intercompany accounts, intragroup retrocession and funds withheld"

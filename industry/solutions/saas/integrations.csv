@@ -1,5 +1,5 @@
 Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
-SAAS_INT_CRM,Inbound,CRM,New customers and signed order forms,Customer; Customer contract,Web service (Put_Customer; Put_Customer_Contract) after deal desk approval,Hourly
+SAAS_INT_CRM,Inbound,CRM,New customers and signed order forms,Customer; Customer contract,Web service (Submit_Customer; Submit_Customer_Contract) after deal desk approval,Hourly
 SAAS_INT_USAGE,Inbound,Metering platform,Daily usage per contract and sales item,Accounting Center batch (journal source SAAS_JS_USAGE); customer contract usage lines,Accounting Center import with control totals,Daily
 SAAS_INT_GATEWAY,Inbound,Card payment processor,Card and direct debit receipts and fees,Customer payment; journal source SAAS_JS_GATEWAY,Payment file matched by invoice number; fees posted to 5030,Daily
 SAAS_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
@@ -8,3 +8,6 @@ SAAS_INT_HOSTING,Inbound,Cloud provider,Monthly cost and usage,Supplier invoice 
 SAAS_INT_EQUITY,Inbound,Equity plan administrator,Stock-based compensation expense,Journal (journal source SAAS_JS_EQUITY),Journal import,Monthly
 SAAS_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
 SAAS_INT_INVOICE_OUT,Outbound,Customer portal and email,Invoices as PDF and data,Customer invoice,Invoice delivery by email plus a nightly invoice extract for the portal,Daily
+SAAS_INT_PAYROLL,Outbound,"Payroll providers (US, UK, AU)","Worker, pay, time off and leave changes each pay period",Worker; Pay group,Payroll interface (effective-dated changes),Each pay period
+SAAS_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers for account provisioning and removal",Worker,Web service (Get_Workers changes since last run),Every 15 minutes
+SAAS_INT_BGCHECK,Both,Background check vendor,Check requests on hire; results back to the worker,Background check,Vendor connector,On hire

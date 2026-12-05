@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+NFP_PG_US,US semi-monthly,NFP_CO_US,Semi-monthly,External payroll provider (US)
+NFP_PG_UK,UK monthly,NFP_CO_UK,Monthly,External payroll provider (UK)
+NFP_PG_KE,Kenya monthly,NFP_CO_KE,Monthly,External payroll provider (Kenya)
+NFP_PG_INTL,International staff monthly (USD),NFP_CO_US,Monthly,"External payroll provider (US), paid to home-country accounts"

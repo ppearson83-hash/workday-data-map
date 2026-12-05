@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 391,
+  "items": 415,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2607,10 +2607,10 @@
   },
   {
    "id": "CONN-002",
-   "title": "Token broker so Actions jobs get short-lived tokens",
+   "title": "Read-only broker so Actions jobs read a tenant without holding a token",
    "type": "build",
    "problem": "The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.",
-   "outcome": "Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.",
+   "outcome": "Jobs running main's code present their GitHub identity token to a broker on the Worker and make each read through it: the broker checks the call and makes the read itself, so no job holds a Workday token and the long-lived tenant secrets can be removed from GitHub.",
    "personas": [
     "cio",
     "ciso"
@@ -2620,8 +2620,8 @@
    "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
-    "Tokens are short-lived and scoped to one connection",
+    "The broker accepts only this repository's identity tokens from main and the tenant-read environment",
+    "Each brokered read is scoped to one connection and no Workday token leaves the Worker",
     "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
     "The owner gets the list of GitHub secrets that can then be deleted",
     "The broker refuses a connection that holds a person's token; it serves service-account connections only",
@@ -2634,7 +2634,7 @@
     "SEC-034"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "connections",
    "recommended": false
   },
@@ -2900,6 +2900,61 @@
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
    "status": "done",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-032",
+   "title": "Pay-bearing HR corrections need approval and the pay-change guards",
+   "type": "build",
+   "problem": "An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.",
+   "outcome": "A correction that changes pay goes through an approval and the same guards as a normal pay change, so there is no side door around pay controls.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A correction that changes pay does not apply until someone other than the requester approves it.",
+    "Two people cannot approve each other's pay corrections; the reciprocity test from the pay-change guards passes for corrections.",
+    "A correction that does not touch pay still works as it does today.",
+    "Every pay-bearing correction is logged with who asked, who approved and the before and after values."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "in_progress",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-033",
+   "title": "Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads",
+   "type": "build",
+   "problem": "Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.",
+   "outcome": "A reader without the compensation grant sees the task but no pay figures, and every read of pay figures in a task is logged.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A delegate without the compensation grant sees no amount, percentage, grade range or compa-ratio on pay change, job change and hire tasks.",
+    "A reader with the grant still sees them, and the read is written to the read log.",
+    "The leak suite covers all three task kinds."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -4726,6 +4781,33 @@
    "recommended": false
   },
   {
+   "id": "AI-046",
+   "title": "Share the nightly eval allowance so every scorecard runs",
+   "type": "build",
+   "problem": "The nightly evals ran for the first time since 3 December, but the live-tool pack (multi-turn agent calls with tool definitions) used 6,546 of the 7,000 free units, was refused before finishing and reported the whole pack as skipped; the map pack then found the share empty. Question-to-SQL goes through its own share.",
+   "outcome": "Every pack gets its own slice of the free daily allowance, the live-tool pack is capped and reports partial results, and all scorecards are scored each night at no cost.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A nightly run scores all three packs within the 7,000-unit share; none is skipped for budget.",
+    "Each pack has its own cap and a pack that hits its cap reports partial results instead of starving the others.",
+    "The live-tool pack stays inside its cap and reports the cases it finished instead of skipping the whole pack.",
+    "Paid model spend stays 0."
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-007",
    "title": "Version the benchmark library with a source tag on every threshold",
    "type": "build",
@@ -5173,7 +5255,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5230,6 +5312,33 @@
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
    "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-044",
+   "title": "Seal migrate-sync results and stop exact counts reaching the public log",
+   "type": "build",
+   "problem": "The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).",
+   "outcome": "migrate-sync seals its results like migrate-run, and no exact tenant-derived count is printed to a public log.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "migrate-sync writes its results sealed, with only a pass or fail and coarse bands in the log.",
+    "run.js prints no exact per-period line counts to stdout or stderr in CI.",
+    "A test fails if an exact count appears in workflow output.",
+    "The playbook entry MIG-13 no longer lists this as a known gap."
+   ],
+   "depends_on": [
+    "INT-033"
+   ],
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5325,7 +5434,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -6197,6 +6306,33 @@
    "recommended": false
   },
   {
+   "id": "AI-047",
+   "title": "Raise the question-to-SQL score from 40% to the 75% bar",
+   "type": "build",
+   "problem": "The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.",
+   "outcome": "The question-to-SQL feature meets the 75% bar on the golden questions, with each failure explained and fixed in the prompt, the schema hints or the guard.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each of the three failing cases (NL-012, NL-008, NL-006) has a written cause.",
+    "The nightly score is at or above 75% on two runs in a row.",
+    "The gate moves from report-only to blocking once it holds.",
+    "Still free: Workers AI only."
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-008",
    "title": "Generate a fix plan for each finding from the map chain",
    "type": "build",
@@ -6264,6 +6400,51 @@
    "recommended": false
   },
   {
+   "id": "CI-006",
+   "title": "Merge the module and sensitivity registers row by row",
+   "type": "build",
+   "problem": "Two pull requests that each add a row to the module register or the sensitivity register conflict, which drops them from the release queue.",
+   "outcome": "A merge script joins both registers row by row and the refresh bot uses it, so only the same row changed on both sides needs a person.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two branches adding different rows merge with no conflict.",
+    "The same row changed on both sides stops with a clear message."
+   ],
+   "depends_on": [],
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "CI-007",
+   "title": "Cut slow CI runs with parallel database tests and a pre-push check",
+   "type": "build",
+   "problem": "The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.",
+   "outcome": "Database tests run in four parallel shards, a local pre-push check catches the common failures before CI, and the pipeline runs its tests once.",
+   "personas": [
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The schema upgrade job finishes in under 10 minutes and the core job in under 7.",
+    "tools/precheck.sh runs the fast checks locally in under two minutes.",
+    "No test is skipped or removed to save time."
+   ],
+   "depends_on": [],
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "CONN-003",
    "title": "Tenant picker for the live tenant tools and tenant health",
    "type": "build",
@@ -6286,7 +6467,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "connections",
    "recommended": false
   },
@@ -6803,7 +6984,7 @@
    "depends_on": [
     "INT-022"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7659,7 +7840,7 @@
     "HR-022"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -8289,7 +8470,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8498,7 +8679,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8594,7 +8775,7 @@
     "INT-038"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8623,6 +8804,34 @@
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "OPM-009",
+   "title": "Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "problem": "Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.",
+   "outcome": "Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.",
+   "acceptance_criteria": [
+    "Persona groups are in the catalogue and held by a team; the build fails otherwise",
+    "A persona that both proposes and releases payments shows the clash",
+    "Invented and role level: no person or company"
+   ],
+   "depends_on": [
+    "OPM-008"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 (persona views)",
+   "status": "done",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -8678,6 +8887,34 @@
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
    "status": "done",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "TB-015",
+   "title": "Show tenant writes that failed their read-back check",
+   "type": "build",
+   "problem": "A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.",
+   "outcome": "Failed read-back records from the write ledger appear in the weekly review and as a count on the status page, each with what was written, what came back and why it matters.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every tenant_write.verify_failed record in the SEC-025 ledger is listed with the object, the time, the expected value and what was read back.",
+    "The list is private: no tenant data reaches the public site (SEC-003).",
+    "A fixture ledger with two failed writes shows exactly two entries, and an empty ledger says there are none."
+   ],
+   "depends_on": [
+    "TB-014",
+    "SEC-025"
+   ],
+   "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
+   "status": "proposed",
+   "area": "tenant-build",
    "recommended": false
   },
   {
@@ -9208,7 +9445,7 @@
     "PSA-006"
    ],
    "evidence": "blueprint/finance/lifecycle.md (Requisition Event runs Check Budget; Expense Report Event has manager / cost center approval with Check Budget; Spend Authorization Event); blueprint/finance/design.md principle 4; blueprint/finance/schema.sql budget and budget_line (no commitment table)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -9247,6 +9484,34 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)",
+   "status": "proposed",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-034",
+   "title": "Pay-carrying process columns readable only by the initiator and logged functions",
+   "type": "build",
+   "problem": "The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.",
+   "outcome": "For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.",
+    "A reader with the grant gets them through a function that writes to the read log.",
+    "Processes that carry no pay are unchanged.",
+    "The leak suite covers the fallback case."
+   ],
+   "depends_on": [
+    "HR-033"
+   ],
    "status": "proposed",
    "area": "hr",
    "recommended": false
@@ -9294,6 +9559,32 @@
    ],
    "depends_on": [
     "IND-001"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-004",
+   "title": "Buildability check for industry solutions",
+   "type": "build",
+   "problem": "A solution can look complete and still not be loadable in order.",
+   "outcome": "industry/validate.py checks each solution can be built in order and reports the gaps; each solution page shows the report.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The SaaS solution passes with 0 gaps.",
+    "A solution with a missing dependency is reported with the file and the reason.",
+    "Each solution page shows its report."
+   ],
+   "depends_on": [
+    "IND-003"
    ],
    "status": "done",
    "area": "industry",
@@ -9391,7 +9682,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -9527,6 +9818,63 @@
    "recommended": false
   },
   {
+   "id": "OPM-006",
+   "title": "Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map",
+   "type": "build",
+   "problem": "The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.",
+   "outcome": "Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Security groups are in the map's catalogue and held by the task's team; the build fails otherwise",
+    "Cycles name a value chain from the process map and only known tasks; the process map links back to them",
+    "BPMN export has one lane per team and a flow per hand-off, with node tests",
+    "Role level and invented: no tenant data"
+   ],
+   "depends_on": [
+    "OPM-005"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 after OPM-005 went live",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
+   "id": "OPM-007",
+   "title": "Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "problem": "Workday is run through tasks as well as business processes: pay group pay periods, period status, currency rates and organisation upkeep are recurring work with no business process, and the calendar did not show them or say which domain secures each task.",
+   "outcome": "Every Workday item on a task is typed as a task, set-up task or report, names the catalogued security domain that secures it, and says whether the task's groups usually hold that domain. Recurring set-up work such as next year's pay periods, completing the pay period and opening the next accounting period is on the calendar and in its cycles.",
+   "acceptance_criteria": [
+    "A named domain must be in the map's catalogue; the build fails otherwise",
+    "Pay periods, complete pay period, open next period and currency rates are calendar tasks in their cycles",
+    "Task names are marked as delivered names, not read from a tenant"
+   ],
+   "depends_on": [
+    "OPM-006"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 after OPM-006",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-009",
    "title": "Forecast estimate at completion with what-if and drift alerts",
    "type": "build",
@@ -9585,7 +9933,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -9911,7 +10259,7 @@
     "TH-001"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10269,7 +10617,33 @@
    "recommended": false
   },
   {
-   "id": "IND-004",
+   "id": "IND-005",
+   "title": "HR half of the SaaS solution and a 25-area coverage checklist",
+   "type": "build",
+   "problem": "The first solution covers finance far more than HR, and nothing shows which areas of Workday a solution covers.",
+   "outcome": "The SaaS solution gains its HR load files, and each solution shows a checklist of 25 areas with what is covered and what is not.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The HR load files pass the buildability check.",
+    "The checklist lists all 25 areas and marks each covered, partly covered or missing with the reason.",
+    "Invented names and IDs only (SEC-003)."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-017",
    "title": "Full Workday solution for professional services",
    "type": "build",
    "problem": "Professional services firms have no ready build to start from.",
@@ -10295,7 +10669,7 @@
    "recommended": false
   },
   {
-   "id": "IND-005",
+   "id": "IND-018",
    "title": "Generic baseline Workday solution",
    "type": "build",
    "problem": "A company that fits no industry model still needs a starting build.",
@@ -10316,7 +10690,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -10450,6 +10824,34 @@
    "recommended": false
   },
   {
+   "id": "OPM-008",
+   "title": "Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "problem": "The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.",
+   "outcome": "One underlying graph of value chain (L1), process group (L2), business process (L3), task in the calendar (L4) and Workday step or activity with its actor and security group (L5). Switchable lenses (month, team, security group, persona) all link to each other and to the process map.",
+   "acceptance_criteria": [
+    "Every lens is a view over the same data, not a copy",
+    "Each task, process, role and group links to every other lens and to #flows",
+    "Role level and invented: no tenant data"
+   ],
+   "depends_on": [
+    "OPM-007"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-008",
    "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
    "type": "build",
@@ -10521,7 +10923,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -10990,7 +11392,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -11580,6 +11982,33 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-043",
+   "title": "Carry draft finance documents through staging so in-flight finance items migrate",
+   "type": "build",
+   "problem": "In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.",
+   "outcome": "Staging carries draft finance documents, and the migration re-opens them in the target at the right approval step instead of listing them as must re-raise.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A draft journal and an invoice awaiting approval in the source appear in the target at the same approval step.",
+    "Anything that still cannot carry is listed with the reason.",
+    "API only and dry run by default.",
+    "Synthetic data only in tests (SEC-003)."
+   ],
+   "depends_on": [
+    "INT-026"
+   ],
    "status": "picked",
    "area": "integration",
    "recommended": false
@@ -12021,7 +12450,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -12376,10 +12805,10 @@
   },
   {
    "id": "IND-006",
-   "title": "Full Workday solution for insurance",
+   "title": "Full Workday solution for insurance (parent of the sub-sector solutions)",
    "type": "build",
    "problem": "Companies in insurance have no ready build to start from.",
-   "outcome": "A complete Workday build for an invented insurance organisation, kept as load files.",
+   "outcome": "Every insurance sub-sector has its own solution: P&C (IND-025), life (IND-020), health (IND-021), brokers and MGAs (IND-022) and reinsurers (IND-023).",
    "personas": [
     "cfo",
     "cio"
@@ -12394,7 +12823,11 @@
     "The solution page shows the build order and why each part matters for this industry."
    ],
    "depends_on": [
-    "IND-003"
+    "IND-020",
+    "IND-021",
+    "IND-022",
+    "IND-023",
+    "IND-025"
    ],
    "status": "proposed",
    "area": "industry",
@@ -12402,10 +12835,10 @@
   },
   {
    "id": "IND-007",
-   "title": "Full Workday solution for banking and capital markets",
+   "title": "Full Workday solution for banking and capital markets (parent of the sub-sector solutions)",
    "type": "build",
    "problem": "Companies in banking and capital markets have no ready build to start from.",
-   "outcome": "A complete Workday build for an invented banking and capital markets organisation, kept as load files.",
+   "outcome": "Every banking sub-sector has its own solution: retail bank (IND-026) and asset management (IND-024).",
    "personas": [
     "cfo",
     "cio"
@@ -12420,9 +12853,10 @@
     "The solution page shows the build order and why each part matters for this industry."
    ],
    "depends_on": [
-    "IND-003"
+    "IND-024",
+    "IND-026"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12448,7 +12882,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12474,7 +12908,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12500,7 +12934,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12526,7 +12960,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12552,7 +12986,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12578,7 +13012,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12604,7 +13038,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "industry",
    "recommended": false
   },
@@ -12630,7 +13064,216 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-019",
+   "title": "Full Workday solution for life sciences (pharma)",
+   "type": "build",
+   "problem": "Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.",
+   "outcome": "An industry model and a complete Workday build for an invented life sciences company, kept as load files.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/life_sciences/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry.",
+    "industry/frameworks.json gains a life sciences model answering the same eight decisions."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-020",
+   "title": "Full Workday solution for life insurance",
+   "type": "build",
+   "problem": "Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.",
+   "outcome": "A complete Workday build for an invented life insurer, kept as load files in industry/solutions/insurance-life/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-life/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-021",
+   "title": "Full Workday solution for health insurers",
+   "type": "build",
+   "problem": "Health insurers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-health/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-health/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-022",
+   "title": "Full Workday solution for insurance brokers and MGAs",
+   "type": "build",
+   "problem": "Insurance brokers and MGAs have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-broker/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-broker/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-023",
+   "title": "Full Workday solution for reinsurers",
+   "type": "build",
+   "problem": "Reinsurers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-reinsurer/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-reinsurer/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-024",
+   "title": "Full Workday solution for asset managers",
+   "type": "build",
+   "problem": "Asset managers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-asset_mgmt/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/banking-asset_mgmt/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-025",
+   "title": "Full Workday solution for P&C insurance carriers",
+   "type": "build",
+   "problem": "P&C insurance carriers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-pc/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-pc/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-026",
+   "title": "Full Workday solution for retail banks",
+   "type": "build",
+   "problem": "Retail banks have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-bank/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/banking-bank/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
    "area": "industry",
    "recommended": false
   },

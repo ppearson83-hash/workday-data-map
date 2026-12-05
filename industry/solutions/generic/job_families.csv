@@ -1,0 +1,10 @@
+Job family ID,Name,Summary,Effective date,Inactive
+GEN_JF_FIELD,Field service,Installs and maintains equipment on customer sites.,2000-01-01,no
+GEN_JF_LOGI,Purchasing and logistics,Buys the goods and gets them delivered.,2000-01-01,no
+GEN_JF_SALES,Sales,Wins and grows customer accounts.,2000-01-01,no
+GEN_JF_CUST,Customer service and marketing,Looks after customers and creates demand.,2000-01-01,no
+GEN_JF_ACCT,Accounting,Keeps the books and closes the period.,2000-01-01,no
+GEN_JF_FIN_OPS,Finance operations,"Pays suppliers, bills customers and collects cash.",2000-01-01,no
+GEN_JF_PEOPLE,People,Hires and looks after staff.,2000-01-01,no
+GEN_JF_IT,IT,Runs the systems and devices.,2000-01-01,no
+GEN_JF_EXEC,Executive,Leads the company.,2000-01-01,no

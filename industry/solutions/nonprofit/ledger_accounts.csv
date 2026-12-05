@@ -1,0 +1,112 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating bank account,Asset,NFP_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - donations collection account,Asset,NFP_S_CASH,,D6,Gift receipts banked by the CRM team land here; the CRM receipt batch matches them
+1020,Cash - restricted grant bank account,Asset,NFP_S_CASH,Fund;Grant,D6,Funders who require a separate account for their advance
+1030,Cash - payroll account,Asset,NFP_S_CASH,,D6,
+1040,Cash - field office petty cash,Asset,NFP_S_CASH,Location,D6,Counted and certified every month by the country finance manager
+1050,Online donation processor clearing,Asset,NFP_S_CASH,,D6,Card and direct debit gifts between the donation and the processor payout
+1060,Short-term investments,Asset,NFP_S_CASH,Fund,D6,
+1070,Endowment investments,Asset,NFP_S_CASH,Fund,D3,Held for the perpetual scholarship endowment
+1100,Accounts receivable - trade (fees and memberships),Asset,NFP_S_RECV,Customer,D6,
+1110,Allowance for doubtful accounts,Asset,NFP_S_RECV,,D6,
+1120,Grants receivable - reimbursable grant claims,Asset,NFP_S_RECV,Grant;Customer,D6,Claims made to funders for eligible spend already incurred
+1150,Pledges receivable - due within one year,Asset,NFP_S_RECV,Donor;Gift;Fund,D6,Unconditional pledges recorded from the CRM when the pledge is signed
+1160,Pledges receivable - due after one year,Asset,NFP_S_RECV,Donor;Gift;Fund,D6,
+1170,Discount on long-term pledges,Asset,NFP_S_RECV,Gift,D5,Present value discount certified by the development team each year end
+1180,Allowance for uncollectible pledges,Asset,NFP_S_RECV,,D5,Estimated by the development team from pledge history
+1190,Gift Aid tax reclaim receivable,Asset,NFP_S_RECV,,D6,UK basic rate tax reclaimed on eligible donations
+1200,Prepaid expenses,Asset,NFP_S_OTHER_CA,,D1,
+1210,Inventory - donated goods held for distribution,Asset,NFP_S_OTHER_CA,Fund;Program,D5,In-kind goods at the value the development team certified
+1220,Inventory - fundraising merchandise,Asset,NFP_S_OTHER_CA,,D1,
+1250,VAT recoverable,Asset,NFP_S_OTHER_CA,,D6,
+1260,Advances to partners - unspent sub-grant funds,Asset,NFP_S_OTHER_CA,Grant;Program,D6,"Conditional sub-grants only: tranches paid ahead of the partner spend report, cleared to 7000 as each report is accepted. Unconditional sub-grants go through 2100 instead"
+1270,Staff advances for field travel,Asset,NFP_S_OTHER_CA,Cost center,D6,
+1300,Land and buildings,Asset,NFP_S_FIXED,,D1,
+1310,Vehicles and field equipment,Asset,NFP_S_FIXED,Fund;Location,D1,Bought on grants: the fund stays on the asset so disposal proceeds go back to it
+1320,Computer equipment,Asset,NFP_S_FIXED,,D1,
+1350,Accumulated depreciation,Asset,NFP_S_FIXED,,D1,
+1360,Right-of-use asset - office leases,Asset,NFP_S_FIXED,Location,D1,
+1500,Intercompany receivable (due from affiliates),Asset,NFP_S_IC_A,Intercompany affiliate,D8,
+2000,Accounts payable,Liability,NFP_S_PAYABLES,,D6,
+2010,Accrued liabilities - goods and services received,Liability,NFP_S_PAYABLES,,D1,
+2020,Accrued audit and professional fees,Liability,NFP_S_PAYABLES,,D1,
+2030,Salaries and wages payable,Liability,NFP_S_PAYABLES,,D6,
+2040,Payroll taxes and statutory deductions payable,Liability,NFP_S_PAYABLES,,D6,Includes the Kenyan statutory social security and health deductions
+2050,Pension and retirement contributions payable,Liability,NFP_S_PAYABLES,,D6,
+2060,Employee expense reimbursements payable,Liability,NFP_S_PAYABLES,,D6,
+2070,VAT payable,Liability,NFP_S_PAYABLES,,D6,
+2080,Income tax payable - unrelated business income,Liability,NFP_S_PAYABLES,,D6,Tax on trading income outside the charitable purpose
+2100,Grants payable - due within one year,Liability,NFP_S_GRANTS_PAY,Grant;Program,D6,Unconditional grants approved to partners and not yet paid
+2110,Grants payable - due after one year,Liability,NFP_S_GRANTS_PAY,Grant;Program,D6,
+2120,Discount on long-term grants payable,Liability,NFP_S_GRANTS_PAY,,D5,
+2200,Deferred revenue - memberships and fees,Liability,NFP_S_DEFERRED,Customer,D1,"Dues and fees billed in advance, released monthly"
+2210,Refundable advances - conditional grants,Liability,NFP_S_DEFERRED,Grant;Fund,D1,Cash received before the grant conditions are met; released as eligible spend happens
+2220,Funds held as agent for partners,Liability,NFP_S_DEFERRED,Grant,D6,Pass-through money the network does not control
+2230,Unapplied receipts,Liability,NFP_S_DEFERRED,,D6,"Gift and customer receipts not yet matched to a pledge, claim or invoice"
+2300,Lease liability - current,Liability,NFP_S_LEASE,Location,D1,
+2310,Lease liability - non-current,Liability,NFP_S_LEASE,Location,D1,
+2400,Intercompany payable (due to affiliates),Liability,NFP_S_IC_L,Intercompany affiliate,D8,
+3000,Net assets without donor restrictions - undesignated,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,
+3010,Net assets without donor restrictions - board designated reserve,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,Set aside by the board; still without donor restriction
+3020,Net assets with donor restrictions - purpose restricted,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,
+3030,Net assets with donor restrictions - time restricted,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,
+3040,Net assets with donor restrictions - perpetual endowment,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,
+3100,Retained earnings - change in net assets closed at year end,Equity,NFP_S_NETASSETS,Fund;Restriction class,D3,Year-end close moves the year's change in net assets here by fund and restriction class
+3200,Cumulative translation adjustment,Equity,NFP_S_NETASSETS,,D8,Translation of the UK and Kenya companies into USD
+4000,Contribution revenue - without donor restrictions,Revenue,NFP_S_CONTRIB,Fund;Donor;Restriction class,D1,
+4010,Contribution revenue - with donor restrictions,Revenue,NFP_S_CONTRIB,Fund;Donor;Gift;Restriction class,D1,
+4020,Legacy and bequest income,Revenue,NFP_S_CONTRIB,Fund;Gift;Restriction class,D1,
+4030,Gift Aid tax reclaim income,Revenue,NFP_S_CONTRIB,Fund;Restriction class,D1,
+4040,Corporate and foundation donations income,Revenue,NFP_S_CONTRIB,Fund;Donor;Restriction class,D1,
+4100,Government grant revenue,Revenue,NFP_S_CONTRIB,Grant;Fund;Program;Restriction class,D1,
+4110,Foundation and trust grant revenue,Revenue,NFP_S_CONTRIB,Grant;Fund;Program;Restriction class,D1,
+4200,In-kind contributions - donated goods,Revenue,NFP_S_CONTRIB,Fund;Donor;Restriction class,D5,Fair value certified by the development team
+4210,In-kind contributions - donated services and facilities,Revenue,NFP_S_CONTRIB,Fund;Donor;Restriction class,D5,Only specialised services that would otherwise be bought
+4300,Program service revenue,Revenue,NFP_S_EARNED,Program;Customer,D1,
+4310,Membership dues revenue,Revenue,NFP_S_EARNED,Customer,D1,
+4320,Training and consultancy revenue,Revenue,NFP_S_EARNED,Program;Customer,D1,
+4330,Sales revenue - fundraising merchandise,Revenue,NFP_S_EARNED,,D1,
+4400,Investment income,Revenue,NFP_S_EARNED,Fund,D1,
+4500,Intercompany grant income (from affiliates),Revenue,NFP_S_EARNED,Intercompany affiliate;Fund;Grant,D8,
+4900,Net assets released from restriction - with donor restrictions,Revenue,NFP_S_RELEASE,Fund;Restriction class,D3,Debit side of the release: always the restricted class
+4910,Net assets released from restriction - without donor restrictions,Revenue,NFP_S_RELEASE,Fund;Restriction class,D3,Credit side of the release: the without-restriction class of the same fund
+5000,Cost of goods sold - fundraising merchandise,Expense,NFP_S_OTHER_EXP,Function,D1,
+6000,Salaries and wages,Expense,NFP_S_PEOPLE,Cost center;Function;Fund,D1,Charged to grants through position costing
+6010,Employer payroll taxes and social security,Expense,NFP_S_PEOPLE,Cost center;Function;Fund,D1,
+6020,Pension and retirement contributions,Expense,NFP_S_PEOPLE,Cost center;Function;Fund,D1,
+6030,Health and other staff benefits,Expense,NFP_S_PEOPLE,Cost center;Function;Fund,D1,
+6040,"International staff allowances (hardship, housing, R&R)",Expense,NFP_S_PEOPLE,Cost center;Function;Fund,D1,
+6050,Recruitment and safeguarding checks,Expense,NFP_S_PEOPLE,Cost center;Function,D1,
+6060,Staff training and learning,Expense,NFP_S_PEOPLE,Cost center;Function,D1,
+6070,Volunteer expenses,Expense,NFP_S_PEOPLE,Cost center;Function;Program,D1,
+7000,Grants to partner organisations,Expense,NFP_S_GRANTS_OUT,Grant;Program;Fund;Function,D6,
+7010,Grants to individuals (cash transfers),Expense,NFP_S_GRANTS_OUT,Program;Fund;Function,D6,
+7100,Intercompany grant expense (to affiliates),Expense,NFP_S_GRANTS_OUT,Intercompany affiliate;Fund;Grant,D8,Eliminated at consolidation
+7200,Programme supplies and materials,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D1,
+7210,Donated goods distributed,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D5,Released from 1210 as goods are handed out
+7220,Donated services used,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D5,Mirror of 4210 in the same period
+7230,Water point construction and repairs,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Grant;Function,D1,
+7240,Community training and events,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D1,
+7250,Field travel and transport,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D1,
+7260,Vehicle running costs,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D1,
+7270,Monitoring and evaluation consultants,Expense,NFP_S_PROGRAM_COSTS,Program;Fund;Function,D1,
+8000,Rent and occupancy,Expense,NFP_S_OCCUPANCY,Cost center;Function,D1,"Booked to the shared costs pool, then allocated to functions"
+8010,Utilities and office running costs,Expense,NFP_S_OCCUPANCY,Cost center;Function,D1,
+8020,Software and IT services,Expense,NFP_S_OCCUPANCY,Cost center;Function,D1,
+8030,Depreciation expense,Expense,NFP_S_OCCUPANCY,Cost center;Function;Fund,D1,
+8040,Lease interest,Expense,NFP_S_OCCUPANCY,Cost center;Function,D1,
+8100,Fundraising appeals and campaigns,Expense,NFP_S_OTHER_EXP,Cost center;Function,D1,
+8110,Payment processing fees,Expense,NFP_S_OTHER_EXP,Cost center;Function,D6,
+8120,Donor database and CRM costs,Expense,NFP_S_OTHER_EXP,Cost center;Function,D1,
+8130,Audit and professional fees,Expense,NFP_S_OTHER_EXP,Cost center;Function,D1,
+8140,Insurance including field security cover,Expense,NFP_S_OTHER_EXP,Cost center;Function,D1,
+8150,Bank charges,Expense,NFP_S_OTHER_EXP,Cost center;Function,D6,
+8160,Bad debts and uncollectible pledges,Expense,NFP_S_OTHER_EXP,Cost center;Function,D5,
+8170,Governance and trustee costs,Expense,NFP_S_OTHER_EXP,Cost center;Function,D1,
+8200,Shared cost allocation - credited from the pool,Expense,NFP_S_OTHER_EXP,Cost center;Function,D3,The allocation credits the shared costs pool here
+8210,Shared cost allocation - charged to functions,Expense,NFP_S_OTHER_EXP,Cost center;Function,D3,And debits each receiving cost center and function here
+8900,Foreign exchange gain or loss - realised,Expense,NFP_S_NONOP,,D8,
+8910,Foreign exchange gain or loss - unrealised,Expense,NFP_S_NONOP,,D8,
+8920,Unrealised gain or loss on investments,Expense,NFP_S_NONOP,Fund,D3,
+9000,Headcount (statistical),Statistical,NFP_S_STAT,Cost center,D3,Basis for allocating the shared costs pool
+9010,Office floor area in square metres (statistical),Statistical,NFP_S_STAT,Cost center;Location,D3,Basis for allocating occupancy

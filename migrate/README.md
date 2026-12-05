@@ -3,6 +3,7 @@
 Copies a Workday company into Dynamics 365 Business Central: setup and master data first, then the
 general ledger history one period at a time in date order, reconciling each period before the next.
 Everything that varies is in `config/pipeline.json`; the runtime under `src/` is generic. No AI at run time.
+The rules every migration follows and the lessons from this one, for whoever adds the next target: `PLAYBOOK.md` (INT-033).
 
 Status: ledger setup and G/L history have run end to end against a sandbox company. Sources in the config
 marked `verified: false` (customers, vendors, currencies) have not yet been run against a tenant.
@@ -51,6 +52,7 @@ node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node migrate/cli.mjs approvals                     # plan only: approval workflows and a cannot-map report
 node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node migrate/cli.mjs stage --entity account --run-id <id>     # INT-023: extract once into the private staging store
+node migrate/cli.mjs cutover-extract --run-id <id>           # INT-026: open approvals and delegations at cutover, into the private store (cutover/README.md)
 node migrate/cli.mjs setup --from-run <staging run>             # the chart of accounts from that staged copy
 node --test migrate/test/migrate.test.js
 ```
@@ -110,11 +112,33 @@ invoice date; only customers and suppliers with ledger activity or open invoices
 
 `node migrate/cli.mjs sync [--apply]` is the whole migration run for a cutover or a rehearsal: setup, suppliers and
 customers, the last `sync.months_back` months that have settled, then open invoices. It stops at the first step
-that is not clean and reports counts and statuses only. This is a migration tool for moving off Workday, not an
+that is not clean. In Actions its full result is sealed and only statuses, codes and size bands print (INT-044);
+read it with `migrate/tools/fetch_run.sh <run id> <dir>`. This is a migration tool for moving off Workday, not an
 ongoing sync, so nothing runs on a schedule: `.github/workflows/migrate-sync.yml` runs only when a person starts
 it (Actions, migrate-sync, Run workflow; it is a dry run unless "apply" is ticked). A month is loaded once and
 never amended, so it only counts as ended `sync.settle_days` days after its last day. Payments are not copied
 across: an invoice part-paid in Workday after the load stays at its loaded amount.
+
+## One company per run (INT-032)
+
+Every run that reads or writes a company's records (`setup`, `stage`, `sync`, `open-items`, `masters`, `history`,
+`verify`, `reconcile`) moves exactly one source company (one Workday company id) into exactly one target company
+(`BC_COMPANY_NAME`), and refuses to start otherwise (`one_company_per_run`). For several companies, the settings hold
+`MIGRATE_COMPANIES`, keyed by a short lower-case name:
+
+    "MIGRATE_COMPANIES": { "usa": { "company": "<Workday company id>", "BC_COMPANY_NAME": "<target company>",
+                                    "ledger_map_file": "ledger_map.usa.json", "params": { } } }
+
+and each run names one with `--company usa` (the `company` input of migrate-sync, or `args.company` in a request
+file). Each company can have its own ledger map, a `config/ledger_map.<name>.json` of the shared shape; without one it
+uses `config/ledger_map.json`. Staging run ids start with the company key (`usa-gh-<run>`), so two companies land in
+separate folders with separate manifests and are checked and signed off separately. Without `MIGRATE_COMPANIES`, the
+single `company` in `MIGRATE_PARAMS` and `BC_COMPANY_NAME` are the one company, under the key `default`.
+
+Keys are lower-case letters, digits and `_` (no `-`), so one company's run ids never start with another's key, and
+`setup --from-run` takes only a run staged for the same company. Sources Workday keeps tenant-wide (suppliers, the
+ledger account list, cost centres) have no company filter: each company's run copies the same list into its own target
+company, and the company's ledger map decides which accounts it uses.
 
 ## The shared ledger map (INT-024)
 
@@ -342,3 +366,31 @@ In GitHub Actions a Salesforce run is a request file like `{"command": "inspect"
 It runs in `migrate-run` with the `tenant-write` environment: add `SF_LOGIN_URL`, `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` and
 `SF_CLIENT_SECRET` there as four secrets of their own (a secret can't be read back, so editing the `MIGRATE_SETTINGS` JSON
 would mean retyping it). The mask step masks the hosts and labels in the first three, as it does for `MIGRATE_SETTINGS`.
+
+## Prebuilt connectors: any SCIM 2.0 app (INT-041)
+
+`src/targets/scim.js` with `config/targets/scim.json` loads workers into any app that provisions users over SCIM 2.0
+(RFC 7643 and 7644): identity providers, chat and ticketing tools, and the many SaaS apps that offer SCIM and nothing else.
+It is the same five calls and the same rules as Salesforce.
+
+- Workers become SCIM Users, matched on `externalId` (the Workday worker number). `userName` is the work email, so a
+  worker with none is rejected. A new user is a POST; a changed one is one PATCH with only the attributes that changed.
+  A leaver is set `active: false`; nothing is ever deleted. Users the app already has without an `externalId` are not
+  matched or changed.
+- Attributes: externalId, userName, name.givenName, name.familyName, emails (one work address), title and active.
+  Groups, roles and the enterprise extension are not written.
+- The pack's own `people_scope` (target `scim`) ships unsigned. The customer's HR owner signs it for the app they name
+  before any real load.
+- `inspect` reports user counts, how many carry an `externalId`, and whether the app takes PATCH.
+
+```bash
+node migrate/cli.mjs inspect --target scim             # read only
+node migrate/cli.mjs masters --target scim             # dry run
+node migrate/cli.mjs masters --target scim --apply     # load, then read back every key
+node --test migrate/test/scim.test.js                  # against a fake SCIM server, no network
+```
+
+Settings: `SCIM_BASE_URL` (the app's SCIM base, https, ending before `/Users`), `SCIM_ALLOWED_HOSTS` (its host) and
+the secret `SCIM_TOKEN` (the provisioning token the app issues). Optional `SCIM_PAGE_SIZE` (default 100). In GitHub
+Actions they are three secrets of their own in `tenant-write`. The mask step masks the host in the first two. The
+token goes only to a listed host, redirects are refused, and writes also need `--apply` and `MIGRATE_WRITE_ENABLED`.

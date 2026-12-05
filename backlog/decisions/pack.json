@@ -34,9 +34,12 @@
         "HR-015",
         "HR-016",
         "HR-018",
+        "HR-032",
+        "HR-033",
+        "HR-034",
         "SEC-016"
       ],
-      "blocks_count": 9
+      "blocks_count": 12
     },
     {
       "key": "ai-platform#1",
@@ -80,47 +83,16 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "SEC-011",
-        "SEC-014"
+        "SEC-011"
       ],
       "blocks": [
         "AI-022",
         "AI-026",
         "HR-013",
-        "HR-015",
         "SEC-011",
-        "SEC-014",
         "SEC-015"
       ],
-      "blocks_count": 7
-    },
-    {
-      "key": "integration#3",
-      "area": "integration",
-      "short": "What the Business Central route is for",
-      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
-      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Charging for it later is a pricing change.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": "INT-022-business-central-route.md",
-      "direct": [
-        "INT-024",
-        "INT-025",
-        "INT-026"
-      ],
-      "blocks": [
-        "INT-024",
-        "INT-025",
-        "INT-026",
-        "INT-032",
-        "INT-040",
-        "INT-041"
-      ],
-      "blocks_count": 6
+      "blocks_count": 5
     },
     {
       "key": "hr#2",
@@ -149,49 +121,29 @@
       "blocks_count": 4
     },
     {
-      "key": "psa#2",
-      "area": "psa",
-      "short": "Real PSA data for migration tests",
-      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
-      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
+      "key": "integration#3",
+      "area": "integration",
+      "short": "What the Business Central route is for",
+      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
+      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
       "take_by": "2026-12-02",
-      "reverse": "Low. Consent to read later only adds a source.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "PSA-015",
-        "PSA-016"
-      ],
-      "blocks": [
-        "PSA-015",
-        "PSA-016"
-      ],
-      "blocks_count": 2
-    },
-    {
-      "key": "finance#3",
-      "area": "finance",
-      "short": "Events that end free hosting, and the paid plan",
-      "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
-      "default": "The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Low until a plan is bought; after that, dropping it means the trigger has to be undone too.",
+      "reverse": "Low. Charging for it later is a pricing change.",
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "owner",
       "owner_reason": null,
-      "record": "FIN-025-hosting-end-conditions.md",
+      "record": "INT-022-business-central-route.md",
       "direct": [
-        "SEC-014"
+        "INT-024",
+        "INT-025"
       ],
       "blocks": [
-        "HR-015",
-        "SEC-014"
+        "INT-024",
+        "INT-025",
+        "INT-040",
+        "INT-041"
       ],
-      "blocks_count": 2
+      "blocks_count": 4
     },
     {
       "key": "assessment#1",
@@ -232,6 +184,27 @@
       ],
       "blocks": [
         "MAP-024"
+      ],
+      "blocks_count": 1
+    },
+    {
+      "key": "psa#2",
+      "area": "psa",
+      "short": "Real PSA data for migration tests",
+      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
+      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Consent to read later only adds a source.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "PSA-016"
+      ],
+      "blocks": [
+        "PSA-016"
       ],
       "blocks_count": 1
     },
@@ -409,6 +382,23 @@
       "taken_by": "standing approval",
       "owner_reason": null,
       "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "finance#3",
+      "area": "finance",
+      "short": "Events that end free hosting, and the paid plan",
+      "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
+      "default": "The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low until a plan is bought; after that, dropping it means the trigger has to be undone too.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": "FIN-025-hosting-end-conditions.md",
       "direct": [],
       "blocks": [],
       "blocks_count": 0

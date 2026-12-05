@@ -1,0 +1,9 @@
+Worktag value ID,Name,Custom worktag,Notes
+HC_PRV_HOSP,Hospitalists,Provider group,Employed in the physician group; inpatient medicine around the clock
+HC_PRV_CARDIO,Cardiology,Provider group,Employed in the physician group; office and cath lab
+HC_PRV_PRIMARY,Primary care,Provider group,Employed in the physician group; the two clinics
+HC_PRV_ED,Emergency physicians,Provider group,Contracted group covering the emergency department; paid a coverage stipend
+HC_PRV_ANES,Anesthesia,Provider group,Contracted group covering surgery and labor and delivery
+HC_PRV_RAD,Radiology,Provider group,Contracted reading group; paid per study read
+HC_PRV_LOCUM,Locum tenens,Provider group,Temporary physicians supplied by an agency to cover vacancies
+HC_PRV_NONE,Facility only,Provider group,Lines with no professional component

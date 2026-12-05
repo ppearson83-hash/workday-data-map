@@ -1,0 +1,5 @@
+Holiday calendar ID,Name,Country,Used by
+AM_HC_UK,England bank holidays,GB,London and remote UK
+AM_HC_LU,Luxembourg public holidays,LU,Luxembourg
+AM_HC_DE,Hesse public holidays,DE,Frankfurt branch
+AM_HC_US,US company holidays (exchange calendar),US,New York

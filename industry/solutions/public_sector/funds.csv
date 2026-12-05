@@ -1,0 +1,11 @@
+Fund ID,Name,Fund type,Hierarchy,Major or nonmajor,Purpose
+PS_FD_100,General fund,PS_FT_GENERAL,PS_FH_MAJOR,Major,Taxes and most services; the fund without a narrower purpose
+PS_FD_200,Road and bridge fund,PS_FT_SPECIAL,PS_FH_MAJOR,Major,"Road levy and state motor fuel tax share, restricted to roads"
+PS_FD_210,Grants fund,PS_FT_SPECIAL,PS_FH_NONMAJOR,Nonmajor,Federal and state grants; each grant is a grant worktag inside it
+PS_FD_220,Hotel occupancy tax fund,PS_FT_SPECIAL,PS_FH_NONMAJOR,Nonmajor,Visitor tax restricted to tourism and parks promotion
+PS_FD_300,Debt service fund,PS_FT_DEBT,PS_FH_NONMAJOR,Nonmajor,Debt levy; pays general obligation bond principal and interest
+PS_FD_400,Capital projects fund,PS_FT_CAPITAL,PS_FH_MAJOR,Major,"Bond proceeds and transfers for buildings, roads and the radio system"
+PS_FD_500,Water and sewer fund,PS_FT_ENTERPRISE,PS_FH_PROP,Major,"Utility charges pay for the plant, mains and revenue bonds"
+PS_FD_600,Fleet services fund,PS_FT_INTERNAL,PS_FH_PROP,Internal service,Charges departments for vehicles and fuel
+PS_FD_700,Taxes collected for other governments,PS_FT_CUSTODIAL,PS_FH_FIDUC,Fiduciary,Property tax the treasurer collects for schools and townships and passes on
+PS_FD_800,Library district general fund,PS_FT_COMPONENT,PS_FH_CU,Component unit,"Library levy, fines and state library aid"

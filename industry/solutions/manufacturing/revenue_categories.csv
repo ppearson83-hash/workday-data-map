@@ -1,0 +1,10 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+MFG_RC_PUMPS,Pump sales,Product sales,4000,
+MFG_RC_VALVES,Valve sales,Product sales,4010,
+MFG_RC_SPARES,Spare parts and kits,Product sales,4020,
+MFG_RC_SERVICE,Field service,Services,4100,
+MFG_RC_WARRANTY,Extended warranty,Services,4110,2100
+MFG_RC_FREIGHT,Freight recovered,Other sales,4150,
+MFG_RC_REBATE,Customer rebates,Other sales,4210,
+MFG_RC_IC,Intercompany sales,Intercompany,4300,
+MFG_RC_SCRAP,Scrap metal sales,Other sales,4400,

@@ -1,0 +1,28 @@
+Rule set,Posting rule type,When,Ledger account
+PS_PR_FUND,Payables,Supplier invoice,2000
+PS_PR_FUND,Receivables,Customer invoice,1110
+PS_PR_FUND,Spend category to expense,Spend category is any PS_SC_ value,Ledger account on spend_categories.csv
+PS_PR_FUND,Revenue category to revenue,Revenue category is any PS_RC_ value,Revenue account on revenue_categories.csv
+PS_PR_FUND,Revenue category to deferred revenue,"Advance-funded grants, permits and next year's levy",Deferred revenue account on revenue_categories.csv
+PS_PR_FUND,Capital purchases in proprietary funds,"Capital spend category on fund type Enterprise or Internal service (PS_FD_500, PS_FD_600): capitalised directly",1350
+PS_PR_FUND,Bank and cash,Every settlement,1000
+PS_PR_FUND,Interfund due to and due from,Journal lines on two funds that do not balance by fund,1140 and 2070
+PS_PR_FUND,Due to and from component unit,Intercompany affiliate is PS_CO_LIBRARY or PS_CO_COUNTY,1150 and 2075
+PS_PR_FUND,Pooled cash interest allocation,Monthly by average daily balance of each fund,1000 and 4500
+PS_PR_FUND,Encumbrance (obligation ledger),Purchase order issued; relieved by the invoice,3035 at year-end carry forward
+PS_PR_FUND,Payroll salaries,Payroll journal by position funding,5000 and 2030
+PS_PR_FUND,Payroll withholdings,"Tax, pension, dues and 457 deferrals",2040
+PS_PR_FUND,Sales tax payable,Taxable concession and rental lines,2050
+PS_PR_FUND,Bad debt write-off,Receivable written off,5900 and 1115
+PS_PR_FUND,Receipt accrual,Goods received not yet invoiced,2020
+PS_PR_FUND,Realised currency gain or loss,Payment in another currency,5910
+PS_PR_FUND,Translation adjustment,Never triggered (USD only),3200
+PS_PR_FUND,Retained earnings,Year-end close of proprietary funds (fund type Enterprise or Internal service),3120
+PS_PR_FUND,Fund balance close,"Year-end close of governmental funds: the result goes to unassigned (general fund) or the restricted, committed or assigned class of the fund",3040
+PS_PR_FULL,Capital outlay to capital assets,Book code PS_BK_FULLACC: 5700 lines with a capital spend category,5700 to 1350
+PS_PR_FULL,Debt principal to bond liability,Book code PS_BK_FULLACC,5710 to 2300
+PS_PR_FULL,Bond proceeds to bond liability,Book code PS_BK_FULLACC,4710 to 2300
+PS_PR_FULL,Unavailable revenue to revenue,Book code PS_BK_FULLACC,2400 to 4000
+PS_PR_FULL,Pension contributions to net pension liability,Book code PS_BK_FULLACC,5100 to 2340 and 5110
+PS_PR_FULL,Lease conversion,Book code PS_BK_FULLACC: lease capital outlay and lease financing,5700 to 1360 and 4730 to 2330
+PS_PR_FULL,Lease accounting adjustment,Book code PS_BK_LEASE: lease payments in governmental funds,Split into principal 5710 and interest 5720

@@ -1,0 +1,29 @@
+Summary ID,Name,Parent,Statement
+MFG_S_BS,Balance sheet,,Balance sheet
+MFG_S_ASSETS,Assets,MFG_S_BS,Balance sheet
+MFG_S_CASH,Cash and cash equivalents,MFG_S_ASSETS,Balance sheet
+MFG_S_AR,Receivables,MFG_S_ASSETS,Balance sheet
+MFG_S_INV,Inventories,MFG_S_ASSETS,Balance sheet
+MFG_S_PREPAID,Prepaids and other current assets,MFG_S_ASSETS,Balance sheet
+MFG_S_PPE,Property plant and equipment,MFG_S_ASSETS,Balance sheet
+MFG_S_IC_A,Intercompany assets,MFG_S_ASSETS,Balance sheet
+MFG_S_LIAB,Liabilities,MFG_S_BS,Balance sheet
+MFG_S_AP,Payables and accruals,MFG_S_LIAB,Balance sheet
+MFG_S_PROV,Provisions and deferred revenue,MFG_S_LIAB,Balance sheet
+MFG_S_TAXL,Tax and payroll liabilities,MFG_S_LIAB,Balance sheet
+MFG_S_NCL,Non-current liabilities,MFG_S_LIAB,Balance sheet
+MFG_S_IC_L,Intercompany liabilities,MFG_S_LIAB,Balance sheet
+MFG_S_EQUITY,Equity,MFG_S_BS,Balance sheet
+MFG_S_PL,Income statement,,Income statement
+MFG_S_REV,Net sales,MFG_S_PL,Income statement
+MFG_S_COGS,Cost of goods sold at standard,MFG_S_PL,Income statement
+MFG_S_VAR,Manufacturing variances,MFG_S_COGS,Income statement
+MFG_S_PLANT,Plant overhead spending,MFG_S_COGS,Income statement
+MFG_S_OPEX,Operating expenses,MFG_S_PL,Income statement
+MFG_S_PEOPLE,People costs,MFG_S_OPEX,Income statement
+MFG_S_SELL,Selling and distribution,MFG_S_OPEX,Income statement
+MFG_S_GA,General and administrative,MFG_S_OPEX,Income statement
+MFG_S_DA,Depreciation and amortisation,MFG_S_OPEX,Income statement
+MFG_S_OTHER,Other income and expense,MFG_S_PL,Income statement
+MFG_S_TAX,Income tax,MFG_S_PL,Income statement
+MFG_S_STAT,Statistics,,Statistical

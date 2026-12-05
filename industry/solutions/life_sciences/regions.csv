@@ -1,0 +1,9 @@
+Region ID,Name,Parent
+LS_RG_GLOBAL,Global,
+LS_RG_AMER,Americas,LS_RG_GLOBAL
+LS_RG_NA,North America,LS_RG_AMER
+LS_RG_EMEA,Europe Middle East and Africa,LS_RG_GLOBAL
+LS_RG_UKI,UK and Ireland,LS_RG_EMEA
+LS_RG_EUR,Continental Europe,LS_RG_EMEA
+LS_RG_APAC,Asia Pacific,LS_RG_GLOBAL
+LS_RG_JP,Japan,LS_RG_APAC

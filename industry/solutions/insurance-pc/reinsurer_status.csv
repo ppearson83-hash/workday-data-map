@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_RS_AUTH,Authorised,Reinsurer status,Licensed or accredited in the ceding company's home state: full statutory credit
+EXC_RS_CERT,Certified,Reinsurer status,Reduced collateral by rating
+EXC_RS_RECIP,Reciprocal jurisdiction,Reinsurer status,No collateral required under the covered agreement rules
+EXC_RS_UNAUTH,Unauthorised,Reinsurer status,Credit only to the extent of collateral (letters of credit or trust funds)
+EXC_RS_NA,Not reinsurance,Reinsurer status,Direct business

@@ -1,0 +1,7 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+GEN_CU_001,Sample Logistics Co (example),GEN_CO_US,GEN_RG_US_CENTRAL,USD,Net 45,Key account
+GEN_CU_002,Placeholder Dental Group (example),GEN_CO_US,GEN_RG_US_SOUTH,USD,Net 30,Standard
+GEN_CU_003,Fictional Lettings Ltd (example),GEN_CO_UK,GEN_RG_UK_NORTH,GBP,Net 30,Standard
+GEN_CU_004,Invented Architects Ltd (example),GEN_CO_UK,GEN_RG_UK_SOUTH,EUR,Net 30,Key account
+GEN_CU_005,Demo Startup Inc (example),GEN_CO_US,GEN_RG_US_CENTRAL,USD,Due on receipt,Standard
+GEN_CU_IC_UK,Example Works UK Ltd as customer,GEN_CO_US,GEN_RG_UKI,USD,Due on receipt,Intercompany

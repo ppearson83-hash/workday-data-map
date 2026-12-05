@@ -1,0 +1,5 @@
+Budget structure ID,Name,Ledger,Worktags controlled,Control,Tolerance,Period
+HE_BS_OPERATING,Operating budget,Obligation ledger,Cost center; Fund; Spend category summary,Hard stop on unrestricted funds,0%,Fiscal year
+HE_BS_AWARD,Sponsored award budget,Obligation ledger,Grant; Spend category summary,Hard stop on the award total; warning on each budget line,10% between lines unless the sponsor needs prior approval,"Award life, with yearly budget periods"
+HE_BS_GIFT,Restricted gift spending,Commitment ledger,Gift; Fund,Hard stop at the available balance (restricted gifts) or the appropriated payout (endowment),0%,Fiscal year
+HE_BS_CAPITAL,Capital project budget,Obligation ledger,Project; Fund,Hard stop on the board-approved project total,5% with the capital planning director,Project life

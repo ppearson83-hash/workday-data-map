@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+LIFE_SK_VALUATION,Reserve valuation (LDTI and statutory),Actuarial,LIFE_JF_ACT
+LIFE_SK_IFRS17,IFRS 17 measurement,Actuarial,LIFE_JF_ACT;LIFE_JF_FIN
+LIFE_SK_EXPERIENCE,Mortality and lapse experience studies,Actuarial,LIFE_JF_ACT;LIFE_JF_UW
+LIFE_SK_ALM,Asset-liability management,Investments,LIFE_JF_INV;LIFE_JF_ACT
+LIFE_SK_MED_UW,Medical underwriting,Operations,LIFE_JF_UW
+LIFE_SK_CLAIMS_INV,Contestable claim investigation,Operations,LIFE_JF_CLAIMS
+LIFE_SK_SUITABILITY,Annuity suitability and best interest,Distribution,LIFE_JF_AGENCY
+LIFE_SK_RETIREMENT,Retirement income advice,Distribution,LIFE_JF_AGENCY
+LIFE_SK_REG_REPORT,Regulatory reporting (statutory and solvency),Finance,LIFE_JF_FIN;LIFE_JF_RISK
+LIFE_SK_PAS,Policy administration systems,Technology,LIFE_JF_TECH;LIFE_JF_POLSVC

@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+PS_CTT_INTERLOCAL,Interlocal service agreement,"Services sold to towns, townships and the school district under a board-approved agreement"
+PS_CTT_HOUSING,Inmate housing agreement,Beds rented to other agencies at a daily rate
+PS_CTT_LICENCE,Annual licence,Recurring licences billed each licence year

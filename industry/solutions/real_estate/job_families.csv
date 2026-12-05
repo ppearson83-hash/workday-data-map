@@ -1,0 +1,11 @@
+Job family ID,Name,Summary,Effective date,Inactive
+RE_JF_PROPMGMT,Property management,"Runs each property day to day: tenants, budgets, contractors and service charge.",2000-01-01,no
+RE_JF_ENGINEERING,Building engineering,"Operates and maintains building plant, life safety and energy systems, often around the clock.",2000-01-01,no
+RE_JF_SITESVC,Site services,"Cleaning, porter, security and concierge staff on site.",2000-01-01,no
+RE_JF_RESI,Residential community,Leases and looks after apartments and residents.,2000-01-01,no
+RE_JF_LEASING,Leasing,Markets space and negotiates commercial leases; licensed where the state requires it.,2000-01-01,no
+RE_JF_ASSETMGMT,Asset management,"Owns each property's business plan, valuation and hold or sell decision.",2000-01-01,no
+RE_JF_INVEST,Investments,Finds and buys properties and raises capital.,2000-01-01,no
+RE_JF_DEV,Development and construction,Delivers developments and capital projects on time and on budget.,2000-01-01,no
+RE_JF_ACCT,Property and fund accounting,"Keeps the books for properties, companies and the fund, and bills tenants.",2000-01-01,no
+RE_JF_CORP,Corporate functions,"Leadership, people, technology and legal.",2000-01-01,no

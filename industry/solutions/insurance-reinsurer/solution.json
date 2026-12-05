@@ -1,0 +1,3178 @@
+{
+ "_comment": "IND-023. Reinsurer industry solution: a complete Workday build for an invented four-company reinsurance group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
+ "industry": "insurance",
+ "sub_sector": "reinsurer",
+ "name": "Example Re: reinsurer solution",
+ "summary": "A Bermuda-led reinsurance group (Bermuda parent, UK, Swiss and US companies, plus an eliminations company) writing property catastrophe, specialty, casualty and life and health treaties. Treaty statements, retrocession, signed reserves and IFRS 17 output come in through Accounting Center, tagged by treaty, underwriting year, line, layer, peril and cedant group; funds withheld run both ways, including the intragroup quota shares to the parent; the books hold US GAAP, IFRS 17 (UK), statutory and solvency, local GAAP, tax and management bases side by side. The people side is just as specific: regulated roles and their approvals, underwriting and claims authority letters, material risk takers with deferred pay, Bermuda work permits, and the Swiss employee council.",
+ "scenario": [
+  "Treaties are priced and bound in the underwriting system; the treaty administration system books each cedant's quarterly statement and sends the technical account lines (premium, commission, brokerage, claims, reinstatements and funds withheld) to Workday through Accounting Center, with control totals by treaty and underwriting year.",
+  "Premium is estimated at inception from the estimated premium income and trued up as statements arrive a quarter late; unearned premium releases over each treaty's risk period; case reserves come with the statements and claims advices, while the reserving actuaries set IBNR each quarter and that batch posts only after the chief actuary signs it.",
+  "The UK and US companies cede 50 percent of their business to the Bermuda parent on a funds-withheld basis: the ceding company keeps the premium, credits interest quarterly, and the eliminations company removes it all at consolidation. Some cedants also withhold funds on their treaties with Example Re.",
+  "The group buys outward property catastrophe retrocession; ceded premium, recoverables and recoveries come from the same treaty feed and show gross to net by line and underwriting year.",
+  "For the UK company, which reports under IFRS, the IFRS 17 engine takes Workday's actuals and posts the liability for remaining coverage, incurred claims, contractual service margin and risk adjustment by cohort to the IFRS 17 book code; the cost center hierarchy splits directly attributable expenses into the insurance service result.",
+  "A sidecar fund backed by outside investors pays management and performance fees, billed from customer contracts in Workday.",
+  "About 350 people in Hamilton, London, Zurich and New York under position management; underwriting, actuarial, catastrophe modelling and claims carry the most head count.",
+  "Each regulator shapes the people side: senior managers and key function holders need approval before they start and a fitness and propriety review every year; underwriters bind only under a current authority letter; material risk takers have 40 percent of their incentive deferred with malus and clawback; staff without Bermudian status need a work permit before they start; the Swiss company consults its employee council.",
+  "Payroll and benefits are run by outside providers in each country; Workday holds the pay groups and benefit groups and sends the changes each pay period."
+ ],
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "One calendar fiscal schedule for every company, with a thirteenth adjustment period each year for audit and year-end reserve adjustments. Treaty statements arrive a quarter late, so the close books estimates and true-ups rather than waiting.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_year.id",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "currencies",
+   "title": "Currencies and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "Workday delivers currencies and rate types. Check USD, GBP, CHF, EUR and JPY are active: treaties settle in their own currency, so most reinsurance balances, reserves and funds withheld are foreign currency and are revalued every month.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "companies",
+   "title": "Companies and company hierarchy",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "what": "Example Re Ltd (Bermuda parent and main risk carrier), Example Re UK Ltd, Example Re Switzerland AG, Example Re America Inc and an eliminations company, under one company hierarchy. The UK and US companies cede half their business to the parent through intragroup quota shares on a funds-withheld basis.",
+   "tables": [
+    "company",
+    "intercompany_profile"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "operation": "Financial_Management.Put_Company_Organization",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "template": "location",
+   "what": "Hamilton (headquarters), London, Zurich and New York.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "operation": "Human_Resources.Put_Location",
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "template": "organization",
+   "what": "Bermuda and Americas, and Europe, under one global node.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "template": "organization",
+   "what": "Eighteen cost centres for underwriting, catastrophe modelling, client management, actuarial, claims, technical accounting, third-party capital and the corporate functions. The cost center hierarchy splits them into IFRS 17 directly attributable costs and the rest.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Cost center hierarchy (functional P&L)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Splits the cost centres into directly attributable acquisition costs, directly attributable claims and administration costs, investment management, third-party capital and costs that are not attributable. IFRS 17 moves the attributable branches into the insurance service result; US GAAP keeps them as operating expenses.",
+   "tables": [
+    "custom_organization",
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": "custom_organization.id",
+     "Name": null,
+     "Superior": "custom_organization.superior_organization",
+     "Cost centers": "cost_center.organization_and_superiors",
+     "P&L line": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "template": "organization",
+   "what": "Underwriting, actuarial and claims, finance, control functions and operations under the leadership team, with the regulated control functions (risk, compliance and actuarial) as their own organisations so their independence shows in the structure.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "regions",
+   "title": "Regions",
+   "file": "regions.csv",
+   "method": "eib",
+   "what": "Where the cedants' risks are: North America, Latin America and Caribbean, UK and Ireland, continental Europe, Japan and Australia and New Zealand. Region is required on assumed premium and claims and drives the catastrophe accumulation view.",
+   "tables": [
+    "region"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Region"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "regions.csv": {
+     "Region ID": "region.id",
+     "Name": null,
+     "Parent": "region.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "cedant_groups",
+   "title": "Cedant group (custom organisation)",
+   "file": "cedant_groups.csv",
+   "method": "eib",
+   "what": "Groups each ceding company under its insurance group, plus one group for Example Re's own companies, so credit exposure and concentration can be reported by group as well as by cedant.",
+   "tables": [
+    "custom_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Custom Organization"
+   ],
+   "decisions": [
+    "D4",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cedant_groups.csv": {
+     "Organization ID": "custom_organization.id",
+     "Name": null,
+     "Custom organization type": "custom_organization.organization_types_primary",
+     "Superior": "custom_organization.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "reinsurance_worktags",
+   "title": "Reinsurance worktags (custom worktags)",
+   "file": "treaties.csv",
+   "also": [
+    "lines_of_business.csv",
+    "underwriting_years.csv",
+    "reinsurance_products.csv",
+    "layers.csv",
+    "perils.csv",
+    "ifrs17_cohorts.csv",
+    "distribution_channels.csv"
+   ],
+   "method": "eib",
+   "operation": "Financial_Management.Put_Custom_Worktag",
+   "what": "The reinsurance spine as custom worktags: line of business, underwriting year, reinsurance product, layer, peril, IFRS 17 cohort, distribution channel and the treaty itself. Each treaty value carries its related worktags (underwriting year, line, product, layer, peril and cedant group) so the treaty feed only needs the treaty to tag a line fully. Assumed treaties, the intragroup quota shares and the outward retrocession are all treaties. In production the treaty administration feed adds new treaty values as they are bound.",
+   "tables": [
+    "custom_worktag_01",
+    "custom_worktag_02",
+    "custom_worktag_03",
+    "custom_worktag_04",
+    "custom_worktag_05",
+    "custom_worktag_06",
+    "custom_worktag_07",
+    "custom_worktag_08"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4",
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "lines_of_business.csv": {
+     "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "underwriting_years.csv": {
+     "Worktag value ID": "custom_worktag_02.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "reinsurance_products.csv": {
+     "Worktag value ID": "custom_worktag_03.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "treaties.csv": {
+     "Worktag value ID": "custom_worktag_04.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null,
+     "Direction": null,
+     "Underwriting year": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Line of business": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Reinsurance product": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Layer": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Peril": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Cedant group": {
+      "via": "reinsurance_worktags",
+      "why": "Set as the treaty's related worktags, so a journal line tagged with the treaty defaults its underwriting year, line of business, product, layer, peril and cedant group"
+     },
+     "Company": {
+      "via": "integrations",
+      "why": "The treaty feed books each treaty's lines in the company that wrote it; a worktag value belongs to no company"
+     },
+     "Funds withheld": null,
+     "Currency": null
+    },
+    "layers.csv": {
+     "Worktag value ID": "custom_worktag_05.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "perils.csv": {
+     "Worktag value ID": "custom_worktag_06.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "ifrs17_cohorts.csv": {
+     "Worktag value ID": "custom_worktag_07.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "distribution_channels.csv": {
+     "Worktag value ID": "custom_worktag_08.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "The worktags and who owns their values. Treaty, underwriting year and line of business are required on every premium, claims, reserve and funds withheld line; layer and peril on non-proportional business; IFRS 17 cohort on the IFRS 17 book.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags",
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "Balance sheet and income statement summaries built for a reinsurer: reinsurance balances and funds withheld, retrocession assets, technical reserves, IFRS 17 balances, and an underwriting result split into premiums, claims and acquisition costs.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "153 accounts. Assumed premium (proportional, non-proportional and reinstatements), retrocession ceded external and intragroup, funds withheld both ways with interest (outside cedants and retrocessionaires on their own accounts, the intragroup quota shares on separate accounts that eliminate), reinsurance balances receivable and payable, unearned premium, case reserves, IBNR, claims handling, retrocession recoverables, deferred acquisition costs, IFRS 17 balances, third-party capital fees, deferred bonus for material risk takers and statistical accounts for estimated premium income and probable maximum loss.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
+     "Decision": null,
+     "Notes": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "what": "One shared chart for every company, plus an underwriting result view for the board.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Set",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "Primary US GAAP book for every transaction; book codes for IFRS 17 (the UK company, which reports under IFRS), statutory and solvency, Swiss local GAAP, tax and management adjustments. The IFRS 17 engine posts only to its book code, from the same premium and claims actuals.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "books.csv": {
+     "Book code ID": "book.id",
+     "Name": null,
+     "Basis": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
+     "What goes in it": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "what": "Assumed premium proportional and non-proportional, reinstatement premium, retrocession premium ceded, third-party capital management and performance fees, and intercompany underwriting services.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "what": "Catastrophe model licences, actuarial software, market data and rating agency fees, regulatory fees, letter of credit and trust fees, claims audits and the usual operating spend.",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "what": "The fee business only: sidecar management and performance fees and the intercompany underwriting services charge. Treaties are not sales items; they come in as worktags and Accounting Center lines.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Unit": "sales_item.unit_of_measure",
+     "List price (USD)": "sales_item.unit_price",
+     "How revenue is earned": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms, customer categories and contract types",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv",
+    "contract_types.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category",
+    "Revenue_Management.Put_Customer_Contract_Type"
+   ],
+   "what": "Payment terms for quarterly treaty accounts, cash calls and fee invoices; customer categories for strategic and standard cedants, the third-party capital vehicle and group companies; contract types for the fee agreements.",
+   "tables": [
+    "payment_terms",
+    "customer_category",
+    "customer_contract_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories",
+    "Set Up: Customer Contracts - Templates and Types"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": null,
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": null,
+     "What it drives": null
+    },
+    "contract_types.csv": {
+     "Contract type ID": "customer_contract_type.id",
+     "Name": null,
+     "Used for": null
+    }
+   },
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "api",
+   "what": "Standard posting rules for receivables, payables, cash, tax, intercompany, currency and translation, plus the Accounting Center rules that turn treaty statements, retrocession, reserves and IFRS 17 output into journals: written premium, commission and brokerage through deferred acquisition costs, paid claims, funds withheld with interest, retrocession cessions and recoveries, signed reserve movements and the IFRS 17 book.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2"
+   ],
+   "kind": "setup",
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "template": "job_family",
+   "what": "Thirteen job families in four groups: underwriting and risk selection, actuarial and claims, leadership and control functions, and finance and operations.",
+   "tables": [
+    "job_family"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ],
+   "covers": [
+    "HR-JOB"
+   ]
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Regular, fixed-term (including secondees to Bermuda) and temporary summer students as employees; contractors, catastrophe model consultants and non-executive directors as contingent workers. Directors are held in Workday so their regulatory approvals, fitness and propriety and conflicts are tracked like everyone else's.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades and pay ranges",
+   "file": "pay_ranges.csv",
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Eight grades with a pay range for each of the four companies and currencies.",
+   "tables": [
+    "compensation_pay_range"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Guidelines"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    }
+   }
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Job levels IC1 to E1, each tied to a grade, and four job categories: key function holder, underwriting and risk-taking, actuarial and technical, and corporate. Key function holders and risk-takers drive the material risk taker list and the approvals on hire and job change.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   }
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "template": "job_profile",
+   "what": "Twenty-six job profiles from treaty underwriter and catastrophe modeller to chief actuary and head of compliance, with exempt status for the US company.",
+   "tables": [
+    "job_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
+    }
+   },
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "covers": [
+    "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
+   ]
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "bonus_plans.csv",
+    "merit_plans.csv",
+    "stock_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Base salary per company (13 payments in Switzerland), an hourly plan for summer students, a Bermuda housing allowance for staff on work permits, a catastrophe event response allowance and exam study support; the annual incentive, the deferred incentive for material risk takers (40 percent deferred into shares over three years with malus and clawback), an underwriting year profit share paid at 36, 48 and 60 months, merit, and performance and deferred bonus shares.",
+   "tables": [
+    "bonus_plan",
+    "merit_plan",
+    "stock_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus",
+    "Set Up: Stock"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "bonus_plans.csv": {
+     "Bonus plan ID": "bonus_plan.id",
+     "Name": null,
+     "Target": null,
+     "Paid": null,
+     "Eligibility": null,
+     "Notes": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    },
+    "stock_plans.csv": {
+     "Stock plan ID": "stock_plan.id",
+     "Name": null,
+     "Vesting": null,
+     "Eligibility": null
+    }
+   }
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "One package per company and one for summer students. Each company package lists every plan a worker there could get; each plan then has its own eligibility rule, so only material risk takers get the deferred incentive (and not the annual one), only underwriters and pricing actuaries get the profit share, only work-permit holders get the Bermuda housing allowance and only modellers and claims managers get the event allowance.",
+   "tables": [
+    "compensation_package"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   }
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Standard weeks for Bermuda, the UK, Switzerland and the US, a 24/7 catastrophe event response rota for modellers and claims staff, and the 1 January renewal season schedule for underwriters; holiday calendars for each office.",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Vacation and sick leave by country, professional exam study leave, volunteer days, and leave types for maternity and parental leave in each country, Swiss military and civil service, US family and medical leave and long-term medical leave.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   }
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups",
+   "file": "benefit_groups.csv",
+   "method": "guided",
+   "what": "Benefit groups for each company: Bermuda health insurance and occupational pension, UK workplace pension and private medical, the Swiss occupational pension fund and accident insurance, and US medical and 401(k). The brokers run the plans; Workday holds who is in which group.",
+   "tables": [
+    "benefit_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    }
+   }
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": "Payroll_Interface.Put_External_Pay_Group",
+   "what": "Monthly pay groups in Bermuda, the UK and Switzerland (13th salary paid in November) and semi-monthly in the US, each run by an outside provider.",
+   "tables": [
+    "pay_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Payroll provider": null
+    }
+   }
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "probation_periods.csv",
+   "also": [
+    "notice_periods.csv",
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "Probation (three months in Bermuda and Switzerland, six in the UK, none for at-will US staff), notice periods by country and seniority with garden leave for underwriters, and termination reasons that include joined a competitor, no longer fit and proper, and Bermuda work permit not renewed, so the regulator notifications and attrition reporting both work.",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   }
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "A first-30-days plan for everyone (background, sanctions and regulatory reference checks, conduct and conflicts declarations), and plans for Bermuda arrivals (no start until the work permit is granted), regulated roles (regulator approval before start), underwriters (no binding until the authority letter is signed) and claims managers (settlement authority before the first payment).",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "Underwriting authority letters in two bands (band B, above USD 25m per treaty, makes the holder a material risk taker) and claims authority letters that renew every year and switch binding and payment rights; UK senior manager approvals and certification function certificates; the Bermuda fitness confirmation for directors and officers and the approved loss reserve specialist; the Swiss responsible actuary; actuarial fellowship, insurance qualification and catastrophe model accreditation; and conduct, sanctions, fitness and propriety and data protection for everyone.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "job_profiles",
+      "why": "Added to each job profile's required certifications"
+     },
+     "Why": null
+    }
+   }
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "Treaty pricing, catastrophe modelling, treaty wordings, reserving methods, IFRS 17, technical accounts, solvency capital modelling, claims audit, insurance-linked securities and cedant relationships, linked to the job families that use them.",
+   "tables": [
+    "skill"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "title": "Goals and review templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Goal categories for the underwriting plan, risk and conduct (required for regulated roles) and personal growth; review templates for the annual review with a separate conduct and risk rating that gates the incentive, the annual fitness and propriety assessment, the underwriting authority review before each letter renews, and probation.",
+   "tables": [
+    "goal_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   }
+  },
+  {
+   "id": "collective_agreements",
+   "title": "Employee representation agreements",
+   "file": "collective_agreements.csv",
+   "method": "api",
+   "operation": "Staffing.Put_Collective_Agreement",
+   "what": "The Swiss employee council participation agreement and the UK staff information and consultation forum, held as collective agreements and assigned to the employees they cover, so consultation duties on redundancies and transfers show on each worker. There are no recognised unions; grievances and discipline follow the employee handbook with the HR partner.",
+   "tables": [
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Collective Agreements"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "collective_agreements.csv": {
+     "Agreement ID": "collective_agreement.id",
+     "Name": null,
+     "Country": null,
+     "Company": {
+      "via": "collective_agreements",
+      "why": "Put_Collective_Agreement names the company it applies to; the catalog keeps only the agreement's identity"
+     },
+     "Body": null,
+     "What it covers": null
+    }
+   }
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "Roles assigned on companies (accountant, controller, technical accountant, billing, credit control, payables), cost centres and supervisory organisations (HR, compensation and absence partners), plus the delivered manager role.",
+   "tables": [
+    "assignable_role"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null,
+     "Delivered": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "template": "security_group",
+   "what": "Role-based groups for finance and HR, user-based groups for the chief actuary (who signs reserve batches), regulatory compliance (who keeps approvals and authority letters), the remuneration committee secretary and the CFO, and integration groups for the treaty and people feeds. The build team holds set-up domains only until go-live.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "template": "domain_security_policy",
+   "what": "Who can see and change what: set-up domains for the build team and their keepers after go-live, Accounting Center for the treaty feeds and the technical accountants, certifications for regulatory compliance, passports and visas (Bermuda work permits) for HR partners, and collective agreements for the HR administrators.",
+   "tables": [
+    "domain",
+    "security_group",
+    "security_policy_permission"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Approvals for every process the solution runs. Treaty batches need the technical accountant, reserve and IFRS 17 batches need the chief actuary, hires and job changes into regulated roles need regulatory compliance, and pay and one-off payments for material risk takers need the remuneration committee. Separation of duties (no approving your own journal or payment) comes from the business process security policy, not a step condition. Hires in Bermuda wait for a work permit on the worker's visa record.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "bps": [],
+   "domains": [
+    "Business Process Administration"
+   ],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
+    }
+   },
+   "covers": [
+    "HR-BP"
+   ]
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "Underwriting year age, technical account entry type, gross or net, settlement ageing, IFRS 17 attributable flag, compa-ratio, certification days to expiry, regulated role and material risk taker flags, work permit days to expiry and tenure band.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Field Management"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Proof reports: trial balance by book, technical account by treaty, treaty feed control, funds withheld roll-forward, gross to net, combined ratio by underwriting year, signed reserve movements, reinsurance balances ageing, IFRS 17 attributable expenses, intercompany check; and headcount, pay in range, material risk takers and deferred awards, regulated roles and authority letters, Bermuda work permits, time off and onboarding.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Report Creation",
+    "Reports: Financial Accounting",
+    "Process: Accounting Center",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Person Data: Certifications",
+    "Person Data: Passports and Visas",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "The treaty administration feed (technical accounts for assumed and retroceded treaties, and new treaty worktags), the reserving and IFRS 17 feeds that wait for the chief actuary, investment accounting, banks, exchange rates, fee invoices, payroll providers in four countries, identity (binding rights follow the underwriting authority) and background and regulatory reference checks.",
+   "tables": [
+    "accounting_center_event",
+    "bank_statement",
+    "settlement_run",
+    "currency",
+    "worker",
+    "pay_group"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "bank_statement_load",
+    "settlement_run_event"
+   ],
+   "domains": [
+    "Integration Configuration",
+    "Process: Accounting Center",
+    "Set Up: Maintain Custom Worktags",
+    "Process: Customer Invoice Payment",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management",
+    "Person Data: Certifications"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   },
+   "covers": [
+    "HR-PAY"
+   ]
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "what": "Journal sources for treaty statements, retrocession, signed reserves, the IFRS 17 engine and investment accounting, plus manual and consolidation journals. Each feed posts with control totals so the ledger ties back to the treaty system by treaty and underwriting year.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
+    }
+   },
+   "operation": "Financial_Management.Put_Journal_Source",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "customers",
+   "title": "Customers (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "kind": "proof",
+   "what": "Five invented cedants (US mutual, UK insurer, German-speaking insurer, life insurer and a Japanese marine insurer) and the third-party capital fund, so the balance, fee and ageing reports have something to show. In production a new cedant is set up when its first treaty is bound.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": {
+      "via": "integrations",
+      "why": "A customer belongs to no company; the treaty feed and fee contracts carry the company on each line"
+     },
+     "Region": "customer.region",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category",
+     "Cedant group": {
+      "via": "integrations",
+      "why": "The cedant group comes onto each line from the treaty's related worktags; the customer record does not hold it"
+     }
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_contracts",
+   "title": "Customer contracts (proof data)",
+   "file": "customer_contracts.csv",
+   "method": "integration",
+   "kind": "proof",
+   "what": "The fee contracts only: the sidecar management and performance fee agreement and two intercompany services agreements. Treaties are not customer contracts; their premium and claims come through Accounting Center.",
+   "tables": [
+    "customer_contract",
+    "customer_contract_line",
+    "customer_contract_type"
+   ],
+   "bps": [
+    "customer_contract_event"
+   ],
+   "domains": [
+    "Process: Customer Contract - View"
+   ],
+   "decisions": [
+    "D1",
+    "D8"
+   ],
+   "fields": {
+    "customer_contracts.csv": {
+     "Contract ID": "customer_contract.id",
+     "Customer": "customer_contract.bill_to_customer",
+     "Company": "customer_contract.company",
+     "Contract type": "customer_contract.contract_type",
+     "Line": null,
+     "Sales item": "customer_contract_line.sales_item",
+     "Quantity": "customer_contract_line.quantity",
+     "Unit price": "customer_contract_line.list_unit_price",
+     "Currency": null,
+     "Start": "customer_contract.effective_date",
+     "End": null,
+     "Billing": null
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer_Contract",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "projects",
+   "title": "Development projects (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "kind": "proof",
+   "what": "Replacing the treaty administration system and upgrading the IFRS 17 engine (both capitalised to account 1440) and the annual solvency capital filings (expensed).",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D5"
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Kind": null,
+     "Capitalise to": null
+    }
+   },
+   "operation": "Resource_Management.Submit_Project",
+   "covers": [
+    "FIN-PROJ"
+   ]
+  },
+  {
+   "id": "positions",
+   "title": "Positions",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "what": "Eighteen invented positions across the four companies, including the regulated roles (CEO, chief underwriting officer, chief actuary, CFO, head of compliance), a fixed-term secondee underwriter in Bermuda and a summer student.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type"
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "what": "Eighteen invented workers hired into those positions through the Tenant Build worker template.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   }
+  }
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "Treaty statements post through journal source XRE_JS_TREATY: written premium to 4000 or 4010 against reinsurance balances receivable 1200 (1205 while still estimated from the estimated premium income), and the unearned part to 2100; the treaty feed control report reconciles the batch to the treaty system by treaty and underwriting year.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "ledger_account"
+   ]
+  },
+  "RC-02": {
+   "how": "Each month the change in unearned premium (4030) releases written premium into earned premium over the treaty's risk period, and ceding commission and brokerage deferred on 1250 amortise to 5100 and 5110 in step.",
+   "bps": [
+    "accounting_journal_event",
+    "recurring_journal_generation"
+   ],
+   "tables": [
+    "ledger_account",
+    "account_posting_rule"
+   ]
+  },
+  "RC-03": {
+   "how": "Claims advices and statements on the treaty feed (XRE_JS_TREATY) post case reserve movements to 5010 and 2110 by treaty, underwriting year and peril; a reopened claim posts as a new movement on the same treaty, and the reserve movements report ties to the reserving system.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
+   ]
+  },
+  "RC-04": {
+   "how": "The quarterly reserving run posts IBNR and unallocated claims handling movements (5020, 2120, 5040, 2130) through XRE_JS_RESERVES; the batch waits for the chief actuary's approval before it posts.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
+   ]
+  },
+  "RC-05": {
+   "how": "Paid claims and cash calls post to 5000 against 2150; the technical accountant pays the cedant or broker by ad hoc payment from the settlement account (1010), or nets the claim against premium on the next statement; receipts are matched to the treaty on bank reconciliation; claims audits post to 5030.",
+   "bps": [
+    "ad_hoc_payment_event",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "ad_hoc_payment",
+    "bank_statement"
+   ]
+  },
+  "RC-06": {
+   "how": "Retrocession premium from XRE_JS_RETRO posts to 4100 (4110 for the intragroup quota shares) against 2160; recoveries post to 5050 and 1230, unpaid recoverables to 1235; on the intragroup quota shares the UK or US company books 4110 against 2171 and credits interest on 5205, the parent mirrors it on 4005, 1211 and 4425, and consolidation eliminates each pair.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_journal_intercompany_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "intercompany_transaction"
+   ]
+  },
+  "RC-07": {
+   "how": "Investment managers' income and realised gains post monthly through XRE_JS_INVEST to 4400 and 4410, and unrealised changes in market value to 3300 (OCI); interest credited on funds withheld by cedants posts to 4420; bank statements reconcile the operating and settlement accounts, and collateral trust balances (1060) are confirmed with the trustees.",
+   "bps": [
+    "bank_statement_load",
+    "bank_reconciliation",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "bank_statement",
+    "ledger_account"
+   ]
+  },
+  "RC-08": {
+   "how": "Quarter-end: post the signed reserves, revalue foreign-currency balances, eliminate intragroup retrocession and funds withheld, then load IFRS 17, statutory and tax adjustments to their book codes from the same actuals; certify accounts and close the period; the board gets gross to net and the combined ratio by underwriting year on each basis.",
+   "bps": [
+    "revaluation_run_event",
+    "cta_run_event",
+    "consolidation",
+    "account_certification_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "ledger_period_status",
+    "book"
+   ]
+  },
+  "RC-09": {
+   "how": "Each cedant's quarterly statement arrives in the treaty system and posts as one technical account: premium, commission, brokerage, claims, reinstatements and funds withheld lines tagged with the treaty and its related worktags. The net balance sits on 1200 or 2150 until the settlement is matched on bank reconciliation, and the technical account by treaty report shows it line by line.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "customer"
+   ]
+  },
+  "RC-10": {
+   "how": "The outward retrocession treaty is a treaty worktag like any other; ceded premium accrues to 4100 and 2160, prepaid cover sits on 1240, and when a large event hits, recoveries are calculated on the net loss, billed to the retrocessionaires (1230) and the unpaid share of reserves booked to 1235. Gross to net by line proves the cession.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "ledger_account"
+   ]
+  }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP, CHF, EUR and JPY are active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom (the custom type Cedant group is created in the tenant before the cedant groups load).",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
+  "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Percent of committed capital, Percent of profit, Monthly charge).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "regions.csv",
+   "Region ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "contract_types.csv",
+   "Contract type ID"
+  ],
+  [
+   "contract_types.csv",
+   "Name"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "bonus_plans.csv",
+   "Bonus plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "stock_plans.csv",
+   "Stock plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
+  ],
+  [
+   "cedant_groups.csv",
+   "Organization ID"
+  ],
+  [
+   "treaties.csv",
+   "Worktag value ID"
+  ],
+  [
+   "lines_of_business.csv",
+   "Worktag value ID"
+  ],
+  [
+   "underwriting_years.csv",
+   "Worktag value ID"
+  ],
+  [
+   "reinsurance_products.csv",
+   "Worktag value ID"
+  ],
+  [
+   "layers.csv",
+   "Worktag value ID"
+  ],
+  [
+   "perils.csv",
+   "Worktag value ID"
+  ],
+  [
+   "ifrs17_cohorts.csv",
+   "Worktag value ID"
+  ],
+  [
+   "distribution_channels.csv",
+   "Worktag value ID"
+  ],
+  [
+   "collective_agreements.csv",
+   "Agreement ID"
+  ],
+  [
+   "projects.csv",
+   "Project ID"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "regions.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "cost center hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Customer",
+   "to": [
+    [
+     "customers.csv",
+     "Customer ID"
+    ],
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "customer"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Sales item",
+   "to": [
+    [
+     "sales_items.csv",
+     "Sales item ID"
+    ]
+   ],
+   "what": "sales item"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Contract type",
+   "to": [
+    [
+     "contract_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "contract type"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "bonus_plans.csv",
+     "Bonus plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ],
+    [
+     "stock_plans.csv",
+     "Stock plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "cedant_groups.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cedant_groups.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "cedant group"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Underwriting year",
+   "to": [
+    [
+     "underwriting_years.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "underwriting year"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Line of business",
+   "to": [
+    [
+     "lines_of_business.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "line of business"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Reinsurance product",
+   "to": [
+    [
+     "reinsurance_products.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "reinsurance product"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Layer",
+   "to": [
+    [
+     "layers.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "layer"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Peril",
+   "to": [
+    [
+     "perils.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "peril"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Cedant group",
+   "to": [
+    [
+     "cedant_groups.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "cedant group"
+  },
+  {
+   "file": "treaties.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Cedant group",
+   "to": [
+    [
+     "cedant_groups.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "cedant group"
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ],
+  [
+   "projects.csv",
+   "Capitalise to"
+  ]
+ ],
+ "not_applicable": {}
+}

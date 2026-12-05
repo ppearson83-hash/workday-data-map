@@ -1,0 +1,7 @@
+Customer ID,Name,Company,Currency,Payment terms,Category
+PS_CU_001,Town of Example Springs (example),PS_CO_COUNTY,USD,Net 30,Other government
+PS_CU_002,Placeholder Township (example),PS_CO_COUNTY,USD,Net 30,Other government
+PS_CU_003,Vale Valley School District (example),PS_CO_COUNTY,USD,Net 30,Other government
+PS_CU_004,Neighbouring County Sheriff (example),PS_CO_COUNTY,USD,Net 30,Other government
+PS_CU_005,State transport department (example),PS_CO_COUNTY,USD,Net 45,State or federal agency
+PS_CU_006,Sample Hardware Co (example),PS_CO_COUNTY,USD,Due on receipt,Business or resident

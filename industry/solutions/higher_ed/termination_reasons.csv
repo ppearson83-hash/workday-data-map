@@ -1,0 +1,11 @@
+Reason ID,Name,Voluntary,Regretted by default
+HE_TR_RESIGN,Resignation: other position,Yes,Yes
+HE_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+HE_TR_RETIRE,Retirement,Yes,No
+HE_TR_PHASED,Phased retirement agreement ends,Yes,No
+HE_TR_NONREAPP,Non-reappointment,No,No
+HE_TR_TENURE_DENIED,Tenure denied (end of terminal year),No,No
+HE_TR_END_TERM,End of term appointment or funding,No,No
+HE_TR_END_STUDENT,End of student employment (graduated or not enrolled),No,No
+HE_TR_LAYOFF,Layoff or programme discontinuation,No,No
+HE_TR_CAUSE,Dismissal for cause,No,No

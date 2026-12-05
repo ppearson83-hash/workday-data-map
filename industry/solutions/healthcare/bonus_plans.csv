@@ -1,0 +1,4 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+HC_BON_MGMT,Management incentive,"10% of salary (M1), 15% (M2), 25% (E1)",Annually in September,Managers and executives,"Funded on operating margin, patient experience and quality scores"
+HC_BON_PHYS_PROD,Physician productivity incentive,Paid per work RVU above the annual threshold for the specialty,Quarterly in arrears,Employed physicians,Accrued monthly through journal source HC_JS_PHYSCOMP; fair market value reviewed each year
+HC_BON_PHYS_QUAL,Physician quality incentive,Up to 10% of base salary,Annually in September,Employed physicians and nurse practitioners,"Paid on quality measures: readmissions, screening rates and documentation"

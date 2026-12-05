@@ -1,0 +1,6 @@
+Type ID,Worker type,Name,Who,Notes
+BANK_ET_REGULAR,Employee,Regular,Permanent staff in the UK and Ireland,Conduct rules apply from day one
+BANK_ET_FIXED,Employee,Fixed term,Cover for parental leave and regulatory change projects; end date required,Same screening and conduct rules as permanent staff
+BANK_ET_APPRENTICE,Employee,Apprentice,Customer adviser apprentices on an approved apprenticeship,Apprenticeship agreement and training plan required; off-the-job training is recorded as learning
+BANK_CWT_AGENCY,Contingent worker,Agency contact centre worker,Peak cover in the contact centre through an agency,Agency and end date required; screened like staff; bound to the conduct rules through the agency contract; no lending or payment authority
+BANK_CWT_CONTRACTOR,Contingent worker,Change programme contractor,Specialists on technology and regulatory change projects,"Supplier, end date and employment status decision required before start; access limited to the project"

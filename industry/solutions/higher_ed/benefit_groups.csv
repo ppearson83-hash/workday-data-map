@@ -1,0 +1,7 @@
+Benefit group ID,Name,Who,What they get
+HE_BG_FULL,Benefit-eligible faculty and staff,Faculty and staff at 50% FTE or more on appointments of nine months or longer,"Medical, dental and vision; 403(b) retirement with 10% employer contribution after one year; life and disability cover; tuition remission for the employee (100%) and dependants (50% at other member universities)"
+HE_BG_UNION,Union-represented staff,Facilities and campus police staff covered by a collective agreement,"Benefits as the agreement sets them, including the union health fund contribution"
+HE_BG_GRAD,Graduate assistants,Graduate assistants at half time,Full tuition remission and 80% of the student health insurance premium
+HE_BG_POSTDOC,Postdoctoral scholars,Postdoctoral scholars,Medical and dental through the postdoc plan; 403(b) without employer contribution
+HE_BG_UK,London centre staff,Employees of the London study centre,Workplace pension auto-enrolment at 6% employer; life cover at 3x salary
+HE_BG_NONE,Not eligible,"Adjuncts under 50% FTE, student workers and visiting scholars",Statutory cover only; adjuncts teaching 30 hours a week or more over the measurement period are offered medical

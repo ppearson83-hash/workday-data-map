@@ -1,0 +1,6 @@
+Job category ID,Name,Description
+MFG_JC_DIRECT,Direct production,Hourly jobs whose time is charged to work orders and absorbed into standard cost
+MFG_JC_INDIRECT,Indirect plant,"Hourly and salaried plant jobs charged to plant overhead (maintenance, quality, stores, supervision, safety)"
+MFG_JC_TECH,Engineering and supply chain,Salaried technical jobs outside the plant overhead
+MFG_JC_SELL,Selling and service,Sales and field service jobs; commission and service plans apply
+MFG_JC_GA,General and administrative,"Finance, people and leadership jobs"

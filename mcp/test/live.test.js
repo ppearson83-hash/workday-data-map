@@ -1123,6 +1123,56 @@ test('config trims pasted whitespace from the Workday client settings', async ()
   assert.equal(c.sealKey, 'k'.repeat(48));
 });
 
+// CONN-003: the same server for a connection chosen on /connections (connections/live.mjs supplies this env).
+test('a connection\'s live tools have their own issuer, prefixed sign-in state and tokens that open nowhere else', async () => {
+  const CONN = 'c_0123456789ab';
+  const CE = { ...ENV, LIVE_CONNECTION: CONN };
+  const ccfg = config(CE);
+  assert.equal(ccfg.issuer, `https://map.test/t/${CONN}`);
+  assert.equal(config({ ...ENV, LIVE_CONNECTION: 'c_../evil' }).issuer, 'https://map.test', 'a malformed id is ignored');
+  const CH = (route, extra = {}) => handleLive({ method: 'GET', route, query: {}, headers: {}, ip: 't', ...extra }, CE);
+  const as = JSON.parse((await CH('as-metadata')).body);
+  assert.equal(as.issuer, `https://map.test/t/${CONN}`);
+  assert.equal(as.authorization_endpoint, `https://map.test/t/${CONN}/oauth/authorize`);
+  assert.equal(as.token_endpoint, `https://map.test/t/${CONN}/oauth/token`);
+  const pr = JSON.parse((await CH('pr-metadata', { path: '/.well-known/oauth-protected-resource/live/mcp' })).body);
+  assert.equal(pr.resource, `https://map.test/t/${CONN}/live/mcp`);
+  assert.deepEqual(pr.authorization_servers, [`https://map.test/t/${CONN}`]);
+
+  const reg = JSON.parse((await CH('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB] }), headers: { 'content-type': 'application/json' } })).body);
+  const verifier = randomBytes(32).toString('base64url');
+  const q = { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 's1' };
+  assert.equal((await CH('authorize', { query: { ...q, resource: 'https://map.test/live/mcp' } })).status, 302, 'redirects back with an error');
+  assert.match((await CH('authorize', { query: { ...q, resource: 'https://map.test/live/mcp' } })).headers.Location, /error=invalid_target/, 'the default resource is not this connection\'s');
+  const a = await CH('authorize', { query: { ...q, resource: `https://map.test/t/${CONN}/live/mcp` } });
+  assert.equal(a.status, 302);
+  const wd = new URL(a.headers.Location);
+  assert.equal(wd.searchParams.get('redirect_uri'), 'https://map.test/oauth/workday/callback', 'one shared Workday callback');
+  const st = wd.searchParams.get('state');
+  assert.ok(st.startsWith(`${CONN}.`), 'the state names the connection so the shared callback can route it');
+  assert.match(a.headers['Set-Cookie'], /Path=\/oauth;/, 'the binding cookie reaches the shared callback');
+  const ck = a.headers['Set-Cookie'].split(';')[0];
+  const inner = st.slice(CONN.length + 1);
+  assert.equal((await H('callback', { query: { code: 'wdcode', state: inner }, headers: { cookie: ck } })).status, 400, 'the default server cannot open a connection\'s state');
+  const cb = await CH('callback', { query: { code: 'wdcode', state: inner }, headers: { cookie: ck } });
+  assert.equal(cb.status, 302, cb.body);
+  const code = new URL(cb.headers.Location).searchParams.get('code');
+  const tok = JSON.parse((await CH('token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: reg.client_id, redirect_uri: CB, code_verifier: verifier }).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } })).body);
+  assert.ok(tok.access_token);
+  const ask = (E, t) => handleLive({ method: 'POST', route: 'mcp', path: '/live/mcp', query: {}, ip: 't', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` } }, E);
+  assert.equal((await ask(CE, tok.access_token)).status, 200, 'works on its own connection');
+  const other = await ask(ENV, tok.access_token);
+  assert.equal(other.status, 401, 'a connection\'s token does not open on the default live tools');
+  const def = await connect();
+  assert.equal((await ask(CE, def.access_token)).status, 401, 'and the default token does not open on the connection');
+  assert.match((await ask(CE, 'nope')).headers['WWW-Authenticate'], new RegExp(`resource_metadata="https://map.test/.well-known/oauth-protected-resource/t/${CONN}/live/mcp"`));
+});
+
+test('a connection\'s tenant has no audit readers from the Worker\'s own list', () => {
+  assert.equal(config({ ...ENV, AUDIT_READERS: 'w1' }).auditReaders.has('w1'), true);
+  assert.equal(config({ ...ENV, AUDIT_READERS: 'w1', LIVE_CONNECTION: 'c_0123456789ab' }).auditReaders.size, 0);
+});
+
 // TB-014: a Tenant Build run's ledger, appended to the write ledger by the tenant-build workflow on main only.
 test('tb ledger: only tenant-build on main appends, records hold no values, reposts are skipped, attempts kept', async () => {
   const L = await import('../ledger.js');

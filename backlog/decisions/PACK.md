@@ -11,7 +11,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 9** (2 directly: HR-012, HR-018)
+- **Blocks 12** (2 directly: HR-012, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
@@ -23,16 +23,10 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Paid tier and privacy regime for real data (security#1)
-- **Blocks 7** (2 directly: SEC-011, SEC-014)
+- **Blocks 5** (1 directly: SEC-011)
 - **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low before real data is loaded; high after.
-
-### What the Business Central route is for (integration#3)
-- **Blocks 6** (3 directly: INT-024, INT-025, INT-026)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Identity and payroll targets (hr#2)
 - **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)
@@ -40,17 +34,11 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### Real PSA data for migration tests (psa#2)
-- **Blocks 2** (2 directly: PSA-015, PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
-
-### Events that end free hosting, and the paid plan (finance#3)
-- **Blocks 2** (1 directly: SEC-014)
-- **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
-- **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
+### What the Business Central route is for (integration#3)
+- **Blocks 4** (2 directly: INT-024, INT-025)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
@@ -63,6 +51,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 1** (1 directly: PSA-016)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
@@ -123,6 +117,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
+### Events that end free hosting, and the paid plan (finance#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
+- **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
 ### First HR slice (hr#1)
 - **Blocks 0** (0 directly: none)

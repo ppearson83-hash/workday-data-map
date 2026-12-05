@@ -1,0 +1,9 @@
+Donor ID,Name,Donor type,CRM ID,Country
+NFP_DN_0001,Example Family Foundation (example),Foundation,CRM-000101,US
+NFP_DN_0002,Jordan Example,Individual,CRM-000102,US
+NFP_DN_0003,Riley Sample,Individual,CRM-000103,GB
+NFP_DN_0004,Estate of Morgan Placeholder,Legacy estate,CRM-000104,GB
+NFP_DN_0005,Sample Water Company (example),Corporate,CRM-000105,US
+NFP_DN_0006,Example Logistics Group (example),Corporate (in-kind),CRM-000106,KE
+NFP_DN_0007,Taylor Example,Individual,CRM-000107,US
+NFP_DN_0008,Regular givers (pooled),Pooled small gifts,CRM-POOL,US

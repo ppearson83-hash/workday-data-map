@@ -1,0 +1,19 @@
+Appropriation ID,Name,Fund,Cost center,Program,Category,Control
+PS_AP_100_SHERIFF_PERS,General fund: Sheriff personnel,PS_FD_100,PS_CC_PATROL,PS_PG_PATROL,Personnel,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_SHERIFF_OPS,General fund: Sheriff operating,PS_FD_100,PS_CC_PATROL,PS_PG_PATROL,Operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_JAIL_PERS,General fund: detention personnel,PS_FD_100,PS_CC_JAIL,PS_PG_DETENTION,Personnel,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_JAIL_OPS,General fund: detention operating,PS_FD_100,PS_CC_JAIL,PS_PG_DETENTION,Operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_911,General fund: emergency communications,PS_FD_100,PS_CC_911,PS_PG_911,Personnel and operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_ADMIN,"General fund: administration, finance, HR and IT",PS_FD_100,PS_CC_FIN,PS_PG_ADMIN,Personnel and operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_TREAS,General fund: treasurer and clerk,PS_FD_100,PS_CC_TREAS,PS_PG_TAXADMIN,Personnel and operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_PARKS,General fund: parks and recreation,PS_FD_100,PS_CC_PARKS,PS_PG_PARKS,Personnel and operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_100_NONDEPT,"General fund: insurance, transfers and contingency",PS_FD_100,PS_CC_NONDEPT,PS_PG_ADMIN,Transfers and other,Hard stop: spending over the remaining balance is blocked
+PS_AP_200_ROADS,Road and bridge fund: roads,PS_FD_200,PS_CC_ROADS,PS_PG_ROADMAINT,Personnel and operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_200_SNOW,Road and bridge fund: snow and ice,PS_FD_200,PS_CC_ROADS,PS_PG_SNOW,Operating,Hard stop: spending over the remaining balance is blocked
+PS_AP_210_GRANTS,Grants fund: grant programs,PS_FD_210,PS_CC_HHS,PS_PG_COMMSVC,Per grant award,"Warning, then budget office approval"
+PS_AP_220_TOURISM,Hotel tax fund: tourism promotion,PS_FD_220,PS_CC_PARKS,PS_PG_PARKS,Operating,"Warning, then budget office approval"
+PS_AP_300_DEBT,Debt service fund: bond principal and interest,PS_FD_300,PS_CC_NONDEPT,PS_PG_ADMIN,Debt service,"Warning, then budget office approval"
+PS_AP_400_CAPITAL,Capital projects fund: capital outlay,PS_FD_400,PS_CC_ENG,PS_PG_ROADMAINT,Capital outlay,"Warning, then budget office approval"
+PS_AP_500_WATER,Water and sewer fund: operations and capital,PS_FD_500,PS_CC_WATER,PS_PG_WATER,"Personnel, operating and capital","Warning, then budget office approval"
+PS_AP_600_FLEET,Fleet services fund: vehicles and fuel,PS_FD_600,PS_CC_FLEET,PS_PG_ADMIN,Operating and capital,"Warning, then budget office approval"
+PS_AP_800_LIBRARY,Library district: all purposes,PS_FD_800,PS_CC_LIBRARY,PS_PG_LIBRARY,"Personnel, operating and materials",Hard stop: spending over the remaining balance is blocked

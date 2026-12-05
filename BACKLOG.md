@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-391 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1144,6 +1144,23 @@ P1 · value 4 · effort S · build · status done
 
 Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035
 
+### AI-046 Share the nightly eval allowance so every scorecard runs
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** The nightly evals ran for the first time since 3 December, but the live-tool pack (multi-turn agent calls with tool definitions) used 6,546 of the 7,000 free units, was refused before finishing and reported the whole pack as skipped; the map pack then found the share empty. Question-to-SQL goes through its own share.
+
+**Outcome.** Every pack gets its own slice of the free daily allowance, the live-tool pack is capped and reports partial results, and all scorecards are scored each night at no cost.
+
+**Acceptance criteria**
+
+- [ ] A nightly run scores all three packs within the 7,000-unit share; none is skipped for budget.
+- [ ] Each pack has its own cap and a pack that hits its cap reports partial results instead of starving the others.
+- [ ] The live-tool pack stays inside its cap and reports the cases it finished instead of skipping the whole pack.
+- [ ] Paid model spend stays 0.
+
+Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
+
 ### AI-007 Add hybrid semantic search over the map as an MCP search tool
 
 P1 · value 4 · effort M · build · status proposed
@@ -1745,6 +1762,54 @@ P1 · value 4 · effort M · build · status done
 - [ ] .
 
 Personas: cio, caio. From wishes: . Depends on: nothing. Evidence: 
+
+### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
+
+**Outcome.** The question-to-SQL feature meets the 75% bar on the golden questions, with each failure explained and fixed in the prompt, the schema hints or the guard.
+
+**Acceptance criteria**
+
+- [ ] Each of the three failing cases (NL-012, NL-008, NL-006) has a written cause.
+- [ ] The nightly score is at or above 75% on two runs in a row.
+- [ ] The gate moves from report-only to blocking once it holds.
+- [ ] Still free: Workers AI only.
+
+Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
+
+### CI-006 Merge the module and sensitivity registers row by row
+
+P1 · value 4 · effort M · build · status done
+
+**Problem.** Two pull requests that each add a row to the module register or the sensitivity register conflict, which drops them from the release queue.
+
+**Outcome.** A merge script joins both registers row by row and the refresh bot uses it, so only the same row changed on both sides needs a person.
+
+**Acceptance criteria**
+
+- [ ] Two branches adding different rows merge with no conflict.
+- [ ] The same row changed on both sides stops with a clear message.
+
+Personas: cio. From wishes: . Depends on: nothing. Evidence: 
+
+### CI-007 Cut slow CI runs with parallel database tests and a pre-push check
+
+P1 · value 4 · effort M · build · status done
+
+**Problem.** The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.
+
+**Outcome.** Database tests run in four parallel shards, a local pre-push check catches the common failures before CI, and the pipeline runs its tests once.
+
+**Acceptance criteria**
+
+- [ ] The schema upgrade job finishes in under 10 minutes and the core job in under 7.
+- [ ] tools/precheck.sh runs the fast checks locally in under two minutes.
+- [ ] No test is skipped or removed to save time.
+
+Personas: cio. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
@@ -3343,7 +3408,7 @@ Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAI
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
-P2 · value 5 · effort M · safeguard · status in_progress
+P2 · value 5 · effort M · safeguard · status done
 
 **Problem.** Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.
 
@@ -3379,7 +3444,7 @@ Personas: ceo, cfo, chro, ciso, caio, manager, employee. From wishes: CISO-05, C
 
 ### SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status in_progress
 
 **Problem.** The design never updates event rows, yet the law requires leavers' and rejected candidates' data to be deleted on schedule and a subject access request answered within one month. Without a designed erasure path the event log is a liability.
 
@@ -4316,6 +4381,39 @@ P1 · value 5 · effort M · safeguard · status done
 
 Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, AI-002, SEC-004. Evidence: blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.
 
+### HR-032 Pay-bearing HR corrections need approval and the pay-change guards
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.
+
+**Outcome.** A correction that changes pay goes through an approval and the same guards as a normal pay change, so there is no side door around pay controls.
+
+**Acceptance criteria**
+
+- [ ] A correction that changes pay does not apply until someone other than the requester approves it.
+- [ ] Two people cannot approve each other's pay corrections; the reciprocity test from the pay-change guards passes for corrections.
+- [ ] A correction that does not touch pay still works as it does today.
+- [ ] Every pay-bearing correction is logged with who asked, who approved and the before and after values.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence: 
+
+### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
+
+**Outcome.** A reader without the compensation grant sees the task but no pay figures, and every read of pay figures in a task is logged.
+
+**Acceptance criteria**
+
+- [ ] A delegate without the compensation grant sees no amount, percentage, grade range or compa-ratio on pay change, job change and hire tasks.
+- [ ] A reader with the grant still sees them, and the read is written to the read log.
+- [ ] The leak suite covers all three task kinds.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence: 
+
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
 P1 · value 5 · effort L · build · status done
@@ -4462,7 +4560,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-19. Depends on: HR-002, HR-001, 
 
 ### HR-006 Ship Terminate with enforced onboarding and offboarding checklists
 
-P1 · value 4 · effort L · build · status proposed
+P1 · value 4 · effort L · build · status in_progress
 
 **Problem.** Workday 'To Do' steps are reminders it does not enforce, so starters arrive without equipment and leavers keep access and an approvals inbox. SEC-016 (role reassignment on leaver) consumes the termination event from this item.
 
@@ -4547,6 +4645,23 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] The reconciliation report lists active directory accounts with no active employment, and active employments with no account, and is empty on the demo run.
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CHRO-05. Depends on: HR-001, HR-002, HR-006, INT-001, INT-014, INT-015, SEC-016, SEC-001. Evidence: hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)
+
+### HR-034 Pay-carrying process columns readable only by the initiator and logged functions
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.
+
+**Outcome.** For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.
+
+**Acceptance criteria**
+
+- [ ] A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.
+- [ ] A reader with the grant gets them through a function that writes to the read log.
+- [ ] Processes that carry no pay are unchanged.
+- [ ] The leak suite covers the fallback case.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-033. Evidence: 
 
 ### HR-010 Produce a period payroll export with control totals and take results back
 
@@ -4836,7 +4951,7 @@ Personas: employee, manager. From wishes: EMP-13, EMP-12. Depends on: PSA-001, H
 
 ### PSA-015 Publish the PSA migration source map: which target fields have a Workday source
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status done
 
 **Problem.** The catalog is structure, not content: project has ids only, time_block has no worker or project link, and there is no bulk read API for billable transactions, invoice proposals or budget vs actual. Custom reports must be built while Workday admins are still available.
 
@@ -4921,7 +5036,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
@@ -4956,7 +5071,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-03, CEO-19. Depends on: PSA-007, PS
 
 ### PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.
 
@@ -5007,7 +5122,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
-P2 · value 3 · effort L · build · status in_progress
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.
 
@@ -5471,7 +5586,7 @@ Personas: cfo, ceo, chro. From wishes: CFO-12, CEO-02, MGR-21. Depends on: FIN-0
 
 ### FIN-022 Show budget, actuals, commitments and remaining at the moment of approval
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** A cost centre manager approves requisitions, expense reports and spend authorizations without seeing the budget, and learns at month end that the cost centre overspent. FIN-014 reports budget against actuals after the fact and has no commitments, and the published schema has budget lines but no commitment record and no budget check.
 
@@ -7010,7 +7125,7 @@ Personas: manager, chro, cio. From wishes: MGR-26, HC-D-022, HC-D-023, HC-D-021,
 
 ### TH-026 Trend the Tenant Health Score from the daily snapshots
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The score is computed from one capture, so it cannot show whether health is improving or why it moved.
 
@@ -7386,7 +7501,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence:
 
 ### INT-032 Run the migration one company at a time
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status done
 
 **Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
 
@@ -7433,6 +7548,23 @@ P1 · value 4 · effort S · build · status in_progress
 - [ ] A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json
 
 Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-044 Seal migrate-sync results and stop exact counts reaching the public log
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).
+
+**Outcome.** migrate-sync seals its results like migrate-run, and no exact tenant-derived count is printed to a public log.
+
+**Acceptance criteria**
+
+- [ ] migrate-sync writes its results sealed, with only a pass or fail and coarse bands in the log.
+- [ ] run.js prints no exact per-period line counts to stdout or stderr in CI.
+- [ ] A test fails if an exact count appears in workflow output.
+- [ ] The playbook entry MIG-13 no longer lists this as a known gap.
+
+Personas: ciso, cio. From wishes: . Depends on: INT-033. Evidence: 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
@@ -7505,7 +7637,7 @@ Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005
 
 ### INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.
 
@@ -7639,7 +7771,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-042 Carry job title from Workday through to connector targets
 
-P2 · value 4 · effort S · feature · status in_progress
+P2 · value 4 · effort S · feature · status done
 
 **Problem.** Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.
 
@@ -7672,7 +7804,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
@@ -7738,7 +7870,7 @@ Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014.
 
 ### INT-033 Keep a migration playbook of rules and lessons for other targets
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
 
@@ -7819,7 +7951,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
 
@@ -7832,6 +7964,23 @@ P2 · value 3 · effort M · build · status picked
 - [ ] The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not
 
 Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
+
+P2 · value 3 · effort M · build · status picked
+
+**Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
+
+**Outcome.** Staging carries draft finance documents, and the migration re-opens them in the target at the right approval step instead of listing them as must re-raise.
+
+**Acceptance criteria**
+
+- [ ] A draft journal and an invoice awaiting approval in the source appear in the target at the same approval step.
+- [ ] Anything that still cannot carry is listed with the reason.
+- [ ] API only and dry run by default.
+- [ ] Synthetic data only in tests (SEC-003).
+
+Personas: cfo, cio. From wishes: . Depends on: INT-026. Evidence: 
 
 
 ## Agents and activity
@@ -8065,6 +8214,22 @@ P1 · value 4 · effort M · build · status done
 - [ ] The guided security step lists each group and domain policy change and reads them back to confirm
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY
+
+### TB-015 Show tenant writes that failed their read-back check
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
+
+**Outcome.** Failed read-back records from the write ledger appear in the weekly review and as a count on the status page, each with what was written, what came back and why it matters.
+
+**Acceptance criteria**
+
+- [ ] Every tenant_write.verify_failed record in the SEC-025 ledger is listed with the object, the time, the expected value and what was read back.
+- [ ] The list is private: no tenant data reaches the public site (SEC-003).
+- [ ] A fixture ledger with two failed writes shows exactly two entries, and an empty ledger says there are none.
+
+Personas: ciso, cio. From wishes: . Depends on: TB-014, SEC-025. Evidence: Split from TB-005 by the tenant build thread, 2026-12-02
 
 ### TB-013 Order tenant build packages from the tenant's own build sequence report
 
@@ -8566,18 +8731,18 @@ P1 · value 5 · effort M · build · status done
 
 Personas: cio, ciso. From wishes: . Depends on: nothing. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
 
-### CONN-002 Token broker so Actions jobs get short-lived tokens
+### CONN-002 Read-only broker so Actions jobs read a tenant without holding a token
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.
 
-**Outcome.** Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.
+**Outcome.** Jobs running main's code present their GitHub identity token to a broker on the Worker and make each read through it: the broker checks the call and makes the read itself, so no job holds a Workday token and the long-lived tenant secrets can be removed from GitHub.
 
 **Acceptance criteria**
 
-- [ ] The broker accepts only this repository's identity tokens from main and the tenant-write environment
-- [ ] Tokens are short-lived and scoped to one connection
+- [ ] The broker accepts only this repository's identity tokens from main and the tenant-read environment
+- [ ] Each brokered read is scoped to one connection and no Workday token leaves the Worker
 - [ ] capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret
 - [ ] The owner gets the list of GitHub secrets that can then be deleted
 - [ ] The broker refuses a connection that holds a person's token; it serves service-account connections only
@@ -8589,7 +8754,7 @@ Personas: cio, ciso. From wishes: . Depends on: CONN-001, SEC-034. Evidence: Req
 
 ### CONN-003 Tenant picker for the live tenant tools and tenant health
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The live tenant tools and the health checks are wired to one tenant.
 
@@ -8640,6 +8805,22 @@ P1 · value 5 · effort M · build · status done
 
 Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
 
+### OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes
+
+P2 · value 4 · effort S · build · status done
+
+**Problem.** Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.
+
+**Outcome.** Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Persona groups are in the catalogue and held by a team; the build fails otherwise
+- [ ] A persona that both proposes and releases payments shows the clash
+- [ ] Invented and role level: no person or company
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-008. Evidence: Asked for by the owner on 2026-12-05 (persona views)
+
 ### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
 
 P2 · value 4 · effort M · build · status done
@@ -8675,6 +8856,39 @@ P2 · value 4 · effort M · build · status done
 
 Personas: cfo, chro, cio. From wishes: . Depends on: OPM-001, FIN-009. Evidence: Asked for by the owner on 2026-12-05 after the close checklist merged (FIN-009, pull request 455)
 
+### OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.
+
+**Outcome.** Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.
+
+**Acceptance criteria**
+
+- [ ] Security groups are in the map's catalogue and held by the task's team; the build fails otherwise
+- [ ] Cycles name a value chain from the process map and only known tasks; the process map links back to them
+- [ ] BPMN export has one lane per team and a flow per hand-off, with node tests
+- [ ] Role level and invented: no tenant data
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-005. Evidence: Asked for by the owner on 2026-12-05 after OPM-005 went live
+
+### OPM-007 Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** Workday is run through tasks as well as business processes: pay group pay periods, period status, currency rates and organisation upkeep are recurring work with no business process, and the calendar did not show them or say which domain secures each task.
+
+**Outcome.** Every Workday item on a task is typed as a task, set-up task or report, names the catalogued security domain that secures it, and says whether the task's groups usually hold that domain. Recurring set-up work such as next year's pay periods, completing the pay period and opening the next accounting period is on the calendar and in its cycles.
+
+**Acceptance criteria**
+
+- [ ] A named domain must be in the map's catalogue; the build fails otherwise
+- [ ] Pay periods, complete pay period, open next period and currency rates are calendar tasks in their cycles
+- [ ] Task names are marked as delivered names, not read from a tenant
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-006. Evidence: Asked for by the owner on 2026-12-05 after OPM-006
+
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 
 P2 · value 4 · effort L · build · status done
@@ -8692,6 +8906,22 @@ P2 · value 4 · effort L · build · status done
 - [ ] Separation-of-duties breaches found in history use the same rule ids as the security module
 
 Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM-004. Evidence: Asked for by the coordinator on the owner's operating model thread, 2026-12-02
+
+### OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step
+
+P2 · value 4 · effort L · build · status done
+
+**Problem.** The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.
+
+**Outcome.** One underlying graph of value chain (L1), process group (L2), business process (L3), task in the calendar (L4) and Workday step or activity with its actor and security group (L5). Switchable lenses (month, team, security group, persona) all link to each other and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Every lens is a view over the same data, not a copy
+- [ ] Each task, process, role and group links to every other lens and to #flows
+- [ ] Role level and invented: no tenant data
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-007. Evidence: Asked for by the owner on 2026-12-05
 
 ### OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only
 
@@ -8745,6 +8975,22 @@ P2 · value 4 · effort M · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
+### IND-004 Buildability check for industry solutions
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** A solution can look complete and still not be loadable in order.
+
+**Outcome.** industry/validate.py checks each solution can be built in order and reports the gaps; each solution page shows the report.
+
+**Acceptance criteria**
+
+- [ ] The SaaS solution passes with 0 gaps.
+- [ ] A solution with a missing dependency is reported with the file and the reason.
+- [ ] Each solution page shows its report.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
 ### IND-016 Dry run an industry solution on the demo tenant with Tenant Build
 
 P2 · value 4 · effort M · build · status in_progress
@@ -8777,7 +9023,23 @@ P2 · value 4 · effort L · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
-### IND-004 Full Workday solution for professional services
+### IND-005 HR half of the SaaS solution and a 25-area coverage checklist
+
+P2 · value 4 · effort L · build · status done
+
+**Problem.** The first solution covers finance far more than HR, and nothing shows which areas of Workday a solution covers.
+
+**Outcome.** The SaaS solution gains its HR load files, and each solution shows a checklist of 25 areas with what is covered and what is not.
+
+**Acceptance criteria**
+
+- [ ] The HR load files pass the buildability check.
+- [ ] The checklist lists all 25 areas and marks each covered, partly covered or missing with the reason.
+- [ ] Invented names and IDs only (SEC-003).
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-017 Full Workday solution for professional services
 
 P2 · value 4 · effort L · build · status in_progress
 
@@ -8793,9 +9055,9 @@ P2 · value 4 · effort L · build · status in_progress
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
-### IND-005 Generic baseline Workday solution
+### IND-018 Generic baseline Workday solution
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** A company that fits no industry model still needs a starting build.
 
@@ -8809,13 +9071,13 @@ P2 · value 4 · effort L · build · status proposed
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
-### IND-006 Full Workday solution for insurance
+### IND-006 Full Workday solution for insurance (parent of the sub-sector solutions)
 
 P3 · value 3 · effort L · build · status proposed
 
 **Problem.** Companies in insurance have no ready build to start from.
 
-**Outcome.** A complete Workday build for an invented insurance organisation, kept as load files.
+**Outcome.** Every insurance sub-sector has its own solution: P&C (IND-025), life (IND-020), health (IND-021), brokers and MGAs (IND-022) and reinsurers (IND-023).
 
 **Acceptance criteria**
 
@@ -8823,15 +9085,15 @@ P3 · value 3 · effort L · build · status proposed
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
-Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+Personas: cfo, cio. From wishes: . Depends on: IND-020, IND-021, IND-022, IND-023, IND-025. Evidence: 
 
-### IND-007 Full Workday solution for banking and capital markets
+### IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in banking and capital markets have no ready build to start from.
 
-**Outcome.** A complete Workday build for an invented banking and capital markets organisation, kept as load files.
+**Outcome.** Every banking sub-sector has its own solution: retail bank (IND-026) and asset management (IND-024).
 
 **Acceptance criteria**
 
@@ -8839,11 +9101,11 @@ P3 · value 3 · effort L · build · status proposed
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
-Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+Personas: cfo, cio. From wishes: . Depends on: IND-024, IND-026. Evidence: 
 
 ### IND-008 Full Workday solution for healthcare providers
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in healthcare providers have no ready build to start from.
 
@@ -8859,7 +9121,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-009 Full Workday solution for higher education
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in higher education have no ready build to start from.
 
@@ -8875,7 +9137,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-010 Full Workday solution for public sector
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Companies in public sector have no ready build to start from.
 
@@ -8891,7 +9153,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-011 Full Workday solution for not-for-profit
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in not-for-profit have no ready build to start from.
 
@@ -8907,7 +9169,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-012 Full Workday solution for manufacturing and distribution
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in manufacturing and distribution have no ready build to start from.
 
@@ -8923,7 +9185,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-013 Full Workday solution for retail and consumer
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in retail and consumer have no ready build to start from.
 
@@ -8939,7 +9201,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-014 Full Workday solution for energy and utilities
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in energy and utilities have no ready build to start from.
 
@@ -8955,7 +9217,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-015 Full Workday solution for real estate
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in real estate have no ready build to start from.
 
@@ -8964,6 +9226,135 @@ P3 · value 3 · effort L · build · status proposed
 **Acceptance criteria**
 
 - [ ] industry/solutions/real_estate/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-019 Full Workday solution for life sciences (pharma)
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.
+
+**Outcome.** An industry model and a complete Workday build for an invented life sciences company, kept as load files.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/life_sciences/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+- [ ] industry/frameworks.json gains a life sciences model answering the same eight decisions.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-020 Full Workday solution for life insurance
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.
+
+**Outcome.** A complete Workday build for an invented life insurer, kept as load files in industry/solutions/insurance-life/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-life/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-021 Full Workday solution for health insurers
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Health insurers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-health/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-health/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-022 Full Workday solution for insurance brokers and MGAs
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Insurance brokers and MGAs have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-broker/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-broker/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-023 Full Workday solution for reinsurers
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Reinsurers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-reinsurer/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-reinsurer/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-024 Full Workday solution for asset managers
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Asset managers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-asset_mgmt/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/banking-asset_mgmt/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-025 Full Workday solution for P&C insurance carriers
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** P&C insurance carriers have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-pc/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-pc/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-026 Full Workday solution for retail banks
+
+P3 · value 3 · effort L · build · status done
+
+**Problem.** Retail banks have no ready build to start from.
+
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-bank/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/banking-bank/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 

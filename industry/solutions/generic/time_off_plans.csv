@@ -1,0 +1,6 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+GEN_TO_US_PTO,US paid time off,US,Hours,"120 hours a year (15 days), accrued each pay period; 160 hours after 5 years",Up to 40 hours,US regular employees
+GEN_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 56 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
+GEN_TO_UK_HOL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+GEN_TO_UK_SICK,UK company sick pay,GB,Days,"10 days full pay a year, then statutory sick pay",None,UK employees after probation
+GEN_TO_VOLUNTEER,Volunteer day,All,Days,1 day a year,None,Regular employees in every company

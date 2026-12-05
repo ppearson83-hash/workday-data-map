@@ -3,16 +3,25 @@
 // accelerators, with sub-sector models (insurance has five). Data: industry/frameworks.json, built by industry/build.py.
 // Public page (SEC-003): framework content only. Scoring a tenant runs privately with industry/score.py.
 // #industry/<industry id>[/<sub-sector id>] opens one model.
-// IND-003: #industry/<industry id>/solution opens that industry's full Workday solution (industry/solutions/index.json,
-// built by industry/solutions.py): every component in build order with the tables, business processes and security
-// domains it touches, how it goes in, and its load files (invented companies and IDs) to download.
+// IND-003: #industry/<industry id>[/<sub-sector id>]/solution opens a full Workday solution (industry/published/<key>.json,
+// key = industry or industry-subsector, built by industry/solutions.py): every component in build order with the
+// tables, business processes and security domains it touches, how it goes in, its buildability report, and its load
+// files (invented companies and IDs) to download. One file per solution, so the page asks for each one (HEAD).
 import { $, esc, registerView, tableLink } from './core.js';
 
-let F = null, loading = null, S = null, sLoading = null;
+let F = null, loading = null, HAVE = null, probing = null;
+const SOL = {};
 const getJson = rel => fetch(new URL(rel, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 const load = () => loading ||= getJson('../industry/frameworks.json').catch(e => { loading = null; throw e; });
-const loadSolutions = () => sLoading ||= getJson('../industry/solutions/index.json').catch(e => { sLoading = null; throw e; });
-const solutionFor = id => S?.solutions?.find(s => s.industry === id);
+const solKey = (id, sub) => sub ? `${id}-${sub}` : id;
+const solRel = k => `../industry/published/${k}.json`;
+const allKeys = () => F.industries.flatMap(i => [i.id, ...i.sub_sectors.map(s => solKey(i.id, s.id))]);
+const probeAll = () => probing ||= Promise.all(allKeys().map(k => fetch(new URL(solRel(k), import.meta.url), { method: 'HEAD' })
+  .then(r => [k, r.ok], () => [k, false]))).then(e => { HAVE = Object.fromEntries(e); });
+const has = k => !!HAVE?.[k];
+const anyFor = ind => has(ind.id) || ind.sub_sectors.some(s => has(solKey(ind.id, s.id)));
+const getSolution = k => SOL[k] && !SOL[k].error ? Promise.resolve(SOL[k])
+  : getJson(solRel(k)).then(j => (SOL[k] = j), e => (SOL[k] = { error: e.message }));
 const METHOD_LABEL = { api: 'API load', eib: 'Load file', guided: 'Checklist', delivered: 'Delivered', integration: 'Integration' };
 
 const dname = id => F.decisions.find(d => d.id === id)?.name || id;
@@ -29,7 +38,7 @@ function cards() {
   const groups = [...new Set(F.industries.map(i => i.group))];
   return groups.map(g => `<h3 class="ind-group">${esc(g)}</h3><div class="ind-cards">${F.industries.filter(i => i.group === g).map(i => `
     <a class="ds-card ind-card" href="#industry/${esc(i.id)}"><h3>${esc(i.name)}</h3><p>${esc(i.summary)}</p>
-    ${solutionFor(i.id) ? '<p class="ind-subs"><span class="pill ind-m ind-m--api">Full Workday solution</span></p>' : ''}
+    ${anyFor(i) ? '<p class="ind-subs"><span class="pill ind-m ind-m--api">Full Workday solution</span></p>' : ''}
     ${i.sub_sectors.length ? `<p class="ind-subs">${i.sub_sectors.map(s => `<span class="pill">${esc(s.name)}</span>`).join(' ')}</p>` : ''}</a>`).join('')}</div>`).join('');
 }
 
@@ -48,16 +57,17 @@ function accelerators(list) {
     ${list.filter(a => a.kind === k).map(a => `<article class="ds-card ind-acc ind-acc--${k}"><span class="ind-num">${String(a.n).padStart(2, '0')}</span><div><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p></div></article>`).join('')}</div>`).join('')}</div>`;
 }
 
-function detail(id, subId) {
+function detail(id, subId, third) {
   const ind = F.industries.find(i => i.id === id);
   if (!ind) return `<p class="desc">No industry model called ${esc(id)}. <a href="#industry">See all models</a>.</p>`;
-  if (subId === 'solution') return solutionView(ind);
+  if (subId === 'solution') return solutionView(ind, null);
   const sub = ind.sub_sectors.find(s => s.id === subId);
+  if (sub && third === 'solution') return solutionView(ind, sub);
   const subNav = ind.sub_sectors.length ? `<h2>${esc(ind.name)} sub-sector models</h2><div class="ds-segmented ind-seg" role="group" aria-label="Sub-sector">
     <a class="${sub ? '' : 'on'}" href="#industry/${esc(ind.id)}"${sub ? '' : ' aria-current="true"'}>Common to all</a>${ind.sub_sectors.map(s => `<a class="${s === sub ? 'on' : ''}" href="#industry/${esc(ind.id)}/${esc(s.id)}"${s === sub ? ' aria-current="true"' : ''}>${esc(s.name)}</a>`).join('')}</div>` : '';
   const head = `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)}${sub ? ' · ' + esc(ind.name) : ''}</span>
     <h2>${esc(sub ? sub.name : ind.name)}</h2><p>${esc(sub ? sub.summary : ind.summary)}</p><p class="desc"><b>Fits.</b> ${esc(ind.fits)}</p>
-    <p><a class="ds-btn ds-btn--ghost" href="#industry">All models</a> ${solutionFor(ind.id) ? `<a class="ds-btn" href="#industry/${esc(ind.id)}/solution">Full Workday solution</a>` : '<span class="desc">Full Workday solution: being built, one industry at a time.</span>'}</p></article>`;
+    <p><a class="ds-btn ds-btn--ghost" href="#industry">All models</a> ${has(solKey(ind.id, sub?.id)) ? `<a class="ds-btn" href="#industry/${esc(ind.id)}${sub ? '/' + esc(sub.id) : ''}/solution">Full Workday solution</a>` : '<span class="desc">Full Workday solution: being built, one industry at a time.</span>'}</p></article>`;
   if (sub) {
     return `${head}${subNav}
       <h2>What ${esc(sub.name)} adds</h2><p class="desc">On top of the ${esc(ind.name.toLowerCase())} accounts, worktags, books and recipes, which still apply.</p>
@@ -89,34 +99,54 @@ function fileBlock(f) {
     ${shown.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
 }
 
-function component(c) {
+function component(c, methods) {
   return `<article class="ds-card ind-comp" id="sol-${esc(c.id)}"><span class="ind-num">${String(c.n).padStart(2, '0')}</span><div>
-    <h3>${esc(c.title)} <span class="pill ind-m ind-m--${esc(c.method)}" title="${esc(S.methods[c.method])}">${esc(METHOD_LABEL[c.method] || c.method)}</span>${c.kind === 'proof' ? ' <span class="pill">Proof data</span>' : ''} ${c.decisions.map(dpill).join(' ')}</h3>
+    <h3>${esc(c.title)} <span class="pill ind-m ind-m--${esc(c.method)}" title="${esc(methods[c.method] || '')}">${esc(METHOD_LABEL[c.method] || c.method)}</span>${c.kind === 'proof' ? ' <span class="pill">Proof data</span>' : ''} ${c.decisions.map(dpill).join(' ')}</h3>
     <p>${esc(c.what)}</p>
     <dl class="ind-dl-grid">
       ${c.tables.length ? `<dt>Workday tables</dt><dd>${c.tables.map(tableLink).join(' ')}</dd>` : ''}
       ${c.bps.length ? `<dt>Business processes</dt><dd>${bpLinks(c.bps)}</dd>` : ''}
       ${c.domains.length ? `<dt>Security domains</dt><dd>${domLinks(c.domains)}</dd>` : ''}
+      ${c.operation ? `<dt>Load operation</dt><dd>${[].concat(c.operation).map(o => `<span class="mono">${esc(o)}</span>`).join(' ')}</dd>` : ''}
       ${c.tb ? `<dt>Tenant Build step</dt><dd><span class="mono">${esc(c.tb)}</span></dd>` : ''}
     </dl>${c.files.map(fileBlock).join('')}</div></article>`;
 }
 
-function solutionView(ind) {
-  const s = solutionFor(ind.id);
-  if (S?.error) return `<article class="ds-card ind-head" id="ind-detail"><p class="desc">Couldn't load the industry solutions (${esc(S.error)}). Reload the page to try again.</p></article>`;
-  const back = `<p><a class="ds-btn ds-btn--ghost" href="#industry/${esc(ind.id)}">${esc(ind.name)} model</a> <a class="ds-btn ds-btn--ghost" href="#industry">All models</a></p>`;
+// IND-004: the buildability check industry/validate.py ran when the solution was built. The build fails on any gap,
+// so a published solution always shows none; notes are things a builder should know.
+function checkView(s) {
+  const v = s.validation;
+  if (!v) return '';
+  const n = v.checked, pre = Object.entries(s.prerequisites || {});
+  const stat = (k, label) => `<div class="ind-stat"><b>${Number(n[k]) || 0}</b><span>${esc(label)}</span></div>`;
+  return `<h2>Can it be built?</h2><article class="ds-card ind-check" id="sol-check">
+    <p>${v.gaps.length ? `<span class="pill ind-bad">${v.gaps.length} gaps</span>` : '<span class="pill ind-ok">Buildable</span>'} Every component was checked against the Atlas catalog when this page was built: its tables and fields exist, every value that points at another object points at something built earlier or listed below as a prerequisite, it has a real write operation or is a step a person does, its security domains are granted, and the files Tenant Build loads pass its own template reader row by row.</p>
+    <div class="ind-stats">${stat('components', 'components')}${stat('tables', 'tables')}${stat('fields', 'fields mapped')}${stat('relationships', 'relationships followed')}${stat('operations', 'write operations')}${stat('domains', 'domains granted')}${stat('business_processes', 'business processes')}${stat('dry_run_rows', 'rows dry-run in Tenant Build')}</div>
+    ${v.gaps.length ? `<h3>Gaps</h3><ul>${v.gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+    ${pre.length ? `<h3>Before you start</h3><p class="desc">What the tenant must already have: Workday delivers most of it; the rest is created first.</p>${table(['Object', 'Who provides it'], pre.map(([t, w]) => `<tr><td>${tableLink(t)}</td><td>${esc(w)}</td></tr>`))}` : ''}
+    ${(v.coverage || []).length ? `<h3>What it covers</h3><p class="desc">Every solution covers the same finance and HR areas, or says why one does not apply.</p>${table(['Area', 'Built by'], v.coverage.map(c => `<tr><td><span class="mono">${esc(c.id)}</span> ${esc(c.name)}</td><td>${c.by.length ? c.by.map(id => `<span class="mono">${esc(id)}</span>`).join(' ') : `<em>Not applicable:</em> ${esc(c.not_applicable || '')}`}</td></tr>`))}` : ''}
+    ${v.notes.length ? `<details><summary>${v.notes.length} notes for the builder</summary><ul>${v.notes.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>` : ''}
+  </article>`;
+}
+
+function solutionView(ind, sub) {
+  const k = solKey(ind.id, sub?.id), s = has(k) ? SOL[k] : null;
+  const label = sub ? `${ind.name} · ${sub.name}` : ind.name;
+  const back = `<p><a class="ds-btn ds-btn--ghost" href="#industry/${esc(ind.id)}${sub ? '/' + esc(sub.id) : ''}">${esc(label)} model</a> <a class="ds-btn ds-btn--ghost" href="#industry">All models</a></p>`;
+  if (s?.error) return `<article class="ds-card ind-head" id="ind-detail"><p class="desc">Couldn't load this solution (${esc(s.error)}). Reload the page to try again.</p>${back}</article>`;
   if (!s) return `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)} · Workday solution</span><h2>${esc(ind.name)}</h2>
     <p class="desc">The full Workday solution for this industry is being built, one industry at a time.</p>${back}</article>`;
-  const rc = Object.fromEntries(ind.recipes.map(r => [r.id, r]));
+  const rc = Object.fromEntries([...ind.recipes, ...(sub?.recipes || [])].map(r => [r.id, r]));
   const setup = s.components.filter(c => c.kind === 'setup'), proof = s.components.filter(c => c.kind === 'proof');
-  return `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)} · ${esc(ind.name)} · Workday solution</span>
+  return `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)} · ${esc(label)} · Workday solution</span>
     <h2>${esc(s.name)}</h2><p>${esc(s.summary)}</p>
     <p class="desc">${s.counts.components} components, ${s.counts.files} load files, ${s.counts.lines} rows. Company names, addresses and IDs are invented. Build it in the order below: each step names the Workday tables it fills, the business processes and security domains it touches, and how it goes in.</p>
     <ul class="ind-scn">${s.scenario.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${back}</article>
-    <h2>How each piece goes in</h2><div class="ind-methods">${Object.entries(S.methods).map(([k, v]) => `<p><span class="pill ind-m ind-m--${esc(k)}">${esc(METHOD_LABEL[k] || k)}</span> ${esc(v)}</p>`).join('')}</div>
-    <h2>Build plan</h2><div class="ind-comps">${setup.map(component).join('')}</div>
-    <h2>Proof data</h2><p class="desc">A few invented customers, contracts and projects so every proof report has something to show. In production the integrations create these.</p>
-    <div class="ind-comps">${proof.map(component).join('')}</div>
+    <h2>How each piece goes in</h2><div class="ind-methods">${Object.entries(s.methods).map(([k, v]) => `<p><span class="pill ind-m ind-m--${esc(k)}">${esc(METHOD_LABEL[k] || k)}</span> ${esc(v)}</p>`).join('')}</div>
+    ${checkView(s)}
+    <h2>Build plan</h2><div class="ind-comps">${setup.map(c => component(c, s.methods)).join('')}</div>
+    <h2>Proof data</h2><p class="desc">A few invented customers, contracts, projects, positions and workers so every proof report has something to show. In production the integrations and hiring create these.</p>
+    <div class="ind-comps">${proof.map(c => component(c, s.methods)).join('')}</div>
     <h2>Recipe cards, built</h2><p class="desc">How each recipe card in the ${esc(ind.name.toLowerCase())} model runs in this build.</p>
     <div class="ind-comps">${Object.entries(s.recipes).map(([id, r]) => `<article class="ds-card ind-comp"><span class="ind-rc">${esc(id)}</span><div>
       <h3>${esc(rc[id]?.title || id)} ${rc[id] ? dpill(rc[id].d) : ''}</h3><p>${esc(r.how)}</p>
@@ -124,12 +154,12 @@ function solutionView(ind) {
 }
 
 function render(arg = '') {
-  const [id, sub] = arg.split('/');
+  const [id, sub, third] = arg.split('/');
   const el = $('#v-industry');
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--build"><span class="ds-eyebrow">Build · Industry models</span>
       <h1 class="ds-title">Which finance data model fits which industry</h1>
       <p class="ds-lede">${F.industries.length - 1} industry models and a generic baseline. Each answers the same eight finance decisions and names the signature accounts, worktags, books, recipe cards and accelerators a Financial Data Model built for that industry carries.</p></section>
-    ${id ? detail(id, sub) : ''}
+    ${id ? detail(id, sub, third) : ''}
     <div class="ds-callout"><p><b>How to use it.</b> Pick the model closest to the business, start from its chart and worktag spine, then add what its sub-sector needs. To see which model a tenant is already shaped for, summarise its FDM into a profile and run <span class="mono">industry/score.py</span> on it. That runs privately, because the profile is tenant data, and it reports the fit and what is missing for every model. Industries marked <b>Full Workday solution</b> also carry a complete, buildable Workday setup for an invented company, with every load file.</p></div>
     <h2>Eight decisions every finance team answers</h2><p class="desc">The questions are the same in every industry; the answers differ. Numbers on accounts, worktags and recipe cards show which decision they serve.</p>
     ${decisionsGrid(null)}
@@ -140,7 +170,10 @@ function render(arg = '') {
 
 async function open(arg) {
   const el = $('#v-industry');
-  try { [F, S] = await Promise.all([F || load(), (S && !S.error) ? S : loadSolutions().catch(e => ({ error: e.message }))]); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the industry models (${esc(e.message)}). Reload the page to try again.</p>`; return; }
+  try { F = F || await load(); await probeAll(); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the industry models (${esc(e.message)}). Reload the page to try again.</p>`; return; }
+  const [id, a, b] = (arg || '').split('/');
+  const k = a === 'solution' ? id : b === 'solution' ? solKey(id, a) : null;
+  if (k && has(k)) await getSolution(k);
   render(arg || '');
 }
 

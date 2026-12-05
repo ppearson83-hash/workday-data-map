@@ -1,0 +1,5 @@
+Supplier ID,Name,Category,Default payment terms,Notes
+IB_SPL_001,Sample Mutual Insurance (example),Insurers and carriers,Net 30,Bills the broker for its own professional indemnity cover
+IB_SPL_002,Placeholder Introducers LLP (example),Introducers and sub-brokers,Net 30,Shares commission on introduced clients under a written split agreement
+IB_SPL_003,Fictional Loss Adjusting Ltd (example),Loss adjusters and claims administrators,Net 30,Adjusts property claims for the cell company
+IB_SPL_004,Sample Actuarial Partners (example),General suppliers,Net 30,Appointed actuary for the cell company

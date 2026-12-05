@@ -1,0 +1,10 @@
+Reason ID,Name,Voluntary,Regretted by default
+RE_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+RE_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+RE_TR_RETIRE,Retirement,Yes,No
+RE_TR_PERFORMANCE,Dismissal: performance,No,No
+RE_TR_CONDUCT,Dismissal: conduct (after the grievance steps where union),No,No
+RE_TR_PROPSALE,Property sold: staff transferred to the buyer,No,No
+RE_TR_MGMTLOSS,Management contract ended,No,No
+RE_TR_LICENCE,Required licence lapsed and not renewed,No,No
+RE_TR_SEASON,End of seasonal or fixed term,No,No

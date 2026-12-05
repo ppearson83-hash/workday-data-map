@@ -1,0 +1,5 @@
+Contract type ID,Name,Used for
+SAAS_CTT_ORDER,Subscription order form,Enterprise and mid-market subscriptions signed through the CRM
+SAAS_CTT_SELF,Self-serve plan,Card-paying plans bought in the product
+SAAS_CTT_TERM,Term licence order form,On-premises term licences with a separate support line
+SAAS_CTT_IC,Intercompany reseller agreement,The UK and Australian companies reselling the US platform

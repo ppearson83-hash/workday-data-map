@@ -794,7 +794,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-027",
@@ -869,7 +869,7 @@
    "depends_on": [
     "INT-022"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-030",
@@ -945,7 +945,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-033",
@@ -969,7 +969,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-034",
@@ -1177,7 +1177,7 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "INT-042",
@@ -1203,7 +1203,57 @@
     "INT-038"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "in_progress"
+   "status": "done"
+  },
+  {
+   "id": "INT-043",
+   "title": "Carry draft finance documents through staging so in-flight finance items migrate",
+   "type": "build",
+   "problem": "In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.",
+   "outcome": "Staging carries draft finance documents, and the migration re-opens them in the target at the right approval step instead of listing them as must re-raise.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A draft journal and an invoice awaiting approval in the source appear in the target at the same approval step.",
+    "Anything that still cannot carry is listed with the reason.",
+    "API only and dry run by default.",
+    "Synthetic data only in tests (SEC-003)."
+   ],
+   "depends_on": [
+    "INT-026"
+   ],
+   "status": "picked"
+  },
+  {
+   "id": "INT-044",
+   "title": "Seal migrate-sync results and stop exact counts reaching the public log",
+   "type": "build",
+   "problem": "The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).",
+   "outcome": "migrate-sync seals its results like migrate-run, and no exact tenant-derived count is printed to a public log.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "migrate-sync writes its results sealed, with only a pass or fail and coarse bands in the log.",
+    "run.js prints no exact per-period line counts to stdout or stderr in CI.",
+    "A test fails if an exact count appears in workflow output.",
+    "The playbook entry MIG-13 no longer lists this as a known gap."
+   ],
+   "depends_on": [
+    "INT-033"
+   ],
+   "status": "done"
   }
  ]
 }

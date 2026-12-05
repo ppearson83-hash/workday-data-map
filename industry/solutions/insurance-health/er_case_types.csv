@@ -1,0 +1,5 @@
+Case type ID,Name,Who handles it,Confidential,Notes
+HLT_ERC_GRIEVANCE,Grievance under the collective agreement,Employee relations team (security group HLT Employee Relations),yes,"Step 1 supervisor, step 2 HR, step 3 director; then arbitration"
+HLT_ERC_DISCIPLINE,Disciplinary case,Employee relations team (security group HLT Employee Relations),yes,Includes privacy breaches by staff; the privacy officer is told
+HLT_ERC_COMPLAINT,Workplace complaint or harassment,Employee relations team (security group HLT Employee Relations),yes,
+HLT_ERC_ACCOMMODATION,Accommodation request,Employee relations team (security group HLT Employee Relations),yes,

@@ -228,7 +228,7 @@ def build(with_links=False):
         'overlaps': overlaps,
         'sod': {'same_team': same_team, 'toxic_pairs': toxic},
         'unmapped': sorted(unmapped),
-        'calendar': calendar(teams, {k: v['name'] for k, v in bp.items()}, autonomy, cfg['sod_pairs']['rules']),
+        'calendar': calendar(teams, {k: v['name'] for k, v in bp.items()}, autonomy, cfg['sod_pairs']['rules'], links),
     }
     if with_links:  # for opmodel/overlay.py only; never written to the published file
         out['processes'] = [{'bp_id': k, 'name': v['name'], 'area': v['area']} for k, v in sorted(bp.items())]
@@ -236,12 +236,106 @@ def build(with_links=False):
     return out
 
 
+WD_KINDS = ('task', 'setup', 'report')
 ANCHORS = {'month_end', 'close_day', 'pay_date', 'quarter_end', 'year_end', 'month', 'weekday', 'daily', 'event'}
 MODES = ('automate', 'agent_assist', 'human_only')
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri')
 
 
-def calendar(teams, bp_names, autonomy, sod_rules):
+def map_groups():
+    """Security group names per business process from the map: who starts, approves or acts on a step."""
+    con = duckdb.connect()
+    d = lambda t: os.path.join(ROOT, 'data', t + '.parquet')
+    out = defaultdict(set)
+    for b, ini, app in con.sql(f"select bp_id, initiators, approvers from '{d('processes')}'").fetchall():
+        for raw in (ini or '').split(';') + (app or '').split(';'):
+            for g in norm(raw) if raw.strip() else []:
+                out[b].add(g.lower())
+    for b, g in con.sql(f"""select bp_id, "group" from '{d('process_steps')}'""").fetchall():
+        for x in norm(g or '') if (g or '').strip() else []:
+            out[b].add(x.lower())
+    names = {r[0] for r in con.sql(f"select group_name from '{d('security_groups')}'").fetchall()}
+    return out, names
+
+
+def slug(name):
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+
+
+def lenses(tasks, group_doms):
+    """OPM-008: the same tasks indexed by security group and by business role, so the page can show any one of them
+    as a lens (month and team come from the tasks themselves). Each lens entry lists its tasks, the teams they sit in,
+    and the business process steps (L5) whose lane is that group."""
+    groups, roles = {}, {}
+    for t in tasks:
+        for g in t['groups']:
+            e = groups.setdefault(g['slug'], {'slug': g['slug'], 'name': g['name'], 'teams': [], 'tasks': [], 'steps': [],
+                                              'typical_domains': sorted(group_doms.get(g['name'], ()))})
+            e['tasks'].append(t['id'])
+            e['teams'] = sorted(set(e['teams']) | {t['team']})
+            e['steps'] += [{'bp_id': p['bp_id'], 'bp': p['name'], 'id': st['id'], 'name': st['name'], 'task': t['id']}
+                           for p in t['processes'] for st in p['steps'] if st['lane'].lower() == g['name'].lower()]
+        r = roles.setdefault(t['role_slug'], {'slug': t['role_slug'], 'name': t['role'], 'teams': [], 'tasks': [], 'groups': []})
+        r['tasks'].append(t['id'])
+        r['teams'] = sorted(set(r['teams']) | {t['team']})
+        for g in t['groups']:
+            if g['slug'] not in [x['slug'] for x in r['groups']]:
+                r['groups'].append({'slug': g['slug'], 'name': g['name'], 'in_map': g['in_map']})
+            elif g['in_map']:
+                next(x for x in r['groups'] if x['slug'] == g['slug'])['in_map'] = True
+    for e in groups.values():
+        e['steps'] = list({(x['bp_id'], x['id']): x for x in e['steps']}.values())
+    for kind, names in (('group', {g['name'] for t in tasks for g in t['groups']}), ('role', {t['role'] for t in tasks})):
+        seen = {}
+        for n in sorted(names):
+            if seen.setdefault(slug(n), n) != n:
+                sys.exit(f'opmodel/tasks.json: {kind}s {seen[slug(n)]!r} and {n!r} have the same page address {slug(n)!r}; rename one')
+    return {'groups': sorted(groups.values(), key=lambda x: x['name']), 'roles': sorted(roles.values(), key=lambda x: x['name'])}
+
+
+def personas(tasks, teams, cycles, sod_rules, catalogue):
+    """OPM-009: named personas from opmodel/personas.json. A persona holds several security groups, often across teams,
+    so its tasks are every task done through one of its groups. Two checks show where a persona would break a control:
+    it holds a group of the team that approves one of its own tasks, or its teams carry both duties of a toxic pair."""
+    cfg = json.load(open(os.path.join(ROOT, 'opmodel/personas.json'), encoding='utf-8'))
+    duties = json.load(open(os.path.join(ROOT, 'opmodel/teams.json'), encoding='utf-8'))['sod_pairs']['duties']
+    group_team = {g: tid for tid, t in teams.items() for g in t['groups']}
+    errors, out, ids = [], [], set()
+    for p in cfg['personas']:
+        e = lambda msg: errors.append(f"persona {p.get('id')}: {msg}")
+        if not p.get('id') or not p.get('name') or not p.get('about') or not p.get('groups'):
+            e('needs id, name, about and at least one group')
+            continue
+        if p['id'] in ids:
+            e('duplicate id')
+        ids.add(p['id'])
+        for g in p['groups']:
+            if g not in catalogue:
+                e(f'security group {g!r} is not in the map (data/security_groups.parquet)')
+            elif g not in group_team:
+                e(f'security group {g!r} belongs to no team in teams.json')
+        held = set(p['groups'])
+        pteams = sorted({group_team[g] for g in held if g in group_team})
+        ts = [t for t in tasks if held & {g['name'] for g in t['groups']}]
+        if not ts:
+            e('none of its groups does a task on the calendar')
+        tids = {t['id'] for t in ts}
+        own_approval = [{'task': t['id'], 'approver': t['approver']} for t in ts
+                        if t.get('approver') in teams and held & set(teams[t['approver']]['groups'])]
+        toxic = [{'rule': r[0], 'label': r[3]} for r in sod_rules
+                 if set(duties.get(r[1], [])) & set(pteams) and set(duties.get(r[2], [])) & set(pteams)]
+        out.append({'id': p['id'], 'name': p['name'], 'about': p['about'],
+                    'groups': [{'name': g, 'slug': slug(g), 'team': group_team.get(g, '')} for g in p['groups']],
+                    'teams': pteams, 'tasks': [t['id'] for t in ts],
+                    'cycles': [c['id'] for c in cycles if tids & set(c['tasks'])],
+                    'roles': sorted({t['role_slug'] for t in ts}),
+                    'conflicts': {'approves_own': own_approval, 'toxic_pairs': toxic}})
+    if errors:
+        sys.exit('opmodel/personas.json:\n  ' + '\n  '.join(errors))
+    return out
+
+
+def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     """OPM-005: the role task calendar from opmodel/tasks.json, every link checked against the map, the backlog, the
     close checklist and the autonomy policy. Dates are not computed here: the page does it from the assumptions."""
     cfg = json.load(open(os.path.join(ROOT, 'opmodel/tasks.json'), encoding='utf-8'))
@@ -262,6 +356,16 @@ def calendar(teams, bp_names, autonomy, sod_rules):
     doms = defaultdict(set)
     for b, ds in con.sql(f"select bp_id, domain_ids from '{os.path.join(ROOT, 'data/chain.parquet')}'").fetchall():
         doms[b].update(ds or [])
+    bp_groups, catalogue = map_groups()
+    dom_names = {r[0] for r in con.sql(f"select distinct domain from '{os.path.join(ROOT, 'data/domains.parquet')}'").fetchall()}
+    group_doms = defaultdict(set)
+    for g, ds in con.sql(f"select group_name, typical_domains from '{os.path.join(ROOT, 'data/security_groups.parquet')}'").fetchall():
+        group_doms[g].update(x.strip() for x in (ds or '').split(';') if x.strip())
+    pm = json.load(open(os.path.join(ROOT, 'data/process_model.json'), encoding='utf-8'))
+    pm_bp = {b['id']: (b['l1'], b['l2']) for b in pm['bps']}
+    pm_steps = {b['id']: b.get('steps', []) for b in pm['bps']}
+    l1_ids = {x['id']: x['name'] for x in pm['l1']}
+    l2_names = {x['id']: x['name'] for x in pm['l2']}
     errors, out, ids = [], [], set()
     for t in cfg['tasks']:
         e = lambda msg: errors.append(f"{t['id']}: {msg}")
@@ -302,22 +406,94 @@ def calendar(teams, bp_names, autonomy, sod_rules):
             e(f'automate on a process one group can start and approve ({clash}) needs a sod_note saying who approves instead')
         if t['mode'] == 'automate' and not t['bps'] and not t['mode_why']:
             e('automate with no business process must say why nothing needs a decision')
-        d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
-        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict} for b in t['bps']],
+        if not t.get('role'):
+            e('needs a business role')
+        own = set(teams[t['team']]['groups']) if t['team'] in teams else set()
+        for k in ('manual', 'workday', 'controls', 'blueprint'):
+            if not isinstance(t.get(k), list):
+                e(f'needs a list {k} (empty is fine)')
+        for b in t['bps']:
+            if b not in pm_bp:
+                e(f'business process {b} is not in data/process_model.json, so it has no page in the process map')
+        for g in t.get('groups', []):
+            if g not in catalogue:
+                e(f'security group {g!r} is not in the map (data/security_groups.parquet)')
+            if g not in own:
+                e(f'security group {g!r} does not belong to team {t["team"]} in teams.json')
+        if not t.get('groups'):
+            e('needs at least one security group')
+        if any(not isinstance(t.get(k), list) for k in ('manual', 'workday', 'controls', 'blueprint')):
+            continue
+        for w in t['workday']:
+            if not isinstance(w, dict) or not w.get('name') or w.get('kind') not in WD_KINDS:
+                e(f'Workday item {w!r} needs a name and a kind ({", ".join(WD_KINDS)})')
+            elif 'domain' in w and not isinstance(w['domain'], str):
+                e(f"Workday item {w['name']!r}: domain must be one domain name")
+            elif w.get('domain') and w['domain'] not in dom_names:
+                e(f"Workday item {w['name']!r}: security domain {w['domain']!r} is not in the map (data/domains.parquet)")
+        if errors and errors[-1].startswith(f"{t['id']}: Workday item"):
+            continue
+        tg = set(t.get('groups', []))
+        t = {**t, 'workday': [{**w, **({'group_has_domain': any(w['domain'] in group_doms[g] for g in tg)} if w.get('domain') else {})}
+                              for w in t['workday']]}
+        own_doms = [w['domain'] for w in t['workday'] if w.get('domain')]
+        d = list(dict.fromkeys(own_doms)) + sorted(set().union(*[doms[b] for b in t['bps']]) - set(own_doms)) if t['bps'] else list(dict.fromkeys(own_doms))
+        mapped = set().union(*[bp_groups[b] for b in t['bps']]) if t['bps'] else set()
+        mine = {g.lower() for g in t.get('groups', [])}
+        t = {**t, 'groups': [{'name': g, 'slug': slug(g), 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
+        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict,
+                                        **({'l1': pm_bp[b][0], 'l1_name': l1_ids.get(pm_bp[b][0], ''), 'l2': pm_bp[b][1], 'l2_name': l2_names.get(pm_bp[b][1], '')} if b in pm_bp else {}),
+                                        'steps': [{'id': st['id'], 'name': st['name'], 'lane': st.get('lane', ''), 'kind': st.get('kind', ''), 'auto': bool(st.get('auto')),
+                                                   'mine': st.get('lane', '').lower() in mine} for st in pm_steps.get(b, [])]} for b in t['bps']],
+                    'consulted': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'consulted'} - {t['team'], t.get('approver')}),
+                    'informed': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'informed'} - {t['team'], t.get('approver')}),
                     'domains': d[:8], 'domains_more': max(0, len(d) - 8),
                     'blueprint': [backlog[i] for i in t['blueprint'] if i in backlog],
                     **({'close_check': {'code': t['close_check'], 'title': close_kinds.get(t['close_check'], '')}} if t.get('close_check') else {}),
                     **({'sod': {'rule': t['sod'], 'label': sod.get(t['sod'], '')}} if t.get('sod') else {})})
+    task_by = {t['id']: t for t in out}
+    cycles, cids = [], set()
+    for c in cfg.get('cycles', []):
+        e = lambda msg: errors.append(f"cycle {c.get('id')}: {msg}")
+        if c.get('id') in cids:
+            e('duplicate id')
+        cids.add(c.get('id'))
+        if any(not c.get(k) for k in ('id', 'name', 'apqc', 'trigger', 'outcome', 'tasks')) or set(c.get('sipoc') or {}) != {'suppliers', 'inputs', 'outputs', 'customers'}:
+            e('needs id, name, apqc, trigger, outcome, a non-empty task list and a sipoc with suppliers, inputs, outputs and customers')
+            continue
+        if len(set(c['tasks'])) != len(c['tasks']):
+            e('a task appears twice')
+        if c.get('value_chain') and c['value_chain'] not in l1_ids:
+            e(f"unknown value chain {c['value_chain']}")
+        missing = [i for i in c['tasks'] if i not in task_by]
+        if missing:
+            e(f'unknown tasks {missing}')
+            continue
+        ts = [task_by[i] for i in c['tasks']]
+        lanes = list(dict.fromkeys(t['team'] for t in ts))
+        cycles.append({**c, 'value_chain_name': l1_ids.get(c.get('value_chain'), ''), 'lanes': lanes,
+                       'handoffs': sum(a['team'] != b['team'] for a, b in zip(ts, ts[1:])),
+                       'workday_steps': sum(len(t['processes']) + len(t['workday']) for t in ts),
+                       'manual_steps': sum(len(t['manual']) for t in ts),
+                       'by_mode': {m: sum(t['mode'] == m for t in ts) for m in MODES}})
+    for t in out:
+        t['cycles'] = [c['id'] for c in cycles if t['id'] in c['tasks']]
+        t['role_slug'] = slug(t.get('role') or '')
     if errors:
         sys.exit('opmodel/tasks.json:\n  ' + '\n  '.join(errors))
     by_team = defaultdict(Counter)
     for t in out:
         by_team[t['team']][t['mode']] += 1
-    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out,
+    L = lenses(out, group_doms)
+    L['personas'] = personas(out, teams, cycles, sod_rules, catalogue)
+    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles, 'lenses': L,
             'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
-                        'by_team': {k: dict(v) for k, v in sorted(by_team.items())}},
+                        'by_team': {k: dict(v) for k, v in sorted(by_team.items())},
+                        'workday_items': {k: sum(w['kind'] == k for t in out for w in t['workday']) for k in WD_KINDS},
+                        'outside_bps': sum(not t['bps'] for t in out)},
             'note': 'A designed, role-level calendar: timings come from the assumptions, Workday links from the map. '
-                    'Workday task and report names are the delivered names as generally known, not read from a tenant.'}
+                    'Workday task and report names are the delivered names as generally known, not read from a tenant and not in the map\'s '
+                    'catalogue; each one\'s security domain is checked against the catalogue.'}
 
 
 def stable(m):

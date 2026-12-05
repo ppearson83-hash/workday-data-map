@@ -1,0 +1,239 @@
+{
+ "sow_1_time_and_materials.pdf": {
+  "customer": "Northwind Retail",
+  "currency": "GBP",
+  "effective_date": "2027-01-04",
+  "end_date": "2027-04-30",
+  "payment_terms_days": 30,
+  "rates": [
+   [
+    "Engagement manager",
+    220.0
+   ],
+   [
+    "Senior consultant",
+    170.0
+   ],
+   [
+    "Analyst",
+    95.0
+   ]
+  ],
+  "lines": [
+   [
+    "time_and_materials",
+    null
+   ],
+   [
+    "expense",
+    null
+   ]
+  ],
+  "terms": [
+   [
+    "cap",
+    1
+   ]
+  ],
+  "pages": {
+   "name": 1,
+   "customer.name": 1,
+   "po_number": 1,
+   "effective_date": 1,
+   "end_date": 1,
+   "rate_card.rates.0.role": 1,
+   "rate_card.rates.0.rate": 1,
+   "rate_card.rates.1.role": 1,
+   "rate_card.rates.1.rate": 1,
+   "rate_card.rates.2.role": 1,
+   "rate_card.rates.2.rate": 1,
+   "lines.1.line_type": 1,
+   "payment_terms_days": 1
+  }
+ },
+ "sow_2_fixed_fee_milestones.pdf": {
+  "customer": "Bluefin Insurance",
+  "currency": "GBP",
+  "effective_date": "2027-02-01",
+  "end_date": "2027-07-31",
+  "payment_terms_days": 30,
+  "rates": [],
+  "lines": [
+   [
+    "milestone",
+    60000.0
+   ],
+   [
+    "milestone",
+    120000.0
+   ],
+   [
+    "milestone",
+    60000.0
+   ]
+  ],
+  "terms": [
+   [
+    "acceptance",
+    2
+   ],
+   [
+    "acceptance",
+    2
+   ]
+  ],
+  "pages": {
+   "name": 1,
+   "customer.name": 1,
+   "effective_date": 1,
+   "end_date": 1,
+   "lines.0.amount": 1,
+   "lines.0.line_type": 1,
+   "lines.1.amount": 1,
+   "lines.1.line_type": 1,
+   "lines.2.amount": 1,
+   "lines.2.line_type": 1,
+   "payment_terms_days": 2
+  }
+ },
+ "sow_3_mixed_holdback.pdf": {
+  "customer": "Atlas Logistics",
+  "currency": "USD",
+  "effective_date": "2027-03-01",
+  "end_date": "2027-08-31",
+  "payment_terms_days": 45,
+  "rates": [
+   [
+    "Consultant",
+    130.0
+   ],
+   [
+    "Senior consultant",
+    175.0
+   ]
+  ],
+  "lines": [
+   [
+    "time_and_materials",
+    null
+   ],
+   [
+    "fixed_fee",
+    45000.0
+   ]
+  ],
+  "terms": [
+   [
+    "holdback",
+    1
+   ],
+   [
+    "acceptance",
+    1
+   ],
+   [
+    "other",
+    1
+   ]
+  ],
+  "pages": {
+   "name": 1,
+   "customer.name": 1,
+   "effective_date": 1,
+   "end_date": 1,
+   "rate_card.rates.0.role": 1,
+   "rate_card.rates.0.rate": 1,
+   "rate_card.rates.1.role": 1,
+   "rate_card.rates.1.rate": 1,
+   "lines.1.amount": 1,
+   "lines.1.line_type": 1,
+   "payment_terms_days": 1
+  }
+ },
+ "sow_4_subscription.pdf": {
+  "customer": "Meridian Health Trust",
+  "currency": "GBP",
+  "effective_date": "2027-04-01",
+  "end_date": "2028-03-31",
+  "payment_terms_days": 60,
+  "rates": [],
+  "lines": [
+   [
+    "subscription",
+    102000.0
+   ]
+  ],
+  "terms": [
+   [
+    "other",
+    3
+   ],
+   [
+    "other",
+    3
+   ]
+  ],
+  "pages": {
+   "name": 1,
+   "customer.name": 1,
+   "effective_date": 2,
+   "end_date": 2,
+   "lines.0.unit_price": 2,
+   "lines.0.line_type": 2,
+   "payment_terms_days": 3
+  }
+ },
+ "sow_5_below_floor.pdf": {
+  "customer": "Kestrel Energy",
+  "currency": "GBP",
+  "effective_date": "2027-05-01",
+  "end_date": "2027-10-31",
+  "payment_terms_days": 30,
+  "rates": [
+   [
+    "Consultant",
+    60.0
+   ],
+   [
+    "Engagement manager",
+    210.0
+   ]
+  ],
+  "lines": [
+   [
+    "time_and_materials",
+    null
+   ],
+   [
+    "expense",
+    null
+   ]
+  ],
+  "terms": [
+   [
+    "other",
+    1
+   ],
+   [
+    "acceptance",
+    1
+   ],
+   [
+    "other",
+    1
+   ]
+  ],
+  "pages": {
+   "name": 1,
+   "customer.name": 1,
+   "effective_date": 1,
+   "end_date": 1,
+   "rate_card.rates.0.role": 1,
+   "rate_card.rates.0.rate": 1,
+   "rate_card.rates.1.role": 1,
+   "rate_card.rates.1.rate": 1,
+   "lines.1.line_type": 1,
+   "payment_terms_days": 1
+  }
+ }
+}

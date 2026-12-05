@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+LIFE_ET_REGULAR,Employee,Regular,Permanent staff in the services company and the UK company,
+LIFE_ET_FIXED,Employee,Fixed term,Cover for leave and project roles such as the IFRS 17 build; end date required,UK fixed-term rules apply
+LIFE_ET_AGENT,Employee,Career agent,Full-time career agents employed by the services company; paid commission and a financing allowance through payroll,Statutory employee for US payroll tax; cannot sell until licensed and appointed
+LIFE_ET_INTERN,Employee,Intern,"Actuarial summer interns, 10 to 12 weeks",Paid hourly; exam support starts on conversion
+LIFE_CWT_CONTRACTOR,Contingent worker,Contractor,Individual contractors through a supplier,Contract end date and supplier required
+LIFE_CWT_ACTCONSULT,Contingent worker,Actuarial consultant,Consulting actuaries on model reviews and the IFRS 17 build,No system access to production valuation models; access ends with the contract

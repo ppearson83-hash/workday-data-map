@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+GEN_PTERM_NET30,Net 30,30,Standard terms for customers and most suppliers
+GEN_PTERM_NET45,Net 45,45,Larger customers that negotiated longer terms
+GEN_PTERM_IMMEDIATE,Due on receipt,0,New customers until credit is approved; intercompany charges

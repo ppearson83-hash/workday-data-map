@@ -1,0 +1,12 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+XRE_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Background, credit and sanctions checks clear; regulatory references from employers of the last six years requested for regulated roles",People team
+XRE_OB_ALL,Everyone: first 30 days,All new employees,Day 1,"Sign the code of conduct, conflicts of interest and personal dealing declarations; complete the right-to-work check",New hire
+XRE_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Sanctions and financial crime, data protection and conduct rules training complete",New hire
+XRE_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager,Manager
+XRE_OB_BERMUDA,Bermuda: work permit and arrival,New hires and secondees in Example Re Ltd without Bermudian status,Before day 1,"Work permit granted before the start date (the hire waits for it); housing allowance set up; social insurance registration",People team
+XRE_OB_REGULATED,Regulated roles: approval before start,"Senior managers, key function holders and directors",Before day 1,"Regulator approval or notification filed and granted where needed (senior manager functions, Bermuda approved persons, Swiss responsible actuary); statement of responsibilities signed",Head of Compliance
+XRE_OB_REGULATED,Regulated roles: approval before start,"Senior managers, key function holders and directors",Week 2,Fitness and propriety assessment recorded; certification added with its renewal date,Head of Compliance
+XRE_OB_UW,Underwriters: authority before binding,Treaty underwriters and heads of underwriting,Week 2,"Underwriting authority letter signed by the chief underwriting officer (lines, limits and territories); binding rights in the underwriting system follow the certification",Chief Underwriting Officer
+XRE_OB_UW,Underwriters: authority before binding,Treaty underwriters and heads of underwriting,Week 4,Peer review of the first three treaties written,Head of Treaty Underwriting
+XRE_OB_CLAIMS,Claims: settlement authority,Claims managers,Week 2,Claims settlement authority letter signed before the first payment approval,Chief Actuary
+XRE_OB_ACT,Actuarial graduates: study programme,Actuarial graduates,Week 1,Exam plan agreed and study leave booked,Manager

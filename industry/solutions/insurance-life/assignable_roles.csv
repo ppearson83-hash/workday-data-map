@@ -1,0 +1,13 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+LIFE Accountant,LIFE Accountant,Company,Staff accountants for the companies they keep the books for,no
+LIFE Controller,LIFE Controller,Company,One controller per company; approves journals and closes periods,no
+LIFE Revenue Accountant,LIFE Revenue Accountant,Company,Group scheme revenue and billing set-up for the insurers,no
+LIFE Billing Specialist,LIFE Billing Specialist,Company,Bills employers for group scheme premiums and fees,no
+LIFE Collections Specialist,LIFE Collections Specialist,Company,Follows up overdue scheme premiums within the grace period,no
+LIFE AP Specialist,LIFE AP Specialist,Company,"Payables, including independent agent commission",no
+LIFE Investment Accountant,LIFE Investment Accountant,Company,Keeps the funds and reconciles separate account and general account feeds,no
+LIFE Cost Center Manager,LIFE Cost Center Manager,Cost center,Budget owner for each cost center,no
+LIFE HR Partner,LIFE HR Partner,Supervisory organization,People partner for each part of the organisation,no
+LIFE Compensation Partner,LIFE Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+LIFE Absence Partner,LIFE Absence Partner,Supervisory organization,"Leave, time off and exam study leave specialists",no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

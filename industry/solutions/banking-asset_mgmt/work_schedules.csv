@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+AM_WS_UK35,UK standard 35 hours,35,"Monday to Friday, 9:00 to 17:00 with an hour for lunch",UK employees
+AM_WS_LU40,Luxembourg standard 40 hours,40,"Monday to Friday, 8 hours a day within the collective agreement's flexible time band",Luxembourg employees
+AM_WS_DE40,Frankfurt standard 40 hours,40,"Monday to Friday, 8 hours a day; daily hours recorded as German working time law requires",Frankfurt branch employees
+AM_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US employees
+AM_WS_DEAL_EARLY,Dealing desk early shift,37.5,"Monday to Friday, 7:00 to 15:30 London time, covering the European and Asian close",Dealers on the early rota
+AM_WS_DEAL_LATE,Dealing desk late shift,37.5,"Monday to Friday, 13:00 to 21:30 London time, covering the US close",Dealers on the late rota

@@ -1,0 +1,27 @@
+Group name,Type,Role,Comment
+PS Accountant,Role-based constrained,PS Accountant,Posts journals and reconciles accounts for their company
+PS Comptroller,Role-based constrained,PS Comptroller,"Approves journals, runs the full accrual conversion and closes periods"
+PS Budget Analyst,Role-based constrained,PS Budget Analyst,"Loads budgets, checks funds and prepares budget amendments and position budgets"
+PS Department Head,Role-based constrained,PS Department Head,"Approves requisitions, transfers and new positions for their department"
+PS Grants Accountant,Role-based constrained,PS Grants Accountant,"Sets up grants, bills grantors and keeps grant compliance"
+PS AP Specialist,Role-based constrained,PS AP Specialist,Enters supplier invoices; cannot release payments
+PS Revenue Specialist,Role-based constrained,PS Revenue Specialist,Bills interlocal agreements and applies payments
+PS Budget Director,User-based,,Certifies appropriations and approves budget amendments
+PS Purchasing Agent,User-based,,Issues purchase orders under the procurement code
+PS Treasurer,User-based,,"Runs pooled cash, investments, bank transfers and tax collection"
+PS County Administrator,User-based,,Final approver above the thresholds on the business processes
+PS Finance Auditor,User-based,,Read-only access for the external and state auditors
+PS Finance Setup Admin,User-based,,"Keeps accounts, funds, appropriations, programs, grants, worktags, books and posting rules"
+PS Finance Integrations,Integration system,,"Integration accounts for the tax, permit, court, utility, bank and investment feeds"
+PS Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+PS Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+PS Report Writer,User-based,,Builds and keeps custom reports and calculated fields
+PS HR Administrator,User-based,,"Keeps locations, organisations, the job catalogue, classifications, grades and steps after go-live"
+PS Labor Relations,User-based,,"Keeps unions, collective agreements and grievance and discipline cases"
+PS Pension Administrator,User-based,,Keeps benefit groups and the retirement system reporting
+PS Training Coordinator,User-based,,"Keeps certifications, mandatory training and the onboarding plans"
+PS HR Partner,Role-based constrained,PS HR Partner,"Runs hires, job changes, leave and terminations for the departments they support"
+PS Compensation Partner,Role-based constrained,PS Compensation Partner,Approves step placement above step 1 and pay outside the scale
+PS Absence Partner,Role-based constrained,PS Absence Partner,Approves leave of absence and corrects time off
+PS Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write evaluations"
+PS People Integrations,Integration system,,"Integration accounts for payroll, the retirement system, 457(b), time clock, identity, background checks and certification feeds"

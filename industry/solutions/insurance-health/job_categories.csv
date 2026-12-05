@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+HLT_JC_QIE,Medical management and quality improvement,"Clinical, care management, pharmacy and quality jobs; their cost is quality improvement expense, counted with medical costs in the loss ratio"
+HLT_JC_CAE,Claims adjustment,"Claims, payment integrity and provider services jobs; their cost is claims adjustment expense"
+HLT_JC_SELL,Selling,Licensed sales and account management jobs; commission plans apply
+HLT_JC_GAE,General administrative,"Member services, actuarial, network, finance, people, compliance and technology jobs"

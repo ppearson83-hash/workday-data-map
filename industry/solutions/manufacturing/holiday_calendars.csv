@@ -1,0 +1,5 @@
+Holiday calendar ID,Name,Country,Used by
+MFG_HC_US_P1,Plant 1 agreement holidays,US,"Plant 1: eleven paid holidays from the agreement, including the day after Thanksgiving and Christmas Eve"
+MFG_HC_US_P2,Plant 2 agreement holidays,US,Plant 2: ten paid holidays from the agreement
+MFG_HC_US_STAFF,US salaried holidays,US,"Head office, distribution centre and salaried plant staff"
+MFG_HC_UK,UK plant holidays,GB,UK plant: bank holidays plus the Christmas shutdown days

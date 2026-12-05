@@ -1,0 +1,15 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_PR_PAUTO_STD,Personal auto - standard,Product,Preferred and standard drivers; six-month policies
+EXC_PR_PAUTO_NS,Personal auto - non-standard,Product,Higher-risk drivers; monthly instalments and higher policy fees
+EXC_PR_HO3,Homeowners - special form,Product,Annual owner-occupied home cover
+EXC_PR_RENTERS,Renters,Product,Contents and liability cover for tenants
+EXC_PR_BOP,Business owners package,Product,"Property and liability package for small businesses"
+EXC_PR_CAUTO,Commercial auto - fleet,Product,Fleets of up to 100 vehicles
+EXC_PR_CPROP,Commercial property,Product,Mid-market buildings and contents
+EXC_PR_GL,General liability,Product,Premises and products liability on an occurrence form
+EXC_PR_WC,Workers' compensation,Product,Statutory cover with experience rating and premium audit at expiry
+EXC_PR_IM,Inland marine - contractors equipment,Product,Scheduled and unscheduled equipment
+EXC_PR_ESPROP,E&S property - wind and hail exposed,Product,Coastal and hail-belt property declined by admitted markets
+EXC_PR_ESCAS,E&S casualty - contractors and products,Product,Claims-made and occurrence liability placed through wholesale brokers
+EXC_PR_ON_AUTO,Ontario personal auto,Product,Statutory accident benefits plus optional cover; IFRS 17 premium allocation approach
+EXC_PR_ON_HOME,Ontario homeowners,Product,Annual home cover; IFRS 17 premium allocation approach

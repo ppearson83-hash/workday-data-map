@@ -1,0 +1,14 @@
+Job family ID,Name,Summary,Effective date,Inactive
+UTIL_JF_LINE,Line work,"Builds, maintains and restores overhead and underground lines.",2000-01-01,no
+UTIL_JF_SUBSTN,Substation and protection,"Keeps substations, relays and protection systems working.",2000-01-01,no
+UTIL_JF_SYSOPS,System operations,"Runs the grid and the gas system from the control room, around the clock.",2000-01-01,no
+UTIL_JF_GEN,Generation,Operates and maintains the generating station and the hydro plant.,2000-01-01,no
+UTIL_JF_GAS,Gas field operations,"Installs, maintains and makes safe gas mains and services.",2000-01-01,no
+UTIL_JF_WATER,Water operations,Treats water and maintains mains and pumping stations.,2000-01-01,no
+UTIL_JF_ENG,Engineering and asset management,Designs the network and plans the capital programme.,2000-01-01,no
+UTIL_JF_CUST,Customer operations,"Answers customers, reads meters and bills service.",2000-01-01,no
+UTIL_JF_SAFETY,Safety and training,Keeps crews safe and qualified.,2000-01-01,no
+UTIL_JF_ACCT,Accounting,"Keeps the books, the plant records and the close.",2000-01-01,no
+UTIL_JF_REG,Regulatory,Prepares rate cases and commission filings.,2000-01-01,no
+UTIL_JF_PEOPLE,People and labour relations,"Hires, supports staff and works with the unions.",2000-01-01,no
+UTIL_JF_EXEC,Executive,Leads the group.,2000-01-01,no

@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+RTL_CH_STORE,Store,Channel,Sold and taken away at a store till
+RTL_CH_ONLINE,Online delivered,Channel,Ordered online and delivered from a distribution centre or a store
+RTL_CH_CLICK,Click and collect,Channel,Ordered online and collected in store; the collecting store gets the sale
+RTL_CH_MARKET,Marketplace,Channel,Sold on a third-party marketplace that pays out net of its commission
+RTL_CH_WHOLESALE,Wholesale and corporate,Channel,Invoiced sales to trade customers and corporate gift card buyers
+RTL_CH_NONE,Not channel-based,Channel,Support costs and balance sheet lines that belong to no channel

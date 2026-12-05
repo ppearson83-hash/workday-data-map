@@ -1,0 +1,5 @@
+Probation period ID,Country,Length,Notes
+PS_PR_CIVIL,US,6 months,Classified civilian staff; end-of-probation review decides permanent status
+PS_PR_SWORN,US,12 months after the academy,Deputies; field training must be passed first
+PS_PR_DISPATCH,US,12 months,Telecommunicators: certification within the first 6 months
+PS_PR_PROMO,US,6 months promotional,A promoted employee who fails returns to the former class

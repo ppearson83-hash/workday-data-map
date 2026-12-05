@@ -237,6 +237,11 @@
         }
       }
     },
-    "sign_off": null
+    "sign_off": {
+      "by": "Project owner, acting as HR owner for the demo tenant",
+      "date": "2026-12-05",
+      "scope": "493a539f23f13f50",
+      "record": "Decision card in the project thread, 2026-12-05 01:47 UTC: Sign off and load titles (66 workers and 13 customers into the Salesforce Developer Edition org, now with each worker's business title)."
+    }
   }
 }

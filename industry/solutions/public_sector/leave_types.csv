@@ -1,0 +1,8 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+PS_LV_FMLA,Family and medical leave,US,Unpaid; runs alongside sick leave and paid parental leave,12 weeks,"12 months and 1,250 hours"
+PS_LV_PARENTAL,Paid parental leave,US,6 weeks full pay,6 weeks,6 months
+PS_LV_MILITARY,Military leave,US,First 15 working days a year paid (state law); then unpaid with job protection,5 years,None
+PS_LV_WORKCOMP,Workers compensation leave,US,Paid by the insurer; county tops up to full pay for 90 days for sworn staff injured on duty,Until fit,None
+PS_LV_ADMIN,Administrative leave with pay,US,Full pay while an investigation or critical incident review runs,Until decided,None
+PS_LV_JURY,Jury and witness duty,US,Full pay; juror fees returned,As summoned,None
+PS_LV_UNPAID,Personal leave without pay,US,Unpaid; seniority frozen,12 months,2 years

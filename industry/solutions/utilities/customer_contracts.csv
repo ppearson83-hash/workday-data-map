@@ -1,0 +1,9 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+UTIL_CT_001,UTIL_CU_001,UTIL_CO_HYDRO,Power purchase agreement,1,UTIL_SI_PPA_ENERGY,0,84,CAD,2027-01-01,2046-12-31,Monthly in arrears from the settlement meter
+UTIL_CT_002,UTIL_CU_002,UTIL_CO_ELEC,Transmission service agreement,1,UTIL_SI_TRANS_SVC,50,2100,USD,2027-01-01,2031-12-31,Monthly in advance
+UTIL_CT_003,UTIL_CU_003,UTIL_CO_ELEC,Joint use agreement,1,UTIL_SI_POLE_ATTACH,12000,18,USD,2027-01-01,2031-12-31,Annual in advance
+UTIL_CT_004,UTIL_CU_004,UTIL_CO_ELEC,Billable work agreement,1,UTIL_SI_RELOCATION,1,0,USD,2027-05-03,2027-08-31,At cost on completion from work order UTIL_WO_RELOC_HWY9
+UTIL_CT_005,UTIL_CU_005,UTIL_CO_WATER,Bulk water agreement,1,UTIL_SI_BULK_WATER,0,3,USD,2027-01-01,2029-12-31,Monthly in arrears from the interconnection meter
+UTIL_CT_IC_ELEC,UTIL_CO_ELEC,UTIL_CO_SERV,Affiliate service agreement,1,UTIL_SI_IC_SERV,1,0,USD,2027-01-01,2027-12-31,Monthly at cost
+UTIL_CT_IC_GAS,UTIL_CO_GAS,UTIL_CO_SERV,Affiliate service agreement,1,UTIL_SI_IC_SERV,1,0,USD,2027-01-01,2027-12-31,Monthly at cost
+UTIL_CT_IC_WATER,UTIL_CO_WATER,UTIL_CO_SERV,Affiliate service agreement,1,UTIL_SI_IC_SERV,1,0,USD,2027-01-01,2027-12-31,Monthly at cost

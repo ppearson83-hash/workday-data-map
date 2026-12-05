@@ -1,0 +1,4 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+XRE_BP_ANNUAL,Annual incentive,"15% of salary (IC1-IC3), 25% (IC4-IC5, M1), 40% (M2), 75% (E1)",Annually in March,Regular employees who are not material risk takers,Pool funded on return on equity and the calendar-year combined ratio; individual awards need a conduct and risk rating of Meets or above
+XRE_BP_MRT,Material risk taker incentive (deferred),Same targets as the annual incentive,60% in March; 40% deferred into shares vesting over three years,Staff identified as material risk takers each year,"Malus until vesting and clawback for seven years from award; the remuneration committee approves each award"
+XRE_BP_UWYEAR,Underwriting year profit share,Pool of 5% of the underwriting year's profit above plan,"In thirds at 36, 48 and 60 months as the year develops",Underwriters and pricing actuaries on the year's treaties,A year that deteriorates after a payment reduces the next instalment

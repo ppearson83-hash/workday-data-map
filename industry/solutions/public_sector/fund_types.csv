@@ -1,0 +1,9 @@
+Fund type ID,Name,Basis,Reported in
+PS_FT_GENERAL,General fund,Modified accrual,Governmental funds statements
+PS_FT_SPECIAL,Special revenue fund,Modified accrual,Governmental funds statements
+PS_FT_DEBT,Debt service fund,Modified accrual,Governmental funds statements
+PS_FT_CAPITAL,Capital projects fund,Modified accrual,Governmental funds statements
+PS_FT_ENTERPRISE,Enterprise fund,Full accrual,Proprietary funds statements
+PS_FT_INTERNAL,Internal service fund,Full accrual,Proprietary funds statements; folded into governmental activities government-wide
+PS_FT_CUSTODIAL,Custodial fund,Full accrual,Fiduciary funds statements; left out of the government-wide statements
+PS_FT_COMPONENT,Component unit fund,Modified accrual,Separate component unit column

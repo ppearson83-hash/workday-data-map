@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+HC_SK_TRIAGE,Emergency triage,Clinical,HC_JF_NURSING
+HC_SK_VENT,Ventilator management,Clinical,HC_JF_NURSING;HC_JF_ALLIED
+HC_SK_TELEMETRY,Cardiac rhythm interpretation,Clinical,HC_JF_NURSING;HC_JF_PHYSICIAN
+HC_SK_FETAL,Fetal heart monitoring,Clinical,HC_JF_NURSING
+HC_SK_IV,Intravenous therapy and access,Clinical,HC_JF_NURSING;HC_JF_APP
+HC_SK_PRECEPT,Precepting new graduates,Clinical leadership,HC_JF_NURSING
+HC_SK_CODING,Diagnosis and procedure coding,Revenue cycle,HC_JF_REVCYCLE
+HC_SK_COSTRPT,Cost report preparation,Revenue cycle,HC_JF_REVCYCLE;HC_JF_FINANCE
+HC_SK_STERILE,Sterile processing,Support,HC_JF_ALLIED;HC_JF_SUPPORT
+HC_SK_SPANISH,Spanish medical interpreting,Communication,HC_JF_NURSING;HC_JF_NURS_SUPPORT;HC_JF_APP;HC_JF_PHYSICIAN

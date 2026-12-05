@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+AM_CCH_ALL,All cost centers,,,
+AM_CCH_INV,Investment management,AM_CCH_ALL,AM_CC_EQ;AM_CC_FI;AM_CC_MA;AM_CC_PC;AM_CC_DEAL,Investment management
+AM_CCH_DIST,Distribution,AM_CCH_ALL,AM_CC_INST;AM_CC_WHOLESALE;AM_CC_CLIENT;AM_CC_MKT,Distribution
+AM_CCH_OPS,Operations and technology,AM_CCH_ALL,AM_CC_INVOPS;AM_CC_FUNDOV;AM_CC_TECH,Operations and technology
+AM_CCH_CTRL,Control functions,AM_CCH_ALL,AM_CC_RISK;AM_CC_COMPL,Control functions
+AM_CCH_CORP,Corporate,AM_CCH_ALL,AM_CC_EXEC;AM_CC_FIN;AM_CC_PEOPLE;AM_CC_LEGAL,Corporate

@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+UTIL_TO_VAC_REP,Vacation (represented),US,Hours,"80 hours, rising to 120 at 5 years, 160 at 10 and 200 at 20 years of service, per the agreement",Up to 80 hours,Employees covered by local 101 or 202
+UTIL_TO_VAC_NONREP,Vacation (non-represented),US,Hours,"120 hours, rising to 160 at 8 years and 200 at 15",Up to 40 hours,Non-represented US employees
+UTIL_TO_SICK,Paid sick leave,US,Hours,"1 hour per 30 worked, up to 80 hours a year",Up to 240 hours,All US employees
+UTIL_TO_FLOAT,Floating holidays,US,Hours,2 shifts a year (shift workers get the hours of their own shift),None,All US employees
+UTIL_TO_BANKED_HOL,Banked holiday time,US,Hours,"A holiday worked on a 24/7 shift banks the shift hours instead of extra pay, if the employee chooses",Must be used within 12 months,Shift workers in the control room and plants
+UTIL_TO_CA_VAC,Vacation (Canada),CA,Hours,"3 weeks, 4 weeks after 5 years",Up to 1 week,Sample River hydro employees
+UTIL_TO_CA_SICK,Sick leave (Canada),CA,Days,"5 paid days, plus the statutory unpaid days",None,Sample River hydro employees

@@ -1,0 +1,11 @@
+Job level ID,Name,Ladder,Grade
+PS_JL_ENTRY,Entry,Classified,PS_GR_GS05
+PS_JL_JOURNEY,Journey,Classified,PS_GR_GS08
+PS_JL_SENIOR,Senior,Classified,PS_GR_GS11
+PS_JL_LEAD,Lead and professional,Classified,PS_GR_GS14
+PS_JL_SUPV,Supervisor,Classified,PS_GR_GS17
+PS_JL_SWORN,Sworn,Sworn,PS_GR_DS1
+PS_JL_SWORNSUP,Sworn supervisor,Sworn,PS_GR_DS2
+PS_JL_MGR,Manager,Management,PS_GR_MG1
+PS_JL_DIR,Director,Management,PS_GR_MG2
+PS_JL_EXEC,Elected or appointed,Executive,PS_GR_EX
