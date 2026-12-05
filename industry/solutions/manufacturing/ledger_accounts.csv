@@ -5,18 +5,19 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1050,Cash in transit,Asset,MFG_S_CASH,,D6,Payments sent but not yet on the statement
 1100,Trade receivables,Asset,MFG_S_AR,Customer,D6,Control account for customer invoices raised from shipments
 1110,Allowance for doubtful accounts,Asset,MFG_S_AR,Customer,D5,Contra asset; expected credit loss estimate
+1130,Unapplied customer cash,Asset,MFG_S_AR,Customer,D6,Contra asset until payments are matched to invoices
 1150,Other receivables,Asset,MFG_S_AR,,D6,Supplier rebates and insurance claims
 1160,Supplier debit notes receivable,Asset,MFG_S_AR,Supplier,D6,Returns to supplier and price disputes awaiting credit
 1200,Prepaid expenses,Asset,MFG_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
 1250,VAT and sales tax recoverable,Asset,MFG_S_PREPAID,,D8,
-1300,Raw materials inventory,Asset,MFG_S_INV,Location;Product family,D1,"Bar stock, castings and purchased components at standard cost; receipts post here through the purchase price variance"
+1300,Raw materials inventory,Asset,MFG_S_INV,Location;Product family,D1,"Bar stock, castings and purchased components at standard cost, moved in from 1305 by the MRP receipts batch"
+1305,Material receipts clearing,Asset,MFG_S_INV,Location;Supplier,D1,"Direct material receipts at purchase order price; the MRP receipts batch moves them to 1300 at standard and the difference to 5100, leaving zero"
 1310,Work in process inventory,Asset,MFG_S_INV,Location;Production line;Product family,D1,Issues to open work orders less completions; balance proved against the MRP open work order report each period
 1320,Finished goods inventory,Asset,MFG_S_INV,Location;Product family,D1,Completed pumps valves and kits at standard cost
 1330,Finished goods in transit,Asset,MFG_S_INV,Location;Intercompany affiliate,D1,Pump modules shipped to the UK plant and not yet received
 1340,MRO spares and consumables inventory,Asset,MFG_S_INV,Location;Spend category,D1,Maintenance spares held in the plant stores in Workday Inventory at average cost
 1350,Inventory reserve - excess and obsolescence,Asset,MFG_S_INV,Location;Product family,D5,Contra asset; set each quarter by the cost accountant from ageing and usage
-1360,Inventory standard cost revaluation,Asset,MFG_S_INV,Location;Product family,D5,Revaluation of on-hand stock when standards are rolled at year start
-1370,Landed cost clearing,Asset,MFG_S_INV,Supplier,D1,Freight and duty invoices waiting to be allocated to receipts; cleared each period
+1370,Landed cost clearing,Asset,MFG_S_INV,Supplier,D1,Freight and duty invoices; the MRP batch applies standard freight to receipts (to 1300) and the period-end remainder goes to 5170 and 5180
 1380,Intercompany profit in inventory,Asset,MFG_S_INV,Intercompany affiliate,D8,Contra asset in the eliminations company: parent margin in UK-held stock
 1400,Land,Asset,MFG_S_PPE,Location,D5,
 1410,Buildings,Asset,MFG_S_PPE,Location;Cost center,D5,
@@ -80,16 +81,17 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 5030,Intercompany cost of goods sold,Expense,MFG_S_COGS,Intercompany affiliate;Product family,D8,Eliminated on consolidation
 5040,Field service cost,Expense,MFG_S_COGS,Cost center;Sales item,D1,Technician time and travel on service visits
 5050,Warranty expense,Expense,MFG_S_COGS,Product family,D5,Accrual on shipments to 2150 plus claims above the reserve
-5100,Purchase price variance,Expense,MFG_S_VAR,Location;Supplier;Product family,D5,Difference between purchase order price and standard cost on receipt
+5100,Purchase price variance,Expense,MFG_S_VAR,Location;Supplier;Product family,D5,"Purchase order price less standard cost on each receipt, calculated by the MRP system and posted with the receipts batch"
 5110,Material usage variance,Expense,MFG_S_VAR,Location;Production line;Product family,D5,From work order close in the MRP system
 5120,Labour rate and efficiency variance,Expense,MFG_S_VAR,Location;Production line;Cost center,D5,Actual hours and rates against the routing standard
-5130,Overhead absorption variance,Expense,MFG_S_VAR,Location;Cost center,D5,Overhead absorbed at standard rates less actual plant overhead spending
+5125,Standard cost revaluation,Expense,MFG_S_VAR,Location;Product family,D5,"Revaluation of on-hand stock when new standards take effect at year start, against 1300 to 1320 in the primary book"
 5140,Scrap and rework,Expense,MFG_S_VAR,Location;Production line;Product family,D5,
 5150,Inventory count adjustments,Expense,MFG_S_VAR,Location,D7,Cycle count and year-end physical count differences
 5160,Inventory obsolescence expense,Expense,MFG_S_VAR,Location;Product family,D5,Charge or release of the reserve on 1350
 5170,Freight in,Expense,MFG_S_VAR,Location;Supplier,D1,Inbound freight not absorbed into landed cost
 5180,Customs duties,Expense,MFG_S_VAR,Location;Supplier,D1,
-5190,Overhead absorbed (credit),Expense,MFG_S_VAR,Location;Cost center,D5,Contra expense: overhead moved into inventory at standard rates
+5190,Overhead absorbed (credit),Expense,MFG_S_VAR,Location;Cost center,D5,Contra expense: plant overhead applied to work in process at standard rates; plant overhead spending less this is the overhead variance
+5195,Direct labour absorbed (credit),Expense,MFG_S_VAR,Location;Cost center;Production line,D5,Contra expense: direct labour applied to work in process at standard rates on each work order operation
 5200,Hourly wages - direct labour,Expense,MFG_S_PLANT,Cost center;Location,D1,
 5210,Hourly wages - indirect labour,Expense,MFG_S_PLANT,Cost center;Location,D1,
 5220,Overtime premium,Expense,MFG_S_PLANT,Cost center;Location,D1,The half-time and double-time premium on top of straight time
@@ -103,9 +105,9 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6000,Salaries,Expense,MFG_S_PEOPLE,Cost center,D1,
 6010,Payroll taxes and social security,Expense,MFG_S_PEOPLE,Cost center,D1,
 6020,Pension and benefits,Expense,MFG_S_PEOPLE,Cost center,D1,
-6025,Union health welfare and pension fund contributions,Expense,MFG_S_PEOPLE,Cost center;Location,D1,Per-hour contributions set by each collective agreement
+6025,Union health welfare and pension fund contributions,Expense,MFG_S_PLANT,Cost center;Location,D1,Per-hour contributions set by each collective agreement
 6030,Bonus,Expense,MFG_S_PEOPLE,Cost center,D5,
-6040,Workers compensation insurance,Expense,MFG_S_PEOPLE,Cost center;Location,D5,Premium by workers compensation class code plus reserve movement
+6040,Workers compensation insurance,Expense,MFG_S_PLANT,Cost center;Location,D5,Premium by workers compensation class code plus reserve movement
 6050,Sales commissions,Expense,MFG_S_PEOPLE,Cost center,D5,
 6060,Recruiting,Expense,MFG_S_PEOPLE,Cost center;Spend category,D1,
 6070,Training and safety certification,Expense,MFG_S_PEOPLE,Cost center;Spend category,D1,External safety courses and certification renewals
@@ -125,8 +127,8 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6360,Bad debt expense,Expense,MFG_S_GA,Customer,D5,
 6370,Office supplies and sundry,Expense,MFG_S_GA,Cost center;Spend category,D1,
 6400,Depreciation - buildings,Expense,MFG_S_DA,Location;Cost center,D5,
-6410,Depreciation - plant and machinery,Expense,MFG_S_DA,Location;Cost center;Production line,D5,Absorbed into product cost through the overhead rate
-6420,Depreciation - tooling,Expense,MFG_S_DA,Location;Cost center;Production line,D5,
+6410,Depreciation - plant and machinery,Expense,MFG_S_PLANT,Location;Cost center;Production line,D5,Plant machinery depreciation; part of plant overhead absorbed into product cost
+6420,Depreciation - tooling,Expense,MFG_S_PLANT,Location;Cost center;Production line,D5,
 6430,Depreciation - computer equipment,Expense,MFG_S_DA,Cost center,D5,
 6440,Depreciation - right-of-use assets,Expense,MFG_S_DA,Location,D3,
 7000,Interest income,Revenue,MFG_S_OTHER,,D6,

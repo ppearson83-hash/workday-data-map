@@ -7,3 +7,4 @@ MFG_SU_005,Placeholder Freight Lines (example),MFG_SUC_LOGISTICS,USD,Net 30,Inbo
 MFG_SU_006,Example Industrial Supply (example),MFG_SUC_MRO,USD,Net 30,"MRO spares, consumables and PPE"
 MFG_SU_007,Sample Staffing Agency (example),MFG_SUC_AGENCY,USD,Net 30,Temporary production associates for peaks
 MFG_SU_008,Placeholder Power and Gas (example),MFG_SUC_UTILITY,USD,Net 30,Electricity and gas for Plant 1 and Plant 2
+MFG_SU_IC_US,Example Fabrication Inc (intercompany supplier),MFG_SUC_IC,USD,Net 30,Pump modules shipped from Plant 1 to the UK plant for final assembly

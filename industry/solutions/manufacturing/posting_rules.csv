@@ -1,15 +1,13 @@
 Rule set,Posting rule type,When,Ledger account
 MFG_PR_STANDARD,Revenue category to revenue,Revenue category is any MFG_RC_ value,Revenue account on revenue_categories.csv
 MFG_PR_STANDARD,Revenue category to deferred revenue,Revenue category is MFG_RC_WARRANTY,2100
-MFG_PR_STANDARD,Spend category to expense or inventory,Spend category is any MFG_SC_ value,"Account on spend_categories.csv (1300 for direct materials, 1340 for MRO spares)"
+MFG_PR_STANDARD,Spend category to expense or inventory,Spend category is any MFG_SC_ value,"Account on spend_categories.csv (1305 for direct materials, 1340 for stocked MRO, 1450 for machinery)"
 MFG_PR_STANDARD,Receivables,Every customer invoice,1100
-MFG_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1010
+MFG_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
 MFG_PR_STANDARD,Payables,Every supplier invoice,2000
 MFG_PR_STANDARD,Receipt accrual,Goods received not invoiced,2010
-MFG_PR_STANDARD,Purchase price variance,Receipt of a direct material at a price other than standard,5100
-MFG_PR_STANDARD,Landed cost,Freight and duty invoices matched to receipts,1370 cleared to 1300 by allocation; unallocated balance to 5170 and 5180
-MFG_PR_STANDARD,Inventory issue,MRO item issued from stores,5260 (1340 relieved)
-MFG_PR_STANDARD,Inventory adjustment,Cycle count difference,5150
+MFG_PR_STANDARD,Inventory issue,Item issued from the MRO stores,"5260 for spares and consumables, 5280 for PPE (1340 relieved)"
+MFG_PR_STANDARD,Inventory adjustment,Cycle count difference in the MRO stores,5150
 MFG_PR_STANDARD,Expense report payable,Every expense report,2060
 MFG_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
 MFG_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
@@ -21,10 +19,3 @@ MFG_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
 MFG_PR_STANDARD,Translation adjustment,Translation of MFG_CO_UK,3200
 MFG_PR_STANDARD,Retained earnings,Year-end close,3100
 MFG_PR_STANDARD,Bad debt write-off,Customer write-off,6360
-MFG_PR_STANDARD,Payroll salaries,Pay results earnings for salaried staff,6000
-MFG_PR_STANDARD,Payroll hourly wages,Pay results straight-time earnings for hourly staff,5200 for direct production cost centers; 5210 for the rest
-MFG_PR_STANDARD,Payroll overtime and shift premium,Pay results overtime premium and shift differential,5220 and 5230
-MFG_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
-MFG_PR_STANDARD,Payroll union deductions,Union dues deducted from pay,2225
-MFG_PR_STANDARD,Union fund contributions,Employer health welfare and pension fund contributions per hour worked,6025 (2220 until remitted)
-MFG_PR_STANDARD,Warranty accrual,Every pump or valve shipment,5050 and 2150 at 1.5% of standard cost of goods sold

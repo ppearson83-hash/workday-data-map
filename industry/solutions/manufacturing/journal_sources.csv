@@ -1,9 +1,10 @@
-Journal source ID,Name,Feed,Grain,Integration
-MFG_JS_INV,Inventory movements from MRP,"Receipts to stock, issues to work orders, completions and shipments at standard cost","Summarised per day by plant, product family and movement type",MFG_INT_MRP
-MFG_JS_PROD,Production variances from MRP work orders,"Material usage, labour, overhead absorption, scrap and rework at work order close",One line per closed work order variance type,MFG_INT_MRP
-MFG_JS_STD,Standard cost roll from MRP,Revaluation of on-hand stock when new standards take effect,One line per plant and product family,MFG_INT_MRP
-MFG_JS_SHIP,Shipments to cost of goods sold,Standard cost of every shipment and the warranty accrual,"Summarised per day by plant, sales item and customer",MFG_INT_ORDERS
-MFG_JS_FREIGHT,Freight audit and landed cost,Approved carrier and broker charges with their receipt and supplier,One line per shipment leg,MFG_INT_FREIGHT
-MFG_JS_WARRANTY,Warranty claims,Approved warranty claim cost by product family,One line per claim,MFG_INT_WARRANTY
-MFG_JS_MANUAL,Manual journals,"Accruals, reserve changes and reclassifications keyed by accountants",Line level,
-MFG_JS_CONSOL,Consolidation adjustments,"Manual entries in the eliminations company, including profit in inventory",Line level,
+Journal source ID,Name,Feed,Grain,Integration,Accounts
+MFG_JS_INV,Inventory movements from MRP,"Receipts moved from 1305 to stock at standard with the price variance, standard freight applied, issues to work orders, labour and overhead applied, completions and transfers","Summarised per day by plant, production line, product family and movement type",MFG_INT_MRP,1305 to 1300 and 5100; 1370 to 1300; 1300 to 1310; 5195 and 5190 to 1310; 1310 to 1320; 1320 to 1330
+MFG_JS_PROD,Production variances from MRP work orders,"Material usage, labour rate and efficiency, and scrap at work order close",One line per closed work order and variance type,MFG_INT_MRP,"5110, 5120 and 5140 against 1310"
+MFG_JS_STD,Standard cost roll from MRP,"Revaluation of on-hand stock when new standards take effect, in the primary book",One line per plant and product family,MFG_INT_MRP,"1300, 1310 and 1320 against 5125"
+MFG_JS_SHIP,Shipments to cost of goods sold,"Standard cost of every shipment and the warranty accrual of 1.5% of standard cost on pumps and valves, calculated by order management","Summarised per day by plant, sales item and customer",MFG_INT_ORDERS,"5000, 5010 and 5020 against 1320; 5050 against 2150"
+MFG_JS_PAYROLL,Payroll results from the providers,"Gross pay by time code, employer taxes, union dues and fund contributions, and net pay for each pay run","Summarised by company, cost center and time code",MFG_INT_PAYROLL_GL,5200 and 5210 straight time; 5220 overtime premium; 5230 shift differential; 6000 salaries; 6010 employer taxes; 6025 union funds against 2220; 2225 union dues; 2230 net pay; 2210 taxes
+MFG_JS_FREIGHT,Freight audit and landed cost,Approved carrier and broker charges with their receipt and supplier,One line per shipment leg,MFG_INT_FREIGHT,1370 for inbound freight and duty; 6100 for outbound freight
+MFG_JS_WARRANTY,Warranty claims,Approved warranty claim cost by product family,One line per claim,MFG_INT_WARRANTY,2150 against 2000
+MFG_JS_MANUAL,Manual journals,"Accruals, the inventory reserve, the freight remainder and reclassifications keyed by accountants",Line level,,1350 and 5160 for the reserve; 1370 to 5170 and 5180 at period end
+MFG_JS_CONSOL,Consolidation adjustments,"Manual entries in the eliminations company, including profit in inventory",Line level,,1380 against 5030

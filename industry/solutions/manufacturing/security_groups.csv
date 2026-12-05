@@ -21,7 +21,7 @@ MFG Labour Relations,User-based,,"Keeps unions, collective agreements and union 
 MFG HR Partner,Role-based constrained,MFG HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
 MFG Compensation Partner,Role-based constrained,MFG Compensation Partner,Approves pay outside the range or step and runs the merit and general increase cycles
 MFG Absence Partner,Role-based constrained,MFG Absence Partner,"Approves leave of absence, including injury leave, and corrects time off"
-MFG Time Administrator,Role-based constrained,MFG Time Administrator,Fixes missed punches and closes weekly time for their plant
+MFG Time Administrator,Role-based constrained,MFG Time Administrator,Approves high-overtime weeks and closes weekly time for their plant
 MFG EHS Coordinator,Role-based constrained,MFG EHS Coordinator,Records safety training and certifications and sees who is due or lapsed
 MFG Manager,Role-based constrained,Manager,"Supervisors and managers act for their own teams: approve time and overtime, request changes, write reviews"
 MFG People Integrations,Integration system,,"Integration accounts for payroll providers, time clocks, unions, identity and badges, background and drug testing, safety and learning"

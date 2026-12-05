@@ -5,13 +5,13 @@
  "summary": "A three-company pump and valve maker (US parent with two unionised plants and a distribution centre, a UK assembly plant, and an eliminations company) on a 4-4-5 calendar. Production inventory is costed at standard in the MRP system and reaches Workday through Accounting Center as inventory movements, work order variances and the cost of every shipment; purchasing, receipts and the three-way match, MRO stores, customer invoicing from shipments, assets and close run natively in Workday. The people side is built for the shop floor: shift teams, labour grades with step pay, two collective agreements with their grievance and discipline steps, shifts and time rules for overtime and premiums, weekly hourly payroll, workers compensation classes, and the safety certificates and courses that decide who may drive a truck, isolate a machine or weld a pressure part.",
  "scenario": [
   "Planners run MRP in the shop floor system; purchase orders for direct materials are raised in Workday from the MRP plan and flow back to planning so it sees open supply.",
-  "Goods are received in Workday against the purchase order: direct materials post to raw materials at standard with the difference to purchase price variance, freight and duty invoices land in a clearing account and are allocated to receipts, and supplier invoices are paid only after the three-way match.",
-  "The MRP system sends each day's inventory movements (issues to work orders, completions, transfers) and each closed work order's usage, labour, overhead and scrap variances to Accounting Center; the cost accountant certifies standards and overhead rates each year and the standard cost roll revalues stock in the management book.",
-  "Order management sends every shipment as a customer invoice and its standard cost to cost of goods sold; a warranty accrual posts with every pump and valve, and extended warranties are released over the cover period.",
+  "Goods are received in Workday against the purchase order: direct materials post at purchase order price to the receipts clearing account, and the MRP batch moves them to raw materials at standard with the difference to purchase price variance, freight and duty invoices land in a clearing account and are allocated to receipts, and supplier invoices are paid only after the three-way match.",
+  "The MRP system sends each day's inventory movements (issues to work orders, completions, transfers) and each closed work order's usage, labour and scrap variances to Accounting Center, with labour and overhead applied at standard rates; the cost accountant certifies standards and overhead rates each year and the standard cost roll revalues stock in the primary book.",
+  "Order management sends every shipment as a customer invoice and its standard cost to cost of goods sold; order management works out a warranty accrual on every pump and valve and sends it with the cost batch, and extended warranties are released over the cover period.",
   "The US parent sells pump modules to the UK plant at a transfer price; the eliminations company removes the intercompany sale and the parent's profit still in UK stock.",
-  "Each period the plant controllers close their plant: the inventory subledger ties to 1300 to 1350, the obsolescence reserve is reviewed each quarter, and plant margin is read by product family and production line.",
+  "Each period the plant controllers close their plant: the inventory subledger ties to 1300 to 1370, the obsolescence reserve is reviewed each quarter, and plant margin is read by product family and production line.",
   "About 900 people, two thirds hourly: machinists, assemblers, welders, painters, maintenance and quality staff work 5 x 8 shifts (maintenance on a 12-hour continental rota) under two collective agreements in the US and one recognition agreement in the UK; seasonal and agency associates cover peaks.",
-  "Time comes from the plant clocks every 15 minutes; supervisors approve it each Monday, overtime and shift premiums follow the agreements, and approved hours go to the weekly payroll providers with union dues and fund contributions.",
+  "Time comes from the plant clocks every 15 minutes; supervisors approve it each Monday, overtime and shift premiums follow the agreements, and approved hours go to the weekly payroll providers with union dues and fund contributions, and each pay run's results come back as a payroll journal.",
   "Safety shapes the people side: nobody reaches the floor before the induction and PPE issue, truck, crane, lockout, confined space, hot work and electrical work each need a current certificate, and a lapsed certificate withdraws access the same day."
  ],
  "components": [
@@ -459,7 +459,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for everything operational, with IFRS, UK local GAAP, tax and management adjustment book codes; the management book holds the standard cost revaluation when standards are rolled.",
+   "what": "Primary US GAAP book for everything operational, with IFRS, UK local GAAP, tax and management adjustment book codes; the IFRS book serves the lenders' group accounts and the UK statutory accounts; the management book holds plant margin reallocations. The standard cost revaluation posts in the primary book.",
    "tables": [
     "book"
    ],
@@ -579,7 +579,10 @@
     "product_families.csv": {
      "Worktag value ID": "custom_worktag_01.id",
      "Name": null,
-     "Custom worktag": null,
+     "Custom worktag": {
+      "via": "product_families",
+      "why": "Put_Custom_Worktag loads values into the custom worktag type set up as Product family in worktag_types; each custom worktag table holds one type"
+     },
      "Notes": null
     }
    }
@@ -632,7 +635,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-five categories that send each purchase to inventory (direct materials to 1300, MRO spares to 1340), to an asset (tooling and machinery), to landed cost clearing (freight in and duty) or to expense.",
+   "what": "Twenty-five categories that send each purchase to inventory (direct materials to the receipts clearing account 1305, stocked MRO spares, consumables and PPE to 1340), to an asset (tooling and machinery), to landed cost clearing (freight in and duty) or to expense.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -865,7 +868,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: categories to inventory or expense, receivables and payables, goods received not invoiced, purchase price variance, landed cost, inventory issues and count adjustments, intercompany, exchange differences, retained earnings, hourly wages split direct and indirect, overtime and shift premium, union dues and fund contributions, and the warranty accrual on every shipment.",
+   "what": "One rule set for every company: revenue and spend categories to their accounts, receivables, unapplied cash, payables, goods received not invoiced, MRO store issues and count adjustments, expense reports, bank, sales tax, intercompany, exchange differences, translation, retained earnings and bad debt. Purchase price variance, landed cost, payroll and the warranty accrual are not posting rules: they arrive as Accounting Center batches (see journal_sources.csv).",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -1228,7 +1231,8 @@
    "title": "Collective agreements, grievance and discipline",
    "file": "collective_agreements.csv",
    "also": [
-    "grievance_procedure.csv"
+    "grievance_procedure.csv",
+    "discipline_steps.csv"
    ],
    "method": "api",
    "operation": "Staffing.Put_Collective_Agreement",
@@ -1267,8 +1271,17 @@
      "Hours and overtime": null,
      "Seniority": null
     },
+    "discipline_steps.csv": {
+     "Step": null,
+     "What happens": null,
+     "Time limit": null,
+     "Who decides": null
+    },
     "grievance_procedure.csv": {
-     "Agreement": null,
+     "Agreement": {
+      "via": "collective_agreements",
+      "why": "Each grievance stage belongs to the agreement it is written in; labour relations tracks it against that agreement"
+     },
      "Stage": null,
      "What happens": null,
      "Time limit": null,
@@ -1923,7 +1936,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: requisition to purchase order, receipt and three-way match, supplier invoices and payments, customers and invoices from shipments, cash, journals and Accounting Center batches, inventory counts and adjustments, assets, capital projects and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, weekly time approval, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: requisition to purchase order, receipt and three-way match, supplier invoices and payments, customers and invoices from shipments, cash, journals and Accounting Center batches, inventory counts and adjustments, assets, capital projects and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, weekly time approval, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Separation of duties is a rule on every process, not a step condition: turn on the business process policy setting that stops an initiator approving their own event, so a manager who requests time off for a team member, an accountant who keys a journal or a buyer who raises a supplier never approves it.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -2028,7 +2041,7 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "Finance: the MRP and shop floor system, order management, purchase orders out to planning, freight audit, warranty claims, banks and exchange rates. HR: plant time clocks, weekly payroll providers in the US and UK, union and benefit fund remittances, identity and badge access, background and drug testing, the safety incident system and external training providers.",
+   "what": "Finance: the MRP and shop floor system, order management, purchase orders out to planning, freight audit, warranty claims, the payroll results journal, banks and exchange rates. HR: plant time clocks, weekly payroll providers in the US and UK, union and benefit fund remittances, identity and badge access, background and drug testing, the safety incident system and external training providers.",
    "tables": [
     "customer",
     "bank_statement",
@@ -2079,7 +2092,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed so each one can be proved and reversed on its own: inventory movements, production variances and the standard cost roll from MRP, shipments to cost of goods sold, freight and landed cost, warranty claims, manual journals and consolidation.",
+   "what": "One source per external feed so each one can be proved and reversed on its own: inventory movements, production variances and the standard cost roll from MRP, shipments to cost of goods sold with the warranty accrual, payroll results, freight and landed cost, warranty claims, manual journals and consolidation. The Accounts column says which accounts each source debits and credits.",
    "tables": [
     "accounting_center_event"
    ],
@@ -2103,7 +2116,8 @@
      "Integration": {
       "via": "integrations",
       "why": "The integration posts its journals under this source"
-     }
+     },
+     "Accounts": null
     }
    },
    "operation": "Financial_Management.Put_Journal_Source",
@@ -2119,7 +2133,7 @@
    "tb": "finance_core.suppliers",
    "operation": "Resource_Management.Submit_Supplier",
    "kind": "proof",
-   "what": "Eight invented suppliers covering every supplier category, including a euro foundry and a sterling component supplier for multi-currency purchasing, the freight carrier, the staffing agency the agency workers come through and the utility.",
+   "what": "Nine invented suppliers covering every supplier category, including the US parent as the UK plant's intercompany supplier, including a euro foundry and a sterling component supplier for multi-currency purchasing, the freight carrier, the staffing agency the agency workers come through and the utility.",
    "tables": [
     "procurement_supplier"
    ],
@@ -2155,7 +2169,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented customers across both selling companies and three currencies, one per customer category, so every proof report has something to show. In production the order management integration creates customers.",
+   "what": "Six invented customers across both selling companies and three currencies, one per customer category including the UK plant as an intercompany customer of the US parent, so every proof report has something to show. In production the order management integration creates customers.",
    "tables": [
     "customer"
    ],
@@ -2198,7 +2212,7 @@
    "method": "integration",
    "operation": "Revenue_Management.Submit_Customer_Invoice",
    "kind": "proof",
-   "what": "Seven invented shipments that order management sends as customer invoices: pumps with extended warranty and commissioning, valves with freight, spare kits from the distribution centre, an intercompany pump module to the UK plant, UK sales in sterling and euro, and scrap. Each one also sends its standard cost to MFG_JS_SHIP.",
+   "what": "Seven invented shipments that order management sends as customer invoices: pumps with extended warranty and commissioning, valves with freight, spare kits from the distribution centre, an intercompany pump module to the UK plant (sold to the UK company's intercompany customer record), UK sales in sterling and euro, and scrap. Each one also sends its standard cost to MFG_JS_SHIP.",
    "tables": [
     "customer_invoice_line"
    ],
@@ -2224,8 +2238,14 @@
      "Line": null,
      "Sales item": "customer_invoice_line.sales_item",
      "Quantity": "customer_invoice_line.quantity",
-     "Unit price": null,
-     "Currency": null,
+     "Unit price": {
+      "via": "shipments",
+      "why": "Submit_Customer_Invoice carries the line unit price; the catalog's invoice line columns for it are derived"
+     },
+     "Currency": {
+      "via": "shipments",
+      "why": "Submit_Customer_Invoice carries the invoice currency"
+     },
      "Ship date": "customer_invoice_line.transaction_date",
      "Delivery terms": null
     }
@@ -2393,8 +2413,8 @@
       "why": "Manage_Union_Membership names the union"
      },
      "Agreement": {
-      "via": "collective_agreements",
-      "why": "The worker's collective agreement follows from the job's bargaining unit classification"
+      "via": "union_joiners",
+      "why": "Manage_Union_Membership records the agreement, which follows from the worker's location: one agreement per plant"
      },
      "Joined": null,
      "Dues deduction": null
@@ -2404,7 +2424,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "Direct material purchase orders from the MRP plan are received in Workday; the receipt debits 1300 at standard and credits 2010, the purchase order price difference goes to 5100, and the supplier invoice clears 2010 to 2000 through the three-way match.",
+   "how": "Direct material purchase orders from the MRP plan are received in Workday; the receipt debits the receipts clearing account 1305 at purchase order price and credits 2010, and the supplier invoice clears 2010 to 2000 through the three-way match. The MRP receipts batch under MFG_JS_INV then moves each receipt from 1305 to 1300 at standard with the difference to 5100, leaving 1305 at zero.",
    "bps": [
     "requisition_event",
     "purchase_order_event",
@@ -2420,7 +2440,7 @@
    ]
   },
   "RC-02": {
-   "how": "The MRP system sends issues to work orders (1300 to 1310) and completions (1310 to 1320) at standard each day under MFG_JS_INV, summarised by plant, production line and product family; the batch carries the subledger total as a control.",
+   "how": "The MRP system sends issues to work orders (1300 to 1310), direct labour applied at standard (5195 to 1310), plant overhead applied at standard (5190 to 1310) and completions (1310 to 1320) each day under MFG_JS_INV, summarised by plant, production line and product family; the batch carries the subledger total as a control.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -2430,7 +2450,7 @@
    ]
   },
   "RC-03": {
-   "how": "Closed work orders send usage, labour, overhead absorption and scrap variances to 5110 to 5140 and 5190 under MFG_JS_PROD; purchase price variance comes from receipts in Workday; the cost accountant certifies the standards and the year-start revaluation posts to 1360 in the management book.",
+   "how": "Closed work orders send usage, labour and scrap variances to 5110, 5120 and 5140 under MFG_JS_PROD; purchase price variance comes with the receipts batch; overhead variance is plant overhead spending less 5190 applied. The cost accountant certifies the standards each year and the standard cost roll revalues on-hand stock against 5125 in the primary book under MFG_JS_STD.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_event",
@@ -2464,7 +2484,7 @@
    ]
   },
   "RC-06": {
-   "how": "Freight and duty invoices from the freight audit feed post to landed cost clearing 1370 and are allocated to the receipts they belong to (to 1300); anything unallocated at period end goes to 5170 and 5180; inbound freight not yet billed accrues to 2030.",
+   "how": "Freight and duty invoices from the freight audit feed post to landed cost clearing 1370; the MRP receipts batch applies standard freight to receipts (1370 to 1300); the cost accountant journals the period-end remainder to 5170 and 5180 under MFG_JS_MANUAL; inbound freight not yet billed accrues to 2030.",
    "bps": [
     "supplier_invoice_event",
     "receipt_accrual_event"
@@ -2475,7 +2495,7 @@
    ]
   },
   "RC-07": {
-   "how": "Every pump and valve shipment accrues 1.5% of standard cost to 2150 through the warranty posting rule; approved claims from the warranty system post against the reserve under MFG_JS_WARRANTY, and the reserve rate is reviewed each quarter against claims.",
+   "how": "Order management works out a warranty accrual of 1.5% of standard cost on every pump and valve shipment and sends it on the MFG_JS_SHIP batch (5050 against 2150); approved claims from the warranty system arrive as an Accounting Center batch under MFG_JS_WARRANTY against the reserve, and the reserve rate is reviewed each quarter against claims.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_event"
@@ -2508,7 +2528,7 @@
   "location_usage": "Workday delivers location usages (Business site for plants and offices, Warehouse for the stores and the distribution centre).",
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom; the custom organization type Production line is created in the tenant first.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
+  "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Supervisor, Individual contributor).",
   "unit_of_measure": "Create the units the sales and purchase items name before loading them (Each, Hour, Tonne, Kilogram, Box).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
@@ -2522,6 +2542,10 @@
   "learning_time_unit": "Workday delivers the learning time units (Hours, Days) the courses name."
  },
  "keys": [
+  [
+   "discipline_steps.csv",
+   "Step"
+  ],
   [
    "companies.csv",
    "Company ID"
@@ -3560,13 +3584,31 @@
     [
      "customers.csv",
      "Customer ID"
-    ],
-    [
-     "companies.csv",
-     "Company ID"
     ]
    ],
    "what": "customer"
+  },
+  {
+   "file": "grievance_procedure.csv",
+   "column": "Agreement",
+   "to": [
+    [
+     "collective_agreements.csv",
+     "Agreement ID"
+    ]
+   ],
+   "what": "collective agreement"
+  },
+  {
+   "file": "product_families.csv",
+   "column": "Custom worktag",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag type"
   },
   {
    "file": "shipments.csv",
@@ -3676,6 +3718,10 @@
   [
    "projects.csv",
    "Capitalise to"
+  ],
+  [
+   "journal_sources.csv",
+   "Accounts"
   ]
  ],
  "not_applicable": {}

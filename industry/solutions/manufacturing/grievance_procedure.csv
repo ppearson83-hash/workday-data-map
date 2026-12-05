@@ -9,7 +9,3 @@ MFG_CA_P2,3,Arbitration,30 days,Independent arbitrator
 MFG_CA_UK,1,Informal discussion with the team leader,5 working days,Team leader
 MFG_CA_UK,2,Formal written grievance hearing with a companion,10 working days,Plant manager with HR
 MFG_CA_UK,3,Appeal hearing,10 working days from the outcome,Operations director
-MFG_CA_ALL,D1,Discipline: verbal warning on record for 6 months,Within 10 days of finding the facts,Supervisor with steward present
-MFG_CA_ALL,D2,Discipline: written warning on record for 12 months,Within 10 days,Shift manager with steward present
-MFG_CA_ALL,D3,Discipline: final written warning on record for 12 months,Within 10 days,Plant manager with steward present
-MFG_CA_ALL,D4,Dismissal; gross misconduct such as a lockout breach can go straight here after investigation,After a suspension with pay pending investigation,Plant manager and labour relations manager

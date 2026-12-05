@@ -1,14 +1,14 @@
 Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
-MFG_SC_RAW_STEEL,Raw materials - steel bar and plate,Direct materials,1300,no,no
-MFG_SC_RAW_CAST,Raw materials - castings,Direct materials,1300,no,no
-MFG_SC_COMPONENTS,"Purchased components (motors, seals, bearings)",Direct materials,1300,no,no
-MFG_SC_PACKAGING,Packaging and crates,Direct materials,1300,no,no
+MFG_SC_RAW_STEEL,Raw materials - steel bar and plate,Direct materials,1305,no,no
+MFG_SC_RAW_CAST,Raw materials - castings,Direct materials,1305,no,no
+MFG_SC_COMPONENTS,"Purchased components (motors, seals, bearings)",Direct materials,1305,no,no
+MFG_SC_PACKAGING,Packaging and crates,Direct materials,1305,no,no
 MFG_SC_MRO_SPARES,MRO spares held in stores,Indirect materials,1340,no,no
-MFG_SC_MRO_CONSUM,"Shop consumables (cutting tools, oils, abrasives)",Indirect materials,5260,no,no
-MFG_SC_PPE,Personal protective equipment,Indirect materials,5280,no,no
+MFG_SC_MRO_CONSUM,"Shop consumables (cutting tools, oils, abrasives)",Indirect materials,1340,no,no
+MFG_SC_PPE,Personal protective equipment,Indirect materials,1340,no,no
 MFG_SC_TOOLING_CAP,Tooling dies and fixtures (capitalised),Capital,1430,yes,no
 MFG_SC_TOOLING_EXP,Tooling below threshold,Indirect materials,6130,no,no
-MFG_SC_MACHINERY,Plant and machinery,Capital,1420,yes,no
+MFG_SC_MACHINERY,Plant and machinery,Capital,1450,yes,no
 MFG_SC_FREIGHT_IN,Inbound freight,Logistics,1370,no,no
 MFG_SC_DUTY,Customs duty,Logistics,1370,no,no
 MFG_SC_FREIGHT_OUT,Outbound freight,Logistics,6100,no,no

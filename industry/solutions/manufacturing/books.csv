@@ -1,6 +1,6 @@
 Book code ID,Name,Basis,Companies,What goes in it
-MFG_BK_PRIMARY,Primary (US GAAP),Primary,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,Every operational transaction; group reporting basis; inventory at standard with variances expensed
-MFG_BK_IFRS,IFRS adjustments,Adjustment,MFG_CO_UK,"Differences for IFRS statutory accounts (leases, provisions)"
+MFG_BK_PRIMARY,Primary (US GAAP),Primary,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,Every operational transaction; group reporting basis; inventory at standard with variances and the yearly standard cost revaluation expensed
+MFG_BK_IFRS,IFRS adjustments,Adjustment,MFG_CO_US;MFG_CO_UK,"Differences for group IFRS accounts for the lenders and the UK statutory accounts (leases, provisions)"
 MFG_BK_LOCAL,Local GAAP adjustments (UK),Adjustment,MFG_CO_UK,FRS 102 differences for the UK statutory accounts
 MFG_BK_TAX,Tax adjustments,Adjustment,MFG_CO_US;MFG_CO_UK,Tax depreciation on plant and machinery and inventory capitalisation for tax
-MFG_BK_MGMT,Management adjustments,Adjustment,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,Standard cost revaluation at year start and plant margin reallocations
+MFG_BK_MGMT,Management adjustments,Adjustment,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,Plant margin reallocations and management overhead allocations; the standard cost revaluation stays in the primary book

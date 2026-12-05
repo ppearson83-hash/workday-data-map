@@ -1,5 +1,5 @@
 Business process,Order,Step,Who,Condition,Notes
-requisition_event,1,Initiate,MFG Cost Center Manager,,Plant staff request non-stock items; direct materials come from the MRP plan through the buyer
+requisition_event,1,Initiate,MFG Manager,,Supervisors and plant staff request non-stock items; direct materials come from the MRP plan through the buyer
 requisition_event,2,Approve,MFG Cost Center Manager,Requisition above 5000 USD,"Approved by the budget owner of the charged cost center, never the requester"
 purchase_order_event,1,Initiate,MFG Buyer,,
 purchase_order_event,2,Approve,MFG Plant Controller,Purchase order above 25000 USD or a price above standard by more than 5%,
@@ -23,6 +23,7 @@ bad_debt_write_off_event,1,Initiate,MFG Collections Specialist,,
 bad_debt_write_off_event,2,Approve,MFG Controller,,
 bad_debt_write_off_event,3,Approve,MFG CFO,Write-off above 50000 USD,
 accounting_journal_event,1,Initiate,MFG Accountant,,Includes the cost accountant's reserve and variance journals
+accounting_journal_event,1,Initiate,MFG Cost Accountant,,"Reserve, variance and freight remainder journals"
 accounting_journal_event,2,Approve,MFG Plant Controller,Journal on plant cost centers,Separation of duties: set on the process so the initiator cannot approve their own journal
 accounting_journal_event,3,Approve,MFG Controller,,
 accounting_journal_intercompany_event,1,Initiate,MFG Accountant,,
@@ -31,7 +32,7 @@ accounting_center_batch_initiation_event,1,Initiate,MFG Plant Integrations,,"Dai
 accounting_center_detailed_journal_approval_event,1,Approve,MFG Cost Accountant,Batch from MFG_JS_INV or MFG_JS_PROD fails its subledger control total or a variance line is above 25000 USD,
 inventory_count_event,1,Initiate,MFG Receiver,,Quarterly cycle count of the MRO stores
 inventory_adjustment_event,1,Initiate,MFG Receiver,,
-inventory_adjustment_event,2,Approve,MFG Plant Controller,Adjustment above 2500 USD,
+inventory_adjustment_event,2,Approve,MFG Plant Controller,Adjustment above 2500 USD or 2000 GBP,
 asset_registration_event,1,Initiate,MFG Accountant,,Machinery and tooling registered from capital projects or capital purchase orders
 asset_registration_event,2,Approve,MFG Plant Controller,,
 depreciate_assets,1,Initiate,MFG Accountant,,
@@ -40,15 +41,15 @@ create_project,2,Approve,MFG CFO,Capital project above 100000 USD,
 revaluation_run_event,1,Initiate,MFG Accountant,,
 cta_run_event,1,Initiate,MFG Accountant,,
 consolidation,1,Initiate,MFG Controller,,Includes the profit-in-inventory elimination
-account_certification_event,1,Initiate,MFG Cost Accountant,,Inventory accounts 1300 to 1380 certified each period against the subledger
+account_certification_event,1,Initiate,MFG Cost Accountant,,Inventory accounts 1300 to 1370 certified each period against the MRP subledger
 account_certification_event,2,Approve,MFG Plant Controller,,
 period_close_event,1,Initiate,MFG Controller,,
 bank_statement_load,1,Initiate,MFG Plant Integrations,,
 bank_reconciliation,1,Initiate,MFG Accountant,,
 ledger_account_event,1,Initiate,MFG Finance Setup Admin,,
 ledger_account_event,2,Approve,MFG Controller,,
-supplier_event,1,Initiate,MFG AP Specialist,,
-supplier_event,2,Approve,MFG Buyer,,Bank details checked by call-back to a known number before approval
+supplier_event,1,Initiate,MFG Finance Setup Admin,,
+supplier_event,2,Approve,MFG Controller,,Bank details checked by call-back to a known number before approval
 create_position,1,Initiate,MFG Manager,,
 create_position,2,Approve,MFG HR Partner,,
 create_position,3,Approve,MFG CFO,Position is outside the approved headcount plan,
@@ -68,9 +69,10 @@ request_one_time_payment,1,Initiate,MFG Manager,,"Gainsharing payouts, safety aw
 request_one_time_payment,2,Approve,MFG Compensation Partner,,
 enter_time,1,Initiate,MFG People Integrations,,Punches from the plant clocks every 15 minutes
 enter_time,2,Approve,MFG Manager,,Supervisors approve their team's week by Monday 10:00
-enter_time,3,Approve,MFG Time Administrator,Week has more than 12 hours of overtime or a missed punch fixed by hand,
+enter_time,3,Approve,MFG Time Administrator,Week has more than 12 hours of overtime,Supervisors fix missed punches in step 2; the time administrator never edits time they approve
 request_time_off,1,Initiate,MFG Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds supervisors, who can request for their team"
 request_time_off,2,Approve,MFG Manager,Vacation outside the seniority bid window,
+request_time_off,3,Approve,MFG Absence Partner,Initiated by the manager for a team member,A second person approves so a supervisor cannot request and approve the same time off
 place_worker_on_leave,1,Initiate,MFG Absence Partner,,Occupational injury leave starts from the incident report
 place_worker_on_leave,2,Approve,MFG HR Partner,,
 return_from_leave,1,Initiate,MFG Absence Partner,,Return from injury leave needs the fitness-for-work note

@@ -81,6 +81,7 @@ Worker Data: Probation Periods,MFG Tenant Build Team,View and modify,None
 Worker Data: Probation Periods,MFG HR Administrator,View and modify,None
 Worker Data: Terminations,MFG Tenant Build Team,View and modify,None
 Worker Data: Terminations,MFG HR Administrator,View and modify,None
+Worker Data: Terminations,MFG Labour Relations,View only,None
 Set Up: Onboarding,MFG Tenant Build Team,View and modify,None
 Set Up: Onboarding,MFG HR Administrator,View and modify,None
 Set Up: Skills and Experience,MFG Tenant Build Team,View and modify,None
@@ -111,8 +112,7 @@ Set Up: Currency Rates,MFG Plant Integrations,None,Get and put
 Set Up: Accounts,MFG Controller,View only,None
 Set Up: Inventory,MFG Cost Accountant,View and modify,None
 Set Up: Purchase Item,MFG Buyer,View only,None
-Set Up: Supplier Accounts,MFG AP Specialist,View and modify,None
-Set Up: Supplier Accounts,MFG Plant Integrations,None,Get and put
+Set Up: Supplier Accounts,MFG AP Specialist,View only,None
 Set Up: Sale Item,MFG Plant Integrations,None,Get only
 Manage: Project,MFG Plant Controller,View and modify,None
 Manage: Project,MFG Accountant,View only,None
@@ -135,6 +135,7 @@ Process: Purchase Order - View,MFG Buyer,View only,None
 Process: Purchase Order - View,MFG Plant Integrations,None,Get only
 Process: Receipt/Return - Create/Edit,MFG Receiver,View and modify,None
 Process: Receipt/Return - View,MFG AP Specialist,View only,None
+Process: Receipt/Return - View,MFG Plant Integrations,None,Get only
 Process: Receipt Accruals,MFG Accountant,View and modify,None
 Process: Supplier Invoice,MFG AP Specialist,View and modify,None
 Process: Supplier Invoice,MFG Plant Integrations,None,Get and put
