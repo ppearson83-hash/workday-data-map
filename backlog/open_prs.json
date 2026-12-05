@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
  },
  {
-  "number": 484,
-  "title": "IND-010: score books.csv Ledger rows as ledger types (commitment, obligation)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
- },
- {
   "number": 500,
   "title": "IND-017: professional services industry solution",
   "state": "Ready for review",
