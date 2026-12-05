@@ -36,3 +36,26 @@ How the fit is worked out: 40% signature accounts, 30% worktags, 20% books and l
 ## Adding an industry or sub-sector
 
 Add it to `INDUSTRIES` in `build.py` with all eight decision answers, six accelerators, and a decision id on every item; give each item regexes that would not match an unrelated chart (test against `sample_profile.json` and a generic chart). Then rebuild and run `python -m pytest tests/test_industry.py`.
+
+## Full Workday solutions (IND-003)
+
+An industry model says what a Financial Data Model for that industry needs. A solution is the build itself: a complete
+Workday setup for one invented company in that industry, kept as load files in `solutions/<industry>/`. Software and
+SaaS is first (it is the closest fit to the demo tenant); the others follow one at a time.
+
+- `solution.json` lists the components in build order. For each one: what it is, its load file(s), the Workday tables
+  it fills, the business processes and security domains it touches, the decisions it serves, how it goes in (`api`,
+  `eib`, `guided`, `delivered` or `integration`, the same methods Tenant Build uses) and the Tenant Build step where one
+  exists. `kind: proof` marks invented customers, contracts and projects that let the proof reports show something.
+  `recipes` says how each of the model's recipe cards runs in the build.
+- One CSV per component: companies, fiscal schedule, the numbered chart of accounts with required worktags, summaries,
+  account sets, books, worktag types and values, revenue and spend categories, sales items, posting rules, journal
+  sources, locations, organisations, jobs, security groups, domain policies, business process steps, calculated
+  fields, proof reports and integrations. Files that Tenant Build loads use its template headers.
+- `python3 industry/solutions.py` checks every cross-reference inside each solution and writes
+  `solutions/index.json` for the page (`#industry/<industry>/solution`). `tests/test_industry_solutions.py` also checks
+  every table, business process and domain against the Atlas data, reads the template files with Tenant Build's own
+  reader, and scores each solution with `score.py`: it must score as its own industry with nothing missing from its
+  model or the generic baseline.
+
+Company names, addresses, people and IDs in a solution are invented. Everything is in our own words.

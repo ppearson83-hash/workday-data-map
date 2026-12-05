@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+SAAS_JFG_RD,Research and development,Engineering and product jobs.,SAAS_JF_ENG;SAAS_JF_PRODUCT,2000-01-01,no
+SAAS_JFG_GTM,Go to market,Sales and marketing jobs.,SAAS_JF_SALES;SAAS_JF_MKT,2000-01-01,no
+SAAS_JFG_CUST,Customer,Services and support jobs.,SAAS_JF_CUST,2000-01-01,no
+SAAS_JFG_GA,General and administrative,Finance and corporate jobs.,SAAS_JF_ACCT;SAAS_JF_REV;SAAS_JF_FPA;SAAS_JF_PEOPLE;SAAS_JF_LEGAL,2000-01-01,no

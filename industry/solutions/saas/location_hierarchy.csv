@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+SAAS_LH_GLOBAL,Example Cloud Global,Location hierarchy,Global region,,,,,
+SAAS_LH_AMER,Example Cloud Americas,Location hierarchy,Region,SAAS_LH_GLOBAL,,,,
+SAAS_LH_EMEA,Example Cloud EMEA,Location hierarchy,Region,SAAS_LH_GLOBAL,,,,
+SAAS_LH_APAC,Example Cloud Asia Pacific,Location hierarchy,Region,SAAS_LH_GLOBAL,,,,

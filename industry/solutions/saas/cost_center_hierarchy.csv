@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+SAAS_CCH_ALL,All cost centers,,,
+SAAS_CCH_COR,Cost of revenue,SAAS_CCH_ALL,SAAS_CC_HOSTOPS;SAAS_CC_SUPPORT;SAAS_CC_PS,Cost of revenue
+SAAS_CCH_RD,Research and development,SAAS_CCH_ALL,SAAS_CC_ENG;SAAS_CC_PRODUCT,Research and development
+SAAS_CCH_SM,Sales and marketing,SAAS_CCH_ALL,SAAS_CC_SALES;SAAS_CC_SALESOPS;SAAS_CC_MKT;SAAS_CC_CS,Sales and marketing
+SAAS_CCH_GA,General and administrative,SAAS_CCH_ALL,SAAS_CC_EXEC;SAAS_CC_FIN;SAAS_CC_PEOPLE;SAAS_CC_LEGAL;SAAS_CC_IT,General and administrative

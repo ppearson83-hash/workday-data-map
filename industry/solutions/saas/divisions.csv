@@ -1,0 +1,4 @@
+Organization ID,Name,Custom organization type,Superior
+SAAS_DV_ALL,All divisions,Division,
+SAAS_DV_PLATFORM,Platform products,Division,SAAS_DV_ALL
+SAAS_DV_SERVICES,Customer services,Division,SAAS_DV_ALL

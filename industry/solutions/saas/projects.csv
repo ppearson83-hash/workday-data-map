@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Sales item,Start,End
+SAAS_PJ_ANALYTICS,Build the analytics add-on,SAAS_CO_US,SAAS_CC_ENG,Capital,1400,SAAS_SI_ANALYTICS,2027-01-01,2027-09-30
+SAAS_PJ_SANDBOX,Build self-service sandboxes,SAAS_CO_US,SAAS_CC_ENG,Capital,1400,SAAS_SI_SANDBOX,2027-03-01,2027-12-31
+SAAS_PJ_MAINT,Platform maintenance and bug fixes,SAAS_CO_US,SAAS_CC_ENG,Expense,,,2027-01-01,2027-12-31

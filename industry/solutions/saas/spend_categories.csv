@@ -1,0 +1,24 @@
+Spend category ID,Name,Hierarchy,Expense account,Tracked as asset,Prepaid
+SAAS_SC_HOSTING_PROD,Hosting - production,Technology,5000,no,yes
+SAAS_SC_HOSTING_DEV,Hosting - development and test,Technology,6210,no,no
+SAAS_SC_SW_COR,Software - in the product,Technology,5010,no,yes
+SAAS_SC_SW_INTERNAL,Software - internal subscriptions,Technology,6200,no,yes
+SAAS_SC_LAPTOPS,Laptops and computer equipment,Technology,1300,yes,no
+SAAS_SC_IT_SMALL,Peripherals and small equipment,Technology,6230,no,no
+SAAS_SC_TELECOM,Telephone and internet,Technology,6240,no,no
+SAAS_SC_ADS,Advertising and paid media,Marketing,6100,no,no
+SAAS_SC_EVENTS,Events and sponsorships,Marketing,6110,no,yes
+SAAS_SC_MKT_SW,Marketing software and data,Marketing,6120,no,yes
+SAAS_SC_REFERRAL,Partner referral fees,Marketing,6130,no,no
+SAAS_SC_CONTRACTORS,Contractors,People,6060,no,no
+SAAS_SC_SUBCON,Delivery subcontractors,People,5110,no,no
+SAAS_SC_RECRUIT,Recruiting fees and job boards,People,6070,no,no
+SAAS_SC_TRAINING,Training and courses,People,6080,no,no
+SAAS_SC_RENT,Rent and service charges,Facilities,6220,no,yes
+SAAS_SC_FURNITURE,Furniture and fit-out,Facilities,1320,yes,no
+SAAS_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+SAAS_SC_MEALS,Meals and entertainment,Travel,6310,no,no
+SAAS_SC_LEGAL,Legal services,Professional fees,6320,no,no
+SAAS_SC_AUDIT,Audit and accounting,Professional fees,6330,no,no
+SAAS_SC_INSURANCE,Insurance premiums,Professional fees,6340,no,yes
+SAAS_SC_OFFICE,Office supplies,General,6370,no,no

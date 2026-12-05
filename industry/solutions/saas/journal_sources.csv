@@ -1,0 +1,7 @@
+Journal source ID,Name,Feed,Grain,Integration
+SAAS_JS_USAGE,Metering platform usage,Usage records from the product's metering system,One line per customer contract and sales item per day,SAAS_INT_USAGE
+SAAS_JS_GATEWAY,Card gateway settlements,Daily payout file from the card payment processor,One line per payout with fees split out,SAAS_INT_GATEWAY
+SAAS_JS_HOSTING,Cloud provider invoice detail,Monthly cost and usage export from the cloud provider,Summarised by account and cost center,SAAS_INT_HOSTING
+SAAS_JS_EQUITY,Equity plan administrator,Monthly stock-based compensation expense from the equity plan,Summarised by company and cost center,SAAS_INT_EQUITY
+SAAS_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+SAAS_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

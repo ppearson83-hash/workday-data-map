@@ -1,0 +1,111 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,SAAS_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - collections account,Asset,SAAS_S_CASH,,D6,Card and direct debit receipts land here before sweeping
+1020,Cash - payroll account,Asset,SAAS_S_CASH,,D6,
+1050,Cash in transit,Asset,SAAS_S_CASH,,D6,Payments sent but not yet on the statement
+1060,Payment processor clearing,Asset,SAAS_S_CASH,Customer,D6,Card gateway settlements net of fees; cleared to zero daily
+1100,Trade receivables,Asset,SAAS_S_AR,Customer;Customer contract,D6,Control account for customer invoices
+1110,Allowance for doubtful accounts,Asset,SAAS_S_AR,Customer,D5,Contra asset; expected credit loss estimate
+1120,Unbilled receivables (contract assets),Asset,SAAS_S_AR,Customer;Customer contract,D5,Revenue recognised ahead of billing
+1130,Unapplied customer cash,Asset,SAAS_S_AR,Customer,D6,Contra asset until payments are matched to invoices
+1150,Other receivables,Asset,SAAS_S_AR,,D6,
+1200,Prepaid expenses,Asset,SAAS_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1210,Prepaid hosting commitments,Asset,SAAS_S_PREPAID,Cost center,D5,Cloud provider committed spend paid in advance
+1220,Deferred contract costs - current,Asset,SAAS_S_PREPAID,Customer contract,D5,Capitalised sales commissions released within 12 months
+1230,Deferred contract costs - non-current,Asset,SAAS_S_NCA,Customer contract,D5,Capitalised sales commissions released after 12 months
+1250,VAT and GST recoverable,Asset,SAAS_S_PREPAID,,D8,
+1300,Computer equipment,Asset,SAAS_S_NCA,Cost center,D5,Business assets register
+1310,Accumulated depreciation - computer equipment,Asset,SAAS_S_NCA,Cost center,D5,
+1320,Furniture and leasehold improvements,Asset,SAAS_S_NCA,Cost center,D5,
+1330,Accumulated depreciation - furniture and leasehold,Asset,SAAS_S_NCA,Cost center,D5,
+1400,Capitalised software development,Asset,SAAS_S_NCA,Cost center;Sales item,D5,Development time capitalised from project time once the feature is technically feasible
+1410,Accumulated amortisation - capitalised software,Asset,SAAS_S_NCA,Cost center;Sales item,D5,
+1450,Right-of-use assets,Asset,SAAS_S_NCA,Cost center,D3,Office leases
+1460,Accumulated depreciation - right-of-use assets,Asset,SAAS_S_NCA,Cost center,D3,
+1500,Intercompany receivable,Asset,SAAS_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1510,Intercompany loan receivable,Asset,SAAS_S_IC_A,Intercompany affiliate,D8,
+1520,Investment in subsidiaries,Asset,SAAS_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,SAAS_S_AP,,D6,Control account for supplier invoices
+2010,Goods and services received not invoiced,Liability,SAAS_S_AP,Cost center;Spend category,D5,Receipt accruals
+2020,Accrued expenses,Liability,SAAS_S_AP,Cost center;Spend category,D5,
+2030,Accrued hosting costs,Liability,SAAS_S_AP,Cost center,D5,Usage-based cloud costs not yet invoiced
+2040,Accrued commissions payable,Liability,SAAS_S_AP,Cost center,D5,Commissions earned by sales staff and paid through payroll
+2050,Accrued bonus,Liability,SAAS_S_AP,Cost center,D5,
+2060,Expense reports payable,Liability,SAAS_S_AP,,D6,
+2070,Corporate card payable,Liability,SAAS_S_AP,,D6,
+2100,Deferred revenue - subscription,Liability,SAAS_S_DEFREV,Customer;Customer contract;Revenue category,D5,Billed in advance and released ratably
+2110,Deferred revenue - professional services,Liability,SAAS_S_DEFREV,Customer;Customer contract;Revenue category,D5,Prepaid services released as delivered
+2120,Deferred revenue - support and training,Liability,SAAS_S_DEFREV,Customer;Customer contract;Revenue category,D5,
+2130,Deferred revenue - non-current,Liability,SAAS_S_DEFREV,Customer contract,D5,Reclassified at period end for multi-year prepayments
+2150,Customer deposits,Liability,SAAS_S_DEFREV,Customer,D6,
+2160,Refund and credit note liability,Liability,SAAS_S_DEFREV,Customer,D5,Expected refunds and service-level credits
+2200,Sales tax and VAT payable,Liability,SAAS_S_TAXL,,D8,
+2210,Payroll taxes payable,Liability,SAAS_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,SAAS_S_TAXL,,D6,
+2230,Net wages payable,Liability,SAAS_S_TAXL,,D6,
+2240,Income tax payable,Liability,SAAS_S_TAXL,,D8,
+2300,Lease liabilities - current,Liability,SAAS_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,SAAS_S_NCL,,D3,
+2320,Deferred tax liability,Liability,SAAS_S_NCL,,D3,
+2400,Intercompany payable,Liability,SAAS_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,SAAS_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,SAAS_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,SAAS_S_EQUITY,,D8,
+3020,Share-based payment reserve,Equity,SAAS_S_EQUITY,,D5,Credit side of stock-based compensation
+3100,Retained earnings,Equity,SAAS_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,SAAS_S_EQUITY,,D8,Translation of the UK and Australian companies
+4000,Subscription revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division;Plan tier,D1,Recognised ratably over the subscription term
+4010,Usage and overage revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division,D1,Recognised as usage is reported by the metering system
+4020,Term licence revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division,D1,Recognised at the point the licence key is delivered
+4100,Professional services revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division,D1,Recognised as hours are delivered or milestones are met
+4110,Training revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division,D1,
+4120,Premium support revenue,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category;Sales item;Region;Division,D1,
+4200,Sales allowances and credits,Revenue,SAAS_S_REV,Customer;Customer contract;Revenue category,D5,Contra revenue for service-level credits and refunds
+4300,Intercompany revenue - management and reseller fees,Revenue,SAAS_S_REV,Intercompany affiliate,D8,Eliminated on consolidation
+5000,Hosting cost of revenue,Expense,SAAS_S_COR,Cost center;Spend category;Sales item,D1,Cloud infrastructure that serves customers
+5010,Third-party software in cost of revenue,Expense,SAAS_S_COR,Cost center;Spend category;Sales item,D1,
+5020,Royalties,Expense,SAAS_S_COR,Sales item,D5,Royalties owed on embedded third-party technology
+5030,Payment processing fees,Expense,SAAS_S_COR,Cost center,D6,
+5040,Amortisation of capitalised software,Expense,SAAS_S_COR,Sales item,D5,
+5100,Services delivery labour,Expense,SAAS_S_COR,Cost center,D1,Salaries of consultants and support staff moved from payroll by cost center
+5110,Subcontractor costs,Expense,SAAS_S_COR,Cost center;Spend category,D1,
+6000,Salaries and wages,Expense,SAAS_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,SAAS_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,SAAS_S_PEOPLE,Cost center,D1,
+6030,Bonus,Expense,SAAS_S_PEOPLE,Cost center,D5,
+6040,Sales commission expense,Expense,SAAS_S_PEOPLE,Cost center;Customer contract,D5,Amortisation of deferred contract costs plus commissions expensed as incurred
+6050,Stock-based compensation,Expense,SAAS_S_PEOPLE,Cost center,D5,Grant-date fair value spread over vesting
+6060,Contractors,Expense,SAAS_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,SAAS_S_PEOPLE,Cost center;Spend category,D1,
+6080,Training and development,Expense,SAAS_S_PEOPLE,Cost center;Spend category,D1,
+6090,Capitalised development labour credit,Expense,SAAS_S_PEOPLE,Cost center,D5,Contra expense that moves capitalised hours to account 1400
+6100,Advertising and paid media,Expense,SAAS_S_SM,Cost center;Spend category;Region,D1,
+6110,Events and sponsorships,Expense,SAAS_S_SM,Cost center;Spend category;Region,D1,
+6120,Marketing software and data,Expense,SAAS_S_SM,Cost center;Spend category,D1,
+6130,Partner referral fees,Expense,SAAS_S_SM,Cost center;Spend category;Customer contract,D5,
+6200,Software subscriptions (internal),Expense,SAAS_S_TECH,Cost center;Spend category,D1,
+6210,Development and test hosting,Expense,SAAS_S_TECH,Cost center;Spend category,D1,Cloud spend that does not serve customers
+6220,Rent and occupancy,Expense,SAAS_S_TECH,Cost center;Spend category,D1,
+6230,Computer equipment (expensed),Expense,SAAS_S_TECH,Cost center;Spend category,D1,
+6240,Telephone and internet,Expense,SAAS_S_TECH,Cost center;Spend category,D1,
+6300,Travel and accommodation,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6310,Meals and entertainment,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6320,Legal fees,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6330,Audit and accounting fees,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6340,Insurance,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6350,Bank charges,Expense,SAAS_S_GA,Cost center,D6,
+6360,Bad debt expense,Expense,SAAS_S_GA,Customer,D5,
+6370,Office supplies and sundry,Expense,SAAS_S_GA,Cost center;Spend category,D1,
+6380,Management fee expense (transfer pricing),Expense,SAAS_S_GA,Intercompany affiliate,D8,Cost-plus charge from the parent; eliminated on consolidation
+6400,Depreciation - computer equipment,Expense,SAAS_S_DA,Cost center,D5,
+6410,Depreciation - furniture and leasehold,Expense,SAAS_S_DA,Cost center,D5,
+6420,Depreciation - right-of-use assets,Expense,SAAS_S_DA,Cost center,D3,
+7000,Interest income,Revenue,SAAS_S_OTHER,,D6,
+7010,Interest expense,Expense,SAAS_S_OTHER,,D6,Includes lease interest
+7020,Realised foreign exchange gain or loss,Expense,SAAS_S_OTHER,,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,SAAS_S_OTHER,,D8,Revaluation of open foreign-currency balances
+8000,Current income tax expense,Expense,SAAS_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,SAAS_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,SAAS_S_STAT,Cost center,D4,Drives allocations and per-head metrics
+9010,Annual recurring revenue (statistical),Statistical,SAAS_S_STAT,Customer contract;Plan tier,D7,Contracted ARR at period end from the contract register
+9020,Active customers (statistical),Statistical,SAAS_S_STAT,Region;Plan tier,D7,

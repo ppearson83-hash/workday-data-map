@@ -1,0 +1,5475 @@
+{
+ "_comment": "IND-003. Built by industry/solutions.py from industry/solutions/<industry>/; do not edit by hand. Invented companies and IDs; our own words.",
+ "version": 1,
+ "methods": {
+  "api": "Loaded by Tenant Build through the API, previewed first and read back after every write",
+  "eib": "A load file a person loads in Workday (Tenant Build writes the file and reads the result back)",
+  "guided": "A checklist a person follows in Workday, because there is no web service for it",
+  "delivered": "Workday ships it; check it exists and add what is listed",
+  "integration": "Created by an integration once the solution is live"
+ },
+ "solutions": [
+  {
+   "industry": "saas",
+   "name": "Example Cloud: software and SaaS solution",
+   "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine.",
+   "scenario": [
+    "Customers sign order forms in the CRM; the deal desk checks them and the CRM integration creates the customer and the customer contract in Workday.",
+    "Subscription lines bill annually or monthly in advance and are recognised ratably; usage above plan is imported daily and recognised in the month it happens; services are recognised as hours are delivered or milestones accepted.",
+    "Sales commissions on new contracts are capitalised and released over the contract term; development time on new features is capitalised from project time.",
+    "The UK and Australian companies buy the platform from the parent at cost plus a mark-up; the fee is eliminated in the eliminations company at consolidation.",
+    "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall."
+   ],
+   "components": [
+    {
+     "id": "fiscal_schedule",
+     "title": "Fiscal schedule",
+     "file": "fiscal_schedule.csv",
+     "method": "guided",
+     "tb": "foundation.fiscal_schedule",
+     "what": "Calendar year with twelve monthly periods and a thirteenth adjustment period for year-end entries.",
+     "tables": [
+      "fiscal_schedule",
+      "fiscal_year",
+      "fiscal_period"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Fiscal Schedule"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 1,
+     "files": [
+      {
+       "name": "fiscal_schedule.csv",
+       "columns": [
+        "Fiscal schedule ID",
+        "Fiscal year",
+        "Period",
+        "Name",
+        "Start",
+        "End",
+        "Kind"
+       ],
+       "lines": [
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P01",
+         "Jan 2027",
+         "2027-01-01",
+         "2027-01-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P02",
+         "Feb 2027",
+         "2027-02-01",
+         "2027-02-28",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P03",
+         "Mar 2027",
+         "2027-03-01",
+         "2027-03-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P04",
+         "Apr 2027",
+         "2027-04-01",
+         "2027-04-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P05",
+         "May 2027",
+         "2027-05-01",
+         "2027-05-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P06",
+         "Jun 2027",
+         "2027-06-01",
+         "2027-06-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P07",
+         "Jul 2027",
+         "2027-07-01",
+         "2027-07-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P08",
+         "Aug 2027",
+         "2027-08-01",
+         "2027-08-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P09",
+         "Sep 2027",
+         "2027-09-01",
+         "2027-09-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P10",
+         "Oct 2027",
+         "2027-10-01",
+         "2027-10-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P11",
+         "Nov 2027",
+         "2027-11-01",
+         "2027-11-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P12",
+         "Dec 2027",
+         "2027-12-01",
+         "2027-12-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2027",
+         "P13",
+         "Year-end adjustments 2027",
+         "2027-12-31",
+         "2027-12-31",
+         "Adjustment"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "currencies",
+     "title": "Currencies and rate types",
+     "file": null,
+     "method": "delivered",
+     "what": "USD, GBP and AUD are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from SAAS_INT_FXRATES.",
+     "tables": [
+      "currency",
+      "currency_rate_type"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Currencies",
+      "Set Up: Currency Rates"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 2,
+     "files": []
+    },
+    {
+     "id": "companies",
+     "title": "Companies and company hierarchy",
+     "file": "companies.csv",
+     "also": [
+      "company_hierarchy.csv"
+     ],
+     "method": "api",
+     "tb": "foundation.companies",
+     "what": "Four companies sharing one fiscal schedule and one chart; the eliminations company only ever holds consolidation entries.",
+     "tables": [
+      "company",
+      "intercompany_profile"
+     ],
+     "bps": [
+      "company_accounting_details_update"
+     ],
+     "domains": [
+      "Manage: Company",
+      "Set Up: Company Accounting"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 3,
+     "files": [
+      {
+       "name": "companies.csv",
+       "columns": [
+        "Company ID",
+        "Name",
+        "Code",
+        "Currency",
+        "Country",
+        "Fiscal schedule",
+        "Company hierarchy",
+        "Role"
+       ],
+       "lines": [
+        [
+         "SAAS_CO_US",
+         "Example Cloud Inc",
+         "1000",
+         "USD",
+         "US",
+         "SAAS_FY_CAL",
+         "SAAS_CH_GROUP",
+         "Parent and main operating company: owns the product and signs most customer contracts"
+        ],
+        [
+         "SAAS_CO_UK",
+         "Example Cloud UK Ltd",
+         "2000",
+         "GBP",
+         "GB",
+         "SAAS_FY_CAL",
+         "SAAS_CH_GROUP",
+         "EMEA sales and support: buys the platform from the parent at cost plus and resells it"
+        ],
+        [
+         "SAAS_CO_AU",
+         "Example Cloud Australia Pty Ltd",
+         "3000",
+         "AUD",
+         "AU",
+         "SAAS_FY_CAL",
+         "SAAS_CH_GROUP",
+         "Asia Pacific sales and services: reseller of the platform and seller of local services"
+        ],
+        [
+         "SAAS_CO_ELIM",
+         "Example Cloud Eliminations",
+         "9000",
+         "USD",
+         "US",
+         "SAAS_FY_CAL",
+         "SAAS_CH_GROUP",
+         "Elimination company: holds consolidation entries only and never transacts"
+        ]
+       ]
+      },
+      {
+       "name": "company_hierarchy.csv",
+       "columns": [
+        "Hierarchy ID",
+        "Name",
+        "Superior",
+        "Companies"
+       ],
+       "lines": [
+        [
+         "SAAS_CH_GROUP",
+         "Example Cloud Group",
+         "",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "locations",
+     "title": "Locations",
+     "file": "locations.csv",
+     "method": "api",
+     "tb": "foundation.locations",
+     "template": "location",
+     "what": "Headquarters, two regional offices, Sydney and a remote-worker location.",
+     "tables": [
+      "location",
+      "location_type"
+     ],
+     "bps": [],
+     "domains": [
+      "Location: View"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 4,
+     "files": [
+      {
+       "name": "locations.csv",
+       "columns": [
+        "Location ID",
+        "Name",
+        "Usage",
+        "Type",
+        "Hours profile",
+        "Time zone",
+        "Locale",
+        "Currency",
+        "Address line 1",
+        "Address line 2",
+        "City",
+        "State or region",
+        "Postal code",
+        "Country",
+        "Inactive"
+       ],
+       "lines": [
+        [
+         "SAAS_LOC_SF",
+         "Example Cloud San Francisco",
+         "Business site",
+         "Headquarters",
+         "Standard_Hours_40",
+         "America/Los_Angeles",
+         "en_US",
+         "USD",
+         "1 Example Plaza",
+         "Floor 9",
+         "San Francisco",
+         "CA",
+         "94105",
+         "US",
+         "no"
+        ],
+        [
+         "SAAS_LOC_NYC",
+         "Example Cloud New York",
+         "Business site",
+         "Regional office",
+         "Standard_Hours_40",
+         "America/New_York",
+         "en_US",
+         "USD",
+         "200 Sample Street",
+         "",
+         "New York",
+         "NY",
+         "10001",
+         "US",
+         "no"
+        ],
+        [
+         "SAAS_LOC_LON",
+         "Example Cloud London",
+         "Business site",
+         "Regional office",
+         "Standard_Hours_40",
+         "Europe/London",
+         "en_GB",
+         "GBP",
+         "10 Placeholder Lane",
+         "",
+         "London",
+         "",
+         "EC2A 1AA",
+         "GB",
+         "no"
+        ],
+        [
+         "SAAS_LOC_SYD",
+         "Example Cloud Sydney",
+         "Business site",
+         "Regional office",
+         "Standard_Hours_40",
+         "Australia/Sydney",
+         "en_AU",
+         "AUD",
+         "50 Fictional Road",
+         "",
+         "Sydney",
+         "NSW",
+         "2000",
+         "AU",
+         "no"
+        ],
+        [
+         "SAAS_LOC_REMOTE_US",
+         "Example Cloud Remote US",
+         "Business site",
+         "Remote",
+         "Standard_Hours_40",
+         "America/Chicago",
+         "en_US",
+         "USD",
+         "1 Example Plaza",
+         "Floor 9",
+         "San Francisco",
+         "CA",
+         "94105",
+         "US",
+         "no"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "location_hierarchy",
+     "title": "Location hierarchy",
+     "file": "location_hierarchy.csv",
+     "method": "api",
+     "tb": "foundation.location_hierarchy",
+     "template": "organization",
+     "what": "Global, then Americas, EMEA and Asia Pacific.",
+     "tables": [
+      "location_hierarchy"
+     ],
+     "bps": [],
+     "domains": [],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 5,
+     "files": [
+      {
+       "name": "location_hierarchy.csv",
+       "columns": [
+        "Organisation ID",
+        "Name",
+        "Type",
+        "Subtype",
+        "Superior",
+        "Code",
+        "Primary location",
+        "Staffing model",
+        "Available from"
+       ],
+       "lines": [
+        [
+         "SAAS_LH_GLOBAL",
+         "Example Cloud Global",
+         "Location hierarchy",
+         "Global region",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_LH_AMER",
+         "Example Cloud Americas",
+         "Location hierarchy",
+         "Region",
+         "SAAS_LH_GLOBAL",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_LH_EMEA",
+         "Example Cloud EMEA",
+         "Location hierarchy",
+         "Region",
+         "SAAS_LH_GLOBAL",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_LH_APAC",
+         "Example Cloud Asia Pacific",
+         "Location hierarchy",
+         "Region",
+         "SAAS_LH_GLOBAL",
+         "",
+         "",
+         "",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cost_centers",
+     "title": "Cost centers",
+     "file": "cost_centers.csv",
+     "method": "api",
+     "tb": "foundation.cost_centers",
+     "template": "organization",
+     "what": "Fourteen cost centers, each one belonging to exactly one line of the SaaS functional P&L.",
+     "tables": [
+      "cost_center"
+     ],
+     "bps": [],
+     "domains": [
+      "Manage: Cost Center"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 6,
+     "files": [
+      {
+       "name": "cost_centers.csv",
+       "columns": [
+        "Organisation ID",
+        "Name",
+        "Type",
+        "Subtype",
+        "Superior",
+        "Code",
+        "Primary location",
+        "Staffing model",
+        "Available from"
+       ],
+       "lines": [
+        [
+         "SAAS_CC_HOSTOPS",
+         "Hosting operations",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "100",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_SUPPORT",
+         "Customer support",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "110",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_PS",
+         "Professional services",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "120",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_CS",
+         "Customer success",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "130",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_ENG",
+         "Engineering",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "200",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_PRODUCT",
+         "Product management and design",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "210",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_SALES",
+         "Sales",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "300",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_SALESOPS",
+         "Revenue operations and deal desk",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "310",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_MKT",
+         "Marketing",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "320",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_EXEC",
+         "Executive office",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "400",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_FIN",
+         "Finance",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "410",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_PEOPLE",
+         "People",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "420",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_LEGAL",
+         "Legal",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "430",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CC_IT",
+         "Internal IT and security",
+         "Cost centre",
+         "Cost centre",
+         "",
+         "440",
+         "",
+         "",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cost_center_hierarchy",
+     "title": "Cost center hierarchy (functional P&L)",
+     "file": "cost_center_hierarchy.csv",
+     "method": "guided",
+     "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
+     "tables": [
+      "cost_center"
+     ],
+     "bps": [],
+     "domains": [
+      "Manage: Cost Center",
+      "Maintain: Org Designs"
+     ],
+     "decisions": [
+      "D4",
+      "D7"
+     ],
+     "kind": "setup",
+     "n": 7,
+     "files": [
+      {
+       "name": "cost_center_hierarchy.csv",
+       "columns": [
+        "Hierarchy ID",
+        "Name",
+        "Superior",
+        "Cost centers",
+        "P&L line"
+       ],
+       "lines": [
+        [
+         "SAAS_CCH_ALL",
+         "All cost centers",
+         "",
+         "",
+         ""
+        ],
+        [
+         "SAAS_CCH_COR",
+         "Cost of revenue",
+         "SAAS_CCH_ALL",
+         "SAAS_CC_HOSTOPS;SAAS_CC_SUPPORT;SAAS_CC_PS",
+         "Cost of revenue"
+        ],
+        [
+         "SAAS_CCH_RD",
+         "Research and development",
+         "SAAS_CCH_ALL",
+         "SAAS_CC_ENG;SAAS_CC_PRODUCT",
+         "Research and development"
+        ],
+        [
+         "SAAS_CCH_SM",
+         "Sales and marketing",
+         "SAAS_CCH_ALL",
+         "SAAS_CC_SALES;SAAS_CC_SALESOPS;SAAS_CC_MKT;SAAS_CC_CS",
+         "Sales and marketing"
+        ],
+        [
+         "SAAS_CCH_GA",
+         "General and administrative",
+         "SAAS_CCH_ALL",
+         "SAAS_CC_EXEC;SAAS_CC_FIN;SAAS_CC_PEOPLE;SAAS_CC_LEGAL;SAAS_CC_IT",
+         "General and administrative"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "supervisory_orgs",
+     "title": "Supervisory organisations",
+     "file": "supervisory_orgs.csv",
+     "method": "api",
+     "tb": "foundation.supervisory_orgs",
+     "template": "organization",
+     "what": "Leadership, then engineering, go to market, the customer organisation and finance and operations, under position management.",
+     "tables": [
+      "supervisory_organization"
+     ],
+     "bps": [],
+     "domains": [
+      "View: Supervisory Organization"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 8,
+     "files": [
+      {
+       "name": "supervisory_orgs.csv",
+       "columns": [
+        "Organisation ID",
+        "Name",
+        "Type",
+        "Subtype",
+        "Superior",
+        "Code",
+        "Primary location",
+        "Staffing model",
+        "Available from"
+       ],
+       "lines": [
+        [
+         "SAAS_SUP_CEO",
+         "Example Cloud Leadership",
+         "Supervisory",
+         "Top level",
+         "",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_ENG",
+         "Engineering",
+         "Supervisory",
+         "Division",
+         "SAAS_SUP_CEO",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_PLATFORM",
+         "Platform engineering",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_ENG",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_SRE",
+         "Site reliability",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_ENG",
+         "",
+         "SAAS_LOC_REMOTE_US",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_PRODUCT",
+         "Product",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_ENG",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_GTM",
+         "Go to market",
+         "Supervisory",
+         "Division",
+         "SAAS_SUP_CEO",
+         "",
+         "SAAS_LOC_NYC",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_SALES_AMER",
+         "Sales Americas",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GTM",
+         "",
+         "SAAS_LOC_NYC",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_SALES_EMEA",
+         "Sales EMEA",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GTM",
+         "",
+         "SAAS_LOC_LON",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_SALES_APAC",
+         "Sales Asia Pacific",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GTM",
+         "",
+         "SAAS_LOC_SYD",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_MKT",
+         "Marketing",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GTM",
+         "",
+         "SAAS_LOC_NYC",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_REVOPS",
+         "Revenue operations",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GTM",
+         "",
+         "SAAS_LOC_NYC",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_CUST",
+         "Customer organisation",
+         "Supervisory",
+         "Division",
+         "SAAS_SUP_CEO",
+         "",
+         "SAAS_LOC_LON",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_PS",
+         "Professional services",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_CUST",
+         "",
+         "SAAS_LOC_LON",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_SUPPORT",
+         "Support",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_CUST",
+         "",
+         "SAAS_LOC_SYD",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_CS",
+         "Customer success",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_CUST",
+         "",
+         "SAAS_LOC_LON",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_GA",
+         "Finance and operations",
+         "Supervisory",
+         "Division",
+         "SAAS_SUP_CEO",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_ACCT",
+         "Accounting",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_REVACCT",
+         "Revenue accounting and billing",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_FPA",
+         "FP&A",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_NYC",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_PEOPLE",
+         "People",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_LEGAL",
+         "Legal",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_SF",
+         "Position management",
+         ""
+        ],
+        [
+         "SAAS_SUP_IT",
+         "IT and security",
+         "Supervisory",
+         "Department",
+         "SAAS_SUP_GA",
+         "",
+         "SAAS_LOC_REMOTE_US",
+         "Position management",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "account_summaries",
+     "title": "Ledger account summaries",
+     "file": "account_summaries.csv",
+     "method": "eib",
+     "tb": "finance_core.ledger_accounts",
+     "what": "Balance sheet and income statement trees that every report groups by.",
+     "tables": [
+      "ledger_account_summary"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Accounts"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 9,
+     "files": [
+      {
+       "name": "account_summaries.csv",
+       "columns": [
+        "Summary ID",
+        "Name",
+        "Parent",
+        "Statement"
+       ],
+       "lines": [
+        [
+         "SAAS_S_BS",
+         "Balance sheet",
+         "",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_ASSETS",
+         "Assets",
+         "SAAS_S_BS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_CASH",
+         "Cash and cash equivalents",
+         "SAAS_S_ASSETS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_AR",
+         "Receivables and contract assets",
+         "SAAS_S_ASSETS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_PREPAID",
+         "Prepaids and deferred costs",
+         "SAAS_S_ASSETS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_NCA",
+         "Non-current assets",
+         "SAAS_S_ASSETS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_IC_A",
+         "Intercompany assets",
+         "SAAS_S_ASSETS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_LIAB",
+         "Liabilities",
+         "SAAS_S_BS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_AP",
+         "Payables and accruals",
+         "SAAS_S_LIAB",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_DEFREV",
+         "Deferred revenue",
+         "SAAS_S_LIAB",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_TAXL",
+         "Tax and payroll liabilities",
+         "SAAS_S_LIAB",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_NCL",
+         "Non-current liabilities",
+         "SAAS_S_LIAB",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_IC_L",
+         "Intercompany liabilities",
+         "SAAS_S_LIAB",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_EQUITY",
+         "Equity",
+         "SAAS_S_BS",
+         "Balance sheet"
+        ],
+        [
+         "SAAS_S_PL",
+         "Income statement",
+         "",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_REV",
+         "Revenue",
+         "SAAS_S_PL",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_COR",
+         "Cost of revenue",
+         "SAAS_S_PL",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_OPEX",
+         "Operating expenses",
+         "SAAS_S_PL",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_PEOPLE",
+         "People costs",
+         "SAAS_S_OPEX",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_SM",
+         "Sales and marketing spend",
+         "SAAS_S_OPEX",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_TECH",
+         "Technology and facilities",
+         "SAAS_S_OPEX",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_GA",
+         "General and administrative",
+         "SAAS_S_OPEX",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_DA",
+         "Depreciation and amortisation",
+         "SAAS_S_OPEX",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_OTHER",
+         "Other income and expense",
+         "SAAS_S_PL",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_TAX",
+         "Income tax",
+         "SAAS_S_PL",
+         "Income statement"
+        ],
+        [
+         "SAAS_S_STAT",
+         "Statistics",
+         "",
+         "Statistical"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ledger_accounts",
+     "title": "Chart of accounts",
+     "file": "ledger_accounts.csv",
+     "method": "eib",
+     "tb": "finance_core.ledger_accounts",
+     "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
+     "tables": [
+      "ledger_account",
+      "ledger_account_type",
+      "ledger_account_summary"
+     ],
+     "bps": [
+      "ledger_account_event"
+     ],
+     "domains": [
+      "Set Up: Accounts"
+     ],
+     "decisions": [
+      "D1",
+      "D4",
+      "D5"
+     ],
+     "kind": "setup",
+     "n": 10,
+     "files": [
+      {
+       "name": "ledger_accounts.csv",
+       "columns": [
+        "Account number",
+        "Name",
+        "Account type",
+        "Summary",
+        "Required worktags",
+        "Decision",
+        "Notes"
+       ],
+       "lines": [
+        [
+         "1000",
+         "Cash - operating account",
+         "Asset",
+         "SAAS_S_CASH",
+         "",
+         "D6",
+         "One per bank account; bank statements reconcile against it"
+        ],
+        [
+         "1010",
+         "Cash - collections account",
+         "Asset",
+         "SAAS_S_CASH",
+         "",
+         "D6",
+         "Card and direct debit receipts land here before sweeping"
+        ],
+        [
+         "1020",
+         "Cash - payroll account",
+         "Asset",
+         "SAAS_S_CASH",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "1050",
+         "Cash in transit",
+         "Asset",
+         "SAAS_S_CASH",
+         "",
+         "D6",
+         "Payments sent but not yet on the statement"
+        ],
+        [
+         "1060",
+         "Payment processor clearing",
+         "Asset",
+         "SAAS_S_CASH",
+         "Customer",
+         "D6",
+         "Card gateway settlements net of fees; cleared to zero daily"
+        ],
+        [
+         "1100",
+         "Trade receivables",
+         "Asset",
+         "SAAS_S_AR",
+         "Customer;Customer contract",
+         "D6",
+         "Control account for customer invoices"
+        ],
+        [
+         "1110",
+         "Allowance for doubtful accounts",
+         "Asset",
+         "SAAS_S_AR",
+         "Customer",
+         "D5",
+         "Contra asset; expected credit loss estimate"
+        ],
+        [
+         "1120",
+         "Unbilled receivables (contract assets)",
+         "Asset",
+         "SAAS_S_AR",
+         "Customer;Customer contract",
+         "D5",
+         "Revenue recognised ahead of billing"
+        ],
+        [
+         "1130",
+         "Unapplied customer cash",
+         "Asset",
+         "SAAS_S_AR",
+         "Customer",
+         "D6",
+         "Contra asset until payments are matched to invoices"
+        ],
+        [
+         "1150",
+         "Other receivables",
+         "Asset",
+         "SAAS_S_AR",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "1200",
+         "Prepaid expenses",
+         "Asset",
+         "SAAS_S_PREPAID",
+         "Cost center;Spend category",
+         "D5",
+         "Amortised through prepaid spend schedules"
+        ],
+        [
+         "1210",
+         "Prepaid hosting commitments",
+         "Asset",
+         "SAAS_S_PREPAID",
+         "Cost center",
+         "D5",
+         "Cloud provider committed spend paid in advance"
+        ],
+        [
+         "1220",
+         "Deferred contract costs - current",
+         "Asset",
+         "SAAS_S_PREPAID",
+         "Customer contract",
+         "D5",
+         "Capitalised sales commissions released within 12 months"
+        ],
+        [
+         "1230",
+         "Deferred contract costs - non-current",
+         "Asset",
+         "SAAS_S_NCA",
+         "Customer contract",
+         "D5",
+         "Capitalised sales commissions released after 12 months"
+        ],
+        [
+         "1250",
+         "VAT and GST recoverable",
+         "Asset",
+         "SAAS_S_PREPAID",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "1300",
+         "Computer equipment",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D5",
+         "Business assets register"
+        ],
+        [
+         "1310",
+         "Accumulated depreciation - computer equipment",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "1320",
+         "Furniture and leasehold improvements",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "1330",
+         "Accumulated depreciation - furniture and leasehold",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "1400",
+         "Capitalised software development",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center;Sales item",
+         "D5",
+         "Development time capitalised from project time once the feature is technically feasible"
+        ],
+        [
+         "1410",
+         "Accumulated amortisation - capitalised software",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center;Sales item",
+         "D5",
+         ""
+        ],
+        [
+         "1450",
+         "Right-of-use assets",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D3",
+         "Office leases"
+        ],
+        [
+         "1460",
+         "Accumulated depreciation - right-of-use assets",
+         "Asset",
+         "SAAS_S_NCA",
+         "Cost center",
+         "D3",
+         ""
+        ],
+        [
+         "1500",
+         "Intercompany receivable",
+         "Asset",
+         "SAAS_S_IC_A",
+         "Intercompany affiliate",
+         "D8",
+         "Cleared by intercompany settlement each month"
+        ],
+        [
+         "1510",
+         "Intercompany loan receivable",
+         "Asset",
+         "SAAS_S_IC_A",
+         "Intercompany affiliate",
+         "D8",
+         ""
+        ],
+        [
+         "1520",
+         "Investment in subsidiaries",
+         "Asset",
+         "SAAS_S_IC_A",
+         "Intercompany affiliate",
+         "D8",
+         "Eliminated on consolidation"
+        ],
+        [
+         "2000",
+         "Accounts payable",
+         "Liability",
+         "SAAS_S_AP",
+         "",
+         "D6",
+         "Control account for supplier invoices"
+        ],
+        [
+         "2010",
+         "Goods and services received not invoiced",
+         "Liability",
+         "SAAS_S_AP",
+         "Cost center;Spend category",
+         "D5",
+         "Receipt accruals"
+        ],
+        [
+         "2020",
+         "Accrued expenses",
+         "Liability",
+         "SAAS_S_AP",
+         "Cost center;Spend category",
+         "D5",
+         ""
+        ],
+        [
+         "2030",
+         "Accrued hosting costs",
+         "Liability",
+         "SAAS_S_AP",
+         "Cost center",
+         "D5",
+         "Usage-based cloud costs not yet invoiced"
+        ],
+        [
+         "2040",
+         "Accrued commissions payable",
+         "Liability",
+         "SAAS_S_AP",
+         "Cost center",
+         "D5",
+         "Commissions earned by sales staff and paid through payroll"
+        ],
+        [
+         "2050",
+         "Accrued bonus",
+         "Liability",
+         "SAAS_S_AP",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "2060",
+         "Expense reports payable",
+         "Liability",
+         "SAAS_S_AP",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "2070",
+         "Corporate card payable",
+         "Liability",
+         "SAAS_S_AP",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "2100",
+         "Deferred revenue - subscription",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer;Customer contract;Revenue category",
+         "D5",
+         "Billed in advance and released ratably"
+        ],
+        [
+         "2110",
+         "Deferred revenue - professional services",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer;Customer contract;Revenue category",
+         "D5",
+         "Prepaid services released as delivered"
+        ],
+        [
+         "2120",
+         "Deferred revenue - support and training",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer;Customer contract;Revenue category",
+         "D5",
+         ""
+        ],
+        [
+         "2130",
+         "Deferred revenue - non-current",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer contract",
+         "D5",
+         "Reclassified at period end for multi-year prepayments"
+        ],
+        [
+         "2150",
+         "Customer deposits",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer",
+         "D6",
+         ""
+        ],
+        [
+         "2160",
+         "Refund and credit note liability",
+         "Liability",
+         "SAAS_S_DEFREV",
+         "Customer",
+         "D5",
+         "Expected refunds and service-level credits"
+        ],
+        [
+         "2200",
+         "Sales tax and VAT payable",
+         "Liability",
+         "SAAS_S_TAXL",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "2210",
+         "Payroll taxes payable",
+         "Liability",
+         "SAAS_S_TAXL",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "2220",
+         "Pension and benefit contributions payable",
+         "Liability",
+         "SAAS_S_TAXL",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "2230",
+         "Net wages payable",
+         "Liability",
+         "SAAS_S_TAXL",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "2240",
+         "Income tax payable",
+         "Liability",
+         "SAAS_S_TAXL",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "2300",
+         "Lease liabilities - current",
+         "Liability",
+         "SAAS_S_AP",
+         "",
+         "D3",
+         ""
+        ],
+        [
+         "2310",
+         "Lease liabilities - non-current",
+         "Liability",
+         "SAAS_S_NCL",
+         "",
+         "D3",
+         ""
+        ],
+        [
+         "2320",
+         "Deferred tax liability",
+         "Liability",
+         "SAAS_S_NCL",
+         "",
+         "D3",
+         ""
+        ],
+        [
+         "2400",
+         "Intercompany payable",
+         "Liability",
+         "SAAS_S_IC_L",
+         "Intercompany affiliate",
+         "D8",
+         ""
+        ],
+        [
+         "2410",
+         "Intercompany loan payable",
+         "Liability",
+         "SAAS_S_IC_L",
+         "Intercompany affiliate",
+         "D8",
+         ""
+        ],
+        [
+         "3000",
+         "Share capital",
+         "Equity",
+         "SAAS_S_EQUITY",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "3010",
+         "Additional paid-in capital",
+         "Equity",
+         "SAAS_S_EQUITY",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "3020",
+         "Share-based payment reserve",
+         "Equity",
+         "SAAS_S_EQUITY",
+         "",
+         "D5",
+         "Credit side of stock-based compensation"
+        ],
+        [
+         "3100",
+         "Retained earnings",
+         "Equity",
+         "SAAS_S_EQUITY",
+         "",
+         "D8",
+         "Workday closes the income statement into this account"
+        ],
+        [
+         "3200",
+         "Cumulative translation adjustment",
+         "Equity",
+         "SAAS_S_EQUITY",
+         "",
+         "D8",
+         "Translation of the UK and Australian companies"
+        ],
+        [
+         "4000",
+         "Subscription revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division;Plan tier",
+         "D1",
+         "Recognised ratably over the subscription term"
+        ],
+        [
+         "4010",
+         "Usage and overage revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division",
+         "D1",
+         "Recognised as usage is reported by the metering system"
+        ],
+        [
+         "4020",
+         "Term licence revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division",
+         "D1",
+         "Recognised at the point the licence key is delivered"
+        ],
+        [
+         "4100",
+         "Professional services revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division",
+         "D1",
+         "Recognised as hours are delivered or milestones are met"
+        ],
+        [
+         "4110",
+         "Training revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division",
+         "D1",
+         ""
+        ],
+        [
+         "4120",
+         "Premium support revenue",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category;Sales item;Region;Division",
+         "D1",
+         ""
+        ],
+        [
+         "4200",
+         "Sales allowances and credits",
+         "Revenue",
+         "SAAS_S_REV",
+         "Customer;Customer contract;Revenue category",
+         "D5",
+         "Contra revenue for service-level credits and refunds"
+        ],
+        [
+         "4300",
+         "Intercompany revenue - management and reseller fees",
+         "Revenue",
+         "SAAS_S_REV",
+         "Intercompany affiliate",
+         "D8",
+         "Eliminated on consolidation"
+        ],
+        [
+         "5000",
+         "Hosting cost of revenue",
+         "Expense",
+         "SAAS_S_COR",
+         "Cost center;Spend category;Sales item",
+         "D1",
+         "Cloud infrastructure that serves customers"
+        ],
+        [
+         "5010",
+         "Third-party software in cost of revenue",
+         "Expense",
+         "SAAS_S_COR",
+         "Cost center;Spend category;Sales item",
+         "D1",
+         ""
+        ],
+        [
+         "5020",
+         "Royalties",
+         "Expense",
+         "SAAS_S_COR",
+         "Sales item",
+         "D5",
+         "Royalties owed on embedded third-party technology"
+        ],
+        [
+         "5030",
+         "Payment processing fees",
+         "Expense",
+         "SAAS_S_COR",
+         "Cost center",
+         "D6",
+         ""
+        ],
+        [
+         "5040",
+         "Amortisation of capitalised software",
+         "Expense",
+         "SAAS_S_COR",
+         "Sales item",
+         "D5",
+         ""
+        ],
+        [
+         "5100",
+         "Services delivery labour",
+         "Expense",
+         "SAAS_S_COR",
+         "Cost center",
+         "D1",
+         "Salaries of consultants and support staff moved from payroll by cost center"
+        ],
+        [
+         "5110",
+         "Subcontractor costs",
+         "Expense",
+         "SAAS_S_COR",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6000",
+         "Salaries and wages",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D1",
+         ""
+        ],
+        [
+         "6010",
+         "Payroll taxes and social security",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D1",
+         ""
+        ],
+        [
+         "6020",
+         "Pension and benefits",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D1",
+         ""
+        ],
+        [
+         "6030",
+         "Bonus",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "6040",
+         "Sales commission expense",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center;Customer contract",
+         "D5",
+         "Amortisation of deferred contract costs plus commissions expensed as incurred"
+        ],
+        [
+         "6050",
+         "Stock-based compensation",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D5",
+         "Grant-date fair value spread over vesting"
+        ],
+        [
+         "6060",
+         "Contractors",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6070",
+         "Recruiting",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6080",
+         "Training and development",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6090",
+         "Capitalised development labour credit",
+         "Expense",
+         "SAAS_S_PEOPLE",
+         "Cost center",
+         "D5",
+         "Contra expense that moves capitalised hours to account 1400"
+        ],
+        [
+         "6100",
+         "Advertising and paid media",
+         "Expense",
+         "SAAS_S_SM",
+         "Cost center;Spend category;Region",
+         "D1",
+         ""
+        ],
+        [
+         "6110",
+         "Events and sponsorships",
+         "Expense",
+         "SAAS_S_SM",
+         "Cost center;Spend category;Region",
+         "D1",
+         ""
+        ],
+        [
+         "6120",
+         "Marketing software and data",
+         "Expense",
+         "SAAS_S_SM",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6130",
+         "Partner referral fees",
+         "Expense",
+         "SAAS_S_SM",
+         "Cost center;Spend category;Customer contract",
+         "D5",
+         ""
+        ],
+        [
+         "6200",
+         "Software subscriptions (internal)",
+         "Expense",
+         "SAAS_S_TECH",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6210",
+         "Development and test hosting",
+         "Expense",
+         "SAAS_S_TECH",
+         "Cost center;Spend category",
+         "D1",
+         "Cloud spend that does not serve customers"
+        ],
+        [
+         "6220",
+         "Rent and occupancy",
+         "Expense",
+         "SAAS_S_TECH",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6230",
+         "Computer equipment (expensed)",
+         "Expense",
+         "SAAS_S_TECH",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6240",
+         "Telephone and internet",
+         "Expense",
+         "SAAS_S_TECH",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6300",
+         "Travel and accommodation",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6310",
+         "Meals and entertainment",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6320",
+         "Legal fees",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6330",
+         "Audit and accounting fees",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6340",
+         "Insurance",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6350",
+         "Bank charges",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center",
+         "D6",
+         ""
+        ],
+        [
+         "6360",
+         "Bad debt expense",
+         "Expense",
+         "SAAS_S_GA",
+         "Customer",
+         "D5",
+         ""
+        ],
+        [
+         "6370",
+         "Office supplies and sundry",
+         "Expense",
+         "SAAS_S_GA",
+         "Cost center;Spend category",
+         "D1",
+         ""
+        ],
+        [
+         "6380",
+         "Management fee expense (transfer pricing)",
+         "Expense",
+         "SAAS_S_GA",
+         "Intercompany affiliate",
+         "D8",
+         "Cost-plus charge from the parent; eliminated on consolidation"
+        ],
+        [
+         "6400",
+         "Depreciation - computer equipment",
+         "Expense",
+         "SAAS_S_DA",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "6410",
+         "Depreciation - furniture and leasehold",
+         "Expense",
+         "SAAS_S_DA",
+         "Cost center",
+         "D5",
+         ""
+        ],
+        [
+         "6420",
+         "Depreciation - right-of-use assets",
+         "Expense",
+         "SAAS_S_DA",
+         "Cost center",
+         "D3",
+         ""
+        ],
+        [
+         "7000",
+         "Interest income",
+         "Revenue",
+         "SAAS_S_OTHER",
+         "",
+         "D6",
+         ""
+        ],
+        [
+         "7010",
+         "Interest expense",
+         "Expense",
+         "SAAS_S_OTHER",
+         "",
+         "D6",
+         "Includes lease interest"
+        ],
+        [
+         "7020",
+         "Realised foreign exchange gain or loss",
+         "Expense",
+         "SAAS_S_OTHER",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "7030",
+         "Unrealised foreign exchange gain or loss",
+         "Expense",
+         "SAAS_S_OTHER",
+         "",
+         "D8",
+         "Revaluation of open foreign-currency balances"
+        ],
+        [
+         "8000",
+         "Current income tax expense",
+         "Expense",
+         "SAAS_S_TAX",
+         "",
+         "D8",
+         ""
+        ],
+        [
+         "8010",
+         "Deferred income tax expense",
+         "Expense",
+         "SAAS_S_TAX",
+         "",
+         "D3",
+         ""
+        ],
+        [
+         "9000",
+         "Headcount (statistical)",
+         "Statistical",
+         "SAAS_S_STAT",
+         "Cost center",
+         "D4",
+         "Drives allocations and per-head metrics"
+        ],
+        [
+         "9010",
+         "Annual recurring revenue (statistical)",
+         "Statistical",
+         "SAAS_S_STAT",
+         "Customer contract;Plan tier",
+         "D7",
+         "Contracted ARR at period end from the contract register"
+        ],
+        [
+         "9020",
+         "Active customers (statistical)",
+         "Statistical",
+         "SAAS_S_STAT",
+         "Region;Plan tier",
+         "D7",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "account_sets",
+     "title": "Account sets",
+     "file": "account_sets.csv",
+     "method": "guided",
+     "what": "One shared chart for all four companies, and an alternate board-reporting view.",
+     "tables": [
+      "account_set"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Accounts"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 11,
+     "files": [
+      {
+       "name": "account_sets.csv",
+       "columns": [
+        "Account set ID",
+        "Name",
+        "Used by",
+        "Notes"
+       ],
+       "lines": [
+        [
+         "SAAS_AS_CHART",
+         "Example Cloud chart of accounts",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM",
+         "One shared chart for every company so consolidation needs no mapping"
+        ],
+        [
+         "SAAS_AS_BOARD",
+         "Board reporting view",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM",
+         "Alternate summaries for the SaaS P&L: cost of revenue, R&D, sales and marketing, G&A"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "books",
+     "title": "Books and book codes",
+     "file": "books.csv",
+     "method": "guided",
+     "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
+     "tables": [
+      "book"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Ledger and Book"
+     ],
+     "decisions": [
+      "D3"
+     ],
+     "kind": "setup",
+     "n": 12,
+     "files": [
+      {
+       "name": "books.csv",
+       "columns": [
+        "Book code ID",
+        "Name",
+        "Basis",
+        "Companies",
+        "What goes in it"
+       ],
+       "lines": [
+        [
+         "SAAS_BK_PRIMARY",
+         "Primary (US GAAP)",
+         "Primary",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM",
+         "Every operational transaction; group reporting basis"
+        ],
+        [
+         "SAAS_BK_IFRS",
+         "IFRS adjustments",
+         "Adjustment",
+         "SAAS_CO_UK;SAAS_CO_AU",
+         "Differences for IFRS statutory accounts (leases, capitalised development)"
+        ],
+        [
+         "SAAS_BK_LOCAL",
+         "Local GAAP adjustments",
+         "Adjustment",
+         "SAAS_CO_UK;SAAS_CO_AU",
+         "FRS 102 and Australian accounting differences"
+        ],
+        [
+         "SAAS_BK_TAX",
+         "Tax adjustments",
+         "Adjustment",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU",
+         "Book-to-tax differences for returns"
+        ],
+        [
+         "SAAS_BK_MGMT",
+         "Management adjustments",
+         "Adjustment",
+         "SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM",
+         "Reclassifications for the board P&L that never reach statutory accounts"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "worktag_types",
+     "title": "Worktag model and required worktags",
+     "file": "worktag_types.csv",
+     "method": "guided",
+     "what": "Which worktags exist, who owns their values, and which accounts require them. The required-worktag rules come from the Required worktags column of the chart.",
+     "tables": [
+      "accounting_worktag_type"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Maintain Custom Worktags",
+      "Set Up: Accounts"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 13,
+     "files": [
+      {
+       "name": "worktag_types.csv",
+       "columns": [
+        "Worktag",
+        "Workday object",
+        "Delivered or custom",
+        "Value owner",
+        "Values come from",
+        "Required on"
+       ],
+       "lines": [
+        [
+         "Company",
+         "Company",
+         "Delivered",
+         "Group financial controller",
+         "Load file companies.csv",
+         "Every journal line"
+        ],
+        [
+         "Cost center",
+         "Cost center",
+         "Delivered",
+         "FP&A lead",
+         "Load file cost_centers.csv",
+         "Every income statement line except revenue"
+        ],
+        [
+         "Region",
+         "Region",
+         "Delivered",
+         "Revenue operations lead",
+         "Load file regions.csv",
+         "Revenue and sales and marketing spend"
+        ],
+        [
+         "Division",
+         "Custom organization (Division)",
+         "Custom",
+         "CFO",
+         "Load file divisions.csv",
+         "Revenue"
+        ],
+        [
+         "Revenue category",
+         "Revenue category",
+         "Delivered",
+         "Revenue accounting manager",
+         "Load file revenue_categories.csv",
+         "Revenue and deferred revenue"
+        ],
+        [
+         "Sales item",
+         "Sales item",
+         "Delivered",
+         "Product finance lead",
+         "Load file sales_items.csv",
+         "Revenue and cost of revenue"
+        ],
+        [
+         "Customer",
+         "Customer",
+         "Delivered",
+         "Billing manager",
+         "Created by the CRM integration",
+         "Receivables and revenue"
+        ],
+        [
+         "Customer contract",
+         "Customer contract",
+         "Delivered",
+         "Revenue accounting manager",
+         "Created by the deal desk from the signed order form",
+         "Revenue and deferred revenue"
+        ],
+        [
+         "Plan tier",
+         "Custom worktag",
+         "Custom",
+         "Product finance lead",
+         "Load file plan_tiers.csv",
+         "Subscription revenue"
+        ],
+        [
+         "Spend category",
+         "Spend category",
+         "Delivered",
+         "Procurement lead",
+         "Load file spend_categories.csv",
+         "Operating expenses"
+        ],
+        [
+         "Intercompany affiliate",
+         "Company",
+         "Delivered",
+         "Group financial controller",
+         "Derived from the other company on the line",
+         "Intercompany accounts"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "regions",
+     "title": "Regions",
+     "file": "regions.csv",
+     "method": "eib",
+     "what": "Global, three regions and six sub-regions for revenue and go-to-market spend.",
+     "tables": [
+      "region"
+     ],
+     "bps": [],
+     "domains": [
+      "Manage: Region"
+     ],
+     "decisions": [
+      "D4",
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 14,
+     "files": [
+      {
+       "name": "regions.csv",
+       "columns": [
+        "Region ID",
+        "Name",
+        "Parent"
+       ],
+       "lines": [
+        [
+         "SAAS_RG_GLOBAL",
+         "Global",
+         ""
+        ],
+        [
+         "SAAS_RG_AMER",
+         "Americas",
+         "SAAS_RG_GLOBAL"
+        ],
+        [
+         "SAAS_RG_NA",
+         "North America",
+         "SAAS_RG_AMER"
+        ],
+        [
+         "SAAS_RG_LATAM",
+         "Latin America",
+         "SAAS_RG_AMER"
+        ],
+        [
+         "SAAS_RG_EMEA",
+         "Europe Middle East and Africa",
+         "SAAS_RG_GLOBAL"
+        ],
+        [
+         "SAAS_RG_UKI",
+         "UK and Ireland",
+         "SAAS_RG_EMEA"
+        ],
+        [
+         "SAAS_RG_EUR",
+         "Continental Europe",
+         "SAAS_RG_EMEA"
+        ],
+        [
+         "SAAS_RG_APAC",
+         "Asia Pacific",
+         "SAAS_RG_GLOBAL"
+        ],
+        [
+         "SAAS_RG_ANZ",
+         "Australia and New Zealand",
+         "SAAS_RG_APAC"
+        ],
+        [
+         "SAAS_RG_ASIA",
+         "Asia",
+         "SAAS_RG_APAC"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "divisions",
+     "title": "Division (custom organisation)",
+     "file": "divisions.csv",
+     "method": "eib",
+     "what": "Platform products and customer services, so revenue and margin split the way the board reads them.",
+     "tables": [
+      "custom_organization"
+     ],
+     "bps": [],
+     "domains": [
+      "Manage: Custom Organization"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 15,
+     "files": [
+      {
+       "name": "divisions.csv",
+       "columns": [
+        "Organization ID",
+        "Name",
+        "Custom organization type",
+        "Superior"
+       ],
+       "lines": [
+        [
+         "SAAS_DV_ALL",
+         "All divisions",
+         "Division",
+         ""
+        ],
+        [
+         "SAAS_DV_PLATFORM",
+         "Platform products",
+         "Division",
+         "SAAS_DV_ALL"
+        ],
+        [
+         "SAAS_DV_SERVICES",
+         "Customer services",
+         "Division",
+         "SAAS_DV_ALL"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "plan_tiers",
+     "title": "Plan tier (custom worktag)",
+     "file": "plan_tiers.csv",
+     "method": "eib",
+     "what": "Starter, Growth, Enterprise and Not plan-based, carried on subscription revenue and ARR.",
+     "tables": [
+      "custom_worktag_01"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Maintain Custom Worktags"
+     ],
+     "decisions": [
+      "D4"
+     ],
+     "kind": "setup",
+     "n": 16,
+     "files": [
+      {
+       "name": "plan_tiers.csv",
+       "columns": [
+        "Worktag value ID",
+        "Name",
+        "Custom worktag",
+        "Notes"
+       ],
+       "lines": [
+        [
+         "SAAS_PT_STARTER",
+         "Starter",
+         "Plan tier",
+         "Self-serve plan billed monthly by card"
+        ],
+        [
+         "SAAS_PT_GROWTH",
+         "Growth",
+         "Plan tier",
+         "Annual plan for mid-sized customers"
+        ],
+        [
+         "SAAS_PT_ENTERPRISE",
+         "Enterprise",
+         "Plan tier",
+         "Negotiated multi-year plan with an order form"
+        ],
+        [
+         "SAAS_PT_NONE",
+         "Not plan-based",
+         "Plan tier",
+         "Services, training and usage lines"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "revenue_categories",
+     "title": "Revenue categories",
+     "file": "revenue_categories.csv",
+     "method": "eib",
+     "what": "Recurring and non-recurring streams, each pointing at its revenue and deferred revenue account.",
+     "tables": [
+      "revenue_category",
+      "revenue_category_hierarchy"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Revenue Categories"
+     ],
+     "decisions": [
+      "D1",
+      "D5"
+     ],
+     "kind": "setup",
+     "n": 17,
+     "files": [
+      {
+       "name": "revenue_categories.csv",
+       "columns": [
+        "Revenue category ID",
+        "Name",
+        "Hierarchy",
+        "Revenue account",
+        "Deferred revenue account"
+       ],
+       "lines": [
+        [
+         "SAAS_RC_SUB",
+         "Subscription",
+         "Recurring revenue",
+         "4000",
+         "2100"
+        ],
+        [
+         "SAAS_RC_USAGE",
+         "Usage and overage",
+         "Recurring revenue",
+         "4010",
+         "2100"
+        ],
+        [
+         "SAAS_RC_SUPPORT",
+         "Premium support",
+         "Recurring revenue",
+         "4120",
+         "2120"
+        ],
+        [
+         "SAAS_RC_LICENCE",
+         "Term licence",
+         "Non-recurring revenue",
+         "4020",
+         "2100"
+        ],
+        [
+         "SAAS_RC_PS_TM",
+         "Professional services - time and materials",
+         "Non-recurring revenue",
+         "4100",
+         "2110"
+        ],
+        [
+         "SAAS_RC_PS_FIXED",
+         "Professional services - fixed fee",
+         "Non-recurring revenue",
+         "4100",
+         "2110"
+        ],
+        [
+         "SAAS_RC_TRAINING",
+         "Training",
+         "Non-recurring revenue",
+         "4110",
+         "2120"
+        ],
+        [
+         "SAAS_RC_IC_FEE",
+         "Intercompany fees",
+         "Intercompany",
+         "4300",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spend_categories",
+     "title": "Spend categories",
+     "file": "spend_categories.csv",
+     "method": "api",
+     "tb": "finance_core.spend_categories",
+     "what": "Twenty-three categories that drive the expense account, whether the purchase becomes an asset, and whether it is prepaid.",
+     "tables": [
+      "spend_category",
+      "spend_category_hierarchy"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Spend Categories"
+     ],
+     "decisions": [
+      "D1"
+     ],
+     "kind": "setup",
+     "n": 18,
+     "files": [
+      {
+       "name": "spend_categories.csv",
+       "columns": [
+        "Spend category ID",
+        "Name",
+        "Hierarchy",
+        "Expense account",
+        "Tracked as asset",
+        "Prepaid"
+       ],
+       "lines": [
+        [
+         "SAAS_SC_HOSTING_PROD",
+         "Hosting - production",
+         "Technology",
+         "5000",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_HOSTING_DEV",
+         "Hosting - development and test",
+         "Technology",
+         "6210",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_SW_COR",
+         "Software - in the product",
+         "Technology",
+         "5010",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_SW_INTERNAL",
+         "Software - internal subscriptions",
+         "Technology",
+         "6200",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_LAPTOPS",
+         "Laptops and computer equipment",
+         "Technology",
+         "1300",
+         "yes",
+         "no"
+        ],
+        [
+         "SAAS_SC_IT_SMALL",
+         "Peripherals and small equipment",
+         "Technology",
+         "6230",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_TELECOM",
+         "Telephone and internet",
+         "Technology",
+         "6240",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_ADS",
+         "Advertising and paid media",
+         "Marketing",
+         "6100",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_EVENTS",
+         "Events and sponsorships",
+         "Marketing",
+         "6110",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_MKT_SW",
+         "Marketing software and data",
+         "Marketing",
+         "6120",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_REFERRAL",
+         "Partner referral fees",
+         "Marketing",
+         "6130",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_CONTRACTORS",
+         "Contractors",
+         "People",
+         "6060",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_SUBCON",
+         "Delivery subcontractors",
+         "People",
+         "5110",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_RECRUIT",
+         "Recruiting fees and job boards",
+         "People",
+         "6070",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_TRAINING",
+         "Training and courses",
+         "People",
+         "6080",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_RENT",
+         "Rent and service charges",
+         "Facilities",
+         "6220",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_FURNITURE",
+         "Furniture and fit-out",
+         "Facilities",
+         "1320",
+         "yes",
+         "no"
+        ],
+        [
+         "SAAS_SC_TRAVEL",
+         "Travel and accommodation",
+         "Travel",
+         "6300",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_MEALS",
+         "Meals and entertainment",
+         "Travel",
+         "6310",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_LEGAL",
+         "Legal services",
+         "Professional fees",
+         "6320",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_AUDIT",
+         "Audit and accounting",
+         "Professional fees",
+         "6330",
+         "no",
+         "no"
+        ],
+        [
+         "SAAS_SC_INSURANCE",
+         "Insurance premiums",
+         "Professional fees",
+         "6340",
+         "no",
+         "yes"
+        ],
+        [
+         "SAAS_SC_OFFICE",
+         "Office supplies",
+         "General",
+         "6370",
+         "no",
+         "no"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sales_items",
+     "title": "Sales items",
+     "file": "sales_items.csv",
+     "method": "eib",
+     "what": "Twelve sales items: three platform tiers, add-ons, usage, a term licence, services, training and support, each with its revenue category, unit, list price and how its revenue is earned.",
+     "tables": [
+      "sales_item",
+      "sales_item_group",
+      "sales_item_price_list"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Sale Item"
+     ],
+     "decisions": [
+      "D1",
+      "D5"
+     ],
+     "kind": "setup",
+     "n": 19,
+     "files": [
+      {
+       "name": "sales_items.csv",
+       "columns": [
+        "Sales item ID",
+        "Name",
+        "Sales item group",
+        "Revenue category",
+        "Plan tier",
+        "Division",
+        "Unit",
+        "List price (USD)",
+        "How revenue is earned"
+       ],
+       "lines": [
+        [
+         "SAAS_SI_STARTER",
+         "Platform subscription - Starter",
+         "Platform subscriptions",
+         "SAAS_RC_SUB",
+         "SAAS_PT_STARTER",
+         "SAAS_DV_PLATFORM",
+         "User per month",
+         "25",
+         "Ratably over each monthly term"
+        ],
+        [
+         "SAAS_SI_GROWTH",
+         "Platform subscription - Growth",
+         "Platform subscriptions",
+         "SAAS_RC_SUB",
+         "SAAS_PT_GROWTH",
+         "SAAS_DV_PLATFORM",
+         "User per year",
+         "480",
+         "Ratably over the annual term"
+        ],
+        [
+         "SAAS_SI_ENTERPRISE",
+         "Platform subscription - Enterprise",
+         "Platform subscriptions",
+         "SAAS_RC_SUB",
+         "SAAS_PT_ENTERPRISE",
+         "SAAS_DV_PLATFORM",
+         "User per year",
+         "900",
+         "Ratably over the contract term"
+        ],
+        [
+         "SAAS_SI_ANALYTICS",
+         "Analytics add-on",
+         "Add-on modules",
+         "SAAS_RC_SUB",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "User per year",
+         "120",
+         "Ratably alongside the platform subscription"
+        ],
+        [
+         "SAAS_SI_SANDBOX",
+         "Extra sandbox environment",
+         "Add-on modules",
+         "SAAS_RC_SUB",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "Environment per year",
+         "6000",
+         "Ratably over the term"
+        ],
+        [
+         "SAAS_SI_API_OVERAGE",
+         "API calls above plan",
+         "Usage",
+         "SAAS_RC_USAGE",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "Thousand calls",
+         "2",
+         "In the month the calls are made"
+        ],
+        [
+         "SAAS_SI_STORAGE",
+         "Storage above plan",
+         "Usage",
+         "SAAS_RC_USAGE",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "GB per month",
+         "1",
+         "In the month the storage is used"
+        ],
+        [
+         "SAAS_SI_ONPREM",
+         "On-premises term licence",
+         "Licences",
+         "SAAS_RC_LICENCE",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "Licence per year",
+         "50000",
+         "When the licence key is delivered"
+        ],
+        [
+         "SAAS_SI_IMPL_TM",
+         "Implementation services (time and materials)",
+         "Services",
+         "SAAS_RC_PS_TM",
+         "SAAS_PT_NONE",
+         "SAAS_DV_SERVICES",
+         "Hour",
+         "200",
+         "As hours are delivered"
+        ],
+        [
+         "SAAS_SI_IMPL_FIXED",
+         "Implementation package (fixed fee)",
+         "Services",
+         "SAAS_RC_PS_FIXED",
+         "SAAS_PT_NONE",
+         "SAAS_DV_SERVICES",
+         "Package",
+         "15000",
+         "As milestones are accepted"
+        ],
+        [
+         "SAAS_SI_TRAINING",
+         "Administrator training course",
+         "Services",
+         "SAAS_RC_TRAINING",
+         "SAAS_PT_NONE",
+         "SAAS_DV_SERVICES",
+         "Seat",
+         "750",
+         "When the course is delivered"
+        ],
+        [
+         "SAAS_SI_SUPPORT",
+         "Premium support",
+         "Support",
+         "SAAS_RC_SUPPORT",
+         "SAAS_PT_NONE",
+         "SAAS_DV_SERVICES",
+         "Percent of subscription",
+         "20",
+         "Ratably over the support term"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "posting_rules",
+     "title": "Account posting rules",
+     "file": "posting_rules.csv",
+     "method": "guided",
+     "what": "One rule set for every company: categories to accounts, control accounts, intercompany, exchange differences, retained earnings and the commission deferred cost.",
+     "tables": [
+      "account_posting_rule",
+      "account_posting_rule_set",
+      "account_posting_rule_condition",
+      "account_posting_rule_dimension"
+     ],
+     "bps": [],
+     "domains": [
+      "Set Up: Accounting Rules"
+     ],
+     "decisions": [
+      "D2"
+     ],
+     "kind": "setup",
+     "n": 20,
+     "files": [
+      {
+       "name": "posting_rules.csv",
+       "columns": [
+        "Rule set",
+        "Posting rule type",
+        "When",
+        "Ledger account"
+       ],
+       "lines": [
+        [
+         "SAAS_PR_STANDARD",
+         "Revenue category to revenue",
+         "Revenue category is any SAAS_RC_ value",
+         "Revenue account on revenue_categories.csv"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Revenue category to deferred revenue",
+         "Revenue category is any SAAS_RC_ value",
+         "Deferred revenue account on revenue_categories.csv"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Spend category to expense",
+         "Spend category is any SAAS_SC_ value",
+         "Expense account on spend_categories.csv"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Receivables",
+         "Every customer invoice",
+         "1100"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Unbilled receivable",
+         "Revenue recognised before the invoice",
+         "1120"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Unapplied cash",
+         "Customer payment not yet matched",
+         "1130"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Payables",
+         "Every supplier invoice",
+         "2000"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Receipt accrual",
+         "Goods or services received not invoiced",
+         "2010"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Expense report payable",
+         "Every expense report",
+         "2060"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Bank and cash",
+         "Settlement from each bank account",
+         "1000"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Payment processor clearing",
+         "Card and direct debit receipts",
+         "1060"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Sales tax payable",
+         "Tax on customer invoices",
+         "2200"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Tax recoverable",
+         "Recoverable tax on supplier invoices",
+         "1250"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Intercompany receivable",
+         "Intercompany lines in the selling company",
+         "1500"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Intercompany payable",
+         "Intercompany lines in the buying company",
+         "2400"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Realised currency gain or loss",
+         "Settlement in a currency other than the company's",
+         "7020"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Unrealised currency gain or loss",
+         "Period-end revaluation",
+         "7030"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Translation adjustment",
+         "Translation of SAAS_CO_UK and SAAS_CO_AU",
+         "3200"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Retained earnings",
+         "Year-end close",
+         "3100"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Bad debt write-off",
+         "Customer write-off",
+         "6360"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Payroll salaries",
+         "Pay results earnings",
+         "6000 (5100 for cost centers in the services delivery hierarchy)"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Payroll employer taxes",
+         "Pay results employer taxes",
+         "6010"
+        ],
+        [
+         "SAAS_PR_STANDARD",
+         "Deferred cost - commission capitalisation",
+         "Commission plan payout on a new contract",
+         "1220 and 1230 split by contract term"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "journal_sources",
+     "title": "Journal sources",
+     "file": "journal_sources.csv",
+     "method": "guided",
+     "what": "One source per external feed so each one can be proved and reversed on its own.",
+     "tables": [
+      "accounting_center_event"
+     ],
+     "bps": [
+      "accounting_center_batch_initiation_event"
+     ],
+     "domains": [
+      "Process: Accounting Center"
+     ],
+     "decisions": [
+      "D2",
+      "D7"
+     ],
+     "kind": "setup",
+     "n": 21,
+     "files": [
+      {
+       "name": "journal_sources.csv",
+       "columns": [
+        "Journal source ID",
+        "Name",
+        "Feed",
+        "Grain",
+        "Integration"
+       ],
+       "lines": [
+        [
+         "SAAS_JS_USAGE",
+         "Metering platform usage",
+         "Usage records from the product's metering system",
+         "One line per customer contract and sales item per day",
+         "SAAS_INT_USAGE"
+        ],
+        [
+         "SAAS_JS_GATEWAY",
+         "Card gateway settlements",
+         "Daily payout file from the card payment processor",
+         "One line per payout with fees split out",
+         "SAAS_INT_GATEWAY"
+        ],
+        [
+         "SAAS_JS_HOSTING",
+         "Cloud provider invoice detail",
+         "Monthly cost and usage export from the cloud provider",
+         "Summarised by account and cost center",
+         "SAAS_INT_HOSTING"
+        ],
+        [
+         "SAAS_JS_EQUITY",
+         "Equity plan administrator",
+         "Monthly stock-based compensation expense from the equity plan",
+         "Summarised by company and cost center",
+         "SAAS_INT_EQUITY"
+        ],
+        [
+         "SAAS_JS_MANUAL",
+         "Manual journals",
+         "Accruals and reclassifications keyed by accountants",
+         "Line level",
+         ""
+        ],
+        [
+         "SAAS_JS_CONSOL",
+         "Consolidation adjustments",
+         "Manual entries in the eliminations company",
+         "Line level",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "job_families",
+     "title": "Job families",
+     "file": "job_families.csv",
+     "also": [
+      "job_family_groups.csv"
+     ],
+     "method": "api",
+     "tb": "jobs.job_families",
+     "template": "job_family",
+     "what": "Ten families in four groups that follow the functional P&L.",
+     "tables": [
+      "job_family"
+     ],
+     "bps": [],
+     "domains": [
+      "Job Information"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 22,
+     "files": [
+      {
+       "name": "job_families.csv",
+       "columns": [
+        "Job family ID",
+        "Name",
+        "Summary",
+        "Effective date",
+        "Inactive"
+       ],
+       "lines": [
+        [
+         "SAAS_JF_ENG",
+         "Engineering",
+         "Builds and runs the platform.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_PRODUCT",
+         "Product",
+         "Decides what the platform does next.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_SALES",
+         "Sales",
+         "Wins and grows customer contracts.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_MKT",
+         "Marketing",
+         "Creates demand and pipeline.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_CUST",
+         "Customer services",
+         "Implements and supports customers.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_ACCT",
+         "Accounting",
+         "Keeps the books and closes the period.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_REV",
+         "Revenue and billing",
+         "Turns contracts into invoices and revenue.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_FPA",
+         "Planning and analysis",
+         "Plans and explains the numbers.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_PEOPLE",
+         "People",
+         "Hires and looks after staff.",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JF_LEGAL",
+         "Legal",
+         "Agrees contracts and manages risk.",
+         "2000-01-01",
+         "no"
+        ]
+       ]
+      },
+      {
+       "name": "job_family_groups.csv",
+       "columns": [
+        "Job family group ID",
+        "Name",
+        "Summary",
+        "Job families",
+        "Effective date",
+        "Inactive"
+       ],
+       "lines": [
+        [
+         "SAAS_JFG_RD",
+         "Research and development",
+         "Engineering and product jobs.",
+         "SAAS_JF_ENG;SAAS_JF_PRODUCT",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JFG_GTM",
+         "Go to market",
+         "Sales and marketing jobs.",
+         "SAAS_JF_SALES;SAAS_JF_MKT",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JFG_CUST",
+         "Customer",
+         "Services and support jobs.",
+         "SAAS_JF_CUST",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JFG_GA",
+         "General and administrative",
+         "Finance and corporate jobs.",
+         "SAAS_JF_ACCT;SAAS_JF_REV;SAAS_JF_FPA;SAAS_JF_PEOPLE;SAAS_JF_LEGAL",
+         "2000-01-01",
+         "no"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "job_profiles",
+     "title": "Job profiles",
+     "file": "job_profiles.csv",
+     "method": "api",
+     "tb": "jobs.job_profiles",
+     "template": "job_profile",
+     "what": "Twenty-one profiles, including every finance and deal desk job that a business process step names.",
+     "tables": [
+      "job_profile"
+     ],
+     "bps": [],
+     "domains": [
+      "Job Information"
+     ],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 23,
+     "files": [
+      {
+       "name": "job_profiles.csv",
+       "columns": [
+        "Job profile ID",
+        "Job code",
+        "Title",
+        "Summary",
+        "Job family",
+        "Management level",
+        "Job category",
+        "Can be posted",
+        "Effective date",
+        "Inactive"
+       ],
+       "lines": [
+        [
+         "SAAS_JP_SWE",
+         "SAAS_JP_SWE",
+         "Software Engineer",
+         "Designs and ships platform features.",
+         "SAAS_JF_ENG",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_SRE",
+         "SAAS_JP_SRE",
+         "Site Reliability Engineer",
+         "Keeps the production platform running.",
+         "SAAS_JF_ENG",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_ENG_MGR",
+         "SAAS_JP_ENG_MGR",
+         "Engineering Manager",
+         "Leads an engineering team.",
+         "SAAS_JF_ENG",
+         "Manager",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_PM",
+         "SAAS_JP_PM",
+         "Product Manager",
+         "Owns a product area and its roadmap.",
+         "SAAS_JF_PRODUCT",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_AE",
+         "SAAS_JP_AE",
+         "Account Executive",
+         "Sells new subscriptions.",
+         "SAAS_JF_SALES",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_SALES_DIR",
+         "SAAS_JP_SALES_DIR",
+         "Regional Sales Director",
+         "Leads sales for a region.",
+         "SAAS_JF_SALES",
+         "Director",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_DEALDESK",
+         "SAAS_JP_DEALDESK",
+         "Deal Desk Analyst",
+         "Checks quotes and order forms before signature.",
+         "SAAS_JF_SALES",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_MKT",
+         "SAAS_JP_MKT",
+         "Marketing Manager",
+         "Runs campaigns and events.",
+         "SAAS_JF_MKT",
+         "Manager",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_CONSULT",
+         "SAAS_JP_CONSULT",
+         "Implementation Consultant",
+         "Configures the platform for new customers.",
+         "SAAS_JF_CUST",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_SUPPORT",
+         "SAAS_JP_SUPPORT",
+         "Support Engineer",
+         "Solves customer support cases.",
+         "SAAS_JF_CUST",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_CSM",
+         "SAAS_JP_CSM",
+         "Customer Success Manager",
+         "Keeps customers renewing and growing.",
+         "SAAS_JF_CUST",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_GLACCT",
+         "SAAS_JP_GLACCT",
+         "General Ledger Accountant",
+         "Posts journals and reconciles accounts.",
+         "SAAS_JF_ACCT",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_AP",
+         "SAAS_JP_AP",
+         "Accounts Payable Specialist",
+         "Processes supplier invoices and payments.",
+         "SAAS_JF_ACCT",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_CONTROLLER",
+         "SAAS_JP_CONTROLLER",
+         "Controller",
+         "Owns the close and the accounting policies.",
+         "SAAS_JF_ACCT",
+         "Director",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_REVACCT",
+         "SAAS_JP_REVACCT",
+         "Revenue Accountant",
+         "Sets up contracts and runs revenue recognition.",
+         "SAAS_JF_REV",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_BILLING",
+         "SAAS_JP_BILLING",
+         "Billing Specialist",
+         "Creates and sends customer invoices.",
+         "SAAS_JF_REV",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_COLLECT",
+         "SAAS_JP_COLLECT",
+         "Collections Specialist",
+         "Chases overdue invoices and applies cash.",
+         "SAAS_JF_REV",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_FPA",
+         "SAAS_JP_FPA",
+         "FP&A Analyst",
+         "Builds the plan and explains variances.",
+         "SAAS_JF_FPA",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_CFO",
+         "SAAS_JP_CFO",
+         "Chief Financial Officer",
+         "Leads finance and operations.",
+         "SAAS_JF_ACCT",
+         "Executive vice president",
+         "",
+         "no",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_HRBP",
+         "SAAS_JP_HRBP",
+         "People Partner",
+         "Advises managers on people matters.",
+         "SAAS_JF_PEOPLE",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ],
+        [
+         "SAAS_JP_COUNSEL",
+         "SAAS_JP_COUNSEL",
+         "Commercial Counsel",
+         "Reviews customer and supplier contracts.",
+         "SAAS_JF_LEGAL",
+         "Individual contributor",
+         "",
+         "yes",
+         "2000-01-01",
+         "no"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "security_groups",
+     "title": "Security groups",
+     "file": "security_groups.csv",
+     "method": "guided",
+     "tb": "security.security_groups",
+     "template": "security_group",
+     "what": "Seven role-based finance groups constrained to their companies or cost centers, four user-based groups and one integration group.",
+     "tables": [
+      "security_group"
+     ],
+     "bps": [],
+     "domains": [],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 24,
+     "files": [
+      {
+       "name": "security_groups.csv",
+       "columns": [
+        "Group name",
+        "Type",
+        "Role",
+        "Comment"
+       ],
+       "lines": [
+        [
+         "SAAS Accountant",
+         "Role-based constrained",
+         "SAAS Accountant",
+         "Posts journals and reconciles accounts for the companies they are assigned to"
+        ],
+        [
+         "SAAS Controller",
+         "Role-based constrained",
+         "SAAS Controller",
+         "Approves journals and closes periods for their companies"
+        ],
+        [
+         "SAAS Revenue Accountant",
+         "Role-based constrained",
+         "SAAS Revenue Accountant",
+         "Sets up customer contracts and runs revenue recognition for their companies"
+        ],
+        [
+         "SAAS Billing Specialist",
+         "Role-based constrained",
+         "SAAS Billing Specialist",
+         "Creates customer invoices and credit notes for their companies"
+        ],
+        [
+         "SAAS Collections Specialist",
+         "Role-based constrained",
+         "SAAS Collections Specialist",
+         "Applies customer payments and works overdue accounts"
+        ],
+        [
+         "SAAS AP Specialist",
+         "Role-based constrained",
+         "SAAS AP Specialist",
+         "Enters supplier invoices and runs payments for their companies"
+        ],
+        [
+         "SAAS Cost Center Manager",
+         "Role-based constrained",
+         "SAAS Cost Center Manager",
+         "Approves spend for their cost centers"
+        ],
+        [
+         "SAAS Deal Desk",
+         "User-based",
+         "",
+         "Checks order forms and contract amendments before revenue set-up"
+        ],
+        [
+         "SAAS CFO",
+         "User-based",
+         "",
+         "Final approver above the thresholds on the business processes"
+        ],
+        [
+         "SAAS Finance Auditor",
+         "User-based",
+         "",
+         "Read-only access to accounting for auditors"
+        ],
+        [
+         "SAAS Finance Setup Admin",
+         "User-based",
+         "",
+         "Maintains accounts, worktags, posting rules and books"
+        ],
+        [
+         "SAAS Revenue Integrations",
+         "Integration system",
+         "",
+         "Integration accounts for the CRM, metering, gateway and cloud provider feeds"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "domain_policies",
+     "title": "Domain security policies",
+     "file": "domain_policies.csv",
+     "method": "guided",
+     "tb": "security.domain_policies",
+     "template": "domain_security_policy",
+     "what": "Who can set up, run, see and integrate each part of the finance model. Activate the pending changes once the batch is in.",
+     "tables": [
+      "security_group"
+     ],
+     "bps": [],
+     "domains": [],
+     "decisions": [
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 25,
+     "files": [
+      {
+       "name": "domain_policies.csv",
+       "columns": [
+        "Domain",
+        "Group name",
+        "Report and task access",
+        "Integration access"
+       ],
+       "lines": [
+        [
+         "Set Up: Accounts",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Accounts",
+         "SAAS Controller",
+         "View only",
+         "None"
+        ],
+        [
+         "Set Up: Accounting Rules",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Ledger and Book",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Fiscal Schedule",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Currencies",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Currency Rates",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "Get and put"
+        ],
+        [
+         "Set Up: Company Accounting",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Maintain Custom Worktags",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Revenue Categories",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Sale Item",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Sale Item",
+         "SAAS Revenue Integrations",
+         "None",
+         "Get only"
+        ],
+        [
+         "Set Up: Customer Contracts - Templates and Types",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Customer Contracts - Price Lists",
+         "SAAS Deal Desk",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Advanced Revenue Allocations",
+         "SAAS Revenue Accountant",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Account Certifications",
+         "SAAS Controller",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Bank Reconciliation",
+         "SAAS Controller",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Consolidation",
+         "SAAS Controller",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Set Up: Tax",
+         "SAAS Finance Setup Admin",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Customer Contract - View",
+         "SAAS Revenue Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Customer Contract - View",
+         "SAAS Deal Desk",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Customer Contract - View",
+         "SAAS Revenue Integrations",
+         "None",
+         "Get only"
+        ],
+        [
+         "Process: Revenue Schedule - View",
+         "SAAS Revenue Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Revenue Schedule - View",
+         "SAAS Finance Auditor",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Billing Schedule - View",
+         "SAAS Billing Specialist",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Customer Invoice - View",
+         "SAAS Billing Specialist",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Customer Invoice - View",
+         "SAAS Collections Specialist",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Customer Invoice - Collections",
+         "SAAS Collections Specialist",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Customer Invoice Payment",
+         "SAAS Collections Specialist",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Customer Invoice Payment",
+         "SAAS Revenue Integrations",
+         "None",
+         "Get and put"
+        ],
+        [
+         "Process: Customer Payment Auto-Application",
+         "SAAS Collections Specialist",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Supplier Invoice",
+         "SAAS AP Specialist",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Supplier Invoice Payment/Settlement",
+         "SAAS AP Specialist",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Bank Reconciliation",
+         "SAAS Accountant",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Bank Statement - View",
+         "SAAS Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Accounting Center",
+         "SAAS Revenue Integrations",
+         "None",
+         "Get and put"
+        ],
+        [
+         "Process: Accounting Center",
+         "SAAS Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Intercompany",
+         "SAAS Accountant",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Process: Accounting Adjustment - View",
+         "SAAS Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Process: Business Asset Accounting",
+         "SAAS Accountant",
+         "View and modify",
+         "None"
+        ],
+        [
+         "Reports: Financial Accounting",
+         "SAAS Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Financial Accounting",
+         "SAAS Controller",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Financial Accounting",
+         "SAAS CFO",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Financial Accounting",
+         "SAAS Finance Auditor",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Revenue",
+         "SAAS Revenue Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Revenue",
+         "SAAS CFO",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Billing",
+         "SAAS Billing Specialist",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Customer",
+         "SAAS Collections Specialist",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Organization Customer Contract",
+         "SAAS Revenue Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Banking",
+         "SAAS Controller",
+         "View only",
+         "None"
+        ],
+        [
+         "Reports: Currency Rates",
+         "SAAS Accountant",
+         "View only",
+         "None"
+        ],
+        [
+         "Customer Central Webservice",
+         "SAAS Revenue Integrations",
+         "None",
+         "Get and put"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "business_processes",
+     "title": "Business process definitions",
+     "file": "business_processes.csv",
+     "method": "guided",
+     "tb": "business_processes.bp_definitions",
+     "what": "Contracts to revenue, invoicing, cash, payables, journals, assets and close, each with who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+     "tables": [
+      "business_process_definition",
+      "workflow_step",
+      "condition_rule"
+     ],
+     "bps": [],
+     "domains": [],
+     "decisions": [
+      "D7",
+      "D8"
+     ],
+     "kind": "setup",
+     "n": 26,
+     "files": [
+      {
+       "name": "business_processes.csv",
+       "columns": [
+        "Business process",
+        "Order",
+        "Step",
+        "Who",
+        "Condition"
+       ],
+       "lines": [
+        [
+         "customer_contract_event",
+         "1",
+         "Initiate",
+         "SAAS Deal Desk",
+         ""
+        ],
+        [
+         "customer_contract_event",
+         "2",
+         "Approve",
+         "SAAS Revenue Accountant",
+         ""
+        ],
+        [
+         "customer_contract_event",
+         "3",
+         "Approve",
+         "SAAS Controller",
+         "Total contract value above 250000 USD or non-standard payment terms"
+        ],
+        [
+         "customer_contract_event",
+         "4",
+         "Approve",
+         "SAAS CFO",
+         "Total contract value above 1000000 USD"
+        ],
+        [
+         "customer_contract_amendment_event",
+         "1",
+         "Initiate",
+         "SAAS Deal Desk",
+         ""
+        ],
+        [
+         "customer_contract_amendment_event",
+         "2",
+         "Approve",
+         "SAAS Revenue Accountant",
+         ""
+        ],
+        [
+         "customer_contract_amendment_event",
+         "3",
+         "Approve",
+         "SAAS Controller",
+         "Amendment lowers contract value"
+        ],
+        [
+         "billing_schedule_event",
+         "1",
+         "Initiate",
+         "SAAS Billing Specialist",
+         ""
+        ],
+        [
+         "billing_schedule_event",
+         "2",
+         "Approve",
+         "SAAS Revenue Accountant",
+         ""
+        ],
+        [
+         "revenue_recognition_schedule_event",
+         "1",
+         "Initiate",
+         "SAAS Revenue Accountant",
+         ""
+        ],
+        [
+         "revenue_recognition_schedule_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         "Schedule differs from the contract line's default treatment"
+        ],
+        [
+         "recognize_revenue",
+         "1",
+         "Initiate",
+         "SAAS Revenue Accountant",
+         ""
+        ],
+        [
+         "customer_invoice_event",
+         "1",
+         "Initiate",
+         "SAAS Billing Specialist",
+         ""
+        ],
+        [
+         "customer_invoice_event",
+         "2",
+         "Approve",
+         "SAAS Revenue Accountant",
+         "Manual invoice not created from a billing schedule"
+        ],
+        [
+         "customer_invoice_event",
+         "3",
+         "Approve",
+         "SAAS Controller",
+         "Credit note above 10000 USD"
+        ],
+        [
+         "customer_payment_event",
+         "1",
+         "Initiate",
+         "SAAS Collections Specialist",
+         ""
+        ],
+        [
+         "customer_payment_application_event",
+         "1",
+         "Initiate",
+         "SAAS Collections Specialist",
+         ""
+        ],
+        [
+         "bad_debt_write_off_event",
+         "1",
+         "Initiate",
+         "SAAS Collections Specialist",
+         ""
+        ],
+        [
+         "bad_debt_write_off_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "bad_debt_write_off_event",
+         "3",
+         "Approve",
+         "SAAS CFO",
+         "Write-off above 50000 USD"
+        ],
+        [
+         "supplier_invoice_event",
+         "1",
+         "Initiate",
+         "SAAS AP Specialist",
+         ""
+        ],
+        [
+         "supplier_invoice_event",
+         "2",
+         "Approve",
+         "SAAS Cost Center Manager",
+         ""
+        ],
+        [
+         "supplier_invoice_event",
+         "3",
+         "Approve",
+         "SAAS Controller",
+         "Invoice above 100000 USD"
+        ],
+        [
+         "settlement_run_event",
+         "1",
+         "Initiate",
+         "SAAS AP Specialist",
+         ""
+        ],
+        [
+         "settlement_run_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "accounting_journal_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "accounting_journal_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         "Initiator cannot approve their own journal"
+        ],
+        [
+         "accounting_journal_intercompany_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "accounting_journal_intercompany_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "accounting_center_detailed_journal_approval_event",
+         "1",
+         "Approve",
+         "SAAS Accountant",
+         "Batch from SAAS_JS_USAGE or SAAS_JS_HOSTING fails a control total"
+        ],
+        [
+         "revaluation_run_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "cta_run_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "consolidation",
+         "1",
+         "Initiate",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "account_certification_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "account_certification_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "period_close_event",
+         "1",
+         "Initiate",
+         "SAAS Controller",
+         ""
+        ],
+        [
+         "asset_registration_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "depreciate_assets",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "prepaid_spend_amortization_event",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "bank_statement_load",
+         "1",
+         "Initiate",
+         "SAAS Revenue Integrations",
+         ""
+        ],
+        [
+         "bank_reconciliation",
+         "1",
+         "Initiate",
+         "SAAS Accountant",
+         ""
+        ],
+        [
+         "ledger_account_event",
+         "1",
+         "Initiate",
+         "SAAS Finance Setup Admin",
+         ""
+        ],
+        [
+         "ledger_account_event",
+         "2",
+         "Approve",
+         "SAAS Controller",
+         ""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "calculated_fields",
+     "title": "Calculated fields",
+     "file": "calculated_fields.csv",
+     "method": "guided",
+     "what": "ARR, months remaining, release buckets, ageing bands and the functional P&L line that the reports below rely on.",
+     "tables": [],
+     "bps": [],
+     "domains": [],
+     "decisions": [
+      "D7"
+     ],
+     "kind": "setup",
+     "n": 27,
+     "files": [
+      {
+       "name": "calculated_fields.csv",
+       "columns": [
+        "Field name",
+        "Business object",
+        "Kind",
+        "What it works out",
+        "Used by"
+       ],
+       "lines": [
+        [
+         "SAAS CF Contract ARR",
+         "Customer contract",
+         "Arithmetic",
+         "Annualised value of the subscription lines on the contract: monthly lines times 12; annual lines as is; multi-year lines divided by the term in years",
+         "SAAS ARR by customer and tier"
+        ],
+        [
+         "SAAS CF Is Subscription Line",
+         "Customer contract line",
+         "True or false",
+         "True when the line's revenue category is in the Recurring revenue hierarchy",
+         "SAAS CF Contract ARR"
+        ],
+        [
+         "SAAS CF Months Remaining",
+         "Customer contract line",
+         "Date difference",
+         "Whole months from the period end to the line's end date",
+         "SAAS Deferred revenue waterfall"
+        ],
+        [
+         "SAAS CF Release Bucket",
+         "Revenue recognition schedule line",
+         "Evaluate expression",
+         "Puts each future release into Next 3 months / 4 to 12 months / After 12 months",
+         "SAAS Deferred revenue waterfall"
+        ],
+        [
+         "SAAS CF Days Overdue",
+         "Customer invoice",
+         "Date difference",
+         "Days from the due date to today for unpaid invoices",
+         "SAAS Receivables ageing"
+        ],
+        [
+         "SAAS CF Ageing Band",
+         "Customer invoice",
+         "Evaluate expression",
+         "Current / 1-30 / 31-60 / 61-90 / Over 90 from SAAS CF Days Overdue",
+         "SAAS Receivables ageing"
+        ],
+        [
+         "SAAS CF Gross Margin Line",
+         "Journal line",
+         "True or false",
+         "True when the ledger account sits under Revenue or Cost of revenue summaries",
+         "SAAS SaaS P&L by function"
+        ],
+        [
+         "SAAS CF Functional Line",
+         "Journal line",
+         "Lookup related value",
+         "P&L line from the cost center hierarchy (Cost of revenue / R&D / Sales and marketing / G&A)",
+         "SAAS SaaS P&L by function"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reports",
+     "title": "Proof reports",
+     "file": "reports.csv",
+     "method": "guided",
+     "what": "Nine reports that prove the build works: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward.",
+     "tables": [],
+     "bps": [],
+     "domains": [
+      "Reports: Financial Accounting",
+      "Reports: Revenue"
+     ],
+     "decisions": [
+      "D7"
+     ],
+     "kind": "setup",
+     "n": 28,
+     "files": [
+      {
+       "name": "reports.csv",
+       "columns": [
+        "Report name",
+        "Proves",
+        "Business object",
+        "Prompts",
+        "Columns",
+        "Who runs it"
+       ],
+       "lines": [
+        [
+         "SAAS Trial balance by company and book",
+         "Chart of accounts and books load; every journal posts",
+         "Ledger account balances",
+         "Company; book code; period",
+         "Company; account; summary; book code; opening; activity; closing",
+         "SAAS Controller"
+        ],
+        [
+         "SAAS ARR by customer and tier",
+         "Customer contracts carry plan tier and revenue category",
+         "Customer contract",
+         "As-of date",
+         "Customer; contract; plan tier; region; SAAS CF Contract ARR",
+         "SAAS CFO"
+        ],
+        [
+         "SAAS Deferred revenue waterfall",
+         "Revenue schedules release on the expected dates",
+         "Revenue recognition schedule line",
+         "Company; period",
+         "Customer; contract; revenue category; SAAS CF Release Bucket; amount",
+         "SAAS Revenue Accountant"
+        ],
+        [
+         "SAAS Deferred revenue roll-forward",
+         "Deferred revenue moves only by billing and recognition",
+         "Journal line",
+         "Company; period",
+         "Account 2100-2130; opening; billed; recognised; reclassified; closing",
+         "SAAS Revenue Accountant"
+        ],
+        [
+         "SAAS Receivables ageing",
+         "Customer invoices and payments apply correctly",
+         "Customer invoice",
+         "Company; as-of date",
+         "Customer; invoice; due date; SAAS CF Ageing Band; amount due",
+         "SAAS Collections Specialist"
+        ],
+        [
+         "SAAS SaaS P&L by function",
+         "Cost centers roll up to the SaaS functional P&L",
+         "Journal line",
+         "Company; period; book code",
+         "SAAS CF Functional Line; account summary; amount; SAAS CF Gross Margin Line",
+         "SAAS CFO"
+        ],
+        [
+         "SAAS Usage feed control",
+         "Every usage record from the metering system reached the ledger",
+         "Accounting Center batch",
+         "Period",
+         "Journal source SAAS_JS_USAGE; records received; records posted; amount; difference",
+         "SAAS Accountant"
+        ],
+        [
+         "SAAS Intercompany balance check",
+         "Intercompany receivable equals the other company's payable",
+         "Journal line",
+         "Period",
+         "Company; intercompany affiliate; account 1500; account 2400; difference",
+         "SAAS Controller"
+        ],
+        [
+         "SAAS Commission asset roll-forward",
+         "Capitalised commissions are released over the contract term",
+         "Journal line",
+         "Company; period",
+         "Contract; opening 1220 and 1230; capitalised; amortised; closing",
+         "SAAS Revenue Accountant"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "integrations",
+     "title": "Integrations",
+     "file": "integrations.csv",
+     "method": "integration",
+     "what": "CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery.",
+     "tables": [
+      "customer",
+      "customer_contract",
+      "bank_statement",
+      "settlement_run",
+      "currency"
+     ],
+     "bps": [
+      "customer_contract_event",
+      "bank_statement_load",
+      "settlement_run_event"
+     ],
+     "domains": [
+      "Customer Central Webservice",
+      "Process: Accounting Center",
+      "Process: Customer Invoice Payment"
+     ],
+     "decisions": [
+      "D2",
+      "D6"
+     ],
+     "kind": "setup",
+     "n": 29,
+     "files": [
+      {
+       "name": "integrations.csv",
+       "columns": [
+        "Integration ID",
+        "Direction",
+        "Other system",
+        "What moves",
+        "Workday object",
+        "How",
+        "Schedule"
+       ],
+       "lines": [
+        [
+         "SAAS_INT_CRM",
+         "Inbound",
+         "CRM",
+         "New customers and signed order forms",
+         "Customer; Customer contract",
+         "Web service (Put_Customer; Put_Customer_Contract) after deal desk approval",
+         "Hourly"
+        ],
+        [
+         "SAAS_INT_USAGE",
+         "Inbound",
+         "Metering platform",
+         "Daily usage per contract and sales item",
+         "Accounting Center batch (journal source SAAS_JS_USAGE); customer contract usage lines",
+         "Accounting Center import with control totals",
+         "Daily"
+        ],
+        [
+         "SAAS_INT_GATEWAY",
+         "Inbound",
+         "Card payment processor",
+         "Card and direct debit receipts and fees",
+         "Customer payment; journal source SAAS_JS_GATEWAY",
+         "Payment file matched by invoice number; fees posted to 5030",
+         "Daily"
+        ],
+        [
+         "SAAS_INT_BANK_IN",
+         "Inbound",
+         "Banks",
+         "Statements",
+         "Bank statement",
+         "camt.053 file through the integration engine (FIN-012)",
+         "Daily"
+        ],
+        [
+         "SAAS_INT_BANK_OUT",
+         "Outbound",
+         "Banks",
+         "Supplier and refund payments",
+         "Settlement run",
+         "pain.001 payment file through the integration engine (FIN-012)",
+         "Each payment run"
+        ],
+        [
+         "SAAS_INT_HOSTING",
+         "Inbound",
+         "Cloud provider",
+         "Monthly cost and usage",
+         "Supplier invoice lines; journal source SAAS_JS_HOSTING",
+         "Cost file split by account tag into cost center and sales item",
+         "Monthly"
+        ],
+        [
+         "SAAS_INT_EQUITY",
+         "Inbound",
+         "Equity plan administrator",
+         "Stock-based compensation expense",
+         "Journal (journal source SAAS_JS_EQUITY)",
+         "Journal import",
+         "Monthly"
+        ],
+        [
+         "SAAS_INT_FXRATES",
+         "Inbound",
+         "Rate provider",
+         "Daily and month-end exchange rates",
+         "Currency rate",
+         "Web service (Put_Currency_Conversion_Rate)",
+         "Daily"
+        ],
+        [
+         "SAAS_INT_INVOICE_OUT",
+         "Outbound",
+         "Customer portal and email",
+         "Invoices as PDF and data",
+         "Customer invoice",
+         "Invoice delivery by email plus a nightly invoice extract for the portal",
+         "Daily"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "customers",
+     "title": "Customers (proof data)",
+     "file": "customers.csv",
+     "method": "api",
+     "tb": "finance_core.customers",
+     "kind": "proof",
+     "what": "Five invented customers across the three selling companies, so every proof report has something to show. In production the CRM integration creates customers.",
+     "tables": [
+      "customer"
+     ],
+     "bps": [
+      "customer_event"
+     ],
+     "domains": [
+      "Reports: Customer"
+     ],
+     "decisions": [
+      "D6"
+     ],
+     "n": 30,
+     "files": [
+      {
+       "name": "customers.csv",
+       "columns": [
+        "Customer ID",
+        "Name",
+        "Company",
+        "Region",
+        "Currency",
+        "Payment terms",
+        "Category"
+       ],
+       "lines": [
+        [
+         "SAAS_CU_001",
+         "Sample Logistics Co (example)",
+         "SAAS_CO_US",
+         "SAAS_RG_NA",
+         "USD",
+         "Net 30",
+         "Enterprise"
+        ],
+        [
+         "SAAS_CU_002",
+         "Placeholder Health Group (example)",
+         "SAAS_CO_US",
+         "SAAS_RG_NA",
+         "USD",
+         "Net 45",
+         "Enterprise"
+        ],
+        [
+         "SAAS_CU_003",
+         "Fictional Retail Ltd (example)",
+         "SAAS_CO_UK",
+         "SAAS_RG_UKI",
+         "GBP",
+         "Net 30",
+         "Mid-market"
+        ],
+        [
+         "SAAS_CU_004",
+         "Invented Engineering GmbH (example)",
+         "SAAS_CO_UK",
+         "SAAS_RG_EUR",
+         "EUR",
+         "Net 30",
+         "Mid-market"
+        ],
+        [
+         "SAAS_CU_005",
+         "Demo Bakery Pty Ltd (example)",
+         "SAAS_CO_AU",
+         "SAAS_RG_ANZ",
+         "AUD",
+         "Card on file",
+         "Self-serve"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "customer_contracts",
+     "title": "Customer contracts (proof data)",
+     "file": "customer_contracts.csv",
+     "method": "integration",
+     "kind": "proof",
+     "what": "Five customer contracts and two intercompany reseller agreements covering every sales item pattern: multi-year subscription, add-on, fixed-fee and hourly services, usage, support, training, term licence and card-paid self-serve.",
+     "tables": [
+      "customer_contract",
+      "customer_contract_line",
+      "customer_contract_type"
+     ],
+     "bps": [
+      "customer_contract_event"
+     ],
+     "domains": [
+      "Process: Customer Contract - View"
+     ],
+     "decisions": [
+      "D1",
+      "D5"
+     ],
+     "n": 31,
+     "files": [
+      {
+       "name": "customer_contracts.csv",
+       "columns": [
+        "Contract ID",
+        "Customer",
+        "Company",
+        "Contract type",
+        "Line",
+        "Sales item",
+        "Quantity",
+        "Unit price",
+        "Currency",
+        "Start",
+        "End",
+        "Billing"
+       ],
+       "lines": [
+        [
+         "SAAS_CT_001",
+         "SAAS_CU_001",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "1",
+         "SAAS_SI_ENTERPRISE",
+         "500",
+         "900",
+         "USD",
+         "2027-01-01",
+         "2029-12-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_001",
+         "SAAS_CU_001",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "2",
+         "SAAS_SI_ANALYTICS",
+         "500",
+         "120",
+         "USD",
+         "2027-01-01",
+         "2029-12-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_001",
+         "SAAS_CU_001",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "3",
+         "SAAS_SI_IMPL_FIXED",
+         "2",
+         "15000",
+         "USD",
+         "2027-01-01",
+         "2027-06-30",
+         "On milestone acceptance"
+        ],
+        [
+         "SAAS_CT_001",
+         "SAAS_CU_001",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "4",
+         "SAAS_SI_API_OVERAGE",
+         "0",
+         "2",
+         "USD",
+         "2027-01-01",
+         "2029-12-31",
+         "Monthly in arrears"
+        ],
+        [
+         "SAAS_CT_002",
+         "SAAS_CU_002",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "1",
+         "SAAS_SI_GROWTH",
+         "120",
+         "480",
+         "USD",
+         "2027-02-01",
+         "2028-01-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_002",
+         "SAAS_CU_002",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "2",
+         "SAAS_SI_IMPL_TM",
+         "80",
+         "200",
+         "USD",
+         "2027-02-01",
+         "2027-04-30",
+         "Monthly in arrears"
+        ],
+        [
+         "SAAS_CT_002",
+         "SAAS_CU_002",
+         "SAAS_CO_US",
+         "Subscription order form",
+         "3",
+         "SAAS_SI_SUPPORT",
+         "1",
+         "11520",
+         "USD",
+         "2027-02-01",
+         "2028-01-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_003",
+         "SAAS_CU_003",
+         "SAAS_CO_UK",
+         "Subscription order form",
+         "1",
+         "SAAS_SI_GROWTH",
+         "60",
+         "380",
+         "GBP",
+         "2027-01-01",
+         "2027-12-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_003",
+         "SAAS_CU_003",
+         "SAAS_CO_UK",
+         "Subscription order form",
+         "2",
+         "SAAS_SI_TRAINING",
+         "4",
+         "600",
+         "GBP",
+         "2027-03-01",
+         "2027-03-31",
+         "On delivery"
+        ],
+        [
+         "SAAS_CT_004",
+         "SAAS_CU_004",
+         "SAAS_CO_UK",
+         "Term licence order form",
+         "1",
+         "SAAS_SI_ONPREM",
+         "1",
+         "45000",
+         "EUR",
+         "2027-04-01",
+         "2028-03-31",
+         "Annual in advance"
+        ],
+        [
+         "SAAS_CT_005",
+         "SAAS_CU_005",
+         "SAAS_CO_AU",
+         "Self-serve plan",
+         "1",
+         "SAAS_SI_STARTER",
+         "10",
+         "38",
+         "AUD",
+         "2027-01-01",
+         "2027-12-31",
+         "Monthly in advance by card"
+        ],
+        [
+         "SAAS_CT_IC_UK",
+         "SAAS_CO_UK",
+         "SAAS_CO_US",
+         "Intercompany reseller agreement",
+         "1",
+         "SAAS_SI_GROWTH",
+         "0",
+         "0",
+         "USD",
+         "2027-01-01",
+         "2027-12-31",
+         "Monthly cost plus 8 percent"
+        ],
+        [
+         "SAAS_CT_IC_AU",
+         "SAAS_CO_AU",
+         "SAAS_CO_US",
+         "Intercompany reseller agreement",
+         "1",
+         "SAAS_SI_GROWTH",
+         "0",
+         "0",
+         "USD",
+         "2027-01-01",
+         "2027-12-31",
+         "Monthly cost plus 8 percent"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "projects",
+     "title": "Development projects (proof data)",
+     "file": "projects.csv",
+     "method": "api",
+     "tb": "psa.projects",
+     "kind": "proof",
+     "what": "Two capital development projects and one expensed maintenance project, so development cost capitalisation can be proved.",
+     "tables": [
+      "project",
+      "project_task"
+     ],
+     "bps": [
+      "create_project"
+     ],
+     "domains": [
+      "Manage: Project"
+     ],
+     "decisions": [
+      "D5"
+     ],
+     "n": 32,
+     "files": [
+      {
+       "name": "projects.csv",
+       "columns": [
+        "Project ID",
+        "Name",
+        "Company",
+        "Cost center",
+        "Kind",
+        "Capitalise to",
+        "Sales item",
+        "Start",
+        "End"
+       ],
+       "lines": [
+        [
+         "SAAS_PJ_ANALYTICS",
+         "Build the analytics add-on",
+         "SAAS_CO_US",
+         "SAAS_CC_ENG",
+         "Capital",
+         "1400",
+         "SAAS_SI_ANALYTICS",
+         "2027-01-01",
+         "2027-09-30"
+        ],
+        [
+         "SAAS_PJ_SANDBOX",
+         "Build self-service sandboxes",
+         "SAAS_CO_US",
+         "SAAS_CC_ENG",
+         "Capital",
+         "1400",
+         "SAAS_SI_SANDBOX",
+         "2027-03-01",
+         "2027-12-31"
+        ],
+        [
+         "SAAS_PJ_MAINT",
+         "Platform maintenance and bug fixes",
+         "SAAS_CO_US",
+         "SAAS_CC_ENG",
+         "Expense",
+         "",
+         "",
+         "2027-01-01",
+         "2027-12-31"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "recipes": {
+    "RC-01": {
+     "how": "Contract line with a subscription sales item; billing schedule bills in advance to 1100 and 2100; the revenue recognition schedule releases 2100 to 4000 each month.",
+     "bps": [
+      "customer_contract_event",
+      "billing_schedule_event",
+      "customer_invoice_event",
+      "revenue_recognition_schedule_event",
+      "recognize_revenue"
+     ],
+     "tables": [
+      "customer_contract",
+      "customer_contract_line",
+      "revenue_recognition_schedule",
+      "revenue_recognition_installment",
+      "billing_installment"
+     ]
+    },
+    "RC-02": {
+     "how": "List prices on sales_items.csv act as standalone selling prices; the contract allocates the total across lines in proportion, and the revenue accountant certifies the price list each quarter.",
+     "bps": [
+      "customer_contract_event",
+      "customer_contract_amendment_event"
+     ],
+     "tables": [
+      "customer_contract_line",
+      "sales_item_price_list"
+     ]
+    },
+    "RC-03": {
+     "how": "The metering platform sends daily usage per contract and sales item to journal source SAAS_JS_USAGE; the usage feed control report proves every record posted; usage bills monthly in arrears.",
+     "bps": [
+      "accounting_center_batch_initiation_event",
+      "accounting_center_detailed_journal_approval_event",
+      "customer_invoice_event"
+     ],
+     "tables": [
+      "accounting_center_event",
+      "customer_invoice_line"
+     ]
+    },
+    "RC-04": {
+     "how": "Commission paid on a new contract posts through the deferred cost rule to 1220 and 1230 and amortises to 6040 over the contract term; the commission asset roll-forward proves it.",
+     "bps": [
+      "accounting_journal_event",
+      "recurring_journal_generation"
+     ],
+     "tables": [
+      "account_posting_rule"
+     ]
+    },
+    "RC-05": {
+     "how": "Engineers book time to capital projects; project time cost moves to 1400 with the credit on 6090; amortisation runs to 5040 once the feature is released.",
+     "bps": [
+      "create_project",
+      "enter_time",
+      "accounting_journal_event"
+     ],
+     "tables": [
+      "project",
+      "project_task"
+     ]
+    },
+    "RC-06": {
+     "how": "Cloud provider cost file splits by account tag into cost center and sales item; production hosting goes to 5000 and development hosting to 6210; month-end usage not yet invoiced accrues to 2030.",
+     "bps": [
+      "supplier_invoice_event",
+      "receipt_accrual_event"
+     ],
+     "tables": [
+      "supplier_invoice_line",
+      "spend_category"
+     ]
+    },
+    "RC-07": {
+     "how": "The parent charges the UK and Australian companies a cost-plus fee each month on revenue category SAAS_RC_IC_FEE (4300 and 6380, through 1500 and 2400); the eliminations company removes it at consolidation.",
+     "bps": [
+      "customer_invoice_intercompany_event",
+      "accounting_journal_intercompany_event",
+      "consolidation"
+     ],
+     "tables": [
+      "intercompany_transaction",
+      "intercompany_profile"
+     ]
+    },
+    "RC-08": {
+     "how": "Month-end: recognise revenue, reclassify non-current deferred revenue to 2130, revalue and translate, certify accounts, close the period; ARR and the deferred revenue roll-forward go to the board.",
+     "bps": [
+      "recognize_revenue",
+      "revaluation_run_event",
+      "cta_run_event",
+      "account_certification_event",
+      "period_close_event"
+     ],
+     "tables": [
+      "ledger_period_status",
+      "revenue_recognition_schedule"
+     ]
+    }
+   },
+   "counts": {
+    "components": 32,
+    "files": 33,
+    "lines": 500
+   }
+  }
+ ]
+}
