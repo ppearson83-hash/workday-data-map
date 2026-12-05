@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+LIFE_BG_US,US employees,Salaried and hourly employees of Example Life Services LLC,"Medical, dental and vision through the broker; 401(k) with 6% match; employee group life at 3x salary written by the group's own US insurer"
+LIFE_BG_AGENT,Career agents,Career agents,Medical through the broker; 401(k) on commission earnings; agent group life at 2x average commission
+LIFE_BG_UK,UK employees,Employees of Example Life Assurance UK Ltd,Group personal pension at 10% employer in the group's own managed fund; private medical; life cover at 4x salary and income protection from the UK company's own group schemes
+LIFE_BG_NONE,Not eligible,Interns and contingent workers,Statutory cover only

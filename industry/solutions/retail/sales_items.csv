@@ -1,0 +1,16 @@
+Sales item ID,Name,Sales item group,Revenue category,Brand,Unit,Average unit retail (USD),How revenue is earned
+RTL_SI_WOMENS,Womenswear,Apparel,RTL_RC_MERCH,RTL_BR_OUTFIT,Each,38,"At the till, or when an online order ships or is collected"
+RTL_SI_MENS,Menswear,Apparel,RTL_RC_MERCH,RTL_BR_OUTFIT,Each,42,"At the till, or when an online order ships or is collected"
+RTL_SI_KIDS,Kidswear,Apparel,RTL_RC_MERCH,RTL_BR_OUTFIT,Each,22,"At the till, or when an online order ships or is collected"
+RTL_SI_FOOTWEAR,Footwear,Footwear and accessories,RTL_RC_MERCH,RTL_BR_OUTFIT,Pair,75,"At the till, or when an online order ships or is collected"
+RTL_SI_ACCESS,Bags and accessories,Footwear and accessories,RTL_RC_MERCH,RTL_BR_OUTFIT,Each,28,"At the till, or when an online order ships or is collected"
+RTL_SI_OUTDOOR,Outdoor clothing,Outdoor,RTL_RC_MERCH,RTL_BR_TRAIL,Each,95,"At the till, or when an online order ships or is collected"
+RTL_SI_CAMP,Camping equipment and fuel,Outdoor,RTL_RC_MERCH,RTL_BR_TRAIL,Each,60,At the till; fuel canisters and knives are age-restricted
+RTL_SI_HOME_TEXT,Home textiles,Home,RTL_RC_MERCH,RTL_BR_HOME,Each,34,"At the till, or when an online order ships or is collected"
+RTL_SI_HOME_DECOR,Home decor and kitchen,Home,RTL_RC_MERCH,RTL_BR_HOME,Each,26,"At the till, or when an online order ships or is collected"
+RTL_SI_BEAUTY,Beauty and fragrance,Concessions and third-party brands,RTL_RC_MERCH,RTL_BR_THIRD,Each,31,At the till; aerosols are age-restricted in the UK
+RTL_SI_WHOLESALE,Wholesale cartons,Wholesale,RTL_RC_WHOLESALE,RTL_BR_TRAIL,Carton,480,When the carton ships to the trade customer
+RTL_SI_GIFTCARD,Gift card,Non-merchandise,RTL_RC_GIFTCARD,RTL_BR_ALL,Card,50,"No revenue on sale; revenue when redeemed for goods, breakage released in proportion to redemptions"
+RTL_SI_LOYALTY,Loyalty reward voucher,Non-merchandise,RTL_RC_LOYALTY,RTL_BR_ALL,Voucher,10,Points deferred at the sale; revenue when the voucher is redeemed or the points expire
+RTL_SI_DELIVERY,Home delivery,Services,RTL_RC_SERVICES,RTL_BR_ALL,Order,6,When the order is delivered
+RTL_SI_ALTER,Alterations and assembly,Services,RTL_RC_SERVICES,RTL_BR_ALL,Job,15,When the customer collects the item

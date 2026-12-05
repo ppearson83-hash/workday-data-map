@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+BANK_JFG_CUST,Customer banking,"Customer-facing jobs in branches, contact centres, lending and commercial banking.",BANK_JF_BRANCH;BANK_JF_CONTACT;BANK_JF_LENDING;BANK_JF_COMMERCIAL,2000-01-01,no
+BANK_JFG_CONTROL,Risk and control,Second and third line of defence jobs.,BANK_JF_RISK;BANK_JF_COMPLIANCE;BANK_JF_AUDIT,2000-01-01,no
+BANK_JFG_OPSTECH,Operations and technology,Technology and payments jobs.,BANK_JF_TECH;BANK_JF_OPS,2000-01-01,no
+BANK_JFG_CORP,Corporate functions,"Executive, treasury, finance, people and legal jobs.",BANK_JF_EXEC;BANK_JF_TREASURY;BANK_JF_FINANCE;BANK_JF_PEOPLE;BANK_JF_LEGAL,2000-01-01,no

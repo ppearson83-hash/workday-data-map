@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+RE_BK_PRIMARY,Primary (US GAAP),Primary,RE_CO_REIT;RE_CO_MGMT;RE_CO_UK;RE_CO_FUND3;RE_CO_ELIM,Every operational transaction; investment property at depreciated cost; group reporting basis
+RE_BK_FV,Fair value and IFRS adjustments,Adjustment,RE_CO_REIT;RE_CO_UK;RE_CO_FUND3,Investment property at the valuer's fair value with no depreciation: IFRS for the UK company and net asset value for the fund and REIT investors
+RE_BK_LOCAL,Local GAAP adjustments,Adjustment,RE_CO_UK,UK statutory accounts differences
+RE_BK_TAX,Tax adjustments,Adjustment,RE_CO_REIT;RE_CO_MGMT;RE_CO_UK;RE_CO_FUND3,REIT taxable income and distribution test; tax depreciation; partnership tax allocations for the fund
+RE_BK_MGMT,Management adjustments,Adjustment,RE_CO_REIT;RE_CO_UK;RE_CO_FUND3;RE_CO_ELIM,"Funds from operations and same-store reclassifications for the board, never in statutory accounts"

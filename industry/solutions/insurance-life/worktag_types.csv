@@ -1,0 +1,20 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"People and operating expense lines, claims handling and acquisition costs; the hierarchy splits attributable from non-attributable cost"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Distribution finance lead,regions.csv,Advertising and sales spend; premium reporting by territory
+Line of business,Custom organization (Line of business),,Custom,Chief financial officer,lines_of_business.csv,"Premiums, benefits, reserves and claims handling"
+Product,Custom worktag (Product),,Custom,Chief actuary,products.csv,"Premiums, policy charges, benefits, reserves, DAC and reinsurance"
+Issue year cohort,Custom worktag (Issue year cohort),,Custom,Valuation actuary,cohorts.csv,"Reserves, DAC, contractual service margin and the benefits and premiums that move them"
+Underwriting year,Custom worktag (Underwriting year),,Custom,Reinsurance manager,underwriting_years.csv,"Reinsurance recoverables, ceded premiums and recoveries"
+Reinsurance treaty,Custom worktag (Reinsurance treaty),,Custom,Reinsurance manager,treaties.csv,"Reinsurance recoverables, ceded premiums and recoveries"
+Distribution channel,Custom worktag (Distribution channel),,Custom,Distribution finance lead,channels.csv,"Premiums receivable, individual premiums, commissions and DAC"
+Fund,Fund,FUND,Delivered,Investment accounting lead,funds.csv,"Separate account and unit-linked assets and liabilities, fund charges and market risk benefits"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,Group scheme premiums and fees
+Sales item,Sales item,SALES_ITEM,Delivered,Group scheme finance lead,sales_items.csv,Group scheme premiums and fees
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,Scheme receivables and revenue
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Revenue accounting manager,customer_contracts.csv,Group scheme premiums and fees
+Project,Project,PROJECT,Delivered,Technology finance lead,projects.csv,Capitalised software
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

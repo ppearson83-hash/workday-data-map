@@ -1,0 +1,6 @@
+Job category ID,Name,Description
+HC_JC_NURSING,Nursing,"Licensed and support nursing jobs; counted in nursing hours per patient day and the staffing ratios"
+HC_JC_PROVIDER,Physicians and advanced practice,Jobs that bill professional fees and hold medical staff privileges
+HC_JC_ALLIED,Allied health,Licensed or certified technical jobs in the ancillary departments
+HC_JC_SUPPORT,Support services,Non-clinical hourly jobs in the hospitals
+HC_JC_ADMIN,Administrative and corporate,Management and corporate jobs; overhead in the cost report

@@ -1,0 +1,27 @@
+Rule set,Posting rule type,When,Ledger account
+RTL_PR_STANDARD,Revenue category to revenue,"Accounting Center lines with revenue category RTL_RC_MERCH, by channel (tender lines map to 1040 to 1080 in the same batches)",4000 for Store and Click and collect; 4010 for Online delivered; 4020 for Marketplace
+RTL_PR_STANDARD,Revenue category to revenue,Other revenue categories,Revenue account on revenue_categories.csv
+RTL_PR_STANDARD,Revenue category to deferred revenue,"Revenue category RTL_RC_GIFTCARD, RTL_RC_LOYALTY or RTL_RC_MERCH (special orders)",Deferred revenue account on revenue_categories.csv
+RTL_PR_STANDARD,Spend category to expense,Spend category is any RTL_SC_ value,Expense or asset account on spend_categories.csv
+RTL_PR_STANDARD,Receivables,Every customer invoice,1100
+RTL_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
+RTL_PR_STANDARD,Payables,Merchandise supplier invoice,2000
+RTL_PR_STANDARD,Payables,Other supplier invoice,2005
+RTL_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2015
+RTL_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+RTL_PR_STANDARD,Sales tax payable,Tax on customer invoices; store and online sales tax comes in with the sales audit and e-commerce batches,2200
+RTL_PR_STANDARD,VAT payable,Output VAT in the UK company,2210
+RTL_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1270
+RTL_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+RTL_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+RTL_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+RTL_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+RTL_PR_STANDARD,Translation adjustment,Translation of RTL_CO_UK,3200
+RTL_PR_STANDARD,Retained earnings,Year-end close after period 13,3100
+RTL_PR_STANDARD,Bad debt write-off,Customer write-off,6530
+RTL_PR_STANDARD,Cash over and short,Store-day tender variance from the sales audit,6540
+RTL_PR_STANDARD,Payroll hourly wages,Pay results earnings for hourly workers,6000 (6200 for distribution centre locations)
+RTL_PR_STANDARD,Payroll salaries,Pay results earnings for salaried workers,"6005 for store managers, 6070 for the support office"
+RTL_PR_STANDARD,Payroll premiums,"Overtime, night, Sunday and predictive scheduling pay",6010
+RTL_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6020
+RTL_PR_STANDARD,Payroll union dues,Union dues deducted in the UK distribution centre pay group,2250

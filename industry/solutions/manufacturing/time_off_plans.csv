@@ -1,0 +1,9 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+MFG_TO_US_VAC_UNION,Vacation (bargaining unit),US,Hours,"80 hours with 1-4 years of seniority, 120 with 5-9, 160 with 10 or more; scheduled by seniority bid in January",40 hours; the rest paid out in December,US bargaining unit employees
+MFG_TO_US_SHUTDOWN,Summer shutdown vacation,US,Hours,40 hours of the vacation entitlement fixed to the Plant 1 shutdown week in July,None,Plant 1 bargaining unit employees
+MFG_TO_US_PTO,Paid time off (salaried and non-union),US,Hours,"120 hours a year rising to 160 after 5 years, accrued each pay period",40 hours,US salaried and non-union hourly employees
+MFG_TO_US_SICK,Paid sick time,US,Hours,1 hour per 30 worked up to 56 hours a year (the most generous state rule applied at both plants),Up to 40 hours,All US employees
+MFG_TO_US_PERSONAL,Personal days from the agreement,US,Hours,16 hours a year,None,Plant 1 and Plant 2 bargaining unit employees
+MFG_TO_UK_HOLIDAY,Annual holiday,GB,Days,25 days plus bank holidays; 3 of the 25 fixed to the Christmas shutdown,5 days,UK employees
+MFG_TO_UK_SICK,Company sick pay,GB,Days,"Full pay for 10 days a year after probation, then statutory sick pay",None,UK employees
+MFG_TO_ALL_BEREAVE,Bereavement and jury service,All,Days,Up to 3 paid days per bereavement; jury service paid at straight time less any court allowance,None,All employees

@@ -1,0 +1,7 @@
+Book code ID,Name,Basis,Companies,What goes in it
+UTIL_BK_PRIMARY,Primary (US GAAP),Primary,UTIL_CO_HOLD;UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER;UTIL_CO_SERV;UTIL_CO_HYDRO;UTIL_CO_ELIM,"Every operational transaction; group reporting basis, including regulatory assets and liabilities the rate orders support"
+UTIL_BK_REG,Regulatory accounting (commission basis),Adjustment,UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER,"Differences the commissions require in their filings: disallowed costs, CWIP in rate base, regulatory depreciation rates"
+UTIL_BK_IFRS,IFRS adjustments,Adjustment,UTIL_CO_HOLD;UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER;UTIL_CO_SERV;UTIL_CO_HYDRO,Reporting to the infrastructure fund that owns the group: removes regulatory assets and liabilities that IFRS does not recognise
+UTIL_BK_LOCAL,Local GAAP adjustments,Adjustment,UTIL_CO_HYDRO,Canadian private enterprise accounting differences for the hydro company
+UTIL_BK_TAX,Tax adjustments,Adjustment,UTIL_CO_HOLD;UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER;UTIL_CO_SERV;UTIL_CO_HYDRO,"Book-to-tax differences, including tax depreciation on utility plant"
+UTIL_BK_MGMT,Management adjustments,Adjustment,UTIL_CO_HOLD;UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER;UTIL_CO_SERV;UTIL_CO_HYDRO;UTIL_CO_ELIM,Reclassifications for the board view that never reach statutory or regulatory accounts

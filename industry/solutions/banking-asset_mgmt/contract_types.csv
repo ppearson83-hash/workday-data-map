@@ -1,0 +1,5 @@
+Contract type ID,Name,Used for
+AM_CTT_MGMT,Fund management agreement,The management company's agreement with each fund: one line per share class fee
+AM_CTT_IMA,Investment management agreement,Segregated mandates and sub-advisory clients
+AM_CTT_LPA,Limited partnership agreement,Private credit fund fees and carried interest
+AM_CTT_IC,Intercompany delegation agreement,The Luxembourg and US companies delegating portfolio management to the UK company

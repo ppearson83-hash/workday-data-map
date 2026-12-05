@@ -1,0 +1,3 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+IB_PG_UK,UK monthly,IB_CO_UK,Monthly,External payroll provider (UK)
+IB_PG_US,US semi-monthly,IB_CO_US,Semi-monthly,External payroll provider (US)

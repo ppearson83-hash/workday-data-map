@@ -1,0 +1,5 @@
+Region ID,Name,Parent
+HC_RG_ALL,Example Health service area,
+HC_RG_NORTH,North market,HC_RG_ALL
+HC_RG_SOUTH,South market,HC_RG_ALL
+HC_RG_OUT,Out of area,HC_RG_ALL

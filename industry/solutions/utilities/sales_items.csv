@@ -1,0 +1,8 @@
+Sales item ID,Name,Sales item group,Revenue category,Rate class,Jurisdiction,Unit,List price (USD),How revenue is earned
+UTIL_SI_PPA_ENERGY,Hydro energy (power purchase agreement),Energy sales,UTIL_RC_HYDRO_PPA,UTIL_RCL_NONE,UTIL_JUR_NONREG,MWh,62,Contract price is in CAD (84 per MWh); as energy is delivered at the meter; billed monthly in arrears from the settlement meter
+UTIL_SI_TRANS_SVC,Point-to-point transmission service,Transmission,UTIL_RC_ELEC_WHSL,UTIL_RCL_WHOLESALE,UTIL_JUR_FED,MW-month,2100,Over each month of reserved capacity at the federal tariff rate
+UTIL_SI_POLE_ATTACH,Pole attachment rent,Joint use,UTIL_RC_OTHER,UTIL_RCL_NONE,UTIL_JUR_SA,Pole per year,18,Billed annually in advance and recognised over the year
+UTIL_SI_RELOCATION,Facility relocation at customer request,Billable work,UTIL_RC_OTHER,UTIL_RCL_NONE,UTIL_JUR_SA,Job,0,Billed at cost from the billable work order when the job is complete
+UTIL_SI_DAMAGE,Third-party damage repair,Billable work,UTIL_RC_OTHER,UTIL_RCL_NONE,UTIL_JUR_SA,Job,0,Billed at cost to the party that damaged the line or main
+UTIL_SI_BULK_WATER,Bulk water sale to a neighbouring system,Water sales,UTIL_RC_WATER,UTIL_RCL_WHOLESALE,UTIL_JUR_SB,Thousand gallons,3,Monthly from the interconnection meter at the commission-approved rate
+UTIL_SI_IC_SERV,Service company charge (at cost),Intercompany,UTIL_RC_IC_SERV,UTIL_RCL_NONE,UTIL_JUR_NONREG,Monthly charge,0,"Monthly: direct charges plus allocated shared costs at cost, no mark-up, under the affiliate rules; eliminated at consolidation"

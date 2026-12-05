@@ -1,0 +1,15 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+HLT_CERT_HIPAA,HIPAA privacy and security,HLT_CI_INTERNAL,12,All job profiles,Every worker who may see member health information; access is removed when it lapses
+HLT_CERT_FWA,Compliance programme and fraud waste and abuse,HLT_CI_INTERNAL,12,All job profiles,Government programme contracts: within 90 days of hire and yearly for staff and contingent workers
+HLT_CERT_CONDUCT,Code of conduct attestation,HLT_CI_INTERNAL,12,All job profiles,Compliance programme; includes the conflict of interest declaration
+HLT_CERT_PH_PRIVACY,Philippine data privacy,HLT_CI_INTERNAL,12,HLT_JP_CLAIMS_PH;HLT_JP_MSR_PH,Philippine data privacy law for the Manila centre
+HLT_CERT_RN,Registered nurse licence,HLT_CI_NURSING,24,HLT_JP_UM_NURSE;HLT_JP_CARE_MGR,Clinical reviewers come off the review queue the day the licence lapses
+HLT_CERT_CCM,Case management certification,HLT_CI_CASEMGMT,60,HLT_JP_CARE_MGR,Accreditation standard for the care management programme
+HLT_CERT_MD,Physician licence and board certification,HLT_CI_MEDICAL,24,HLT_JP_MED_DIR;HLT_JP_CMO,Only a licensed physician may make an adverse medical necessity decision
+HLT_CERT_PHARM,Pharmacist licence,HLT_CI_PHARMACY,24,HLT_JP_PHARMACIST,Drug list exceptions and pharmacy reviews
+HLT_CERT_PRODUCER,Health insurance producer licence,HLT_CI_INSURANCE,24,HLT_JP_SALES_REP;HLT_JP_GROUP_AE,Selling without a current licence and state appointment is unlawful; continuing education credits renew it
+HLT_CERT_PLANCERT,Yearly senior plan agent certification,HLT_CI_PLANCERT,12,HLT_JP_SALES_REP,No senior plan sales in the new enrolment season until passed
+HLT_CERT_CODER,Certified coder,HLT_CI_CODING,12,HLT_JP_CODER,Coding reviews for payment integrity and risk adjustment; continuing education units each year
+HLT_CERT_FSA,Credentialed actuary qualified for actuarial opinions,HLT_CI_ACTUARIAL,12,HLT_JP_APPT_ACTUARY;HLT_JP_ACTUARY,The appointed actuary must meet the qualification standard and continuing education each year
+HLT_CERT_CFE,Certified fraud examiner,HLT_CI_FRAUD,12,HLT_JP_SIU,Special investigations unit standard
+HLT_CERT_CPA,Professional accountant qualification,HLT_CI_ACCOUNTING,12,HLT_JP_CONTROLLER;HLT_JP_CFO,Statutory statement sign-off

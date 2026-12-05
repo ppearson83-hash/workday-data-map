@@ -1,0 +1,10 @@
+Skill ID,Name,Category,Job families
+RTL_SK_SERVICE,Customer service,Store,RTL_JF_STOREASSOC;RTL_JF_STOREMGMT;RTL_JF_CS
+RTL_SK_POS,Point of sale operation,Store,RTL_JF_STOREASSOC
+RTL_SK_REPLEN,Stock replenishment and counting,Store,RTL_JF_STOREASSOC;RTL_JF_DIST
+RTL_SK_VM,Visual merchandising,Store,RTL_JF_VM;RTL_JF_STOREMGMT
+RTL_SK_CASHOFFICE,Cash office and store-day close,Store,RTL_JF_STOREASSOC;RTL_JF_STOREMGMT;RTL_JF_FIN
+RTL_SK_LABOUR,Scheduling and labour planning,Leadership,RTL_JF_STOREMGMT;RTL_JF_PEOPLE
+RTL_SK_MHE,Forklift and MHE operation,Distribution,RTL_JF_DIST
+RTL_SK_PLANNING,Merchandise planning and allocation,Merchandising,RTL_JF_PLANNING;RTL_JF_BUYING
+RTL_SK_INVESTIGATION,Loss investigation,Loss prevention,RTL_JF_LP

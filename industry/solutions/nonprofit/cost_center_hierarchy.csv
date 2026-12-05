@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Superior,Cost centers,Functional expense line
+NFP_CCH_ALL,All cost centers,,,
+NFP_CCH_PROG,Program services,NFP_CCH_ALL,NFP_CC_PROG_WASH;NFP_CC_PROG_EDU;NFP_CC_PROG_HEALTH;NFP_CC_PROG_LIVE;NFP_CC_PROG_EMERG;NFP_CC_PROG_ADV;NFP_CC_MEAL;NFP_CC_SAFEGUARD,Program services
+NFP_CCH_MGMT,Management and general,NFP_CCH_ALL,NFP_CC_FIN;NFP_CC_PEOPLE;NFP_CC_EXEC;NFP_CC_SHARED;NFP_CC_OPS_KE,Management and general (the shared costs pool is emptied by the monthly allocation)
+NFP_CCH_FR,Fundraising,NFP_CCH_ALL,NFP_CC_FR_IND;NFP_CC_FR_MAJOR;NFP_CC_FR_INST,Fundraising

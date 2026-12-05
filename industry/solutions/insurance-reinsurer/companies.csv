@@ -1,0 +1,6 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+XRE_CO_BM,Example Re Ltd,1000,USD,BM,XRE_FY_CAL,XRE_CH_GROUP,"Parent and main risk carrier in Bermuda: writes property catastrophe, specialty and casualty treaties worldwide, and takes the intragroup quota share from the UK and US companies on a funds-withheld basis"
+XRE_CO_UK,Example Re UK Ltd,2000,GBP,GB,XRE_FY_CAL,XRE_CH_GROUP,"London company: writes UK, Irish and European treaties and cedes a 50 percent intragroup quota share to the parent, keeping the premium as funds withheld"
+XRE_CO_CH,Example Re Switzerland AG,3000,CHF,CH,XRE_FY_CAL,XRE_CH_GROUP,Zurich company: writes continental European property and life and health treaties; keeps its own capital under the Swiss solvency test
+XRE_CO_US,Example Re America Inc,4000,USD,US,XRE_FY_CAL,XRE_CH_GROUP,"New York company: writes US casualty and property treaties, posts collateral in trusts for US cedants, and cedes a 50 percent intragroup quota share to the parent with funds withheld"
+XRE_CO_ELIM,Example Re Eliminations,9000,USD,BM,XRE_FY_CAL,XRE_CH_GROUP,"Elimination company: holds consolidation entries only (intragroup retrocession, funds withheld and service fees) and never transacts"

@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+UTIL_SK_ENERGISED,Energised line work,Field,UTIL_JF_LINE
+UTIL_SK_UNDERGROUND,Underground cable splicing,Field,UTIL_JF_LINE;UTIL_JF_SUBSTN
+UTIL_SK_RELAY,Protective relay testing,Field,UTIL_JF_SUBSTN;UTIL_JF_ENG
+UTIL_SK_SCADA,SCADA and energy management system operation,Control room,UTIL_JF_SYSOPS
+UTIL_SK_OUTAGE,Outage management and restoration,Control room,UTIL_JF_SYSOPS;UTIL_JF_LINE
+UTIL_SK_LEAK,Gas leak investigation,Field,UTIL_JF_GAS
+UTIL_SK_WATERLAB,Water quality testing,Plant,UTIL_JF_WATER
+UTIL_SK_RATECASE,Rate case preparation,Regulatory,UTIL_JF_REG;UTIL_JF_ACCT
+UTIL_SK_PLANTACCT,Utility plant accounting,Finance,UTIL_JF_ACCT
+UTIL_SK_BARGAINING,Collective bargaining,People,UTIL_JF_PEOPLE

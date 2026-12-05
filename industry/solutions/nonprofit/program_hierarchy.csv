@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Parent
+NFP_PH_ALL,All programmes,
+NFP_PH_DEV,Long-term development,NFP_PH_ALL
+NFP_PH_HUM,Humanitarian response,NFP_PH_ALL
+NFP_PH_ADV,Influencing and advocacy,NFP_PH_ALL

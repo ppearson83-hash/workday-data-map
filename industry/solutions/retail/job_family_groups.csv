@@ -1,0 +1,6 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+RTL_JFG_STORES,Stores,Every job in a store.,RTL_JF_STOREMGMT;RTL_JF_STOREASSOC;RTL_JF_VM,2000-01-01,no
+RTL_JFG_SUPPLY,Supply chain,Distribution centre jobs.,RTL_JF_DIST,2000-01-01,no
+RTL_JFG_DIGITAL,Digital,Online and customer service jobs.,RTL_JF_ECOM;RTL_JF_CS,2000-01-01,no
+RTL_JFG_MERCH,Merchandising,"Buying, planning and marketing jobs.",RTL_JF_BUYING;RTL_JF_PLANNING;RTL_JF_MKT,2000-01-01,no
+RTL_JFG_SUPPORT,Store support,Central functions.,RTL_JF_LP;RTL_JF_FIN;RTL_JF_PEOPLE;RTL_JF_TECH;RTL_JF_EXEC,2000-01-01,no

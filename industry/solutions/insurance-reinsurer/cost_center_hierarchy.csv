@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+XRE_CCH_ALL,All cost centers,,,
+XRE_CCH_ACQ,Directly attributable: acquisition,XRE_CCH_ALL,XRE_CC_UW_PROP;XRE_CC_UW_CAS;XRE_CC_UW_LH;XRE_CC_CATMOD;XRE_CC_CLIENT;XRE_CC_ACT_PRICE,Insurance service expense (acquisition cash flows under IFRS 17)
+XRE_CCH_MAINT,Directly attributable: claims and administration,XRE_CCH_ALL,XRE_CC_ACT_RES;XRE_CC_CLAIMS;XRE_CC_TECHACCT,Insurance service expense (claims handling and contract administration)
+XRE_CCH_INV,Investment management,XRE_CCH_ALL,XRE_CC_INVEST,Investment result (netted against investment income)
+XRE_CCH_TPC,Third-party capital,XRE_CCH_ALL,XRE_CC_TPC,Cost of revenue for management and performance fees
+XRE_CCH_OTHER,Not attributable,XRE_CCH_ALL,XRE_CC_EXEC;XRE_CC_FIN;XRE_CC_RISK;XRE_CC_AUDIT;XRE_CC_LEGAL;XRE_CC_PEOPLE;XRE_CC_TECH,Other operating expenses (outside the insurance service result)

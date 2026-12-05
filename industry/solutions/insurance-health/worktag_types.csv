@@ -1,0 +1,23 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payroll and operating expense lines, claims handling and quality improvement expense, and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Actuarial and underwriting lead,regions.csv,"Premium, claims and loss ratio rebate lines (the loss ratio is filed by state and segment)"
+Line of business,Custom organization (Line of business),,Custom,CFO,lines_of_business.csv,"Premium, claims, reserves and acquisition cost"
+Product,Custom worktag (Product),,Custom,Product and pricing lead,products.csv,Premium and claims
+Accident year,Custom worktag (Accident year),,Custom,Appointed actuary,accident_years.csv,"Claims paid, claims reserves and IBNR (the year the service was given)"
+Cohort,Custom worktag (Cohort),,Custom,IFRS 17 reporting lead,cohorts.csv,IFRS 17 liabilities (only the IFRS 17 book needs the group of contracts)
+Treaty,Custom worktag (Treaty),,Custom,Reinsurance manager,treaties.csv,"Ceded premium, recoveries and reinsurance balances"
+Distribution channel,Custom worktag (Distribution channel),,Custom,Head of sales,distribution_channels.csv,Premium and commission
+Member segment,Custom worktag (Member segment),,Custom,Appointed actuary,market_segments.csv,"Premium, claims, risk adjustment and loss ratio rebates"
+Provider network,Custom worktag (Provider network),,Custom,Head of provider network,provider_networks.csv,"Claims, capitation and provider settlements"
+Service category,Custom worktag (Service category),,Custom,Medical economics lead,service_categories.csv,Claims and pharmacy rebates
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Premium accounting manager,revenue_categories.csv,Premium and fee revenue
+Sales item,Sales item,SALES_ITEM,Delivered,Premium accounting manager,sales_items.csv,Fees billed from Workday
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,Self-funded employer receivables and fees
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Premium accounting manager,customer_contracts.csv,Administrative services and stop-loss contracts
+Supplier,Supplier,SUPPLIER,Delivered,Head of provider network,suppliers.csv,"Capitation, provider settlements and reinsurance balances"
+Project,Project,PROJECT,Delivered,Technology finance lead,projects.csv,Capitalised software and change programmes
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses and provider payments
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

@@ -1,0 +1,4 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_LAE_DCC,Defence and cost containment,LAE type,"Defence counsel, experts and litigation costs, reserved by claim and accident year"
+EXC_LAE_AO,Adjusting and other,LAE type,"Adjusters, claims staff and claims overhead; independent adjuster fees"
+EXC_LAE_NONE,Not loss adjustment expense,LAE type,Every other expense

@@ -1,0 +1,18 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group finance director,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Finance director,cost_centers.csv,Staff costs and operating expenses; it decides the functional expense line
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group finance director,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,"Workers, vehicles and field equipment"
+Region,Region,REGION,Delivered,Programmes director,regions.csv,"Programme spend, so donors can see where their money went"
+Fund,Fund,FUND,Delivered,Grants and restricted funds accountant,funds.csv,"Every contribution, grant, release and expense line, and the net asset accounts"
+Program,Program,PROGRAM,Delivered,Programmes director,programs.csv,"Programme expenses, partner grants and restricted income"
+Grant,Grant,GRANT,Delivered,Institutional grants manager,grants.csv,"Grant income, refundable advances, grants receivable and every cost charged to a grant"
+Gift,Gift,GIFT,Delivered,Development operations lead,gifts.csv,"Major gifts, legacies and appeal income, and the pledges receivable behind them"
+Donor,Donor,DONOR,Delivered,Development operations lead,donors.csv,Contributions and pledges receivable (created by the CRM integration in production)
+Function,Custom worktag (Function),,Custom,Finance director,functions.csv,Every expense line; defaults from the cost center and is reset by the shared cost allocation
+Restriction class,Custom worktag (Restriction class),,Custom,Grants and restricted funds accountant,restriction_classes.csv,"Contributions, grants, releases and net assets; defaults from the fund"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Finance director,revenue_categories.csv,Income and deferred income
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement and logistics lead,spend_categories.csv,Operating and programme expenses
+Project,Project,PROJECT,Delivered,Programmes director,projects.csv,Grant-funded programme projects
+Customer,Customer,CUSTOMER,Delivered,Receivables lead,customers.csv,"Grant claims, membership dues and fees receivable"
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group finance director,companies.csv,Intercompany grant accounts

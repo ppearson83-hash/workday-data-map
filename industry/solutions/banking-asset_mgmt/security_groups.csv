@@ -1,0 +1,26 @@
+Group name,Type,Role,Comment
+AM Accountant,Role-based constrained,AM Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+AM Controller,Role-based constrained,AM Controller,Approves journals and closes periods for their companies
+AM Fee Accountant,Role-based constrained,AM Fee Accountant,Sets up management agreements and recognises fee revenue for their companies
+AM Fee Billing Specialist,Role-based constrained,AM Fee Billing Specialist,Creates fee invoices and credit notes for their companies
+AM Collections Specialist,Role-based constrained,AM Collections Specialist,Applies depositary and client payments and works overdue fees
+AM AP Specialist,Role-based constrained,AM AP Specialist,"Enters supplier invoices, rebates and payments for their companies"
+AM Treasury Accountant,Role-based constrained,AM Treasury Accountant,"Accounts for seed investments, bridge loans, deposits and hedges for their companies"
+AM Cost Center Manager,Role-based constrained,AM Cost Center Manager,Approves spend for their cost centers
+AM Client Onboarding,User-based,,Checks new mandate clients and investment management agreements before fee set-up
+AM CFO,User-based,,Final approver above the thresholds on the business processes
+AM Risk Officer,User-based,,"Certifies expected credit losses and seed valuations, and gives the risk rating used in the bonus review"
+AM Compliance Officer,User-based,,"Keeps the certification register, screening results and conduct ratings; approves moves into certification functions"
+AM Remuneration Committee,User-based,,"Approves the bonus pool, material risk taker awards, deferrals, malus and clawback"
+AM Finance Auditor,User-based,,Read-only access to accounting for auditors
+AM Finance Setup Admin,User-based,,"Maintains accounts, worktags, funds, posting rules and books"
+AM Fund Data Integrations,Integration system,,"Integration accounts for the client relationship system, fee engine, fund administrator, transfer agent and treasury feeds"
+AM Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+AM Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+AM Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+AM HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, collective agreements and staff representation after go-live"
+AM HR Partner,Role-based constrained,AM HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+AM Compensation Partner,Role-based constrained,AM Compensation Partner,Approves pay outside the range and runs the pay review for their organisations
+AM Absence Partner,Role-based constrained,AM Absence Partner,Approves leave of absence and checks block leave for their organisations
+AM Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+AM People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning, screening, the deferred award administrator and the compliance monitoring system"

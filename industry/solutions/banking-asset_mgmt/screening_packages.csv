@@ -1,0 +1,4 @@
+Package ID,Name,Who,Checks,Must be clear before
+AM_BGC_STANDARD,Standard screening,All employees and contractors with system access,"Identity, right to work, five years of employment history, sanctions and adverse media",Day 1
+AM_BGC_REGULATED,Regulated role screening,"Certification functions, senior managers, conducting officers and anyone who can release payments","Standard screening plus criminal record, credit check, directorships, and regulatory references from every regulated employer in the last six years",The offer becomes unconditional
+AM_BGC_US,US screening,US employees,"Identity, employment verification, criminal record and securities industry disclosure history, with candidate consent",Day 1

@@ -1,0 +1,6 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+HLT_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US office and remote employees
+HLT_WS_MEMBER_PEAK,Member services extended hours,40,"Five 8-hour shifts across 8:00 to 20:00, seven days a week, 1 October to 31 March (senior plan call centre hours); Monday to Friday the rest of the year",Member services and enrolment in Tampa
+HLT_WS_CLINICAL,Clinical review with weekend rota,40,"Monday to Friday plus one on-call weekend in six for urgent and expedited reviews",Utilisation management nurses and medical directors
+HLT_WS_MNL_NIGHT,Manila night shift,40,"Monday to Friday 21:00 to 06:00 Manila time, matching the US working day",Manila claims and member services
+HLT_WS_PH_DAY,Manila day shift,40,"Monday to Friday 8:00 to 17:00",Manila support functions

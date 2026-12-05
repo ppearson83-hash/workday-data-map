@@ -1,0 +1,3 @@
+Stock plan ID,Name,Vesting,Eligibility
+BANK_SP_DEFERRED,Deferred share award,"Pro rata over the deferral period from the first anniversary, then 12 months' retention on vested shares","Material risk takers, for the share part of variable pay"
+BANK_SP_SHARESAVE,All-employee sharesave,Three or five year savings contract with an option to buy shares at a discount,UK employees with three months' service

@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+BANK_JC_CUSTOMER,Customer-facing,"Jobs that serve or advise customers; customer outcomes and vulnerable customer training are required, and incentives carry no product sales targets"
+BANK_JC_CONTROL,Risk and control,"Second and third line jobs; their pay is set by objectives of the control function, not the results of the business they oversee"
+BANK_JC_OPSTECH,Operations and technology,"Payments, operations and technology jobs; payments and production access depend on current training"
+BANK_JC_CENTRAL,Central and executive,"Executive, treasury, finance, people and legal jobs"

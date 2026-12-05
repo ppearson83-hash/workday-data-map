@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+RE_JFG_SITE,Site operations,Jobs based at a property; their cost is charged to the property and recovered where leases allow.,RE_JF_ENGINEERING;RE_JF_SITESVC;RE_JF_RESI,2000-01-01,no
+RE_JFG_OPS,Property operations,Property management and leasing.,RE_JF_PROPMGMT;RE_JF_LEASING,2000-01-01,no
+RE_JFG_INV,Investment management,"Asset management, investments and development.",RE_JF_ASSETMGMT;RE_JF_INVEST;RE_JF_DEV,2000-01-01,no
+RE_JFG_CORP,Corporate,Accounting and corporate functions.,RE_JF_ACCT;RE_JF_CORP,2000-01-01,no

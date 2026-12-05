@@ -1,0 +1,30 @@
+Summary ID,Name,Parent,Statement
+UTIL_S_BS,Balance sheet,,Balance sheet
+UTIL_S_ASSETS,Assets,UTIL_S_BS,Balance sheet
+UTIL_S_PLANT,Utility plant,UTIL_S_ASSETS,Balance sheet
+UTIL_S_CASH,Cash and cash equivalents,UTIL_S_ASSETS,Balance sheet
+UTIL_S_AR,Receivables and accrued revenue,UTIL_S_ASSETS,Balance sheet
+UTIL_S_INV,"Fuel, gas in storage and materials",UTIL_S_ASSETS,Balance sheet
+UTIL_S_PREPAID,Prepayments,UTIL_S_ASSETS,Balance sheet
+UTIL_S_REGA,Regulatory assets,UTIL_S_ASSETS,Balance sheet
+UTIL_S_OTHA,Other non-current assets,UTIL_S_ASSETS,Balance sheet
+UTIL_S_IC_A,Intercompany assets,UTIL_S_ASSETS,Balance sheet
+UTIL_S_LIAB,Liabilities,UTIL_S_BS,Balance sheet
+UTIL_S_AP,Payables and accruals,UTIL_S_LIAB,Balance sheet
+UTIL_S_CUSTL,Customer deposits and advances,UTIL_S_LIAB,Balance sheet
+UTIL_S_REGL,Regulatory liabilities,UTIL_S_LIAB,Balance sheet
+UTIL_S_TAXL,Tax and payroll liabilities,UTIL_S_LIAB,Balance sheet
+UTIL_S_NCL,Long-term debt and other non-current liabilities,UTIL_S_LIAB,Balance sheet
+UTIL_S_IC_L,Intercompany liabilities,UTIL_S_LIAB,Balance sheet
+UTIL_S_EQUITY,Equity,UTIL_S_BS,Balance sheet
+UTIL_S_PL,Income statement,,Income statement
+UTIL_S_REV,Operating revenues,UTIL_S_PL,Income statement
+UTIL_S_FUEL,"Fuel, purchased power and gas",UTIL_S_PL,Income statement
+UTIL_S_OM,Operations and maintenance,UTIL_S_PL,Income statement
+UTIL_S_PEOPLE,Labour and benefits,UTIL_S_OM,Income statement
+UTIL_S_AG,"Customer, administrative and general",UTIL_S_OM,Income statement
+UTIL_S_DA,"Depreciation, accretion and amortisation",UTIL_S_PL,Income statement
+UTIL_S_TOTI,Taxes other than income,UTIL_S_PL,Income statement
+UTIL_S_OTHER,Other income and deductions,UTIL_S_PL,Income statement
+UTIL_S_TAX,Income tax,UTIL_S_PL,Income statement
+UTIL_S_STAT,Statistics,,Statistical

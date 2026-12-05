@@ -1,0 +1,12 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+NFP_SAL_US,Salary,US base salary,USD,Pay range of the grade,Employees in Example Relief Network Inc
+NFP_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees in Example Relief Network UK
+NFP_SAL_KE,Salary,Kenya national staff salary,KES,Pay range of the grade; the national collective agreement sets the floor,National staff in Example Relief Network Kenya
+NFP_SAL_INTL,Salary,International staff salary,USD,USD pay range of the grade,International staff posted to Kenya on an international contract
+NFP_HRLY_KE,Hourly,Kenya hourly pay (drivers and field support),KES,Hourly rate from the collective agreement scale; overtime at 1.5 times,Field drivers and hourly field support in Kenya
+NFP_HRLY_US,Hourly,US hourly pay (interns),USD,22 USD an hour,Interns in the US
+NFP_AL_HOUSING_KE,Allowance,Housing allowance (Kenya national staff),KES,"15% of base pay, as the national collective agreement sets",National staff in Kenya
+NFP_AL_HARDSHIP,Allowance,Hardship allowance,USD,"15% of base pay at Kisumu, 25% at northern drylands duty stations",International staff at a hardship duty station
+NFP_AL_RR,Allowance,Rest and recuperation travel allowance,USD,Flat 900 USD per R&R cycle,Staff at duty stations with an R&R cycle
+NFP_AL_ONCALL,Allowance,Emergency on-call allowance,KES,6000 KES per on-call week,Emergency response team members on the on-call rota
+NFP_AL_RELOC,Allowance,Relocation allowance,USD,One month of base pay on arrival,International staff starting a posting

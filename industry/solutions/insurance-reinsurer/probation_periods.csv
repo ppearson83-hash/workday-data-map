@@ -1,0 +1,5 @@
+Probation period ID,Country,Length,Notes
+XRE_PR_BM,BM,3 months,One week notice either side during probation
+XRE_PR_UK,GB,6 months,One week notice either side during probation; senior managers are not hired on probation once approved
+XRE_PR_CH,CH,3 months,Seven days notice either side (Swiss code of obligations)
+XRE_PR_US,US,None (at-will employment),

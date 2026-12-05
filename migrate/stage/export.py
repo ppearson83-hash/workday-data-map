@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from staging.location import LocationError, require_private_run  # noqa: E402
+from staging.validate import ContractError, validate  # noqa: E402
 
 
 def main(run_dir, out, *names):
@@ -22,9 +23,10 @@ def main(run_dir, out, *names):
         require_private_run(run)   # INT-023: a tenant run is read only from the private store
     except LocationError as e:
         sys.exit(f'staging: {e}')
-    manifest = json.loads((run / 'manifest.json').read_text())
-    if manifest.get('contract_version') != 1:
-        sys.exit(f'staging contract version {manifest.get("contract_version")} is not supported')
+    try:
+        manifest = validate(run, files=False)   # the one contract check (INT-029); the files are checked below
+    except ContractError as e:
+        sys.exit(f'staging: {e}')
     result = {'run_id': manifest['run_id'], 'as_of': manifest['as_of'], 'tables': {}, 'manifest': {}}
     for name in names:
         schema, table = name.split('.')

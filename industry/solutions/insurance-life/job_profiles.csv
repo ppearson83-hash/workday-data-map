@@ -1,0 +1,25 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+LIFE_JP_CEO,LIFE_JP_CEO,Chief Executive Officer,Leads the group; UK chief executive function holder for the UK company.,LIFE_JF_EXEC,Executive vice president,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_CFO,LIFE_JP_CFO,Chief Financial Officer,"Owns financial reporting across US GAAP, IFRS 17 and statutory books.",LIFE_JF_FIN,Executive vice president,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_CRO,LIFE_JP_CRO,Chief Risk Officer,Runs the risk framework and the own risk and solvency assessment; UK chief risk function.,LIFE_JF_RISK,Executive vice president,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_CHIEF_ACT,LIFE_JP_CHIEF_ACT,Chief Actuary,Signs the US actuarial opinion on reserves and sets valuation assumptions.,LIFE_JF_ACT,Director,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_UK_ACT_FN,LIFE_JP_UK_ACT_FN,"Chief Actuary, UK (actuarial function holder)",Leads the UK actuarial function and its report to the board; a senior manager role approved by the regulator.,LIFE_JF_ACT,Director,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_VAL_ACT,LIFE_JP_VAL_ACT,Valuation Actuary,"Runs the quarterly reserve valuation, IBNR and the assumption unlock.",LIFE_JF_ACT,Individual contributor,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_PRICING_ACT,LIFE_JP_PRICING_ACT,Pricing Actuary,Prices new products and reprices in-force where policy terms allow.,LIFE_JF_ACT,Individual contributor,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_ACT_ANALYST,LIFE_JP_ACT_ANALYST,Actuarial Analyst,Builds models and experience studies while passing professional exams.,LIFE_JF_ACT,Individual contributor,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_UW,LIFE_JP_UW,Life Underwriter,Assesses medical and financial evidence on applications and sets the rating.,LIFE_JF_UW,Individual contributor,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_UW_MGR,LIFE_JP_UW_MGR,Underwriting Manager,Leads the underwriting team and holds the highest approval limit.,LIFE_JF_UW,Manager,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_CLAIMS,LIFE_JP_CLAIMS,Claims Examiner,"Assesses death and disability claims, contestability and beneficiary checks.",LIFE_JF_CLAIMS,Individual contributor,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_POLSVC,LIFE_JP_POLSVC,Policy Service Associate,"Handles policy changes, loans and surrenders and takes customer calls; paid hourly.",LIFE_JF_POLSVC,Individual contributor,LIFE_JC_MAINT,yes,2000-01-01,no
+LIFE_JP_AGENT,LIFE_JP_AGENT,Career Agent,Licensed producer who sells individual life and annuity policies; paid mainly by commission.,LIFE_JF_AGENCY,Individual contributor,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_AGENCY_MGR,LIFE_JP_AGENCY_MGR,Agency Manager,"Recruits, trains and supervises career agents; paid an override on their commission.",LIFE_JF_AGENCY,Manager,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_REG_REP,LIFE_JP_REG_REP,Annuity Sales Desk Representative,Registered representative who takes variable and fixed annuity business by phone.,LIFE_JF_AGENCY,Individual contributor,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_ADVISER,LIFE_JP_ADVISER,Financial Adviser (UK),Gives regulated pension and protection advice; a certified role.,LIFE_JF_AGENCY,Individual contributor,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_MKT,LIFE_JP_MKT,Marketing Manager,Runs product marketing and agent sales materials through compliance review.,LIFE_JF_MKT,Manager,LIFE_JC_ACQ,yes,2000-01-01,no
+LIFE_JP_COMPLIANCE,LIFE_JP_COMPLIANCE,Compliance Officer (UK),Runs compliance monitoring and the senior manager and certification register; compliance oversight function holder.,LIFE_JF_RISK,Manager,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_PM,LIFE_JP_PM,Portfolio Manager,Manages separate account and general account portfolios within the mandate.,LIFE_JF_INV,Individual contributor,LIFE_JC_INV,yes,2000-01-01,no
+LIFE_JP_CONTROLLER,LIFE_JP_CONTROLLER,Financial Controller,"Approves journals, closes the books and owns the reconciliations.",LIFE_JF_FIN,Director,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_ACCT,LIFE_JP_ACCT,Staff Accountant,"Posts journals and reconciles accounts, including the reserve and separate account feeds.",LIFE_JF_FIN,Individual contributor,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_HRBP,LIFE_JP_HRBP,HR Business Partner,"Supports an organisation on hires, changes, leave, relations and leavers.",LIFE_JF_PEOPLE,Individual contributor,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_ENG,LIFE_JP_ENG,Software Engineer,Builds and runs policy administration and valuation integrations.,LIFE_JF_TECH,Individual contributor,LIFE_JC_OVH,yes,2000-01-01,no
+LIFE_JP_COUNSEL,LIFE_JP_COUNSEL,Legal Counsel,"Advises on products, distribution agreements and regulation.",LIFE_JF_LEGAL,Individual contributor,LIFE_JC_OVH,yes,2000-01-01,no

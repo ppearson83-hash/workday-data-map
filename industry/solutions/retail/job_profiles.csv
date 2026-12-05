@@ -1,0 +1,32 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+RTL_JP_SALES_ASSOC,RTL_JP_SALES_ASSOC,Sales Associate,Serves customers on the floor and at the till; part time or seasonal for most people.,RTL_JF_STOREASSOC,Individual contributor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_CASHIER,RTL_JP_CASHIER,Cashier,"Runs a till, takes tender and checks age on restricted items.",RTL_JF_STOREASSOC,Individual contributor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_STOCK_ASSOC,RTL_JP_STOCK_ASSOC,Stock and Replenishment Associate,"Unloads deliveries, fills the floor and counts stock; early-morning shifts.",RTL_JF_STOREASSOC,Individual contributor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_KEYHOLDER,RTL_JP_KEYHOLDER,Keyholder,"Opens and closes the store, runs the cash office and leads the shift when no manager is in.",RTL_JF_STOREASSOC,Supervisor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_TEAM_LEAD,RTL_JP_TEAM_LEAD,Department Team Leader,"Leads a department team, its schedule and its stock.",RTL_JF_STOREASSOC,Supervisor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_VM,RTL_JP_VM,Visual Merchandiser,Sets the floor and windows to the plan across a district.,RTL_JF_VM,Individual contributor,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_ASM,RTL_JP_ASM,Assistant Store Manager,Runs the store with the store manager; paid overtime because most of the job is on the floor.,RTL_JF_STOREMGMT,Manager,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_SM,RTL_JP_SM,Store Manager,"Owns the store P&L, its people, schedule, stock and safety.",RTL_JF_STOREMGMT,Manager,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_DM,RTL_JP_DM,District Manager,Leads four to six stores and their managers.,RTL_JF_STOREMGMT,Director,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_RD,RTL_JP_RD,Regional Director,Leads the districts in a region.,RTL_JF_STOREMGMT,Vice president,RTL_JC_STORE,yes,2000-01-01,no
+RTL_JP_DC_ASSOC,RTL_JP_DC_ASSOC,Warehouse Associate,"Receives, picks and packs at a distribution centre.",RTL_JF_DIST,Individual contributor,RTL_JC_SUPPLY,yes,2000-01-01,no
+RTL_JP_MHE_OP,RTL_JP_MHE_OP,Forklift and MHE Operator,Drives forklifts and powered pallet trucks; needs a current licence.,RTL_JF_DIST,Individual contributor,RTL_JC_SUPPLY,yes,2000-01-01,no
+RTL_JP_DC_SUP,RTL_JP_DC_SUP,Distribution Shift Supervisor,Runs a shift at a distribution centre.,RTL_JF_DIST,Supervisor,RTL_JC_SUPPLY,yes,2000-01-01,no
+RTL_JP_DC_MGR,RTL_JP_DC_MGR,Distribution Centre Manager,Runs a distribution centre.,RTL_JF_DIST,Director,RTL_JC_SUPPLY,yes,2000-01-01,no
+RTL_JP_ECOM_MGR,RTL_JP_ECOM_MGR,E-commerce Manager,Runs the online store and marketplaces.,RTL_JF_ECOM,Manager,RTL_JC_DIGITAL,yes,2000-01-01,no
+RTL_JP_CS_ADVISOR,RTL_JP_CS_ADVISOR,Customer Service Advisor,"Handles order, return and gift card questions.",RTL_JF_CS,Individual contributor,RTL_JC_DIGITAL,yes,2000-01-01,no
+RTL_JP_BUYER,RTL_JP_BUYER,Buyer,Buys a merchandise category within its open-to-buy.,RTL_JF_BUYING,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_ALLOCATOR,RTL_JP_ALLOCATOR,Merchandise Planner and Allocator,Plans stock by store and week; certifies markdown and returns rates.,RTL_JF_PLANNING,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_MKT_MGR,RTL_JP_MKT_MGR,Marketing and Loyalty Manager,Runs promotions and the loyalty programme.,RTL_JF_MKT,Manager,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_LP_INV,RTL_JP_LP_INV,Loss Prevention Investigator,Investigates stock and cash losses across a region.,RTL_JF_LP,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_LP_MGR,RTL_JP_LP_MGR,Loss Prevention Manager,"Owns shrink, store security and the count programme.",RTL_JF_LP,Manager,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_SALES_AUDIT,RTL_JP_SALES_AUDIT,Sales Audit Analyst,Ties each store-day from the tills to the bank and the ledger.,RTL_JF_FIN,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_ACCT,RTL_JP_ACCT,Retail Accountant,"Posts journals, reconciles tender, inventory and customer liabilities.",RTL_JF_FIN,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_AP,RTL_JP_AP,Accounts Payable Specialist,Matches merchandise and other supplier invoices and pays them.,RTL_JF_FIN,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_CONTROLLER,RTL_JP_CONTROLLER,Financial Controller,Approves journals and closes the periods for their companies.,RTL_JF_FIN,Manager,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_CFO,RTL_JP_CFO,Chief Financial Officer,"Owns finance, sales audit and the group results.",RTL_JF_EXEC,Executive vice president,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_CEO,RTL_JP_CEO,Chief Executive Officer,Runs the group.,RTL_JF_EXEC,Chief executive,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_PEOPLE_PARTNER,RTL_JP_PEOPLE_PARTNER,People Partner,"Supports store, district and distribution managers on people matters.",RTL_JF_PEOPLE,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_PAYROLL,RTL_JP_PAYROLL,Payroll and Time Specialist,Closes time each week and sends the weekly payroll.,RTL_JF_PEOPLE,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_SCHED,RTL_JP_SCHED,Workforce Scheduling Analyst,"Builds the labour model, loads forecasts and checks schedules against the rules.",RTL_JF_PEOPLE,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no
+RTL_JP_TECH,RTL_JP_TECH,Retail Systems Engineer,"Runs point of sale, time clocks and the integrations.",RTL_JF_TECH,Individual contributor,RTL_JC_CENTRAL,yes,2000-01-01,no

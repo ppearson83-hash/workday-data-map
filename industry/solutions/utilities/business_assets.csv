@@ -1,0 +1,5 @@
+Asset ID,Name,Company,Work order,Spend category,Regulatory account,Location,In service,Cost (USD),Depreciation
+UTIL_AST_0001,Elm Street substation power transformer 1,UTIL_CO_ELEC,UTIL_WO_SUBSTN_ELM,UTIL_SC_SUBSTN_EQUIP,UTIL_RA_101,UTIL_LOC_NORTH,2028-06-30,2400000,"Group rate for station equipment, 2.4% a year"
+UTIL_AST_0002,Elm Street substation switchgear,UTIL_CO_ELEC,UTIL_WO_SUBSTN_ELM,UTIL_SC_SUBSTN_EQUIP,UTIL_RA_101,UTIL_LOC_NORTH,2028-06-30,850000,"Group rate for station equipment, 2.4% a year"
+UTIL_AST_0003,Bucket truck 55 ft (North crews),UTIL_CO_ELEC,,UTIL_SC_VEHICLES,UTIL_RA_101,UTIL_LOC_NORTH,2027-02-15,310000,"General plant bought direct to 1340, 10 years straight line"
+UTIL_AST_0004,Digger derrick (gas and line crews),UTIL_CO_GAS,,UTIL_SC_VEHICLES,UTIL_RA_101,UTIL_LOC_GASOPS,2027-03-15,280000,"General plant bought direct to 1340, 10 years straight line"

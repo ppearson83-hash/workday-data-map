@@ -1,0 +1,10 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+GEN_SAL_US,Salary,US base salary,USD,Pay range of the grade,Salaried employees in Example Works Inc
+GEN_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Salaried employees in Example Works UK Ltd
+GEN_HR_US,Hourly,US field hourly rate,USD,Pay range of the T1 or T2 grade; overtime at 1.5x over 40 hours,Field technicians in Example Works Inc
+GEN_HR_UK,Hourly,UK field hourly rate,GBP,Pay range of the T1 or T2 grade; apprentices at the apprentice rate or more,Field technicians and apprentices in Example Works UK Ltd
+GEN_COM_US,Commission,Account manager commission,USD,"70/30 base and variable; 4% of invoiced equipment margin, 8% of new maintenance agreements",Account managers and sales directors in Example Works Inc
+GEN_COM_UK,Commission,Account manager commission (UK),GBP,"70/30 base and variable; 4% of invoiced equipment margin, 8% of new maintenance agreements",Account managers and sales directors in Example Works UK Ltd
+GEN_ALW_TOOLS,Allowance,Tool allowance,USD,40 per month,Field technicians who use their own hand tools
+GEN_ALW_STANDBY,Allowance,Standby allowance,USD,150 per standby week,Field technicians on the out-of-hours rota
+GEN_ALW_STANDBY_UK,Allowance,Standby allowance (UK),GBP,120 per standby week,Field technicians on the out-of-hours rota in the UK

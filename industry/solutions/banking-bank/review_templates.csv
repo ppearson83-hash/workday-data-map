@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+BANK_RT_ANNUAL,Annual performance and conduct review,November to January; feeds the pay review and bonus,Objectives (what); behaviours and conduct (how); conduct breaches and risk events recorded by risk and compliance; manager ratings; calibration,What: 1 to 5; How: Meets / Below (any proven breach)
+BANK_RT_FIT_PROPER,Annual fitness and propriety assessment,"Before each certificate renewal, and on any new information","Honesty, integrity and reputation; competence and capability; financial soundness; regulatory references and screening; outcome",Certify / Do not certify
+BANK_RT_SOR,Statement of responsibilities review,Every year and whenever a senior manager's responsibilities change,Prescribed responsibilities held; overall responsibilities; handover; changes to send to the regulator,Confirmed / Changed
+BANK_RT_PROBATION,End of probation review,Two weeks before probation ends,"Objectives; conduct; required training and qualifications; outcome: confirm, extend or end",Confirm / extend / end

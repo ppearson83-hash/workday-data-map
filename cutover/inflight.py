@@ -93,6 +93,7 @@ def owner(item):
     return (item['delegator'] if item['kind'] == 'delegation' else item['awaiting']) or UNASSIGNED
 
 
+# MIGRATION RULE MIG-16 (migrate/PLAYBOOK.md)
 def outcome(item, cutover, target):
     """(outcome, reason) for one checked open item."""
     kind, status = item['kind'], item['status']
@@ -108,7 +109,12 @@ def outcome(item, cutover, target):
             return 're_raise', 'the delegation starts after it ends'
         if target == 'business_central':
             return 're_raise', 'Business Central approval substitutes are set up by a person'
-        return 'carried', 'continues as a dated delegation in the approvals inbox'
+        if item.get('scope'):
+            return 're_raise', 'the delegation covers only some processes in Workday; re-create it in the inbox for those processes'
+        if (ends - max(_day(item.get('from')) or cutover, cutover)).days >= 366:
+            return 're_raise', 'the delegation runs longer than a year, the most the approvals inbox allows'
+        # Never carried: only the delegator may hand someone their approvals (core 0062, Platform review R3-2).
+        return 're_raise', 'the delegator re-creates it in the approvals inbox; delegations are not carried'
     decided = _day(item.get('decided_on'))
     if status in DECIDED or (decided is not None and decided < cutover):
         return 'closed', 'decided in Workday before cutover'

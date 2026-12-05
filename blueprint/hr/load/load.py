@@ -50,6 +50,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from staging.location import LocationError, require_private_run  # noqa: E402
+from staging.validate import ContractError, validate  # noqa: E402
 
 SYSTEM = 'workday'
 
@@ -109,9 +110,10 @@ def sha256(path: Path) -> str:
 
 
 def read_manifest(run: Path) -> dict:
-    m = json.loads((run / 'manifest.json').read_text())
-    if m.get('contract_version') != 1:
-        sys.exit(f'{run}: staging contract version {m.get("contract_version")} is not 1')
+    try:
+        m = validate(run)   # INT-029: the one contract check
+    except ContractError as e:
+        sys.exit(f'staging: {e}')
     core = m.get('schemas', {}).get('core')
     if not core:
         sys.exit(f'{run}: the run has no core schema')

@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+BANK_CUC_BUSINESS,Business banking,Fees debited from the customer's own account; no collections calls
+BANK_CUC_CORPORATE,Corporate banking,Invoices with purchase order numbers; relationship manager chases overdue fees
+BANK_CUC_COUNTERPARTY,Treasury counterparty,"Banks and clearing houses: used as the Counterparty worktag on nostros, derivatives and repos; invoiced only for agency fees"

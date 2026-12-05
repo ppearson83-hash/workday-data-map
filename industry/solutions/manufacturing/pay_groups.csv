@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+MFG_PG_US_WEEKLY,US hourly weekly,MFG_CO_US,"Weekly (Sunday to Saturday, paid the following Friday)",External payroll provider (US)
+MFG_PG_US_SEMI,US salaried semi-monthly,MFG_CO_US,Semi-monthly,External payroll provider (US)
+MFG_PG_UK_WEEKLY,UK hourly weekly,MFG_CO_UK,"Weekly (Monday to Sunday, paid the following Friday)",External payroll provider (UK)
+MFG_PG_UK_MONTHLY,UK salaried monthly,MFG_CO_UK,Monthly,External payroll provider (UK)

@@ -1,0 +1,18 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+RTL Trial balance by company and book,Chart of accounts and books load; every journal posts,Ledger account balances,Company; book code; period,Company; account; summary; book code; opening; activity; closing,RTL Controller
+RTL Store-day tie-out,Every audited store-day reaches the ledger and the bank,Journal line,Company; date range,Store; date; sales audit total; ledger total; deposit; card settlement; variance,RTL Sales Audit Analyst
+RTL Tender clearing ageing,Tender clearing accounts clear daily,Journal line,Company; as-of date,Account 1040-1080; store; channel; days outstanding; amount,RTL Sales Audit Analyst
+RTL Gift card and loyalty roll-forward,"Customer liabilities move only by issue, redemption, breakage and expiry",Journal line,Company; period,Account 2100 and 2110; opening; issued; redeemed; breakage or expiry; closing,RTL Accountant
+RTL Shrink by store and category,Count results and the shrink reserve post by store and category,Journal line,Company; period,Store; sales item; RTL CF Shrink Percent; reserve 1230; count adjustment,RTL Loss Prevention
+RTL Like-for-like sales by store and week,"Store, channel and merchandise worktags on every sale",Journal line,Fiscal year; week,Region; store; RTL CF Comparable Store; RTL CF Fiscal Week; this year; last year,RTL CFO
+RTL Labour to sales by store,Weekly hours and pay land by store,Journal line,Company; week,District; store; hours 9030; wages; net sales; RTL CF Labour Percent of Sales,RTL District Manager
+RTL Headcount by store and worker type,Positions and hires land in the right store and worker type,Worker,As-of date,District; store; job profile; employee type; time type; RTL CF Is Seasonal,RTL People Partner
+RTL Seasonal hires and conversions,"Seasonal hires, end dates and conversions to regular",Worker,Season,Store; worker; hire date; end date; converted; rehire eligible,RTL People Partner
+RTL 90-day attrition by store,Termination reasons and hire dates,Worker,Date range,Store; leavers within 90 days; reason; RTL CF Days Since Hire,RTL District Manager
+RTL Certifications due or lapsed by store,Required certifications are recorded and renewed,Worker,As-of date,Store; worker; certification; expiry; RTL CF Certificate Days Left,RTL Store Manager
+RTL Minors' hours check,Shifts for under-18s keep to the hour limits,Schedule shift,Week,Store; worker; date; start; end; RTL CF Age on Shift Date,RTL Scheduling Analyst
+RTL Schedule changes and penalty pay,Late schedule changes in predictive scheduling cities are paid,Schedule shift,Week,Store; worker; original shift; changed shift; penalty hours,RTL Scheduling Analyst
+RTL Pay in range by pay zone,Hourly rates sit in the zone range and above minimum wage,Worker,Company,Store; pay zone; grade; rate; RTL CF Position in Pay Zone,RTL Compensation Partner
+RTL Time off balances and blackout exceptions,Accruals run and peak blackout approvals are recorded,Worker,As-of date,Store; worker; plan; balance; requests in blackout; approver,RTL Absence Partner
+RTL Onboarding before first shift,Right-to-work and till courses are done before the first shift,Worker,Hire date range,Store; worker; first shift; right to work done; age-restricted course done,RTL Store Manager
+RTL Collective agreement coverage,Union members and agreement coverage are recorded,Worker,As-of date,Location; worker; agreement; union member; dues deducted,RTL People Partner

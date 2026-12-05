@@ -1,0 +1,10 @@
+Region ID,Name,Parent
+IB_RG_GLOBAL,Global,
+IB_RG_EMEA,Europe Middle East and Africa,IB_RG_GLOBAL
+IB_RG_UKI,UK and Ireland,IB_RG_EMEA
+IB_RG_EUR,Continental Europe,IB_RG_EMEA
+IB_RG_AMER,Americas,IB_RG_GLOBAL
+IB_RG_USE,US East,IB_RG_AMER
+IB_RG_USS,US South,IB_RG_AMER
+IB_RG_USW,US West,IB_RG_AMER
+IB_RG_ATL,Bermuda and Caribbean,IB_RG_AMER

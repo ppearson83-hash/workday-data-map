@@ -22,3 +22,7 @@ export function jobEligibility(c) {
   if (c.method === 'refresh_token' && c.person_check !== 'not_worker') return { eligible: false, reason: 'the last test could not confirm that no person stands behind this token' };
   return { eligible: true, reason: c.method === 'isu_password' ? 'attested Integration System User (no technical person check for direct login), last test passed' : 'service account, no worker behind the token, last test passed' };
 }
+
+// CONN-002: the workflow files on main that may read through the broker (connections/broker.mjs); the owner ticks, per
+// connection, which of them may use it.
+export const BROKER_WORKFLOWS = Object.freeze(['capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml', 'assessment-pull.yml']);

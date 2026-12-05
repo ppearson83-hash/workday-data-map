@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+XRE_PG_BM,Bermuda monthly,XRE_CO_BM,Monthly,External payroll provider (Bermuda)
+XRE_PG_UK,UK monthly,XRE_CO_UK,Monthly,External payroll provider (UK)
+XRE_PG_CH,Swiss monthly (13th salary in November),XRE_CO_CH,Monthly,External payroll provider (Switzerland)
+XRE_PG_US,US semi-monthly,XRE_CO_US,Semi-monthly,External payroll provider (US)

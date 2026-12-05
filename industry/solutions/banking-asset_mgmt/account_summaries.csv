@@ -1,0 +1,33 @@
+Summary ID,Name,Parent,Statement
+AM_S_BS,Balance sheet,,Balance sheet
+AM_S_ASSETS,Assets,AM_S_BS,Balance sheet
+AM_S_CASH,Cash and bank,AM_S_ASSETS,Balance sheet
+AM_S_AR,Fee receivables and accrued income,AM_S_ASSETS,Balance sheet
+AM_S_INVEST,Seed investments and treasury assets,AM_S_ASSETS,Balance sheet
+AM_S_LOANS,Loans and advances,AM_S_ASSETS,Balance sheet
+AM_S_PREPAID,Prepayments and other assets,AM_S_ASSETS,Balance sheet
+AM_S_NCA,Property and equipment,AM_S_ASSETS,Balance sheet
+AM_S_IC_A,Intercompany assets,AM_S_ASSETS,Balance sheet
+AM_S_LIAB,Liabilities,AM_S_BS,Balance sheet
+AM_S_AP,Payables and accruals,AM_S_LIAB,Balance sheet
+AM_S_REM,Remuneration liabilities,AM_S_LIAB,Balance sheet
+AM_S_CLIENT,Client and dealing liabilities,AM_S_LIAB,Balance sheet
+AM_S_TAXL,Tax and payroll liabilities,AM_S_LIAB,Balance sheet
+AM_S_NCL,Non-current liabilities,AM_S_LIAB,Balance sheet
+AM_S_IC_L,Intercompany liabilities,AM_S_LIAB,Balance sheet
+AM_S_EQUITY,Equity,AM_S_BS,Balance sheet
+AM_S_PL,Income statement,,Income statement
+AM_S_REV,Net revenue,AM_S_PL,Income statement
+AM_S_FEES,Gross fee income,AM_S_REV,Income statement
+AM_S_DISTCOST,Distribution costs and rebates,AM_S_REV,Income statement
+AM_S_FUNDCOST,Fund costs borne,AM_S_REV,Income statement
+AM_S_INVINC,Investment and treasury income,AM_S_PL,Income statement
+AM_S_OPEX,Operating expenses,AM_S_PL,Income statement
+AM_S_PEOPLE,Remuneration,AM_S_OPEX,Income statement
+AM_S_DATA,Investment data and research,AM_S_OPEX,Income statement
+AM_S_TECH,Technology and premises,AM_S_OPEX,Income statement
+AM_S_GA,General and administrative,AM_S_OPEX,Income statement
+AM_S_DA,Depreciation and amortisation,AM_S_OPEX,Income statement
+AM_S_OTHER,Other income and expense,AM_S_PL,Income statement
+AM_S_TAX,Income tax,AM_S_PL,Income statement
+AM_S_STAT,Statistics,,Statistical
