@@ -8,8 +8,10 @@ read(pages, file_name, sha256) returns:
     spec       a draft_contract spec without company_id or project (the caller adds them): name, customer {name},
                currency, effective_date, end_date, payment_terms_days, po_number, rate_card {rates: [{role, rate}]},
                lines [{line_type, amount, unit_price, quantity, label}], non_standard_terms [{kind, text, page}]
-    citations  [{path, value, page, quote}] for a value read from the page, or [{path, value, derived_from, how}] for
-               one worked out from cited values (a subscription's total, a line type implied by its rates)
+    citations  [{path, value, page, quote}] for a value read from the page, or [{path, value, derived_from, rule, how}]
+               for one worked out from cited values by a rule the server recomputes: 'rates' (a time-and-materials line
+               from its hourly rates), 'periods' (a subscription's periods between the dates, with its 'period') or
+               'product' (amount = unit price x quantity)
     unread     [{page, text, reason}] lines that look commercial but were not turned into a value
 
 The rules are fixed patterns, no model: a contract figure never depends on how a model reads it, and a person reviews
@@ -199,7 +201,7 @@ def read(pages, file_name='document.pdf', sha256=None):
         lines.append({'line_type': 'time_and_materials', 'revenue_treatment': 'as_delivered'})
         cites.append({'path': f'lines.{i}.line_type', 'value': 'time_and_materials',
                       'derived_from': [f'rate_card.rates.{k}.rate' for k in range(len(spec['rate_card']['rates']))],
-                      'how': 'the document gives hourly rates'})
+                      'rule': 'rates', 'how': 'the document gives hourly rates'})
     if milestones:
         total = sum(a for *_, a in milestones)
         for pno, line, label, amt in milestones:
@@ -221,9 +223,10 @@ def read(pages, file_name='document.pdf', sha256=None):
             n = -(-months_between(a, b) // per)
             lines[i].update(quantity=n, amount=float(fee * n))
             cites.append({'path': f'lines.{i}.quantity', 'value': n, 'derived_from': ['effective_date', 'end_date'],
-                          'how': f'{period} periods from {a} to {b}'})
+                          'rule': 'periods', 'period': period, 'how': f'{period} periods from {a} to {b}'})
             cites.append({'path': f'lines.{i}.amount', 'value': float(fee * n),
-                          'derived_from': [f'lines.{i}.unit_price', f'lines.{i}.quantity'], 'how': f'{fee} x {n}'})
+                          'derived_from': [f'lines.{i}.unit_price', f'lines.{i}.quantity'], 'rule': 'product',
+                          'how': f'{fee} x {n}'})
     if expense:
         add_line({'line_type': 'expense'}, {'line_type': (expense[0], expense[1], 'expense')})
     if pay:

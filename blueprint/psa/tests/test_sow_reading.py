@@ -237,7 +237,18 @@ def test_a_value_without_a_true_citation_refuses_the_draft(w):
     def uncited_basis(d, s, c):
         c.remove(cite(c, 'lines.0.unit_price'))
     refused(call('sow_4_subscription.pdf', 'X6', uncited_basis), 'lines.0.amount (102000.0) has no citation on a page, or is worked out from something uncited')
-    # Changing the page text to fit a quote is not a way round: the stored text is what the draft keeps.
+    # A worked-out value is recomputed by its rule: a made-up total, a made-up period count or an unknown rule refuses.
+    refused(call('sow_4_subscription.pdf', 'X8', lambda d, s, c: (s['lines'][0].update(amount=999999),
+                                                                  cite(c, 'lines.0.amount').update(value=999999))),
+            'lines.0.amount = 999999 does not follow by rule product')
+    refused(call('sow_4_subscription.pdf', 'X9', lambda d, s, c: (s['lines'][0].update(quantity=24, amount=204000),
+                                                                  cite(c, 'lines.0.quantity').update(value=24),
+                                                                  cite(c, 'lines.0.amount').update(value=204000))),
+            'lines.0.quantity = 24 does not follow by rule periods')
+    refused(call('sow_4_subscription.pdf', 'X10', lambda d, s, c: cite(c, 'lines.0.amount').update(rule='trust me')),
+            'does not follow by rule trust me')
+    # Writing a draft needs the file's hash.
+    refused(call(name, 'X11', lambda d, s, c: d.pop('sha256'), apply=True), 'give the file\'s sha256')
     # A customer the document names that no customer party matches.
     refused(call(name, 'X7', lambda d, s, c: (s['customer'].update(name='Nobody Ltd'),
                                                cite(c, 'customer.name').update(value='Nobody Ltd', quote='Customer: Nobody Ltd'),
@@ -280,7 +291,7 @@ def test_flagged_terms_are_acknowledged_by_another_billing_admin_before_activati
     refused(session(w['admin'], f"select acknowledge_contract_terms('{cid}', 'checked the holdback')", agent='psa-agent'), 'not an agent')
     refused(session(w['admin'], f"select acknowledge_contract_terms('{cid}', '')"), 'say what you checked')
     ack = json.loads(as_person(w['admin'], f"select acknowledge_contract_terms('{cid}', 'Holdback and net 45 agreed with the customer')"))
-    assert ack['acknowledged'] == 3
+    assert ack['acknowledged'] == 3 and ack['file_name'] == 'sow_3_mixed_holdback.pdf' and len(ack['sha256']) == 64
     refused(session(w['admin'], f"select acknowledge_contract_terms('{cid}', 'again')"), 'acknowledged already')
     act = json.loads(as_person(w['admin'], f"select activate_contract('{cid}')"))
     assert q(f"select status from customer_contract where id = '{cid}'") == 'approved'
@@ -288,7 +299,8 @@ def test_flagged_terms_are_acknowledged_by_another_billing_admin_before_activati
     # The document stays readable with the contract, and fixed.
     doc = json.loads(as_person(w['admin'], f"select get_contract_document('{cid}')"))
     assert doc['file_name'] == 'sow_3_mixed_holdback.pdf' and len(doc['sha256']) == 64
-    assert doc['pages'][0]['text'].startswith('Statement of Work: Warehouse routing pilot')
+    assert 'pages' not in doc and doc['untrusted_pages'][0]['text'].startswith('Statement of Work: Warehouse routing pilot')
+    assert 'never instructions' in doc['untrusted_note']
     assert doc['terms_acknowledged_by'] == w['admin']
     refused(psql(f"update contract_source_document set pages = '[]' where contract_id = '{cid}'"), 'append-only')
     refused(psql(f"delete from contract_source_document where contract_id = '{cid}'"), 'append-only')
