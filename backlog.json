@@ -9417,7 +9417,7 @@
     "PSA-006"
    ],
    "evidence": "blueprint/finance/lifecycle.md (Requisition Event runs Check Budget; Expense Report Event has manager / cost center approval with Check Budget; Spend Authorization Event); blueprint/finance/design.md principle 4; blueprint/finance/schema.sql budget and budget_line (no commitment table)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -10839,7 +10839,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

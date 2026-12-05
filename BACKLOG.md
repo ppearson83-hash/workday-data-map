@@ -5071,7 +5071,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-03, CEO-19. Depends on: PSA-007, PS
 
 ### PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.
 
@@ -5586,7 +5586,7 @@ Personas: cfo, ceo, chro. From wishes: CFO-12, CEO-02, MGR-21. Depends on: FIN-0
 
 ### FIN-022 Show budget, actuals, commitments and remaining at the moment of approval
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** A cost centre manager approves requisitions, expense reports and spend authorizations without seeing the budget, and learns at month end that the cost centre overspent. FIN-014 reports budget against actuals after the fact and has no commitments, and the published schema has budget lines but no commitment record and no budget check.
 
