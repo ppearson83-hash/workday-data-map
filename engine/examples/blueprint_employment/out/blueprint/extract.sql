@@ -3,8 +3,10 @@ select coalesce(json_agg(row_to_json(r)), '[]'::json)
 from (
   select
     (e.worker_number)::text as "worker_number",
-    (to_char(e.hire_date, 'YYYY-MM-DD'))::text as "hire_date"
+    (to_char(e.hire_date, 'YYYY-MM-DD'))::text as "hire_date",
+    (jp.title)::text as "business_title"
   from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
     order by w.person_id, (w.status <> 'terminated') desc, w.hire_date desc nulls last, w.worker_number desc) e
   join person p on p.id = e.person_id
+  left join job_profile jp on jp.id = e.job_profile_id
   order by e.worker_number) r;

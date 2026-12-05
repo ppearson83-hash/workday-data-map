@@ -420,7 +420,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-013",
@@ -699,6 +699,33 @@
    ],
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
    "status": "done"
+  },
+  {
+   "id": "PSA-022",
+   "title": "Keep expense receipts in private storage and hash them on the server",
+   "type": "build",
+   "problem": "Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.",
+   "outcome": "Receipt files live in private storage, the server computes the hash and reads the text itself, and the sample reviewer for rule R-EXP-001 can open the receipt behind an access check.",
+   "personas": [
+    "cfo",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A receipt upload stores the file in private storage and the server computes its SHA-256; a hash or receipt text supplied by the caller is ignored or rejected.",
+    "A line whose stored file does not match its recorded hash fails a check and is flagged.",
+    "The R-EXP-001 sample reviewer can open the receipt; someone without that role cannot, and every open is logged.",
+    "No receipt file or receipt text reaches the public site or the repo (SEC-003)."
+   ],
+   "depends_on": [
+    "PSA-012"
+   ],
+   "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
+   "status": "proposed"
   }
  ]
 }

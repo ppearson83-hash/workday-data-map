@@ -1,9 +1,9 @@
 {
   "summary": {
-    "bound": 2,
+    "bound": 3,
     "gap": 0,
     "unbound": 6,
-    "workday_sourced_fields": 8
+    "workday_sourced_fields": 9
   },
   "fields": [
     {
@@ -93,6 +93,20 @@
       "concept": null,
       "workday_source": "constant",
       "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "business_title",
+      "alias": "business_title",
+      "concept": "job.job_title",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "jp.title",
+      "columns": [
+        "job_profile.title",
+        "assignment.job_profile_id"
+      ],
+      "confidence": "medium"
     }
   ]
 }

@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+SAAS_CU_001,Sample Logistics Co (example),SAAS_CO_US,SAAS_RG_NA,USD,Net 30,Enterprise
+SAAS_CU_002,Placeholder Health Group (example),SAAS_CO_US,SAAS_RG_NA,USD,Net 45,Enterprise
+SAAS_CU_003,Fictional Retail Ltd (example),SAAS_CO_UK,SAAS_RG_UKI,GBP,Net 30,Mid-market
+SAAS_CU_004,Invented Engineering GmbH (example),SAAS_CO_UK,SAAS_RG_EUR,EUR,Net 30,Mid-market
+SAAS_CU_005,Demo Bakery Pty Ltd (example),SAAS_CO_AU,SAAS_RG_ANZ,AUD,Card on file,Self-serve

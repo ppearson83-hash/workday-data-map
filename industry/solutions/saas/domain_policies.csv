@@ -1,0 +1,53 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,SAAS Finance Setup Admin,View and modify,None
+Set Up: Accounts,SAAS Controller,View only,None
+Set Up: Accounting Rules,SAAS Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,SAAS Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,SAAS Finance Setup Admin,View and modify,None
+Set Up: Currencies,SAAS Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,SAAS Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,SAAS Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,SAAS Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,SAAS Finance Setup Admin,View and modify,None
+Set Up: Sale Item,SAAS Finance Setup Admin,View and modify,None
+Set Up: Sale Item,SAAS Revenue Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,SAAS Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,SAAS Deal Desk,View and modify,None
+Set Up: Advanced Revenue Allocations,SAAS Revenue Accountant,View and modify,None
+Set Up: Account Certifications,SAAS Controller,View and modify,None
+Set Up: Bank Reconciliation,SAAS Controller,View and modify,None
+Set Up: Consolidation,SAAS Controller,View and modify,None
+Set Up: Tax,SAAS Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,SAAS Revenue Accountant,View only,None
+Process: Customer Contract - View,SAAS Deal Desk,View only,None
+Process: Customer Contract - View,SAAS Revenue Integrations,None,Get only
+Process: Revenue Schedule - View,SAAS Revenue Accountant,View only,None
+Process: Revenue Schedule - View,SAAS Finance Auditor,View only,None
+Process: Billing Schedule - View,SAAS Billing Specialist,View only,None
+Process: Customer Invoice - View,SAAS Billing Specialist,View only,None
+Process: Customer Invoice - View,SAAS Collections Specialist,View only,None
+Process: Customer Invoice - Collections,SAAS Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,SAAS Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,SAAS Revenue Integrations,None,Get and put
+Process: Customer Payment Auto-Application,SAAS Collections Specialist,View and modify,None
+Process: Supplier Invoice,SAAS AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,SAAS AP Specialist,View and modify,None
+Process: Bank Reconciliation,SAAS Accountant,View and modify,None
+Process: Bank Statement - View,SAAS Accountant,View only,None
+Process: Accounting Center,SAAS Revenue Integrations,None,Get and put
+Process: Accounting Center,SAAS Accountant,View only,None
+Process: Intercompany,SAAS Accountant,View and modify,None
+Process: Accounting Adjustment - View,SAAS Accountant,View only,None
+Process: Business Asset Accounting,SAAS Accountant,View and modify,None
+Reports: Financial Accounting,SAAS Accountant,View only,None
+Reports: Financial Accounting,SAAS Controller,View only,None
+Reports: Financial Accounting,SAAS CFO,View only,None
+Reports: Financial Accounting,SAAS Finance Auditor,View only,None
+Reports: Revenue,SAAS Revenue Accountant,View only,None
+Reports: Revenue,SAAS CFO,View only,None
+Reports: Billing,SAAS Billing Specialist,View only,None
+Reports: Customer,SAAS Collections Specialist,View only,None
+Reports: Organization Customer Contract,SAAS Revenue Accountant,View only,None
+Reports: Banking,SAAS Controller,View only,None
+Reports: Currency Rates,SAAS Accountant,View only,None
+Customer Central Webservice,SAAS Revenue Integrations,None,Get and put

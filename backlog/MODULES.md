@@ -23,7 +23,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
 | 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 3 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
 | 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
@@ -62,14 +62,13 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
 | 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 3 | HR-031 A load login cannot undo HR events by inserting rescind or correction rows | P1 | proposed | yes |
-| 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
-| 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 7 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
-| 8 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
-| 9 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 10 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
+| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
+| 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
+| 7 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
+| 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
+| 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
 
 ## Finance app
 
@@ -77,10 +76,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
-| 2 | FIN-034 Least-privilege finance loader login | P2 | picked | yes |
-| 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012 |
-| 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
+| 1 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
 
@@ -88,10 +84,11 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
-| 2 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
-| 3 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
-| 4 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
+| 1 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | in_progress | yes |
+| 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
+| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
+| 4 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | proposed | waits on PSA-012 |
+| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 
 ## Tenant health
 
@@ -148,7 +145,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | picked | yes |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
 
@@ -160,13 +157,12 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | in_progress | yes |
+| 1 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | in_progress | waits on FAB-004, FAB-005 |
 | 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
-| 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
-| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
-| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
-| 7 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | yes |
+| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
+| 5 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
+| 6 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
@@ -207,3 +203,23 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+
+## Industry solutions
+
+Owns: `industry/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | IND-004 Full Workday solution for professional services | P2 | in_progress | yes |
+| 2 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 3 | IND-005 Generic baseline Workday solution | P2 | proposed | yes |
+| 4 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
+| 5 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
+| 6 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
+| 7 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
+| 8 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
+| 9 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
+| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
+| 11 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
+| 12 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
+| 13 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |

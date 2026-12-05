@@ -221,5 +221,15 @@
   "areas": [
    "operating-model"
   ]
+ },
+ {
+  "key": "industry",
+  "name": "Industry solutions",
+  "owns": [
+   "industry/"
+  ],
+  "areas": [
+   "industry"
+  ]
  }
 ]

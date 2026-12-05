@@ -86,6 +86,16 @@
       "special_category": false,
       "required": "O",
       "send_reason": "A leaver must load as terminated with the date their employment ended"
+    },
+    {
+      "record": "detail",
+      "field_id": "business_title",
+      "name": "business_title",
+      "label": "Job title or business title",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The title the worker shows on their profile; targets such as Salesforce Contact.Title read it (INT-042)"
     }
   ],
   "blank_fields": [],
