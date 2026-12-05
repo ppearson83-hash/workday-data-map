@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/508"
  },
  {
-  "number": 512,
-  "title": "CI-007: run e2e only when what it serves can change",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/512"
- },
- {
   "number": 515,
   "title": "INT-041: generic SCIM 2.0 connector (workers to SCIM Users)",
   "state": "Ready for review",
