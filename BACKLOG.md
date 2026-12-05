@@ -8693,7 +8693,7 @@ Personas: cfo, chro, cio. From wishes: . Depends on: OPM-001, FIN-009. Evidence:
 
 ### OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.
 
