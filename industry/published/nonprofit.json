@@ -667,11 +667,11 @@
        "America/Chicago",
        "en_US",
        "USD",
-       "1 Example Plaza",
-       "Floor 4",
-       "New York",
-       "NY",
-       "10017",
+       "100 Sample Avenue",
+       "",
+       "Chicago",
+       "IL",
+       "60601",
        "US",
        "no"
       ],
@@ -1392,6 +1392,17 @@
        "NFP_LOC_KSM",
        "Job management",
        ""
+      ],
+      [
+       "NFP_SUP_BOARD",
+       "Board of trustees",
+       "Supervisory",
+       "Top level",
+       "",
+       "",
+       "NFP_LOC_LON",
+       "Job management",
+       ""
       ]
      ]
     }
@@ -2050,7 +2061,7 @@
        "NFP_S_OTHER_CA",
        "Grant;Program",
        "D6",
-       "Tranches paid ahead of the partner spend report; cleared to 7000 as reports are accepted"
+       "Conditional sub-grants only: tranches paid ahead of the partner spend report, cleared to 7000 as each report is accepted. Unconditional sub-grants go through 2100 instead"
       ],
       [
        "1270",
@@ -2249,6 +2260,15 @@
        "Grant",
        "D6",
        "Pass-through money the network does not control"
+      ],
+      [
+       "2230",
+       "Unapplied receipts",
+       "Liability",
+       "NFP_S_DEFERRED",
+       "",
+       "D6",
+       "Gift and customer receipts not yet matched to a pledge, claim or invoice"
       ],
       [
        "2300",
@@ -3240,7 +3260,7 @@
      "Name": null,
      "Restriction class": {
       "via": "funds",
-      "why": "Each fund of the type gets this restriction class as its related worktag through Put_Related_Worktags_For_Worktag"
+      "why": "Each fund of the type gets this restriction class as its default related worktag through Put_Related_Worktags_For_Worktag; a default only, so a release can post Without donor restrictions on a restricted fund"
      },
      "Notes": null
     },
@@ -3259,7 +3279,7 @@
      "Fund hierarchy": "fund.included_in_fund_hierarchies",
      "Restriction class": {
       "via": "funds",
-      "why": "Loaded as the fund's related worktag with Put_Related_Worktags_For_Worktag"
+      "why": "Loaded as the fund's default related worktag with Put_Related_Worktags_For_Worktag; a default only, so the release line can carry Without donor restrictions on the same fund"
      },
      "Purpose or condition": null
     }
@@ -4461,7 +4481,7 @@
       ],
       [
        "NFP_GF_0008",
-       "Multi-year unrestricted pledge",
+       "Multi-year pledge (time restricted)",
        "NFP_GFH_MAJOR",
        "NFP_DN_0007",
        "NFP_PG_LIVE",
@@ -4842,7 +4862,7 @@
       [
        "NFP_PR_STANDARD",
        "Revenue category to deferred revenue",
-       "Revenue category is a grant, membership, fee or training category",
+       "Membership, fee or training billed in advance, or a grant advance received before its condition is met; reimbursable grant claims go straight from 1120 to income with no deferral",
        "Deferred revenue account on revenue_categories.csv"
       ],
       [
@@ -4873,7 +4893,7 @@
        "NFP_PR_STANDARD",
        "Unapplied cash",
        "Gift or customer receipt not yet matched",
-       "1010"
+       "2230"
       ],
       [
        "NFP_PR_STANDARD",
@@ -4884,13 +4904,13 @@
       [
        "NFP_PR_STANDARD",
        "Grants payable",
-       "Partner grant approved as an unconditional commitment",
+       "Unconditional partner sub-grant approved (expense 7000); each payment then debits this account",
        "2100 (2110 for instalments after a year)"
       ],
       [
        "NFP_PR_STANDARD",
        "Partner advance",
-       "Partner grant tranche paid before the spend report",
+       "Conditional partner sub-grant tranche paid before the spend report; cleared to 7000 when the report is accepted",
        "1260"
       ],
       [
@@ -4908,8 +4928,8 @@
       [
        "NFP_PR_STANDARD",
        "Bank and cash",
-       "Settlement from each bank account",
-       "1000"
+       "Settlement from each bank account to its own cash account",
+       "1000, 1010, 1020 or 1030"
       ],
       [
        "NFP_PR_STANDARD",
@@ -5071,16 +5091,16 @@
       [
        "NFP_AP_SHARED",
        "Shared costs pool",
-       "Cost center NFP_CC_SHARED, accounts 8000 to 8040",
+       "Cost center NFP_CC_SHARED (New York and London occupancy and group IT), accounts 8000 to 8040",
        "Headcount (9000) by cost center at month end",
-       "Every cost center in the program services, management and general, and fundraising branches"
+       "Every cost center in the three branches except NFP_CC_SHARED itself"
       ],
       [
        "NFP_AP_OCCUPANCY_KE",
        "Kenya office occupancy",
-       "Account 8000 for location NFP_LOC_NBO",
+       "Cost center NFP_CC_OPS_KE, account 8000 (Nairobi and Kisumu rent; never booked to NFP_CC_SHARED)",
        "Floor area (9010)",
-       "Kenya cost centers"
+       "Kenya cost centers other than NFP_CC_OPS_KE"
       ]
      ]
     },
@@ -7416,7 +7436,7 @@
        "Safeguarding and PSEA",
        "NFP_CI_INTERNAL",
        "12",
-       "All job profiles, volunteers and trustees",
+       "NFP_JP_CEO;NFP_JP_CFO;NFP_JP_PROG_DIR;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR;NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_WATER_ENG;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_MEAL;NFP_JP_SAFEGUARD;NFP_JP_FUNDRAISER;NFP_JP_MAJOR_GIFTS;NFP_JP_GRANTS_MGR;NFP_JP_ACCOUNTANT;NFP_JP_FIN_MGR;NFP_JP_HR_PARTNER;NFP_JP_VOL_COORD;NFP_JP_LOGISTICS;NFP_JP_DRIVER;NFP_JP_INTERN;NFP_JP_VOL_COMMUNITY;NFP_JP_VOL_EVENT;NFP_JP_TRUSTEE",
        "Funders and the charity regulator require every person to know how to spot and report abuse and exploitation"
       ],
       [
@@ -7424,12 +7444,12 @@
        "Code of conduct",
        "NFP_CI_INTERNAL",
        "12",
-       "All job profiles, volunteers and trustees",
+       "NFP_JP_CEO;NFP_JP_CFO;NFP_JP_PROG_DIR;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR;NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_WATER_ENG;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_MEAL;NFP_JP_SAFEGUARD;NFP_JP_FUNDRAISER;NFP_JP_MAJOR_GIFTS;NFP_JP_GRANTS_MGR;NFP_JP_ACCOUNTANT;NFP_JP_FIN_MGR;NFP_JP_HR_PARTNER;NFP_JP_VOL_COORD;NFP_JP_LOGISTICS;NFP_JP_DRIVER;NFP_JP_INTERN;NFP_JP_VOL_COMMUNITY;NFP_JP_VOL_EVENT;NFP_JP_TRUSTEE",
        "Signed on joining and every year"
       ],
       [
        "NFP_CERT_ENHANCED_CHECK",
-       "Enhanced criminal record and barred list check",
+       "Safeguarding clearance (criminal record check, barred lists where the law allows, or police clearance)",
        "NFP_CI_CHECKS",
        "36",
        "NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_SAFEGUARD;NFP_JP_MEAL;NFP_JP_VOL_COMMUNITY;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR",
@@ -7440,7 +7460,7 @@
        "Data protection",
        "NFP_CI_INTERNAL",
        "12",
-       "All job profiles",
+       "NFP_JP_CEO;NFP_JP_CFO;NFP_JP_PROG_DIR;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR;NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_WATER_ENG;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_MEAL;NFP_JP_SAFEGUARD;NFP_JP_FUNDRAISER;NFP_JP_MAJOR_GIFTS;NFP_JP_GRANTS_MGR;NFP_JP_ACCOUNTANT;NFP_JP_FIN_MGR;NFP_JP_HR_PARTNER;NFP_JP_VOL_COORD;NFP_JP_LOGISTICS;NFP_JP_DRIVER;NFP_JP_INTERN",
        "Donor and beneficiary personal data"
       ],
       [
@@ -7551,14 +7571,14 @@
        "US safeguarding check",
        "US",
        "Criminal record search, sex offender registry and two references",
-       "NFP_JP_SAFEGUARD;NFP_JP_PROG_MGR;NFP_JP_VOL_EVENT"
+       "NFP_JP_SAFEGUARD;NFP_JP_PROG_MGR"
       ],
       [
        "NFP_BC_UK_ENHANCED",
        "UK enhanced check with barred list",
        "GB",
        "Enhanced criminal record check with the children and adults barred lists, right to work, two references",
-       "NFP_JP_SAFEGUARD;NFP_JP_VOL_EVENT"
+       "NFP_JP_SAFEGUARD"
       ],
       [
        "NFP_BC_KE",
@@ -9931,7 +9951,7 @@
        "Approve",
        "NFP Manager",
        "More than 5 consecutive days, or R&R outside the cycle",
-       ""
+       "When a manager requested it for their own team, the step routes to the manager's manager: the process definition skips an approver who initiated"
       ],
       [
        "place_worker_on_leave",
@@ -11620,7 +11640,7 @@
        "Morgan",
        "Example",
        "Volunteer",
-       "NFP_SUP_CEO",
+       "NFP_SUP_BOARD",
        "NFP_JP_TRUSTEE",
        "NFP_LOC_LON",
        "2027-07-01",
@@ -11661,7 +11681,7 @@
    ]
   },
   "RC-03": {
-   "how": "A partner sub-grant is approved as an unconditional commitment to 7000 and 2100 with grant, programme and fund; each tranche is paid by settlement run, first to 1260 as an advance, then cleared to 7000 as the partner's spend report is accepted. Partners are suppliers of category Grantee partner, screened before the first payment.",
+   "how": "An unconditional partner sub-grant is approved to 7000 and 2100 with grant, programme and fund, and each instalment paid by settlement run debits 2100. A conditional sub-grant has no commitment entry: each tranche is paid to 1260 as an advance and cleared to 7000 when the partner's spend report is accepted. Partners are suppliers of category Grantee partner, screened before the first payment.",
    "bps": [
     "supplier_event",
     "supplier_invoice_event",
@@ -11721,7 +11741,7 @@
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Board, Chief executive, Director, Manager, Individual contributor).",
+  "management_level": "Created in the tenant before the job profiles load: the management levels they name (Board, Chief executive, Director, Manager, Individual contributor).",
   "unit_of_measure": "Create the units the sales items name before loading them (Claim, Member per year, Day, Term and Each).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
@@ -11741,7 +11761,7 @@
    "operations": 59,
    "domains": 94,
    "business_processes": 15,
-   "dry_run_rows": 315,
+   "dry_run_rows": 316,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12033,6 +12053,6 @@
  "counts": {
   "components": 59,
   "files": 81,
-  "lines": 1029
+  "lines": 1031
  }
 }

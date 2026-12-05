@@ -17,3 +17,4 @@ NFP_SUP_FIN,Finance and grants compliance,Supervisory,Division,NFP_SUP_CEO,,NFP_
 NFP_SUP_FIN_KE,Kenya finance,Supervisory,Department,NFP_SUP_FIN,,NFP_LOC_NBO,Position management,
 NFP_SUP_PEOPLE,People,Supervisory,Division,NFP_SUP_CEO,,NFP_LOC_LON,Position management,
 NFP_SUP_VOL,Volunteers,Supervisory,Department,NFP_SUP_PEOPLE,,NFP_LOC_KSM,Job management,
+NFP_SUP_BOARD,Board of trustees,Supervisory,Top level,,,NFP_LOC_LON,Job management,

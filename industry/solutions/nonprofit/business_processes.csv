@@ -67,7 +67,7 @@ propose_compensation_change,3,Approve,NFP Finance Director,Increase above 10% or
 request_one_time_payment,1,Initiate,NFP Manager,,R&R travel and on-call payments
 request_one_time_payment,2,Approve,NFP Compensation Partner,,
 request_time_off,1,Initiate,NFP Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
-request_time_off,2,Approve,NFP Manager,"More than 5 consecutive days, or R&R outside the cycle",
+request_time_off,2,Approve,NFP Manager,"More than 5 consecutive days, or R&R outside the cycle","When a manager requested it for their own team, the step routes to the manager's manager: the process definition skips an approver who initiated"
 place_worker_on_leave,1,Initiate,NFP Absence Partner,,
 place_worker_on_leave,2,Approve,NFP HR Partner,,
 return_from_leave,1,Initiate,NFP Absence Partner,,

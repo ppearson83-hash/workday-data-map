@@ -1,6 +1,6 @@
 Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
 NFP_LOC_NYC,Example Relief Network New York,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,1 Example Plaza,Floor 4,New York,NY,10017,US,no
-NFP_LOC_REMOTE_US,Example Relief Network Remote US,Business site,Remote,Standard_Hours_40,America/Chicago,en_US,USD,1 Example Plaza,Floor 4,New York,NY,10017,US,no
+NFP_LOC_REMOTE_US,Example Relief Network Remote US,Business site,Remote,Standard_Hours_40,America/Chicago,en_US,USD,100 Sample Avenue,,Chicago,IL,60601,US,no
 NFP_LOC_LON,Example Relief Network London,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,20 Placeholder Lane,,London,,N1 9AA,GB,no
 NFP_LOC_NBO,Example Relief Network Nairobi country office,Business site,Regional office,Standard_Hours_40,Africa/Nairobi,en_GB,KES,12 Sample Road,Example House,Nairobi,,00100,KE,no
 NFP_LOC_KSM,Example Relief Network Kisumu field office,Business site,Local office,Standard_Hours_40,Africa/Nairobi,en_GB,KES,5 Placeholder Street,,Kisumu,,40100,KE,no

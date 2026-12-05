@@ -43,7 +43,7 @@
    ]
   },
   "RC-03": {
-   "how": "A partner sub-grant is approved as an unconditional commitment to 7000 and 2100 with grant, programme and fund; each tranche is paid by settlement run, first to 1260 as an advance, then cleared to 7000 as the partner's spend report is accepted. Partners are suppliers of category Grantee partner, screened before the first payment.",
+   "how": "An unconditional partner sub-grant is approved to 7000 and 2100 with grant, programme and fund, and each instalment paid by settlement run debits 2100. A conditional sub-grant has no commitment entry: each tranche is paid to 1260 as an advance and cleared to 7000 when the partner's spend report is accepted. Partners are suppliers of category Grantee partner, screened before the first payment.",
    "bps": [
     "supplier_event",
     "supplier_invoice_event",
@@ -103,7 +103,7 @@
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Board, Chief executive, Director, Manager, Individual contributor).",
+  "management_level": "Created in the tenant before the job profiles load: the management levels they name (Board, Chief executive, Director, Manager, Individual contributor).",
   "unit_of_measure": "Create the units the sales items name before loading them (Claim, Member per year, Day, Term and Each).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
@@ -1961,7 +1961,7 @@
      "Name": null,
      "Restriction class": {
       "via": "funds",
-      "why": "Each fund of the type gets this restriction class as its related worktag through Put_Related_Worktags_For_Worktag"
+      "why": "Each fund of the type gets this restriction class as its default related worktag through Put_Related_Worktags_For_Worktag; a default only, so a release can post Without donor restrictions on a restricted fund"
      },
      "Notes": null
     },
@@ -1980,7 +1980,7 @@
      "Fund hierarchy": "fund.included_in_fund_hierarchies",
      "Restriction class": {
       "via": "funds",
-      "why": "Loaded as the fund's related worktag with Put_Related_Worktags_For_Worktag"
+      "why": "Loaded as the fund's default related worktag with Put_Related_Worktags_For_Worktag; a default only, so the release line can carry Without donor restrictions on the same fund"
      },
      "Purpose or condition": null
     }

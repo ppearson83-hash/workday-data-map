@@ -19,7 +19,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1210,Inventory - donated goods held for distribution,Asset,NFP_S_OTHER_CA,Fund;Program,D5,In-kind goods at the value the development team certified
 1220,Inventory - fundraising merchandise,Asset,NFP_S_OTHER_CA,,D1,
 1250,VAT recoverable,Asset,NFP_S_OTHER_CA,,D6,
-1260,Advances to partners - unspent sub-grant funds,Asset,NFP_S_OTHER_CA,Grant;Program,D6,Tranches paid ahead of the partner spend report; cleared to 7000 as reports are accepted
+1260,Advances to partners - unspent sub-grant funds,Asset,NFP_S_OTHER_CA,Grant;Program,D6,"Conditional sub-grants only: tranches paid ahead of the partner spend report, cleared to 7000 as each report is accepted. Unconditional sub-grants go through 2100 instead"
 1270,Staff advances for field travel,Asset,NFP_S_OTHER_CA,Cost center,D6,
 1300,Land and buildings,Asset,NFP_S_FIXED,,D1,
 1310,Vehicles and field equipment,Asset,NFP_S_FIXED,Fund;Location,D1,Bought on grants: the fund stays on the asset so disposal proceeds go back to it
@@ -42,6 +42,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2200,Deferred revenue - memberships and fees,Liability,NFP_S_DEFERRED,Customer,D1,"Dues and fees billed in advance, released monthly"
 2210,Refundable advances - conditional grants,Liability,NFP_S_DEFERRED,Grant;Fund,D1,Cash received before the grant conditions are met; released as eligible spend happens
 2220,Funds held as agent for partners,Liability,NFP_S_DEFERRED,Grant,D6,Pass-through money the network does not control
+2230,Unapplied receipts,Liability,NFP_S_DEFERRED,,D6,"Gift and customer receipts not yet matched to a pledge, claim or invoice"
 2300,Lease liability - current,Liability,NFP_S_LEASE,Location,D1,
 2310,Lease liability - non-current,Liability,NFP_S_LEASE,Location,D1,
 2400,Intercompany payable (due to affiliates),Liability,NFP_S_IC_L,Intercompany affiliate,D8,
