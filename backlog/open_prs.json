@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
  },
  {
-  "number": 475,
-  "title": "TH-026: Tenant Health Score per daily snapshot, with the ledger rows behind each move",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/475"
- },
- {
   "number": 478,
   "title": "PSA-014: read a statement of work into a draft contract, every value citing its page",
   "state": "Draft",
