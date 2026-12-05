@@ -62,7 +62,7 @@ propose_compensation_change,2,Approve,SAAS Compensation Partner,,
 propose_compensation_change,3,Approve,SAAS CFO,Increase above 15%,
 request_one_time_payment,1,Initiate,SAAS Manager,,Spot bonuses and on-call payments
 request_one_time_payment,2,Approve,SAAS Compensation Partner,,
-request_time_off,1,Initiate,SAAS Manager,,Employees request for themselves; managers can request for their team
+request_time_off,1,Initiate,SAAS Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
 request_time_off,2,Approve,SAAS Manager,More than 5 consecutive days,
 place_worker_on_leave,1,Initiate,SAAS Absence Partner,,
 place_worker_on_leave,2,Approve,SAAS HR Partner,,

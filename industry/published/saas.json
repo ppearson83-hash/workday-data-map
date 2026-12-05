@@ -4445,9 +4445,9 @@
        "IC1 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "44000",
-       "55000",
-       "66000",
+       "99200",
+       "124000",
+       "148800",
        "Annual"
       ],
       [
@@ -4478,9 +4478,9 @@
        "IC2 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "57600",
-       "72000",
-       "86400",
+       "129600",
+       "162000",
+       "194400",
        "Annual"
       ],
       [
@@ -4511,9 +4511,9 @@
        "IC3 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "73600",
-       "92000",
-       "110400",
+       "166400",
+       "208000",
+       "249600",
        "Annual"
       ],
       [
@@ -4544,9 +4544,9 @@
        "IC4 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "92000",
-       "115000",
-       "138000",
+       "208000",
+       "260000",
+       "312000",
        "Annual"
       ],
       [
@@ -4577,9 +4577,9 @@
        "IC5 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "112000",
-       "140000",
-       "168000",
+       "254400",
+       "318000",
+       "381600",
        "Annual"
       ],
       [
@@ -4610,9 +4610,9 @@
        "M1 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "86400",
-       "108000",
-       "129600",
+       "192000",
+       "240000",
+       "288000",
        "Annual"
       ],
       [
@@ -4643,9 +4643,9 @@
        "M2 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "110400",
-       "138000",
-       "165600",
+       "244800",
+       "306000",
+       "367200",
        "Annual"
       ],
       [
@@ -4676,9 +4676,9 @@
        "E1 AUD",
        "SAAS_CO_AU",
        "AUD",
-       "152000",
-       "190000",
-       "228000",
+       "332800",
+       "416000",
+       "499200",
        "Annual"
       ]
      ]
@@ -4827,7 +4827,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Twenty-one profiles, including every finance and deal desk job that a business process step names.",
+   "what": "Twenty-two profiles, including every finance and deal desk job that a business process step names, each with its job category, and US exempt status in its own file (interns are hourly and non-exempt).",
    "tables": [
     "job_profile"
    ],
@@ -4851,11 +4851,22 @@
      "Can be posted": "job_profile.is_job_public",
      "Effective date": "job_profile.created_effective_date",
      "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
     }
    },
    "operation": "Human_Resources.Submit_Job_Profile",
    "covers": [
     "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
    ],
    "n": 26,
    "files": [
@@ -4879,6 +4890,18 @@
        "SAAS_JP_SWE",
        "Software Engineer",
        "Designs and ships platform features.",
+       "SAAS_JF_ENG",
+       "Individual contributor",
+       "SAAS_JC_RD",
+       "yes",
+       "2000-01-01",
+       "no"
+      ],
+      [
+       "SAAS_JP_INTERN",
+       "SAAS_JP_INTERN",
+       "Intern",
+       "Works on a scoped project with a mentor for 10 to 12 weeks; paid hourly.",
        "SAAS_JF_ENG",
        "Individual contributor",
        "SAAS_JC_RD",
@@ -5127,6 +5150,126 @@
        "no"
       ]
      ]
+    },
+    {
+     "name": "job_exempt_status.csv",
+     "columns": [
+      "Job profile ID",
+      "Country",
+      "Exempt"
+     ],
+     "lines": [
+      [
+       "SAAS_JP_SWE",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_INTERN",
+       "US",
+       "no"
+      ],
+      [
+       "SAAS_JP_SRE",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_ENG_MGR",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_PM",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_AE",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_SALES_DIR",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_DEALDESK",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_MKT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_CONSULT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_SUPPORT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_CSM",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_GLACCT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_AP",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_CONTROLLER",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_REVACCT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_BILLING",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_COLLECT",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_FPA",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_CFO",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_HRBP",
+       "US",
+       "yes"
+      ],
+      [
+       "SAAS_JP_COUNSEL",
+       "US",
+       "yes"
+      ]
+     ]
     }
    ]
   },
@@ -5142,7 +5285,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Plans",
    "tb": "compensation.plans",
-   "what": "Base salary per company, an hourly plan for interns, a commission plan for quota-carrying sales, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
+   "what": "Base salary per company, an hourly plan for interns, a commission plan for account executives and sales directors in each company and currency, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
    "tables": [
     "bonus_plan",
     "merit_plan",
@@ -5243,7 +5386,23 @@
        "Account executive commission",
        "USD",
        "50/50 base and variable; 10% of first-year ARR",
-       "Account executives and sales directors"
+       "Account executives and sales directors in Example Cloud Inc"
+      ],
+      [
+       "SAAS_COM_AE_UK",
+       "Commission",
+       "Account executive commission (UK)",
+       "GBP",
+       "50/50 base and variable; 10% of first-year ARR",
+       "Account executives and sales directors in Example Cloud UK Ltd"
+      ],
+      [
+       "SAAS_COM_AE_AU",
+       "Commission",
+       "Account executive commission (Australia)",
+       "AUD",
+       "50/50 base and variable; 10% of first-year ARR",
+       "Account executives and sales directors in Example Cloud Pty Ltd"
       ],
       [
        "SAAS_ALW_HOME",
@@ -5407,14 +5566,14 @@
        "SAAS_PKG_UK",
        "UK employees",
        "SAAS_GR_IC1;SAAS_GR_IC2;SAAS_GR_IC3;SAAS_GR_IC4;SAAS_GR_M1;SAAS_GR_M2",
-       "SAAS_SAL_UK;SAAS_BP_CORP;SAAS_MP_ANNUAL;SAAS_SP_RSU_NEW",
+       "SAAS_SAL_UK;SAAS_BP_CORP;SAAS_MP_ANNUAL;SAAS_SP_RSU_NEW;SAAS_COM_AE_UK",
        "SAAS_ER_UK"
       ],
       [
        "SAAS_PKG_AU",
        "Australian employees",
        "SAAS_GR_IC1;SAAS_GR_IC2;SAAS_GR_IC3;SAAS_GR_IC4;SAAS_GR_M1",
-       "SAAS_SAL_AU;SAAS_BP_CORP;SAAS_MP_ANNUAL;SAAS_SP_RSU_NEW",
+       "SAAS_SAL_AU;SAAS_BP_CORP;SAAS_MP_ANNUAL;SAAS_SP_RSU_NEW;SAAS_COM_AE_AU",
        "SAAS_ER_AU"
       ]
      ]
@@ -5430,12 +5589,12 @@
       [
        "SAAS_ER_US_NON_SALES",
        "US employees not on commission",
-       "Company is Example Cloud Inc and job category is not Go to market, or the job is a marketing job"
+       "Company is Example Cloud Inc and the job profile is not an account executive or sales director"
       ],
       [
        "SAAS_ER_SALES",
        "Quota-carrying sales",
-       "Job family is Sales and the job profile is an account executive or sales director"
+       "Company is Example Cloud Inc and the job profile is an account executive or sales director"
       ],
       [
        "SAAS_ER_UK",
@@ -5887,12 +6046,13 @@
   {
    "id": "staffing_rules",
    "title": "Probation, notice and termination reasons",
-   "file": "staffing_rules.csv",
+   "file": "probation_periods.csv",
    "also": [
+    "notice_periods.csv",
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it.",
+   "what": "Probation periods (six months in the UK and Australia, none for at-will US staff) and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -5909,11 +6069,16 @@
     "HR-ONB"
    ],
    "fields": {
-    "staffing_rules.csv": {
-     "Rule ID": "notice_period.id",
-     "Kind": null,
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
      "Country": null,
-     "Value": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
      "Notes": null
     },
     "termination_reasons.csv": {
@@ -5926,53 +6091,57 @@
    "n": 33,
    "files": [
     {
-     "name": "staffing_rules.csv",
+     "name": "probation_periods.csv",
      "columns": [
-      "Rule ID",
-      "Kind",
+      "Probation period ID",
       "Country",
-      "Value",
+      "Length",
       "Notes"
      ],
      "lines": [
       [
        "SAAS_PR_US",
-       "Probation",
        "US",
        "None (at-will employment)",
        ""
       ],
       [
        "SAAS_PR_UK",
-       "Probation",
        "GB",
        "6 months",
        "One week notice either side during probation"
       ],
       [
        "SAAS_PR_AU",
-       "Probation",
        "AU",
        "6 months",
        "Matches the minimum employment period for unfair dismissal"
-      ],
+      ]
+     ]
+    },
+    {
+     "name": "notice_periods.csv",
+     "columns": [
+      "Notice period ID",
+      "Country",
+      "Length",
+      "Notes"
+     ],
+     "lines": [
       [
        "SAAS_NT_UK",
-       "Notice",
        "GB",
        "1 month (IC1-IC3), 3 months (IC4 and above, managers)",
        "Statutory minimum applies if longer"
       ],
       [
        "SAAS_NT_AU",
-       "Notice",
        "AU",
        "4 weeks, plus 1 week over age 45 with 2 years of service",
        "Fair Work minimum or more"
       ],
       [
        "SAAS_NT_US",
-       "Notice",
        "US",
        "2 weeks requested, not required",
        ""
@@ -6391,8 +6560,7 @@
    "method": "guided",
    "what": "Goal categories for company objectives, team key results and personal growth, and three review templates: the annual review that feeds merit and bonus, the end-of-probation review in the UK and Australia, and the 30-day check-in.",
    "tables": [
-    "goal_category",
-    "performance_review"
+    "goal_category"
    ],
    "bps": [],
    "domains": [
@@ -6484,7 +6652,7 @@
    "title": "Assignable roles",
    "file": "assignable_roles.csv",
    "method": "guided",
-   "what": "The finance roles that feed the role-based security groups: each is assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on.",
+   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on; HR, compensation and absence partners are assigned on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
    "tables": [
     "assignable_role"
    ],
@@ -6501,7 +6669,8 @@
      "Role ID": "assignable_role.id",
      "Name": null,
      "Assigned on": null,
-     "Who holds it": null
+     "Who holds it": null,
+     "Delivered": null
     }
    },
    "covers": [
@@ -6515,74 +6684,86 @@
       "Role ID",
       "Name",
       "Assigned on",
-      "Who holds it"
+      "Who holds it",
+      "Delivered"
      ],
      "lines": [
       [
        "SAAS Accountant",
        "SAAS Accountant",
        "Company",
-       "Staff accountants for the companies they keep the books for"
+       "Staff accountants for the companies they keep the books for",
+       "no"
       ],
       [
        "SAAS Controller",
        "SAAS Controller",
        "Company",
-       "One controller per company; approves journals and closes periods"
+       "One controller per company; approves journals and closes periods",
+       "no"
       ],
       [
        "SAAS Revenue Accountant",
        "SAAS Revenue Accountant",
        "Company",
-       "Revenue team for the contracting companies"
+       "Revenue team for the contracting companies",
+       "no"
       ],
       [
        "SAAS Billing Specialist",
        "SAAS Billing Specialist",
        "Company",
-       "Billing team for the contracting companies"
+       "Billing team for the contracting companies",
+       "no"
       ],
       [
        "SAAS Collections Specialist",
        "SAAS Collections Specialist",
        "Company",
-       "Collections team for the contracting companies"
+       "Collections team for the contracting companies",
+       "no"
       ],
       [
        "SAAS AP Specialist",
        "SAAS AP Specialist",
        "Company",
-       "Payables team for each company"
+       "Payables team for each company",
+       "no"
       ],
       [
        "SAAS Cost Center Manager",
        "SAAS Cost Center Manager",
        "Cost center",
-       "Budget owner for each cost center"
+       "Budget owner for each cost center",
+       "no"
       ],
       [
        "SAAS HR Partner",
        "SAAS HR Partner",
        "Supervisory organization",
-       "People partner for each part of the organisation"
+       "People partner for each part of the organisation",
+       "no"
       ],
       [
        "SAAS Compensation Partner",
        "SAAS Compensation Partner",
        "Supervisory organization",
-       "Reward team; sees pay for the organisations they support"
+       "Reward team; sees pay for the organisations they support",
+       "no"
       ],
       [
        "SAAS Absence Partner",
        "SAAS Absence Partner",
        "Supervisory organization",
-       "Leave and time off specialists"
+       "Leave and time off specialists",
+       "no"
       ],
       [
        "Manager",
        "Manager",
        "Supervisory organization",
-       "Delivered by Workday: the manager of each supervisory organisation"
+       "Delivered by Workday: the manager of each supervisory organisation",
+       "yes"
       ]
      ]
     }
@@ -7718,7 +7899,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Contracts to revenue, invoicing, cash, payables, journals, assets and close, each with who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: contracts to revenue, invoicing, cash, payables, journals, assets and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -8272,7 +8453,7 @@
        "Initiate",
        "SAAS Manager",
        "",
-       "Employees request for themselves; managers can request for their team"
+       "Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
       ],
       [
        "request_time_off",
@@ -8379,7 +8560,7 @@
    "title": "Calculated fields",
    "file": "calculated_fields.csv",
    "method": "guided",
-   "what": "ARR, months remaining, release buckets, ageing bands and the functional P&L line that the reports below rely on.",
+   "what": "Finance: ARR, months remaining, release buckets, ageing bands, gross margin and functional P&L lines. HR: compa-ratio, days to certification expiry and tenure band. The reports below rely on them.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -8499,13 +8680,17 @@
    "title": "Proof reports",
    "file": "reports.csv",
    "method": "guided",
-   "what": "Nine reports that prove the build works: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward.",
+   "what": "Fourteen reports that prove the build works. Finance: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward. HR: headcount and attrition, pay position in range, certifications due or lapsed, time off and leave balances, and onboarding progress.",
    "tables": [],
    "bps": [],
    "domains": [
     "Custom Report Creation",
     "Reports: Financial Accounting",
-    "Reports: Revenue"
+    "Reports: Revenue",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding"
    ],
    "decisions": [
     "D7"
@@ -8661,13 +8846,15 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery.",
+   "what": "Finance: CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery. HR: payroll providers in the US, UK and Australia, identity provisioning for joiners, movers and leavers, and the background check vendor.",
    "tables": [
     "customer",
     "customer_contract",
     "bank_statement",
     "settlement_run",
-    "currency"
+    "currency",
+    "worker",
+    "pay_group"
    ],
    "bps": [
     "customer_contract_event",
@@ -8678,7 +8865,11 @@
     "Customer Central Webservice",
     "Integration Configuration",
     "Process: Accounting Center",
-    "Process: Customer Invoice Payment"
+    "Process: Customer Invoice Payment",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management"
    ],
    "decisions": [
     "D2",
@@ -9880,13 +10071,13 @@
  "validation": {
   "checked": {
    "components": 50,
-   "tables": 86,
-   "fields": 169,
-   "relationships": 109,
+   "tables": 87,
+   "fields": 171,
+   "relationships": 110,
    "operations": 40,
-   "domains": 68,
+   "domains": 76,
    "business_processes": 12,
-   "dry_run_rows": 264,
+   "dry_run_rows": 265,
    "checklist_items": 25
   },
   "gaps": [],
@@ -10164,7 +10355,7 @@
  },
  "counts": {
   "components": 50,
-  "files": 63,
-  "lines": 861
+  "files": 65,
+  "lines": 886
  }
 }

@@ -284,9 +284,17 @@ def validate(sol, key, edges=()):
         cl = json.load(fh)
     items = [dict(i, part=part) for part in ('finance', 'hr') for i in cl[part]]
     known = {i['id'] for i in items}
+    for k in sorted({i['id'] for i in items if [j['id'] for j in items].count(i['id']) > 1}):
+        gaps.append(f'industry/checklist.json lists {k} twice')
     na = meta.get('not_applicable', {})
+    if not isinstance(na, dict):
+        gaps.append('not_applicable must map a checklist id to the reason it does not apply')
+        na = {}
     coverage = []
     for c in comps:
+        if 'covers' in c and not (isinstance(c['covers'], list) and c['covers']):
+            gaps.append(f"{c['id']}: covers must be a non-empty list of checklist ids, or left out")
+            continue
         for k in c.get('covers', []):
             if k not in known:
                 gaps.append(f"{c['id']}: covers {k}, which is not in industry/checklist.json")

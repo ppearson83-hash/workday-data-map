@@ -1,5 +1,6 @@
 Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
 SAAS_JP_SWE,SAAS_JP_SWE,Software Engineer,Designs and ships platform features.,SAAS_JF_ENG,Individual contributor,SAAS_JC_RD,yes,2000-01-01,no
+SAAS_JP_INTERN,SAAS_JP_INTERN,Intern,Works on a scoped project with a mentor for 10 to 12 weeks; paid hourly.,SAAS_JF_ENG,Individual contributor,SAAS_JC_RD,yes,2000-01-01,no
 SAAS_JP_SRE,SAAS_JP_SRE,Site Reliability Engineer,Keeps the production platform running.,SAAS_JF_ENG,Individual contributor,SAAS_JC_RD,yes,2000-01-01,no
 SAAS_JP_ENG_MGR,SAAS_JP_ENG_MGR,Engineering Manager,Leads an engineering team.,SAAS_JF_ENG,Manager,SAAS_JC_RD,yes,2000-01-01,no
 SAAS_JP_PM,SAAS_JP_PM,Product Manager,Owns a product area and its roadmap.,SAAS_JF_PRODUCT,Individual contributor,SAAS_JC_RD,yes,2000-01-01,no

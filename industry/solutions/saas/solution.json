@@ -959,7 +959,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Twenty-one profiles, including every finance and deal desk job that a business process step names.",
+   "what": "Twenty-two profiles, including every finance and deal desk job that a business process step names, each with its job category, and US exempt status in its own file (interns are hourly and non-exempt).",
    "tables": [
     "job_profile"
    ],
@@ -983,11 +983,22 @@
      "Can be posted": "job_profile.is_job_public",
      "Effective date": "job_profile.created_effective_date",
      "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
     }
    },
    "operation": "Human_Resources.Submit_Job_Profile",
    "covers": [
     "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
    ]
   },
   {
@@ -1002,7 +1013,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Plans",
    "tb": "compensation.plans",
-   "what": "Base salary per company, an hourly plan for interns, a commission plan for quota-carrying sales, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
+   "what": "Base salary per company, an hourly plan for interns, a commission plan for account executives and sales directors in each company and currency, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
    "tables": [
     "bonus_plan",
     "merit_plan",
@@ -1247,12 +1258,13 @@
   {
    "id": "staffing_rules",
    "title": "Probation, notice and termination reasons",
-   "file": "staffing_rules.csv",
+   "file": "probation_periods.csv",
    "also": [
+    "notice_periods.csv",
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it.",
+   "what": "Probation periods (six months in the UK and Australia, none for at-will US staff) and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -1269,11 +1281,16 @@
     "HR-ONB"
    ],
    "fields": {
-    "staffing_rules.csv": {
-     "Rule ID": "notice_period.id",
-     "Kind": null,
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
      "Country": null,
-     "Value": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
      "Notes": null
     },
     "termination_reasons.csv": {
@@ -1400,8 +1417,7 @@
    "method": "guided",
    "what": "Goal categories for company objectives, team key results and personal growth, and three review templates: the annual review that feeds merit and bonus, the end-of-probation review in the UK and Australia, and the 30-day check-in.",
    "tables": [
-    "goal_category",
-    "performance_review"
+    "goal_category"
    ],
    "bps": [],
    "domains": [
@@ -1432,7 +1448,7 @@
    "title": "Assignable roles",
    "file": "assignable_roles.csv",
    "method": "guided",
-   "what": "The finance roles that feed the role-based security groups: each is assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on.",
+   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on; HR, compensation and absence partners are assigned on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
    "tables": [
     "assignable_role"
    ],
@@ -1449,7 +1465,8 @@
      "Role ID": "assignable_role.id",
      "Name": null,
      "Assigned on": null,
-     "Who holds it": null
+     "Who holds it": null,
+     "Delivered": null
     }
    },
    "covers": [
@@ -1526,7 +1543,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Contracts to revenue, invoicing, cash, payables, journals, assets and close, each with who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: contracts to revenue, invoicing, cash, payables, journals, assets and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1563,7 +1580,7 @@
    "title": "Calculated fields",
    "file": "calculated_fields.csv",
    "method": "guided",
-   "what": "ARR, months remaining, release buckets, ageing bands and the functional P&L line that the reports below rely on.",
+   "what": "Finance: ARR, months remaining, release buckets, ageing bands, gross margin and functional P&L lines. HR: compa-ratio, days to certification expiry and tenure band. The reports below rely on them.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -1591,13 +1608,17 @@
    "title": "Proof reports",
    "file": "reports.csv",
    "method": "guided",
-   "what": "Nine reports that prove the build works: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward.",
+   "what": "Fourteen reports that prove the build works. Finance: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward. HR: headcount and attrition, pay position in range, certifications due or lapsed, time off and leave balances, and onboarding progress.",
    "tables": [],
    "bps": [],
    "domains": [
     "Custom Report Creation",
     "Reports: Financial Accounting",
-    "Reports: Revenue"
+    "Reports: Revenue",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding"
    ],
    "decisions": [
     "D7"
@@ -1625,13 +1646,15 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery.",
+   "what": "Finance: CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery. HR: payroll providers in the US, UK and Australia, identity provisioning for joiners, movers and leavers, and the background check vendor.",
    "tables": [
     "customer",
     "customer_contract",
     "bank_statement",
     "settlement_run",
-    "currency"
+    "currency",
+    "worker",
+    "pay_group"
    ],
    "bps": [
     "customer_contract_event",
@@ -1642,7 +1665,11 @@
     "Customer Central Webservice",
     "Integration Configuration",
     "Process: Accounting Center",
-    "Process: Customer Invoice Payment"
+    "Process: Customer Invoice Payment",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management"
    ],
    "decisions": [
     "D2",
@@ -2209,10 +2236,6 @@
    "Pay group ID"
   ],
   [
-   "staffing_rules.csv",
-   "Rule ID"
-  ],
-  [
    "termination_reasons.csv",
    "Reason ID"
   ],
@@ -2243,6 +2266,14 @@
   [
    "workers.csv",
    "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
   ]
  ],
  "refs": [
@@ -2886,6 +2917,17 @@
     ]
    ],
    "what": "location"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
   }
  ],
  "account_text": [
