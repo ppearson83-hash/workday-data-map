@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
  },
  {
-  "number": 487,
-  "title": "INT-026: extract open Workday items and load carried ones into the inbox (core 0062)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/487"
- },
- {
   "number": 500,
   "title": "IND-017: professional services industry solution",
   "state": "Ready for review",
@@ -46,5 +40,17 @@
   "title": "FIN-022: budget, actuals, commitments and remaining at the moment of approval",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/517"
+ },
+ {
+  "number": 519,
+  "title": "OPM-009: personas as a fifth operating model lens, with separation of duties clashes",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/519"
+ },
+ {
+  "number": 520,
+  "title": "SEC-011 slice 2: erasure on the hash-chained log (core 0067)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/520"
  }
 ]
