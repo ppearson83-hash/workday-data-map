@@ -102,6 +102,11 @@
    "value": [],
    "label": "Public holidays (YYYY-MM-DD), not working days",
    "drives": "every working-day offset"
+  },
+  "pay_calendar_month": {
+   "value": 10,
+   "label": "Month to create next year's pay periods",
+   "drives": "pay group period set-up"
   }
  },
  "tasks": [
@@ -120,8 +125,16 @@
     "supplier_accounts_match_event"
    ],
    "workday": [
-    "Create Supplier Invoice",
-    "Match Exceptions report"
+    {
+     "name": "Create Supplier Invoice",
+     "kind": "task",
+     "domain": "Process: Supplier Invoice"
+    },
+    {
+     "name": "Match Exceptions report",
+     "kind": "report",
+     "domain": "Process: Supplier Invoice - Reporting"
+    }
    ],
    "blueprint": [
     "FIN-011",
@@ -159,8 +172,15 @@
     "receipt_accrual_event"
    ],
    "workday": [
-    "Create Receipt Accruals",
-    "Receipts Not Invoiced report"
+    {
+     "name": "Create Receipt Accruals",
+     "kind": "task",
+     "domain": "Process: Receipt Accruals"
+    },
+    {
+     "name": "Receipts Not Invoiced report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-007",
@@ -199,9 +219,18 @@
     "recurring_journal_generation"
    ],
    "workday": [
-    "Create Journal",
-    "Find Journals",
-    "Amortize Prepaid Spend"
+    {
+     "name": "Create Journal",
+     "kind": "task"
+    },
+    {
+     "name": "Find Journals",
+     "kind": "task"
+    },
+    {
+     "name": "Amortize Prepaid Spend",
+     "kind": "task"
+    }
    ],
    "blueprint": [
     "FIN-006",
@@ -243,8 +272,16 @@
     "asset_disposal_event"
    ],
    "workday": [
-    "Depreciate Assets",
-    "Asset Roll Forward report"
+    {
+     "name": "Depreciate Assets",
+     "kind": "task",
+     "domain": "Process: Business Asset Accounting"
+    },
+    {
+     "name": "Asset Roll Forward report",
+     "kind": "report",
+     "domain": "Process: Business Asset Accounting"
+    }
    ],
    "blueprint": [],
    "mode": "agent_assist",
@@ -278,8 +315,15 @@
     "allocation_run"
    ],
    "workday": [
-    "Import Accounting Journal",
-    "Payroll Accounting report"
+    {
+     "name": "Import Accounting Journal",
+     "kind": "task"
+    },
+    {
+     "name": "Payroll Accounting report",
+     "kind": "report",
+     "domain": "Set Up: Payroll - Company Specific (Accounting)"
+    }
    ],
    "blueprint": [
     "FIN-013",
@@ -315,8 +359,16 @@
     "bank_reconciliation"
    ],
    "workday": [
-    "Reconcile Bank Statements",
-    "Unreconciled Bank Statement Lines report"
+    {
+     "name": "Reconcile Bank Statements",
+     "kind": "task",
+     "domain": "Process: Bank Reconciliation"
+    },
+    {
+     "name": "Unreconciled Bank Statement Lines report",
+     "kind": "report",
+     "domain": "Process: Bank Statement - Reporting"
+    }
    ],
    "blueprint": [
     "FIN-012",
@@ -355,7 +407,11 @@
     "reconciliation_period_event"
    ],
    "workday": [
-    "Reconcile Subledger to Ledger report"
+    {
+     "name": "Reconcile Subledger to Ledger report",
+     "kind": "report",
+     "domain": "Reports: Financial Accounting"
+    }
    ],
    "blueprint": [
     "FIN-009",
@@ -395,7 +451,10 @@
     "direct_intercompany_netting_transaction_group_event"
    ],
    "workday": [
-    "Intercompany Balances report"
+    {
+     "name": "Intercompany Balances report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-028",
@@ -429,8 +488,16 @@
     "revaluation_run_event"
    ],
    "workday": [
-    "Put Currency Rate",
-    "Revalue Foreign Currency"
+    {
+     "name": "Put Currency Rate",
+     "kind": "task",
+     "domain": "Set Up: Currency Rates"
+    },
+    {
+     "name": "Revalue Foreign Currency",
+     "kind": "task",
+     "domain": "Set Up: Currency Rates"
+    }
    ],
    "blueprint": [
     "FIN-015"
@@ -463,8 +530,15 @@
     "allocation_run"
    ],
    "workday": [
-    "Run Allocation",
-    "Allocation Results report"
+    {
+     "name": "Run Allocation",
+     "kind": "task",
+     "domain": "Set Up: Allocation Pool"
+    },
+    {
+     "name": "Allocation Results report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-007"
@@ -498,8 +572,14 @@
     "revenue_recognition_schedule_event"
    ],
    "workday": [
-    "Recognize Revenue",
-    "Revenue Waterfall report"
+    {
+     "name": "Recognize Revenue",
+     "kind": "task"
+    },
+    {
+     "name": "Revenue Waterfall report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "PSA-008",
@@ -535,9 +615,21 @@
     "period_close_event"
    ],
    "workday": [
-    "Trial Balance",
-    "Income Statement",
-    "Balance Sheet"
+    {
+     "name": "Trial Balance",
+     "kind": "report",
+     "domain": "Reports: Financial Accounting"
+    },
+    {
+     "name": "Income Statement",
+     "kind": "report",
+     "domain": "Reports: Financial Accounting"
+    },
+    {
+     "name": "Balance Sheet",
+     "kind": "report",
+     "domain": "Reports: Financial Accounting"
+    }
    ],
    "blueprint": [
     "FIN-009"
@@ -572,8 +664,15 @@
     "period_close_event"
    ],
    "workday": [
-    "Close Period",
-    "Period Close Status report"
+    {
+     "name": "Close Period",
+     "kind": "task",
+     "domain": "Set Up: Fiscal Schedule"
+    },
+    {
+     "name": "Period Close Status report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-008",
@@ -610,7 +709,11 @@
     "cta_run_event"
    ],
    "workday": [
-    "Consolidated Trial Balance"
+    {
+     "name": "Consolidated Trial Balance",
+     "kind": "report",
+     "domain": "Reports: Financial Accounting"
+    }
    ],
    "blueprint": [
     "FIN-028",
@@ -644,7 +747,11 @@
     "check_budget"
    ],
    "workday": [
-    "Budget vs Actual report"
+    {
+     "name": "Budget vs Actual report",
+     "kind": "report",
+     "domain": "Reports: Company Financial Budgets"
+    }
    ],
    "blueprint": [
     "FIN-014",
@@ -682,7 +789,11 @@
     "budget_amendment_event"
    ],
    "workday": [
-    "Plan Comparison report"
+    {
+     "name": "Plan Comparison report",
+     "kind": "report",
+     "domain": "Reports: Company Financial Budgets"
+    }
    ],
    "blueprint": [
     "FIN-014"
@@ -716,7 +827,10 @@
     "account_certification_event"
    ],
    "workday": [
-    "Account Certification Status report"
+    {
+     "name": "Account Certification Status report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-016"
@@ -749,8 +863,16 @@
     "tax_declaration_event"
    ],
    "workday": [
-    "Tax Declaration",
-    "Tax Reconciliation report"
+    {
+     "name": "Tax Declaration",
+     "kind": "task",
+     "domain": "Set Up: Tax"
+    },
+    {
+     "name": "Tax Reconciliation report",
+     "kind": "report",
+     "domain": "Reports: Transaction Tax"
+    }
    ],
    "blueprint": [
     "FIN-020"
@@ -786,8 +908,15 @@
     "budgetary_roll_forward_close_event"
    ],
    "workday": [
-    "Close Period",
-    "Auditor read-only access"
+    {
+     "name": "Close Period",
+     "kind": "task",
+     "domain": "Set Up: Fiscal Schedule"
+    },
+    {
+     "name": "Auditor read-only access",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-016"
@@ -821,8 +950,16 @@
     "position_budget_event"
    ],
    "workday": [
-    "Create Plan",
-    "Position Budget report"
+    {
+     "name": "Create Plan",
+     "kind": "task",
+     "domain": "Process: Budget"
+    },
+    {
+     "name": "Position Budget report",
+     "kind": "report",
+     "domain": "Reports: Manager Position Budgets"
+    }
    ],
    "blueprint": [
     "FIN-014"
@@ -856,8 +993,16 @@
     "settlement_run_event"
    ],
    "workday": [
-    "Create Settlement Run",
-    "Invoices Due report"
+    {
+     "name": "Create Settlement Run",
+     "kind": "task",
+     "domain": "Business Views: Banking, Settlements, and Payments"
+    },
+    {
+     "name": "Invoices Due report",
+     "kind": "report",
+     "domain": "Process: Supplier Invoice - Reporting"
+    }
    ],
    "blueprint": [
     "FIN-012"
@@ -891,8 +1036,15 @@
     "payment_release_event"
    ],
    "workday": [
-    "Release Payments",
-    "Payment Run Summary"
+    {
+     "name": "Release Payments",
+     "kind": "task",
+     "domain": "Business Views: Banking, Settlements, and Payments"
+    },
+    {
+     "name": "Payment Run Summary",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-012"
@@ -928,7 +1080,10 @@
     "supplier_change_event"
    ],
    "workday": [
-    "Change Supplier Settlement Bank Account"
+    {
+     "name": "Change Supplier Settlement Bank Account",
+     "kind": "task"
+    }
    ],
    "blueprint": [
     "FIN-012",
@@ -963,7 +1118,11 @@
     "bank_statement_load"
    ],
    "workday": [
-    "Cash Position report"
+    {
+     "name": "Cash Position report",
+     "kind": "report",
+     "domain": "Reports: Banking"
+    }
    ],
    "blueprint": [
     "FIN-029"
@@ -995,7 +1154,11 @@
     "cash_forecast_event_2_0"
    ],
    "workday": [
-    "Cash Forecast report"
+    {
+     "name": "Cash Forecast report",
+     "kind": "report",
+     "domain": "Process: Cash Forecast Reporting"
+    }
    ],
    "blueprint": [
     "FIN-029"
@@ -1026,8 +1189,15 @@
     "customer_payment_application_event"
    ],
    "workday": [
-    "Apply Customer Payments",
-    "Unapplied Cash report"
+    {
+     "name": "Apply Customer Payments",
+     "kind": "task",
+     "domain": "Process: Customer Invoice Payment"
+    },
+    {
+     "name": "Unapplied Cash report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-010"
@@ -1061,7 +1231,11 @@
     "dunning_letter_email_event"
    ],
    "workday": [
-    "Customer Aging report"
+    {
+     "name": "Customer Aging report",
+     "kind": "report",
+     "domain": "Process: Customer Invoice - View"
+    }
    ],
    "blueprint": [
     "FIN-010"
@@ -1095,7 +1269,11 @@
     "bad_debt_write_off_event"
    ],
    "workday": [
-    "Customer Aging report"
+    {
+     "name": "Customer Aging report",
+     "kind": "report",
+     "domain": "Process: Customer Invoice - View"
+    }
    ],
    "blueprint": [
     "FIN-010"
@@ -1130,8 +1308,14 @@
     "create_customer_invoices_for_billing_installments"
    ],
    "workday": [
-    "Create Customer Invoice",
-    "Unbilled report"
+    {
+     "name": "Create Customer Invoice",
+     "kind": "task"
+    },
+    {
+     "name": "Unbilled report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "PSA-005",
@@ -1166,7 +1350,11 @@
     "expense_report_event"
    ],
    "workday": [
-    "Expense Report Audit report"
+    {
+     "name": "Expense Report Audit report",
+     "kind": "report",
+     "domain": "Process: Expense Report - Reporting"
+    }
    ],
    "blueprint": [
     "PSA-012"
@@ -1203,7 +1391,10 @@
     "procurement_roll_forward"
    ],
    "workday": [
-    "Open Purchase Orders report"
+    {
+     "name": "Open Purchase Orders report",
+     "kind": "report"
+    }
    ],
    "blueprint": [],
    "mode": "agent_assist",
@@ -1234,7 +1425,10 @@
     "supplier_change_event"
    ],
    "workday": [
-    "Supplier Activity report"
+    {
+     "name": "Supplier Activity report",
+     "kind": "report"
+    }
    ],
    "blueprint": [],
    "mode": "agent_assist",
@@ -1265,7 +1459,11 @@
     "form_1099_electronic_filing_run_event"
    ],
    "workday": [
-    "1099 Supplier report"
+    {
+     "name": "1099 Supplier report",
+     "kind": "report",
+     "domain": "Reports: Supplier Accounts 1099 - USA"
+    }
    ],
    "blueprint": [],
    "mode": "human_only",
@@ -1299,8 +1497,14 @@
     "termination"
    ],
    "workday": [
-    "My Inbox",
-    "Business Process Transactions in Progress report"
+    {
+     "name": "My Inbox",
+     "kind": "task"
+    },
+    {
+     "name": "Business Process Transactions in Progress report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-002",
@@ -1336,7 +1540,10 @@
     "request_one_time_payment"
    ],
    "workday": [
-    "Payroll Input report"
+    {
+     "name": "Payroll Input report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-010"
@@ -1370,8 +1577,14 @@
     "payroll_input"
    ],
    "workday": [
-    "Payroll Register",
-    "Payroll Variance report"
+    {
+     "name": "Payroll Register",
+     "kind": "report"
+    },
+    {
+     "name": "Payroll Variance report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-010",
@@ -1404,7 +1617,10 @@
     "payroll_input"
    ],
    "workday": [
-    "Payroll Summary"
+    {
+     "name": "Payroll Summary",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-010",
@@ -1442,8 +1658,16 @@
     "return_from_leave"
    ],
    "workday": [
-    "Time Off Balances report",
-    "Workers on Leave report"
+    {
+     "name": "Time Off Balances report",
+     "kind": "report",
+     "domain": "Worker Data: Time Off (Time Off Balances)"
+    },
+    {
+     "name": "Workers on Leave report",
+     "kind": "report",
+     "domain": "Worker Data: Leave of Absence"
+    }
    ],
    "blueprint": [
     "HR-005"
@@ -1476,7 +1700,11 @@
     "request_time_off"
    ],
    "workday": [
-    "My Team's Time Off"
+    {
+     "name": "My Team's Time Off",
+     "kind": "task",
+     "domain": "Worker Data: Time Off (Time Off Manager View)"
+    }
    ],
    "blueprint": [
     "HR-005",
@@ -1509,8 +1737,14 @@
    "why": "Leaders see their people numbers beside the finance numbers.",
    "bps": [],
    "workday": [
-    "Headcount report",
-    "Turnover report"
+    {
+     "name": "Headcount report",
+     "kind": "report"
+    },
+    {
+     "name": "Turnover report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-007",
@@ -1546,7 +1780,10 @@
     "termination"
    ],
    "workday": [
-    "Contracts Ending report"
+    {
+     "name": "Contracts Ending report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-006"
@@ -1580,7 +1817,10 @@
     "offer"
    ],
    "workday": [
-    "Requisition Pipeline report"
+    {
+     "name": "Requisition Pipeline report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-013",
@@ -1616,8 +1856,14 @@
     "onboarding"
    ],
    "workday": [
-    "Hire",
-    "Onboarding dashboard"
+    {
+     "name": "Hire",
+     "kind": "task"
+    },
+    {
+     "name": "Onboarding dashboard",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-002",
@@ -1655,8 +1901,14 @@
     "offboarding"
    ],
    "workday": [
-    "Terminate Employee",
-    "Offboarding checklist"
+    {
+     "name": "Terminate Employee",
+     "kind": "task"
+    },
+    {
+     "name": "Offboarding checklist",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-006",
@@ -1690,7 +1942,11 @@
     "compensation_review"
    ],
    "workday": [
-    "Compensation Review worksheet"
+    {
+     "name": "Compensation Review worksheet",
+     "kind": "report",
+     "domain": "Process: Compensation Review Events"
+    }
    ],
    "blueprint": [
     "HR-012",
@@ -1724,7 +1980,10 @@
    "why": "Finds unexplained pay gaps before the merit cycle fixes them in.",
    "bps": [],
    "workday": [
-    "Pay Equity analysis"
+    {
+     "name": "Pay Equity analysis",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "SEC-021",
@@ -1759,7 +2018,11 @@
     "benefit_change"
    ],
    "workday": [
-    "Open Enrollment Status report"
+    {
+     "name": "Open Enrollment Status report",
+     "kind": "report",
+     "domain": "Worker Data: Benefit Elections"
+    }
    ],
    "blueprint": [],
    "mode": "agent_assist",
@@ -1791,7 +2054,10 @@
     "manage_goals"
    ],
    "workday": [
-    "Performance Review Status report"
+    {
+     "name": "Performance Review Status report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-016"
@@ -1826,7 +2092,11 @@
     "edit_position_restrictions"
    ],
    "workday": [
-    "Open Positions report"
+    {
+     "name": "Open Positions report",
+     "kind": "report",
+     "domain": "Manage: Supervisory Organization"
+    }
    ],
    "blueprint": [
     "FIN-014"
@@ -1858,7 +2128,11 @@
     "enter_time"
    ],
    "workday": [
-    "Enter Time"
+    {
+     "name": "Enter Time",
+     "kind": "task",
+     "domain": "Worker Data: Time Tracking High Volume Enter Time"
+    }
    ],
    "blueprint": [
     "PSA-002",
@@ -1889,7 +2163,11 @@
     "enter_time"
    ],
    "workday": [
-    "Review Project Time"
+    {
+     "name": "Review Project Time",
+     "kind": "task",
+     "domain": "Worker Data: Time Tracking High Volume Review Time by Week"
+    }
    ],
    "blueprint": [
     "PSA-004",
@@ -1922,7 +2200,11 @@
    "why": "Missing time means missing revenue and wrong project cost.",
    "bps": [],
    "workday": [
-    "Missing Time report"
+    {
+     "name": "Missing Time report",
+     "kind": "report",
+     "domain": "Reports: Time Tracking"
+    }
    ],
    "blueprint": [
     "PSA-013"
@@ -1953,7 +2235,10 @@
     "review_billable_transactions"
    ],
    "workday": [
-    "Unbilled Transactions report"
+    {
+     "name": "Unbilled Transactions report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "PSA-003",
@@ -1988,7 +2273,11 @@
     "project_budget_event"
    ],
    "workday": [
-    "Project Financials report"
+    {
+     "name": "Project Financials report",
+     "kind": "report",
+     "domain": "Manage: Project Budget"
+    }
    ],
    "blueprint": [
     "PSA-006",
@@ -2023,7 +2312,11 @@
     "project_resource_request"
    ],
    "workday": [
-    "Resource Utilization report"
+    {
+     "name": "Resource Utilization report",
+     "kind": "report",
+     "domain": "Manage: Project Resources"
+    }
    ],
    "blueprint": [
     "PSA-011",
@@ -2058,7 +2351,10 @@
     "award_billing"
    ],
    "workday": [
-    "Award Billing report"
+    {
+     "name": "Award Billing report",
+     "kind": "report"
+    }
    ],
    "blueprint": [],
    "mode": "human_only",
@@ -2089,7 +2385,11 @@
     "close_project"
    ],
    "workday": [
-    "Close Project"
+    {
+     "name": "Close Project",
+     "kind": "task",
+     "domain": "Manage: Project"
+    }
    ],
    "blueprint": [
     "PSA-006"
@@ -2121,8 +2421,16 @@
    "why": "Access drifts; reviews catch people holding duties they should not hold together.",
    "bps": [],
    "workday": [
-    "Security Group Membership report",
-    "Segregation of Duties report"
+    {
+     "name": "Security Group Membership report",
+     "kind": "report",
+     "domain": "Security Administration"
+    },
+    {
+     "name": "Segregation of Duties report",
+     "kind": "report",
+     "domain": "Security Administration"
+    }
    ],
    "blueprint": [
     "SEC-009",
@@ -2159,7 +2467,10 @@
    "why": "Unattended accounts are a standing risk if nobody owns them.",
    "bps": [],
    "workday": [
-    "Integration System Users report"
+    {
+     "name": "Integration System Users report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "SEC-029"
@@ -2190,8 +2501,14 @@
    "why": "A failed feed means wrong pay, payments or reports later in the month.",
    "bps": [],
    "workday": [
-    "Integration Events report",
-    "Business Process Errors report"
+    {
+     "name": "Integration Events report",
+     "kind": "report"
+    },
+    {
+     "name": "Business Process Errors report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "TH-015"
@@ -2219,7 +2536,10 @@
    "why": "New features and changed behaviour must not break processes, reports or integrations.",
    "bps": [],
    "workday": [
-    "Release preview tenant"
+    {
+     "name": "Release preview tenant",
+     "kind": "setup"
+    }
    ],
    "blueprint": [
     "TH-015"
@@ -2251,8 +2571,16 @@
    "why": "Configuration decides who can do what; changes must be deliberate and recorded.",
    "bps": [],
    "workday": [
-    "Maintain Permissions for Security Group",
-    "Activate Pending Security Policy Changes"
+    {
+     "name": "Maintain Permissions for Security Group",
+     "kind": "setup",
+     "domain": "Security Configuration"
+    },
+    {
+     "name": "Activate Pending Security Policy Changes",
+     "kind": "setup",
+     "domain": "Security Activation"
+    }
    ],
    "blueprint": [
     "SEC-024",
@@ -2287,8 +2615,16 @@
     "correct_time_off"
    ],
    "workday": [
-    "Time Off Plan Balances report",
-    "Accrual and carry-over set-up"
+    {
+     "name": "Time Off Plan Balances report",
+     "kind": "report",
+     "domain": "Worker Data: Time Off (Time Off Balances)"
+    },
+    {
+     "name": "Accrual and carry-over set-up",
+     "kind": "setup",
+     "domain": "Set Up: Time Off (Calculations - Absence Specific)"
+    }
    ],
    "blueprint": [
     "HR-005"
@@ -2323,7 +2659,11 @@
    "why": "Large unused balances are a cost and a wellbeing risk; negative ones are an overpayment.",
    "bps": [],
    "workday": [
-    "Time Off Plan Balances report"
+    {
+     "name": "Time Off Plan Balances report",
+     "kind": "report",
+     "domain": "Worker Data: Time Off (Time Off Balances)"
+    }
    ],
    "blueprint": [
     "HR-005",
@@ -2352,8 +2692,16 @@
    "why": "Leave, time, payroll and the close calendar all count working days from these.",
    "bps": [],
    "workday": [
-    "Holiday Calendar",
-    "Work Schedule Calendar"
+    {
+     "name": "Holiday Calendar",
+     "kind": "setup",
+     "domain": "Set Up: Calendar"
+    },
+    {
+     "name": "Work Schedule Calendar",
+     "kind": "setup",
+     "domain": "Set Up: Calendar"
+    }
    ],
    "blueprint": [
     "SEC-024"
@@ -2384,8 +2732,15 @@
    "why": "Plan design and cost are fixed for a year once open enrolment starts.",
    "bps": [],
    "workday": [
-    "Benefit Plan Enrollment report",
-    "Benefit Cost report"
+    {
+     "name": "Benefit Plan Enrollment report",
+     "kind": "report",
+     "domain": "Worker Data: Benefit Elections"
+    },
+    {
+     "name": "Benefit Cost report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "FIN-014"
@@ -2419,8 +2774,14 @@
     "open_enrollment_event"
    ],
    "workday": [
-    "Open Enrollment Event set-up",
-    "Benefit Rates"
+    {
+     "name": "Open Enrollment Event set-up",
+     "kind": "setup"
+    },
+    {
+     "name": "Benefit Rates",
+     "kind": "setup"
+    }
    ],
    "blueprint": [
     "SEC-024"
@@ -2451,8 +2812,14 @@
    "why": "Ranges anchor every offer and pay change; out-of-date ranges cause pay gaps and lost hires.",
    "bps": [],
    "workday": [
-    "Compensation Grade and Range report",
-    "Compa-ratio report"
+    {
+     "name": "Compensation Grade and Range report",
+     "kind": "report"
+    },
+    {
+     "name": "Compa-ratio report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-012",
@@ -2487,8 +2854,16 @@
     "plan_event"
    ],
    "workday": [
-    "Compensation Review set-up",
-    "Merit Budget"
+    {
+     "name": "Compensation Review set-up",
+     "kind": "setup",
+     "domain": "Set Up: Compensation General"
+    },
+    {
+     "name": "Merit Budget",
+     "kind": "setup",
+     "domain": "Set Up: Compensation Guidelines"
+    }
    ],
    "blueprint": [
     "HR-012",
@@ -2524,8 +2899,15 @@
     "payroll_input"
    ],
    "workday": [
-    "Year End Tax Forms",
-    "Payroll Year-to-Date report"
+    {
+     "name": "Year End Tax Forms",
+     "kind": "task",
+     "domain": "Process: Tax Filing/W-2s (Run) - USA"
+    },
+    {
+     "name": "Payroll Year-to-Date report",
+     "kind": "report"
+    }
    ],
    "blueprint": [
     "HR-010",
@@ -2560,8 +2942,15 @@
    "why": "Nothing can post to a year that does not exist, and the close calendar for the year is set here.",
    "bps": [],
    "workday": [
-    "Fiscal Schedule",
-    "Recurring Journal Templates"
+    {
+     "name": "Fiscal Schedule",
+     "kind": "setup",
+     "domain": "Set Up: Fiscal Schedule"
+    },
+    {
+     "name": "Recurring Journal Templates",
+     "kind": "setup"
+    }
    ],
    "blueprint": [
     "FIN-008",
@@ -2579,6 +2968,201 @@
    ],
    "manual": [
     "Agree next year's close calendar with the finance team"
+   ]
+  },
+  {
+   "id": "pay_period_schedule",
+   "team": "payroll",
+   "title": "Create next year's pay periods and pay dates for each pay group",
+   "at": {
+    "anchor": "month",
+    "key": "pay_calendar_month"
+   },
+   "why": "A pay group cannot run payroll for a period that does not exist, and next year's pay dates drive cut-offs for HR, time and finance.",
+   "bps": [],
+   "workday": [
+    {
+     "name": "Period Schedule (generate next year's periods)",
+     "kind": "setup",
+     "domain": "Set Up: Payroll - Pay Group Specific"
+    },
+    {
+     "name": "Pay Group (period schedule and pay dates)",
+     "kind": "setup",
+     "domain": "Set Up: Payroll - Pay Group Specific"
+    }
+   ],
+   "blueprint": [
+    "HR-010"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Pay calendar set-up is configuration a person approves.",
+   "agent": "Drafts next year's periods and pay dates from the payday assumption on this page, moved off weekends and holidays, and lists every cut-off they set.",
+   "controls": [
+    "Pay dates checked against the holiday calendar",
+    "Checked by a second payroll partner before payroll runs in the new year"
+   ],
+   "role": "Payroll administrator",
+   "groups": [
+    "Payroll Administrator"
+   ],
+   "manual": [
+    "Publish next year's pay dates and cut-offs to HR, managers and finance"
+   ]
+  },
+  {
+   "id": "complete_pay_period",
+   "team": "payroll",
+   "title": "Complete the pay period so each pay group moves to the next one",
+   "at": {
+    "anchor": "pay_date",
+    "from": 1,
+    "to": 2
+   },
+   "why": "Until the period is completed, the pay group keeps pointing at the old period and the next payroll cannot start.",
+   "bps": [],
+   "workday": [
+    {
+     "name": "Complete Pay Period",
+     "kind": "task",
+     "domain": "Set Up: Payroll - Pay Group Specific"
+    },
+    {
+     "name": "Payroll Register",
+     "kind": "report"
+    }
+   ],
+   "blueprint": [
+    "HR-010"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Moves the live payroll on; a person confirms the period is paid and settled.",
+   "agent": "Checks every pay result in the period is complete and settled, and lists the ones that are not before the period is completed.",
+   "controls": [
+    "Only after payment is released and settled",
+    "No open on-demand payments left in the period"
+   ],
+   "role": "Payroll administrator",
+   "groups": [
+    "Payroll Administrator"
+   ],
+   "manual": []
+  },
+  {
+   "id": "open_next_period",
+   "team": "controllership",
+   "title": "Open the next accounting period for posting",
+   "at": {
+    "anchor": "month_end",
+    "from": -2,
+    "to": -1
+   },
+   "why": "Sub-ledgers and payroll post into the new month from its first day; a closed period stops them.",
+   "bps": [],
+   "workday": [
+    {
+     "name": "Period status (open the next period)",
+     "kind": "setup",
+     "domain": "Set Up: Fiscal Schedule"
+    },
+    {
+     "name": "Period Close Status report",
+     "kind": "report"
+    }
+   ],
+   "blueprint": [
+    "FIN-016"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Period status is a control a controller sets.",
+   "agent": "Shows which periods are open per company and ledger and drafts the status change.",
+   "controls": [
+    "No more than two periods open at once",
+    "Recorded against a named person"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": []
+  },
+  {
+   "id": "currency_rates",
+   "team": "systems",
+   "title": "Load daily currency rates",
+   "at": {
+    "anchor": "daily"
+   },
+   "why": "Foreign currency invoices, payments and the month-end revaluation all use these rates.",
+   "bps": [],
+   "workday": [
+    {
+     "name": "Put Currency Rate (integration)",
+     "kind": "task",
+     "domain": "Set Up: Currency Rates"
+    },
+    {
+     "name": "Currency Rates report",
+     "kind": "report",
+     "domain": "Reports: Currency Rates"
+    }
+   ],
+   "blueprint": [
+    "FIN-020"
+   ],
+   "mode": "automate",
+   "mode_why": "A scheduled load from one named rate source; no business process approves it, and a failure is reported.",
+   "agent": "Loads the rates, flags any rate that moved more than the set tolerance, and reports a missing day.",
+   "controls": [
+    "One named rate source",
+    "Tolerance check on day-to-day movement",
+    "Month-end rate checked by the controller before revaluation"
+   ],
+   "role": "Finance integration administrator",
+   "groups": [
+    "Finance Integration Administrator"
+   ],
+   "manual": []
+  },
+  {
+   "id": "org_maintenance",
+   "team": "hr_ops",
+   "title": "Tidy supervisory organisations, managers and cost center assignments",
+   "at": {
+    "anchor": "quarter_end",
+    "from": -10,
+    "to": -1
+   },
+   "why": "Approvals route on the organisation tree: an empty manager role or stale cost center sends tasks to the wrong person and costs to the wrong place.",
+   "bps": [],
+   "workday": [
+    {
+     "name": "Edit Supervisory Organization / Assign Roles",
+     "kind": "setup",
+     "domain": "Manage: Supervisory Organization"
+    },
+    {
+     "name": "Organizations without a manager report",
+     "kind": "report",
+     "domain": "Reports: Organization"
+    }
+   ],
+   "blueprint": [
+    "HR-002"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Organisation changes move approvals and security; a person makes them.",
+   "agent": "Lists organisations with no manager, a manager who has left, or a cost center that no longer matches the team, with the fix for each.",
+   "controls": [
+    "Every organisation has a manager",
+    "Role changes recorded against a named person"
+   ],
+   "role": "Organisation administrator",
+   "groups": [
+    "Organization / Position Administrator"
+   ],
+   "manual": [
+    "Confirm the right manager with the business when a role is empty"
    ]
   }
  ],
@@ -2616,6 +3200,7 @@
     ]
    },
    "tasks": [
+    "open_next_period",
     "ap_cutoff",
     "receipt_accruals",
     "customer_invoicing",
@@ -2626,6 +3211,7 @@
     "bank_rec",
     "intercompany",
     "subledger_tieout",
+    "currency_rates",
     "fx_reval",
     "allocations",
     "close_pack",
@@ -2673,7 +3259,8 @@
     "payroll_inputs",
     "payroll_reconcile",
     "payroll_approve",
-    "payroll_journal"
+    "payroll_journal",
+    "complete_pay_period"
    ]
   },
   {
@@ -2935,6 +3522,7 @@
    },
    "tasks": [
     "annual_budget",
+    "pay_period_schedule",
     "next_fiscal_year",
     "payroll_year_end",
     "year_end",
