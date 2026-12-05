@@ -1,0 +1,12 @@
+Journal source ID,Name,Feed,Grain,Integration
+HLT_JS_PREMIUM,Premium billing system,Premium billed and received by group and individual policy,"One line per company, line of business, product, member segment, state and coverage month",HLT_INT_PREMIUM
+HLT_JS_GOVPREM,Government programme premium remittance,Monthly payment files from the federal and state payers with member-level detail,"One line per contract, segment and payment month",HLT_INT_GOVPAY
+HLT_JS_CLAIMS,Claims system adjudication and payments,Daily adjudicated claims and each payment cycle,"One line per company, line of business, product, segment, state, accident year, service category and network",HLT_INT_CLAIMS
+HLT_JS_PHARMACY,Pharmacy benefit manager claims and rebates,Weekly pharmacy claims and quarterly rebate statements,"One line per company, product and accident year",HLT_INT_PBM
+HLT_JS_RESERVES,Actuarial reserves (IBNR and premium deficiency),Monthly reserving journal from the actuarial model after sign-off,"One line per company, line of business, segment and accident year",HLT_INT_ACTUARIAL
+HLT_JS_RISKADJ,Risk adjustment and loss ratio rebate estimates,Quarterly actuarial estimates of programme transfers and rebates,"One line per company, segment and state",HLT_INT_ACTUARIAL
+HLT_JS_COMMISSION,Broker commission system,Monthly commission earned and paid,"One line per company, line of business, channel and cohort",HLT_INT_COMMISSION
+HLT_JS_INVEST,Investment custodian,"Monthly income, realised gains and market values","One line per company and security type",HLT_INT_CUSTODIAN
+HLT_JS_IFRS17,IFRS 17 measurement engine,Quarterly premium allocation approach results into the IFRS 17 book,"One line per company, line of business and cohort",HLT_INT_IFRS17
+HLT_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+HLT_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

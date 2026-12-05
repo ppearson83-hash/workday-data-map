@@ -1,0 +1,10 @@
+Reason ID,Name,Voluntary,Regretted by default
+HLT_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+HLT_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+HLT_TR_REDUNDANCY,Reduction in force,No,No
+HLT_TR_PERFORMANCE,Performance,No,No
+HLT_TR_CONDUCT,Misconduct,No,No
+HLT_TR_LICENCE,Required licence lapsed and not restored,No,No
+HLT_TR_EXCLUDED,Excluded from government health programmes,No,No
+HLT_TR_END_SEASON,End of enrolment season,No,No
+HLT_TR_END_TERM,End of fixed term,No,No

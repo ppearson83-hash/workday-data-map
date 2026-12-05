@@ -1,0 +1,34 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+HLT_JP_UM_NURSE,HLT_JP_UM_NURSE,Utilisation Management Nurse,Reviews requests for planned care against clinical criteria; only a physician may deny.,HLT_JF_CLINICAL,Individual contributor,HLT_JC_QIE,yes,2000-01-01,no
+HLT_JP_CARE_MGR,HLT_JP_CARE_MGR,Care Manager,Coordinates care for members with complex or chronic conditions.,HLT_JF_CLINICAL,Individual contributor,HLT_JC_QIE,yes,2000-01-01,no
+HLT_JP_MED_DIR,HLT_JP_MED_DIR,Medical Director,Makes medical necessity decisions and leads peer-to-peer reviews.,HLT_JF_CLINICAL,Director,HLT_JC_QIE,yes,2000-01-01,no
+HLT_JP_CMO,HLT_JP_CMO,Chief Medical Officer,Leads health care services and the quality programme.,HLT_JF_CLINICAL,Executive vice president,HLT_JC_QIE,no,2000-01-01,no
+HLT_JP_PHARMACIST,HLT_JP_PHARMACIST,Clinical Pharmacist,Maintains the drug list and reviews pharmacy exceptions.,HLT_JF_PHARMACY,Individual contributor,HLT_JC_QIE,yes,2000-01-01,no
+HLT_JP_CLAIMS_EXAM,HLT_JP_CLAIMS_EXAM,Claims Examiner,Adjudicates claims that the system pends for review; paid hourly.,HLT_JF_CLAIMS,Individual contributor,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_CLAIMS_SUP,HLT_JP_CLAIMS_SUP,Claims Supervisor,Leads a claims team and owns its turnaround and accuracy.,HLT_JF_CLAIMS,Manager,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_CLAIMS_PH,HLT_JP_CLAIMS_PH,Claims Processing Associate,Processes claims for the US plans from the Manila centre.,HLT_JF_CLAIMS,Individual contributor,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_SIU,HLT_JP_SIU,Special Investigations Analyst,"Investigates suspected fraud, waste and abuse and recovers overpayments.",HLT_JF_CLAIMS,Individual contributor,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_CODER,HLT_JP_CODER,Coding Specialist,Reviews diagnosis and procedure coding for payment integrity and risk adjustment.,HLT_JF_CLAIMS,Individual contributor,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_MSR,HLT_JP_MSR,Member Services Representative,"Answers member calls about cover, claims and care; paid hourly.",HLT_JF_SERVICE,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_MSR_PH,HLT_JP_MSR_PH,Member Services Associate,Answers member calls and messages from the Manila centre.,HLT_JF_SERVICE,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_ENROL,HLT_JP_ENROL,Enrolment Specialist,Enrols members during the annual enrolment season; seasonal and hourly.,HLT_JF_SERVICE,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_PROV_SVC,HLT_JP_PROV_SVC,Provider Services Representative,"Answers providers about eligibility, claims and payments.",HLT_JF_SERVICE,Individual contributor,HLT_JC_CAE,yes,2000-01-01,no
+HLT_JP_SALES_REP,HLT_JP_SALES_REP,Senior Plan Sales Representative,Sells senior and individual plans; must hold a producer licence and the yearly plan certification.,HLT_JF_SALES,Individual contributor,HLT_JC_SELL,yes,2000-01-01,no
+HLT_JP_GROUP_AE,HLT_JP_GROUP_AE,Group Account Executive,Sells and renews employer business through brokers.,HLT_JF_SALES,Individual contributor,HLT_JC_SELL,yes,2000-01-01,no
+HLT_JP_NETWORK_MGR,HLT_JP_NETWORK_MGR,Provider Contracting Manager,Negotiates provider contracts and capitation and shared savings terms.,HLT_JF_NETWORK,Manager,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_ACTUARY,HLT_JP_ACTUARY,Actuary,Builds the claims lag triangles and reserve estimates.,HLT_JF_ACTUARIAL,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_APPT_ACTUARY,HLT_JP_APPT_ACTUARY,Appointed Actuary,Signs the statement of actuarial opinion and certifies reserves before they post.,HLT_JF_ACTUARIAL,Director,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_UNDERWRITER,HLT_JP_UNDERWRITER,Group Underwriter,Prices group renewals and stop-loss.,HLT_JF_ACTUARIAL,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_GLACCT,HLT_JP_GLACCT,General Ledger Accountant,Posts journals and reconciles accounts.,HLT_JF_ACCT,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_AP,HLT_JP_AP,Accounts Payable Specialist,"Processes supplier invoices, capitation and provider settlements.",HLT_JF_ACCT,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_CONTROLLER,HLT_JP_CONTROLLER,Controller,"Owns the close, statutory statements and accounting policies.",HLT_JF_ACCT,Director,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_CFO,HLT_JP_CFO,Chief Financial Officer,"Leads finance, actuarial and capital.",HLT_JF_ACCT,Executive vice president,HLT_JC_GAE,no,2000-01-01,no
+HLT_JP_PREM_ACCT,HLT_JP_PREM_ACCT,Premium Accountant,Reconciles billed and received premium to the ledger and runs fee billing set-up.,HLT_JF_PREMIUM,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_BILLING,HLT_JP_BILLING,Billing Specialist,"Invoices self-funded employers for fees, stop-loss and claims funding.",HLT_JF_PREMIUM,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_COLLECT,HLT_JP_COLLECT,Collections Specialist,Chases overdue fees and claims funding and applies cash.,HLT_JF_PREMIUM,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_FPA,HLT_JP_FPA,FP&A Analyst,Builds the plan and explains medical cost and admin trends.,HLT_JF_FPA,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_HRBP,HLT_JP_HRBP,People Partner,Advises managers on people matters.,HLT_JF_PEOPLE,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_ER_SPEC,HLT_JP_ER_SPEC,Employee Relations Specialist,Runs grievances under the collective agreement and disciplinary cases.,HLT_JF_PEOPLE,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_COMPLIANCE,HLT_JP_COMPLIANCE,Compliance Officer,Runs the compliance programme the government contracts require and reports to the board.,HLT_JF_COMPLIANCE,Director,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_PRIVACY,HLT_JP_PRIVACY,Privacy Officer,"Owns HIPAA privacy, breach response and the Philippine data privacy programme.",HLT_JF_COMPLIANCE,Manager,HLT_JC_GAE,yes,2000-01-01,no
+HLT_JP_SWE,HLT_JP_SWE,Software Engineer,"Builds the claims, member and clinical platforms.",HLT_JF_TECH,Individual contributor,HLT_JC_GAE,yes,2000-01-01,no

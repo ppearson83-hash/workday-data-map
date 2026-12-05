@@ -1,0 +1,86 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_event,1,Initiate,HLT Premium Accountant,,New self-funded employer once the administrative services agreement is signed
+customer_event,2,Approve,HLT Controller,Customer category is Public sector employer or payment terms longer than Net 15,
+customer_contract_event,1,Initiate,HLT Premium Accountant,,Administrative services agreements and stop-loss policies
+customer_contract_event,2,Approve,HLT Controller,,
+customer_contract_event,3,Approve,HLT CFO,Annual contract value above 2000000 USD or a stop-loss attachment point below 100000 USD,
+customer_contract_amendment_event,1,Initiate,HLT Premium Accountant,,Enrolment changes and renewals
+customer_contract_amendment_event,2,Approve,HLT Controller,Amendment lowers contract value,
+billing_schedule_event,1,Initiate,HLT Billing Specialist,,
+billing_schedule_event,2,Approve,HLT Premium Accountant,,
+revenue_recognition_schedule_event,1,Initiate,HLT Premium Accountant,,
+recognize_revenue,1,Initiate,HLT Premium Accountant,,
+customer_invoice_event,1,Initiate,HLT Billing Specialist,,
+customer_invoice_event,2,Approve,HLT Premium Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,HLT Controller,Credit note above 25000 USD,
+customer_payment_event,1,Initiate,HLT Collections Specialist,,
+customer_payment_application_event,1,Initiate,HLT Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,HLT Collections Specialist,,
+bad_debt_write_off_event,2,Approve,HLT Controller,,
+supplier_event,1,Initiate,HLT Provider Contracting,,"New capitated group, value-based partner or reinsurer once the contract is signed; vendors start from a supplier request"
+supplier_event,2,Approve,HLT AP Specialist,,Bank details checked by call-back to a known number
+supplier_event,3,Approve,HLT Controller,Supplier category is Capitated medical group or Reinsurer,
+supplier_invoice_event,1,Initiate,HLT AP Specialist,,
+supplier_invoice_event,2,Approve,HLT Cost Center Manager,Spend category is not a provider payment,
+supplier_invoice_event,3,Approve,HLT Provider Contracting,Spend category is HLT_SC_CAPITATION or HLT_SC_SHAREDSAV,Checked against member months and the contract rate
+supplier_invoice_event,4,Approve,HLT Controller,Invoice above 250000 USD,
+recurring_supplier_invoice,1,Initiate,HLT AP Specialist,,Monthly capitation from the member month file
+settlement_run_event,1,Initiate,HLT AP Specialist,,
+settlement_run_event,2,Approve,HLT Controller,,
+ad_hoc_payment_event,1,Initiate,HLT AP Specialist,,Loss ratio rebate cheques to former policyholders
+ad_hoc_payment_event,2,Approve,HLT Controller,,
+accounting_journal_event,1,Initiate,HLT Accountant,,
+accounting_journal_event,2,Approve,HLT Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,HLT Accountant,,
+accounting_journal_intercompany_event,2,Approve,HLT Controller,,
+recurring_journal_generation,1,Initiate,HLT Accountant,,Acquisition cost amortisation and unearned premium release
+accounting_center_batch_initiation_event,1,Initiate,HLT Finance Integrations,,"Premium, claims, pharmacy, commission and custodian batches"
+accounting_center_detailed_journal_approval_event,1,Approve,HLT Actuarial Reserving,"Batch from HLT_JS_RESERVES, HLT_JS_RISKADJ or HLT_JS_IFRS17",The appointed actuary certifies the estimate before it posts
+accounting_center_detailed_journal_approval_event,2,Approve,HLT Controller,"Any batch that fails a control total, or any reserving batch",
+revaluation_run_event,1,Initiate,HLT Accountant,,
+cta_run_event,1,Initiate,HLT Accountant,,
+consolidation,1,Initiate,HLT Controller,,
+account_certification_event,1,Initiate,HLT Accountant,,
+account_certification_event,2,Approve,HLT Controller,,
+period_close_event,1,Initiate,HLT Controller,,
+asset_registration_event,1,Initiate,HLT Accountant,,
+depreciate_assets,1,Initiate,HLT Accountant,,
+prepaid_spend_amortization_event,1,Initiate,HLT Accountant,,
+bank_statement_load,1,Initiate,HLT Finance Integrations,,
+bank_reconciliation,1,Initiate,HLT Accountant,,
+ledger_account_event,1,Initiate,HLT Finance Setup Admin,,
+ledger_account_event,2,Approve,HLT Controller,,
+create_project,1,Initiate,HLT Accountant,,
+create_project,2,Approve,HLT Controller,Project is capital (its costs go to the balance sheet),
+create_position,1,Initiate,HLT Manager,,
+create_position,2,Approve,HLT HR Partner,,
+create_position,3,Approve,HLT CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,HLT HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,Approve,HLT Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,To do,HLT People Integrations,,Background check and exclusion list screening ordered from the vendor; the result comes back on the worker
+hire,4,Approve,HLT Compliance Officer,Screening returned a possible exclusion list match,Nobody excluded from government programmes may be hired into work on them
+propose_compensation_hire,1,Approve,HLT Compensation Partner,Pay outside the grade range or a sign-on bonus,
+onboarding,1,To do,HLT Manager,,"Onboarding plan assigned by audience; HIPAA, compliance and licence certifications assigned"
+change_job,1,Initiate,HLT Manager,,
+change_job,2,Approve,HLT HR Partner,,
+change_job,3,Approve,HLT Compensation Partner,Grade changes or pay goes outside the new range,
+change_job,4,Approve,HLT Compliance Officer,New job profile needs a licence the worker does not hold,
+propose_compensation_change,1,Initiate,HLT Manager,,
+propose_compensation_change,2,Approve,HLT Compensation Partner,,
+propose_compensation_change,3,Approve,HLT CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,HLT Manager,,On-call weekends and spot awards
+request_one_time_payment,2,Approve,HLT Compensation Partner,,
+request_time_off,1,Initiate,HLT Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,HLT Manager,More than 5 consecutive days or any day 15 October to 7 December for member services,
+place_worker_on_leave,1,Initiate,HLT Absence Partner,,
+place_worker_on_leave,2,Approve,HLT HR Partner,,
+return_from_leave,1,Initiate,HLT Absence Partner,,
+performance_review,1,Initiate,HLT HR Partner,,"Launched for the annual, clinical quality and probation templates"
+performance_review,2,Review,HLT Manager,,
+manage_goals,1,Initiate,HLT Manager,,
+contract_contingent_worker,1,Initiate,HLT Manager,,
+contract_contingent_worker,2,Approve,HLT HR Partner,,"Agency supplier, end date and (for clinical reviewers) a verified licence are required"
+termination,1,Initiate,HLT HR Partner,,Managers ask through the HR partner; union members go through the agreement's procedure and Employee Relations
+termination,2,Approve,HLT Employee Relations,Worker is covered by the collective agreement or the reason is Misconduct,
+termination,3,Approve,HLT Compensation Partner,Severance above notice pay,
+offboarding,1,To do,HLT People Integrations,,"Access to member data removed the same day, equipment returned, final pay sent to the payroll provider"

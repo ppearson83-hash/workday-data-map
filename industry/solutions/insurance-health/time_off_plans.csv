@@ -1,0 +1,7 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+HLT_TO_US_PTO,US paid time off,US,Hours,"144 hours a year rising to 200 after 5 years, accrued each pay period; member services and enrolment staff cannot book 15 October to 7 December (annual enrolment)",Up to 40 hours,US regular and fixed-term employees
+HLT_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees including seasonal
+HLT_TO_PH_VL,Philippine vacation leave,PH,Days,15 days a year after regularisation,Up to 5 days; the rest converted to cash in January,Philippine regular employees
+HLT_TO_PH_SIL,Philippine service incentive leave,PH,Days,5 days a year after one year of service (statutory; counted within vacation leave),Converted to cash if unused,Philippine employees
+HLT_TO_PH_SL,Philippine sick leave,PH,Days,15 days a year,None,Philippine regular employees
+HLT_TO_VOLUNTEER,Community health volunteer days,All,Days,2 days a year at community health events,None,Regular employees in every company

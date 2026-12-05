@@ -1,0 +1,5 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+HLT_CU_001,Sample Manufacturing Co (example),HLT_CO_SVC,HLT_RG_OH,USD,Net 15,Large self-funded employer
+HLT_CU_002,Placeholder Logistics Inc (example),HLT_CO_SVC,HLT_RG_AZ,USD,Net 15,Large self-funded employer
+HLT_CU_003,Fictional County Schools (example),HLT_CO_SVC,HLT_RG_FL,USD,Net 30,Public sector employer
+HLT_CU_004,Demo Hardware Stores LLC (example),HLT_CO_SVC,HLT_RG_IN,USD,Net 15,Level-funded employer

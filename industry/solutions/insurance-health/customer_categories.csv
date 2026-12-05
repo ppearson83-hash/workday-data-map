@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+HLT_CUC_LARGE,Large self-funded employer,Monthly fee invoice plus weekly claims funding; named account manager
+HLT_CUC_LEVEL,Level-funded employer,Fixed monthly invoice covering fees and expected claims; stop-loss required
+HLT_CUC_PUBLIC,Public sector employer,Purchase order on every invoice; Net 30
