@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
-  "number": 449,
-  "title": "INT-026: cutover list of in-flight approvals per manager",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
- },
- {
   "number": 460,
   "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
   "state": "Ready for review",
@@ -38,7 +32,7 @@
  {
   "number": 474,
   "title": "TB-014: append each Tenant Build run's writes to the site's write ledger",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
  },
  {
