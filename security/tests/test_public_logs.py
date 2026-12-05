@@ -143,8 +143,9 @@ def test_tenant_settings_kept_as_own_secrets_are_masked_too():
             assert f'{name}: ${{{{ secrets.{name} }}}}' in mask, f'{f.name}: give {name} to the mask step too'
     env = {'MIGRATE_SETTINGS': '{"x": "unrelated-value"}', 'PATH': '/usr/bin:/bin',
            'SF_LOGIN_URL': 'https://acme-dev-ed.develop.my.salesforce.com',
-           'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com'}
+           'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com',
+           'SCIM_BASE_URL': 'https://acme-tenant.scim.example/scim/v2', 'SCIM_ALLOWED_HOSTS': 'acme-tenant.scim.example'}
     out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
                          env=env, capture_output=True, text=True).stdout
-    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com']:
+    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com', 'acme-tenant.scim.example', 'acme-tenant']:
         assert f'::add-mask::{v}' in out.splitlines(), v
