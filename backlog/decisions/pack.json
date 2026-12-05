@@ -146,29 +146,6 @@
       "blocks_count": 4
     },
     {
-      "key": "psa#2",
-      "area": "psa",
-      "short": "Real PSA data for migration tests",
-      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
-      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Consent to read later only adds a source.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "PSA-015",
-        "PSA-016"
-      ],
-      "blocks": [
-        "PSA-015",
-        "PSA-016"
-      ],
-      "blocks_count": 2
-    },
-    {
       "key": "assessment#1",
       "area": "assessment",
       "short": "Real data for assessment proofs",
@@ -207,6 +184,27 @@
       ],
       "blocks": [
         "MAP-024"
+      ],
+      "blocks_count": 1
+    },
+    {
+      "key": "psa#2",
+      "area": "psa",
+      "short": "Real PSA data for migration tests",
+      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
+      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Consent to read later only adds a source.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "PSA-016"
+      ],
+      "blocks": [
+        "PSA-016"
       ],
       "blocks_count": 1
     },

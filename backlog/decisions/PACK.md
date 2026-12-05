@@ -40,12 +40,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
 
-### Real PSA data for migration tests (psa#2)
-- **Blocks 2** (2 directly: PSA-015, PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
-
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
@@ -57,6 +51,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 1** (1 directly: PSA-016)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)

@@ -87,9 +87,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | in_progress | yes |
-| 2 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | picked | yes |
-| 3 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
+| 1 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | in_progress | yes |
+| 2 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | yes |
 
 ## Tenant health
 
