@@ -19,10 +19,11 @@ permissions:
 
 jobs:
   # The core tests alone took about 9 minutes on 2026-12-03 and hit the old 10-minute limit, cancelling three deploys.
-  # They run in their own job, in parallel with the schema, finance and collision checks; each job has 20 minutes.
+  # They run in their own job, in parallel with the schema, finance and collision checks.
+  # On 2026-12-05 the core suite (about 600 tests) passed 20 minutes on a busy runner and was cancelled (#446), so core has 35.
   core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     services:
       postgres:
         # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
