@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+NFP_CO_US,Example Relief Network Inc,100,USD,US,NFP_FY_JUL,NFP_CH_GROUP,"Parent charity (US tax-exempt public charity): raises most gifts and grants, holds the restricted funds and the endowment, and grants funds to the country office"
+NFP_CO_UK,Example Relief Network UK,200,GBP,GB,NFP_FY_JUL,NFP_CH_GROUP,"UK registered charity: UK fundraising, Gift Aid and UK trust grants; files accounts under the Charities SORP"
+NFP_CO_KE,Example Relief Network Kenya,300,KES,KE,NFP_FY_JUL,NFP_CH_GROUP,"Country programme office registered locally as an NGO: delivers the programmes, employs national staff and pays partner grants"
+NFP_CO_ELIM,Example Relief Network Eliminations,900,USD,US,NFP_FY_JUL,NFP_CH_GROUP,Holds only consolidation entries: removes intercompany grants between the affiliates

@@ -1,0 +1,6 @@
+Supplier ID,Name,Supplier category,Currency,Payment terms,Notes
+NFP_SU_001,Example Lakeside Water Trust (example),NFP_SUC_PARTNER,KES,Net 30,Grantee partner on the rural water grant: tranche advances against quarterly spend reports
+NFP_SU_002,Sample Girls Education Alliance (example),NFP_SUC_PARTNER,KES,Net 30,Grantee partner on the girls in school grant
+NFP_SU_003,Placeholder Drilling Ltd (example),NFP_SUC_PROGRAMME,KES,Net 30,Borehole drilling under the rural water grant's procurement rules
+NFP_SU_004,Example Evaluation Partners (example),NFP_SUC_SERVICES,USD,Net 45,Mid-term and final evaluations
+NFP_SU_005,Sample Mailing House (example),NFP_SUC_FUNDRAISING,USD,Net 30,Appeal mailings; holds donor data under a processing agreement

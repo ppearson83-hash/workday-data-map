@@ -1,0 +1,9 @@
+Gift ID,Name,Hierarchy,Donor,Program,Revenue category,Fund,Pledged amount (USD),Restriction,Active
+NFP_GF_0001,Water for 50 villages pledge,NFP_GFH_MAJOR,NFP_DN_0002,NFP_PG_WATER,NFP_RC_CONTRIB_RES,NFP_FD_WATER,500000,Purpose: clean water; paid over three years,yes
+NFP_GF_0002,Scholarship endowment gift,NFP_GFH_MAJOR,NFP_DN_0001,NFP_PG_EDU,NFP_RC_CONTRIB_RES,NFP_FD_ENDOW,1000000,"Perpetual: principal invested, income for scholarships",yes
+NFP_GF_0003,Legacy for health work,NFP_GFH_LEGACY,NFP_DN_0004,NFP_PG_HEALTH,NFP_RC_LEGACY,NFP_FD_HEALTH,180000,Purpose: maternal health,yes
+NFP_GF_0004,Drought appeal 2027,NFP_GFH_APPEAL,NFP_DN_0008,NFP_PG_EMERG,NFP_RC_CONTRIB_RES,NFP_FD_EMERG,350000,Purpose: the appeal wording,yes
+NFP_GF_0005,Monthly giving,NFP_GFH_APPEAL,NFP_DN_0008,NFP_PG_LIVE,NFP_RC_CONTRIB_UNR,NFP_FD_GENERAL,0,None,yes
+NFP_GF_0006,Corporate water partnership,NFP_GFH_CORP,NFP_DN_0005,NFP_PG_WATER,NFP_RC_ORG_DONATION,NFP_FD_WATER,150000,Purpose: clean water; time: one third a year,yes
+NFP_GF_0007,Donated trucking for drought response,NFP_GFH_CORP,NFP_DN_0006,NFP_PG_EMERG,NFP_RC_INKIND_SERV,NFP_FD_EMERG,40000,Purpose: emergency response; valued at the carrier rate card,yes
+NFP_GF_0008,Multi-year unrestricted pledge,NFP_GFH_MAJOR,NFP_DN_0007,NFP_PG_LIVE,NFP_RC_CONTRIB_RES,NFP_FD_MULTIYEAR,300000,Time: 100000 a year for three fiscal years,yes

@@ -1,0 +1,12 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+NFP_CERT_SAFEGUARDING,Safeguarding and PSEA,NFP_CI_INTERNAL,12,"All job profiles, volunteers and trustees",Funders and the charity regulator require every person to know how to spot and report abuse and exploitation
+NFP_CERT_CODE,Code of conduct,NFP_CI_INTERNAL,12,"All job profiles, volunteers and trustees",Signed on joining and every year
+NFP_CERT_ENHANCED_CHECK,Enhanced criminal record and barred list check,NFP_CI_CHECKS,36,NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_SAFEGUARD;NFP_JP_MEAL;NFP_JP_VOL_COMMUNITY;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR,Roles with regular contact with children or adults at risk; nobody starts until it is clear; a lapse removes field access
+NFP_CERT_DATAPROT,Data protection,NFP_CI_INTERNAL,12,All job profiles,Donor and beneficiary personal data
+NFP_CERT_COUNTERFRAUD,"Counter-fraud, anti-bribery and counter-terrorist financing",NFP_CI_INTERNAL,12,NFP_JP_CFO;NFP_JP_ACCOUNTANT;NFP_JP_FIN_MGR;NFP_JP_GRANTS_MGR;NFP_JP_LOGISTICS;NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR,Government funders require it of anyone who approves spend or pays partners
+NFP_CERT_HEAT,Hostile environment awareness training,NFP_CI_SECURITY,36,NFP_JP_COUNTRY_DIR;NFP_JP_EMERG;NFP_JP_LOGISTICS,Needed before deployment to an insecure area; the insurer asks for it
+NFP_CERT_SECURITY_BRIEF,Country security briefing,NFP_CI_INTERNAL,12,NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR;NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_WATER_ENG;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_MEAL;NFP_JP_LOGISTICS;NFP_JP_DRIVER,Anyone who travels to project sites in Kenya
+NFP_CERT_FIRSTAID,First aid at work,NFP_CI_FIRSTAID,36,NFP_JP_FIELD_OFF;NFP_JP_DRIVER;NFP_JP_EMERG;NFP_JP_LOGISTICS,Field teams are hours from a clinic
+NFP_CERT_MIDWIFE_REG,Nurse and midwife professional registration,NFP_CI_HEALTH,12,NFP_JP_NURSE,Cannot train or practise without a current licence; a lapse stops clinic visits
+NFP_CERT_DRIVING,Professional driving licence and defensive driving,NFP_CI_DRIVING,24,NFP_JP_DRIVER,Only licensed drivers move staff in network vehicles
+NFP_CERT_FUNDRAISING_CODE,Fundraising code of practice and donor consent,NFP_CI_INTERNAL,12,NFP_JP_FUNDRAISER;NFP_JP_MAJOR_GIFTS;NFP_JP_GRANTS_MGR;NFP_JP_VOL_EVENT,Fundraising regulation and donor data consent

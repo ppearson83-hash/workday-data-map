@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+NFP_CTT_GRANT,Reimbursable grant agreement,Conditional institutional grants claimed on spend
+NFP_CTT_MEMBER,Membership agreement,Annual network membership
+NFP_CTT_SERVICE,Training and consultancy agreement,Fee-earning services delivered by the programme teams

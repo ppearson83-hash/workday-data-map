@@ -1,0 +1,5 @@
+Package ID,Name,Country,Checks,Required for
+NFP_BC_US,US safeguarding check,US,"Criminal record search, sex offender registry and two references",NFP_JP_SAFEGUARD;NFP_JP_PROG_MGR;NFP_JP_VOL_EVENT
+NFP_BC_UK_ENHANCED,UK enhanced check with barred list,GB,"Enhanced criminal record check with the children and adults barred lists, right to work, two references",NFP_JP_SAFEGUARD;NFP_JP_VOL_EVENT
+NFP_BC_KE,Kenya police clearance and references,KE,"Police clearance certificate, two references, and the inter-agency misconduct disclosure request to past humanitarian employers",NFP_JP_COUNTRY_DIR;NFP_JP_PROG_MGR;NFP_JP_PROG_OFF;NFP_JP_FIELD_OFF;NFP_JP_NURSE;NFP_JP_EMERG;NFP_JP_MEAL;NFP_JP_VOL_COMMUNITY
+NFP_BC_INTL,International staff check,All,"Home-country criminal record check, misconduct disclosure request and sanctions list screening",NFP_JP_COUNTRY_DIR;NFP_JP_EMERG

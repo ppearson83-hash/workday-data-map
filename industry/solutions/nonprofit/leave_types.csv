@@ -1,0 +1,8 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+NFP_LV_PARENTAL,Parental leave (network),All,16 weeks full pay,52 weeks,None
+NFP_LV_US_FMLA,Family and medical leave,US,Unpaid; runs alongside network parental leave,12 weeks,12 months
+NFP_LV_UK_MAT,Statutory maternity leave,GB,"Network parental pay, then statutory pay",52 weeks,None
+NFP_LV_KE_MAT,Maternity leave (Kenya),KE,Full pay,3 months,None
+NFP_LV_KE_PAT,Paternity leave (Kenya),KE,Full pay,2 weeks,None
+NFP_LV_COMPASSIONATE,Compassionate leave,All,Full pay,10 days,None
+NFP_LV_CRITICAL_INCIDENT,Critical incident recovery leave,All,Full pay,4 weeks,"None; after a security incident or traumatic deployment, with counselling"

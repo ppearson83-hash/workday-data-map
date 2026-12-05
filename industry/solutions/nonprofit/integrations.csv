@@ -1,0 +1,14 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+NFP_INT_CRM,Inbound,Fundraising CRM,"Donors, gifts, pledges, receipts and Gift Aid claims",Donor; Gift; Accounting Center batch (journal source NFP_JS_GIFTS),"Web service (Put_Donor; Put_Basic_Gift) for new donors and gifts, then an Accounting Center import of the day's pledges and receipts with control totals",Daily
+NFP_INT_PROCESSOR,Inbound,Online donation processor,Card and direct debit gifts and fees,Accounting Center batch (journal source NFP_JS_PROCESSOR),Payout file matched to the CRM receipts; fees posted to 8110,Daily
+NFP_INT_INKIND,Inbound,In-kind register,Donated goods and services with the value the development team certified,Accounting Center batch (journal source NFP_JS_INKIND),Monthly upload after certification,Monthly
+NFP_INT_INVEST,Inbound,Investment manager,"Endowment and reserve investment income, gains and losses",Accounting Center batch (journal source NFP_JS_INVEST),Statement import,Monthly
+NFP_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
+NFP_INT_BANK_OUT,Outbound,Banks,"Supplier, partner grant and refund payments",Settlement run,pain.001 payment file through the integration engine (FIN-012),Each payment run
+NFP_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates including KES,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+NFP_INT_FUNDER_REPORT,Outbound,Funder portals,Spend by grant and budget line for each claim and report,Journal lines with Grant worktag,Report extract in the funder's template,Each claim period
+NFP_INT_PAYROLL,Outbound,"Payroll providers (US, UK, Kenya)","Worker, pay, allowance, time off and leave changes each pay period",Worker; Pay group,Payroll interface (effective-dated changes),Each pay period
+NFP_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers, including volunteers, for account provisioning and removal",Worker,Web service (Get_Workers changes since last run),Every 15 minutes
+NFP_INT_BGCHECK,Both,Background and safeguarding check vendors,Check requests on hire and on volunteer placement; results back to the worker,Background check,Vendor connector per country,On hire and placement
+NFP_INT_VOLUNTEER,Inbound,Volunteer management platform,Volunteers accepted for a role,Contingent worker,Web service (Contract_Contingent_Worker) after the coordinator accepts the volunteer,Daily
+NFP_INT_LEARNING,Inbound,Learning platform,"Completions of safeguarding, code of conduct, data protection and counter-fraud courses",Worker certification,Web service (certification completion),Daily

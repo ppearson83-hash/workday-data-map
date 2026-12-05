@@ -1,0 +1,5 @@
+Supplier category ID,Name,What it drives
+NFP_SUC_PARTNER,Grantee partner,Partner due diligence and sanctions screening before the first payment; grant agreement on file; spend reports before each tranche
+NFP_SUC_PROGRAMME,Programme vendor,Three quotes above 5000 USD; funder procurement rules apply when the line carries a grant
+NFP_SUC_SERVICES,Professional services,Contract and conflict-of-interest declaration on file
+NFP_SUC_FUNDRAISING,Fundraising services,Data processing agreement on file because they handle donor data

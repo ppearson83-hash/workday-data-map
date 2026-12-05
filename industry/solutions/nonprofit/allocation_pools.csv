@@ -1,0 +1,3 @@
+Allocation pool ID,Name,Source,Basis,Targets
+NFP_AP_SHARED,Shared costs pool,"Cost center NFP_CC_SHARED, accounts 8000 to 8040",Headcount (9000) by cost center at month end,"Every cost center in the program services, management and general, and fundraising branches"
+NFP_AP_OCCUPANCY_KE,Kenya office occupancy,Account 8000 for location NFP_LOC_NBO,Floor area (9010),Kenya cost centers
