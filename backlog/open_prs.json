@@ -1,14 +1,8 @@
 [
  {
-  "number": 428,
-  "title": "HR-012: off-cycle pay changes and one-time payments (core 0058)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/428"
- },
- {
   "number": 440,
   "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
  },
  {
@@ -18,9 +12,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
-  "number": 447,
-  "title": "FIN-034: least-privilege login for chart-of-accounts loads",
+  "number": 449,
+  "title": "INT-026: cutover list of in-flight approvals per manager",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
+ },
+ {
+  "number": 459,
+  "title": "OPM-005: role task calendar on the operating model, dated from adjustable assumptions",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/459"
+ },
+ {
+  "number": 460,
+  "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/447"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
  }
 ]
