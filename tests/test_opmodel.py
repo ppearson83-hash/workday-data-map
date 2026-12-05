@@ -64,6 +64,9 @@ def test_task_calendar_respects_the_autonomy_policy():
         if t['mode'] == 'automate':
             assert all(p['autonomy'] == 'rule_completed' for p in t['processes']), t['id']
             assert 'sod' not in t, t['id']
+            if any(p['start_and_approve'] for p in t['processes']):
+                assert t.get('sod_note'), f"{t['id']}: one group can start and approve; say who approves instead"
+
     teams = {t['id'] for t in CFG['teams']}
     assert {t['team'] for t in C['tasks']} <= teams
 

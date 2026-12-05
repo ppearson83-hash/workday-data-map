@@ -136,20 +136,22 @@ function assumptionForm(a) {
     else if (Array.isArray(v)) input = `<input type="text" data-k="${k}" data-list="month" value="${esc(v.join(', '))}">`;
     else if (k.endsWith('_weekday')) input = `<select data-k="${k}">${DAYNAMES.map(d => `<option${d === v ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
     else if (k.endsWith('_month')) input = `<select data-k="${k}" data-num="1">${MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-    else input = `<input type="number" min="1" max="31" data-k="${k}" data-num="1" value="${esc(v)}">`;
+    else input = `<input type="number" min="1" max="${k === 'payroll_pay_day' ? 31 : 15}" data-k="${k}" data-num="1" value="${esc(v)}">`;
     return `<label class="opm-field"><span>${esc(m.label)}</span>${input}<small>Moves: ${esc(m.drives)}</small></label>`;
   };
   return `<details class="opm-more" id="opm-assume"><summary>Your calendar: change the assumptions and every date below moves</summary>
     <div class="opm-fields">${Object.keys(meta).filter(k => !k.startsWith('_')).map(field).join('')}</div>
     <p><button class="ds-btn ds-btn--ghost" type="button" id="opm-reset">Back to the defaults</button>
-    <span class="desc">Kept in this browser only. Lists are months as numbers, such as 6, 12.</span></p></details>`;
+    <span class="desc">Kept in this browser only. Lists are months as numbers, such as 6, 12.</span></p>
+    <p class="desc" id="opm-assume-note" role="status"></p></details>`;
 }
 
 function agenda(a) {
   const tasks = M.calendar.tasks.filter(inFn);
   const occ = occurrences(tasks, a, cal.y, cal.m);
   const byDay = new Map();
-  for (const o of occ) { const k = o.task.at.anchor === 'month' ? 'month' : o.start; byDay.set(k, [...(byDay.get(k) || []), o]); }
+  const first = `${cal.y}-${String(cal.m).padStart(2, '0')}-01`;
+  for (const o of occ) { const k = o.task.at.anchor === 'month' ? 'month' : (o.start < first ? first : o.start); byDay.set(k, [...(byDay.get(k) || []), o]); }
   const fmtDay = d => d === 'month' ? 'Through the month' : new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const rows = [...byDay.entries()].sort(([p], [q]) => (p === 'month' ? -1 : q === 'month' ? 1 : 0)).map(([d, os]) => `<tr><th scope="row" class="opm-day">${esc(fmtDay(d))}</th><td><ul class="opm-agenda">${os.map(o => `<li>
     <a href="#opmodel/task:${esc(o.task.id)}">${esc(o.task.title)}</a> ${modeBadge(o.task.mode)}
@@ -181,11 +183,12 @@ function taskDetail(id, a) {
     <p><b>What an agent does.</b> ${esc(t.agent)}</p>
     ${t.redesign ? `<p><b>Redesign.</b> ${esc(t.redesign)}</p>` : ''}
     <h3>In Workday</h3>
-    ${li(t.processes.map(p => `<li>Business process <a href="#processes/${esc(p.bp_id)}">${esc(p.name)}</a> <small class="desc">autonomy: ${esc(p.autonomy.replace('_', ' '))}</small></li>`))}
+    ${li(t.processes.map(p => `<li>Business process <a href="#processes/${esc(p.bp_id)}">${esc(p.name)}</a> <small class="desc">autonomy: ${esc(p.autonomy.replace('_', ' '))}${p.start_and_approve ? ' · one group can start and approve it' : ''}</small></li>`))}
     <p><b>Tasks and reports.</b> ${t.workday.map(esc).join(', ') || 'None'}</p>
     <p><b>Security domains.</b> ${t.domains.map(d => `<span class="pill">${esc(d)}</span>`).join(' ') || 'None'}${t.domains_more ? ` and ${t.domains_more} more` : ''}</p>
     <h3>Controls</h3>
     ${li([...t.controls.map(c => `<li>${esc(c)}</li>`),
+      ...(t.sod_note ? [`<li>Separation of duties: ${esc(t.sod_note)}</li>`] : []),
       ...(t.sod ? [`<li>Separation of duties: ${esc(t.sod.label)} (${esc(t.sod.rule)})</li>`] : []),
       ...(t.approver ? [`<li>Approved by: <a href="#opmodel/team:${esc(t.approver)}">${esc(tname(t.approver))}</a></li>`] : []),
       ...(t.close_check ? [`<li>Close checklist task: ${esc(t.close_check.title)}</li>`] : [])])}
@@ -269,8 +272,13 @@ function wireCalendar(el) {
     let v = raw;
     if (k === 'holidays') v = raw.split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x));
     else if (inp.dataset.list) v = raw.split(/[\s,]+/).map(Number).filter(n => n >= 1 && n <= 12);
-    else if (inp.dataset.num) { v = Number(raw); if (!(v >= 1 && v <= (k.endsWith('_month') ? 12 : 31))) return; }
-    if (Array.isArray(v) && !v.length && k !== 'holidays') return;
+    else if (inp.dataset.num) v = Number(raw);
+    const max = k.endsWith('_month') ? 12 : k === 'payroll_pay_day' ? 31 : 15;
+    if ((inp.dataset.num && !(Number.isInteger(v) && v >= 1 && v <= max)) || (Array.isArray(v) && !v.length && k !== 'holidays')) {
+      redraw(true); // put back the value in use, so the field never shows one the dates ignore
+      wrap.querySelector('#opm-assume-note').textContent = `That value was not used: ${inp.closest('label').querySelector('span').textContent} takes ${inp.dataset.list ? 'months 1 to 12' : `1 to ${max}`}.`;
+      return;
+    }
     saved[k] = v;
     localStorage.setItem(STORE, JSON.stringify(saved));
     redraw(true);

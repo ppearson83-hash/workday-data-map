@@ -69,3 +69,19 @@ test('every task gets a date or an event under the defaults', () => {
   assert.deepEqual(undated, []);
   for (const t of cfg.tasks) assert.ok(when(t, A).length > 3, t.id);
 });
+
+test('payroll tasks stay on the calendar when payday is early in the month', () => {
+  const ts = cfg.tasks.filter(t => t.at.anchor === 'pay_date');
+  for (const day of [1, 3]) {
+    const seen = new Set();
+    for (let m = 1; m <= 12; m++) for (const o of occurrences(ts, { ...A, payroll_pay_day: day }, 2027, m)) seen.add(`${o.task.id}|${o.period}`);
+    for (const t of ts) for (let m = 2; m <= 11; m++) assert.ok(seen.has(`${t.id}|2027-${String(m).padStart(2, '0')}`), `${t.id} ${m} payday ${day}`);
+  }
+});
+
+test('a late close day still lands every close task', () => {
+  const pc = cfg.tasks.filter(t => t.id === 'period_close');
+  const got = [];
+  for (let m = 1; m <= 12; m++) got.push(...occurrences(pc, { ...A, close_days: 15 }, 2027, m).map(o => o.period));
+  for (let m = 1; m <= 11; m++) assert.ok(got.includes(`2027-${String(m).padStart(2, '0')}`), m);
+});

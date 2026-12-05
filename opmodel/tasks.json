@@ -14,7 +14,7 @@
   },
   "close_days": {
    "value": 5,
-   "label": "Books close on working day N after period end",
+   "label": "Books close on working day N after period end (1 to 15)",
    "drives": "close pack, consolidation, period close and everything timed from close day"
   },
   "payroll_pay_day": {
@@ -24,7 +24,7 @@
   },
   "payroll_input_cutoff": {
    "value": 5,
-   "label": "Payroll input cut-off, working days before payday",
+   "label": "Payroll input cut-off, working days before payday (1 to 15)",
    "drives": "HR data and time cut-off tasks"
   },
   "payment_run_weekday": {
@@ -59,6 +59,11 @@
    "value": 10,
    "label": "Annual budget cycle month",
    "drives": "annual budget and position budgets"
+  },
+  "us_tax_forms_month": {
+   "value": 1,
+   "label": "US supplier tax forms month (calendar year)",
+   "drives": "1099 review and filing"
   },
   "release_months": {
    "value": [
@@ -923,7 +928,8 @@
    "controls": [
     "A rule may only approve; a no goes to a named person",
     "Sample of rule-approved reports audited monthly"
-   ]
+   ],
+   "sod_note": "In the map the employee group can start and approve an expense report. Here the rule approves, never the person who submitted it, and every rejection goes to a named person."
   },
   {
    "id": "po_cleanup",
@@ -980,7 +986,7 @@
    "title": "Review and file supplier tax forms (US)",
    "at": {
     "anchor": "month",
-    "key": "fiscal_year_start_month"
+    "key": "us_tax_forms_month"
    },
    "why": "A legal filing for US suppliers.",
    "bps": [
@@ -1163,7 +1169,8 @@
    "agent": "Approves in-policy requests by rule and sends the rest with the clash or the balance problem.",
    "controls": [
     "A rule may only approve; a no goes to a named person"
-   ]
+   ],
+   "sod_note": "In the map the same group can start and approve time off. Here the rule approves, never the requester, and everything else goes to the manager."
   },
   {
    "id": "headcount_pack",
@@ -1485,7 +1492,8 @@
    "controls": [
     "Weekly digest with pull-back",
     "Kill switch on the rule"
-   ]
+   ],
+   "sod_note": "In the map the same group can enter and approve time. Here the rule approves, never the person who entered it, and exceptions go to the project manager."
   },
   {
    "id": "missing_time",

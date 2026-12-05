@@ -56,7 +56,10 @@ export function quarterEnds(a) {
 }
 export const yearEnd = a => ((a.fiscal_year_start_month + 10) % 12) + 1;
 
-const prev = (y, m) => (m === 1 ? [y - 1, 12] : [y, m - 1]);
+const step = (y, m, n) => { const k = y * 12 + (m - 1) + n; return [Math.floor(k / 12), (k % 12) + 1]; };
+// Periods whose work can reach month m: close day is at most 15 working days after period end and payroll cut-off at
+// most 15 before payday, so two periods back and one ahead cover every anchor.
+const PERIODS = [-2, -1, 0, 1];
 const months = (v) => (Array.isArray(v) ? v : [v]);
 
 /**
@@ -74,7 +77,7 @@ export function occurrences(tasks, a, y, m) {
   for (const t of tasks) {
     const at = t.at;
     const range = (fn) => [fn(at.from), fn(at.to ?? at.from)];
-    for (const [py, pm] of [prev(y, m), [y, m]]) {
+    for (const [py, pm] of PERIODS.map(n => step(y, m, n))) {
       if (at.anchor === 'month_end' || (at.anchor === 'quarter_end' && quarterEnds(a).includes(pm))
           || (at.anchor === 'year_end' && yearEnd(a) === pm)) {
         const [s, e] = range(o => fromPeriodEnd(py, pm, o, hol));
@@ -83,7 +86,7 @@ export function occurrences(tasks, a, y, m) {
         const close = fromPeriodEnd(py, pm, a.close_days, hol);
         const [s, e] = range(o => shift(close, o, hol));
         keep(t, s, e, py, pm);
-      } else if (at.anchor === 'pay_date' && py === y && pm === m) {
+      } else if (at.anchor === 'pay_date') {
         const pay = payDate(py, pm, a, hol);
         const cut = (o) => shift(pay, o === 'cutoff' ? -a.payroll_input_cutoff : o, hol);
         const [s, e] = range(cut);

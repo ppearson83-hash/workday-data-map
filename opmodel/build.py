@@ -255,6 +255,10 @@ def calendar(teams, bp_names, autonomy, sod_rules):
     close_kinds = dict(re.findall(r"\('([a-z_]+)', '([^']+)'", block))
     sod = {r[0]: r[3] for r in sod_rules}
     con = duckdb.connect()
+    conflict = {r[0] for r in con.sql(f"select distinct bp_id from '{os.path.join(ROOT, 'data/sod_matrix.parquet')}' where conflict = 'yes'").fetchall()}
+    for k, lo, hi in (('close_days', 1, 15), ('payroll_input_cutoff', 1, 15), ('payroll_pay_day', 1, 31)):
+        if not lo <= A[k]['value'] <= hi:
+            sys.exit(f'opmodel/tasks.json: assumption {k} must be {lo} to {hi}')
     doms = defaultdict(set)
     for b, ds in con.sql(f"select bp_id, domain_ids from '{os.path.join(ROOT, 'data/chain.parquet')}'").fetchall():
         doms[b].update(ds or [])
@@ -293,8 +297,13 @@ def calendar(teams, bp_names, autonomy, sod_rules):
             e(f"unknown separation of duties rule {t['sod']}")
         if t.get('sod') and t['mode'] == 'automate':
             e('a task under a separation of duties rule cannot be automated')
+        clash = sorted(b for b in t['bps'] if b in conflict)
+        if t['mode'] == 'automate' and clash and not t.get('sod_note'):
+            e(f'automate on a process one group can start and approve ({clash}) needs a sod_note saying who approves instead')
+        if t['mode'] == 'automate' and not t['bps'] and not t['mode_why']:
+            e('automate with no business process must say why nothing needs a decision')
         d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
-        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b]} for b in t['bps']],
+        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict} for b in t['bps']],
                     'domains': d[:8], 'domains_more': max(0, len(d) - 8),
                     'blueprint': [backlog[i] for i in t['blueprint'] if i in backlog],
                     **({'close_check': {'code': t['close_check'], 'title': close_kinds.get(t['close_check'], '')}} if t.get('close_check') else {}),
@@ -311,11 +320,19 @@ def calendar(teams, bp_names, autonomy, sod_rules):
                     'Workday task and report names are the delivered names as generally known, not read from a tenant.'}
 
 
+def stable(m):
+    """The model without the backlog titles and statuses copied onto calendar tasks: those change in other areas' PRs,
+    and a stale copy only shows an older status, so --check does not fail on them."""
+    for t in m.get('calendar', {}).get('tasks', []):
+        t['blueprint'] = [b['id'] for b in t['blueprint']]
+    return m
+
+
 def main():
     text = json.dumps(build(), indent=1, ensure_ascii=False) + '\n'
     if '--check' in sys.argv:
         cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
-        if cur != text:
+        if not cur or stable(json.loads(cur)) != stable(json.loads(text)):
             sys.exit('opmodel/operating_model.json is stale: run python3 opmodel/build.py')
         return
     open(OUT, 'w', encoding='utf-8').write(text)

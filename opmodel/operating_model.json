@@ -4249,7 +4249,7 @@
    },
    "close_days": {
     "value": 5,
-    "label": "Books close on working day N after period end",
+    "label": "Books close on working day N after period end (1 to 15)",
     "drives": "close pack, consolidation, period close and everything timed from close day"
    },
    "payroll_pay_day": {
@@ -4259,7 +4259,7 @@
    },
    "payroll_input_cutoff": {
     "value": 5,
-    "label": "Payroll input cut-off, working days before payday",
+    "label": "Payroll input cut-off, working days before payday (1 to 15)",
     "drives": "HR data and time cut-off tasks"
    },
    "payment_run_weekday": {
@@ -4294,6 +4294,11 @@
     "value": 10,
     "label": "Annual budget cycle month",
     "drives": "annual budget and position budgets"
+   },
+   "us_tax_forms_month": {
+    "value": 1,
+    "label": "US supplier tax forms month (calendar year)",
+    "drives": "1099 review and filing"
    },
    "release_months": {
     "value": [
@@ -4353,12 +4358,14 @@
      {
       "bp_id": "supplier_invoice_event",
       "name": "Supplier Invoice Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "supplier_accounts_match_event",
       "name": "Supplier Accounts Match Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4416,7 +4423,8 @@
      {
       "bp_id": "receipt_accrual_event",
       "name": "Receipt Accrual Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -4472,17 +4480,20 @@
      {
       "bp_id": "accounting_journal_event",
       "name": "Accounting Journal Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "prepaid_spend_amortization_event",
       "name": "Prepaid Spend Amortization Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "recurring_journal_generation",
       "name": "Recurring Journal Generation",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4527,17 +4538,20 @@
      {
       "bp_id": "depreciate_assets",
       "name": "Depreciate Assets (Depreciation Run)",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "asset_registration_event",
       "name": "Asset Registration Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "asset_disposal_event",
       "name": "Asset Disposal Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4593,12 +4607,14 @@
      {
       "bp_id": "accounting_journal_event",
       "name": "Accounting Journal Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "allocation_run",
       "name": "Allocation Run",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4662,12 +4678,14 @@
      {
       "bp_id": "bank_statement_load",
       "name": "Bank Statement Load",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "bank_reconciliation",
       "name": "Bank Reconciliation",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4726,7 +4744,8 @@
      {
       "bp_id": "reconciliation_period_event",
       "name": "Reconciliation Period Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -4775,12 +4794,14 @@
      {
       "bp_id": "accounting_journal_intercompany_event",
       "name": "Accounting Journal Intercompany Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "direct_intercompany_netting_transaction_group_event",
       "name": "Direct Intercompany Netting Transaction Group Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -4819,7 +4840,8 @@
      {
       "bp_id": "revaluation_run_event",
       "name": "Revaluation Run Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -4859,7 +4881,8 @@
      {
       "bp_id": "allocation_run",
       "name": "Allocation Run",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4915,12 +4938,14 @@
      {
       "bp_id": "recognize_revenue",
       "name": "Recognize Revenue (Revenue Recognition Run)",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "revenue_recognition_schedule_event",
       "name": "Revenue Recognition Schedule Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -4976,7 +5001,8 @@
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5029,7 +5055,8 @@
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5077,12 +5104,14 @@
      {
       "bp_id": "consolidation",
       "name": "Consolidation (Translate & Consolidate)",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "cta_run_event",
       "name": "CTA Run Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -5128,7 +5157,8 @@
      {
       "bp_id": "check_budget",
       "name": "Check Budget (Financial)",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -5168,12 +5198,14 @@
      {
       "bp_id": "plan_event",
       "name": "Plan Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "budget_amendment_event",
       "name": "Budget Amendment Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5221,7 +5253,8 @@
      {
       "bp_id": "account_certification_event",
       "name": "Account Certification Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -5262,7 +5295,8 @@
      {
       "bp_id": "tax_declaration_event",
       "name": "Tax Declaration Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -5303,12 +5337,14 @@
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "budgetary_roll_forward_close_event",
       "name": "Budgetary Roll Forward Close Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5351,12 +5387,14 @@
      {
       "bp_id": "plan_event",
       "name": "Plan Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "position_budget_event",
       "name": "Position Budget Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5406,7 +5444,8 @@
      {
       "bp_id": "settlement_run_event",
       "name": "Settlement Run Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5459,7 +5498,8 @@
      {
       "bp_id": "payment_release_event",
       "name": "Payment Release Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5510,12 +5550,14 @@
      {
       "bp_id": "supplier_settlement_bank_account_change_event",
       "name": "Supplier Settlement Bank Account Change Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "supplier_change_event",
       "name": "Supplier Change Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5558,7 +5600,8 @@
      {
       "bp_id": "bank_statement_load",
       "name": "Bank Statement Load",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5601,7 +5644,8 @@
      {
       "bp_id": "cash_forecast_event_2_0",
       "name": "Cash Forecast Event 2.0",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -5640,12 +5684,14 @@
      {
       "bp_id": "customer_payment_event",
       "name": "Customer Payment Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "customer_payment_application_event",
       "name": "Customer Payment Application Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5693,12 +5739,14 @@
      {
       "bp_id": "customer_dispute_collection_case",
       "name": "Customer Dispute / Collection Case",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "dunning_letter_email_event",
       "name": "Dunning Letter Email Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5743,7 +5791,8 @@
      {
       "bp_id": "bad_debt_write_off_event",
       "name": "Bad Debt Write off Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5799,12 +5848,14 @@
      {
       "bp_id": "customer_invoice_event",
       "name": "Customer Invoice Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "create_customer_invoices_for_billing_installments",
       "name": "Create Customer Invoices for Billing Installments",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5848,11 +5899,13 @@
      "A rule may only approve; a no goes to a named person",
      "Sample of rule-approved reports audited monthly"
     ],
+    "sod_note": "In the map the employee group can start and approve an expense report. Here the rule approves, never the person who submitted it, and every rejection goes to a named person.",
     "processes": [
      {
       "bp_id": "expense_report_event",
       "name": "Expense Report Event",
-      "autonomy": "rule_completed"
+      "autonomy": "rule_completed",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5895,12 +5948,14 @@
      {
       "bp_id": "purchase_order_event",
       "name": "Purchase Order Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "procurement_roll_forward",
       "name": "Procurement Roll Forward",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -5942,7 +5997,8 @@
      {
       "bp_id": "supplier_change_event",
       "name": "Supplier Change Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -5960,7 +6016,7 @@
     "title": "Review and file supplier tax forms (US)",
     "at": {
      "anchor": "month",
-     "key": "fiscal_year_start_month"
+     "key": "us_tax_forms_month"
     },
     "why": "A legal filing for US suppliers.",
     "bps": [
@@ -5981,12 +6037,14 @@
      {
       "bp_id": "form_1099_adjustment",
       "name": "1099 Adjustment",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "form_1099_electronic_filing_run_event",
       "name": "1099 Electronic Filing Run Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [],
@@ -6038,17 +6096,20 @@
      {
       "bp_id": "hire",
       "name": "Hire",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "change_job",
       "name": "Change Job",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "termination",
       "name": "Termination",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6097,12 +6158,14 @@
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "request_one_time_payment",
       "name": "Request One-Time Payment",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6151,7 +6214,8 @@
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6203,7 +6267,8 @@
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6248,12 +6313,14 @@
      {
       "bp_id": "place_worker_on_leave",
       "name": "Place Worker on Leave",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "return_from_leave",
       "name": "Return from Leave",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6297,11 +6364,13 @@
     "controls": [
      "A rule may only approve; a no goes to a named person"
     ],
+    "sod_note": "In the map the same group can start and approve time off. Here the rule approves, never the requester, and everything else goes to the manager.",
     "processes": [
      {
       "bp_id": "request_time_off",
       "name": "Request Time Off",
-      "autonomy": "rule_completed"
+      "autonomy": "rule_completed",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6388,12 +6457,14 @@
      {
       "bp_id": "end_contingent_worker_contract",
       "name": "End Contingent Worker Contract",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "termination",
       "name": "Termination",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6447,17 +6518,20 @@
      {
       "bp_id": "create_job_requisition",
       "name": "Create Job Requisition",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "job_application",
       "name": "Job Application",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "offer",
       "name": "Offer",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -6517,12 +6591,14 @@
      {
       "bp_id": "hire",
       "name": "Hire",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "onboarding",
       "name": "Onboarding",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -6576,12 +6652,14 @@
      {
       "bp_id": "termination",
       "name": "Termination",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "offboarding",
       "name": "Offboarding",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -6634,7 +6712,8 @@
      {
       "bp_id": "compensation_review",
       "name": "Compensation Review",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6716,12 +6795,14 @@
      {
       "bp_id": "open_enrollment_event",
       "name": "Open Enrollment Event",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "benefit_change",
       "name": "Benefit Change (Benefit Event)",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6768,12 +6849,14 @@
      {
       "bp_id": "performance_review",
       "name": "Performance Review (Employee Review)",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "manage_goals",
       "name": "Manage Goals",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6822,12 +6905,14 @@
      {
       "bp_id": "close_position",
       "name": "Close Position",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      },
      {
       "bp_id": "edit_position_restrictions",
       "name": "Edit Position Restrictions",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6872,7 +6957,8 @@
      {
       "bp_id": "enter_time",
       "name": "Enter Time",
-      "autonomy": "rule_completed"
+      "autonomy": "rule_completed",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -6921,11 +7007,13 @@
      "Weekly digest with pull-back",
      "Kill switch on the rule"
     ],
+    "sod_note": "In the map the same group can enter and approve time. Here the rule approves, never the person who entered it, and exceptions go to the project manager.",
     "processes": [
      {
       "bp_id": "enter_time",
       "name": "Enter Time",
-      "autonomy": "rule_completed"
+      "autonomy": "rule_completed",
+      "start_and_approve": true
      }
     ],
     "domains": [
@@ -7006,7 +7094,8 @@
      {
       "bp_id": "review_billable_transactions",
       "name": "Review Billable Transactions / Create Billing Lines",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -7060,12 +7149,14 @@
      {
       "bp_id": "maintain_project_plan",
       "name": "Maintain Project Plan (Edit Project Plan / Build Projects)",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "project_budget_event",
       "name": "Project Budget Event",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -7118,12 +7209,14 @@
      {
       "bp_id": "resource_forecast_generation",
       "name": "Resource Forecast / Capacity (generate forecast lines)",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      },
      {
       "bp_id": "project_resource_request",
       "name": "Project Resource Request",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -7165,7 +7258,8 @@
      {
       "bp_id": "award_billing",
       "name": "Award Billing (Grant Billing)",
-      "autonomy": "human_only"
+      "autonomy": "human_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
@@ -7212,7 +7306,8 @@
      {
       "bp_id": "close_project",
       "name": "Close Project (Edit Project status = Closed)",
-      "autonomy": "draft_only"
+      "autonomy": "draft_only",
+      "start_and_approve": false
      }
     ],
     "domains": [
