@@ -100,17 +100,22 @@ def _key(row: dict):
     return h(row)[2:]
 
 
-def minimise(row: dict, item: dict) -> dict:
+EMPTY = (None, "", [], {})
+
+
+def minimise(row: dict, item: dict, health: frozenset = frozenset()) -> dict:
+    """`health` are the fields the health packs read from this source (health_fields.py): kept in a hashed source too,
+    so the snapshot can be scored, and left out of the diff. A personal value is hashed; an empty one stays empty."""
     mode = item.get("mode", "full")
     keep = [re.compile(p) for p in item.get("keep", [])]
     out = {}
     for f, v in row.items():
         if f in KEY_FIELDS:
             out[f] = v
-        elif mode == "hashed" and not any(p.search(f) for p in keep):
+        elif mode == "hashed" and f not in health and not any(p.search(f) for p in keep):
             continue
         elif PII.search(f):
-            out[f] = h(v)
+            out[f] = v if v in EMPTY else h(v)
         else:
             out[f] = v
     if mode == "hashed":  # volatile fields stay out of the hash, or every sign-in would read as a change
@@ -137,6 +142,13 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
     for name in sorted(deferred - groups.keys()):  # never read (no sign-ons, expand failed): say so, never drop it
         groups[name] = [(bulk, {"name": name, "status": "error", "error": "not expanded: no accounts or second pass did not run"})]
     items = []
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from health_fields import pack_fields
+        hp = pack_fields()
+    except Exception as e:  # never lose a snapshot over the health extra; it is only not scorable then
+        print(f"health fields: {type(e).__name__}", file=sys.stderr)
+        hp = {}
     for name, recs in groups.items():
         oks = [r for _, r in recs if r.get("status") == "ok"]
         failed = len(recs) - len(oks)
@@ -145,6 +157,10 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
                "error": None if oks else recs[0][1].get("error"),
                "field_errors": {k: v for _, r in recs for k, v in (r.get("field_errors") or {}).items()}}
         item = by_name.get(name, {"mode": "full"})
+        hf = (hp.get(item.get("source") or "") or {}).get("fields", set())
+        kp = [re.compile(x) for x in item.get("keep", [])]
+        health = (frozenset(f for f in hf if not any(x.search(f) for x in kp))  # a kept field stays in the diff
+                  if item.get("mode") == "hashed" and not item.get("query") else frozenset())
         rows: dict[str, dict] = {}
         for d, r0 in recs:
             for p in r0.get("parts", []):  # all-field reads come back in column chunks that share workdayID
@@ -152,11 +168,13 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
                     for line in f:
                         r = json.loads(line)
                         rows.setdefault(_key(r), {}).update(r)
-        blob = "".join(json.dumps(minimise(rows[k], item), sort_keys=True, ensure_ascii=False) + "\n"
+        blob = "".join(json.dumps(minimise(rows[k], item, health), sort_keys=True, ensure_ascii=False) + "\n"
                        for k in sorted(rows)).encode()
         entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
                  "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
                  "volatile": item.get("volatile", [])}
+        if health:  # kept for the health score only: never diffed (health_trend.py, TH-026)
+            entry["health_fields"] = sorted(health)
         if name in deferred:
             entry["parts_failed"] = failed  # account reads that failed or were skipped this run
             entry["accounts_truncated"] = (expanded or {}).get("accounts_truncated", 0)
@@ -334,7 +352,8 @@ def diff_store(store: Path) -> dict:
                 if not p or p["status"] not in ("ok", "partial") or it["status"] not in ("ok", "partial"):  # never guess
                     lines.append({**base, "op": "not_compared", "why": "source missing or failed in one of the two snapshots"})
                     continue
-                skip = set(p.get("partial_fields", [])) | set(it.get("partial_fields", []))
+                skip = (set(p.get("partial_fields", [])) | set(it.get("partial_fields", []))
+                        | set(p.get("health_fields", [])) | set(it.get("health_fields", [])))
                 for c in diff_items(load(base_snap, p), load(s, it), it, skip):
                     lines.append({**base, **c})
                 if p.get("fields") and it.get("fields") and p["fields"] != it["fields"]:

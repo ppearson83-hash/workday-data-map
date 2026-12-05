@@ -113,13 +113,40 @@ export function timelineBody(t, { sample = false } = {}) {
 </section>`;
 }
 
-export function page(t, { title = 'Tenant timeline', sample = false } = {}) {
+// TH-026: the Tenant Health Score per snapshot (timeline/health_trend.py writes <store>/daily/health_trend.json).
+export function healthBody(ht) {
+  const pts = (ht && ht.points) || [];
+  if (!pts.length) return '';
+  const labels = pts.map((p) => day(p.snapshot));
+  const num = (v) => (v == null ? null : v);
+  const last = pts[pts.length - 1];
+  const moves = (ht.moves || []).map((m) => [day(m.to), m.measure === 'score' ? 'Whole catalogue' : 'Checks that ran',
+    `${m.delta > 0 ? '+' : ''}${m.delta}`, m.checks.map((c) => `${c.id} ${c.from || 'none'} to ${c.to || 'none'}`).join('; '),
+    Object.entries(m.ledger_rows || {}).map(([s, n]) => `${s} ${n}`).join(', ') || 'no ledger rows on the sources these checks read', m.ledger]);
+  return `
+<section class="ds-section" aria-labelledby="h-health">
+  <div class="ds-section__head"><h2 id="h-health">Tenant Health Score over time</h2><p>Every snapshot rescored with today's checks (scoring ${last.scoring_version}, catalogue ${last.catalogue_version}), so the line is comparable end to end.</p></div>
+  <div class="ds-grid ds-grid--stats">
+    ${statTile({ label: 'Score, checks that ran', value: last.score_runnable ?? last.band_runnable, trend: pts.map((p) => p.score_runnable).filter((v) => v != null), color: 's4' })}
+    ${statTile({ label: 'Score, whole catalogue', value: last.score ?? last.band, note: last.coverage != null ? `${Math.round(100 * last.coverage)}% of checks ran` : '', color: 's3' })}
+  </div>
+  ${!pts.some((p) => p.score != null || p.score_runnable != null) ? `<p class="ds-empty">No snapshot could be scored yet: ${Math.round(100 * (last.coverage || 0))}% of checks ran in the last one, below the minimum. Snapshots taken from now on keep the fields the checks read.</p>`
+    : `<div class="ds-card">${lineChart({ title: 'Health score per snapshot', sub: '300 to 850. A gap is a snapshot that could not be scored.', labels, min: 300,
+    takeaway: 'A move of 5 points or more is listed below with the ledger rows behind it.',
+    series: [{ name: 'Checks that ran', values: pts.map((p) => num(p.score_runnable)), color: 's4' }, { name: 'Whole catalogue', values: pts.map((p) => num(p.score)), color: 's3' }] })}</div>`}
+  ${moves.length ? dataTable({ caption: 'Moves of 5 points or more', columns: [{ label: 'Run' }, { label: 'Measure' }, { label: 'Change', num: true }, { label: 'Checks that changed' }, { label: 'Ledger rows' }, { label: 'Ledger' }], rows: moves })
+    : '<p class="ds-empty">No move of 5 points or more yet.</p>'}
+</section>`;
+}
+
+export function page(t, { title = 'Tenant timeline', sample = false, health = null } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css}</style></head><body class="ds"><main class="ds-page">
 <section class="ds-hero"><span class="ds-eyebrow">Check · Private · local only</span><h1 class="ds-title">${title}</h1>
 <p class="ds-lede">What changed in the tenant, run by run, from read-only daily snapshots.</p>
 <p class="ds-meta">${t.snapshots.length} snapshots · built ${t.built_at} ${badge('info', 'Never published')}</p></section>
 ${timelineBody(t, { sample })}
+${healthBody(health)}
 <footer class="ds-footer">timeline/tl.py · TH-024</footer></main><script>${uiJs}</script></body></html>`;
 }
 
@@ -127,6 +154,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const store = process.argv[2];
   if (!store) { console.error('usage: node timeline/render.mjs <store>'); process.exit(2); }
   const t = JSON.parse(readFileSync(`${store}/daily/timeline.json`, 'utf8'));
-  writeFileSync(`${store}/daily/timeline.html`, page(t));
+  let health = null;
+  try { health = JSON.parse(readFileSync(`${store}/daily/health_trend.json`, 'utf8')); } catch { /* not scored yet */ }
+  writeFileSync(`${store}/daily/timeline.html`, page(t, { health }));
   console.log(`${store}/daily/timeline.html`);
 }

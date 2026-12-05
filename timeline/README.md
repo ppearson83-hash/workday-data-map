@@ -50,6 +50,20 @@ run and domain; other modules read that file or the ledger, never the tenant.
 | Agent usage and per-user audit timeline (TH-030) | sign-ons, OAuth tokens, agent definitions and registrations |
 | Assessment | people and finance volumes per date; a snapshot can be frozen with `assessment/snapshots/store.py` |
 
+## Health score per snapshot (TH-026)
+
+`python3 timeline/health_trend.py <store>` scores every daily snapshot with the Tenant Health packs, the same way
+`health/capture.py score` scores a capture store: each snapshot becomes a temporary bulk store, and the tenant's
+settings come from the newest dated capture with a `tenant_settings.json`. Every snapshot is rescored on every run,
+so the whole line is under today's scoring version. It writes `daily/health_trend.json` (score, band and check
+statuses per snapshot, and every move of 5 points or more with the checks that changed and the ledger rows of the
+sources they read); `render.mjs` adds it to the page.
+
+People and account snapshots are hashed, so `reduce` also keeps the fields the packs read from them
+(`health_fields.py`, worked out from the packs themselves). Those fields are listed as `health_fields` in the
+manifest and never diffed. A personal field is kept hashed with empties left empty, so a pack may ask if it is
+empty but never compare its value: such a check is not answered from the snapshot.
+
 ## Running it
 
 ```
@@ -58,6 +72,7 @@ openssl req -x509 -newkey rsa:4096 -nodes -keyout <store>/../.keys/timeline_key.
 
 python3 timeline/tl.py ingest <store> --key <key>   # pulls every new tenant-daily artifact, then deletes it from GitHub
 python3 timeline/tl.py diff <store>                 # ledger + timeline.json
+python3 timeline/health_trend.py <store>            # daily/health_trend.json (TH-026)
 node timeline/render.mjs <store>                    # daily/timeline.html
 python3 timeline/tl_synthetic.py /tmp/tl               # a synthetic week, for tests and the mockup
 ```
