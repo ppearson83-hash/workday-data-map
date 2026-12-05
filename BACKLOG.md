@@ -9036,7 +9036,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-019 Full Workday solution for life sciences (pharma)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.
 
@@ -9153,11 +9153,11 @@ P3 · value 3 · effort L · build · status in_progress
 
 **Problem.** Retail banks have no ready build to start from.
 
-**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-retail/.
+**Outcome.** A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-bank/.
 
 **Acceptance criteria**
 
-- [ ] industry/solutions/banking-retail/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] industry/solutions/banking-bank/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 
