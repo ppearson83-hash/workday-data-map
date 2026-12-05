@@ -156,6 +156,14 @@ core test, about 12 minutes). Anything it cannot run (no Postgres, Node, `node_m
 toolchain) is listed as not run, never as passed. `--quick` runs only the static checks. The pipeline job runs
 pytest once, after the drift check proves the rebuild left every file in the checkout as committed.
 
+### Narrow e2e (CI-007)
+
+`e2e` runs on a pull request only when something it serves can change: the files `pipeline/publish.json` publishes
+and every module `e2e/serve.mjs`, `mcp/node.js` and `worker/index.js` import. `tests/test_ci_suites.py` follows
+those imports and fails if a reached file falls outside the filter, so a new import cannot silently escape it. Main
+still runs every suite before each deploy (`deploy-cloudflare.yml`), which is the backstop for anything the filters
+let through.
+
 ### Superseded runs
 
 Every pull request workflow has a concurrency group per pull request with `cancel-in-progress`, so a new push
