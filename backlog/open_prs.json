@@ -172,5 +172,11 @@
   "title": "CI: give the core DB job 35 minutes",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/504"
+ },
+ {
+  "number": 505,
+  "title": "INT-042: keep the Salesforce titles load request (0054)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/505"
  }
 ]
