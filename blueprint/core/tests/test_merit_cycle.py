@@ -143,8 +143,8 @@ def test_a_manager_sees_pay_only_for_their_own_subtree(w):
         assert w.ok(other, f"select count(*) from merit_cycle where id = '{c}';") == '0'
         # The manager above (person 6) and an HR partner see it.
         assert len(sheet(w, 6, c)) == 7 and len(sheet(w, 7, c)) == 7
-        # An employee in the team sees only their own line, through the table, and no worksheet.
-        assert w.ok(45, f"select count(*) from merit_line where cycle_id = '{c}';") == '1'
+        # An employee in the team does not see their own draft line (nor its note) until it is applied, nor a worksheet.
+        assert w.ok(45, f"select count(*) from merit_line where cycle_id = '{c}';") == '0'
         assert sheet(w, 45, c) == {}
     finally:
         cancel(w, 18, c)
@@ -281,6 +281,38 @@ def test_a_raise_approved_earlier_still_counts_as_reciprocal(w):
             cancel(w, 7, c7)
     finally:
         w.sql(f"delete from merit_line where cycle_id = '{old}'; delete from merit_cycle where id = '{old}';")
+
+
+def test_a_person_in_the_cycle_cannot_decide_it_as_a_delegate_and_the_task_shows_no_amounts(w):
+    set_budget(w, sup(18), 50000)
+    c = open_cycle(w, 18, sup(18), '2031-10-01')
+    set_line(w, 18, c, 44, 53000)
+    inst = w.event(18, REVIEW, {'cycle_id': c}, dry_run=False)['bp_instance_id']
+    task = w.task(inst, 'manager_approval')
+    # The task carries names and percentages, never an amount.
+    diff = w.val(f"select diff::text || summary || context::text from bp_task where id = '{task}'")
+    assert '53' not in diff.replace('2031', '') and '49' not in diff and '%' in diff, diff
+    # 6 delegates to 44, whose raise it is: 44 cannot decide it on 6's behalf.
+    w.ok(6, f"select inbox_delegate('{pid(44)}', current_date, current_date + 2, array['{REVIEW}']);")
+    r = w.as_(44, f"select inbox_decide('{task}', 'approved', null);")
+    assert r.returncode and 'changes your own pay' in r.stderr, r.stdout + r.stderr
+    assert base_pay(w, 44).startswith('49500.00 ')
+    # A delegate who may not read every line sees no budget or spend.
+    assert w.as_(44, f"select budget from merit_cycle where id = '{c}';").returncode
+    assert w.as_(6, f"select inbox_revoke_delegation(id) from task_delegation where delegator_person_id = '{pid(6)}' and revoked_at is null;").returncode == 0
+    w.decide(6, task, 'denied')
+
+
+def test_a_single_pay_change_cannot_return_a_raise(w):
+    # 8's open cycle proposes a raise for 7: 7 may not propose a raise for 8 by a single pay change.
+    c8 = open_cycle(w, 8, sup(2), '2031-11-01')
+    try:
+        set_line(w, 8, c8, 7, 999999)
+        p = w.event(7, 'request_compensation_change', {'employment_id': emp(8), 'effective_date': '2031-11-01', 'component': 'base',
+                                                        'pay': {'amount': 120000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'})
+        assert p['blocked'] and 'HR-012-RECIPROCAL' in json.dumps(p['warnings'])
+    finally:
+        cancel(w, 8, c8)
 
 def test_nobody_in_the_cycle_approves_it(w):
     # HR partner 7 opens a cycle for Division 2: person 2, 7's manager, who would approve it, has a line in it.

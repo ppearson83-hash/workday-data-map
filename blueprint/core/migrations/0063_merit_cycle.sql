@@ -131,10 +131,16 @@ alter table merit_line force row level security;
 alter table merit_budget_hook enable row level security;
 alter table merit_budget_hook force row level security;
 revoke all on merit_cycle, merit_line, merit_budget_hook from public;
-grant select on merit_cycle, merit_line to core_app;
+grant select on merit_line to core_app;
+-- The budget and spend columns are pay totals: read through merit_cycle_budget, which shows them only to a reader of
+-- every line.
+grant select (id, org_unit_id, effective_date, currency, opened_by, opened_at, status, bp_instance_id, override_reason,
+              override_by) on merit_cycle to core_app;
 create policy merit_cycle_read on merit_cycle for select to core_app using (merit_cycle_visible(id));
 create policy merit_line_read on merit_line for select to core_app
-  using (case when ((employment_id is not null and (select core_reads_all('compensation')))
+  using (case when (select e.person_id from employment e where e.id = employment_id) = core_person_id() and event_id is null
+              then false
+              when ((employment_id is not null and (select core_reads_all('compensation')))
                     or employment_id in (select core_readable_employments('compensation')))
               then core_log.core_note_read_employment(employment_id, 'compensation'::text) else false end);
 
@@ -168,7 +174,7 @@ begin
 end $$;
 
 -- Someone whose own open or submitted cycle has a line for p_person, or whose cycle approved in the last twelve months
--- changed p_person's pay: a line for them in p_person's cycle would let two people raise each other's pay, at once
+-- changed p_person's pay, or who requested a pay change for p_person in that time (pending or approved): a line for them in p_person's cycle would let two people raise each other's pay, at once
 -- or one after the other.
 create function merit_reciprocal(p_person uuid, p_subject uuid) returns boolean language sql stable security definer as $$
   select exists (
@@ -176,6 +182,10 @@ create function merit_reciprocal(p_person uuid, p_subject uuid) returns boolean 
     where c.opened_by = p_subject and e.person_id = p_person
       and (c.status in ('open', 'submitted')
            or (c.status = 'approved' and l.event_id is not null and c.opened_at > now() - interval '12 months')))
+  or exists (
+    select 1 from bp_instance i join employment e on e.id = (i.input -> 'request' ->> 'employment_id')::uuid
+    where i.bp_type = 'request_compensation_change' and i.initiator_person_id = p_subject and e.person_id = p_person
+      and i.status in ('in_progress', 'approved', 'completed') and i.created_at > now() - interval '12 months')
 $$;
 
 -- The merit budget for an org from the hook: (amount, source).
@@ -374,8 +384,14 @@ begin
   else
     b_amount := c.budget; b_source := c.budget_source;
   end if;
+  -- Budget and spend are pay totals: only for a reader who may read every line (a one-line cycle's spend is a raise).
+  if seen < lines then
+    return jsonb_build_object('cycle_id', c.id, 'status', c.status, 'currency', c.currency, 'effective_date', c.effective_date,
+      'budget', null, 'budget_source', null, 'spend', null, 'remaining', null, 'over_budget', null, 'partial', true,
+      'lines', lines, 'lines_counted', seen, 'lines_changed', changed, 'override_reason', c.override_reason);
+  end if;
   return jsonb_build_object('cycle_id', c.id, 'status', c.status, 'currency', c.currency, 'effective_date', c.effective_date,
-    'budget', round(b_amount, 2), 'budget_source', b_source, 'spend', round(spend, 2),
+    'budget', round(b_amount, 2), 'budget_source', b_source, 'spend', round(spend, 2), 'partial', false,
     'remaining', round(b_amount - spend, 2), 'over_budget', b_amount is null or spend > b_amount,
     'lines', lines, 'lines_counted', seen, 'lines_changed', changed,
     'override_reason', c.override_reason);
@@ -411,8 +427,9 @@ begin
   left join job_profile_category jc on jc.job_profile_id = a.job_profile_id and jc.valid_during @> c.effective_date
   left join worker_category wc on wc.code = jc.category_code and wc.valid_during @> c.effective_date
   left join person_statutory s on s.person_id = e.person_id
-  where l.cycle_id = c.id and core_can_employment(l.employment_id, 'compensation')
-    and core_log.core_note_read_employment(l.employment_id, 'compensation') is not null;
+  where l.cycle_id = c.id
+    and case when core_can_employment(l.employment_id, 'compensation')
+             then core_log.core_note_read_employment(l.employment_id, 'compensation') is not null else false end;
   counted := jsonb_array_length(rows_);
   -- The sex split needs legal sex readable for every person counted.
   with_sex := counted > 0 and not exists (
@@ -512,6 +529,11 @@ begin
   if emp.hire_date is not null and d < emp.hire_date then
     warns := warns || hr_rule('HR-012-BEFORE-HIRE', 'DQ-01', 'error', jsonb_build_object('hire_date', emp.hire_date),
                               'The date is before the hire date ' || emp.hire_date || '.');
+  end if;
+  -- 0063: two people do not raise each other's pay, by pay changes or merit cycles in either order.
+  if p_type = 'request_compensation_change' and merit_reciprocal(p_initiator, emp.person_id) then
+    warns := warns || hr_rule('HR-012-RECIPROCAL', null, 'error', '{}',
+                              per.preferred_name || ' has proposed or made a pay change for you in the last twelve months, so the two of you may not raise each other''s pay; ask someone else to propose it.');
   end if;
   select * into j from job_profile where id = cur.job_profile_id;
   select * into g from pay_grade where code = j.pay_grade;
@@ -733,10 +755,10 @@ begin
     changes := changes || jsonb_build_object('employment_id', l.employment_id, 'person', lp -> 'person',
                                              'field', 'pay', 'label', 'Base pay: ' || who,
                                              'from', lp -> 'changes' -> 0 -> 'from', 'to', lp -> 'changes' -> 0 -> 'to',
-                                             'review_reasons', lp -> 'pay' -> 'review_reasons');
+                                             'change_pct', lp -> 'pay' -> 'change_pct', 'review_reasons', lp -> 'pay' -> 'review_reasons');
     warns := warns || (select coalesce(jsonb_agg(w || jsonb_build_object('employment_id', l.employment_id,
                                                                          'message', who || ': ' || (w ->> 'message'))), '[]')
-                       from jsonb_array_elements(lp -> 'warnings') w where w ->> 'rule_id' <> 'HR-012-NO-REVIEWER');
+                       from jsonb_array_elements(lp -> 'warnings') w where w ->> 'rule_id' not in ('HR-012-NO-REVIEWER', 'HR-012-RECIPROCAL'));
     review := review || (select coalesce(jsonb_agg(distinct r), '[]') from jsonb_array_elements(lp -> 'pay' -> 'review_reasons') r
                          where not review @> jsonb_build_array(r));
     spend := spend + (l.proposed_amount - coalesce(cur.amount, 0)) * coalesce(merit_annual_factor(cur.frequency), 0);
@@ -890,17 +912,23 @@ begin
                       jsonb_build_object('request', p_input,
                                          'route', (select coalesce(jsonb_agg(x ->> 'step_key'), '[]') from jsonb_array_elements(plan -> 'route') x)),
                       (plan ->> 'effective_date')::date);
-  summary := plan ->> 'summary';
-  diff := (select coalesce(jsonb_agg(jsonb_build_object('field', x ->> 'field', 'label', x ->> 'label',
-                                                        'before', x -> 'from', 'after', x -> 'to')), '[]')
+  -- The task carries no amounts: an approver or a delegate reads pay through merit_worksheet, under their own grant and
+  -- logged (SEC-008). The task shows who changes, by what percentage, and which checks fired.
+  summary := 'Merit cycle for ' || (select name from org_unit where id = c.org_unit_id) || ' from '
+    || to_char(c.effective_date, 'FMDD Mon YYYY') || ': ' || (plan -> 'pay' ->> 'lines_changed') || ' pay change(s)'
+    || case when plan -> 'pay' ->> 'override_reason' is not null then ', over budget or without one (override given)' else '' end
+    || '. Open the worksheet to see the amounts you may read.';
+  diff := (select coalesce(jsonb_agg(jsonb_build_object('field', x ->> 'field', 'label', x ->> 'label', 'before', null,
+                                                        'after', case when x ->> 'change_pct' is not null
+                                                                      then to_char((x ->> 'change_pct')::numeric, 'FMSG990.0') || '%' end)), '[]')
            from jsonb_array_elements(plan -> 'changes') x);
   ctx := jsonb_build_object('label', 'Checks before approval',
-    'figures', jsonb_build_array(
-                 jsonb_build_object('label', 'Budget', 'value', coalesce(hr_money((plan -> 'pay' ->> 'budget')::numeric) || ' ' || (plan -> 'pay' ->> 'currency'), 'none')),
-                 jsonb_build_object('label', 'Proposed spend', 'value', hr_money((plan -> 'pay' ->> 'spend')::numeric) || ' ' || (plan -> 'pay' ->> 'currency'))
-               ) || (select coalesce(jsonb_agg(jsonb_build_object('label', w ->> 'rule_id', 'value', w ->> 'message',
-                                                                  'severity', w ->> 'severity', 'threshold', w -> 'threshold')), '[]')
-                     from jsonb_array_elements(plan -> 'warnings') w),
+    'figures', (select coalesce(jsonb_agg(jsonb_build_object('label', w ->> 'rule_id',
+                                                             'value', coalesce((select p.preferred_name || ' (' || p.public_id || ')'
+                                                                                from employment e join person p on p.id = e.person_id
+                                                                                where e.id = (w ->> 'employment_id')::uuid), 'the cycle'),
+                                                             'severity', w ->> 'severity')), '[]')
+                from jsonb_array_elements(plan -> 'warnings') w),
     'result', case when jsonb_array_length(plan -> 'warnings') = 0 then 'No warnings'
                    else jsonb_array_length(plan -> 'warnings') || ' warning(s)' end);
   for r in select x from jsonb_array_elements(plan -> 'route') x loop
@@ -929,6 +957,32 @@ comment on function merit_review_submit(jsonb, boolean, text) is
   'HR-012: the dry run and submit of a merit cycle (compensation_review). Called through hr_event.';
 
 -- Apply an approved cycle: one pay.changed event per changed line, with its compensation rows.
+-- The process has no subject (it is about many people), so the inbox's own checks cannot see who is in it: whoever
+-- decides a step, and whoever they decide for, must not be a person whose line the cycle changes. This holds for a
+-- delegate too, whenever the delegation was made.
+create function merit_decider_in_cycle(p_cycle uuid, p_decider uuid, p_on_behalf uuid) returns boolean
+language sql stable security definer as $$
+  select exists (select 1 from merit_line l join employment e on e.id = l.employment_id
+                 where l.cycle_id = p_cycle and l.proposed_amount is not null and e.person_id in (p_decider, p_on_behalf))
+$$;
+
+create function merit_task_decider_check() returns trigger language plpgsql security definer as $$
+declare c uuid;
+begin
+  if new.status is not distinct from old.status or new.status not in ('approved', 'denied', 'sent_back') then
+    return new;
+  end if;
+  select m.id into c from merit_cycle m join bp_instance i on i.id = m.bp_instance_id
+  where i.id = new.bp_instance_id and i.bp_type = 'compensation_review';
+  if c is not null and merit_decider_in_cycle(c, new.decided_by, new.on_behalf_of_person_id) then
+    raise exception 'merit: you cannot decide a merit cycle that changes your own pay (or that of the person you act for)'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger bp_task_merit_decider before update of status on bp_task
+  for each row execute function merit_task_decider_check();
+
 create function merit_review_apply(i bp_instance) returns bigint language plpgsql volatile security definer as $$
 declare
   c merit_cycle; plan jsonb; lp jsonb; l merit_line; ev bigint; comp compensation; last_ev bigint;
@@ -936,6 +990,10 @@ begin
   select * into c from merit_cycle where id = (i.input -> 'request' ->> 'cycle_id')::uuid for update;
   if c.id is null or c.status <> 'submitted' or c.bp_instance_id is distinct from i.id then
     raise exception 'hr_event: the merit cycle of this review is not waiting for it' using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from bp_task t where t.bp_instance_id = i.id and t.status = 'approved'
+             and merit_decider_in_cycle(c.id, t.decided_by, t.on_behalf_of_person_id)) then
+    raise exception 'hr_event: a person whose pay this cycle changes approved it' using errcode = 'insufficient_privilege';
   end if;
   plan := hr_event_plan('compensation_review', i.input -> 'request', i.initiator_person_id, false);
   if (plan ->> 'blocked')::boolean then
@@ -1109,6 +1167,7 @@ do $$ declare f text; begin
                            'merit_line_set(uuid, uuid, numeric, text)', 'merit_cycle_cancel(uuid)', 'merit_worksheet(uuid)',
                            'merit_cycle_budget(uuid)', 'merit_cycle_summary(uuid)', 'merit_review_plan(jsonb, uuid, boolean)',
                            'merit_review_submit(jsonb, boolean, text)', 'merit_review_apply(bp_instance)',
+                           'merit_decider_in_cycle(uuid, uuid, uuid)', 'merit_task_decider_check()',
                            'hr_pay_plan(text, jsonb, uuid, boolean)', 'hr_event_plan_base(text, jsonb, uuid, boolean)', 'hr_event_submit(text, jsonb, boolean, text)',
                            'hr_event_apply(bp_instance)', 'hr_event_guard()', 'hr_event_task_decided()',
                            'hr_event_instance_approved()'] loop

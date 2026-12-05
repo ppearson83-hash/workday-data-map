@@ -5170,7 +5170,7 @@ end $$;
 -- person would let one org's figure less a child org's give the rest's pay.
 create function fin_merit_budget(p_org uuid, p_effective date, p_currency text) returns numeric
 language plpgsql stable security definer as $$
-declare co uuid; ccy text; per fiscal_period; b uuid; v int; nb int; np int; ny int; budgeted numeric; pay numeric; people int;
+declare co uuid; ccy text; per fiscal_period; b uuid; v int; nb int; np int; ny int; budgeted numeric; pay numeric;
         odd int; hidden boolean;
         aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
 begin
@@ -5207,10 +5207,9 @@ begin
            where x.budget_id = b and x.version = v and x.position_id in (select id from pos)
              and f.year = per.year and f.period >= per.period),
          (select sum(base.amount * base.f) from base),
-         (select count(*)::int from who),
          (select count(*)::int from base where base.currency <> ccy or base.f is null),
          exists (select 1 from who where not (aud or core_can_employment_read(who.employment_id, 'compensation')))
-    into budgeted, pay, people, odd, hidden;
+    into budgeted, pay, odd, hidden;
   if budgeted is null or odd > 0 or hidden then
     return null;
   end if;
