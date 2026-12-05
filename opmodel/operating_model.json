@@ -8658,7 +8658,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "HR-003",
@@ -9693,7 +9693,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "mode": "agent_assist",
@@ -10474,7 +10474,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "SEC-016",

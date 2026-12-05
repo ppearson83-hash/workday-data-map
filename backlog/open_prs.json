@@ -2,14 +2,8 @@
  {
   "number": 446,
   "title": "SEC-014: production gate the database enforces (core 0061)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
- },
- {
-  "number": 449,
-  "title": "INT-026: cutover list of in-flight approvals per manager",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
   "number": 460,
@@ -24,9 +18,45 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
  },
  {
-  "number": 468,
-  "title": "IND-004: buildability check for industry solutions",
+  "number": 473,
+  "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
+ },
+ {
+  "number": 474,
+  "title": "TB-014: append each Tenant Build run's writes to the site's write ledger",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
+ },
+ {
+  "number": 478,
+  "title": "PSA-014: read a statement of work into a draft contract, every value citing its page",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/468"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/478"
+ },
+ {
+  "number": 479,
+  "title": "HC-UX: Health checks page in the design system reference layout",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/479"
+ },
+ {
+  "number": 480,
+  "title": "INT-029: one written validator for the staging contract",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/480"
+ },
+ {
+  "number": 481,
+  "title": "CONN-003: Tenant health per connection, and Security Lows",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/481"
+ },
+ {
+  "number": 483,
+  "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/483"
  }
 ]
