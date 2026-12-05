@@ -5255,7 +5255,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -11897,7 +11897,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },

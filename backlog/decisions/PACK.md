@@ -16,17 +16,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
-### What the Business Central route is for (integration#3)
-- **Blocks 7** (3 directly: INT-024, INT-025, INT-026)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
-
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 7** (2 directly: AI-017, MAP-024)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
+
+### What the Business Central route is for (integration#3)
+- **Blocks 6** (3 directly: INT-024, INT-025, INT-026)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 5** (1 directly: SEC-011)

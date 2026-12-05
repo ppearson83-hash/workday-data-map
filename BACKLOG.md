@@ -7484,7 +7484,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence:
 
 ### INT-032 Run the migration one company at a time
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
 
@@ -7950,7 +7950,7 @@ Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
 
