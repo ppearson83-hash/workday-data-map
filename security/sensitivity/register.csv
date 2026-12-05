@@ -2094,3 +2094,5 @@ finance,fin_close_pack,drafted_at,internal,"FIN-009 close checklist and close pa
 finance,fin_close_pack,state,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
 finance,fin_close_pack,approved_by,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
 finance,fin_close_pack,approved_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
+finance,period_control_setting,close_needs_second_controller,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql
+finance,period_control_setting,checked_tasks_need_check,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql

@@ -509,6 +509,13 @@ begin
         raise exception 'period status: %-% of company % cannot close; open close tasks: %', p.year, p.period, co, array_to_string(blockers, ', ')
           using errcode = 'check_violation';
       end if;
+      -- FIN-035: a second controller closes, when the company asks for it.
+      if coalesce((select close_needs_second_controller from period_control_setting where company_id = p.company_id), false)
+         and (exists (select 1 from fin_close_pack where run_id = run and state = 'approved' and approved_by = me)
+              or exists (select 1 from fin_close_task where run_id = run and status = 'not_applicable' and signed_off_by = me)) then
+        raise exception 'period status: company % needs a second controller to close: you approved the close pack or marked a task not applicable', co
+          using errcode = 'insufficient_privilege';
+      end if;
     end if;
   end if;
   ev := core_append_event(case when cur = 'closed' then 'fiscal_period.reopened' else 'fiscal_period.status_changed' end,
@@ -6032,6 +6039,10 @@ end $$;
 
 alter table period_control_setting add column close_needs_checklist boolean not null default false;
 comment on column period_control_setting.close_needs_checklist is 'FIN-009: when true, a period closes only through a close run with every required task done.';
+alter table period_control_setting add column close_needs_second_controller boolean not null default false,
+  add column checked_tasks_need_check boolean not null default false;
+comment on column period_control_setting.close_needs_second_controller is 'FIN-035: when true, the controller who closes the period cannot be the one who approved its close pack or marked any of its tasks not applicable.';
+comment on column period_control_setting.checked_tasks_need_check is 'FIN-035: when true, a task with a check cannot be marked not applicable; it is done only when its check passes.';
 
 create table fin_close_task_kind (
   code text primary key check (code ~ '^[a-z][a-z0-9_]{1,39}$'), title text not null check (length(title) <= 120),
@@ -6333,6 +6344,10 @@ begin
   if p_not_applicable then
     if not ctl then raise exception 'close: only a finance_controller marks a task not applicable' using errcode = 'insufficient_privilege'; end if;
     if p_note is null then raise exception 'close: say why % does not apply', t.code using errcode = 'check_violation'; end if;
+    if t.check_kind <> 'manual' and coalesce((select checked_tasks_need_check from period_control_setting where company_id = r.company_id), false) then
+      raise exception 'close: company setting: % has a check and is done only when it passes, never marked not applicable', t.code
+        using errcode = 'check_violation';
+    end if;
     ev := jsonb_build_object('check', 'not_applicable');
   elsif t.check_kind = 'close_pack' then
     raise exception 'close: the close pack task is signed off by approving the pack (fin_close_pack_approve)' using errcode = 'check_violation';
