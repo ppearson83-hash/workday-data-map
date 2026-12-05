@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+MFG_ET_REGULAR,Employee,Regular,Permanent hourly and salaried staff in every company,Hourly staff in the bargaining unit follow the collective agreement
+MFG_ET_FIXED,Employee,Fixed term,Seasonal peak production associates hired for up to six months; end date required,Agreement caps them at 10% of the bargaining unit; they join the union after 30 days
+MFG_ET_TEMP,Employee,Temporary,Summer shutdown cover and students on placement,No benefits; paid weekly
+MFG_CT_AGENCY,Contingent worker,Agency production associate,Temporary workers supplied by a staffing agency for peaks,Supplier and contract end date required; safety induction before the floor; agency invoices against the contract rate
+MFG_CT_CONTRACTOR,Contingent worker,Contract maintenance technician,Independent electrical and machine-tool contractors during shutdowns,Permit to work and lockout and tagout certificate checked before access
+MFG_CT_SERVICE,Contingent worker,Service provider staff,"Cleaning, canteen and security staff employed by a service company",Site induction only

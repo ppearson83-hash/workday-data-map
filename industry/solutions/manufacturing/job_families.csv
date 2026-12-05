@@ -1,0 +1,11 @@
+Job family ID,Name,Summary,Effective date,Inactive
+MFG_JF_PROD,Production operations,Runs the machines and lines that make pumps and valves.,2000-01-01,no
+MFG_JF_MAINT,Maintenance and tooling,Keeps plant and machinery running and makes tooling.,2000-01-01,no
+MFG_JF_QUAL,Quality,Inspects parts and runs the quality system.,2000-01-01,no
+MFG_JF_EHS,Environment health and safety,Keeps people safe and the plants compliant.,2000-01-01,no
+MFG_JF_ENG,Engineering,Designs products and manufacturing processes.,2000-01-01,no
+MFG_JF_SUPPLY,Supply chain and logistics,"Plans, buys, stores and ships materials and products.",2000-01-01,no
+MFG_JF_COMM,Sales and service,Sells products and services and supports customers in the field.,2000-01-01,no
+MFG_JF_FIN,Finance,"Keeps the books, costs the products and closes the plants.",2000-01-01,no
+MFG_JF_PEOPLE,People,"Hires, pays and supports people and works with the unions.",2000-01-01,no
+MFG_JF_LEAD,Leadership,"Runs the company, its plants and its functions.",2000-01-01,no

@@ -1,0 +1,9 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+MFG_LV_US_FMLA,Family and medical leave,US,Unpaid; vacation may run alongside,12 weeks,12 months and 1250 hours
+MFG_LV_US_INJURY,Occupational injury leave (workers compensation),US,Wage replacement from the workers compensation insurer; benefits continue,Until released to full or modified duty,None
+MFG_LV_US_MILITARY,Military leave,US,Unpaid; job and seniority protected,5 years,None
+MFG_LV_US_PERSONAL,Unpaid personal leave from the agreement,US,Unpaid; seniority keeps accruing for the first 30 days,90 days,1 year of seniority
+MFG_LV_PARENTAL,Parental leave (company),All,6 weeks full pay on top of statutory pay,52 weeks,6 months
+MFG_LV_UK_MAT,Maternity leave,GB,Statutory maternity pay plus company top-up,52 weeks,None for leave; 26 weeks for pay
+MFG_LV_UK_PAT,Paternity leave,GB,Statutory paternity pay,2 weeks,26 weeks
+MFG_LV_UK_INJURY,Industrial injury absence,GB,Company sick pay then statutory sick pay; reported to the safety regulator when over 7 days,Until fit to return,None

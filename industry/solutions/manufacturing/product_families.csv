@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+MFG_PF_PUMPS,Centrifugal pumps,Product family,Finished pumps built to stock and to order
+MFG_PF_VALVES,Control valves,Product family,Finished valves built to stock
+MFG_PF_SPARES,Spares and kits,Product family,Seal and impeller kits and other spare parts
+MFG_PF_SERVICE,Field service,Product family,Commissioning and repair visits
+MFG_PF_NONE,Not product-based,Product family,"Plant overhead, freight and other costs not tied to one family"

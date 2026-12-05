@@ -1,0 +1,4 @@
+Goal category ID,Name,Used for
+MFG_GC_SAFETY,Safety,"Every salaried plant role carries a safety goal (incident rate, near-miss reporting, audits closed)"
+MFG_GC_PLANT,Plant scorecard,"Quality, delivery and cost goals cascaded from the plant scorecard"
+MFG_GC_GROWTH,Personal growth,Skills and certifications the person will gain this year

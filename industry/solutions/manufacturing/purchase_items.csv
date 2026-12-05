@@ -1,0 +1,15 @@
+Item ID,Name,Purchase item group,Spend category,Unit,Unit price,Stocked at,Lot controlled
+MFG_PI_STEEL_BAR,Stainless steel bar 50 mm,MFG_PIG_RAW,MFG_SC_RAW_STEEL,Kilogram,6.40,,no
+MFG_PI_CASTING_CF,Pump casing casting CF series,MFG_PIG_RAW,MFG_SC_RAW_CAST,Each,185.00,,yes
+MFG_PI_CASTING_CV,Valve body casting CV series,MFG_PIG_RAW,MFG_SC_RAW_CAST,Each,92.00,,yes
+MFG_PI_MOTOR_7KW,Electric motor 7.5 kW,MFG_PIG_COMP,MFG_SC_COMPONENTS,Each,640.00,,no
+MFG_PI_SEAL,Mechanical seal cartridge,MFG_PIG_COMP,MFG_SC_COMPONENTS,Each,78.00,,yes
+MFG_PI_BEARING,Bearing set,MFG_PIG_COMP,MFG_SC_COMPONENTS,Each,34.00,,no
+MFG_PI_CRATE,Export crate,MFG_PIG_PACK,MFG_SC_PACKAGING,Each,55.00,,no
+MFG_PI_SPINDLE,Spindle motor spare (machining centre),MFG_PIG_MRO,MFG_SC_MRO_SPARES,Each,4800.00,MFG_LOC_P1_STORES,no
+MFG_PI_BELT,Conveyor drive belt,MFG_PIG_MRO,MFG_SC_MRO_SPARES,Each,210.00,MFG_LOC_P1_STORES,no
+MFG_PI_FILTER,Paint booth filter set,MFG_PIG_MRO,MFG_SC_MRO_SPARES,Each,130.00,MFG_LOC_P1_STORES,no
+MFG_PI_INSERT,Carbide cutting insert (box of 10),MFG_PIG_CONSUM,MFG_SC_MRO_CONSUM,Box,96.00,MFG_LOC_P1_STORES,no
+MFG_PI_COOLANT,Machining coolant (20 litre),MFG_PIG_CONSUM,MFG_SC_MRO_CONSUM,Each,72.00,MFG_LOC_P1_STORES,no
+MFG_PI_GLOVES,Cut-resistant gloves (pair),MFG_PIG_CONSUM,MFG_SC_PPE,Each,6.50,MFG_LOC_P1_STORES,no
+MFG_PI_GLASSES,Safety glasses,MFG_PIG_CONSUM,MFG_SC_PPE,Each,4.20,MFG_LOC_UK_STORES,no
