@@ -8,7 +8,7 @@ EXC Billing Specialist,Role-based constrained,EXC Billing Specialist,Creates cus
 EXC Collections Specialist,Role-based constrained,EXC Collections Specialist,Applies customer payments and works overdue accounts
 EXC AP Specialist,Role-based constrained,EXC AP Specialist,Enters supplier and defence counsel invoices and runs payments for their companies
 EXC Cost Center Manager,Role-based constrained,EXC Cost Center Manager,Approves spend for their cost centers
-EXC Appointed Actuary,User-based,,Approves every reserve batch before it posts; signs the statement of actuarial opinion
+EXC Appointed Actuary,User-based,,Reviews every reserve batch before the controller approves it; signs the year-end statement of actuarial opinion
 EXC CFO,User-based,,Final approver above the thresholds on the business processes
 EXC Finance Auditor,User-based,,Read-only access to accounting for the external auditors
 EXC Regulatory Examiner,User-based,,Read-only access to accounting and reports for state financial examiners during an examination; emptied when the examination closes

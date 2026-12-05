@@ -5,4 +5,3 @@ EXC_SI_CLAIM_AUTO,Claims administration - auto claim,Claims administration,EXC_R
 EXC_SI_PROGRAM_FEE,Claims programme annual fee,Claims administration,EXC_RC_CLAIMSADMIN,EXC_LOB_NONE,Year,24000,Ratably over the programme year
 EXC_SI_LOSS_CTRL,Loss control site survey,Risk services,EXC_RC_LOSSCTRL,EXC_LOB_NONE,Survey,1800,When the survey report is delivered
 EXC_SI_SAFETY_TRAIN,Safety training session,Risk services,EXC_RC_LOSSCTRL,EXC_LOB_WC,Session,2200,When the session is delivered
-EXC_SI_SHARE,Intercompany expense-sharing charge,Intercompany,EXC_RC_IC_SHARE,EXC_LOB_NONE,Month,0,At cost each month under the expense-sharing agreement

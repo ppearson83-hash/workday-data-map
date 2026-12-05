@@ -18,20 +18,23 @@ EXC_PR_STANDARD,Retained earnings,Year-end close,3100
 EXC_PR_STANDARD,Bad debt write-off,Customer write-off,6200
 EXC_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (6040 for commission earnings; 6050 for catastrophe deployment pay)
 EXC_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
-EXC_PR_INSURANCE,Written premium,Accounting Center event type premium written from EXC_JS_POLICY,4000 against 1200 (direct billed) or 1210 (agency billed)
-EXC_PR_INSURANCE,Unearned premium,Accounting Center event type premium earned from EXC_JS_POLICY,4010 against 2100
-EXC_PR_INSURANCE,Acquisition cost deferral,Commission and premium tax on new written premium,1400 against 5230; released 5220 against 1400 as premium is earned
-EXC_PR_INSURANCE,Commission on written premium,Agency-billed or MGA premium,5200 against 2430
-EXC_PR_INSURANCE,Premium tax,Direct written premium by jurisdiction,5240 against 2500
-EXC_PR_INSURANCE,Claim payment,Accounting Center event type claim paid from EXC_JS_CLAIMS,5000 against 2050; 2050 against 1020 when the payment clears
-EXC_PR_INSURANCE,Case reserve movement,Accounting Center event type reserve change from EXC_JS_CLAIMS,5010 against 2000
-EXC_PR_INSURANCE,Salvage and subrogation,Recovery received or anticipated from EXC_JS_CLAIMS,5040 against 1350 (anticipated) or 1020 (received)
-EXC_PR_INSURANCE,IBNR true-up,Certified actuarial batch from EXC_JS_RESERVES,5020 against 2010; 5130 against 2020 and 2030
-EXC_PR_INSURANCE,Catastrophe rapid estimate,Catastrophe batch from EXC_JS_RESERVES carrying a catastrophe event,5030 against 2040
-EXC_PR_INSURANCE,Ceded premium,Cession from EXC_JS_REINS,4100 against 2200; 1320 against 4110 for the unearned part
-EXC_PR_INSURANCE,Ceding commission,Proportional cession from EXC_JS_REINS,2200 against 5210; 5210 against 2220 for the unearned part
-EXC_PR_INSURANCE,Reinsurance recovery,Ceded loss from EXC_JS_REINS,1300 or 1310 against 5050
-EXC_PR_INSURANCE,Delegated authority bordereau,Premium and claims bordereau from EXC_JS_BORDEREAUX,4000 and 5000 against 1210 net of 5200 commission
-EXC_PR_INSURANCE,Investment income,Daily accruals and trades from EXC_JS_INVEST,"7000 against 1120; 7010 against 1100 or 1110"
-EXC_PR_INSURANCE,Unrealised investment gain or loss,Month-end fair value from EXC_JS_INVEST,1130 against 3020
-EXC_PR_INSURANCE,Expense sharing,Monthly intercompany charge from EXC_CO_SVC,6220 against 2700 in each carrier; 1600 against 4230 in EXC_CO_SVC
+EXC_PR_INSURANCE,Written premium,Accounting Center event type premium written from EXC_JS_POLICY,Dr 1200 (direct billed) or 1210 (agency billed) / Cr 4000
+EXC_PR_INSURANCE,Unearned premium deferral,Same premium written event: the whole written amount is unearned at inception,Dr 4010 / Cr 2100
+EXC_PR_INSURANCE,Unearned premium release,Daily earning event from EXC_JS_POLICY,Dr 2100 / Cr 4010
+EXC_PR_INSURANCE,Acquisition cost deferral,Commission and premium tax on new written premium,Dr 1400 / Cr 5230 when written; Dr 5220 / Cr 1400 as premium is earned
+EXC_PR_INSURANCE,Commission on written premium,Agency-billed or MGA premium,Dr 5200 / Cr 2430
+EXC_PR_INSURANCE,Premium tax,Direct written premium by jurisdiction,Dr 5240 / Cr 2500
+EXC_PR_INSURANCE,Claim payment,Accounting Center event type claim paid from EXC_JS_CLAIMS,Dr 5000 / Cr 2050 when issued; Dr 2050 / Cr 1020 when the payment clears
+EXC_PR_INSURANCE,Case reserve movement,Accounting Center event type reserve change from EXC_JS_CLAIMS,Increase: Dr 5010 / Cr 2000; decrease: the reverse
+EXC_PR_INSURANCE,Salvage and subrogation,Recovery anticipated or received from EXC_JS_CLAIMS,Anticipated: Dr 2060 / Cr 5040; received: Dr 1020 / Cr 2060 (or Cr 5040 when not anticipated)
+EXC_PR_INSURANCE,IBNR true-up,Approved actuarial batch from EXC_JS_RESERVES,Increase: Dr 5020 / Cr 2010 and Dr 5130 / Cr 2020 or 2030; decrease: the reverse
+EXC_PR_INSURANCE,Catastrophe rapid estimate,Approved catastrophe batch from EXC_JS_RESERVES carrying a catastrophe event,Dr 5030 / Cr 2040; released Dr 2040 / Cr 5030 as case reserves are set
+EXC_PR_INSURANCE,Ceded premium,Cession from EXC_JS_REINS,Dr 4100 / Cr 2200; unearned part Dr 1320 / Cr 4110
+EXC_PR_INSURANCE,Ceding commission,Proportional cession from EXC_JS_REINS,Dr 2200 / Cr 5210; unearned part Dr 5210 / Cr 2220
+EXC_PR_INSURANCE,Reinsurance recovery,Ceded loss from EXC_JS_REINS,Paid: Dr 1300 / Cr 5050; unpaid: Dr 1310 / Cr 5050
+EXC_PR_INSURANCE,Assumed intercompany quota share,Intercompany cession from EXC_JS_REINS carrying EXC_TR_IC_QS_27,Assuming company: Dr 1600 / Cr 4030 for premium; Dr 5000 or 5010 / Cr 2700 or 2000 for losses
+EXC_PR_INSURANCE,Delegated authority bordereau,Premium and claims bordereau from EXC_JS_BORDEREAUX,Premium: Dr 1210 / Cr 4000 and Dr 5200 / Cr 1210 for commission; claims paid by the MGA: Dr 5000 / Cr 1210
+EXC_PR_INSURANCE,Investment income,Daily accruals and trades from EXC_JS_INVEST,Dr 1120 / Cr 7000; gains Dr 1100 or 1110 / Cr 7010 (losses the reverse)
+EXC_PR_INSURANCE,Unrealised investment gain or loss,Month-end fair value from EXC_JS_INVEST,Gain: Dr 1130 / Cr 3020; loss: the reverse
+EXC_PR_INSURANCE,Expense sharing,Monthly intercompany journal from EXC_CO_SVC (no invoice),EXC_CO_SVC: Dr 1600 / Cr 4230; each carrier: Dr 6220 / Cr 2700
+EXC_PR_INSURANCE,Statutory surplus items,Statutory book adjustments at quarter end,"Dr or Cr 3030, 3040 and 3050 against the non-admitted asset, 2230 and the investment accounts"

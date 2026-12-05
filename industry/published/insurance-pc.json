@@ -9,11 +9,11 @@
  "scenario": [
   "The policy system sends written, earned and cancelled premium, fees, commission and premium tax daily; the billing system sends receipts; both tie to their registers through the premium control report.",
   "The claims system sends payments, case reserve movements and salvage and subrogation daily by accident year and catastrophe event; defence counsel and independent adjusters invoice through payables tagged as loss adjustment expense.",
-  "Each quarter the reserving actuaries send IBNR and loss adjustment expense reserves; nothing posts until the appointed actuary approves the batch. After a catastrophe a rapid estimate posts within days and is released as claims come in.",
+  "Each quarter the reserving actuaries send IBNR and loss adjustment expense reserves as management's best estimate; the appointed actuary reviews the batch and the controller approves it before it posts, and the appointed actuary signs the year-end opinion on the booked reserves. After a catastrophe a rapid estimate posts within days and is released as claims come in.",
   "Property catastrophe excess of loss, an E&S casualty quota share, a workers' compensation excess treaty and an Ontario quota share are booked monthly from the reinsurance system; recoverables are aged by reinsurer status for the statutory provision. The specialty carrier also cedes half its property to the admitted carrier, eliminated on consolidation.",
   "Two managing general agents write E&S business under delegated authority and send monthly premium and claims bordereaux.",
-  "Example Claims Services employs the US workforce and charges each carrier its share at cost under the filed expense-sharing agreement; it also bills self-insured clients for claims administration and loss control.",
-  "About 1,100 people. Agents and service staff must hold a resident producer licence and an appointment in each state they sell in; adjusters need a licence in each licensing state on their queue; the appointed actuary must hold a fellowship and meet the yearly continuing education standard. The licensing registry and the continuing education provider keep the records current, and a lapse removes binding or settlement authority the same day.",
+  "Example Claims Services employs the US workforce and charges each carrier its share at cost under the filed expense-sharing agreement through a monthly intercompany journal; it also bills self-insured clients for claims administration and loss control.",
+  "About 1,100 people. Agents and service staff must hold a resident producer licence and an appointment in each state they sell in; adjusters need a resident licence in their home state (a designated home state licence only if they live where adjusters are not licensed) and a non-resident licence in each other licensing state on their queue; the appointed actuary must hold a fellowship and meet the yearly continuing education standard. The licensing registry and the continuing education provider keep the records current, and a lapse removes binding or settlement authority the same day.",
   "Catastrophe adjusters deploy for up to three weeks on a seven-day rota with a daily allowance; independent adjusters from adjusting firms join as contingent workers once their licence is checked.",
   "Payroll and benefits are run by outside providers in the US and Canada; Workday holds the pay groups and benefit groups and sends the changes each pay period."
  ],
@@ -2278,7 +2278,7 @@
        "Reinsurance recoverable on paid losses",
        "Asset",
        "EXC_S_REINSA",
-       "Treaty;Reinsurer status;Line of business;Accident year",
+       "Treaty;Reinsurer status;Line of business;Accident year;Annual statement line",
        "D6",
        "Billed to reinsurers on the treaty statement; aged by reinsurer status for the statutory provision"
       ],
@@ -2287,7 +2287,7 @@
        "Reinsurance recoverable on unpaid losses",
        "Asset",
        "EXC_S_REINSA",
-       "Treaty;Reinsurer status;Line of business;Accident year",
+       "Treaty;Reinsurer status;Line of business;Accident year;Annual statement line",
        "D5",
        "Ceded share of case reserves and IBNR, from the reinsurance system"
       ],
@@ -2296,7 +2296,7 @@
        "Prepaid reinsurance premiums (ceded unearned premium)",
        "Asset",
        "EXC_S_REINSA",
-       "Treaty;Line of business;Underwriting year",
+       "Treaty;Line of business;Underwriting year;Annual statement line",
        "D5",
        "Ceded premium not yet earned"
       ],
@@ -2310,22 +2310,13 @@
        "Not used on the direct side; held for intercompany assumed business"
       ],
       [
-       "1350",
-       "Salvage and subrogation recoverable",
-       "Asset",
-       "EXC_S_REINSA",
-       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event",
-       "D5",
-       "Anticipated salvage and subrogation on paid losses; the claims system records each recovery"
-      ],
-      [
        "1400",
        "Deferred acquisition costs",
        "Asset",
        "EXC_S_DEFCOST",
        "Line of business;Product;Underwriting year",
        "D5",
-       "Commissions, premium tax and underwriting costs that vary with new business, amortised as premium is earned; expensed as incurred in the statutory book"
+       "Incremental costs of contracts actually written (commissions, premium tax and the successful part of underwriting effort), amortised as premium is earned; expensed as incurred in the statutory book"
       ],
       [
        "1410",
@@ -2458,7 +2449,7 @@
        "Case reserves - losses",
        "Liability",
        "EXC_S_LOSSRES",
-       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event",
+       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty",
        "D5",
        "Outstanding claims reserve set claim by claim by adjusters; movements come from the claims system"
       ],
@@ -2469,7 +2460,7 @@
        "EXC_S_LOSSRES",
        "Line of business;Annual statement line;Accident year;Jurisdiction (state or province)",
        "D5",
-       "IBNR from the reserving actuaries each quarter; booked only after the appointed actuary certifies the estimate"
+       "IBNR from the reserving actuaries each quarter: management's best estimate, approved by the controller (the CFO above a 5% movement) after the appointed actuary's review; the appointed actuary's year-end opinion covers the booked total"
       ],
       [
        "2020",
@@ -2496,7 +2487,7 @@
        "EXC_S_LOSSRES",
        "Line of business;Catastrophe event",
        "D5",
-       "Rapid catastrophe estimate booked in the days after an event, released as claims are reported and reserved; statutory catastrophe equalisation for the Canadian company"
+       "Event IBNR for a declared catastrophe that has happened: the rapid estimate booked in the days after the event, released as claims are reported and reserved"
       ],
       [
        "2050",
@@ -2506,6 +2497,15 @@
        "Line of business",
        "D6",
        "Claims cheques and payments issued by the claims system that have not cleared the bank"
+      ],
+      [
+       "2060",
+       "Anticipated salvage and subrogation (reduces unpaid losses)",
+       "Liability",
+       "EXC_S_LOSSRES",
+       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event",
+       "D5",
+       "Contra liability: salvage and subrogation the claims system expects to recover on paid and unpaid claims, netted against case reserves in the statutory and GAAP statements"
       ],
       [
        "2100",
@@ -2563,12 +2563,12 @@
       ],
       [
        "2230",
-       "Provision for unauthorised reinsurance",
+       "Provision for reinsurance (statutory)",
        "Liability",
        "EXC_S_REINSL",
        "Treaty;Reinsurer status",
        "D3",
-       "Statutory book only: recoverables from unauthorised reinsurers not covered by collateral"
+       "Statutory book only: recoverables from unauthorised and certified reinsurers not covered by collateral, and slow-paying or overdue balances; changes go straight to surplus (3040)"
       ],
       [
        "2300",
@@ -2814,6 +2814,33 @@
        "Unrealised gains and losses on fixed maturities"
       ],
       [
+       "3030",
+       "Change in non-admitted assets (statutory surplus)",
+       "Equity",
+       "EXC_S_EQUITY",
+       "",
+       "D3",
+       "Statutory book only: non-admitted premiums over 90 days, furniture and non-operating software go straight to surplus"
+      ],
+      [
+       "3040",
+       "Change in provision for reinsurance (statutory surplus)",
+       "Equity",
+       "EXC_S_EQUITY",
+       "",
+       "D3",
+       "Statutory book only: the movement in 2230 goes straight to surplus"
+      ],
+      [
+       "3050",
+       "Change in statutory unrealised gains (statutory surplus)",
+       "Equity",
+       "EXC_S_EQUITY",
+       "",
+       "D3",
+       "Statutory book only: fair value changes on equities carried at fair value"
+      ],
+      [
        "3100",
        "Retained earnings",
        "Equity",
@@ -2850,29 +2877,20 @@
        "Moves written premium to earned premium; mirror of account 2100"
       ],
       [
-       "4020",
-       "Earned premium (statistical view)",
-       "Revenue",
-       "EXC_S_PREM",
-       "Line of business",
-       "D1",
-       "Not posted to: a report line that adds 4000 and 4010, kept as an account so the board pack and the scorer read earned premium"
-      ],
-      [
        "4030",
        "Intercompany quota share premium - inward",
        "Revenue",
        "EXC_S_PREM",
-       "Treaty;Intercompany affiliate",
+       "Treaty;Intercompany affiliate;Line of business;Annual statement line;Underwriting year",
        "D8",
-       "Example Casualty Insurance Company's share of the specialty property; eliminated on consolidation"
+       "Example Casualty Insurance Company's share of the specialty property under EXC_TR_IC_QS_27; assumed losses and reserves on the same treaty post to 5000, 5010 and 2000 carrying the treaty; all eliminated on consolidation"
       ],
       [
        "4100",
        "Ceded written premium",
        "Revenue",
        "EXC_S_PREM",
-       "Treaty;Reinsurer status;Line of business;Underwriting year",
+       "Treaty;Reinsurer status;Line of business;Underwriting year;Annual statement line",
        "D6",
        "Contra revenue: premium ceded under each treaty"
       ],
@@ -2881,7 +2899,7 @@
        "Change in ceded unearned premium",
        "Revenue",
        "EXC_S_PREM",
-       "Treaty;Line of business;Underwriting year",
+       "Treaty;Line of business;Underwriting year;Annual statement line",
        "D5",
        "Mirror of account 1320"
       ],
@@ -2926,7 +2944,7 @@
        "Claims paid - losses",
        "Expense",
        "EXC_S_LOSS",
-       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event",
+       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty",
        "D1",
        "Claim payments from the claims system net of deductibles"
       ],
@@ -2935,7 +2953,7 @@
        "Change in case reserves",
        "Expense",
        "EXC_S_LOSS",
-       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event",
+       "Line of business;Annual statement line;Accident year;Jurisdiction (state or province);Catastrophe event;Treaty",
        "D5",
        "Opening, reopened and closed claim reserve movements from the claims system"
       ],
@@ -2971,7 +2989,7 @@
        "Reinsurance recoveries on losses",
        "Expense",
        "EXC_S_LOSS",
-       "Treaty;Reinsurer status;Line of business;Accident year",
+       "Treaty;Reinsurer status;Line of business;Accident year;Annual statement line",
        "D6",
        "Contra loss: ceded share of paid and unpaid losses"
       ],
@@ -2991,7 +3009,7 @@
        "EXC_S_LOSS",
        "Line of business;Annual statement line;Accident year;Loss adjustment expense (LAE) type",
        "D1",
-       "Independent adjuster fees and the claims functions' share of salaries"
+       "Independent adjuster fees and other outside adjusting costs; the claims staff's own salaries come in through 5120"
       ],
       [
        "5120",
@@ -3096,7 +3114,7 @@
        "5300",
        "Cost of revenue - claims administration services",
        "Expense",
-       "EXC_S_FEES",
+       "EXC_S_OPEX",
        "Cost center;Customer contract",
        "D1",
        "People and running costs of the third-party claims team"
@@ -3153,7 +3171,7 @@
        "EXC_S_PEOPLE",
        "Cost center;Catastrophe event",
        "D1",
-       "Overtime premium and daily allowances for adjusters deployed to a catastrophe"
+       "Daily allowance and the 20% deployment premium on base pay for adjusters deployed to a catastrophe"
       ],
       [
        "6060",
@@ -3460,6 +3478,15 @@
        "Line of business;Accident year",
        "D7",
        ""
+      ],
+      [
+       "9040",
+       "Earned premium (statistical)",
+       "Statistical",
+       "EXC_S_STAT",
+       "Line of business",
+       "D7",
+       "Earned premium by line from the policy system at period end, used to check 4000 plus 4010 and for per-unit metrics"
       ]
      ]
     }
@@ -3535,7 +3562,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for everything operational, with a statutory book code for the US carriers, an IFRS 17 book code for the Canadian company, and tax and management adjustment book codes.",
+   "what": "Primary US GAAP book for everything operational, with a statutory book code for the US carriers (its surplus items post to 3030 to 3050), an IFRS 17 book code for the Canadian company, and tax and management adjustment book codes.",
    "tables": [
     "book"
    ],
@@ -3586,7 +3613,7 @@
        "Local GAAP adjustments - US statutory accounting",
        "Adjustment",
        "EXC_CO_PC;EXC_CO_ES",
-       "Statutory basis for the annual statement: non-admitted assets, acquisition costs expensed as incurred, provision for unauthorised reinsurance, bonds at amortised cost"
+       "Statutory basis for the annual statement: non-admitted assets, acquisition costs expensed as incurred, provision for reinsurance, bonds at amortised cost; surplus items post to 3030 to 3050"
       ],
       [
        "EXC_BK_IFRS17",
@@ -4355,10 +4382,22 @@
        "E&S casualty claims-made forms"
       ],
       [
+       "EXC_ASL_191",
+       "19.1 Private passenger auto no-fault (personal injury protection)",
+       "Annual statement line",
+       "Personal injury protection in the no-fault states (Michigan, Pennsylvania, Kentucky, Florida)"
+      ],
+      [
        "EXC_ASL_192",
        "19.2 Private passenger auto liability",
        "Annual statement line",
        "Personal auto liability"
+      ],
+      [
+       "EXC_ASL_193",
+       "19.3 Commercial auto no-fault (personal injury protection)",
+       "Annual statement line",
+       "Personal injury protection on commercial vehicles in the no-fault states"
       ],
       [
        "EXC_ASL_194",
@@ -4587,7 +4626,7 @@
    "title": "Revenue categories",
    "file": "revenue_categories.csv",
    "method": "eib",
-   "what": "Premium (direct and intercompany quota share), policy and instalment fees, claims administration and loss control services, and intercompany expense sharing, each pointing at its revenue and deferred revenue account.",
+   "what": "Premium (direct and intercompany quota share), policy and instalment fees, claims administration and loss control services, and intercompany expense sharing (tagged on the intercompany journal), each pointing at its revenue and deferred revenue account.",
    "tables": [
     "revenue_category",
     "revenue_category_hierarchy"
@@ -4934,7 +4973,7 @@
    "title": "Sales items",
    "file": "sales_items.csv",
    "method": "eib",
-   "what": "Seven sales items for Example Claims Services: per-claim fees by line, the annual programme fee, loss control surveys and safety training, and the intercompany expense-sharing charge, each with its revenue category, line of business, unit, list price and how its revenue is earned.",
+   "what": "Six sales items for Example Claims Services: per-claim fees by line, the annual programme fee, loss control surveys and safety training, each with its revenue category, line of business, unit, list price and how its revenue is earned.",
    "tables": [
     "sales_item",
     "sales_item_group",
@@ -5045,16 +5084,6 @@
        "Session",
        "2200",
        "When the session is delivered"
-      ],
-      [
-       "EXC_SI_SHARE",
-       "Intercompany expense-sharing charge",
-       "Intercompany",
-       "EXC_RC_IC_SHARE",
-       "EXC_LOB_NONE",
-       "Month",
-       "0",
-       "At cost each month under the expense-sharing agreement"
       ]
      ]
     }
@@ -5074,7 +5103,7 @@
     "Revenue_Management.Put_Customer_Category",
     "Revenue_Management.Put_Customer_Contract_Type"
    ],
-   "what": "Three payment terms, four customer categories (self-insured employers, public entities, captives and group companies) and three contract types for the claims administration business and the intercompany expense-sharing agreement.",
+   "what": "Three payment terms, three customer categories (self-insured employers, public entities and captives) and two contract types for the claims administration business.",
    "tables": [
     "payment_terms",
     "customer_category",
@@ -5138,7 +5167,7 @@
        "EXC_PTERM_RECEIPT",
        "Due on receipt",
        "0",
-       "Intercompany expense-sharing invoices"
+       "Loss fund replenishment requests to self-insured clients"
       ]
      ]
     },
@@ -5164,11 +5193,6 @@
        "EXC_CUC_CAPTIVE",
        "Captive insurer",
        "Claims programme for a captive; invoices go to the captive manager"
-      ],
-      [
-       "EXC_CUC_AFFILIATE",
-       "Group company",
-       "Intercompany expense sharing; settled through intercompany"
       ]
      ]
     },
@@ -5189,11 +5213,6 @@
        "EXC_CTT_RISK",
        "Risk services agreement",
        "Loss control surveys and safety training"
-      ],
-      [
-       "EXC_CTT_SHARE",
-       "Intercompany expense-sharing agreement",
-       "Filed with the regulators; Example Claims Services charges each carrier at cost"
       ]
      ]
     }
@@ -5360,103 +5379,121 @@
        "EXC_PR_INSURANCE",
        "Written premium",
        "Accounting Center event type premium written from EXC_JS_POLICY",
-       "4000 against 1200 (direct billed) or 1210 (agency billed)"
+       "Dr 1200 (direct billed) or 1210 (agency billed) / Cr 4000"
       ],
       [
        "EXC_PR_INSURANCE",
-       "Unearned premium",
-       "Accounting Center event type premium earned from EXC_JS_POLICY",
-       "4010 against 2100"
+       "Unearned premium deferral",
+       "Same premium written event: the whole written amount is unearned at inception",
+       "Dr 4010 / Cr 2100"
+      ],
+      [
+       "EXC_PR_INSURANCE",
+       "Unearned premium release",
+       "Daily earning event from EXC_JS_POLICY",
+       "Dr 2100 / Cr 4010"
       ],
       [
        "EXC_PR_INSURANCE",
        "Acquisition cost deferral",
        "Commission and premium tax on new written premium",
-       "1400 against 5230; released 5220 against 1400 as premium is earned"
+       "Dr 1400 / Cr 5230 when written; Dr 5220 / Cr 1400 as premium is earned"
       ],
       [
        "EXC_PR_INSURANCE",
        "Commission on written premium",
        "Agency-billed or MGA premium",
-       "5200 against 2430"
+       "Dr 5200 / Cr 2430"
       ],
       [
        "EXC_PR_INSURANCE",
        "Premium tax",
        "Direct written premium by jurisdiction",
-       "5240 against 2500"
+       "Dr 5240 / Cr 2500"
       ],
       [
        "EXC_PR_INSURANCE",
        "Claim payment",
        "Accounting Center event type claim paid from EXC_JS_CLAIMS",
-       "5000 against 2050; 2050 against 1020 when the payment clears"
+       "Dr 5000 / Cr 2050 when issued; Dr 2050 / Cr 1020 when the payment clears"
       ],
       [
        "EXC_PR_INSURANCE",
        "Case reserve movement",
        "Accounting Center event type reserve change from EXC_JS_CLAIMS",
-       "5010 against 2000"
+       "Increase: Dr 5010 / Cr 2000; decrease: the reverse"
       ],
       [
        "EXC_PR_INSURANCE",
        "Salvage and subrogation",
-       "Recovery received or anticipated from EXC_JS_CLAIMS",
-       "5040 against 1350 (anticipated) or 1020 (received)"
+       "Recovery anticipated or received from EXC_JS_CLAIMS",
+       "Anticipated: Dr 2060 / Cr 5040; received: Dr 1020 / Cr 2060 (or Cr 5040 when not anticipated)"
       ],
       [
        "EXC_PR_INSURANCE",
        "IBNR true-up",
-       "Certified actuarial batch from EXC_JS_RESERVES",
-       "5020 against 2010; 5130 against 2020 and 2030"
+       "Approved actuarial batch from EXC_JS_RESERVES",
+       "Increase: Dr 5020 / Cr 2010 and Dr 5130 / Cr 2020 or 2030; decrease: the reverse"
       ],
       [
        "EXC_PR_INSURANCE",
        "Catastrophe rapid estimate",
-       "Catastrophe batch from EXC_JS_RESERVES carrying a catastrophe event",
-       "5030 against 2040"
+       "Approved catastrophe batch from EXC_JS_RESERVES carrying a catastrophe event",
+       "Dr 5030 / Cr 2040; released Dr 2040 / Cr 5030 as case reserves are set"
       ],
       [
        "EXC_PR_INSURANCE",
        "Ceded premium",
        "Cession from EXC_JS_REINS",
-       "4100 against 2200; 1320 against 4110 for the unearned part"
+       "Dr 4100 / Cr 2200; unearned part Dr 1320 / Cr 4110"
       ],
       [
        "EXC_PR_INSURANCE",
        "Ceding commission",
        "Proportional cession from EXC_JS_REINS",
-       "2200 against 5210; 5210 against 2220 for the unearned part"
+       "Dr 2200 / Cr 5210; unearned part Dr 5210 / Cr 2220"
       ],
       [
        "EXC_PR_INSURANCE",
        "Reinsurance recovery",
        "Ceded loss from EXC_JS_REINS",
-       "1300 or 1310 against 5050"
+       "Paid: Dr 1300 / Cr 5050; unpaid: Dr 1310 / Cr 5050"
+      ],
+      [
+       "EXC_PR_INSURANCE",
+       "Assumed intercompany quota share",
+       "Intercompany cession from EXC_JS_REINS carrying EXC_TR_IC_QS_27",
+       "Assuming company: Dr 1600 / Cr 4030 for premium; Dr 5000 or 5010 / Cr 2700 or 2000 for losses"
       ],
       [
        "EXC_PR_INSURANCE",
        "Delegated authority bordereau",
        "Premium and claims bordereau from EXC_JS_BORDEREAUX",
-       "4000 and 5000 against 1210 net of 5200 commission"
+       "Premium: Dr 1210 / Cr 4000 and Dr 5200 / Cr 1210 for commission; claims paid by the MGA: Dr 5000 / Cr 1210"
       ],
       [
        "EXC_PR_INSURANCE",
        "Investment income",
        "Daily accruals and trades from EXC_JS_INVEST",
-       "7000 against 1120; 7010 against 1100 or 1110"
+       "Dr 1120 / Cr 7000; gains Dr 1100 or 1110 / Cr 7010 (losses the reverse)"
       ],
       [
        "EXC_PR_INSURANCE",
        "Unrealised investment gain or loss",
        "Month-end fair value from EXC_JS_INVEST",
-       "1130 against 3020"
+       "Gain: Dr 1130 / Cr 3020; loss: the reverse"
       ],
       [
        "EXC_PR_INSURANCE",
        "Expense sharing",
-       "Monthly intercompany charge from EXC_CO_SVC",
-       "6220 against 2700 in each carrier; 1600 against 4230 in EXC_CO_SVC"
+       "Monthly intercompany journal from EXC_CO_SVC (no invoice)",
+       "EXC_CO_SVC: Dr 1600 / Cr 4230; each carrier: Dr 6220 / Cr 2700"
+      ],
+      [
+       "EXC_PR_INSURANCE",
+       "Statutory surplus items",
+       "Statutory book adjustments at quarter end",
+       "Dr or Cr 3030, 3040 and 3050 against the non-admitted asset, 2230 and the investment accounts"
       ]
      ]
     }
@@ -6102,7 +6139,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Thirty-six profiles: the key function holders (CEO, CFO, chief underwriting, claims and risk officers, appointed actuary), underwriters, desk, field, casualty and catastrophe adjusters, special investigations, licensed sales agents and customer service representatives, premium auditors, loss control, licensing and compliance, and every finance job a business process step names, with US exempt status in its own file (licensed agents and service staff are hourly and non-exempt).",
+   "what": "Thirty-seven profiles: the key function holders (CEO, CFO, chief underwriting, claims and risk officers, appointed actuary), underwriters, desk, field, casualty, catastrophe and Ontario adjusters, special investigations, licensed sales agents and customer service representatives, premium auditors, loss control, licensing and compliance, and every finance job a business process step names, with US exempt status in its own file (licensed agents and service staff are hourly and non-exempt).",
    "tables": [
     "job_profile"
    ],
@@ -6357,6 +6394,18 @@
        "EXC_JP_ADJ_COMP",
        "Casualty and Workers' Compensation Adjuster",
        "Handles bodily injury, liability and lost-time claims including those of claims administration clients.",
+       "EXC_JF_CLAIMS",
+       "Individual contributor",
+       "EXC_JC_LAE",
+       "yes",
+       "2000-01-01",
+       "no"
+      ],
+      [
+       "EXC_JP_ADJ_CA",
+       "EXC_JP_ADJ_CA",
+       "Claims Adjuster - Ontario",
+       "Handles Ontario auto and property claims including statutory accident benefits; employed by the insurer, so no provincial adjuster licence is needed.",
        "EXC_JF_CLAIMS",
        "Individual contributor",
        "EXC_JC_LAE",
@@ -6715,7 +6764,7 @@
       [
        "EXC_JP_PREM_AUDIT",
        "US",
-       "yes"
+       "no"
       ],
       [
        "EXC_JP_LOSS_CTRL",
@@ -6730,7 +6779,7 @@
       [
        "EXC_JP_LICENSING",
        "US",
-       "yes"
+       "no"
       ],
       [
        "EXC_JP_ACCOUNTANT",
@@ -6780,6 +6829,11 @@
       [
        "EXC_JP_INTERN",
        "US",
+       "no"
+      ],
+      [
+       "EXC_JP_ADJ_CA",
+       "CA",
        "no"
       ]
      ]
@@ -6958,7 +7012,7 @@
        "EXC_BP_UW",
        "Underwriting profit share",
        "10% of salary at target",
-       "Annually in April once the accident year has 15 months of development",
+       "Annually in April once the underwriting year has 15 months of development",
        "Underwriters and underwriting managers",
        "Paid on the underwriting-year loss ratio of their book, with a quality gate from the underwriting file audit"
       ]
@@ -7066,7 +7120,7 @@
        "EXC_PKG_US_SAL",
        "US salaried",
        "EXC_GR_IC1;EXC_GR_IC2;EXC_GR_IC3;EXC_GR_IC4;EXC_GR_IC5;EXC_GR_M1",
-       "EXC_SAL_US;EXC_BP_CORP;EXC_MP_ANNUAL;EXC_ALW_LICENCE",
+       "EXC_SAL_US;EXC_BP_CORP;EXC_MP_ANNUAL;EXC_ALW_LICENCE;EXC_SP_RSU",
        "EXC_ER_US_SALARIED"
       ],
       [
@@ -7151,7 +7205,7 @@
       [
        "EXC_ER_UW",
        "Underwriters",
-       "Job family is Underwriting and grade is below M2"
+       "Job family is Underwriting, grade is below M2 and the job profile is not Loss Control Consultant"
       ],
       [
        "EXC_ER_ACT_STUDENT",
@@ -7359,7 +7413,7 @@
        "US paid sick time",
        "US",
        "Hours",
-       "1 hour per 30 worked, up to 56 hours a year (the most generous state rule applied everywhere)",
+       "1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",
        "Up to 40 hours",
        "All US employees"
       ],
@@ -7522,7 +7576,7 @@
        "EXC_BG_US",
        "US employees",
        "Regular and fixed-term employees of Example Claims Services LLC",
-       "Medical, dental and vision through the broker; 401(k) with 5% match; life and disability cover; errors and omissions cover for licensed staff"
+       "Medical, dental and vision through the broker; 401(k) with 5% match; life and disability cover"
       ],
       [
        "EXC_BG_US_FIELD",
@@ -7855,15 +7909,15 @@
       [
        "EXC_OB_ADJUSTER",
        "Adjusters",
-       "Desk, field, casualty and catastrophe adjusters",
+       "Desk, field, casualty, catastrophe and Ontario adjusters",
        "Before day 1",
-       "Designated home state adjuster licence checked, and non-resident licences listed for every state on the adjuster's claim queue",
+       "Resident adjuster licence checked (or a designated home state licence for someone living where adjusters are not licensed), and non-resident licences listed for every other licensing state on the adjuster's claim queue; Ontario employed adjusters need none",
        "Licensing specialist"
       ],
       [
        "EXC_OB_ADJUSTER",
        "Adjusters",
-       "Desk, field, casualty and catastrophe adjusters",
+       "Desk, field, casualty, catastrophe and Ontario adjusters",
        "Weeks 1-4",
        "Fair claims practices, coverage forms and the claims system; shadow a senior adjuster",
        "New hire and claims manager"
@@ -7871,7 +7925,7 @@
       [
        "EXC_OB_ADJUSTER",
        "Adjusters",
-       "Desk, field, casualty and catastrophe adjusters",
+       "Desk, field, casualty, catastrophe and Ontario adjusters",
        "Week 4",
        "Written settlement authority issued; claims assigned only in states where a licence is current",
        "Claims manager"
@@ -7916,7 +7970,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "The licences, credentials and authorities the jobs need, which state or province each applies to, the continuing education each renewal needs, and what happens the day one lapses: producer licences (resident and non-resident) for agents and service staff, adjuster licences (home state, non-resident and Ontario), flood certification, the actuarial fellowship the appointed actuary must hold, designations for senior underwriters, claims managers and investigators, written underwriting and settlement authority, and the fair claims, privacy and anti-fraud training everyone takes.",
+   "what": "The licences, credentials and authorities the jobs need, which state or province each applies to, the continuing education each renewal needs, and what happens the day one lapses: producer licences (resident and non-resident) for agents and service staff, adjuster licences (resident, non-resident and, for independent adjusters, Ontario), flood certification, the actuarial fellowship the appointed actuary must hold, designations for senior underwriters, claims managers and investigators, written underwriting and settlement authority, and the fair claims, privacy and anti-fraud training everyone takes.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -8029,15 +8083,15 @@
        "One licence per state the agent sells into; reciprocity follows the resident licence"
       ],
       [
-       "EXC_CERT_ADJ_TX",
-       "All-lines adjuster licence - Texas (designated home state)",
+       "EXC_CERT_ADJ_RES",
+       "All-lines adjuster licence - resident state",
        "EXC_CI_STATE_DOI",
        "24",
-       "USA-TX",
+       "",
        "EXC_JP_ADJ_DESK;EXC_JP_ADJ_FIELD;EXC_JP_ADJ_CAT;EXC_JP_ADJ_COMP;EXC_JP_CLM_MGR",
        "24 including 2 ethics",
        "No new claims assigned; open claims move to a licensed adjuster within 5 days",
-       "Adjusters in states that license them must hold a licence there; Ohio-based staff use Texas as their home state"
+       "Adjusters hold a resident licence where they live (Texas for the Dallas centre, Ohio for Columbus); someone living in a state that does not license adjusters takes a designated home state licence instead"
       ],
       [
        "EXC_CERT_ADJ_NONRES",
@@ -8052,14 +8106,14 @@
       ],
       [
        "EXC_CERT_ADJ_ON",
-       "Adjuster licence - Ontario",
+       "Adjuster licence - Ontario (independent adjusters)",
        "EXC_CI_PROV_REG",
        "12",
        "CAN-ON",
-       "EXC_JP_ADJ_DESK;EXC_JP_CLM_MGR",
+       "Independent adjusters working Ontario claims (contingent workers)",
        "Set by the provincial regulator",
-       "No new Ontario claims",
-       "Ontario claims are adjusted only by licensed adjusters"
+       "The adjusting firm may not be assigned Ontario claims",
+       "Ontario licenses independent adjusters; the Canadian company's own employed adjusters handle its claims without one, so EXC_JP_ADJ_CA needs only the internal training"
       ],
       [
        "EXC_CERT_FLOOD",
@@ -8144,7 +8198,7 @@
        "EXC_CI_INTERNAL",
        "12",
        "",
-       "EXC_JP_ADJ_DESK;EXC_JP_ADJ_FIELD;EXC_JP_ADJ_CAT;EXC_JP_ADJ_COMP;EXC_JP_CLM_MGR",
+       "EXC_JP_ADJ_DESK;EXC_JP_ADJ_FIELD;EXC_JP_ADJ_CAT;EXC_JP_ADJ_COMP;EXC_JP_CLM_MGR;EXC_JP_ADJ_CA",
        "None",
        "Payments above zero need a manager's approval",
        "Every adjuster pays only within a signed limit"
@@ -8155,7 +8209,7 @@
        "EXC_CI_INTERNAL",
        "12",
        "",
-       "EXC_JP_ADJ_DESK;EXC_JP_ADJ_FIELD;EXC_JP_ADJ_CAT;EXC_JP_ADJ_COMP;EXC_JP_CLM_MGR;EXC_JP_SIU",
+       "EXC_JP_ADJ_DESK;EXC_JP_ADJ_FIELD;EXC_JP_ADJ_CAT;EXC_JP_ADJ_COMP;EXC_JP_CLM_MGR;EXC_JP_SIU;EXC_JP_ADJ_CA",
        "Counts towards adjuster CE",
        "No new claims until complete",
        "Unfair claims practices rules are the main market conduct exam finding"
@@ -8850,7 +8904,7 @@
        "EXC Appointed Actuary",
        "User-based",
        "",
-       "Approves every reserve batch before it posts; signs the statement of actuarial opinion"
+       "Reviews every reserve batch before the controller approves it; signs the year-end statement of actuarial opinion"
       ],
       [
        "EXC CFO",
@@ -10127,7 +10181,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: Accounting Center batches with the appointed actuary approving every reserve batch, journals, allocations, close, claims administration contracts to cash, payables for defence counsel. HR: create position, hire with the background and prohibited-persons check and the licence check, job changes into licensed jobs, pay changes and exam awards, time off, leave and return, reviews, independent adjusters, termination and offboarding with appointment terminations. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: Accounting Center batches with every reserve batch reviewed by the appointed actuary and approved by the controller, journals, allocations, close, claims administration contracts to cash, payables for defence counsel. HR: create position, hire with the background and prohibited-persons check and the licence check, job changes into licensed jobs, pay changes and exam awards, time off, leave and return, reviews, independent adjusters, termination and offboarding with appointment terminations. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -10182,14 +10236,30 @@
       [
        "accounting_center_detailed_journal_approval_event",
        "1",
-       "Approve",
+       "Review",
        "EXC Appointed Actuary",
        "Batch from EXC_JS_RESERVES",
-       "No IBNR, loss adjustment expense or catastrophe estimate posts until the appointed actuary approves the certified figures"
+       "The appointed actuary checks the batch matches the reserve review; booked reserves stay management's best estimate"
       ],
       [
        "accounting_center_detailed_journal_approval_event",
        "2",
+       "Approve",
+       "EXC Controller",
+       "Batch from EXC_JS_RESERVES",
+       "No IBNR, loss adjustment expense or catastrophe estimate posts without the controller's approval"
+      ],
+      [
+       "accounting_center_detailed_journal_approval_event",
+       "3",
+       "Approve",
+       "EXC CFO",
+       "Batch from EXC_JS_RESERVES moves IBNR by more than 5% of the line's reserve",
+       ""
+      ],
+      [
+       "accounting_center_detailed_journal_approval_event",
+       "4",
        "Approve",
        "EXC Reinsurance Accountant",
        "Batch from EXC_JS_REINS or EXC_JS_BORDEREAUX",
@@ -10197,19 +10267,11 @@
       ],
       [
        "accounting_center_detailed_journal_approval_event",
-       "3",
-       "Approve",
+       "5",
+       "Review",
        "EXC Accountant",
        "Any batch that fails its control total against the source register",
-       "The batch is held, never forced; the source re-sends a corrected batch"
-      ],
-      [
-       "accounting_center_detailed_journal_approval_event",
-       "4",
-       "Approve",
-       "EXC Controller",
-       "Batch from EXC_JS_RESERVES moves IBNR by more than 5% of the line's reserve",
-       ""
+       "A review, not an approval: the batch stays on hold and the source re-sends a corrected batch"
       ],
       [
        "accounting_journal_event",
@@ -10217,7 +10279,23 @@
        "Initiate",
        "EXC Accountant",
        "",
-       "Also the statutory and reinsurance accountants for their own adjustments"
+       ""
+      ],
+      [
+       "accounting_journal_event",
+       "1",
+       "Initiate",
+       "EXC Statutory Accountant",
+       "",
+       "Statutory book adjustments"
+      ],
+      [
+       "accounting_journal_event",
+       "1",
+       "Initiate",
+       "EXC Reinsurance Accountant",
+       "",
+       "Reinsurance reclassifications and treaty settlements"
       ],
       [
        "accounting_journal_event",
@@ -10712,8 +10790,16 @@
        "2",
        "Approve",
        "EXC Manager",
-       "More than 5 consecutive days or during a declared catastrophe deployment",
-       ""
+       "Employee requested it and it is more than 5 consecutive days or during a declared catastrophe deployment",
+       "The worker's own manager approves"
+      ],
+      [
+       "request_time_off",
+       "3",
+       "Approve",
+       "EXC Absence Partner",
+       "Manager requested it on the worker's behalf",
+       "So a manager never approves a request they started"
       ],
       [
        "place_worker_on_leave",
@@ -10871,31 +10957,31 @@
      ],
      "lines": [
       [
-       "EXC CF Earned Premium",
+       "EXC CF Earned Premium Gross",
        "Journal line",
        "Arithmetic",
-       "Direct written premium (4000) plus the change in unearned premium (4010) for the period",
-       "EXC Combined ratio by line of business"
+       "Direct and assumed written premium (4000, 4030) plus the change in unearned premium (4010)",
+       "EXC Combined ratio by line of business; EXC Premium control reconciliation"
       ],
       [
-       "EXC CF Incurred Losses",
+       "EXC CF Incurred Losses Gross",
        "Journal line",
        "Arithmetic",
-       "Claims paid plus the change in case, IBNR and catastrophe reserves less salvage, subrogation and reinsurance recoveries",
+       "Claims paid plus the change in case, IBNR and catastrophe reserves less salvage and subrogation (5000 to 5040), plus loss adjustment expenses (5100 to 5130)",
        "EXC Combined ratio by line of business; EXC Loss reserve roll-forward by accident year"
       ],
       [
        "EXC CF Loss Ratio",
        "Ledger account summary",
        "Arithmetic",
-       "Incurred losses and loss adjustment expenses divided by earned premium",
+       "Incurred losses and loss adjustment expenses divided by earned premium, worked out gross (gross over gross) and net (net over net)",
        "EXC Combined ratio by line of business"
       ],
       [
        "EXC CF Expense Ratio",
        "Ledger account summary",
        "Arithmetic",
-       "Other underwriting expenses net of ceding commission divided by earned premium",
+       "Other underwriting expenses divided by earned premium; net of ceding commission for the net ratio",
        "EXC Combined ratio by line of business"
       ],
       [
@@ -10946,6 +11032,20 @@
        "Text",
        "Under 1 year, 1-3, 3-5, 5-10, over 10 years from the continuous service date",
        "EXC Headcount and attrition"
+      ],
+      [
+       "EXC CF Earned Premium Net",
+       "Journal line",
+       "Arithmetic",
+       "Gross earned premium less ceded written premium (4100) and the change in ceded unearned premium (4110)",
+       "EXC Combined ratio by line of business"
+      ],
+      [
+       "EXC CF Incurred Losses Net",
+       "Journal line",
+       "Arithmetic",
+       "Gross incurred losses and loss adjustment expenses less reinsurance recoveries (5050)",
+       "EXC Combined ratio by line of business"
       ]
      ]
     }
@@ -11015,7 +11115,7 @@
        "Written, unearned and earned premium in the ledger tie to the policy system's premium register by line of business",
        "Journal line",
        "Company; period; journal source",
-       "Line of business; product; statement line; jurisdiction; written premium; change in unearned premium; EXC CF Earned Premium; policy system total; difference",
+       "Line of business; product; statement line; jurisdiction; written premium; change in unearned premium; EXC CF Earned Premium Gross; EXC CF Earned Premium Net; policy system total; difference",
        "EXC Accountant"
       ],
       [
@@ -11023,7 +11123,7 @@
        "Case, IBNR and loss adjustment expense reserves roll from opening to closing by accident year with paid and incurred movements",
        "Journal line",
        "Company; period; line of business",
-       "Accident year; EXC CF Accident Year Age; opening reserve; paid; EXC CF Incurred Losses; closing case; closing IBNR; closing LAE reserve",
+       "Accident year; EXC CF Accident Year Age; opening reserve; paid; EXC CF Incurred Losses Gross; closing case; closing IBNR; closing LAE reserve",
        "EXC Appointed Actuary"
       ],
       [
@@ -11031,7 +11131,7 @@
        "Loss, loss adjustment expense and expense ratios by line, gross and net of reinsurance",
        "Ledger account summary",
        "Company; period; book code",
-       "Line of business; EXC CF Earned Premium; EXC CF Loss Ratio; EXC CF Expense Ratio; combined ratio; catastrophe load",
+       "Line of business; EXC CF Earned Premium Gross; EXC CF Earned Premium Net; EXC CF Loss Ratio; EXC CF Expense Ratio; combined ratio; catastrophe load",
        "EXC CFO"
       ],
       [
@@ -11228,7 +11328,7 @@
        "Reserving and catastrophe models",
        "IBNR and loss adjustment expense reserves by line and accident year; catastrophe rapid estimates",
        "Accounting Center batch (journal source EXC_JS_RESERVES)",
-       "Accounting Center import; held for the appointed actuary's approval before it posts",
+       "Accounting Center import; reviewed by the appointed actuary and approved by the controller before it posts",
        "Quarterly and after a catastrophe"
       ],
       [
@@ -11458,7 +11558,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Four invented claims administration clients and the two carriers as group customers for expense sharing, so every proof report has something to show.",
+   "what": "Four invented claims administration clients, so every proof report has something to show. Expense sharing with the carriers runs as intercompany journals, not invoices.",
    "tables": [
     "customer"
    ],
@@ -11542,24 +11642,6 @@
        "USD",
        "Net 30",
        "Self-insured employer"
-      ],
-      [
-       "EXC_CU_IC_PC",
-       "Example Casualty Insurance Company",
-       "EXC_CO_SVC",
-       "EXC_RG_US",
-       "USD",
-       "Due on receipt",
-       "Group company"
-      ],
-      [
-       "EXC_CU_IC_ES",
-       "Example Specialty Insurance Company",
-       "EXC_CO_SVC",
-       "EXC_RG_US",
-       "USD",
-       "Due on receipt",
-       "Group company"
       ]
      ]
     }
@@ -11571,7 +11653,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Four client agreements (programme fee, per-claim fees by line, loss control and safety training) and the two intercompany expense-sharing agreements.",
+   "what": "Four client agreements: programme fee, per-claim fees by line, loss control and safety training.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -11737,34 +11819,6 @@
        "2027-03-01",
        "2027-12-31",
        "On delivery"
-      ],
-      [
-       "EXC_CT_IC_PC",
-       "EXC_CU_IC_PC",
-       "EXC_CO_SVC",
-       "Intercompany expense-sharing agreement",
-       "1",
-       "EXC_SI_SHARE",
-       "12",
-       "0",
-       "USD",
-       "2027-01-01",
-       "2027-12-31",
-       "Monthly at cost"
-      ],
-      [
-       "EXC_CT_IC_ES",
-       "EXC_CU_IC_ES",
-       "EXC_CO_SVC",
-       "Intercompany expense-sharing agreement",
-       "1",
-       "EXC_SI_SHARE",
-       "12",
-       "0",
-       "USD",
-       "2027-01-01",
-       "2027-12-31",
-       "Monthly at cost"
       ]
      ]
     }
@@ -12008,7 +12062,7 @@
       [
        "EXC_POS_0012",
        "EXC_SUP_CANADA",
-       "EXC_JP_ADJ_DESK",
+       "EXC_JP_ADJ_CA",
        "EXC_LOC_TOR",
        "Regular",
        "Full time"
@@ -12247,7 +12301,7 @@
        "New hire",
        "EXC_SUP_CANADA",
        "EXC_POS_0012",
-       "EXC_JP_ADJ_DESK",
+       "EXC_JP_ADJ_CA",
        "EXC_LOC_TOR",
        "Regular",
        "Full time"
@@ -12259,7 +12313,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "The policy system's daily premium events post under EXC_JS_POLICY: written premium to 4000 against 1200 or 1210 and the unearned part to 2100 through 4010, with line of business, product, statement line, jurisdiction, channel and underwriting year; the premium control report ties the ledger to the policy register.",
+   "how": "The policy system's daily premium events post under EXC_JS_POLICY: written premium Dr 1200 or 1210 / Cr 4000 and the whole amount deferred Dr 4010 / Cr 2100, with line of business, product, statement line, jurisdiction, channel and underwriting year; the premium control report ties the ledger to the policy register.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -12270,7 +12324,7 @@
    ]
   },
   "RC-02": {
-   "how": "The daily earning run releases 2100 to 4010; commission and premium tax on new business are deferred to 1400 and amortised through 5220 as premium is earned; the statutory book reverses the deferral so acquisition costs are expensed as incurred.",
+   "how": "The daily earning run releases unearned premium (Dr 2100 / Cr 4010); commission and premium tax on new business are deferred to 1400 and amortised through 5220 as premium is earned; the statutory book reverses the deferral so acquisition costs are expensed as incurred.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_event"
@@ -12281,7 +12335,7 @@
    ]
   },
   "RC-03": {
-   "how": "The claims system sends reserve movements by claim, summarised by line, statement line, accident year, jurisdiction and catastrophe event: opening, increases, decreases, closures and reopened claims post 5010 against 2000; the loss reserve roll-forward shows each movement.",
+   "how": "The claims system sends reserve movements by claim, summarised by line, statement line, accident year, jurisdiction and catastrophe event: opening, increases, decreases, closures and reopened claims post Dr 5010 / Cr 2000 (decreases the reverse); the loss reserve roll-forward shows each movement.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -12291,7 +12345,7 @@
    ]
   },
   "RC-04": {
-   "how": "Each quarter the reserving models send IBNR and loss adjustment expense reserves under EXC_JS_RESERVES; the batch waits for the appointed actuary's approval and the controller's when IBNR moves more than 5%, then posts 5020 against 2010 and 5130 against 2020 and 2030; the quarter-end allocation moves claims cost centers' salaries into adjusting and other expense.",
+   "how": "Each quarter the reserving models send IBNR and loss adjustment expense reserves under EXC_JS_RESERVES; the appointed actuary reviews the batch, the controller approves it (the CFO too when IBNR moves more than 5%), then it posts Dr 5020 / Cr 2010 and Dr 5130 / Cr 2020 and 2030; the quarter-end allocation moves claims cost centers' salaries into adjusting and other expense.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -12303,7 +12357,7 @@
    ]
   },
   "RC-05": {
-   "how": "Claim payments post 5000 against 2050 and clear to 1020 when the bank statement shows them; salvage sales and subrogation recoveries post through 5040 against 1350 or 1020; defence counsel invoices go through payables to 5100 with the claim's accident year and loss adjustment expense type.",
+   "how": "Claim payments post Dr 5000 / Cr 2050 and clear Dr 2050 / Cr 1020 when the bank statement shows them; anticipated salvage and subrogation post Dr 2060 / Cr 5040 and reduce unpaid losses, and recoveries received post Dr 1020 / Cr 2060; defence counsel invoices go through payables to 5100 with the claim's accident year and loss adjustment expense type.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "supplier_invoice_event",
@@ -12317,7 +12371,7 @@
    ]
   },
   "RC-06": {
-   "how": "The reinsurance system posts ceded premium 4100 against 2200 with the unearned part to 1320, ceding commission through 5210 and 2220, and ceded losses to 1300 and 1310 against 5050, each with treaty and reinsurer status; the recoverables report ages them for the provision for unauthorised reinsurance in the statutory book; treaty statements settle through the claims and payables cash accounts.",
+   "how": "The reinsurance system posts ceded premium Dr 4100 / Cr 2200 with the unearned part Dr 1320 / Cr 4110, ceding commission Dr 2200 / Cr 5210, and ceded losses Dr 1300 or 1310 / Cr 5050, each with treaty, reinsurer status and statement line; the recoverables report ages them for the statutory provision for reinsurance (changes straight to surplus); treaty statements settle through the claims and payables cash accounts.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -12329,7 +12383,7 @@
    ]
   },
   "RC-07": {
-   "how": "The investment accounting service sends income accruals, trades and month-end fair values under EXC_JS_INVEST: 7000 against 1120, realised results to 7010 and unrealised to 1130 against 3020; holdings tie to the custodian, and the bank accounts reconcile daily.",
+   "how": "The investment accounting service sends income accruals, trades and month-end fair values under EXC_JS_INVEST: Dr 1120 / Cr 7000, realised results to 7010 and unrealised Dr 1130 / Cr 3020; holdings tie to the custodian, and the bank accounts reconcile daily.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "bank_statement_load",
@@ -12341,7 +12395,7 @@
    ]
   },
   "RC-08": {
-   "how": "Month and quarter end: certify premium, reserve, reinsurance and cash control accounts, post the statutory and IFRS 17 book adjustments, revalue and translate the Canadian company, eliminate expense sharing and the intercompany quota share, consolidate and close; the trial balance by book and the combined ratio go to the board.",
+   "how": "Month and quarter end: certify premium, reserve, reinsurance and cash control accounts, post the statutory and IFRS 17 book adjustments, revalue and translate the Canadian company, eliminate expense sharing and the intercompany quota share, post the statutory surplus items, consolidate and close; the trial balance by book and the combined ratio go to the board.",
    "bps": [
     "account_certification_event",
     "accounting_journal_event",
@@ -12356,7 +12410,7 @@
    ]
   },
   "RC-09": {
-   "how": "Within days of a declared catastrophe the catastrophe model's rapid estimate posts under EXC_JS_RESERVES with the event worktag (5030 against 2040), after the appointed actuary approves it; as claims are reported the claims feed builds case reserves and the estimate is released; a response project gathers deployment pay, travel and independent adjuster cost, and the event tracker shows the treaty recovery.",
+   "how": "Within days of a declared catastrophe the catastrophe model's rapid estimate posts under EXC_JS_RESERVES with the event worktag (Dr 5030 / Cr 2040), approved by the controller after the appointed actuary's review; as claims are reported the claims feed builds case reserves and the estimate is released; a response project gathers deployment pay, travel and independent adjuster cost, and the event tracker shows the treaty recovery.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -12369,7 +12423,7 @@
    ]
   },
   "RC-10": {
-   "how": "Each managing general agent sends a monthly premium and claims bordereau; the file is checked against the binding authority limits, then posted under EXC_JS_BORDEREAUX: premium 4000 and losses 5000 against agents' balances 1210 net of 5200 commission; the reinsurance accountant approves the batch against the bordereau totals.",
+   "how": "Each managing general agent sends a monthly premium and claims bordereau; the file is checked against the binding authority limits, then posted under EXC_JS_BORDEREAUX: premium Dr 1210 / Cr 4000, commission Dr 5200 / Cr 1210, and claims the MGA paid Dr 5000 / Cr 1210; the reinsurance accountant approves the batch against the bordereau totals.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -12379,7 +12433,7 @@
    ]
   },
   "RC-11": {
-   "how": "Quarter end: the statutory expense allocation spreads general cost centers into loss adjustment, acquisition and investment expense; earned premium, incurred losses and expenses give the loss, expense and combined ratios by line of business, with and without catastrophes, gross and net of reinsurance; the controller certifies and closes.",
+   "how": "Quarter end: the statutory expense allocation spreads general cost centers into loss adjustment, acquisition and investment expense; gross and net earned premium, incurred losses and loss adjustment expenses and underwriting expenses give the loss, expense and combined ratios by line of business, with and without catastrophes, gross and net of reinsurance; the controller certifies and closes.",
    "bps": [
     "allocation_run",
     "account_certification_event",
@@ -12419,7 +12473,7 @@
    "operations": 41,
    "domains": 80,
    "business_processes": 11,
-   "dry_run_rows": 329,
+   "dry_run_rows": 330,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12703,6 +12757,6 @@
  "counts": {
   "components": 52,
   "files": 77,
-  "lines": 1174
+  "lines": 1183
  }
 }

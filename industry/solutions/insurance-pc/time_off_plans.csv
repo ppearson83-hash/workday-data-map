@@ -1,6 +1,6 @@
 Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
 EXC_TO_US_PTO,US paid time off,US,Hours,"120 hours a year rising to 200 after 10 years, accrued each pay period",Up to 40 hours,US regular employees
-EXC_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 56 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
+EXC_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
 EXC_TO_CA_VAC,Ontario vacation,CA,Days,"15 days, 20 after five years (above the statutory minimum)",Up to 5 days,Canadian employees
 EXC_TO_CA_SICK,Ontario sick and personal days,CA,Days,10 days a year (3 statutory unpaid days paid by the company),None,Canadian employees
 EXC_TO_CAT_REST,Catastrophe deployment rest days,All,Days,1 day off for every 5 days deployed,Use within 90 days of return,Adjusters deployed to a declared catastrophe

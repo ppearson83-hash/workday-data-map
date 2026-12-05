@@ -8,7 +8,9 @@ EXC_ASL_09,09 Inland marine,Annual statement line,Contractors equipment
 EXC_ASL_16,16 Workers' compensation,Annual statement line,Statutory workers' compensation
 EXC_ASL_171,17.1 Other liability - occurrence,Annual statement line,General liability and E&S casualty occurrence forms
 EXC_ASL_172,17.2 Other liability - claims-made,Annual statement line,E&S casualty claims-made forms
+EXC_ASL_191,19.1 Private passenger auto no-fault (personal injury protection),Annual statement line,"Personal injury protection in the no-fault states (Michigan, Pennsylvania, Kentucky, Florida)"
 EXC_ASL_192,19.2 Private passenger auto liability,Annual statement line,Personal auto liability
+EXC_ASL_193,19.3 Commercial auto no-fault (personal injury protection),Annual statement line,Personal injury protection on commercial vehicles in the no-fault states
 EXC_ASL_194,19.4 Commercial auto liability,Annual statement line,Commercial auto liability
 EXC_ASL_211,21.1 Private passenger auto physical damage,Annual statement line,Personal auto collision and comprehensive
 EXC_ASL_212,21.2 Commercial auto physical damage,Annual statement line,Commercial auto collision and comprehensive

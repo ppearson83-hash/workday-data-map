@@ -1,10 +1,13 @@
 Business process,Order,Step,Who,Condition,Notes
 accounting_center_batch_initiation_event,1,Initiate,EXC Insurance Integrations,,"Policy, billing, claims, reserves, reinsurance, bordereaux and investment feeds each start a batch under their own journal source"
-accounting_center_detailed_journal_approval_event,1,Approve,EXC Appointed Actuary,Batch from EXC_JS_RESERVES,"No IBNR, loss adjustment expense or catastrophe estimate posts until the appointed actuary approves the certified figures"
-accounting_center_detailed_journal_approval_event,2,Approve,EXC Reinsurance Accountant,Batch from EXC_JS_REINS or EXC_JS_BORDEREAUX,Treaty statement and bordereau totals checked against the batch
-accounting_center_detailed_journal_approval_event,3,Approve,EXC Accountant,Any batch that fails its control total against the source register,"The batch is held, never forced; the source re-sends a corrected batch"
-accounting_center_detailed_journal_approval_event,4,Approve,EXC Controller,Batch from EXC_JS_RESERVES moves IBNR by more than 5% of the line's reserve,
-accounting_journal_event,1,Initiate,EXC Accountant,,"Also the statutory and reinsurance accountants for their own adjustments"
+accounting_center_detailed_journal_approval_event,1,Review,EXC Appointed Actuary,Batch from EXC_JS_RESERVES,The appointed actuary checks the batch matches the reserve review; booked reserves stay management's best estimate
+accounting_center_detailed_journal_approval_event,2,Approve,EXC Controller,Batch from EXC_JS_RESERVES,"No IBNR, loss adjustment expense or catastrophe estimate posts without the controller's approval"
+accounting_center_detailed_journal_approval_event,3,Approve,EXC CFO,Batch from EXC_JS_RESERVES moves IBNR by more than 5% of the line's reserve,
+accounting_center_detailed_journal_approval_event,4,Approve,EXC Reinsurance Accountant,Batch from EXC_JS_REINS or EXC_JS_BORDEREAUX,Treaty statement and bordereau totals checked against the batch
+accounting_center_detailed_journal_approval_event,5,Review,EXC Accountant,Any batch that fails its control total against the source register,"A review, not an approval: the batch stays on hold and the source re-sends a corrected batch"
+accounting_journal_event,1,Initiate,EXC Accountant,,
+accounting_journal_event,1,Initiate,EXC Statutory Accountant,,Statutory book adjustments
+accounting_journal_event,1,Initiate,EXC Reinsurance Accountant,,Reinsurance reclassifications and treaty settlements
 accounting_journal_event,2,Approve,EXC Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
 accounting_journal_event,3,Approve,EXC CFO,Journal in the statutory or IFRS 17 book above 1000000 USD,
 accounting_journal_intercompany_event,1,Initiate,EXC Accountant,,Monthly expense-sharing charge and intercompany quota share settlement
@@ -39,7 +42,7 @@ supplier_invoice_event,3,Approve,EXC Controller,Invoice above 100000 USD,
 settlement_run_event,1,Initiate,EXC AP Specialist,,
 settlement_run_event,2,Approve,EXC Controller,,
 bank_statement_load,1,Initiate,EXC Insurance Integrations,,
-bank_reconciliation,1,Initiate,EXC Accountant,,"Claims disbursement account reconciled daily to the claims system's issued payments"
+bank_reconciliation,1,Initiate,EXC Accountant,,Claims disbursement account reconciled daily to the claims system's issued payments
 asset_registration_event,1,Initiate,EXC Accountant,,
 depreciate_assets,1,Initiate,EXC Accountant,,
 prepaid_spend_amortization_event,1,Initiate,EXC Accountant,,
@@ -52,7 +55,7 @@ create_position,2,Approve,EXC HR Partner,,
 create_position,3,Approve,EXC CFO,Position is outside the approved headcount plan,
 hire,1,Initiate,EXC HR Partner,,Starts from an accepted offer or by hand for a conversion
 hire,2,Approve,EXC Compensation Partner,Proposed pay is above the midpoint of the grade,
-hire,3,To do,EXC People Integrations,,"Background check package ordered by job: insurance roles include the prohibited-persons check; the hire cannot complete until it clears"
+hire,3,To do,EXC People Integrations,,Background check package ordered by job: insurance roles include the prohibited-persons check; the hire cannot complete until it clears
 hire,4,To do,EXC Licensing Specialist,Job profile requires a licence,"Resident or home-state licence confirmed against the registry, or a pre-licensing course booked and the start date set to allow it"
 propose_compensation_hire,1,Approve,EXC Compensation Partner,Pay outside the grade range or a sign-on bonus,
 onboarding,1,To do,EXC Manager,,"Onboarding plan assigned by audience; privacy, ethics and anti-fraud training assigned as learning"
@@ -66,18 +69,19 @@ propose_compensation_change,3,Approve,EXC CFO,Increase above 15%,
 request_one_time_payment,1,Initiate,EXC Manager,,"Actuarial exam pass awards, catastrophe deployment premium and spot awards"
 request_one_time_payment,2,Approve,EXC Compensation Partner,,
 request_time_off,1,Initiate,EXC Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
-request_time_off,2,Approve,EXC Manager,More than 5 consecutive days or during a declared catastrophe deployment,
+request_time_off,2,Approve,EXC Manager,Employee requested it and it is more than 5 consecutive days or during a declared catastrophe deployment,The worker's own manager approves
+request_time_off,3,Approve,EXC Absence Partner,Manager requested it on the worker's behalf,So a manager never approves a request they started
 place_worker_on_leave,1,Initiate,EXC Absence Partner,,
 place_worker_on_leave,2,Approve,EXC HR Partner,,
-return_from_leave,1,Initiate,EXC Absence Partner,,"Licensed staff returning after a long leave are checked for licences that lapsed while away"
+return_from_leave,1,Initiate,EXC Absence Partner,,Licensed staff returning after a long leave are checked for licences that lapsed while away
 performance_review,1,Initiate,EXC HR Partner,,"Launched for the annual, introductory period, exam programme and key function succession templates"
 performance_review,2,Review,EXC Manager,,
 manage_goals,1,Initiate,EXC Manager,,
 contract_contingent_worker,1,Initiate,EXC Manager,,Independent adjusters during a catastrophe and agency temps
-contract_contingent_worker,2,To do,EXC Licensing Specialist,Worker type is independent adjuster,"Adjuster licence (or emergency licence) in the catastrophe state confirmed before claims are assigned"
+contract_contingent_worker,2,To do,EXC Licensing Specialist,Worker type is independent adjuster,Adjuster licence (or emergency licence) in the catastrophe state confirmed before claims are assigned
 contract_contingent_worker,3,Approve,EXC HR Partner,,Contract end date and supplier are required
 end_contingent_worker_contract,1,Initiate,EXC Manager,,Catastrophe released or contract ends; claims system access removed by the identity feed
-termination,1,Initiate,EXC HR Partner,,"Managers ask through the HR partner; a termination for fraud or dishonesty is reported to the regulator where required"
+termination,1,Initiate,EXC HR Partner,,Managers ask through the HR partner; a termination for fraud or dishonesty is reported to the regulator where required
 termination,2,Approve,EXC Compensation Partner,Severance above notice pay,
 offboarding,1,To do,EXC People Integrations,,"Binding and settlement authority removed, producer appointments terminated with each state, equipment and vehicle returned, final pay sent to the payroll provider"
 offboarding,2,To do,EXC Licensing Specialist,,Appointment terminations filed within the state deadlines (usually 30 days)

@@ -2,4 +2,3 @@ Customer category ID,Name,What it drives
 EXC_CUC_SELFINS,Self-insured employer,"Workers' compensation and liability claims programmes; loss fund replenished weekly; collections from 15 days overdue"
 EXC_CUC_PUBLIC,Public entity,"Purchase order numbers on every invoice; collections by the named account owner"
 EXC_CUC_CAPTIVE,Captive insurer,"Claims programme for a captive; invoices go to the captive manager"
-EXC_CUC_AFFILIATE,Group company,Intercompany expense sharing; settled through intercompany
