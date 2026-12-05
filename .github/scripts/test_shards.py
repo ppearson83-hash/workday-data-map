@@ -4,7 +4,7 @@
     python3 .github/scripts/test_shards.py --check SHARDS DIR [DIR ...]  # every file in exactly one shard (exit 1 if not)
     python3 .github/scripts/test_shards.py --show SHARDS DIR [DIR ...]   # each shard's files and expected seconds
 
-Files are test_*.py under each DIR (not recursive, like pytest's default collection of those folders). Each is
+Files are test_*.py and *_test.py anywhere under each DIR, as pytest collects them by default. Each is
 weighed by .github/ci/test_weights.json (seconds measured on a runner; a file not listed weighs DEFAULT) and handed,
 heaviest first, to the lightest shard so far. The split depends only on the file list and the weights, so every
 shard computes the same partition by itself. Standard library only.
@@ -19,9 +19,11 @@ DEFAULT = 15.0
 def files(dirs):
     out = []
     for d in dirs:
-        found = sorted(glob.glob(os.path.join(d, 'test_*.py')))
+        # pytest's default collection: test_*.py and *_test.py, in sub-folders too.
+        found = sorted(set(glob.glob(os.path.join(d, '**', 'test_*.py'), recursive=True))
+                       | set(glob.glob(os.path.join(d, '**', '*_test.py'), recursive=True)))
         if not found:
-            sys.exit(f'no test_*.py files in {d}')
+            sys.exit(f'no test files in {d}')
         out += [os.path.normpath(f) for f in found]
     return out
 
