@@ -10,17 +10,16 @@ Set Up: Company Accounting,EXC Finance Setup Admin,View and modify,None
 Set Up: Maintain Custom Worktags,EXC Finance Setup Admin,View and modify,None
 Set Up: Revenue Categories,EXC Finance Setup Admin,View and modify,None
 Set Up: Sale Item,EXC Finance Setup Admin,View and modify,None
-Set Up: Sale Item,EXC Revenue Integrations,None,Get only
+Set Up: Sale Item,EXC Insurance Integrations,None,Get only
 Set Up: Customer Contracts - Templates and Types,EXC Finance Setup Admin,View and modify,None
-Set Up: Customer Contracts - Price Lists,EXC Deal Desk,View and modify,None
+Set Up: Customer Contracts - Price Lists,EXC Revenue Accountant,View and modify,None
 Set Up: Advanced Revenue Allocations,EXC Revenue Accountant,View and modify,None
 Set Up: Account Certifications,EXC Controller,View and modify,None
 Set Up: Bank Reconciliation,EXC Controller,View and modify,None
 Set Up: Consolidation,EXC Controller,View and modify,None
 Set Up: Tax,EXC Finance Setup Admin,View and modify,None
 Process: Customer Contract - View,EXC Revenue Accountant,View only,None
-Process: Customer Contract - View,EXC Deal Desk,View only,None
-Process: Customer Contract - View,EXC Revenue Integrations,None,Get and put
+Process: Customer Contract - View,EXC Insurance Integrations,None,Get and put
 Process: Revenue Schedule - View,EXC Revenue Accountant,View only,None
 Process: Revenue Schedule - View,EXC Finance Auditor,View only,None
 Process: Billing Schedule - View,EXC Billing Specialist,View only,None
@@ -28,13 +27,13 @@ Process: Customer Invoice - View,EXC Billing Specialist,View only,None
 Process: Customer Invoice - View,EXC Collections Specialist,View only,None
 Process: Customer Invoice - Collections,EXC Collections Specialist,View and modify,None
 Process: Customer Invoice Payment,EXC Collections Specialist,View and modify,None
-Process: Customer Invoice Payment,EXC Revenue Integrations,None,Get and put
+Process: Customer Invoice Payment,EXC Insurance Integrations,None,Get and put
 Process: Customer Payment Auto-Application,EXC Collections Specialist,View and modify,None
 Process: Supplier Invoice,EXC AP Specialist,View and modify,None
 Process: Supplier Invoice Payment/Settlement,EXC AP Specialist,View and modify,None
 Process: Bank Reconciliation,EXC Accountant,View and modify,None
 Process: Bank Statement - View,EXC Accountant,View only,None
-Process: Accounting Center,EXC Revenue Integrations,None,Get and put
+Process: Accounting Center,EXC Insurance Integrations,None,Get and put
 Process: Accounting Center,EXC Accountant,View only,None
 Process: Intercompany,EXC Accountant,View and modify,None
 Process: Accounting Adjustment - View,EXC Accountant,View only,None
@@ -50,7 +49,7 @@ Reports: Customer,EXC Collections Specialist,View only,None
 Reports: Organization Customer Contract,EXC Revenue Accountant,View only,None
 Reports: Banking,EXC Controller,View only,None
 Reports: Currency Rates,EXC Accountant,View only,None
-Customer Central Webservice,EXC Revenue Integrations,None,Get and put
+Customer Central Webservice,EXC Insurance Integrations,None,Get and put
 Manage: Company,EXC Tenant Build Team,View and modify,None
 Manage: Location,EXC Tenant Build Team,View and modify,None
 Manage: Cost Center,EXC Tenant Build Team,View and modify,None
@@ -150,3 +149,41 @@ Worker Data: Payroll Interface (Pay Group Specific),EXC People Integrations,None
 Worker Data: Benefit Eligibility,EXC HR Administrator,View and modify,None
 Worker Data: Benefit Eligibility,EXC Tenant Build Team,View and modify,None
 Worker Data: Benefit Eligibility,EXC HR Partner,View only,None
+Process: Accounting Center,EXC Reinsurance Accountant,View and modify,None
+Process: Accounting Center,EXC Appointed Actuary,View and modify,None
+Process: Accounting Center,EXC Statutory Accountant,View only,None
+Process: Accounting Adjustment - View,EXC Statutory Accountant,View only,None
+Reports: Financial Accounting,EXC Statutory Accountant,View only,None
+Reports: Financial Accounting,EXC Reinsurance Accountant,View only,None
+Reports: Financial Accounting,EXC Appointed Actuary,View only,None
+Reports: Financial Accounting,EXC Regulatory Examiner,View only,None
+Process: Revenue Schedule - View,EXC Regulatory Examiner,View only,None
+Process: Bank Statement - View,EXC Regulatory Examiner,View only,None
+Process: Intercompany,EXC Reinsurance Accountant,View and modify,None
+Set Up: Ledger and Book,EXC Statutory Accountant,View only,None
+Set Up: Skills and Experience,EXC Licensing Specialist,View only,None
+Worker Data: Skills and Experience,EXC Licensing Specialist,View and modify,None
+Worker Data: Skills and Experience,EXC People Integrations,None,Get and put
+Person Data: Certifications,EXC Licensing Specialist,View and modify,None
+Person Data: Certifications,EXC HR Partner,View only,None
+Person Data: Certifications,EXC Manager,View only,None
+Person Data: Certifications,EXC People Integrations,None,Get and put
+Person Data: Licenses,EXC Licensing Specialist,View and modify,None
+Person Data: Licenses,EXC People Integrations,None,Get and put
+Person Data: Learning,EXC Licensing Specialist,View only,None
+Person Data: Learning,EXC People Integrations,None,Get and put
+Reports: Learning Record,EXC Licensing Specialist,View only,None
+Set Up: Learning,EXC HR Administrator,View and modify,None
+Set Up: Learning,EXC Tenant Build Team,View and modify,None
+Set Up: Recruiting,EXC HR Administrator,View and modify,None
+Set Up: Recruiting,EXC Tenant Build Team,View and modify,None
+Pre-Hire Data: Background Check Status,EXC HR Partner,View only,None
+Pre-Hire Data: Background Check Status,EXC People Integrations,None,Get and put
+Set Up: Succession,EXC HR Administrator,View and modify,None
+Set Up: Succession,EXC Tenant Build Team,View and modify,None
+Worker Data: Succession,EXC HR Partner,View and modify,None
+Worker Data: Contingent Worker Assignment Details,EXC HR Partner,View and modify,None
+Worker Data: Contingent Worker Assignment Details,EXC Manager,View only,None
+Request: One-Time Payment,EXC Manager,View and modify,None
+Request: One-Time Payment,EXC Compensation Partner,View and modify,None
+Process: Supplier Invoice,EXC Cost Center Manager,View only,None

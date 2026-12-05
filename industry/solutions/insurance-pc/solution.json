@@ -1,17 +1,19 @@
 {
- "_comment": "IND-003. Software and SaaS industry solution: a complete Workday build for an invented three-company SaaS group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
- "industry": "saas",
- "name": "Example Cloud: software and SaaS solution",
- "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine. The people side is built too: job catalogue, grades and pay, time off and leave by country, the security and privacy training the SaaS controls require, and the HR processes.",
+ "_comment": "IND-025 (sub-sector of IND-006). P&C insurance carrier solution: a complete Workday build for an invented US and Canadian property and casualty group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
+ "industry": "insurance",
+ "sub_sector": "pc",
+ "name": "Example Casualty: P&C insurance carrier solution",
+ "summary": "A property and casualty group with an admitted carrier, an excess and surplus lines carrier, an Ontario carrier and a service company that employs the US workforce and sells claims administration. Policy, billing, claims, actuarial, reinsurance, MGA and investment systems stay the record; their events come in through Accounting Center under governed worktags (line of business, accident and underwriting year, statement line, jurisdiction, treaty, catastrophe event) and post on US GAAP, statutory, IFRS 17, tax and management bases. The people side is built for a regulated insurer: producer and adjuster licences by state with continuing education, the appointed actuary's credential, written underwriting and settlement authority, the prohibited-persons check, catastrophe deployment pay and rotas, and the actuarial exam programme.",
  "scenario": [
-  "Customers sign order forms in the CRM; the deal desk checks them and the CRM integration creates the customer and the customer contract in Workday.",
-  "Subscription lines bill annually or monthly in advance and are recognised ratably; usage above plan is imported daily and recognised in the month it happens; services are recognised as hours are delivered or milestones accepted.",
-  "Sales commissions on new contracts are capitalised and released over the contract term; development time on new features is capitalised from project time.",
-  "The UK and Australian companies buy the platform from the parent at cost plus a mark-up; the fee is eliminated in the eliminations company at consolidation.",
-  "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall.",
-  "About 600 people in the US, UK and Australia under position management; engineers, sales and support carry the most head count.",
-  "SOC 2, ISO 27001, GDPR and PCI DSS shape the people side: security and privacy training on hire and every year, secure coding before production access, card data training for anyone who sees payment details.",
-  "Payroll and benefits are run by outside providers in each country; Workday holds the pay groups and benefit groups and sends the changes each pay period."
+  "The policy system sends written, earned and cancelled premium, fees, commission and premium tax daily; the billing system sends receipts; both tie to their registers through the premium control report.",
+  "The claims system sends payments, case reserve movements and salvage and subrogation daily by accident year and catastrophe event; defence counsel and independent adjusters invoice through payables tagged as loss adjustment expense.",
+  "Each quarter the reserving actuaries send IBNR and loss adjustment expense reserves; nothing posts until the appointed actuary approves the batch. After a catastrophe a rapid estimate posts within days and is released as claims come in.",
+  "Property catastrophe excess of loss, an E&S casualty quota share, a workers' compensation excess treaty and an Ontario quota share are booked monthly from the reinsurance system; recoverables are aged by reinsurer status for the statutory provision. The specialty carrier also cedes half its property to the admitted carrier, eliminated on consolidation.",
+  "Two managing general agents write E&S business under delegated authority and send monthly premium and claims bordereaux.",
+  "Example Claims Services employs the US workforce and charges each carrier its share at cost under the filed expense-sharing agreement; it also bills self-insured clients for claims administration and loss control.",
+  "About 1,100 people. Agents and service staff must hold a resident producer licence and an appointment in each state they sell in; adjusters need a licence in each licensing state on their queue; the appointed actuary must hold a fellowship and meet the yearly continuing education standard. The licensing registry and the continuing education provider keep the records current, and a lapse removes binding or settlement authority the same day.",
+  "Catastrophe adjusters deploy for up to three weeks on a seven-day rota with a daily allowance; independent adjusters from adjusting firms join as contingent workers once their licence is checked.",
+  "Payroll and benefits are run by outside providers in the US and Canada; Workday holds the pay groups and benefit groups and sends the changes each pay period."
  ],
  "components": [
   {
@@ -20,7 +22,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
+   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period for the year-end actuarial true-ups and statutory book entries. Every company shares it, because the statutory statements are calendar-year. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -54,7 +56,7 @@
    "title": "Currencies and rate types",
    "file": null,
    "method": "delivered",
-   "what": "USD, GBP and AUD are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from SAAS_INT_FXRATES.",
+   "what": "USD and CAD are delivered; add a month-end rate type for revaluing the Canadian company's US dollar treaty balances and an average rate type for translating its income statement. Rates arrive daily from EXC_INT_FXRATES.",
    "tables": [
     "currency",
     "currency_rate_type"
@@ -81,7 +83,7 @@
    ],
    "method": "api",
    "tb": "foundation.companies",
-   "what": "Four companies sharing one fiscal schedule and one chart; the eliminations company only ever holds consolidation entries.",
+   "what": "Six companies sharing one fiscal schedule and one chart: the holding company, the admitted carrier, the excess and surplus lines carrier, the Canadian carrier, the service company that employs the US workforce and sells claims administration, and an eliminations company for expense sharing, intercompany reinsurance and investments in subsidiaries.",
    "tables": [
     "company",
     "intercompany_profile"
@@ -127,7 +129,7 @@
    "method": "api",
    "tb": "foundation.locations",
    "template": "location",
-   "what": "Headquarters, two regional offices, Sydney and a remote-worker location.",
+   "what": "Columbus headquarters, the Dallas claims centre, the Chicago specialty office, Toronto, and a field and remote location for adjusters who work from home and travel to losses.",
    "tables": [
     "location",
     "location_type"
@@ -172,7 +174,7 @@
    "method": "api",
    "tb": "foundation.location_hierarchy",
    "template": "organization",
-   "what": "Global, then Americas, EMEA and Asia Pacific.",
+   "what": "Global, then the United States and Canada.",
    "tables": [
     "location_hierarchy"
    ],
@@ -210,7 +212,7 @@
    "method": "api",
    "tb": "foundation.cost_centers",
    "template": "organization",
-   "what": "Fourteen cost centers, each one belonging to exactly one line of the SaaS functional P&L.",
+   "what": "Twenty cost centers, each one belonging to exactly one statutory expense class: claims functions are loss adjustment expense, underwriting and distribution are acquisition, the rest is general underwriting or investment expense.",
    "tables": [
     "cost_center"
    ],
@@ -246,7 +248,7 @@
    "title": "Cost center hierarchy (functional P&L)",
    "file": "cost_center_hierarchy.csv",
    "method": "guided",
-   "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
+   "what": "Loss adjustment, acquisition, general underwriting, investment and non-insurance branches. The statutory expense allocation and the combined ratio read this hierarchy, so a new cost center is not active until it sits in one branch.",
    "tables": [
     "custom_organization",
     "cost_center"
@@ -281,7 +283,7 @@
    "method": "api",
    "tb": "foundation.supervisory_orgs",
    "template": "organization",
-   "what": "Leadership, then engineering, go to market, the customer organisation and finance and operations, under position management.",
+   "what": "Leadership, then underwriting, claims (with the catastrophe response team and special investigations), distribution, actuarial and risk, finance, legal and compliance, technology and the Canadian operation, under position management.",
    "tables": [
     "supervisory_organization"
    ],
@@ -319,7 +321,7 @@
    "title": "Worktag model and required worktags",
    "file": "worktag_types.csv",
    "method": "guided",
-   "what": "Which worktags exist, who owns their values, and which accounts require them. The required-worktag rules come from the Required worktags column of the chart.",
+   "what": "Which worktags exist, who owns their values, and which accounts require them: line of business, product, accident and underwriting year, IFRS 17 cohort, treaty, channel, annual statement line, jurisdiction, loss adjustment expense type, reinsurer status and catastrophe event, beside the delivered worktags. The required-worktag rules come from the Required worktags column of the chart.",
    "tables": [
     "accounting_worktag_type"
    ],
@@ -353,7 +355,7 @@
    "file": "account_summaries.csv",
    "method": "eib",
    "tb": "finance_core.ledger_accounts",
-   "what": "Balance sheet and income statement trees that every report groups by.",
+   "what": "Balance sheet and income statement trees that every report groups by, built around the insurance statement: invested assets, premium balances, reinsurance assets, loss reserves, unearned premium, earned premium, losses and loss adjustment expenses, underwriting expenses and net investment income.",
    "tables": [
     "ledger_account_summary"
    ],
@@ -384,7 +386,7 @@
    "file": "ledger_accounts.csv",
    "method": "guided",
    "tb": "finance_core.ledger_accounts",
-   "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
+   "what": "The full numbered chart: investments and cash, premiums and agents' balances, reinsurance recoverables and prepaid reinsurance, salvage and subrogation, deferred acquisition costs, case, IBNR, loss adjustment expense and catastrophe reserves, unearned premium, ceded balances and funds held, IFRS 17 liabilities for the Canadian company, written, ceded and earned premium, losses and loss adjustment expenses, commissions, premium taxes and assessments, fee revenue, investment income and statistical policy and claim counts. Each account says which worktags it requires.",
    "tables": [
     "ledger_account",
     "ledger_account_type",
@@ -425,7 +427,7 @@
    "title": "Account sets",
    "file": "account_sets.csv",
    "method": "api",
-   "what": "One shared chart for all four companies, and an alternate board-reporting view.",
+   "what": "One shared chart for all six companies, a statutory annual statement view for the two US carriers and an IFRS 17 presentation view for the Canadian company.",
    "tables": [
     "account_set"
    ],
@@ -458,7 +460,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
+   "what": "Primary US GAAP book for everything operational, with a statutory book code for the US carriers, an IFRS 17 book code for the Canadian company, and tax and management adjustment book codes.",
    "tables": [
     "book"
    ],
@@ -491,7 +493,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Global, three regions and six sub-regions for revenue and go-to-market spend.",
+   "what": "Underwriting territories: Great Lakes, Midwest, Southwest and Gulf, and Ontario, for premium and distribution spend.",
    "tables": [
     "region"
    ],
@@ -518,11 +520,11 @@
    ]
   },
   {
-   "id": "divisions",
-   "title": "Division (custom organisation)",
-   "file": "divisions.csv",
+   "id": "lines_of_business",
+   "title": "Line of business (custom organisation)",
+   "file": "lines_of_business.csv",
    "method": "eib",
-   "what": "Platform products and customer services, so revenue and margin split the way the board reads them.",
+   "what": "Personal, commercial and excess and surplus lines, each with its lines of business, the hierarchy the combined ratio and the board pack read, plus a value for lines that are not line-specific.",
    "tables": [
     "custom_organization"
    ],
@@ -531,11 +533,12 @@
     "Manage: Custom Organization"
    ],
    "decisions": [
-    "D4"
+    "D4",
+    "D1"
    ],
    "kind": "setup",
    "fields": {
-    "divisions.csv": {
+    "lines_of_business.csv": {
      "Organization ID": "custom_organization.id",
      "Name": null,
      "Custom organization type": "custom_organization.organization_types_primary",
@@ -549,25 +552,97 @@
    ]
   },
   {
-   "id": "plan_tiers",
-   "title": "Plan tier (custom worktag)",
-   "file": "plan_tiers.csv",
+   "id": "custom_worktags",
+   "title": "Insurance custom worktags",
+   "file": "products.csv",
    "method": "eib",
-   "what": "Starter, Growth, Enterprise and Not plan-based, carried on subscription revenue and ARR.",
+   "what": "Eleven custom worktags and their values: product, accident year, underwriting year, IFRS 17 cohort, treaty, distribution channel, annual statement line, jurisdiction, loss adjustment expense type, reinsurer status and catastrophe event. Each is a separate custom worktag; the policy, claims, actuarial and reinsurance feeds put them on every Accounting Center line.",
    "tables": [
-    "custom_worktag_01"
+    "custom_worktag_01",
+    "custom_worktag_02",
+    "custom_worktag_03",
+    "custom_worktag_04",
+    "custom_worktag_05",
+    "custom_worktag_06",
+    "custom_worktag_07",
+    "custom_worktag_08",
+    "custom_worktag_09",
+    "custom_worktag_10",
+    "custom_worktag_11"
    ],
    "bps": [],
    "domains": [
     "Set Up: Maintain Custom Worktags"
    ],
    "decisions": [
-    "D4"
+    "D4",
+    "D3",
+    "D5"
    ],
    "kind": "setup",
    "fields": {
-    "plan_tiers.csv": {
+    "products.csv": {
      "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "accident_years.csv": {
+     "Worktag value ID": "custom_worktag_02.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "underwriting_years.csv": {
+     "Worktag value ID": "custom_worktag_03.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "cohorts.csv": {
+     "Worktag value ID": "custom_worktag_04.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "treaties.csv": {
+     "Worktag value ID": "custom_worktag_05.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "channels.csv": {
+     "Worktag value ID": "custom_worktag_06.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "statement_lines.csv": {
+     "Worktag value ID": "custom_worktag_07.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "jurisdictions.csv": {
+     "Worktag value ID": "custom_worktag_08.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "lae_types.csv": {
+     "Worktag value ID": "custom_worktag_09.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "reinsurer_status.csv": {
+     "Worktag value ID": "custom_worktag_10.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    },
+    "cat_events.csv": {
+     "Worktag value ID": "custom_worktag_11.id",
      "Name": null,
      "Custom worktag": null,
      "Notes": null
@@ -576,6 +651,18 @@
    "operation": "Financial_Management.Put_Custom_Worktag",
    "covers": [
     "FIN-WT"
+   ],
+   "also": [
+    "accident_years.csv",
+    "underwriting_years.csv",
+    "cohorts.csv",
+    "treaties.csv",
+    "channels.csv",
+    "statement_lines.csv",
+    "jurisdictions.csv",
+    "lae_types.csv",
+    "reinsurer_status.csv",
+    "cat_events.csv"
    ]
   },
   {
@@ -583,7 +670,7 @@
    "title": "Revenue categories",
    "file": "revenue_categories.csv",
    "method": "eib",
-   "what": "Recurring and non-recurring streams, each pointing at its revenue and deferred revenue account.",
+   "what": "Premium (direct and intercompany quota share), policy and instalment fees, claims administration and loss control services, and intercompany expense sharing, each pointing at its revenue and deferred revenue account.",
    "tables": [
     "revenue_category",
     "revenue_category_hierarchy"
@@ -626,7 +713,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-three categories that drive the expense account, whether the purchase becomes an asset, and whether it is prepaid.",
+   "what": "Twenty-four categories: loss adjustment expense vendors (defence counsel, experts, independent adjusters) that drive the DCC and adjusting accounts, underwriting data and bureau fees, reinsurance and catastrophe modelling, and the usual operating spend.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -665,7 +752,7 @@
    "title": "Sales items",
    "file": "sales_items.csv",
    "method": "eib",
-   "what": "Twelve sales items: three platform tiers, add-ons, usage, a term licence, services, training and support, each with its revenue category, unit, list price and how its revenue is earned.",
+   "what": "Seven sales items for Example Claims Services: per-claim fees by line, the annual programme fee, loss control surveys and safety training, and the intercompany expense-sharing charge, each with its revenue category, line of business, unit, list price and how its revenue is earned.",
    "tables": [
     "sales_item",
     "sales_item_group",
@@ -686,13 +773,9 @@
      "Name": "sales_item.item_name",
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
-     "Plan tier": {
+     "Line of business": {
       "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
-     },
-     "Division": {
-      "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+      "why": "The claims system puts this worktag on each billable claim it sends for the sales item"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
@@ -721,7 +804,7 @@
     "Revenue_Management.Put_Customer_Category",
     "Revenue_Management.Put_Customer_Contract_Type"
    ],
-   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer, plus the four contract types the order forms use.",
+   "what": "Three payment terms, four customer categories (self-insured employers, public entities, captives and group companies) and three contract types for the claims administration business and the intercompany expense-sharing agreement.",
    "tables": [
     "payment_terms",
     "customer_category",
@@ -764,7 +847,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: categories to accounts, control accounts, intercompany, exchange differences, retained earnings and the commission deferred cost.",
+   "what": "Two rule sets: the standard one (categories to accounts, control accounts, intercompany, exchange differences, retained earnings, payroll) and an insurance one that turns each Accounting Center event into its journal: written and unearned premium, acquisition cost deferral, commission, premium tax, claim payments, case reserves, salvage and subrogation, IBNR, catastrophe estimates, cessions, ceding commission, recoveries, bordereaux, investment income and expense sharing.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -802,7 +885,7 @@
    "method": "api",
    "tb": "jobs.job_families",
    "template": "job_family",
-   "what": "Ten families in four groups that follow the functional P&L.",
+   "what": "Eleven families in three groups: insurance operations (underwriting, claims, actuarial, policy services), distribution, and corporate.",
    "tables": [
     "job_family"
    ],
@@ -847,7 +930,7 @@
    "title": "Worker and employee types",
    "file": "worker_types.csv",
    "method": "guided",
-   "what": "Who works here and on what terms: regular, fixed-term and intern employees, and contractors and partner consultants as contingent workers. Each type carries its own rules: fixed terms and contracts need an end date, contingent workers need a supplier and get no equity.",
+   "what": "Who works here and on what terms: regular, fixed-term catastrophe-season and intern employees, and independent adjusters, agency temps and contractors as contingent workers. Independent adjusters come through adjusting firms during catastrophes and need the same licence check as employees before any claim is assigned.",
    "tables": [
     "worker_type",
     "position_worker_type"
@@ -878,7 +961,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Grade",
    "tb": "compensation.grades",
-   "what": "Eight grades (IC1 to IC5, M1, M2, E1), each with a grade profile per company currency. The range runs 80% to 120% of the midpoint; the midpoint follows the market for each country. Grades drive the job levels, packages and the pay-in-range report.",
+   "what": "Eight grades (IC1 to IC5, M1, M2, E1), each with a grade profile in US dollars for Example Claims Services and in Canadian dollars for the Canadian company. The range runs 80% to 120% of the midpoint. Grades drive the job levels, packages and the pay-in-range report.",
    "tables": [
     "compensation_pay_range"
    ],
@@ -921,7 +1004,7 @@
     "Human_Resources.Put_Job_Level",
     "Human_Resources.Put_Job_Category"
    ],
-   "what": "Two ladders of job levels, individual contributor and management, each tied to a grade; and four job categories that follow the income statement (research and development, go to market, cost of revenue, general and administrative), so headcount cost lands on the right line.",
+   "what": "Two ladders of job levels, individual contributor (up to credentialed actuary and principal underwriter) and management (up to the key function holders), each tied to a grade; and four job categories that follow the statutory expense classes (loss adjustment, acquisition, general underwriting, investment), so people cost lands on the right line of the statement.",
    "tables": [
     "job_level",
     "job_category"
@@ -959,7 +1042,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Twenty-two profiles, including every finance and deal desk job that a business process step names, each with its job category, and US exempt status in its own file (interns are hourly and non-exempt).",
+   "what": "Thirty-six profiles: the key function holders (CEO, CFO, chief underwriting, claims and risk officers, appointed actuary), underwriters, desk, field, casualty and catastrophe adjusters, special investigations, licensed sales agents and customer service representatives, premium auditors, loss control, licensing and compliance, and every finance job a business process step names, with US exempt status in its own file (licensed agents and service staff are hourly and non-exempt).",
    "tables": [
     "job_profile"
    ],
@@ -1013,7 +1096,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Plans",
    "tb": "compensation.plans",
-   "what": "Base salary per company, an hourly plan for interns, a commission plan for account executives and sales directors in each company and currency, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
+   "what": "Base salary in each country and hourly pay for non-exempt licensed staff; commission for licensed direct agents that stops while their licence is lapsed; catastrophe deployment allowance, field vehicle allowance and licence and designation fees; actuarial exam step increases and pass awards; the annual incentive (claims staff are never paid on amounts paid or denied), the underwriting profit share, the merit plan and performance share units for executives.",
    "tables": [
     "bonus_plan",
     "merit_plan",
@@ -1072,7 +1155,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages that put the grades and plans together for each group of people, and the eligibility rules that pick the package on hire and job change.",
+   "what": "Eight packages that put the grades and plans together for US salaried, US hourly, licensed agents, field and catastrophe adjusters, underwriters, the actuarial exam programme, executives and Canada, and the eligibility rules that pick the package on hire and job change.",
    "tables": [
     "compensation_package"
    ],
@@ -1121,7 +1204,7 @@
     "Human_Resources.Put_Work_Schedule_Calendar",
     "Human_Resources.Put_Holiday_Calendar"
    ],
-   "what": "Standard weeks for each country, the site reliability on-call rota, and a holiday calendar per country, so time off is counted in working days and on-call pay has a schedule behind it.",
+   "what": "The standard US and Canadian weeks, the 24/7 first-notice-of-loss rota, the field adjuster week and the catastrophe deployment schedule (seven 12-hour days for up to three weeks), and a holiday calendar for the US and Ontario.",
    "tables": [
     "work_schedule_calendar",
     "holiday_calendar"
@@ -1161,7 +1244,7 @@
    ],
    "method": "guided",
    "tb": "absence.time_off_plans",
-   "what": "Flexible time off in the US with state-level sick time, statutory-plus annual leave and sick pay in the UK, accrued annual and personal leave in Australia, volunteer days everywhere; and the leave types each country needs, with company parental pay on top of statutory pay.",
+   "what": "US paid time off and sick time, Ontario vacation and sick days, rest days after a catastrophe deployment, actuarial exam study time and volunteer days; and the leave types each country needs, including military leave, short-term disability and designation study leave.",
    "tables": [
     "time_off_plan",
     "leave_type_reason"
@@ -1201,7 +1284,7 @@
    "title": "Benefit groups",
    "file": "benefit_groups.csv",
    "method": "guided",
-   "what": "Benefits are bought through a broker in each country; Workday holds the benefit groups that decide who gets what, and the payroll integration sends pension and superannuation contributions.",
+   "what": "Benefits are bought through a broker in each country; Workday holds the benefit groups that decide who gets what (field staff add business auto and travel accident cover), and the payroll integration sends retirement contributions.",
    "tables": [
     "benefit_group"
    ],
@@ -1229,7 +1312,7 @@
    "file": "pay_groups.csv",
    "method": "api",
    "operation": "Payroll_Interface.Put_External_Pay_Group",
-   "what": "One pay group per company for the outside payroll providers, so the payroll integration sends each provider only its own workers each pay period.",
+   "what": "US biweekly for hourly licensed and service staff, US semi-monthly for salaried staff and Canada biweekly, each sent to its outside payroll provider.",
    "tables": [
     "pay_group"
    ],
@@ -1264,7 +1347,7 @@
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation periods (six months in the UK and Australia, none for at-will US staff) and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
+   "what": "A 90-day introductory period in the US (licensed jobs must hold their licence by its end) and three months in Ontario, notice by country and for key function holders, and termination reasons that separate licence failure, misconduct and fraud from resignations, so attrition and regulator notifications can be reported. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -1307,7 +1390,7 @@
    "file": "onboarding_plans.csv",
    "method": "api",
    "operation": "Human_Resources.Put_Onboarding_Plan",
-   "what": "A first-30-days plan for everyone and extra plans by audience. Security awareness and data protection come first; engineers get production access only after secure coding, and sales and support only after product and card data training.",
+   "what": "A first-30-days plan for everyone and plans by audience: licensed sales and service staff cannot quote or discuss coverage until licensed and appointed; adjusters get claims only in states where they hold a licence and only after written settlement authority; underwriters bind only after their authority letter; actuarial students get an exam plan; catastrophe adjusters get flood certification and emergency licences filed before the first deployment.",
    "tables": [
     "onboarding_plan"
    ],
@@ -1318,8 +1401,7 @@
    "decisions": [],
    "kind": "setup",
    "covers": [
-    "HR-ONB",
-    "HR-REG"
+    "HR-ONB"
    ],
    "fields": {
     "onboarding_plans.csv": {
@@ -1334,7 +1416,7 @@
   },
   {
    "id": "certifications",
-   "title": "Required certifications",
+   "title": "Licences, credentials and authorities",
    "file": "certification_issuers.csv",
    "also": [
     "certifications.csv"
@@ -1344,16 +1426,19 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "The certifications the jobs need and how often they renew: security awareness and data protection for everyone (SOC 2, ISO 27001, GDPR), secure coding before production access, card data handling for anyone who sees payment details, and the professional qualifications finance and legal roles carry.",
+   "what": "The licences, credentials and authorities the jobs need, which state or province each applies to, the continuing education each renewal needs, and what happens the day one lapses: producer licences (resident and non-resident) for agents and service staff, adjuster licences (home state, non-resident and Ontario), flood certification, the actuarial fellowship the appointed actuary must hold, designations for senior underwriters, claims managers and investigators, written underwriting and settlement authority, and the fair claims, privacy and anti-fraud training everyone takes.",
    "tables": [
     "certification_issuer",
     "certification"
    ],
    "bps": [],
    "domains": [
-    "Set Up: Skills and Experience"
+    "Set Up: Skills and Experience",
+    "Person Data: Certifications"
    ],
-   "decisions": [],
+   "decisions": [
+    "D8"
+   ],
    "kind": "setup",
    "covers": [
     "HR-REG"
@@ -1368,13 +1453,75 @@
      "Name": "certification.certification_name",
      "Issuer": "certification.certification_issuer",
      "Renew every (months)": "certification.renewable_in_months",
+     "State or province": "certification.country_regions_restricted_to",
      "Required for": {
       "via": "job_profiles",
       "why": "Added to each job profile's required certifications"
      },
+     "CE hours per renewal": null,
+     "When it lapses": null,
      "Why": null
     }
    }
+  },
+  {
+   "id": "learning_topics",
+   "title": "Continuing education topics",
+   "file": "learning_topics.csv",
+   "method": "api",
+   "operation": "Learning.Put_Learning_Topic",
+   "what": "The topics continuing education courses are filed under, and which licence or credential each one counts towards, so completions from the continuing education provider add up against each licence's hours.",
+   "tables": [
+    "learning_topic"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Learning"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "fields": {
+    "learning_topics.csv": {
+     "Learning topic ID": "learning_topic.id",
+     "Name": null,
+     "Counts towards": null,
+     "Hours offered a year": null
+    }
+   },
+   "covers": [
+    "HR-SKL",
+    "HR-REG"
+   ]
+  },
+  {
+   "id": "background_checks",
+   "title": "Background check packages and the prohibited-persons check",
+   "file": "background_checks.csv",
+   "method": "guided",
+   "what": "Five background check packages by job. Insurance roles add the federal prohibited-persons check: anyone convicted of a felony involving dishonesty or breach of trust needs written consent from their home state regulator to work in insurance, so a hit stops the hire until consent is shown. Key function holders also go through the regulator's biographical affidavit. Put_Background_Check_Package exists, but Atlas maps no fields for it, so a person sets the packages up from this checklist.",
+   "tables": [
+    "background_check"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Recruiting"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "fields": {
+    "background_checks.csv": {
+     "Package ID": null,
+     "Name": null,
+     "Who": null,
+     "Checks": null,
+     "When": null,
+     "If adverse": null
+    }
+   },
+   "covers": [
+    "HR-REG",
+    "HR-ONB"
+   ]
   },
   {
    "id": "skills",
@@ -1382,7 +1529,7 @@
    "file": "skills.csv",
    "method": "api",
    "operation": "Talent.Put_Skill",
-   "what": "The skills that matter for staffing and growth here, tied to the job families that use them.",
+   "what": "The skills that matter for staffing claims, underwriting and the actuarial work, tied to the job families that use them.",
    "tables": [
     "skill"
    ],
@@ -1415,7 +1562,7 @@
     "review_templates.csv"
    ],
    "method": "guided",
-   "what": "Goal categories for company objectives, team key results and personal growth, and three review templates: the annual review that feeds merit and bonus, the end-of-probation review in the UK and Australia, and the 30-day check-in.",
+   "what": "Goal categories for company objectives, file quality and conduct, and personal growth (designations and licences); four review templates: the annual review with a separate conduct rating that can stop a merit increase, the end of the introductory period, the actuarial exam check-in, and the yearly key function succession review the risk assessment relies on.",
    "tables": [
     "goal_category"
    ],
@@ -1448,7 +1595,7 @@
    "title": "Assignable roles",
    "file": "assignable_roles.csv",
    "method": "guided",
-   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on; HR, compensation and absence partners are assigned on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
+   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center; HR, compensation, absence and licensing roles on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
    "tables": [
     "assignable_role"
    ],
@@ -1480,7 +1627,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Seven role-based finance groups constrained to their companies or cost centers, four user-based groups and one integration group.",
+   "what": "Nine role-based finance groups constrained to their companies or cost centers, the appointed actuary, CFO, auditor and regulatory examiner groups, set-up and administration groups, five role-based HR groups including the licensing specialist, and two integration groups.",
    "tables": [
     "security_group"
    ],
@@ -1511,7 +1658,7 @@
    "method": "guided",
    "tb": "security.domain_policies",
    "template": "domain_security_policy",
-   "what": "Who can set up, run, see and integrate each part of the finance model. Activate the pending changes once the batch is in.",
+   "what": "Who can set up, run, see and integrate each part of the finance and people model, including the licensing specialist's access to worker certifications and licences and the regulatory examiner's read-only access. Activate the pending changes once the batch is in.",
    "tables": [
     "domain",
     "security_group",
@@ -1543,7 +1690,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: contracts to revenue, invoicing, cash, payables, journals, assets and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: Accounting Center batches with the appointed actuary approving every reserve batch, journals, allocations, close, claims administration contracts to cash, payables for defence counsel. HR: create position, hire with the background and prohibited-persons check and the licence check, job changes into licensed jobs, pay changes and exam awards, time off, leave and return, reviews, independent adjusters, termination and offboarding with appointment terminations. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1580,7 +1727,7 @@
    "title": "Calculated fields",
    "file": "calculated_fields.csv",
    "method": "guided",
-   "what": "Finance: ARR, months remaining, release buckets, ageing bands, gross margin and functional P&L lines. HR: compa-ratio, days to certification expiry and tenure band. The reports below rely on them.",
+   "what": "Finance: earned premium, incurred losses, loss and expense ratios, accident year age and recoverable age bands. HR: days to licence expiry, licensed in state, continuing education hours outstanding, compa-ratio and tenure band. The reports below rely on them.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -1608,7 +1755,7 @@
    "title": "Proof reports",
    "file": "reports.csv",
    "method": "guided",
-   "what": "Fourteen reports that prove the build works. Finance: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward. HR: headcount and attrition, pay position in range, certifications due or lapsed, time off and leave balances, and onboarding progress.",
+   "what": "Sixteen reports that prove the build works. Finance: trial balance by book, premium control, loss reserve roll-forward by accident year, combined ratio by line, reinsurance recoverables by reinsurer status, catastrophe tracker, statutory expense allocation, feed control and expense sharing. HR: headcount and attrition, pay in range, licences due or lapsed, continuing education due, adjuster licence coverage by state, time off and onboarding.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -1618,7 +1765,8 @@
     "Worker Data: Current Staffing Information",
     "Worker Data: Compensation Pay Range",
     "Worker Data: Time Off (Time Off Balances)",
-    "Worker Data: Onboarding"
+    "Worker Data: Onboarding",
+    "Person Data: Certifications"
    ],
    "decisions": [
     "D7"
@@ -1646,30 +1794,27 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "Finance: CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery. HR: payroll providers in the US, UK and Australia, identity provisioning for joiners, movers and leavers, and the background check vendor.",
+   "what": "Finance: policy administration, billing, claims, actuarial reserving, reinsurance, MGA bordereaux, investment accounting, banks and exchange rates, all through Accounting Center with control totals. HR: the national licensing registry, the continuing education provider, identity provisioning that removes binding and settlement authority when a licence lapses, the background check vendor and payroll providers.",
    "tables": [
-    "customer",
-    "customer_contract",
     "bank_statement",
-    "settlement_run",
     "currency",
     "worker",
-    "pay_group"
+    "pay_group",
+    "accounting_center_event"
    ],
    "bps": [
-    "customer_contract_event",
     "bank_statement_load",
-    "settlement_run_event"
+    "accounting_center_batch_initiation_event"
    ],
    "domains": [
-    "Customer Central Webservice",
     "Integration Configuration",
     "Process: Accounting Center",
-    "Process: Customer Invoice Payment",
     "Worker Data: Payroll Interface (Pay Group Specific)",
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
-    "Worker Data: Compensation Management"
+    "Worker Data: Compensation Management",
+    "Person Data: Certifications",
+    "Person Data: Learning"
    ],
    "decisions": [
     "D2",
@@ -1688,7 +1833,8 @@
     }
    },
    "covers": [
-    "HR-PAY"
+    "HR-PAY",
+    "FIN-RULES"
    ]
   },
   {
@@ -1696,7 +1842,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed so each one can be proved and reversed on its own.",
+   "what": "One source per feed (policy, billing, claims, actuarial reserves, reinsurance, MGA bordereaux, investments) so each one can be proved, tied to its source register and reversed on its own, plus manual journals.",
    "tables": [
     "accounting_center_event"
    ],
@@ -1735,7 +1881,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented customers across the three selling companies, so every proof report has something to show. In production the CRM integration creates customers.",
+   "what": "Four invented claims administration clients and the two carriers as group customers for expense sharing, so every proof report has something to show.",
    "tables": [
     "customer"
    ],
@@ -1777,7 +1923,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five customer contracts and two intercompany reseller agreements covering every sales item pattern: multi-year subscription, add-on, fixed-fee and hourly services, usage, support, training, term licence and card-paid self-serve.",
+   "what": "Four client agreements (programme fee, per-claim fees by line, loss control and safety training) and the two intercompany expense-sharing agreements.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -1816,12 +1962,12 @@
   },
   {
    "id": "projects",
-   "title": "Development projects (proof data)",
+   "title": "Technology and catastrophe projects (proof data)",
    "file": "projects.csv",
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "Two capital development projects and one expensed maintenance project, so development cost capitalisation can be proved.",
+   "what": "One capital project (the claims system replacement), the response project for the September 2027 hurricane, and the IFRS 17 project for the Canadian company.",
    "tables": [
     "project",
     "project_task"
@@ -1833,7 +1979,8 @@
     "Manage: Project"
    ],
    "decisions": [
-    "D5"
+    "D5",
+    "D4"
    ],
    "fields": {
     "projects.csv": {
@@ -1849,7 +1996,7 @@
      },
      "Kind": null,
      "Capitalise to": null,
-     "Sales item": {
+     "Line of business": {
       "via": "projects",
       "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
      },
@@ -1869,7 +2016,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Twelve positions across the organisations, so the invented workers can be hired into them under position management.",
+   "what": "Twelve positions across underwriting, claims, catastrophe response, distribution, actuarial, finance, licensing and Canada, so the invented workers can be hired into them under position management.",
    "tables": [
     "position"
    ],
@@ -1903,7 +2050,7 @@
    "method": "eib",
    "operation": "Staffing.Hire_Employee",
    "tb": "hr_core.workers",
-   "what": "Twelve invented employees hired into the positions, so the headcount, pay-in-range, certification and onboarding reports have people to show.",
+   "what": "Twelve invented employees hired into the positions, including an appointed actuary, adjusters, a catastrophe adjuster on a fixed term, a licensed agent and a licensing specialist, so the headcount, pay-in-range, licence and onboarding reports have people to show.",
    "tables": [
     "worker"
    ],
@@ -1948,115 +2095,148 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "Contract line with a subscription sales item; billing schedule bills in advance to 1100 and 2100; the revenue recognition schedule releases 2100 to 4000 each month.",
-   "bps": [
-    "customer_contract_event",
-    "billing_schedule_event",
-    "customer_invoice_event",
-    "revenue_recognition_schedule_event",
-    "recognize_revenue"
-   ],
-   "tables": [
-    "customer_contract",
-    "customer_contract_line",
-    "revenue_recognition_schedule",
-    "revenue_recognition_installment",
-    "billing_installment"
-   ]
-  },
-  "RC-02": {
-   "how": "List prices on sales_items.csv act as standalone selling prices; the contract allocates the total across lines in proportion, and the revenue accountant certifies the price list each quarter.",
-   "bps": [
-    "customer_contract_event",
-    "customer_contract_amendment_event"
-   ],
-   "tables": [
-    "customer_contract_line",
-    "sales_item_price_list"
-   ]
-  },
-  "RC-03": {
-   "how": "The metering platform sends daily usage per contract and sales item to journal source SAAS_JS_USAGE; the usage feed control report proves every record posted; usage bills monthly in arrears.",
+   "how": "The policy system's daily premium events post under EXC_JS_POLICY: written premium to 4000 against 1200 or 1210 and the unearned part to 2100 through 4010, with line of business, product, statement line, jurisdiction, channel and underwriting year; the premium control report ties the ledger to the policy register.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "accounting_center_detailed_journal_approval_event",
-    "customer_invoice_event"
+    "accounting_center_detailed_journal_approval_event"
    ],
    "tables": [
     "accounting_center_event",
-    "customer_invoice_line"
+    "account_posting_rule"
+   ]
+  },
+  "RC-02": {
+   "how": "The daily earning run releases 2100 to 4010; commission and premium tax on new business are deferred to 1400 and amortised through 5220 as premium is earned; the statutory book reverses the deferral so acquisition costs are expensed as incurred.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "account_posting_rule"
+   ]
+  },
+  "RC-03": {
+   "how": "The claims system sends reserve movements by claim, summarised by line, statement line, accident year, jurisdiction and catastrophe event: opening, increases, decreases, closures and reopened claims post 5010 against 2000; the loss reserve roll-forward shows each movement.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
    ]
   },
   "RC-04": {
-   "how": "Commission paid on a new contract posts through the deferred cost rule to 1220 and 1230 and amortises to 6040 over the contract term; the commission asset roll-forward proves it.",
+   "how": "Each quarter the reserving models send IBNR and loss adjustment expense reserves under EXC_JS_RESERVES; the batch waits for the appointed actuary's approval and the controller's when IBNR moves more than 5%, then posts 5020 against 2010 and 5130 against 2020 and 2030; the quarter-end allocation moves claims cost centers' salaries into adjusting and other expense.",
    "bps": [
-    "accounting_journal_event",
-    "recurring_journal_generation"
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "allocation_run"
    ],
    "tables": [
+    "accounting_center_event",
     "account_posting_rule"
    ]
   },
   "RC-05": {
-   "how": "Engineers book time to capital projects; project time cost moves to 1400 with the credit on 6090; amortisation runs to 5040 once the feature is released.",
+   "how": "Claim payments post 5000 against 2050 and clear to 1020 when the bank statement shows them; salvage sales and subrogation recoveries post through 5040 against 1350 or 1020; defence counsel invoices go through payables to 5100 with the claim's accident year and loss adjustment expense type.",
    "bps": [
-    "create_project",
-    "enter_time",
-    "accounting_journal_event"
+    "accounting_center_batch_initiation_event",
+    "supplier_invoice_event",
+    "bank_statement_load",
+    "bank_reconciliation"
    ],
    "tables": [
-    "project",
-    "project_task"
+    "accounting_center_event",
+    "supplier_invoice_line",
+    "bank_statement"
    ]
   },
   "RC-06": {
-   "how": "Cloud provider cost file splits by account tag into cost center and sales item; production hosting goes to 5000 and development hosting to 6210; month-end usage not yet invoiced accrues to 2030.",
+   "how": "The reinsurance system posts ceded premium 4100 against 2200 with the unearned part to 1320, ceding commission through 5210 and 2220, and ceded losses to 1300 and 1310 against 5050, each with treaty and reinsurer status; the recoverables report ages them for the provision for unauthorised reinsurance in the statutory book; treaty statements settle through the claims and payables cash accounts.",
    "bps": [
-    "supplier_invoice_event",
-    "receipt_accrual_event"
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "settlement_run_event"
    ],
    "tables": [
-    "supplier_invoice_line",
-    "spend_category"
+    "accounting_center_event",
+    "account_posting_rule"
    ]
   },
   "RC-07": {
-   "how": "The parent charges the UK and Australian companies a cost-plus fee each month on revenue category SAAS_RC_IC_FEE (4300 and 6380, through 1500 and 2400); the eliminations company removes it at consolidation.",
+   "how": "The investment accounting service sends income accruals, trades and month-end fair values under EXC_JS_INVEST: 7000 against 1120, realised results to 7010 and unrealised to 1130 against 3020; holdings tie to the custodian, and the bank accounts reconcile daily.",
    "bps": [
-    "customer_invoice_intercompany_event",
-    "accounting_journal_intercompany_event",
-    "consolidation"
+    "accounting_center_batch_initiation_event",
+    "bank_statement_load",
+    "bank_reconciliation"
    ],
    "tables": [
-    "intercompany_transaction",
-    "intercompany_profile"
+    "accounting_center_event",
+    "bank_statement"
    ]
   },
   "RC-08": {
-   "how": "Month-end: recognise revenue, reclassify non-current deferred revenue to 2130, revalue and translate, certify accounts, close the period; ARR and the deferred revenue roll-forward go to the board.",
+   "how": "Month and quarter end: certify premium, reserve, reinsurance and cash control accounts, post the statutory and IFRS 17 book adjustments, revalue and translate the Canadian company, eliminate expense sharing and the intercompany quota share, consolidate and close; the trial balance by book and the combined ratio go to the board.",
    "bps": [
-    "recognize_revenue",
+    "account_certification_event",
+    "accounting_journal_event",
     "revaluation_run_event",
     "cta_run_event",
+    "consolidation",
+    "period_close_event"
+   ],
+   "tables": [
+    "ledger_period_status",
+    "account_posting_rule"
+   ]
+  },
+  "RC-09": {
+   "how": "Within days of a declared catastrophe the catastrophe model's rapid estimate posts under EXC_JS_RESERVES with the event worktag (5030 against 2040), after the appointed actuary approves it; as claims are reported the claims feed builds case reserves and the estimate is released; a response project gathers deployment pay, travel and independent adjuster cost, and the event tracker shows the treaty recovery.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "create_project",
+    "supplier_invoice_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "project"
+   ]
+  },
+  "RC-10": {
+   "how": "Each managing general agent sends a monthly premium and claims bordereau; the file is checked against the binding authority limits, then posted under EXC_JS_BORDEREAUX: premium 4000 and losses 5000 against agents' balances 1210 net of 5200 commission; the reinsurance accountant approves the batch against the bordereau totals.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
+   ]
+  },
+  "RC-11": {
+   "how": "Quarter end: the statutory expense allocation spreads general cost centers into loss adjustment, acquisition and investment expense; earned premium, incurred losses and expenses give the loss, expense and combined ratios by line of business, with and without catastrophes, gross and net of reinsurance; the controller certifies and closes.",
+   "bps": [
+    "allocation_run",
     "account_certification_event",
     "period_close_event"
    ],
    "tables": [
     "ledger_period_status",
-    "revenue_recognition_schedule"
+    "account_posting_rule"
    ]
   }
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD and CAD are active.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
-  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom (Line of business is a custom organization type created first).",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
   "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Claim, Year, Survey, Session, Month).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
@@ -2120,16 +2300,8 @@
    "Customer ID"
   ],
   [
-   "divisions.csv",
-   "Organization ID"
-  ],
-  [
    "integrations.csv",
    "Integration ID"
-  ],
-  [
-   "plan_tiers.csv",
-   "Worktag value ID"
   ],
   [
    "job_families.csv",
@@ -2274,6 +2446,62 @@
   [
    "notice_periods.csv",
    "Notice period ID"
+  ],
+  [
+   "lines_of_business.csv",
+   "Organization ID"
+  ],
+  [
+   "learning_topics.csv",
+   "Learning topic ID"
+  ],
+  [
+   "background_checks.csv",
+   "Package ID"
+  ],
+  [
+   "products.csv",
+   "Worktag value ID"
+  ],
+  [
+   "accident_years.csv",
+   "Worktag value ID"
+  ],
+  [
+   "underwriting_years.csv",
+   "Worktag value ID"
+  ],
+  [
+   "cohorts.csv",
+   "Worktag value ID"
+  ],
+  [
+   "treaties.csv",
+   "Worktag value ID"
+  ],
+  [
+   "channels.csv",
+   "Worktag value ID"
+  ],
+  [
+   "statement_lines.csv",
+   "Worktag value ID"
+  ],
+  [
+   "jurisdictions.csv",
+   "Worktag value ID"
+  ],
+  [
+   "lae_types.csv",
+   "Worktag value ID"
+  ],
+  [
+   "reinsurer_status.csv",
+   "Worktag value ID"
+  ],
+  [
+   "cat_events.csv",
+   "Worktag value ID"
   ]
  ],
  "refs": [
@@ -2381,15 +2609,15 @@
    "what": "region"
   },
   {
-   "file": "divisions.csv",
+   "file": "lines_of_business.csv",
    "column": "Superior",
    "to": [
     [
-     "divisions.csv",
+     "lines_of_business.csv",
      "Organization ID"
     ]
    ],
-   "what": "division"
+   "what": "line of business"
   },
   {
    "file": "revenue_categories.csv",
@@ -2437,25 +2665,14 @@
   },
   {
    "file": "sales_items.csv",
-   "column": "Plan tier",
+   "column": "Line of business",
    "to": [
     [
-     "plan_tiers.csv",
-     "Worktag value ID"
-    ]
-   ],
-   "what": "plan tier"
-  },
-  {
-   "file": "sales_items.csv",
-   "column": "Division",
-   "to": [
-    [
-     "divisions.csv",
+     "lines_of_business.csv",
      "Organization ID"
     ]
    ],
-   "what": "division"
+   "what": "line of business"
   },
   {
    "file": "cost_center_hierarchy.csv",
@@ -2685,14 +2902,14 @@
   },
   {
    "file": "projects.csv",
-   "column": "Sales item",
+   "column": "Line of business",
    "to": [
     [
-     "sales_items.csv",
-     "Sales item ID"
+     "lines_of_business.csv",
+     "Organization ID"
     ]
    ],
-   "what": "sales item"
+   "what": "line of business"
   },
   {
    "file": "journal_sources.csv",
@@ -2941,6 +3158,6 @@
   ]
  ],
  "not_applicable": {
-  "HR-ER": "Example Cloud has no unions, works councils or collective agreements in the US, UK or Australia; the people team keeps grievance and disciplinary cases in a case tool outside Workday."
+  "HR-ER": "Example Casualty has no unions, works councils or collective agreements in its US or Ontario workforce; grievance and disciplinary cases are kept in the legal and compliance case tool, and terminations for fraud or misconduct are recorded with their own termination reasons so regulator notifications can be reported."
  }
 }

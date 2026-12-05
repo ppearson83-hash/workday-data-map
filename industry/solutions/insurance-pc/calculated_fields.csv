@@ -1,12 +1,12 @@
 Field name,Business object,Kind,What it works out,Used by
-EXC CF Contract ARR,Customer contract,Arithmetic,Annualised value of the subscription lines on the contract: monthly lines times 12; annual lines as is; multi-year lines divided by the term in years,EXC ARR by customer and tier
-EXC CF Is Subscription Line,Customer contract line,True or false,True when the line's revenue category is in the Recurring revenue hierarchy,EXC CF Contract ARR
-EXC CF Months Remaining,Customer contract line,Date difference,Whole months from the period end to the line's end date,EXC Deferred revenue waterfall
-EXC CF Release Bucket,Revenue recognition schedule line,Evaluate expression,Puts each future release into Next 3 months / 4 to 12 months / After 12 months,EXC Deferred revenue waterfall
-EXC CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,EXC Receivables ageing
-EXC CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from EXC CF Days Overdue,EXC Receivables ageing
-EXC CF Gross Margin Line,Journal line,True or false,True when the ledger account sits under Revenue or Cost of revenue summaries,EXC SaaS P&L by function
-EXC CF Functional Line,Journal line,Lookup related value,P&L line from the cost center hierarchy (Cost of revenue / R&D / Sales and marketing / G&A),EXC SaaS P&L by function
-EXC CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,EXC Pay position in range
-EXC CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,EXC Certifications due or lapsed
-EXC CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",EXC Headcount and attrition
+EXC CF Earned Premium,Journal line,Arithmetic,Direct written premium (4000) plus the change in unearned premium (4010) for the period,EXC Combined ratio by line of business
+EXC CF Incurred Losses,Journal line,Arithmetic,"Claims paid plus the change in case, IBNR and catastrophe reserves less salvage, subrogation and reinsurance recoveries",EXC Combined ratio by line of business; EXC Loss reserve roll-forward by accident year
+EXC CF Loss Ratio,Ledger account summary,Arithmetic,Incurred losses and loss adjustment expenses divided by earned premium,EXC Combined ratio by line of business
+EXC CF Expense Ratio,Ledger account summary,Arithmetic,Other underwriting expenses net of ceding commission divided by earned premium,EXC Combined ratio by line of business
+EXC CF Accident Year Age,Journal line,Date difference,Months from the start of the accident year to the period end,EXC Loss reserve roll-forward by accident year
+EXC CF Recoverable Age Band,Journal line,Text,"Days since the recoverable was billed on the treaty statement: current, 90 days, over 90 days",EXC Reinsurance recoverables by reinsurer status
+EXC CF Days To Licence Expiry,Worker certification,Date difference,Days from today to the certification's expiry date,EXC Licences and appointments due or lapsed
+EXC CF Licensed In State,Worker,True or false,"True when the worker holds a current resident, home-state or non-resident licence for the prompted state",EXC Adjuster licence coverage by state
+EXC CF CE Hours Outstanding,Worker certification,Arithmetic,"Continuing education hours the licence needs this term less the hours recorded from the learning feed",EXC Continuing education due
+EXC CF Compa Ratio,Worker,Arithmetic,Annualised base pay divided by the midpoint of the worker's grade profile,EXC Pay position in range
+EXC CF Tenure Band,Worker,Text,"Under 1 year, 1-3, 3-5, 5-10, over 10 years from the continuous service date",EXC Headcount and attrition

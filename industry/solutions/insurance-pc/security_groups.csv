@@ -1,22 +1,26 @@
 Group name,Type,Role,Comment
-EXC Accountant,Role-based constrained,EXC Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+EXC Accountant,Role-based constrained,EXC Accountant,"Posts journals, reviews Accounting Center batches and reconciles premium, claims and cash accounts for their companies"
 EXC Controller,Role-based constrained,EXC Controller,Approves journals and closes periods for their companies
-EXC Revenue Accountant,Role-based constrained,EXC Revenue Accountant,Sets up customer contracts and runs revenue recognition for their companies
-EXC Billing Specialist,Role-based constrained,EXC Billing Specialist,Creates customer invoices and credit notes for their companies
+EXC Statutory Accountant,Role-based constrained,EXC Statutory Accountant,Posts statutory book adjustments and prepares the statutory statements
+EXC Reinsurance Accountant,Role-based constrained,EXC Reinsurance Accountant,"Reviews reinsurance batches, bills recoverables and reconciles treaty statements"
+EXC Revenue Accountant,Role-based constrained,EXC Revenue Accountant,Sets up client contracts and runs revenue recognition for Example Claims Services
+EXC Billing Specialist,Role-based constrained,EXC Billing Specialist,Creates customer invoices and credit notes
 EXC Collections Specialist,Role-based constrained,EXC Collections Specialist,Applies customer payments and works overdue accounts
-EXC AP Specialist,Role-based constrained,EXC AP Specialist,Enters supplier invoices and runs payments for their companies
+EXC AP Specialist,Role-based constrained,EXC AP Specialist,Enters supplier and defence counsel invoices and runs payments for their companies
 EXC Cost Center Manager,Role-based constrained,EXC Cost Center Manager,Approves spend for their cost centers
-EXC Deal Desk,User-based,,Checks order forms and contract amendments before revenue set-up
+EXC Appointed Actuary,User-based,,Approves every reserve batch before it posts; signs the statement of actuarial opinion
 EXC CFO,User-based,,Final approver above the thresholds on the business processes
-EXC Finance Auditor,User-based,,Read-only access to accounting for auditors
+EXC Finance Auditor,User-based,,Read-only access to accounting for the external auditors
+EXC Regulatory Examiner,User-based,,Read-only access to accounting and reports for state financial examiners during an examination; emptied when the examination closes
 EXC Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
-EXC Revenue Integrations,Integration system,,"Integration accounts for the CRM, metering, gateway and cloud provider feeds"
+EXC Insurance Integrations,Integration system,,"Integration accounts for the policy, billing, claims, actuarial, reinsurance, bordereaux, investment, bank and exchange rate feeds"
 EXC Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
 EXC Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
 EXC Report Writer,User-based,,Builds and maintains custom reports and calculated fields
-EXC HR Administrator,User-based,,"Keeps locations, supervisory organisations and the job catalogue after go-live"
+EXC HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, certifications and learning topics after go-live"
 EXC HR Partner,Role-based constrained,EXC HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
-EXC Compensation Partner,Role-based constrained,EXC Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+EXC Compensation Partner,Role-based constrained,EXC Compensation Partner,Approves pay outside the range and runs the merit and incentive cycle for their organisations
 EXC Absence Partner,Role-based constrained,EXC Absence Partner,Approves leave of absence and corrects time off for their organisations
+EXC Licensing Specialist,Role-based constrained,EXC Licensing Specialist,"Records licences, appointments and continuing education; confirms a licence before a licensed job starts"
 EXC Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
-EXC People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning and the background check vendor"
+EXC People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning, the licensing registry, the continuing education provider and the background check vendor"

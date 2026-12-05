@@ -13,7 +13,7 @@ Treaty,Custom worktag (Treaty),,Custom,Reinsurance manager,treaties.csv,"Ceded p
 Distribution channel,Custom worktag (Distribution channel),,Custom,Distribution lead,channels.csv,Premium and commission lines
 Annual statement line,Custom worktag (Annual statement line),,Custom,Statutory reporting manager,statement_lines.csv,"Premium, loss and loss adjustment expense lines of the two US carriers"
 Jurisdiction (state or province),Custom worktag (Jurisdiction),,Custom,Compliance officer,jurisdictions.csv,"Premium (for premium tax), losses and assessments"
-Loss adjustment expense type,Custom worktag (LAE type),,Custom,Claims finance lead,lae_types.csv,"Loss adjustment expense lines: defence and cost containment, or adjusting and other"
+Loss adjustment expense (LAE) type,Custom worktag (LAE type),,Custom,Claims finance lead,lae_types.csv,"Loss adjustment expense lines: defence and cost containment, or adjusting and other"
 Reinsurer status,Custom worktag (Reinsurer status),,Custom,Reinsurance manager,reinsurer_status.csv,Reinsurance recoverables and ceded balances (credit for reinsurance in the statutory book)
 Catastrophe event,Custom worktag (Catastrophe event),,Custom,Catastrophe claims lead,cat_events.csv,"Losses, loss adjustment expenses and recoveries from a declared catastrophe"
 Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,Fee revenue and premium lines

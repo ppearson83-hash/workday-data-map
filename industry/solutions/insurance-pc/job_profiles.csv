@@ -9,13 +9,13 @@ EXC_JP_ACT_RES,EXC_JP_ACT_RES,Reserving Actuary,Estimates IBNR and loss adjustme
 EXC_JP_ACT_PRICE,EXC_JP_ACT_PRICE,Pricing Actuary,Builds rating plans and supports the rate filings.,EXC_JF_ACT,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_ACT_STUDENT,EXC_JP_ACT_STUDENT,Actuarial Analyst (exam programme),Supports reserving and pricing while sitting actuarial exams with paid study time.,EXC_JF_ACT,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_UW_PL,EXC_JP_UW_PL,Personal Lines Underwriter,Underwrites auto and home risks referred outside the automated rules.,EXC_JF_UW,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
-EXC_JP_UW_CL,EXC_JP_UW_CL,Commercial Lines Underwriter,Underwrites commercial package, auto and workers' compensation within written authority.,EXC_JF_UW,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
+EXC_JP_UW_CL,EXC_JP_UW_CL,Commercial Lines Underwriter,"Underwrites commercial package, auto and workers' compensation within written authority.",EXC_JF_UW,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
 EXC_JP_UW_ES,EXC_JP_UW_ES,Specialty Underwriter (E&S),Underwrites excess and surplus risks from wholesale brokers and audits MGA binding authority.,EXC_JF_UW,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
 EXC_JP_UW_MGR,EXC_JP_UW_MGR,Underwriting Manager,Leads an underwriting team and refers risks above their authority.,EXC_JF_UW,Manager,EXC_JC_ACQ,yes,2000-01-01,no
 EXC_JP_ADJ_DESK,EXC_JP_ADJ_DESK,Claims Adjuster - Desk,Handles auto and property claims by phone and photo; licensed in each state they adjust in.,EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
 EXC_JP_ADJ_FIELD,EXC_JP_ADJ_FIELD,Claims Adjuster - Field,Inspects losses on site; company vehicle; licensed in each state they adjust in.,EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
 EXC_JP_ADJ_CAT,EXC_JP_ADJ_CAT,Catastrophe Adjuster,Deploys to declared catastrophes for weeks at a time; holds licences in the hurricane and hail states and the flood certification.,EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
-EXC_JP_ADJ_COMP,EXC_JP_ADJ_COMP,Casualty and Workers' Compensation Adjuster,Handles bodily injury, liability and lost-time claims including those of claims administration clients.,EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
+EXC_JP_ADJ_COMP,EXC_JP_ADJ_COMP,Casualty and Workers' Compensation Adjuster,"Handles bodily injury, liability and lost-time claims including those of claims administration clients.",EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
 EXC_JP_CLM_MGR,EXC_JP_CLM_MGR,Claims Manager,Leads a claims team and approves settlements above the adjusters' authority.,EXC_JF_CLAIMS,Manager,EXC_JC_LAE,yes,2000-01-01,no
 EXC_JP_SIU,EXC_JP_SIU,Special Investigations Investigator,Investigates suspected fraud and reports it to the state fraud bureaus.,EXC_JF_CLAIMS,Individual contributor,EXC_JC_LAE,yes,2000-01-01,no
 EXC_JP_AGENT,EXC_JP_AGENT,Licensed Sales Agent,Quotes and binds personal lines by phone and online; must hold a resident producer licence and be appointed in the state.,EXC_JF_DIST,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
@@ -23,15 +23,15 @@ EXC_JP_AGENCY_MGR,EXC_JP_AGENCY_MGR,Agency Manager,Appoints and manages independ
 EXC_JP_CSR,EXC_JP_CSR,Licensed Customer Service Representative,Makes policy changes and answers coverage questions; licensed because they discuss coverage.,EXC_JF_POLSVC,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_PREM_AUDIT,EXC_JP_PREM_AUDIT,Premium Auditor,Audits payroll and sales at expiry for workers' compensation and liability premium.,EXC_JF_POLSVC,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
 EXC_JP_LOSS_CTRL,EXC_JP_LOSS_CTRL,Loss Control Consultant,Surveys insured sites and claims administration clients and recommends safety improvements.,EXC_JF_UW,Individual contributor,EXC_JC_ACQ,yes,2000-01-01,no
-EXC_JP_COMPLIANCE,EXC_JP_COMPLIANCE,Insurance Compliance Officer,Owns market conduct, rate and form filings and regulator complaints.,EXC_JF_RISK,Manager,EXC_JC_GEN,no,2000-01-01,no
+EXC_JP_COMPLIANCE,EXC_JP_COMPLIANCE,Insurance Compliance Officer,"Owns market conduct, rate and form filings and regulator complaints.",EXC_JF_RISK,Manager,EXC_JC_GEN,no,2000-01-01,no
 EXC_JP_LICENSING,EXC_JP_LICENSING,Licensing Specialist,Keeps producer and adjuster licences and appointments current in every state.,EXC_JF_RISK,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
-EXC_JP_ACCOUNTANT,EXC_JP_ACCOUNTANT,Accountant,Posts journals and reconciles premium, claims and cash accounts.,EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
+EXC_JP_ACCOUNTANT,EXC_JP_ACCOUNTANT,Accountant,"Posts journals and reconciles premium, claims and cash accounts.",EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_STAT_ACCT,EXC_JP_STAT_ACCT,Statutory Reporting Accountant,Prepares the statutory statements and the statutory book adjustments.,EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
-EXC_JP_REINS_ACCT,EXC_JP_REINS_ACCT,Reinsurance Accountant,Books cessions, bills recoverables and reconciles treaty statements.,EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
+EXC_JP_REINS_ACCT,EXC_JP_REINS_ACCT,Reinsurance Accountant,"Books cessions, bills recoverables and reconciles treaty statements.",EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_BILLING,EXC_JP_BILLING,Billing and Collections Specialist,Invoices claims administration clients and collects agency and client balances.,EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_AP,EXC_JP_AP,Accounts Payable Specialist,Enters supplier and defence counsel invoices and runs payments.,EXC_JF_FIN,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_CONTROLLER,EXC_JP_CONTROLLER,Controller,Approves journals and closes the periods for their companies.,EXC_JF_FIN,Director,EXC_JC_GEN,no,2000-01-01,no
 EXC_JP_INVEST,EXC_JP_INVEST,Investment Analyst,Monitors the portfolio and reconciles the investment accounting feed.,EXC_JF_INVEST,Individual contributor,EXC_JC_INV,yes,2000-01-01,no
-EXC_JP_ENGINEER,EXC_JP_ENGINEER,Software Engineer,Builds the policy, claims and data systems.,EXC_JF_TECH,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
-EXC_JP_HRBP,EXC_JP_HRBP,HR Business Partner,Runs hires, changes, leave and terminations for the organisations they support.,EXC_JF_PEOPLE,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
+EXC_JP_ENGINEER,EXC_JP_ENGINEER,Software Engineer,"Builds the policy, claims and data systems.",EXC_JF_TECH,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
+EXC_JP_HRBP,EXC_JP_HRBP,HR Business Partner,"Runs hires, changes, leave and terminations for the organisations they support.",EXC_JF_PEOPLE,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
 EXC_JP_INTERN,EXC_JP_INTERN,Actuarial Intern,Ten to twelve weeks on a reserving or pricing project; paid hourly.,EXC_JF_ACT,Individual contributor,EXC_JC_GEN,yes,2000-01-01,no
