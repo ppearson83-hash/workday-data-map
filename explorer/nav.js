@@ -1,54 +1,113 @@
-// NAV-001: finding things. Three ways in, all built from the one list in design/src/charts.mjs (SECTIONS, PAGES,
-// EXTRAS), so a new page shows up in every one of them:
-//   1. Section drop-downs: hover or focus a section in the top row to see its pages, each with one line on what it is for.
-//   2. "Find a page" (press / or Ctrl+K): search pages, map layers, modules and table names; on phones it is the menu.
+// NAV-001/NAV-002: finding things. Every way in is built from the one list in design/src/charts.mjs (SECTIONS, PAGES,
+// FOLDED, EXTRAS), so a new page shows up in every one of them:
+//   1. Side rail and breadcrumb: the current section's pages beside the page (a "pages" bar on phones), folded pages
+//      under their parent, the section's extra links after them; a breadcrumb above the page says where you are.
+//   2. "Find a page" (press / or Ctrl+K): search pages, map layers, modules and table names.
 //   3. All pages (#sitemap): every section and page on one screen, linked from the footer and the find box.
 // Public page (SEC-003): page names and descriptions only. Table names come from the public catalogue in DuckDB.
 import { $, esc, q, getConn, registerView, onNav } from './core.js';
-import { SECTIONS, PAGES, FOLDED, siteIndex, sectionMenu } from '../design/dist/charts.mjs';
+import { SECTIONS, PAGES, FOLDED, siteIndex, sectionOf } from '../design/dist/charts.mjs';
 
 // Explorer pages are hash links on this document; other pages keep their path.
 const localHref = (p) => (p.view ? '#' + p.view : p.href.replace(/^\/#/, '#'));
 const INDEX = siteIndex().map((p) => ({ ...p, href: localHref(p) }));
 const secOf = (id) => SECTIONS.find((s) => s.id === id);
 
-/* ---------- 1. section drop-downs ---------- */
-export function decorateSections(top) {
-  for (const b of top.querySelectorAll('button[data-s]')) {
-    if (b.parentElement.classList.contains('ds-secwrap')) continue;
-    const wrap = document.createElement('span');
-    wrap.className = `ds-secwrap ds-sec--${b.dataset.s}`;
-    b.replaceWith(wrap);
-    wrap.append(b);
-    wrap.insertAdjacentHTML('beforeend', sectionMenu(b.dataset.s));
-    const menu = wrap.querySelector('.ds-menu');
-    menu.id = 'menu-' + b.dataset.s;
-    b.setAttribute('aria-describedby', menu.id);
-    for (const a of menu.querySelectorAll('a')) {
-      const v = a.dataset.v;
-      a.setAttribute('href', v ? '#' + v : a.getAttribute('href').replace(/^\/#/, '#'));
-      a.tabIndex = -1; // Tab moves between sections; ArrowDown goes into a menu
+/* ---------- 1. side rail and breadcrumb (NAV-002) ---------- */
+// The current section's pages sit in a rail beside the page (a "pages" bar on narrow screens), in SECTIONS order.
+// A folded page (FOLDED) is listed under its parent, and the section's EXTRAS (deep links, sign-in pages) follow.
+// Everything comes from SECTIONS, PAGES, FOLDED and EXTRAS, so a page added there shows up here with no other edit.
+const orderOf = (v) => { for (const s of SECTIONS) { const i = s.views.indexOf(v); if (i >= 0) return SECTIONS.indexOf(s) * 100 + i; } return 9999; };
+const childrenOf = (parent) => Object.keys(FOLDED).filter((c) => FOLDED[c] === parent).sort((a, b) => orderOf(a) - orderOf(b));
+const pageLabel = (v) => PAGES[v]?.label || v;
+
+function buildRail(v) {
+  const nav = $('#nav');
+  if (!nav) return;
+  const sec = secOf(sectionOf(v)) || secOf(sectionOf(FOLDED[v])) || SECTIONS.find((s) => $('#sections button.on')?.dataset.s === s.id) || SECTIONS[0];
+  const rail = $('#rail');
+  rail?.classList.remove(...SECTIONS.map((s) => 'ds-sec--' + s.id));
+  rail?.classList.add('ds-sec--' + sec.id);
+  const head = $('#railhead');
+  if (head && head.dataset.s !== sec.id) {
+    head.dataset.s = sec.id;
+    head.innerHTML = `<b>${esc(sec.label)}</b>${esc(sec.job)}`;
+  }
+  // Folded pages: a short indented list under their parent's button
+  const subs = new Map();
+  for (const parent of new Set(Object.values(FOLDED))) {
+    const pb = nav.querySelector(`button[data-v="${parent}"]`);
+    if (!pb) continue;
+    let box = nav.querySelector(`.rail-subs[data-parent="${parent}"]`);
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'rail-subs'; box.dataset.parent = parent;
+      box.innerHTML = childrenOf(parent).map((c) => `<a class="rail-sub" href="#${esc(c)}" data-v="${esc(c)}">${esc(pageLabel(c))}</a>`).join('');
     }
-    // After a pick, keep the menu shut until the pointer leaves, so it does not cover the page just opened.
-    menu.addEventListener('click', (e) => { if (e.target.closest('a')) { wrap.classList.add('is-closed'); document.activeElement?.blur(); } });
-    wrap.addEventListener('mouseleave', () => wrap.classList.remove('is-closed'));
-    wrap.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { menu.classList.remove('is-open'); wrap.classList.add('is-closed'); b.focus(); }
-      if (e.key === 'ArrowDown') { e.preventDefault(); wrap.classList.remove('is-closed'); menu.classList.add('is-open'); const links = [...menu.querySelectorAll('a')]; const i = links.indexOf(document.activeElement); (links[i + 1] || links[0]).focus(); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); const links = [...menu.querySelectorAll('a')]; const i = links.indexOf(document.activeElement); (i > 0 ? links[i - 1] : b).focus(); }
-    });
-    // Reopen when focus arrives from outside (not when Escape hands it back to the button).
-    // Keyboard-opened menus stay open while focus is inside, and close when it leaves the section.
-    wrap.addEventListener('focusout', (e) => { if (!wrap.contains(e.relatedTarget)) menu.classList.remove('is-open'); });
-    wrap.addEventListener('focusin', (e) => { if (!wrap.contains(e.relatedTarget)) wrap.classList.remove('is-closed'); });
+    box.hidden = pb.hidden;
+    subs.set(parent, box);
+    for (const a of box.querySelectorAll('a')) a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
+  // Rail order follows SECTIONS, in the DOM itself (so Tab and screen readers meet the pages in the order shown):
+  // buttons added later by arch.js or registerView move into place, and each folded list sits right after its parent.
+  // Nodes move only when out of order, so the #nav MutationObserver in core.js settles after one more pass.
+  const want = [];
+  const buttons = [...nav.querySelectorAll('button[data-v]')];
+  buttons.map((b, i) => [orderOf(b.dataset.v), i, b]).sort((x, y) => x[0] - y[0] || x[1] - y[1])
+    .forEach(([, , b]) => { want.push(b); if (subs.has(b.dataset.v)) want.push(subs.get(b.dataset.v)); });
+  if (want.some((n, i) => nav.children[i] !== n) || nav.children.length !== want.length) {
+    const focused = document.activeElement;
+    nav.append(...want);
+    if (focused && nav.contains(focused)) focused.focus();
+  }
+  // Buttons: aria-current on the lit one, the page's blurb as a tooltip
+  for (const b of nav.querySelectorAll('button[data-v]')) b.classList.contains('on') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  // More in this section: EXTRAS (map layers, sign-in pages, the design system), then All pages
+  const extras = INDEX.filter((p) => p.section === sec.id && !p.view);
+  let more = $('#railmore');
+  if (!more) { more = document.createElement('div'); more.className = 'rail-more'; more.id = 'railmore'; nav.after(more); }
+  if (more.dataset.s !== sec.id) {
+    more.dataset.s = sec.id;
+    more.innerHTML = `<p>More in ${esc(sec.label)}</p><ul>${extras.map((p) => `<li><a href="${esc(p.href)}" title="${esc(p.blurb || '')}">${esc(p.label)}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}</a></li>`).join('')}<li><a href="#sitemap">All pages</a></li></ul>`;
+  }
+  // The narrow-screen bar says where you are
+  const parent = FOLDED[v];
+  $('#railsec') && ($('#railsec').textContent = sec.label);
+  $('#railpage') && ($('#railpage').textContent = v === 'sitemap' ? 'All pages' : (parent ? pageLabel(parent) + ' › ' : '') + pageLabel(v));
+  if ($('#railbtn')) $('#railbtn').setAttribute('aria-label', `Pages in ${sec.label}. You are on ${parent ? pageLabel(parent) + ', ' : ''}${v === 'sitemap' ? 'All pages' : pageLabel(v)}`);
 }
-/** Mark the open page in the drop-downs and the find list. */
-export function markCurrent(view) {
-  // MAP-036: a folded page has no drop-down entry, so the drop-down marks its parent; the find list marks the page.
-  for (const a of document.querySelectorAll('.ds-menu a')) {
-    a.dataset.v === (FOLDED[view] || view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+
+/** Breadcrumb: Section › parent page › page. A section's own overview is just the section. */
+function crumbs(v) {
+  const el = $('#pagecrumbs');
+  if (!el) return;
+  const sec = secOf(sectionOf(v));
+  if (!sec || v === 'sitemap') { el.innerHTML = v === 'sitemap' ? '<span aria-current="page">All pages</span>' : ''; return; }
+  const parts = [];
+  const last = (label) => `<span aria-current="page">${esc(label)}</span>`;
+  if (v === sec.views[0]) parts.push(last(sec.label));
+  else {
+    parts.push(`<a href="#${esc(sec.views[0])}">${esc(sec.label)}</a>`);
+    if (FOLDED[v]) parts.push(`<a href="#${esc(FOLDED[v])}">${esc(pageLabel(FOLDED[v]))}</a>`);
+    parts.push(last(pageLabel(v)));
   }
+  el.innerHTML = parts.join('<span aria-hidden="true">›</span>');
+}
+
+function initRail() {
+  const btn = $('#railbtn'), rail = $('#rail');
+  if (!btn || !rail) return;
+  const set = (open) => { rail.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', () => set(!rail.classList.contains('open')));
+  rail.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rail.classList.contains('open')) { set(false); btn.focus(); } });
+  // Picking a page closes the bar; focus goes to the page rather than to a button that has just been hidden
+  window.addEventListener('hashchange', () => { if (!rail.classList.contains('open')) return; const had = rail.contains(document.activeElement); set(false); if (had) $('#main')?.focus(); });
+  // The skip link moves focus to the page without touching the hash (the hash is the page's address here)
+  document.querySelector('a.skip')?.addEventListener('click', (e) => { e.preventDefault(); $('#main')?.focus(); });
+}
+
+/** Mark the open page in the find list. */
+export function markCurrent(view) {
   for (const a of document.querySelectorAll('#findlist a')) {
     a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
@@ -176,5 +235,6 @@ function labelButtons() {
 }
 // The footer's All pages link stays on this page (a full /#sitemap path would reload it when opened as /index.html).
 const localFooter = () => { for (const a of document.querySelectorAll('.ds-site-footer a[href="/#sitemap"]')) a.setAttribute('href', '#sitemap'); };
-onNav((v, top) => { decorateSections(top); labelButtons(); markCurrent(v); localFooter(); });
+onNav((v) => { labelButtons(); buildRail(v); crumbs(v); markCurrent(v); localFooter(); });
+initRail();
 initFind();
