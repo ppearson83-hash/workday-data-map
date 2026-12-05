@@ -111,6 +111,7 @@ def main(argv):
         if argv[1] == 'capture':  # which job may run it: the broker (tenant-read, no secrets) or the legacy secrets job
             req = json.loads((Path(argv[2]).parent / f).read_text())
             print(f"mode={'broker' if 'connection' in req else 'legacy'}")
+            print(f'name={Path(f).name}')  # the checked name (NAME pattern), never the handed-over file's raw text
     except (ValueError, UnicodeDecodeError, OSError) as e:
         print(f'refused: {e if isinstance(e, ValueError) else type(e).__name__}', file=sys.stderr)
         return 1

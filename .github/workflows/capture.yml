@@ -35,7 +35,7 @@ jobs:
       actions: read    # to download the request handed over by stage 1
     outputs:
       mode: ${{ steps.req.outputs.mode }}
-      name: ${{ steps.pack.outputs.name }}
+      name: ${{ steps.req.outputs.name }}
       request: ${{ steps.pack.outputs.request }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -57,9 +57,7 @@ jobs:
       # the branch's public file (a connection id and a keyed pin, never the tenant).
       - id: pack
         if: steps.req.outputs.mode == 'broker'
-        run: |
-          echo "name=$(cat handoff/name.txt)" >> "$GITHUB_OUTPUT"
-          echo "request=$(base64 -w0 handoff/request.json)" >> "$GITHUB_OUTPUT"
+        run: echo "request=$(base64 -w0 handoff/request.json)" >> "$GITHUB_OUTPUT"
 
   capture:
     needs: route

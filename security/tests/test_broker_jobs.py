@@ -91,7 +91,8 @@ def handoff(tmp_path, req, name='0099-broker.json'):
 def test_the_handoff_names_the_job_and_a_broker_request_needs_connection_and_pin(tmp_path):
     items = [{'name': 'w', 'query': 'SELECT workdayID FROM allWorkers'}]
     r = handoff(tmp_path, {'connection': CONN, 'pin': PIN, 'items': items})
-    assert r.returncode == 0 and 'mode=broker' in r.stdout
+    assert r.returncode == 0 and 'mode=broker' in r.stdout and r.stdout.splitlines()[-1] == 'name=0099-broker.json'
+    assert 'cat handoff/name.txt' not in (WF / 'capture.yml').read_text(), 'the route job outputs the checked name, never the raw file'
     for bad in ({'connection': CONN, 'items': items}, {'pin': PIN, 'items': items}, {'connection': 'c_x', 'pin': PIN, 'items': items},
                 {'connection': CONN, 'pin': 'demo_t1', 'items': items}):
         sub = tmp_path / str(abs(hash(json.dumps(bad))))
