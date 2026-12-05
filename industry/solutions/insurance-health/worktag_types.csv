@@ -10,7 +10,7 @@ Accident year,Custom worktag (Accident year),,Custom,Appointed actuary,accident_
 Cohort,Custom worktag (Cohort),,Custom,IFRS 17 reporting lead,cohorts.csv,Premium and acquisition cost in the IFRS 17 book
 Treaty,Custom worktag (Treaty),,Custom,Reinsurance manager,treaties.csv,"Ceded premium, recoveries and reinsurance balances"
 Distribution channel,Custom worktag (Distribution channel),,Custom,Head of sales,distribution_channels.csv,Premium and commission
-Member segment,Custom worktag (Member segment),,Custom,Appointed actuary,member_segments.csv,"Premium, claims, risk adjustment and loss ratio rebates"
+Member segment,Custom worktag (Member segment),,Custom,Appointed actuary,market_segments.csv,"Premium, claims, risk adjustment and loss ratio rebates"
 Provider network,Custom worktag (Provider network),,Custom,Head of provider network,provider_networks.csv,"Claims, capitation and provider settlements"
 Service category,Custom worktag (Service category),,Custom,Medical economics lead,service_categories.csv,Claims and pharmacy rebates
 Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Premium accounting manager,revenue_categories.csv,Premium and fee revenue

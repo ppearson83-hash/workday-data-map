@@ -1621,7 +1621,7 @@
        "",
        "Custom",
        "Appointed actuary",
-       "member_segments.csv",
+       "market_segments.csv",
        "Premium, claims, risk adjustment and loss ratio rebates"
       ],
       [
@@ -3629,7 +3629,7 @@
     "cohorts.csv",
     "treaties.csv",
     "distribution_channels.csv",
-    "member_segments.csv",
+    "market_segments.csv",
     "provider_networks.csv",
     "service_categories.csv"
    ],
@@ -3686,7 +3686,7 @@
      "Custom worktag": null,
      "Notes": null
     },
-    "member_segments.csv": {
+    "market_segments.csv": {
      "Worktag value ID": "custom_worktag_06.id",
      "Name": null,
      "Custom worktag": null,
@@ -3940,7 +3940,7 @@
      ]
     },
     {
-     "name": "member_segments.csv",
+     "name": "market_segments.csv",
      "columns": [
       "Worktag value ID",
       "Name",

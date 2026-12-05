@@ -559,7 +559,7 @@
     "cohorts.csv",
     "treaties.csv",
     "distribution_channels.csv",
-    "member_segments.csv",
+    "market_segments.csv",
     "provider_networks.csv",
     "service_categories.csv"
    ],
@@ -616,7 +616,7 @@
      "Custom worktag": null,
      "Notes": null
     },
-    "member_segments.csv": {
+    "market_segments.csv": {
      "Worktag value ID": "custom_worktag_06.id",
      "Name": null,
      "Custom worktag": null,
@@ -2555,7 +2555,7 @@
    "Worktag value ID"
   ],
   [
-   "member_segments.csv",
+   "market_segments.csv",
    "Worktag value ID"
   ],
   [
