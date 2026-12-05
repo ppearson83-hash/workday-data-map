@@ -1,0 +1,8 @@
+Role ID,Name,Assigned on,Who holds it
+SAAS Accountant,SAAS Accountant,Company,Staff accountants for the companies they keep the books for
+SAAS Controller,SAAS Controller,Company,One controller per company; approves journals and closes periods
+SAAS Revenue Accountant,SAAS Revenue Accountant,Company,Revenue team for the contracting companies
+SAAS Billing Specialist,SAAS Billing Specialist,Company,Billing team for the contracting companies
+SAAS Collections Specialist,SAAS Collections Specialist,Company,Collections team for the contracting companies
+SAAS AP Specialist,SAAS AP Specialist,Company,Payables team for each company
+SAAS Cost Center Manager,SAAS Cost Center Manager,Cost center,Budget owner for each cost center
