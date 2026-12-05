@@ -107,8 +107,8 @@ CREATE TRIGGER trg_expense_receipt_open_no_truncate BEFORE TRUNCATE ON expense_r
 ALTER TABLE expense_receipt_open ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Upload: the worker's own draft report, a known file type whose first bytes agree, at most 5 MB. The same file twice
--- on one report is one receipt.
+-- Upload: the worker's own draft report, a known file type whose first bytes agree, at most 5 MB a file and 50 files
+-- or 50 MB a report. The same file twice on one report is one receipt.
 CREATE FUNCTION expense_upload_receipt(p_report uuid, p_file bytea, p_media_type text, p_file_name text DEFAULT NULL)
   RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE r expense_report; rid uuid; txt text; sha text; magic_ok boolean;
@@ -142,6 +142,11 @@ BEGIN
   END IF;
   sha := encode(sha256(p_file), 'hex');
   SELECT id INTO rid FROM expense_receipt WHERE expense_report_id = r.id AND sha256 = sha;
+  IF rid IS NULL AND (SELECT count(*) >= 50 OR coalesce(sum(byte_size), 0) + length(p_file) > 50 * 1024 * 1024
+                        FROM expense_receipt WHERE expense_report_id = r.id) THEN
+    RAISE EXCEPTION 'expense_upload_receipt: report % holds the most receipts it can (50 files or 50 MB)', r.report_number
+      USING ERRCODE = '22023';
+  END IF;
   IF rid IS NULL THEN
     INSERT INTO expense_receipt (expense_report_id, uploaded_by, uploaded_via_agent, file_name, media_type, file,
                                  byte_size, sha256, text_read)
@@ -256,7 +261,10 @@ BEGIN
 END $$;
 
 -- Open the receipt behind a line: the worker who claims it, the R-EXP-001 sample reviewer of the report, or the
--- person whose approval task it is. Never an agent. Every open is logged, with whether the file still matched.
+-- person whose approval task it is. Never an agent. Every open is logged, with whether the file still matched; a
+-- refused open is not (the refusal rolls the transaction back). Whatever shows the file must serve it as a download
+-- (Content-Disposition: attachment, the stored media_type, X-Content-Type-Options: nosniff, a sandbox CSP) and
+-- escape file_name: a text receipt is any UTF-8 and a PDF can carry script.
 CREATE FUNCTION expense_open_receipt(p_line uuid) RETURNS jsonb
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE me uuid := core_person_id(); l expense_line; rc expense_receipt; as_ text; ok boolean;

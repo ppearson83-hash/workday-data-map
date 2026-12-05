@@ -517,6 +517,11 @@ def test_uploads_are_checked_and_a_pdf_needs_an_adapter_proposal(db):
     refused(session(w, f"select expense_upload_receipt('{rep}', convert_to(repeat('x', 5242881), 'UTF8'), 'text/plain')"),
             '1 byte to 5 MB')
     refused(session(w, f"select expense_upload_receipt('{rep}', '\\xff'::bytea, 'text/plain')"), 'must be UTF-8')
+    full = open_report('PSA-0011')
+    as_person(w, f"select expense_upload_receipt('{full}', convert_to('receipt ' || i, 'UTF8'), 'text/plain') "
+                 f"from generate_series(1, 50) i")
+    refused(session(w, f"select expense_upload_receipt('{full}', convert_to('one more', 'UTF8'), 'text/plain')"),
+            'most receipts it can')
     pdf = json.loads(as_person(w, f"select expense_upload_receipt('{rep}', convert_to('%PDF-1.4 synthetic', 'UTF8'), "
                                   f"'application/pdf', 'r.pdf')"))
     assert pdf['has_text'] is False
