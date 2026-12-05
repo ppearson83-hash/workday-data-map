@@ -1,0 +1,14 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+HE_CERT_RCR,Responsible conduct of research,HE_CI_RESTRAIN,48,HE_JP_PROF;HE_JP_ASSOC;HE_JP_ASST;HE_JP_RESSCI;HE_JP_POSTDOC;HE_JP_GRA,Federal sponsors require it of everyone paid on or working on their awards
+HE_CERT_HSR,Human subjects research protection,HE_CI_RESTRAIN,36,Investigators and staff named on a human subjects protocol,The ethics board will not approve a protocol until every person on it is current
+HE_CERT_ANIMAL,Animal care and use,HE_CI_RESTRAIN,36,Investigators and staff named on an animal protocol,Animal welfare assurance
+HE_CERT_LABSAFE,Laboratory safety,HE_CI_EHS,12,HE_JP_LABMGR;HE_JP_POSTDOC;HE_JP_GRA;HE_JP_RESSCI,Laboratory door access is granted only while this is current
+HE_CERT_BIOSAFE,Biosafety,HE_CI_EHS,12,Anyone working with biological agents,Institutional biosafety committee approval
+HE_CERT_EXPORT,Export controls,HE_CI_COMPLY,24,Investigators on controlled projects and staff who ship research abroad,Controlled technology and foreign travel with research equipment
+HE_CERT_COI,Conflict of interest disclosure,HE_CI_COMPLY,12,HE_JP_PROF;HE_JP_ASSOC;HE_JP_ASST;HE_JP_RESSCI,Investigators disclose financial interests every year and before each proposal
+HE_CERT_FERPA,Student records privacy,HE_CI_COMPLY,24,HE_JP_REGISTRAR;HE_JP_AIDCOUNS;HE_JP_BURSAR;HE_JP_LECT;HE_JP_ADJ;HE_JP_GTA,Anyone who sees grades or student accounts
+HE_CERT_TITLEIX,Sexual misconduct prevention and reporting,HE_CI_COMPLY,12,All job profiles,Every employee is a responsible employee who must report
+HE_CERT_CSA,Campus security authority,HE_CI_COMPLY,12,HE_JP_POLICE;HE_JP_DEAN;HE_JP_CHAIR,Campus crime reporting duties
+HE_CERT_MINORS,Protection of minors,HE_CI_COMPLY,24,Staff and students working in camps and outreach with under-18s,Required before any programme with minors
+HE_CERT_POLICE,Peace officer licence,HE_CI_STATE,24,HE_JP_POLICE,Sworn officers cannot carry out police duties without it
+HE_CERT_RN,Registered nurse licence,HE_CI_NURSING,24,HE_JP_CLIN,Clinical faculty supervise students in hospitals only while licensed

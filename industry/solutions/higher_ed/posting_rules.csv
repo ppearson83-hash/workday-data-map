@@ -1,0 +1,28 @@
+Rule set,Posting rule type,When,Ledger account
+HE_PR_STANDARD,Revenue category to revenue,Revenue category is any HE_RC_ value,Revenue account on revenue_categories.csv
+HE_PR_STANDARD,Revenue category to deferred revenue,Charge or advance before the term or the allowable spending,Deferred revenue account on revenue_categories.csv
+HE_PR_STANDARD,Spend category to expense,Spend category is any HE_SC_ value,Expense account on spend_categories.csv
+HE_PR_STANDARD,Receivables,Sponsor and outside customer invoices,"1110 for sponsors, 1120 for everyone else"
+HE_PR_STANDARD,Student receivables,"Student charges, aid and payments",1100
+HE_PR_STANDARD,Unbilled receivable,Cost-reimbursable award spending before the award bill,1115
+HE_PR_STANDARD,Payables,Every supplier invoice,2000
+HE_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+HE_PR_STANDARD,Bank and cash,Settlement from each bank account,"1000 (1010 payroll, 1020 student refunds, 1030 gifts, 1040 London)"
+HE_PR_STANDARD,Payroll salaries,Pay results earnings by job category,"6000 faculty, 6010 staff, 6020 graduate assistants, 6030 students, 6040 summer and overload"
+HE_PR_STANDARD,Payroll academic-year deferral,Nine-month faculty earnings paid over twelve months,2035
+HE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6060
+HE_PR_STANDARD,Fringe benefits,Benefit costs at the fringe rate on each salary line,6050
+HE_PR_STANDARD,Indirect cost recovery,Award costing run on the modified total direct cost base,6400 on the grant and 4130 to the recovery cost centre
+HE_PR_STANDARD,Net assets released from restriction,Spending in a restricted gift or a gift-funded capital project placed in service,"4900 and 4910, one line in the restricted fund and one in the operating fund"
+HE_PR_STANDARD,Endowment payout,Quarterly payout on each gift in the long-term pool,"4400 in the spending fund, 4410 in the endowment fund"
+HE_PR_STANDARD,Pledge discount,Present value of pledges due after a year,1140 against 4210
+HE_PR_STANDARD,Intercompany receivable,Intercompany lines in the giving company,1500
+HE_PR_STANDARD,Intercompany payable,Intercompany lines in the receiving company,2400
+HE_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company currency,7000
+HE_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7010
+HE_PR_STANDARD,Translation adjustment,Translation of HE_CO_UK,3300
+HE_PR_STANDARD,Retained earnings,Year-end close of HE_CO_RES,3200
+HE_PR_STANDARD,Net asset close,Year-end close of the university and foundation by fund,3000 or 3100 to 3130 by the fund hierarchy
+HE_PR_STANDARD,Bad debt write-off,Student account write-off,6360
+HE_PR_STANDARD,Sales tax payable,Tax on bookstore and London invoices,2200
+HE_PR_STANDARD,Tax recoverable,Recoverable VAT on London supplier invoices,1250

@@ -1,0 +1,105 @@
+Business process,Order,Step,Who,Condition,Notes
+award_proposal_event,1,Initiate,HE Principal Investigator,,Proposals come from the research administration system once the budget is built there
+award_proposal_event,2,Approve,HE Department Chair,,"Confirms space, effort and any department cost share"
+award_proposal_event,3,Approve,HE Dean,Cost share above 0 or new space needed,
+award_proposal_event,4,Approve,HE Sponsored Programs Officer,,Institutional sign-off; every investigator must hold current conflict of interest and research conduct training
+award_event,1,Initiate,HE Sponsored Programs Officer,,"From the signed award notice: sponsor, grant, budget periods, F&A rate and billing"
+award_event,2,Approve,HE Grants Accountant,,"Checks the billing plan, F&A rate agreement and cost share worktags"
+award_event,3,Approve,HE Controller,"F&A rate below the negotiated rate without a sponsor policy, or cost share above 100000 USD",
+award_amendment_event,1,Initiate,HE Sponsored Programs Officer,,"New funding increments, no-cost extensions and rebudgeting"
+award_amendment_event,2,Approve,HE Grants Accountant,,
+award_billing_schedule_event,1,Initiate,HE Grants Accountant,,
+award_billing,1,Initiate,HE Grants Accountant,,Cost-reimbursable invoices and letter-of-credit drawdowns
+award_costing_indirect_cost_run,1,Initiate,HE Grants Accountant,,"Monthly, after payroll costing and supplier invoices post"
+award_closeout_event,1,Initiate,HE Grants Accountant,,"Final financial report, equipment inventory and invention statement"
+award_closeout_event,2,To do,HE Principal Investigator,,Final technical report and effort certification
+award_closeout_event,3,Approve,HE Sponsored Programs Officer,,
+budget_amendment_event,1,Initiate,HE Cost Center Manager,,
+budget_amendment_event,2,Approve,HE Controller,Moves budget between funds or above 50000 USD,
+budgetary_roll_forward_close_event,1,Initiate,HE Controller,,Year end: open purchase orders and salary encumbrances on awards and capital projects roll forward; operating ones lapse
+procurement_roll_forward,1,Initiate,HE Controller,,
+supplier_invoice_event,1,Initiate,HE AP Specialist,,
+supplier_invoice_event,2,Approve,HE Principal Investigator,A line carries a grant worktag,The investigator confirms the cost is allowable and benefits the award
+supplier_invoice_event,3,Approve,HE Gift Manager,A line carries a restricted gift,Confirms the spending meets the donor restriction
+supplier_invoice_event,4,Approve,HE Cost Center Manager,,
+supplier_invoice_event,5,Approve,HE Controller,Invoice above 100000 USD,
+settlement_run_event,1,Initiate,HE AP Specialist,,
+settlement_run_event,2,Approve,HE Controller,,
+accounting_journal_event,1,Initiate,HE Accountant,,Includes cost transfers onto and off awards
+accounting_journal_event,2,Approve,HE Principal Investigator,Cost transfer onto a grant,The investigator explains why the cost belongs to the award
+accounting_journal_event,3,Approve,HE Sponsored Programs Officer,Cost transfer onto a grant more than 90 days after the original posting,Late transfers need a written justification for the sponsor audit file
+accounting_journal_event,4,Approve,HE Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,HE Accountant,,Foundation payout and gift transfers to the university
+accounting_journal_intercompany_event,2,Approve,HE Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,HE Gift Accountant,Batch from HE_JS_GIFTS fails a control total,
+accounting_center_detailed_journal_approval_event,2,Approve,HE Endowment Accountant,Batch from HE_JS_INVEST,Unit values and market values tie to the custodian statement
+recurring_journal_generation,1,Initiate,HE Endowment Accountant,,Quarterly endowment payout from the long-term pool to each gift spending fund
+revaluation_run_event,1,Initiate,HE Accountant,,
+cta_run_event,1,Initiate,HE Accountant,,
+consolidation,1,Initiate,HE Controller,,"University, foundation, research corporation and London centre; the foundation interest and transfers eliminate"
+account_certification_event,1,Initiate,HE Accountant,,
+account_certification_event,2,Approve,HE Controller,,
+period_close_event,1,Initiate,HE Controller,,
+asset_registration_event,1,Initiate,HE Accountant,,Equipment bought on awards keeps the grant and the sponsor title rule
+depreciate_assets,1,Initiate,HE Accountant,,
+bank_statement_load,1,Initiate,HE Finance Integrations,,
+bank_reconciliation,1,Initiate,HE Accountant,,
+ledger_account_event,1,Initiate,HE Finance Setup Admin,,
+ledger_account_event,2,Approve,HE Controller,,
+customer_invoice_event,1,Initiate,HE Bursar,,"Outside customer invoices for conferences, rentals and core facility users"
+customer_invoice_event,2,Approve,HE Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,HE Bursar,,
+bad_debt_write_off_event,1,Initiate,HE Bursar,,Student accounts after the collection agency returns them
+bad_debt_write_off_event,2,Approve,HE Controller,,
+create_project,1,Initiate,HE Accountant,,
+create_project,2,Approve,HE CFO,Project is capital (its costs go to the balance sheet),Capital projects need the board approval number
+create_position,1,Initiate,HE Department Chair,Faculty position,Faculty lines come from the provost allocation
+create_position,2,Initiate,HE Manager,Staff position,
+create_position,3,Approve,HE Dean,Faculty position,
+create_position,4,Approve,HE Provost,Tenure-track position,Tenure-track lines are a long-term commitment of the academic budget
+create_position,5,Approve,HE HR Partner,Staff position,
+create_position,6,Approve,HE Grants Accountant,Position funded from a grant,Checks the award budget and end date cover the position
+position_budget_event,1,Initiate,HE Cost Center Manager,,Position budgets by fund and grant; salary encumbrances follow
+position_budget_event,2,Approve,HE Controller,,
+hire,1,Initiate,HE Faculty Affairs Partner,Faculty job family group,Starts from the search committee recommendation and the signed appointment letter
+hire,2,Initiate,HE HR Partner,Staff or student job family group,
+hire,3,Approve,HE Dean,Faculty job family group,
+hire,4,Approve,HE Provost,Hire with tenure or above the rank maximum,Tenure at hire also goes to the board
+hire,5,Approve,HE Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,6,To do,HE People Integrations,Position needs a background check,"Positions with keys, cash, minors or police powers"
+propose_compensation_hire,1,Approve,HE Compensation Partner,"Pay outside the grade range, a start-up package or summer salary guarantee",
+onboarding,1,To do,HE Manager,,"Onboarding plan by audience; research, ethics and safety training assigned from the job profile certifications"
+change_job,1,Initiate,HE Manager,,Staff changes; faculty rank changes come from the tenure and promotion review
+change_job,2,Approve,HE HR Partner,,
+change_job,3,Approve,HE Faculty Affairs Partner,Faculty promotion or move to tenured,Updates the academic appointment rank and tenure status in the same event
+propose_compensation_change,1,Initiate,HE Manager,,
+propose_compensation_change,2,Approve,HE Compensation Partner,,
+propose_compensation_change,3,Approve,HE CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,HE Department Chair,,"Summer salary, overload teaching, honoraria and adjunct course pay"
+request_one_time_payment,2,Approve,HE Principal Investigator,Paid from a grant,Summer salary on an award is capped at 3/9 of academic-year salary
+request_one_time_payment,3,Approve,HE Compensation Partner,,
+compensation_review,1,Initiate,HE Compensation Partner,,Faculty merit from the annual activity review; staff merit in May; union staff by the agreement steps
+compensation_review,2,Approve,HE Dean,,
+request_time_off,1,Initiate,HE Manager,,Employees start it themselves through the delivered Employee As Self initiator; this row adds managers
+request_time_off,2,Approve,HE Manager,More than 5 consecutive days,
+place_worker_on_leave,1,Initiate,HE Absence Partner,,"Sabbatical, research, parental, family and medical leave"
+place_worker_on_leave,2,Approve,HE Department Chair,Sabbatical or research leave,Confirms the teaching cover plan
+place_worker_on_leave,3,Approve,HE Dean,Sabbatical or research leave,
+place_worker_on_leave,4,Approve,HE Provost,Sabbatical leave,"Six years of service since the last sabbatical, and a report on the last one filed"
+place_worker_on_leave,5,Approve,HE Faculty Affairs Partner,Leave extends the tenure clock,Records the tenure clock extension on the academic appointment
+return_from_leave,1,Initiate,HE Absence Partner,,Sabbatical report due within three months of return
+performance_review,1,Initiate,HE Faculty Affairs Partner,Faculty templates,"Annual activity, third-year, tenure and promotion, and post-tenure reviews"
+performance_review,2,Initiate,HE HR Partner,Staff templates,
+performance_review,3,Review,HE Department Chair,Faculty templates,
+performance_review,4,Review,HE Dean,Tenure and promotion review,
+performance_review,5,Approve,HE Provost,Tenure and promotion review,Provost recommendation goes to the board
+performance_review,6,Review,HE Manager,Staff templates,
+manage_goals,1,Initiate,HE Manager,,
+contract_contingent_worker,1,Initiate,HE Department Chair,Visiting scholar,Host department and end date required
+contract_contingent_worker,2,Initiate,HE Manager,Contractor,
+contract_contingent_worker,3,Approve,HE HR Partner,,
+termination,1,Initiate,HE HR Partner,Staff,
+termination,2,Initiate,HE Faculty Affairs Partner,Faculty,Non-reappointment needs the notice period; tenure denial ends after the terminal year
+termination,3,Approve,HE Provost,Tenured faculty or reason is layoff,Dismissal of tenured faculty follows the faculty handbook hearing
+termination,4,Approve,HE Labor Relations,Union-represented worker,Checks the agreement on seniority and notice
+offboarding,1,To do,HE People Integrations,,"Accounts and laboratory access removed, keys returned, final pay sent to the payroll provider; investigators transfer their awards first"

@@ -1,0 +1,19 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+HE_RC_TUITION_UG,Tuition - undergraduate,Tuition and fees,4000,2100
+HE_RC_TUITION_GR,Tuition - graduate and professional,Tuition and fees,4000,2100
+HE_RC_FEES,Mandatory student fees,Tuition and fees,4000,2100
+HE_RC_SCHOLAR,Institutional scholarship allowance,Tuition and fees,4010,
+HE_RC_GRANT_FED,Federal grant and contract revenue,Grants and contracts,4100,2110
+HE_RC_GRANT_STATE,State grant and contract revenue,Grants and contracts,4110,2110
+HE_RC_GRANT_PRIV,Private sponsor grant and contract revenue,Grants and contracts,4120,2110
+HE_RC_FA_RECOVERY,Indirect cost recovery,Grants and contracts,4130,
+HE_RC_GIFT_UNR,Gifts without donor restrictions,Contributions,4200,
+HE_RC_GIFT_RES,Gifts with donor restrictions,Contributions,4210,
+HE_RC_GIFT_ENDOW,Endowment gifts,Contributions,4220,
+HE_RC_PAYOUT,Endowment payout,Investment return,4400,
+HE_RC_INVEST,Investment return,Investment return,4410,
+HE_RC_HOUSING,Housing and dining,Auxiliary and other,4300,2120
+HE_RC_ATHLETICS,Athletics tickets and media,Auxiliary and other,4310,2120
+HE_RC_EDUC_SVC,Educational services and recharges,Auxiliary and other,4320,
+HE_RC_LICENSING,Licensing and royalties,Auxiliary and other,4500,
+HE_RC_IC_TRANSFER,Intercompany transfers from the foundation,Intercompany,4600,

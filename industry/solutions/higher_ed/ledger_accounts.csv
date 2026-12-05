@@ -1,0 +1,122 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - university operating account,Asset,HE_S_CASH,,D6,Bank statements reconcile against it
+1010,Cash - payroll account,Asset,HE_S_CASH,,D6,
+1020,Cash - student refunds account,Asset,HE_S_CASH,,D6,Financial aid credit balances are refunded from here
+1030,Cash - foundation gift receipts,Asset,HE_S_CASH,,D6,Gift deposits land here before transfer to the investment pool
+1040,Cash - London study centre (GBP),Asset,HE_S_CASH,,D6,
+1050,Short-term investment pool (operating cash),Asset,HE_S_CASH,Investment pool,D5,Fund balances earn a monthly short-term pool distribution
+1100,Student accounts receivable - tuition and fees,Asset,HE_S_AR,Academic unit,D6,Student charges post here; financial aid and payments clear it
+1105,Allowance for doubtful student accounts,Asset,HE_S_AR,,D6,
+1110,Grants and contracts receivable - billed,Asset,HE_S_AR,Sponsor;Grant,D6,Award billing and letter-of-credit drawdowns
+1115,Grants and contracts receivable - unbilled,Asset,HE_S_AR,Sponsor;Grant,D6,Cost-reimbursable spending not yet billed to the sponsor
+1120,Accounts receivable - other,Asset,HE_S_AR,,D6,"Conference, rental and recharge invoices to outside customers"
+1125,Allowance for doubtful accounts - other,Asset,HE_S_AR,,D6,
+1130,Pledges receivable,Asset,HE_S_PLEDGE,Gift;Fund,D3,"Unconditional promises to give, recorded when made"
+1135,Allowance for uncollectible pledges,Asset,HE_S_PLEDGE,Gift;Fund,D3,
+1140,Discount on long-term pledges,Asset,HE_S_PLEDGE,Gift;Fund,D3,Present value of pledges due after one year
+1150,Student loans receivable,Asset,HE_S_AR,Fund,D6,Institutional and revolving loan funds
+1200,Prepaid expenses,Asset,HE_S_PREPAID,Cost center;Spend category,D1,
+1210,Inventories - bookstore and dining,Asset,HE_S_PREPAID,Cost center,D1,
+1250,VAT recoverable,Asset,HE_S_PREPAID,,D8,London study centre only
+1300,Endowment investments - long-term pool,Asset,HE_S_INVEST,Investment pool;Fund,D5,Pooled endowment valued monthly by the custodian; each gift holds units
+1310,Endowment investments - separately invested,Asset,HE_S_INVEST,Gift;Fund,D5,Gifts the donor asked to keep apart from the pool
+1320,Funds held in trust by others,Asset,HE_S_INVEST,Gift;Fund,D5,Perpetual trusts where the university receives the income
+1400,Land,Asset,HE_S_PLANT,Fund,D1,
+1410,Buildings and improvements,Asset,HE_S_PLANT,Fund;Cost center,D1,
+1415,Accumulated depreciation - buildings,Asset,HE_S_PLANT,Fund;Cost center,D1,
+1420,Equipment including research equipment,Asset,HE_S_PLANT,Fund;Cost center,D1,Equipment bought on an award carries the grant; title may sit with the sponsor
+1425,Accumulated depreciation - equipment,Asset,HE_S_PLANT,Fund;Cost center,D1,
+1430,Library collections,Asset,HE_S_PLANT,Fund,D1,
+1440,Construction in progress,Asset,HE_S_PLANT,Project;Fund,D1,Capital projects; moves to 1410 when placed in service
+1450,Right-of-use assets - leased space,Asset,HE_S_PLANT,Cost center,D1,Research park and London leases
+1455,Accumulated depreciation - right-of-use assets,Asset,HE_S_PLANT,Cost center,D1,
+1500,Intercompany receivable (due from affiliates),Asset,HE_S_IC_A,Intercompany affiliate,D8,
+1510,Interest in net assets of the foundation,Asset,HE_S_IC_A,Intercompany affiliate;Fund,D3,Eliminated on consolidation
+2000,Accounts payable,Liability,HE_S_AP,,D6,
+2010,Goods and services received not invoiced,Liability,HE_S_AP,Cost center;Spend category,D8,
+2020,Accrued expenses,Liability,HE_S_AP,Cost center;Spend category,D8,
+2030,Accrued salaries and wages,Liability,HE_S_TAXL,Cost center;Fund,D5,
+2035,Deferred pay - academic-year faculty paid over twelve months,Liability,HE_S_TAXL,Cost center;Fund,D5,Nine-month salaries earned by May and paid through August
+2040,Accrued vacation,Liability,HE_S_TAXL,Cost center,D5,Staff only; academic-year faculty do not accrue vacation
+2050,Payroll taxes payable,Liability,HE_S_TAXL,,D6,
+2060,Retirement plan and benefit withholdings payable,Liability,HE_S_TAXL,,D6,403(b) contributions sent to the record keeper each pay period
+2100,Deferred tuition revenue,Liability,HE_S_DEFREV,Academic unit,D5,Summer and autumn term charges billed before 30 June
+2110,Deferred revenue - sponsored award advances,Liability,HE_S_DEFREV,Sponsor;Grant,D5,Sponsors who pay in advance; released as allowable costs are spent
+2120,"Deferred revenue - housing, conferences and other",Liability,HE_S_DEFREV,Cost center,D5,
+2150,Student deposits,Liability,HE_S_DEFREV,Academic unit,D6,Enrolment and housing deposits
+2160,Student credit balances payable,Liability,HE_S_DEFREV,,D6,"Aid above charges, refunded to the student"
+2200,Sales tax and VAT payable,Liability,HE_S_TAXL,,D6,
+2210,Unrelated business income tax payable,Liability,HE_S_TAXL,,D3,
+2300,Lease liabilities,Liability,HE_S_DEBT,,D1,
+2310,Bonds payable,Liability,HE_S_DEBT,Project,D6,Tax-exempt bonds for the science building
+2320,Annuities payable (split-interest agreements),Liability,HE_S_DEBT,Gift,D3,
+2330,Refundable federal student loan advances,Liability,HE_S_DEBT,Fund,D6,
+2340,Funds held in custody for others,Liability,HE_S_DEBT,Fund,D3,Student organisations and agency funds
+2400,Intercompany payable (due to affiliates),Liability,HE_S_IC_L,Intercompany affiliate,D8,
+3000,Net assets without donor restrictions - undesignated,Equity,HE_S_NA_WO,Fund,D3,
+3010,Net assets without donor restrictions - board-designated quasi-endowment,Equity,HE_S_NA_WO,Fund,D3,
+3020,Net assets without donor restrictions - net investment in plant,Equity,HE_S_NA_WO,Fund,D3,
+3100,Net assets with donor restrictions - purpose,Equity,HE_S_NA_WITH,Fund;Gift,D3,
+3110,Net assets with donor restrictions - time,Equity,HE_S_NA_WITH,Fund;Gift,D3,
+3120,Net assets with donor restrictions - endowment corpus,Equity,HE_S_NA_WITH,Fund;Gift,D3,"The original gift value, held in perpetuity"
+3130,Net assets with donor restrictions - accumulated endowment gains,Equity,HE_S_NA_WITH,Fund;Gift,D3,Appropriated for spending through the payout rule
+3200,Retained earnings - research corporation,Equity,HE_S_NA_WO,,D3,The taxable subsidiary keeps ordinary equity
+3210,Share capital - research corporation,Equity,HE_S_NA_WO,,D3,
+3300,Cumulative translation adjustment - London study centre,Equity,HE_S_NA_WO,,D8,
+4000,Tuition and fees revenue,Revenue,HE_S_REV_TUITION,Academic unit;Program;Fund;Revenue category,D1,Recognised over each academic term
+4010,Scholarship allowance (contra tuition),Revenue,HE_S_REV_TUITION,Academic unit;Fund;Revenue category,D5,Institutional aid applied to student accounts
+4100,Federal grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,Recognised as allowable direct costs are spent
+4110,State and local grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,
+4120,Private grants and contracts revenue,Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Program;Revenue category,D1,
+4130,Indirect cost recovery (facilities and administration),Revenue,HE_S_REV_SPONS,Grant;Sponsor;Fund;Revenue category,D5,F&A recovered at the negotiated rate on the modified total direct cost base
+4200,Contributions without donor restrictions,Revenue,HE_S_REV_GIFTS,Fund;Revenue category,D3,
+4210,Contributions with donor restrictions,Revenue,HE_S_REV_GIFTS,Gift;Fund;Revenue category,D3,
+4220,Contributions for endowment,Revenue,HE_S_REV_GIFTS,Gift;Fund;Revenue category,D3,
+4300,Sales and services of auxiliary enterprises,Revenue,HE_S_REV_AUX,Cost center;Program;Revenue category,D1,"Housing, dining, bookstore and parking"
+4310,Athletics ticket and media revenue,Revenue,HE_S_REV_AUX,Cost center;Revenue category,D1,
+4320,Sales and services of educational activities,Revenue,HE_S_REV_AUX,Cost center;Program;Revenue category,D1,"Core facility recharges to outside users, clinics, summer camps"
+4400,Endowment payout appropriated for operations,Revenue,HE_S_REV_INVEST,Investment pool;Gift;Fund;Revenue category,D5,Payout rule: 4.5% of the 12-quarter average unit value
+4410,Investment return net of amounts appropriated,Revenue,HE_S_REV_INVEST,Investment pool;Fund;Revenue category,D5,
+4500,Licensing and royalty revenue,Revenue,HE_S_REV_AUX,Fund;Revenue category,D1,Research corporation
+4600,Intercompany revenue - transfers from the foundation,Revenue,HE_S_REV_GIFTS,Intercompany affiliate;Fund,D8,Eliminated on consolidation
+4900,Net assets released from restrictions - program spending,Revenue,HE_S_RELEASE,Fund;Gift,D3,"Pair of lines: debit in the restricted fund, credit in the operating fund"
+4910,Net assets released from restrictions - capital,Revenue,HE_S_RELEASE,Fund;Gift;Project,D3,Released when the building the gift paid for is placed in service
+5000,Cost of goods sold - bookstore and dining,Expense,HE_S_OPEX,Cost center;Program,D1,
+6000,Faculty salaries,Expense,HE_S_COMP,Cost center;Program;Fund;Academic unit,D1,Grant required when charged to an award
+6010,Staff salaries and wages,Expense,HE_S_COMP,Cost center;Program;Fund,D1,
+6020,Graduate assistant stipends,Expense,HE_S_COMP,Cost center;Program;Fund;Academic unit,D1,
+6030,Student wages,Expense,HE_S_COMP,Cost center;Program;Fund,D1,Federal work-study share is recovered from the work-study award
+6040,Summer salary and overload teaching,Expense,HE_S_COMP,Cost center;Program;Fund;Academic unit,D1,
+6050,Employee benefits,Expense,HE_S_COMP,Cost center;Program;Fund,D5,Charged to awards at the negotiated fringe rate
+6060,Payroll taxes,Expense,HE_S_COMP,Cost center;Program;Fund,D1,
+6070,Tuition remission for employees and dependants,Expense,HE_S_COMP,Cost center;Fund,D1,Taxable above the annual exclusion for graduate courses
+6100,Scholarships and fellowships (above tuition),Expense,HE_S_AID,Fund;Program;Gift,D5,Aid paid to students beyond their charges
+6110,Participant support costs,Expense,HE_S_AID,Grant;Fund;Program,D1,Excluded from the F&A base
+6200,Laboratory and research supplies,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6210,Research animals and care,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6220,Subawards,Expense,HE_S_OPEX,Grant;Sponsor;Fund;Spend category,D1,"Only the first 25,000 of each subaward is in the F&A base"
+6230,Equipment below the capitalisation threshold,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6240,Library materials and subscriptions,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6250,Software and computing services,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6300,Travel,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,Foreign travel on federal awards needs a domestic carrier unless exempt
+6310,Professional services and consultants,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6320,Utilities,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6330,Repairs and maintenance,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6340,Insurance,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6350,Advertising and student recruitment,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6360,Bad debt expense - student accounts,Expense,HE_S_OPEX,Academic unit;Fund,D6,
+6370,Office supplies and sundry,Expense,HE_S_OPEX,Cost center;Program;Fund;Spend category,D1,
+6380,Internal recharges from service centres,Expense,HE_S_OPEX,Cost center;Program;Fund,D7,Core facility and print recharges; rates reviewed each year so they break even
+6400,Facilities and administration costs on sponsored awards,Expense,HE_S_OPEX,Grant;Fund;Program,D5,Posted by the award costing run; the matching recovery is 4130
+6500,Depreciation expense - buildings,Expense,HE_S_DA,Cost center;Program;Fund,D1,Allocated to functions by square footage
+6510,Depreciation expense - equipment,Expense,HE_S_DA,Cost center;Program;Fund,D1,
+6520,Depreciation expense - right-of-use assets,Expense,HE_S_DA,Cost center;Program,D1,
+6600,Interest expense on bonds,Expense,HE_S_DA,Project;Program,D1,
+6700,Intercompany expense - transfers to the university,Expense,HE_S_OTHER,Intercompany affiliate;Fund,D8,Eliminated on consolidation
+7000,Realised foreign exchange gain or loss,Expense,HE_S_OTHER,,D8,
+7010,Unrealised foreign exchange gain or loss,Expense,HE_S_OTHER,,D8,
+7100,Income tax expense - research corporation and unrelated business income,Expense,HE_S_OTHER,,D3,
+9000,Faculty and staff FTE (statistical),Statistical,HE_S_STAT,Cost center;Academic unit,D7,
+9010,Student credit hours (statistical),Statistical,HE_S_STAT,Academic unit;Program,D7,Fed from the student system each census date
+9020,Assignable square feet (statistical),Statistical,HE_S_STAT,Cost center;Program,D5,Space survey that drives depreciation and the F&A proposal
+9030,Endowment units outstanding (statistical),Statistical,HE_S_STAT,Investment pool;Gift,D5,Units each gift holds in the long-term pool

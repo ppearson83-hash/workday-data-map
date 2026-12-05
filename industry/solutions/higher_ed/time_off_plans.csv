@@ -1,0 +1,6 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+HE_TO_VAC,Staff vacation,US,Hours,"15 days a year rising to 22 after ten years, accrued each pay period",Up to 240 hours,Staff and 12-month faculty; not academic-year faculty
+HE_TO_SICK,Sick leave,US,Hours,"12 days a year, accrued each pay period","Up to 1,040 hours","All benefit-eligible employees, academic-year faculty too"
+HE_TO_PERSONAL,Personal holiday,US,Days,2 days a year,None,Staff
+HE_TO_STUSICK,Student and part-time paid sick time,US,Hours,"1 hour per 30 worked, up to 40 a year",Up to 40 hours,"Student workers, graduate assistants and adjuncts"
+HE_TO_UK_HOL,London centre annual leave,GB,Days,"28 days plus bank holidays, pro rata",Up to 5 days to 31 August,London centre staff

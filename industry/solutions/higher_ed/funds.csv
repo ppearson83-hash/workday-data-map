@@ -1,0 +1,15 @@
+Fund ID,Name,Fund type,Hierarchy,Notes
+HE_FD_100,Unrestricted operating,HE_FT_UNRESTRICTED,HE_FH_WITHOUT,"Tuition, state appropriation and general spending"
+HE_FD_110,Auxiliary enterprises,HE_FT_AUX,HE_FH_WITHOUT,"Housing, dining, bookstore and athletics; self-supporting"
+HE_FD_120,Service centres and recharges,HE_FT_UNRESTRICTED,HE_FH_WITHOUT,Core facilities; break even over a rolling two years
+HE_FD_150,Board-designated quasi-endowment,HE_FT_DESIGNATED,HE_FH_WITHOUT,Invested in the long-term pool; the board can reverse the designation
+HE_FD_200,Restricted expendable - purpose,HE_FT_RESTRICTED,HE_FH_WITH,Gifts for a purpose: released when spent on it
+HE_FD_210,Restricted expendable - time,HE_FT_RESTRICTED,HE_FH_WITH,Pledges and gifts for a future year
+HE_FD_300,Permanent endowment,HE_FT_ENDOW,HE_FH_WITH,Corpus held in perpetuity; payout spent under the gift purpose
+HE_FD_310,Term endowment,HE_FT_ENDOW,HE_FH_WITH,"Held for a fixed term, then released"
+HE_FD_400,Sponsored - federal,HE_FT_SPONSORED,HE_FH_WITHOUT,Federal grants and contracts
+HE_FD_410,Sponsored - non-federal,HE_FT_SPONSORED,HE_FH_WITHOUT,"State, foundation and industry awards"
+HE_FD_500,Plant - unexpended,HE_FT_PLANT,HE_FH_WITHOUT,Bond proceeds and capital reserves not yet spent
+HE_FD_510,Plant - net investment in plant,HE_FT_PLANT,HE_FH_WITHOUT,Buildings and equipment net of depreciation and debt
+HE_FD_600,Student loan funds,HE_FT_LOAN,HE_FH_WITHOUT,Revolving institutional loan funds
+HE_FD_700,Agency funds,HE_FT_AGENCY,HE_FH_CUSTODY,Student organisations and other money held for others

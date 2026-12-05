@@ -1,0 +1,6 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+HE_PG_MONTHLY,University monthly,HE_CO_UNIV,Monthly,"External payroll provider (US): faculty, exempt staff and graduate assistants"
+HE_PG_BIWEEKLY,University biweekly,HE_CO_UNIV,Biweekly,External payroll provider (US): non-exempt and union staff
+HE_PG_STUDENT,Student workers biweekly,HE_CO_UNIV,Biweekly,External payroll provider (US): student FICA exemption while enrolled
+HE_PG_RES,Research corporation monthly,HE_CO_RES,Monthly,External payroll provider (US)
+HE_PG_UK,London centre monthly,HE_CO_UK,Monthly,External payroll provider (UK)

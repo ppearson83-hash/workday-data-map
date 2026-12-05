@@ -1,0 +1,12 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+HE_OB_FACULTY,New faculty,Faculty,Before the first day,"Sign the appointment letter and confirm rank, track and start of the tenure clock",Faculty affairs
+HE_OB_FACULTY,New faculty,Faculty,Within 3 days,Employment eligibility verification,HR partner
+HE_OB_FACULTY,New faculty,Faculty,First 30 days,"Sexual misconduct prevention and reporting, and student records privacy training",Faculty member
+HE_OB_FACULTY,New faculty,Faculty,Before the first proposal,Responsible conduct of research and conflict of interest disclosure,Faculty member
+HE_OB_FACULTY,New faculty,Faculty,Before laboratory access,"Laboratory safety and, for biological work, biosafety training",Laboratory safety office
+HE_OB_STAFF,New staff,Staff,Within 3 days,"Employment eligibility verification; background check for positions with keys, cash or minors",HR partner
+HE_OB_STAFF,New staff,Staff,First 30 days,"Sexual misconduct prevention, student records privacy and campus security authority training where the job needs them",Employee
+HE_OB_GRAD,New graduate assistants,Graduate assistants,Before the term starts,"Confirm full-time enrolment, teaching assistant orientation and English proficiency for international teaching assistants",Department administrator
+HE_OB_STUDENT,New student workers,Student workers,Before the first shift,Confirm enrolment and any work-study award; student records privacy training for office jobs,Supervisor
+HE_OB_POLICE,New campus police officers,Campus police,Before solo patrol,"Peace officer licence verified, field training and campus security authority training",Chief of police
+HE_OB_UK,New London centre staff,London centre,Before the first day,Right to work check and a criminal records check for roles with students under 18,Centre director

@@ -1,0 +1,4 @@
+Increase ID,Name,Amount,When
+HE_PI_ASSOC,Promotion to associate professor with tenure,"10% of salary, at least to the associate minimum",Start of the academic year after the board approves tenure
+HE_PI_PROF,Promotion to professor,"12% of salary, at least to the professor minimum",Start of the academic year after the promotion
+HE_PI_SRLECT,Promotion to senior lecturer,6% of salary,Start of the next academic year

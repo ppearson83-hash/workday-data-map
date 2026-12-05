@@ -1,0 +1,4 @@
+Hierarchy ID,Name,Superior
+HE_GFH_ALL,All gifts,
+HE_GFH_ENDOW,Endowed gifts,HE_GFH_ALL
+HE_GFH_EXPEND,Expendable gifts,HE_GFH_ALL

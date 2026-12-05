@@ -1,0 +1,8 @@
+Journal source ID,Name,Feed,Grain,Integration
+HE_JS_GIFTS,Advancement gift and pledge feed,"Gifts, pledges and pledge payments from the donor system",One line per gift transaction with gift and fund,HE_INT_ADVANCE
+HE_JS_INVEST,Investment custodian statement,"Monthly market values, income and fees of the investment pools",Summarised by investment pool and asset class,HE_INT_CUSTODIAN
+HE_JS_RECHARGE,Research core facility recharges,Instrument and service bookings priced at approved recharge rates,"One line per booking with the user cost centre, fund and grant",HE_INT_RECHARGE
+HE_JS_CARD,Campus card and dining system,"Dining dollars, card sales and declining balance plans",Summarised by day and outlet,HE_INT_CARD
+HE_JS_SPONSOR_LOC,Sponsor letter-of-credit drawdowns,Drawdown receipts from the federal payment systems,One line per award per drawdown,HE_INT_LOC
+HE_JS_MANUAL,Manual journals,"Accruals, cost transfers and reclassifications keyed by accountants",Line level,
+HE_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

@@ -1,0 +1,9 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed,Tenure clock and sabbatical effect
+HE_LV_SABB_FULL,Sabbatical - one semester at full pay,US,Full academic-year salary,1 semester,6 years of tenured or tenure-track service,Tenure clock runs; sabbatical service clock restarts
+HE_LV_SABB_HALF,Sabbatical - full year at half pay,US,Half academic-year salary,2 semesters,6 years of tenured or tenure-track service,Tenure clock runs; sabbatical service clock restarts
+HE_LV_RESEARCH,Research leave (external fellowship),US,Unpaid by the university; fellowship pays,1 year,3 years,Tenure clock paused unless the faculty member opts in
+HE_LV_PARENTAL,Parental leave,All,12 weeks full pay (faculty: one semester of modified duties),16 weeks,None,Tenure clock extended one year on request
+HE_LV_FMLA,Family and medical leave,US,Unpaid; runs alongside paid leave,12 weeks,12 months,Tenure clock extended one year on request
+HE_LV_MEDICAL,Medical leave,All,"Sick leave, then long-term disability",26 weeks,None,Tenure clock extended on request
+HE_LV_MILITARY,Military leave,US,"Pay difference for 30 days, then unpaid",As required,None,Tenure clock paused
+HE_LV_UK_MAT,Statutory maternity leave,GB,"Centre scheme, then statutory pay",52 weeks,None,Not applicable
