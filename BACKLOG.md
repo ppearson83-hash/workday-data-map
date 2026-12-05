@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-373 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+374 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4230,7 +4230,7 @@ Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/doc
 
 ### HR-031 A load login cannot undo HR events by inserting rescind or correction rows
 
-P1 · value 5 · effort S · bug · status proposed
+P1 · value 5 · effort S · bug · status done
 
 **Problem.** A load login (HR-028) can insert a *.rescinded or *.corrected event_log row with no session. hr_fix_target and the HR-004 fold then treat the target event as undone, although nothing went through hr_rescind or hr_correct.
 
@@ -4939,7 +4939,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-03, CEO-19. Depends on: PSA-007, PS
 
 ### PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.
 
@@ -5366,7 +5366,7 @@ Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/pr
 
 ### FIN-034 Least-privilege finance loader login
 
-P2 · value 5 · effort S · feature · status picked
+P2 · value 5 · effort S · feature · status done
 
 **Problem.** The finance accounts loader has no least-privilege login like the HR loader (HR-028), so it can only dry-run tenant runs.
 
@@ -5418,7 +5418,7 @@ Personas: cfo. From wishes: CFO-05. Depends on: FIN-006, PSA-005, PSA-007, AI-00
 
 ### FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation. The money-file control record (totals tied to source, duplicate period refused) is INT-017 and the named owner sign-off on the mapping is INT-015 (CFO-21).
 
@@ -5472,7 +5472,7 @@ Personas: manager, cfo. From wishes: MGR-21, MGR-08. Depends on: FIN-014, FIN-02
 
 ### FIN-009 Build the close checklist and an agent-drafted close pack
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Close is run from spreadsheets and memory, and the controller writes variance commentary by hand. The CFO wants a three-day close with nothing forgotten.
 
@@ -5588,6 +5588,23 @@ P2 · value 3 · effort M · build · status done
 - [ ] A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006
 
 Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Evidence: blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02
+
+### FIN-035 Per-company close controls: second controller and no skipping checked tasks
+
+P3 · value 5 · effort S · feature · status done
+
+**Problem.** FIN-009's close lets one non-drafting controller close, and a checked task can be marked not applicable. Some companies will want stricter control. Raised as an optional low finding in Security's review of #455.
+
+**Outcome.** A company can require a second controller to close and can refuse not-applicable on checked tasks.
+
+**Acceptance criteria**
+
+- [ ] A per-company setting requires two different controllers to close a period
+- [ ] A per-company setting refuses not-applicable on tasks that carry a check
+- [ ] Defaults leave FIN-009 behaviour unchanged
+- [ ] Tests cover both settings on and off
+
+Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: FIN-009. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
@@ -7638,7 +7655,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
