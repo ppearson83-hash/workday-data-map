@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+XRE_PRL_WIND,Windstorm,Peril,Tropical cyclone and extratropical windstorm
+XRE_PRL_QUAKE,Earthquake,Peril,Earthquake shake and fire following
+XRE_PRL_FLOOD,Flood,Peril,River and surface water flood
+XRE_PRL_FIRE,Wildfire,Peril,
+XRE_PRL_ALL,All perils,Peril,Treaties that cover every natural and man-made peril
+XRE_PRL_MORT,Mortality,Peril,Life treaties: excess deaths including pandemic
+XRE_PRL_NA,Not peril-specific,Peril,"Casualty, credit and proportional lines"

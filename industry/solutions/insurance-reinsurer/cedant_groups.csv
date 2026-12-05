@@ -1,0 +1,8 @@
+Organization ID,Name,Custom organization type,Superior
+XRE_CG_ALL,All cedant groups,Cedant group,
+XRE_CG_SAMPLE_MUTUAL,Sample Mutual Group (example),Cedant group,XRE_CG_ALL
+XRE_CG_PLACEHOLDER,Placeholder Assurance Group (example),Cedant group,XRE_CG_ALL
+XRE_CG_FICTIONAL,Fictional Versicherung Group (example),Cedant group,XRE_CG_ALL
+XRE_CG_INVENTED_LIFE,Invented Life Group (example),Cedant group,XRE_CG_ALL
+XRE_CG_ILLUS_MARINE,Illustrative Fire and Marine Group (example),Cedant group,XRE_CG_ALL
+XRE_CG_INTRAGROUP,Example Re group companies,Cedant group,XRE_CG_ALL

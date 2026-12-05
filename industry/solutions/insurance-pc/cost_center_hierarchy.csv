@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+EXC_CCH_ALL,All cost centers,,,
+EXC_CCH_LAE,Loss adjustment expense functions,EXC_CCH_ALL,EXC_CC_CLM_PL;EXC_CC_CLM_CL;EXC_CC_CLM_CAT;EXC_CC_SIU,Loss adjustment expenses (adjusting and other)
+EXC_CCH_ACQ,Acquisition functions,EXC_CCH_ALL,EXC_CC_UW_PL;EXC_CC_UW_CL;EXC_CC_UW_ES;EXC_CC_DIST;EXC_CC_DIRECT,Other underwriting expenses - acquisition
+EXC_CCH_GEN,General underwriting functions,EXC_CCH_ALL,EXC_CC_POLSVC;EXC_CC_ACT;EXC_CC_REINS;EXC_CC_FIN;EXC_CC_IT;EXC_CC_PEOPLE;EXC_CC_LEGAL;EXC_CC_EXEC;EXC_CC_CANADA,Other underwriting expenses - general (allocated to LAE and acquisition by time study at quarter end)
+EXC_CCH_INV,Investment functions,EXC_CCH_ALL,EXC_CC_INVEST,Investment expenses (netted in net investment income)
+EXC_CCH_NONINS,Non-insurance services,EXC_CCH_ALL,EXC_CC_TPA,Cost of revenue - claims administration services

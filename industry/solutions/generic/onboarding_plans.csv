@@ -1,0 +1,10 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+GEN_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Laptop or phone ready, accounts created, required training assigned",IT
+GEN_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign handbook and code of conduct; complete right-to-work check,New hire
+GEN_OB_ALL,Everyone: first 30 days,All new employees,Week 1,Data protection and anti-bribery training complete,New hire
+GEN_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager,Manager
+GEN_OB_FIELD,Field service: safe to work on site,Field technicians and apprentices,Day 1,Driving licence checked and van insurance confirmed,Safety lead
+GEN_OB_FIELD,Field service: safe to work on site,Field technicians and apprentices,Week 1,"Safety induction, manual handling and working at height complete before the first customer visit",New hire
+GEN_OB_FIELD,Field service: safe to work on site,Field technicians and apprentices,Week 2,Shadow a senior technician on five installations,Manager
+GEN_OB_FINANCE,Finance: system access,"Accounting, payables, billing and credit control",Week 1,Segregation of duties briefing; finance roles assigned only after it,Manager
+GEN_OB_SALES,Sales: ramp,Account managers,Week 2,Product and pricing training complete before the first customer quote,New hire

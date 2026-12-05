@@ -1,0 +1,8 @@
+Learning topic ID,Name,Counts toward,Hours a year
+IB_LT_REGULATION,Insurance law and regulation,IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX,3
+IB_LT_ETHICS,Ethics and conduct,IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX,2
+IB_LT_TECHNICAL,Technical cover and wordings,IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX,6
+IB_LT_CLAIMS,Claims practice,IB_CERT_CPD,2
+IB_LT_CLIENTMONEY,Client money and settlement,IB_CERT_CASS,2
+IB_LT_FINCRIME,Financial crime and sanctions,IB_CERT_AML,2
+IB_LT_FAIRVALUE,Product value and customer outcomes,IB_CERT_CPD,2

@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+EXC_LH_GLOBAL,Example Casualty Global,Location hierarchy,Global region,,,,,
+EXC_LH_US,Example Casualty United States,Location hierarchy,Region,EXC_LH_GLOBAL,,,,
+EXC_LH_CA,Example Casualty Canada,Location hierarchy,Region,EXC_LH_GLOBAL,,,,

@@ -1,0 +1,22 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+GEN_JP_TECH,GEN_JP_TECH,Field Service Technician,Installs and maintains equipment at customer sites; drives a company van.,GEN_JF_FIELD,Individual contributor,GEN_JC_COS,yes,2000-01-01,no
+GEN_JP_SR_TECH,GEN_JP_SR_TECH,Senior Field Service Technician,Leads installation crews and signs off completed jobs with the customer.,GEN_JF_FIELD,Individual contributor,GEN_JC_COS,yes,2000-01-01,no
+GEN_JP_FIELD_MGR,GEN_JP_FIELD_MGR,Field Service Manager,Plans the field teams' work and owns site safety.,GEN_JF_FIELD,Manager,GEN_JC_COS,yes,2000-01-01,no
+GEN_JP_APPRENTICE,GEN_JP_APPRENTICE,Apprentice Technician,Learns the trade on a structured apprenticeship (UK).,GEN_JF_FIELD,Individual contributor,GEN_JC_COS,yes,2000-01-01,no
+GEN_JP_BUYER,GEN_JP_BUYER,Buyer,Places purchase orders and manages supplier delivery.,GEN_JF_LOGI,Individual contributor,GEN_JC_COS,yes,2000-01-01,no
+GEN_JP_AM,GEN_JP_AM,Account Manager,Sells equipment and service agreements to business customers.,GEN_JF_SALES,Individual contributor,GEN_JC_SELL,yes,2000-01-01,no
+GEN_JP_SALES_DIR,GEN_JP_SALES_DIR,Sales Director,Leads sales for a country.,GEN_JF_SALES,Director,GEN_JC_SELL,yes,2000-01-01,no
+GEN_JP_CSR,GEN_JP_CSR,Customer Service Advisor,Takes orders and service calls and books field visits.,GEN_JF_CUST,Individual contributor,GEN_JC_SELL,yes,2000-01-01,no
+GEN_JP_MKT,GEN_JP_MKT,Marketing Manager,Runs campaigns and trade shows.,GEN_JF_CUST,Manager,GEN_JC_SELL,yes,2000-01-01,no
+GEN_JP_GLACCT,GEN_JP_GLACCT,General Ledger Accountant,"Posts journals, runs assets and prepaids, reconciles accounts.",GEN_JF_ACCT,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_CONTROLLER,GEN_JP_CONTROLLER,Financial Controller,Owns the close and the accounting policies for a company.,GEN_JF_ACCT,Director,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_AP,GEN_JP_AP,Accounts Payable Specialist,Processes supplier invoices and expense reports and runs payments.,GEN_JF_FIN_OPS,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_SUPPLIER_DATA,GEN_JP_SUPPLIER_DATA,Supplier Data Administrator,Sets up suppliers and checks bank detail changes.,GEN_JF_FIN_OPS,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_BILLING,GEN_JP_BILLING,Billing Specialist,Creates and sends customer invoices.,GEN_JF_FIN_OPS,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_CREDIT,GEN_JP_CREDIT,Credit Controller,Chases overdue invoices and applies cash.,GEN_JF_FIN_OPS,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_FPA,GEN_JP_FPA,Finance Analyst,Builds the budget and explains variances.,GEN_JF_ACCT,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_HRBP,GEN_JP_HRBP,People Partner,Advises managers on people matters.,GEN_JF_PEOPLE,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_SAFETY,GEN_JP_SAFETY,Health and Safety Advisor,Runs safety training and checks site risk assessments.,GEN_JF_PEOPLE,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_IT,GEN_JP_IT,IT Support Analyst,Looks after devices and user accounts.,GEN_JF_IT,Individual contributor,GEN_JC_ADMIN,yes,2000-01-01,no
+GEN_JP_CFO,GEN_JP_CFO,Chief Financial Officer,Leads finance and administration.,GEN_JF_EXEC,Executive vice president,GEN_JC_ADMIN,no,2000-01-01,no
+GEN_JP_CEO,GEN_JP_CEO,Chief Executive Officer,Leads the group.,GEN_JF_EXEC,Executive vice president,GEN_JC_ADMIN,no,2000-01-01,no

@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+XRE_RT_ANNUAL,Annual performance review,January to February after renewals; ratings feed merit and the incentive,Goals; conduct and risk rating; manager rating; calibration,Performance 1 to 5; conduct Meets / Below
+XRE_RT_FITPROPER,Annual fitness and propriety assessment,Every year before the certification renews,Competence; honesty and integrity; financial soundness; regulatory references received,Fit and proper / not
+XRE_RT_UWAUTH,Underwriting authority review,Before each underwriting authority letter renews,File review of treaties written; breaches of authority; proposed lines and limits,Renew / change / withdraw
+XRE_RT_PROBATION,End of probation review,"Two weeks before probation ends (Bermuda, UK, Switzerland)","Goals; outcome: confirm, extend or end",Confirm / extend / end

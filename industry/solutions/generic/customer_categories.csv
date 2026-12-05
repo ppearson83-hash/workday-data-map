@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+GEN_CUC_KEY,Key account,Named account manager and credit controller; statements monthly
+GEN_CUC_STD,Standard,Invoice billing; reminders from 7 days overdue
+GEN_CUC_IC,Intercompany,Group companies buying from each other; no dunning; settled by netting

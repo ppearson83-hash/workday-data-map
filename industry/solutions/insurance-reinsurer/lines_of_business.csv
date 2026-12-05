@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+XRE_LOB_PROPCAT,Property catastrophe,Line of business,"Natural catastrophe excess of loss and aggregate covers"
+XRE_LOB_PROPRISK,Property per risk and pro rata,Line of business,Per risk excess and quota share property treaties
+XRE_LOB_CASUALTY,Casualty,Line of business,"General liability, professional liability and motor liability treaties"
+XRE_LOB_SPECIALTY,Marine energy and aviation,Line of business,Specialty treaties written mainly from Bermuda and London
+XRE_LOB_CREDIT,Credit and surety,Line of business,Trade credit and surety bond treaties
+XRE_LOB_LIFE,Life and health,Line of business,Mortality and morbidity treaties written in Zurich

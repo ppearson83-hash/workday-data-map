@@ -1,0 +1,7 @@
+Reason ID,Name,Voluntary,Regretted by default
+GEN_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+GEN_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+GEN_TR_REDUNDANCY,Redundancy,No,No
+GEN_TR_PERFORMANCE,Performance,No,No
+GEN_TR_CONDUCT,Misconduct,No,No
+GEN_TR_END_TERM,End of fixed term,No,No
