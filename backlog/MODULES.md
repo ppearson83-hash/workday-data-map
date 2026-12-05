@@ -213,16 +213,20 @@ Owns: `industry/`.
 |---|---|---|---|---|
 | 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
 | 2 | IND-017 Full Workday solution for professional services | P2 | in_progress | yes |
-| 3 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
-| 4 | IND-018 Generic baseline Workday solution | P2 | proposed | yes |
-| 5 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
-| 6 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
-| 7 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
-| 8 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
-| 9 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
-| 10 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
-| 11 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
-| 12 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
-| 13 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
-| 14 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |
-| 15 | IND-019 Full Workday solution for life sciences (pharma) | P3 | proposed | yes |
+| 3 | IND-018 Generic baseline Workday solution | P2 | in_progress | yes |
+| 4 | IND-006 Full Workday solution for P&C insurance | P3 | in_progress | yes |
+| 5 | IND-007 Full Workday solution for a retail bank | P3 | in_progress | yes |
+| 6 | IND-008 Full Workday solution for healthcare providers | P3 | in_progress | yes |
+| 7 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
+| 8 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
+| 9 | IND-011 Full Workday solution for not-for-profit | P3 | in_progress | yes |
+| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | in_progress | yes |
+| 11 | IND-013 Full Workday solution for retail and consumer | P3 | in_progress | yes |
+| 12 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
+| 13 | IND-021 Full Workday solution for health insurers | P3 | in_progress | yes |
+| 14 | IND-022 Full Workday solution for insurance brokers and MGAs | P3 | in_progress | yes |
+| 15 | IND-023 Full Workday solution for reinsurers | P3 | in_progress | yes |
+| 16 | IND-024 Full Workday solution for asset managers | P3 | in_progress | yes |
+| 17 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
+| 18 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |
+| 19 | IND-019 Full Workday solution for life sciences (pharma) | P3 | proposed | yes |
