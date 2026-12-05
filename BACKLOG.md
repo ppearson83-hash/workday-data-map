@@ -3379,7 +3379,7 @@ Personas: ceo, cfo, chro, ciso, caio, manager, employee. From wishes: CISO-05, C
 
 ### SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status picked
 
 **Problem.** The design never updates event rows, yet the law requires leavers' and rejected candidates' data to be deleted on schedule and a subject access request answered within one month. Without a designed erasure path the event log is a liability.
 
