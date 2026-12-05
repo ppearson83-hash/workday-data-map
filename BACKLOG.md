@@ -1146,7 +1146,7 @@ Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule rel
 
 ### AI-046 Share the nightly eval allowance so every scorecard runs
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The nightly evals ran for the first time since 3 December, but the live-tool pack (multi-turn agent calls with tool definitions) used 6,546 of the 7,000 free units, was refused before finishing and reported the whole pack as skipped; the map pack then found the share empty. Question-to-SQL goes through its own share.
 
@@ -1765,7 +1765,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
 
@@ -9024,7 +9024,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-020, IND-021, IND-022, IND-02
 
 ### IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in banking and capital markets have no ready build to start from.
 
@@ -9040,7 +9040,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-024, IND-026. Evidence:
 
 ### IND-008 Full Workday solution for healthcare providers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in healthcare providers have no ready build to start from.
 
@@ -9088,7 +9088,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-011 Full Workday solution for not-for-profit
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in not-for-profit have no ready build to start from.
 
@@ -9104,7 +9104,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-012 Full Workday solution for manufacturing and distribution
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in manufacturing and distribution have no ready build to start from.
 
@@ -9120,7 +9120,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-013 Full Workday solution for retail and consumer
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in retail and consumer have no ready build to start from.
 
@@ -9136,7 +9136,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-014 Full Workday solution for energy and utilities
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in energy and utilities have no ready build to start from.
 
@@ -9152,7 +9152,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-015 Full Workday solution for real estate
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in real estate have no ready build to start from.
 
@@ -9168,7 +9168,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-019 Full Workday solution for life sciences (pharma)
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.
 
@@ -9201,7 +9201,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-021 Full Workday solution for health insurers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Health insurers have no ready build to start from.
 
@@ -9217,7 +9217,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-022 Full Workday solution for insurance brokers and MGAs
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Insurance brokers and MGAs have no ready build to start from.
 
@@ -9233,7 +9233,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-023 Full Workday solution for reinsurers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Reinsurers have no ready build to start from.
 
@@ -9249,7 +9249,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-024 Full Workday solution for asset managers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Asset managers have no ready build to start from.
 
@@ -9265,7 +9265,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-025 Full Workday solution for P&C insurance carriers
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** P&C insurance carriers have no ready build to start from.
 
@@ -9281,7 +9281,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-026 Full Workday solution for retail banks
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Retail banks have no ready build to start from.
 

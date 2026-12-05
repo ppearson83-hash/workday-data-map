@@ -6,6 +6,7 @@ name: migrate-sync
 # Runs from main only, so the secrets stay out of reach of pull requests. The log is public: the full result is
 # sealed (timeline/seal.sh) and only a scrubbed copy prints, with each count as its size band (SEC-048, INT-044).
 # Read it with migrate/tools/fetch_run.sh <run id> <dir>.
+# MIGRATION RULE MIG-15 (migrate/PLAYBOOK.md)
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +14,10 @@ on:
         description: 'Write to Business Central (false = dry run)'
         type: boolean
         default: false
+      company:
+        description: 'Company key from MIGRATE_COMPANIES in the settings (blank when the settings hold one company)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -47,6 +52,7 @@ jobs:
       - name: Run the sync
         env:
           APPLY: ${{ inputs.apply }}
+          COMPANY: ${{ inputs.company }}  # INT-032: one company per run; the CLI refuses a key the settings do not name
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
@@ -54,7 +60,10 @@ jobs:
           # The full result is written here and sealed below, never printed.
           MIGRATE_SEAL_DIR: ${{ github.workspace }}/out
         run: |
-          if [ "$APPLY" = "true" ]; then node migrate/cli.mjs sync --apply; else node migrate/cli.mjs sync; fi
+          # A company key is lower-case letters, digits and _: anything else (such as "--apply") is refused here.
+          if [ -n "$COMPANY" ] && ! [[ "$COMPANY" =~ ^[a-z0-9][a-z0-9_]{0,30}$ ]]; then echo "failed: code=one_company_per_run"; exit 1; fi
+          if [ "$APPLY" = "true" ]; then node migrate/cli.mjs sync ${COMPANY:+--company "$COMPANY"} --apply
+          else node migrate/cli.mjs sync ${COMPANY:+--company "$COMPANY"}; fi
       - name: Seal
         if: always()
         run: |

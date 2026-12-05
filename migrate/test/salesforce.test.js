@@ -203,7 +203,7 @@ test('masters runs Workday rows through staging into Salesforce, with the same p
 test('the CLI runs Salesforce without Business Central settings and refuses commands it has no target for', async () => {
   const { run } = await import('../cli.mjs');
   await assert.rejects(run('history', { target: 'salesforce' }, env), e => e.code === 'target_command_unsupported');
-  await assert.rejects(run('masters', { target: 'salesforce' }, {}), e => e.code === 'salesforce_not_configured');
+  await assert.rejects(run('masters', { target: 'salesforce' }, { MIGRATE_PARAMS: { company: 'WD-CO' } }), e => e.code === 'salesforce_not_configured');
   const { loadConfig } = await import('../src/run.js');
   const { salesforceConfig } = await import('../src/targets/salesforce.js');
   assert.throws(() => salesforceConfig(loadConfig(), loadSalesforcePack(), ['vendor']), e => e.code === 'not_in_connector');

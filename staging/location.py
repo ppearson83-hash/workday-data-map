@@ -44,6 +44,7 @@ def manifest_sources(run_dir) -> list:
     return [s.get('source') for s in (m.get('schemas') or {}).values()]
 
 
+# MIGRATION RULE MIG-12 (migrate/PLAYBOOK.md)
 def require_private(path, sources) -> Path:
     """The folder a run is written to or read from. Tenant runs must be private; synthetic runs may be anywhere."""
     if synthetic(sources):

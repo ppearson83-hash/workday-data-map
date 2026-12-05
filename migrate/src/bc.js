@@ -25,6 +25,7 @@ export class BcClient {
   assertWritable(method) {
     if (method === 'GET') return;
     if (this.readOnly) throw new Error(`read-only Business Central client refused ${method}`);
+    // MIGRATION RULE MIG-03 (migrate/PLAYBOOK.md)
     if (!this.cfg.writeEnabled) throw new Error('writes are disabled (MIGRATE_WRITE_ENABLED is not 1 or true)');
     if (!this.cfg.allowed.includes(this.cfg.environment)) throw new Error(`environment "${this.cfg.environment}" is not on MIGRATE_ALLOWED_ENVIRONMENTS`);
   }
@@ -55,6 +56,7 @@ export class BcClient {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...(body !== undefined && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers },
         body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
       });
+      // MIGRATION RULE MIG-07 (migrate/PLAYBOOK.md)
       // A write that timed out at the gateway may still have been committed, so only GETs retry on 503/504.
       if ((res.status === 429 || (method === 'GET' && (res.status === 503 || res.status === 504))) && attempt < this.maxRetries) {
         const ra = Number(res.headers?.get?.('retry-after'));

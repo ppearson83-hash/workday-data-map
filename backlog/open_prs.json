@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/478"
  },
  {
-  "number": 479,
-  "title": "HC-UX: Health checks page in the design system reference layout",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/479"
- },
- {
   "number": 483,
   "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
   "state": "Ready for review",
@@ -48,88 +42,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
  },
  {
-  "number": 486,
-  "title": "IND-020: Full Workday solution for life insurance",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/486"
- },
- {
   "number": 487,
   "title": "INT-026: extract open Workday items and load carried ones into the inbox (core 0062)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/487"
- },
- {
-  "number": 488,
-  "title": "IND-023: Reinsurer Workday solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/488"
- },
- {
-  "number": 489,
-  "title": "IND-008: healthcare provider industry solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/489"
- },
- {
-  "number": 490,
-  "title": "IND-024: asset management industry solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/490"
- },
- {
-  "number": 491,
-  "title": "IND-022: insurance broker and MGA Workday solution",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/491"
- },
- {
-  "number": 492,
-  "title": "IND-015: full Workday solution for real estate (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/492"
- },
- {
-  "number": 493,
-  "title": "IND-014: energy and utilities Workday solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/493"
- },
- {
-  "number": 494,
-  "title": "IND-021: full Workday solution for health insurers",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/494"
- },
- {
-  "number": 495,
-  "title": "IND-019: life sciences (pharma) industry model and full Workday solution",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/495"
- },
- {
-  "number": 496,
-  "title": "IND-011: full Workday solution for not-for-profit (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/496"
- },
- {
-  "number": 497,
-  "title": "IND-025: Full Workday solution for P&C insurance carriers (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/497"
- },
- {
-  "number": 498,
-  "title": "IND-026: retail and commercial bank Workday solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/498"
- },
- {
-  "number": 499,
-  "title": "IND-013: retail and consumer industry solution",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/499"
  },
  {
   "number": 500,
@@ -138,34 +54,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/500"
  },
  {
-  "number": 501,
-  "title": "IND-012: full manufacturing and distribution Workday solution",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/501"
- },
- {
   "number": 502,
   "title": "IND-009: higher education industry solution (funds, grants, gifts, academic appointments, sabbaticals)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/502"
- },
- {
-  "number": 503,
-  "title": "CONN-001 L1: the person mark follows the token",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/503"
- },
- {
-  "number": 504,
-  "title": "AI-046: each eval pack gets its own slice of the eval share",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/504"
- },
- {
-  "number": 505,
-  "title": "INT-042: keep the Salesforce titles load request (0054)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/505"
  },
  {
   "number": 507,
@@ -180,9 +72,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/508"
  },
  {
-  "number": 509,
-  "title": "CI-007: tools/precheck.sh before you push; pipeline runs pytest once",
+  "number": 510,
+  "title": "INT-044: seal the manual migration run's result; no exact counts in public logs",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/509"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/510"
+ },
+ {
+  "number": 511,
+  "title": "CONN-002 step 2: capture reads through the broker (tenant-read, no secrets)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/511"
+ },
+ {
+  "number": 512,
+  "title": "CI-007: run e2e only when what it serves can change",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/512"
  }
 ]

@@ -16,7 +16,7 @@ import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
+export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url), { ledgerMapFile } = {}) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
   const ids = new Set();
   for (const e of cfg.entities) {
@@ -25,7 +25,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
     for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
   }
   // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
-  cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
+  // INT-032: a company may name its own map of the same shape (migrate/src/company.js checks the file name).
+  cfg.ledger_map = loadLedgerMap(new URL(ledgerMapFile || cfg.ledger_map_file || './ledger_map.json', path));
   // INT-025: worker data moves only inside the published people scope.
   cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
   const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
@@ -196,6 +197,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   // The target is an adapter of five calls; Business Central is the default. Another target reads the same staged rows.
   const custom = !!target; target = custom ? checkAdapter(target) : businessCentral(bc, cfg);
   // Another target reads staged rows only: it never sees source-shaped rows, and never skips the staging rules.
+  // MIGRATION RULE MIG-21 (migrate/PLAYBOOK.md)
   if (custom && via !== 'staging') { const err = new Error('a target other than Business Central runs through staging only'); err.code = 'target_needs_staging'; throw err; }
   const targetName = custom ? String(target.capabilities()?.target || '') : 'business_central';
   await target.open?.();
@@ -203,6 +205,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
     // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
+    // MIGRATION RULE MIG-09 (migrate/PLAYBOOK.md)
     if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
     // The sign-off names who receives the worker data: it does not carry over to another target. Another target
     // is not shown worker rows even on a dry run unless the scope names it.
@@ -228,6 +231,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     // Field names of the source rows (never values), so a new source can be mapped without printing records.
     if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
+    // MIGRATION RULE MIG-05 (migrate/PLAYBOOK.md)
     if (apply && (plan.rejects.length || Object.keys(staging?.stage_rejects || {}).length)) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
       const done = await target.apply(entity, plan, { staged: !!staging });
@@ -341,6 +345,7 @@ export function syncWindow(cfg, now = new Date()) {
   const ym = d => d.toISOString().slice(0, 7);
   return { from: ym(start) < cfg.history.from ? cfg.history.from : ym(start), to: ym(end) };
 }
+// MIGRATION RULE MIG-01 (migrate/PLAYBOOK.md)
 export async function sync(c, cfg, { apply = false, now = new Date(), steps: custom } = {}) {
   const s = cfg.sync || {};
   const { from, to } = syncWindow(cfg, now);
