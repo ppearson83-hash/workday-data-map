@@ -4939,7 +4939,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-03, CEO-19. Depends on: PSA-007, PS
 
 ### PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.
 
@@ -5591,7 +5591,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Eviden
 
 ### FIN-035 Per-company close controls: second controller and no skipping checked tasks
 
-P3 · value 5 · effort S · feature · status in_progress
+P3 · value 5 · effort S · feature · status done
 
 **Problem.** FIN-009's close lets one non-drafting controller close, and a checked task can be marked not applicable. Some companies will want stricter control. Raised as an optional low finding in Security's review of #455.
 

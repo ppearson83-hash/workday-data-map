@@ -76,8 +76,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-035 Per-company close controls: second controller and no skipping checked tasks | P3 | in_progress | yes |
-| 2 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
+| 1 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
 
@@ -85,8 +84,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
-| 2 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | picked | yes |
+| 1 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | in_progress | yes |
+| 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
 | 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
 | 4 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 

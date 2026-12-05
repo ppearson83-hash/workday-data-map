@@ -420,7 +420,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "PSA-013",
