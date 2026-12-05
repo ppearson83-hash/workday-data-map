@@ -10,5 +10,5 @@ SAAS_CT_003,SAAS_CU_003,SAAS_CO_UK,Subscription order form,1,SAAS_SI_GROWTH,60,3
 SAAS_CT_003,SAAS_CU_003,SAAS_CO_UK,Subscription order form,2,SAAS_SI_TRAINING,4,600,GBP,2027-03-01,2027-03-31,On delivery
 SAAS_CT_004,SAAS_CU_004,SAAS_CO_UK,Term licence order form,1,SAAS_SI_ONPREM,1,45000,EUR,2027-04-01,2028-03-31,Annual in advance
 SAAS_CT_005,SAAS_CU_005,SAAS_CO_AU,Self-serve plan,1,SAAS_SI_STARTER,10,38,AUD,2027-01-01,2027-12-31,Monthly in advance by card
-SAAS_CT_IC_UK,SAAS_CO_UK,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_GROWTH,0,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent
-SAAS_CT_IC_AU,SAAS_CO_AU,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_GROWTH,0,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent
+SAAS_CT_IC_UK,SAAS_CO_UK,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_IC_FEE,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent
+SAAS_CT_IC_AU,SAAS_CO_AU,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_IC_FEE,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent

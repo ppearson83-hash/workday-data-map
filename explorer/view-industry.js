@@ -12,12 +12,12 @@ let F = null, loading = null, S = null, sLoading = null;
 const getJson = rel => fetch(new URL(rel, import.meta.url)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 const load = () => loading ||= getJson('../industry/frameworks.json').catch(e => { loading = null; throw e; });
 const loadSolutions = () => sLoading ||= getJson('../industry/solutions/index.json').catch(e => { sLoading = null; throw e; });
-const solutionFor = id => S?.solutions.find(s => s.industry === id);
+const solutionFor = id => S?.solutions?.find(s => s.industry === id);
 const METHOD_LABEL = { api: 'API load', eib: 'Load file', guided: 'Checklist', delivered: 'Delivered', integration: 'Integration' };
 
 const dname = id => F.decisions.find(d => d.id === id)?.name || id;
 const num = id => id.slice(1).padStart(2, '0');
-const dpill = id => `<span class="pill ind-d" title="${esc(dname(id))}">${num(id)}</span>`;
+const dpill = id => `<span class="pill ind-d" title="${esc(dname(id))}">${esc(num(id))}</span>`;
 
 function decisionsGrid(answers) {
   return `<div class="ind-decisions">${F.decisions.map(d => `<article class="ds-card ind-dec">
@@ -75,7 +75,7 @@ function detail(id, subId) {
     <h2>Accelerators</h2>${accelerators(ind.accelerators)}`;
 }
 
-const csvCell = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+const csvCell = v => { const s = /^[=+\-@]/.test(v) ? `'${v}` : v; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const csvHref = f => 'data:text/csv;charset=utf-8,' + encodeURIComponent([f.columns, ...f.lines].map(r => r.map(csvCell).join(',')).join('\n') + '\n');
 const links = (list, href) => list.map(x => `<a class="pill" href="${href(x)}">${esc(x)}</a>`).join(' ');
 const bpLinks = list => links(list, b => `#processes/${encodeURIComponent(b)}`);
@@ -103,6 +103,7 @@ function component(c) {
 
 function solutionView(ind) {
   const s = solutionFor(ind.id);
+  if (S?.error) return `<article class="ds-card ind-head" id="ind-detail"><p class="desc">Couldn't load the industry solutions (${esc(S.error)}). Reload the page to try again.</p></article>`;
   const back = `<p><a class="ds-btn ds-btn--ghost" href="#industry/${esc(ind.id)}">${esc(ind.name)} model</a> <a class="ds-btn ds-btn--ghost" href="#industry">All models</a></p>`;
   if (!s) return `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)} · Workday solution</span><h2>${esc(ind.name)}</h2>
     <p class="desc">The full Workday solution for this industry is being built, one industry at a time.</p>${back}</article>`;
@@ -139,7 +140,7 @@ function render(arg = '') {
 
 async function open(arg) {
   const el = $('#v-industry');
-  try { [F, S] = await Promise.all([F || load(), S || loadSolutions().catch(() => null)]); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the industry models (${esc(e.message)}). Reload the page to try again.</p>`; return; }
+  try { [F, S] = await Promise.all([F || load(), (S && !S.error) ? S : loadSolutions().catch(e => ({ error: e.message }))]); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the industry models (${esc(e.message)}). Reload the page to try again.</p>`; return; }
   render(arg || '');
 }
 

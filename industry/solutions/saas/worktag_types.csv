@@ -1,6 +1,6 @@
 Worktag,Workday object,Delivered or custom,Value owner,Values come from,Required on
 Company,Company,Delivered,Group financial controller,Load file companies.csv,Every journal line
-Cost center,Cost center,Delivered,FP&A lead,Load file cost_centers.csv,Every income statement line except revenue
+Cost center,Cost center,Delivered,FP&A lead,Load file cost_centers.csv,"Payroll and operating expense lines, hosting and services cost of revenue, and capital assets"
 Region,Region,Delivered,Revenue operations lead,Load file regions.csv,Revenue and sales and marketing spend
 Division,Custom organization (Division),Custom,CFO,Load file divisions.csv,Revenue
 Revenue category,Revenue category,Delivered,Revenue accounting manager,Load file revenue_categories.csv,Revenue and deferred revenue

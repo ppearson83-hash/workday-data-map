@@ -11,3 +11,4 @@ SAAS_SI_IMPL_TM,Implementation services (time and materials),Services,SAAS_RC_PS
 SAAS_SI_IMPL_FIXED,Implementation package (fixed fee),Services,SAAS_RC_PS_FIXED,SAAS_PT_NONE,SAAS_DV_SERVICES,Package,15000,As milestones are accepted
 SAAS_SI_TRAINING,Administrator training course,Services,SAAS_RC_TRAINING,SAAS_PT_NONE,SAAS_DV_SERVICES,Seat,750,When the course is delivered
 SAAS_SI_SUPPORT,Premium support,Support,SAAS_RC_SUPPORT,SAAS_PT_NONE,SAAS_DV_SERVICES,Percent of subscription,20,Ratably over the support term
+SAAS_SI_IC_FEE,Intercompany reseller fee (cost plus),Intercompany,SAAS_RC_IC_FEE,SAAS_PT_NONE,SAAS_DV_PLATFORM,Monthly charge,0,Monthly: the reseller's platform costs plus an 8 percent mark-up; eliminated at consolidation

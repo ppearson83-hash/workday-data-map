@@ -96,7 +96,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6350,Bank charges,Expense,SAAS_S_GA,Cost center,D6,
 6360,Bad debt expense,Expense,SAAS_S_GA,Customer,D5,
 6370,Office supplies and sundry,Expense,SAAS_S_GA,Cost center;Spend category,D1,
-6380,Management fee expense (transfer pricing),Expense,SAAS_S_GA,Intercompany affiliate,D8,Cost-plus charge from the parent; eliminated on consolidation
+6380,Intercompany management fee - platform (transfer pricing),Expense,SAAS_S_COR,Intercompany affiliate,D8,Cost-plus platform charge from the parent; cost of revenue for the resellers; eliminated on consolidation
 6400,Depreciation - computer equipment,Expense,SAAS_S_DA,Cost center,D5,
 6410,Depreciation - furniture and leasehold,Expense,SAAS_S_DA,Cost center,D5,
 6420,Depreciation - right-of-use assets,Expense,SAAS_S_DA,Cost center,D3,

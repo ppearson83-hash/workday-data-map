@@ -27,7 +27,7 @@
      "file": "fiscal_schedule.csv",
      "method": "guided",
      "tb": "foundation.fiscal_schedule",
-     "what": "Calendar year with twelve monthly periods and a thirteenth adjustment period for year-end entries.",
+     "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
      "tables": [
       "fiscal_schedule",
       "fiscal_year",
@@ -170,6 +170,240 @@
          "Year-end adjustments 2027",
          "2027-12-31",
          "2027-12-31",
+         "Adjustment"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P01",
+         "Jan 2028",
+         "2028-01-01",
+         "2028-01-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P02",
+         "Feb 2028",
+         "2028-02-01",
+         "2028-02-29",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P03",
+         "Mar 2028",
+         "2028-03-01",
+         "2028-03-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P04",
+         "Apr 2028",
+         "2028-04-01",
+         "2028-04-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P05",
+         "May 2028",
+         "2028-05-01",
+         "2028-05-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P06",
+         "Jun 2028",
+         "2028-06-01",
+         "2028-06-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P07",
+         "Jul 2028",
+         "2028-07-01",
+         "2028-07-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P08",
+         "Aug 2028",
+         "2028-08-01",
+         "2028-08-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P09",
+         "Sep 2028",
+         "2028-09-01",
+         "2028-09-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P10",
+         "Oct 2028",
+         "2028-10-01",
+         "2028-10-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P11",
+         "Nov 2028",
+         "2028-11-01",
+         "2028-11-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P12",
+         "Dec 2028",
+         "2028-12-01",
+         "2028-12-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2028",
+         "P13",
+         "Year-end adjustments 2028",
+         "2028-12-31",
+         "2028-12-31",
+         "Adjustment"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P01",
+         "Jan 2029",
+         "2029-01-01",
+         "2029-01-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P02",
+         "Feb 2029",
+         "2029-02-01",
+         "2029-02-28",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P03",
+         "Mar 2029",
+         "2029-03-01",
+         "2029-03-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P04",
+         "Apr 2029",
+         "2029-04-01",
+         "2029-04-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P05",
+         "May 2029",
+         "2029-05-01",
+         "2029-05-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P06",
+         "Jun 2029",
+         "2029-06-01",
+         "2029-06-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P07",
+         "Jul 2029",
+         "2029-07-01",
+         "2029-07-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P08",
+         "Aug 2029",
+         "2029-08-01",
+         "2029-08-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P09",
+         "Sep 2029",
+         "2029-09-01",
+         "2029-09-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P10",
+         "Oct 2029",
+         "2029-10-01",
+         "2029-10-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P11",
+         "Nov 2029",
+         "2029-11-01",
+         "2029-11-30",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P12",
+         "Dec 2029",
+         "2029-12-01",
+         "2029-12-31",
+         "Standard"
+        ],
+        [
+         "SAAS_FY_CAL",
+         "FY2029",
+         "P13",
+         "Year-end adjustments 2029",
+         "2029-12-31",
+         "2029-12-31",
          "Adjustment"
         ]
        ]
@@ -2157,12 +2391,12 @@
         ],
         [
          "6380",
-         "Management fee expense (transfer pricing)",
+         "Intercompany management fee - platform (transfer pricing)",
          "Expense",
-         "SAAS_S_GA",
+         "SAAS_S_COR",
          "Intercompany affiliate",
          "D8",
-         "Cost-plus charge from the parent; eliminated on consolidation"
+         "Cost-plus platform charge from the parent; cost of revenue for the resellers; eliminated on consolidation"
         ],
         [
          "6400",
@@ -2433,7 +2667,7 @@
          "Delivered",
          "FP&A lead",
          "Load file cost_centers.csv",
-         "Every income statement line except revenue"
+         "Payroll and operating expense lines, hosting and services cost of revenue, and capital assets"
         ],
         [
          "Region",
@@ -2742,7 +2976,7 @@
          "Usage and overage",
          "Recurring revenue",
          "4010",
-         "2100"
+         ""
         ],
         [
          "SAAS_RC_SUPPORT",
@@ -2817,7 +3051,7 @@
         "Spend category ID",
         "Name",
         "Hierarchy",
-        "Expense account",
+        "Ledger account",
         "Tracked as asset",
         "Prepaid"
        ],
@@ -3177,6 +3411,17 @@
          "Percent of subscription",
          "20",
          "Ratably over the support term"
+        ],
+        [
+         "SAAS_SI_IC_FEE",
+         "Intercompany reseller fee (cost plus)",
+         "Intercompany",
+         "SAAS_RC_IC_FEE",
+         "SAAS_PT_NONE",
+         "SAAS_DV_PLATFORM",
+         "Monthly charge",
+         "0",
+         "Monthly: the reseller's platform costs plus an 8 percent mark-up; eliminated at consolidation"
         ]
        ]
       }
@@ -5263,8 +5508,8 @@
          "SAAS_CO_US",
          "Intercompany reseller agreement",
          "1",
-         "SAAS_SI_GROWTH",
-         "0",
+         "SAAS_SI_IC_FEE",
+         "1",
          "0",
          "USD",
          "2027-01-01",
@@ -5277,8 +5522,8 @@
          "SAAS_CO_US",
          "Intercompany reseller agreement",
          "1",
-         "SAAS_SI_GROWTH",
-         "0",
+         "SAAS_SI_IC_FEE",
+         "1",
          "0",
          "USD",
          "2027-01-01",
@@ -5468,7 +5713,7 @@
    "counts": {
     "components": 32,
     "files": 33,
-    "lines": 500
+    "lines": 527
    }
   }
  ]

@@ -17,7 +17,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "Calendar year with twelve monthly periods and a thirteenth adjustment period for year-end entries.",
+   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",

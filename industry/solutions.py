@@ -13,7 +13,7 @@ data in data/, load the template-backed files through Tenant Build's own templat
 with industry/score.py: a solution must score as its own industry.
 Stdlib only. Our own words; every company, person, address and ID in a solution is invented.
 """
-import csv, json, os, sys
+import csv, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOL = os.path.join(HERE, 'solutions')
@@ -46,14 +46,28 @@ def split(v):
 def load(industry):
     """The solution with every file read: {'meta': solution.json, 'files': {name: (head, rows)}}."""
     d = os.path.join(SOL, industry)
-    meta = json.load(open(os.path.join(d, 'solution.json'), encoding='utf-8'))
+    with open(os.path.join(d, 'solution.json'), encoding='utf-8') as f:
+        meta = json.load(f)
     files = {f: read_csv(os.path.join(d, f)) for f in sorted(os.listdir(d)) if f.endswith('.csv')}
     return {'meta': meta, 'files': files}
 
 
+def decision_ids():
+    with open(os.path.join(HERE, 'frameworks.json'), encoding='utf-8') as f:
+        return {d['id'] for d in json.load(f)['decisions']}
+
+
 def problems(sol):
     """Everything wrong inside one solution, as readable strings. Empty means it holds together."""
+    try:
+        return _problems(sol)
+    except KeyError as e:
+        return [f'missing field or column {e}']
+
+
+def _problems(sol):
     meta, files, out = sol['meta'], sol['files'], []
+    decisions = decision_ids()
     D = {f: as_dicts(*files[f]) for f in files}
     named = []
     for c in meta['components']:
@@ -62,6 +76,9 @@ def problems(sol):
                 out.append(f"component {c.get('id')}: no {k}")
         if c.get('method') not in METHODS:
             out.append(f"component {c['id']}: method {c.get('method')} is not one of {sorted(METHODS)}")
+        for d in c.get('decisions', []):
+            if d not in decisions:
+                out.append(f"component {c['id']}: decision {d} is not one of the eight")
         if c.get('kind') not in KINDS:
             out.append(f"component {c['id']}: kind {c.get('kind')} is not setup or proof")
         for f in [c.get('file')] + c.get('also', []):
@@ -71,6 +88,10 @@ def problems(sol):
                     out.append(f"component {c['id']}: file {f} is missing")
                 elif not files[f][1]:
                     out.append(f"component {c['id']}: file {f} has no rows")
+    for rid, r in meta.get('recipes', {}).items():
+        for k in ('how', 'bps', 'tables'):
+            if k not in r:
+                out.append(f'recipe {rid}: no {k}')
     for f in files:
         if f not in named:
             out.append(f'{f} is not named by any component')
@@ -105,7 +126,9 @@ def problems(sol):
     for f, col in [('companies.csv', 'Company ID'), ('ledger_accounts.csv', 'Account number'), ('account_summaries.csv', 'Summary ID'),
                    ('security_groups.csv', 'Group name'), ('sales_items.csv', 'Sales item ID'), ('spend_categories.csv', 'Spend category ID'),
                    ('revenue_categories.csv', 'Revenue category ID'), ('job_profiles.csv', 'Job profile ID'), ('locations.csv', 'Location ID'),
-                   ('cost_centers.csv', 'Organisation ID'), ('supervisory_orgs.csv', 'Organisation ID'), ('regions.csv', 'Region ID')]:
+                   ('cost_centers.csv', 'Organisation ID'), ('supervisory_orgs.csv', 'Organisation ID'), ('regions.csv', 'Region ID'),
+                   ('customers.csv', 'Customer ID'), ('divisions.csv', 'Organization ID'), ('integrations.csv', 'Integration ID'),
+                   ('plan_tiers.csv', 'Worktag value ID'), ('job_families.csv', 'Job family ID'), ('journal_sources.csv', 'Journal source ID')]:
         unique(f, col)
     need('companies.csv', 'Fiscal schedule', ids('fiscal_schedule.csv', 'Fiscal schedule ID'), 'fiscal schedule')
     need('companies.csv', 'Company hierarchy', ids('company_hierarchy.csv', 'Hierarchy ID'), 'company hierarchy')
@@ -116,13 +139,21 @@ def problems(sol):
     for r in D.get('ledger_accounts.csv', []):
         if r['Account type'] not in ACCOUNT_TYPES:
             out.append(f"ledger_accounts.csv: account {r['Account number']} has type {r['Account type']}")
+        if r['Decision'] not in decisions:
+            out.append(f"ledger_accounts.csv: account {r['Account number']} has decision {r['Decision']}")
+    # free-text account columns: every four-digit number in them must be an account in the chart
+    for f, col in [('posting_rules.csv', 'Ledger account'), ('projects.csv', 'Capitalise to')]:
+        for r in D.get(f, []):
+            for n in re.findall(r'\b\d{4}\b', r[col]):
+                if n not in accounts:
+                    out.append(f'{f}: {col} names account {n}, which is not in the chart')
     need('account_sets.csv', 'Used by', companies, 'company', many=True)
     need('books.csv', 'Companies', companies, 'company', many=True)
     need('regions.csv', 'Parent', ids('regions.csv', 'Region ID'), 'region')
     need('divisions.csv', 'Superior', ids('divisions.csv', 'Organization ID'), 'division')
     need('revenue_categories.csv', 'Revenue account', accounts, 'account')
     need('revenue_categories.csv', 'Deferred revenue account', accounts, 'account')
-    need('spend_categories.csv', 'Expense account', accounts, 'account')
+    need('spend_categories.csv', 'Ledger account', accounts, 'account')
     need('sales_items.csv', 'Revenue category', ids('revenue_categories.csv', 'Revenue category ID'), 'revenue category')
     need('sales_items.csv', 'Plan tier', ids('plan_tiers.csv', 'Worktag value ID'), 'plan tier')
     need('sales_items.csv', 'Division', ids('divisions.csv', 'Organization ID'), 'division')

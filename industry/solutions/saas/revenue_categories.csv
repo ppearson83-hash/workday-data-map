@@ -1,6 +1,6 @@
 Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
 SAAS_RC_SUB,Subscription,Recurring revenue,4000,2100
-SAAS_RC_USAGE,Usage and overage,Recurring revenue,4010,2100
+SAAS_RC_USAGE,Usage and overage,Recurring revenue,4010,
 SAAS_RC_SUPPORT,Premium support,Recurring revenue,4120,2120
 SAAS_RC_LICENCE,Term licence,Non-recurring revenue,4020,2100
 SAAS_RC_PS_TM,Professional services - time and materials,Non-recurring revenue,4100,2110
