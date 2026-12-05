@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+RTL_JL_H1,H1 Associate,Hourly,RTL_GR_H1
+RTL_JL_H2,H2 Senior associate and keyholder,Hourly,RTL_GR_H2
+RTL_JL_H3,H3 Team leader and shift supervisor,Hourly,RTL_GR_H3
+RTL_JL_S1,S1 Assistant manager and specialist,Salaried,RTL_GR_S1
+RTL_JL_S2,S2 Store manager and manager,Salaried,RTL_GR_S2
+RTL_JL_S3,S3 District manager and senior manager,Salaried,RTL_GR_S3
+RTL_JL_S4,S4 Director,Salaried,RTL_GR_S4
+RTL_JL_E1,E1 Executive,Salaried,RTL_GR_E1

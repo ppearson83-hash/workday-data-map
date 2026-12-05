@@ -1,0 +1,5 @@
+Supplier ID,Name,Supplier category,Payment terms,Provider network,How they are paid
+HLT_SUP_001,Sample Valley Medical Group (example),HLT_SUC_CAPITATED,Net 15,HLT_PN_DELEGATED,Recurring monthly capitation invoice from member months; paid by the 10th
+HLT_SUP_002,Placeholder Primary Care Partners (example),HLT_SUC_VALUEBASED,Net 30,HLT_PN_HMO,Annual shared savings settlement once the measurement year closes
+HLT_SUP_003,Fictional Re Company (example),HLT_SUC_REINSURER,Net 30,,Quarterly statement netting ceded premium against recoveries
+HLT_SUP_004,Invented Print and Mail Ltd (example),HLT_SUC_VENDOR,Net 30,,Supplier invoices against a purchase order

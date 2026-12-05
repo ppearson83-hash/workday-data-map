@@ -1,0 +1,10 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+UTIL_LOC_HQ,Example Grid Headquarters,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,1 Example Plaza,,Sampleton,OH,43001,US,no
+UTIL_LOC_SCC,Example Grid System Control Centre,Business site,Control centre,Standard_Hours_40,America/New_York,en_US,USD,40 Placeholder Road,,Sampleton,OH,43002,US,no
+UTIL_LOC_GEN,Example Ridge Generating Station,Business site,Generating station,Standard_Hours_40,America/New_York,en_US,USD,900 Fictional Ridge Road,,Exampleville,OH,43090,US,no
+UTIL_LOC_NORTH,North Operations Service Centre,Business site,Service centre,Standard_Hours_40,America/New_York,en_US,USD,12 Sample Avenue,,Placeholder Falls,OH,43120,US,no
+UTIL_LOC_SOUTH,South Operations Service Centre,Business site,Service centre,Standard_Hours_40,America/Indiana/Indianapolis,en_US,USD,75 Invented Street,,Testburg,IN,46001,US,no
+UTIL_LOC_GASOPS,Gas Operations Centre,Business site,Service centre,Standard_Hours_40,America/New_York,en_US,USD,3 Demo Way,,Sampleton,OH,43003,US,no
+UTIL_LOC_WTP,Fictional Lake Water Treatment Plant,Business site,Treatment plant,Standard_Hours_40,America/Indiana/Indianapolis,en_US,USD,1 Reservoir Lane,,Fictional Lake,IN,46050,US,no
+UTIL_LOC_TRAIN,Example Grid Training Centre and Line School,Business site,Training centre,Standard_Hours_40,America/New_York,en_US,USD,500 Fictional Ridge Road,,Exampleville,OH,43091,US,no
+UTIL_LOC_HYDRO,Sample River Hydro Plant,Business site,Generating station,Standard_Hours_40,America/Vancouver,en_CA,CAD,1 Penstock Road,,Sample River,BC,V0X 1A0,CA,no

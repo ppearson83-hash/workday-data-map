@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+UTIL_RCL_RES,Residential,Rate class,"Electric, gas and water households"
+UTIL_RCL_SMCOM,Small commercial,Rate class,Demand under 50 kW or small gas and water meters
+UTIL_RCL_LCI,Large commercial and industrial,Rate class,Demand-metered and interruptible customers
+UTIL_RCL_LIGHT,Street and area lighting,Rate class,Municipal lighting contracts
+UTIL_RCL_TRANSPORT,Gas transportation only,Rate class,Customers who buy their own gas and pay for delivery
+UTIL_RCL_WHOLESALE,Wholesale and transmission,Rate class,Federal jurisdiction sales and transmission service
+UTIL_RCL_NONE,No rate class,Rate class,Non-tariff revenue and costs not allocated to classes

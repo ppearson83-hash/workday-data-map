@@ -1,0 +1,8 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+IB_CT_001,IB_CU_001,IB_CO_UK,Broking fee agreement,1,IB_SI_FEE_ANNUAL,1,18000,GBP,2027-01-01,2027-12-31,Quarterly in advance
+IB_CT_002,IB_CU_002,IB_CO_UK,Broking fee agreement,1,IB_SI_FEE_ANNUAL,1,65000,GBP,2027-04-01,2028-03-31,Annual in advance
+IB_CT_002,IB_CU_002,IB_CO_UK,Broking fee agreement,2,IB_SI_FEE_PLACEMENT,2,7500,GBP,2027-04-01,2027-04-30,On binding
+IB_CT_003,IB_CU_003,IB_CO_UK,Captive management agreement,1,IB_SI_CAPTIVE_FEE,1,60000,GBP,2027-01-01,2027-12-31,Annual in advance
+IB_CT_004,IB_CU_004,IB_CO_US,Delegated claims agreement,1,IB_SI_CLAIMS_FEE,120,450,USD,2027-01-01,2027-12-31,Monthly in arrears from the claims bordereau
+IB_CT_005,IB_CU_005,IB_CO_UK,Consulting statement of work,1,IB_SI_CONSULT_DAY,12,1600,GBP,2027-02-01,2027-05-31,Monthly in arrears
+IB_CT_IC_CELL,IB_CO_CELL,IB_CO_UK,Intercompany management agreement,1,IB_SI_IC_MGMT,12,10000,GBP,2027-01-01,2027-12-31,Monthly; eliminated at consolidation

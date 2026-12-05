@@ -1,0 +1,9 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+MFG_WS_US_5X8_DAY,US 5 x 8 day shift,40,Monday to Friday 06:00-14:30 with a 30-minute unpaid meal,Plant 1 and Plant 2 day shift
+MFG_WS_US_5X8_BACK,US 5 x 8 back shift,40,Monday to Friday 14:30-23:00 with a 30-minute unpaid meal,Plant 1 assembly and Plant 2 fabrication back shift
+MFG_WS_US_5X8_NIGHT,US 5 x 8 night shift,40,Sunday to Thursday nights 22:30-07:00 with a 30-minute unpaid meal,Plant 1 machining night shift
+MFG_WS_US_223,US 2-2-3 continental (12 hours),42 average,"Two on, two off, three on over a two-week cycle, rotating days and nights every four weeks",Plant 1 maintenance
+MFG_WS_US_10H,Plant 2 summer 4 x 10,40,"Monday to Thursday 10 hours, June to August by agreement",Plant 2 paint line
+MFG_WS_UK_ROT,UK early-late weekly rotation,37.5,"Early and late shifts alternating each week, 7.5 hours a day",UK assembly
+MFG_WS_US_OFFICE,US office 40 hours,40,Monday to Friday 8 hours a day,US salaried staff
+MFG_WS_UK_OFFICE,UK office 37.5 hours,37.5,Monday to Friday 7.5 hours a day,UK salaried staff

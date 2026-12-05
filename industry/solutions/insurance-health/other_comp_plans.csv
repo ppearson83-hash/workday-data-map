@@ -1,0 +1,10 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+HLT_SAL_US,Salary,US base salary,USD,Pay range of the grade,Exempt employees in Example Health Services LLC
+HLT_HR_US,Hourly,US hourly rate,USD,Hourly range of the grade; overtime after 40 hours,"Non-exempt employees: claims, service, enrolment, billing, payables, coding and inside sales"
+HLT_SAL_PH,Salary,Philippine monthly salary,PHP,Monthly range of the grade,Employees in Example Health Services Philippines Inc
+HLT_COM_SENIOR,Commission,Senior and individual plan sales commission,USD,"Fixed amount per approved enrolment on top of the hourly rate (inside sales are non-exempt, so commission counts in the overtime rate)" ; within the regulator's agent pay limits; charged back if the member leaves within three months",Senior plan sales representatives
+HLT_COM_GROUP,Commission,Group account executive commission,USD,70/30 base and variable; 2% of first-year premium on new groups and 0.5% on renewals,Group account executives
+HLT_ALW_ONCALL,Allowance,Clinical weekend on-call allowance,USD,400 per on-call weekend,Utilisation management nurses and medical directors on the urgent review rota
+HLT_ALW_BILINGUAL,Allowance,Bilingual allowance,USD,1.50 per hour,Member services and enrolment staff who pass the language assessment
+HLT_ALW_NIGHT_PH,Allowance,Night shift differential,PHP,10% of the hourly rate for hours between 22:00 and 06:00 (statutory minimum),Manila employees on the night shift
+HLT_ALW_LICENCE,Allowance,Licence renewal allowance,USD,Licence and continuing education fees up to 750 a year,"Nurses, physicians, pharmacists, coders and licensed sales staff"

@@ -1,0 +1,6 @@
+Purchase item group ID,Name,What it holds
+MFG_PIG_RAW,Raw materials,"Bar stock, plate and castings bought against MRP-planned purchase orders"
+MFG_PIG_COMP,Purchased components,"Motors, seals and bearings"
+MFG_PIG_PACK,Packaging,Crates and pallets
+MFG_PIG_MRO,MRO spares,Maintenance spares stocked in the plant stores
+MFG_PIG_CONSUM,Shop consumables and PPE,"Cutting inserts, oils, gloves and eye protection issued from stores"

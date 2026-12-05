@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+RE_CCH_ALL,All cost centers,,,
+RE_CCH_SITE,Site operations,RE_CCH_ALL,RE_CC_ENG;RE_CC_CLEAN;RE_CC_SECURITY;RE_CC_RESI,Property operating expenses: recoverable from tenants through service charges and common area maintenance where the lease allows
+RE_CCH_FEE,Property management and leasing,RE_CCH_ALL,RE_CC_PM;RE_CC_LEASING,Cost of the fee business: set against management and leasing fee income
+RE_CCH_INV,Investment and asset management,RE_CCH_ALL,RE_CC_INVEST;RE_CC_ASSET,Investment management expenses; deal costs on completed acquisitions are capitalised
+RE_CCH_DEV,Development,RE_CCH_ALL,RE_CC_DEV,Capitalised to development and capital projects while a project is active; expensed otherwise
+RE_CCH_GA,General and administrative,RE_CCH_ALL,RE_CC_EXEC;RE_CC_FIN;RE_CC_FUNDACC;RE_CC_PEOPLE;RE_CC_IT;RE_CC_LEGAL,General and administrative

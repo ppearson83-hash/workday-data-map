@@ -1,0 +1,9 @@
+Reason ID,Name,Voluntary,Regretted by default
+RTL_TR_SEASON_END,End of seasonal contract,No,No
+RTL_TR_RESIGN_EDUCATION,Resignation: returning to education,Yes,No
+RTL_TR_RESIGN_PAY,Resignation: pay or hours elsewhere,Yes,Yes
+RTL_TR_RESIGN_SCHEDULE,Resignation: schedule or availability,Yes,Yes
+RTL_TR_ABANDON,Job abandonment (three shifts missed without contact),Yes,No
+RTL_TR_MISCONDUCT_THEFT,Gross misconduct: theft or fraud,No,No
+RTL_TR_PERFORMANCE,Performance,No,No
+RTL_TR_STORE_CLOSURE,Redundancy: store closure,No,No

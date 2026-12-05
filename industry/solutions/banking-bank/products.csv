@@ -1,0 +1,14 @@
+Worktag value ID,Name,Custom worktag,Notes
+BANK_PD_MORT_FIX,Fixed-rate mortgage,Product,Two and five year fixes; hedged with swaps
+BANK_PD_MORT_VAR,Variable-rate mortgage,Product,Tracker and standard variable rate
+BANK_PD_MORT_BTL,Buy-to-let mortgage,Product,
+BANK_PD_PLOAN,Personal loan,Product,
+BANK_PD_OVERDRAFT,Arranged overdraft,Product,
+BANK_PD_CARD,Credit card,Product,Issued by the card company
+BANK_PD_CURRENT,Current account,Product,
+BANK_PD_SAVE_INSTANT,Instant access savings,Product,
+BANK_PD_SAVE_FIXED,Fixed term savings,Product,
+BANK_PD_BIZ_LOAN,Business loan,Product,
+BANK_PD_CASH_MGMT,Cash management services,Product,Invoiced corporate services
+BANK_PD_TREASURY,Treasury and liquidity,Product,"Balance sheet management, not sold to customers"
+BANK_PD_NONE,Not product-based,Product,Central costs and overheads

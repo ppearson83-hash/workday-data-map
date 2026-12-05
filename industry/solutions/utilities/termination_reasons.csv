@@ -1,0 +1,8 @@
+Reason ID,Name,Voluntary,Regretted by default
+UTIL_TR_RETIRE,Retirement,Yes,Yes
+UTIL_TR_RESIGN,Resignation,Yes,Yes
+UTIL_TR_LAYOFF,Layoff by seniority,No,No
+UTIL_TR_CAUSE,Discharge for cause (after the grievance procedure),No,No
+UTIL_TR_QUAL_LOST,Loss of a required licence or qualification,No,No
+UTIL_TR_DRUG,Failed drug or alcohol test,No,No
+UTIL_TR_END_TERM,End of fixed or temporary term,No,No

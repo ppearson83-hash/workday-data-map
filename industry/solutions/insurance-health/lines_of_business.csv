@@ -1,0 +1,8 @@
+Organization ID,Name,Custom organization type,Superior
+HLT_LOB_ALL,All lines of business,Line of business,
+HLT_LOB_GROUP,Commercial group medical,Line of business,HLT_LOB_ALL
+HLT_LOB_INDIV,Individual medical,Line of business,HLT_LOB_ALL
+HLT_LOB_SENIOR,Senior plans,Line of business,HLT_LOB_ALL
+HLT_LOB_STATE,State managed care,Line of business,HLT_LOB_ALL
+HLT_LOB_ASO,Self-funded plan administration,Line of business,HLT_LOB_ALL
+HLT_LOB_STOPLOSS,Employer stop-loss,Line of business,HLT_LOB_ALL

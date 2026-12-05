@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Product,Start,End
+BANK_PJ_CORE,Replace the core banking platform,BANK_CO_PLC,BANK_CC_TECH,Capital,1440,BANK_PD_CURRENT,2027-01-01,2028-12-31
+BANK_PJ_APP,Mortgage application in the app,BANK_CO_PLC,BANK_CC_TECH,Capital,1440,BANK_PD_MORT_FIX,2027-03-01,2027-12-31
+BANK_PJ_REGCHANGE,Regulatory change: customer outcomes monitoring,BANK_CO_PLC,BANK_CC_COMPLIANCE,Expense,,BANK_PD_NONE,2027-01-01,2027-12-31

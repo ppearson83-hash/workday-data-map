@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+NFP_RT_ANNUAL,Annual review,May to June; the rating decides the step increase,Goals; programme results; safeguarding and values; manager rating,1 to 4
+NFP_RT_PROBATION,End of probation review,Two weeks before probation ends (UK and Kenya),"Goals; safeguarding and values; outcome: confirm, extend or end",Confirm / extend / end
+NFP_RT_DEPLOYMENT,End of deployment review,Within two weeks of returning from an emergency deployment,What went well; wellbeing and recovery leave; learning for the next response,None

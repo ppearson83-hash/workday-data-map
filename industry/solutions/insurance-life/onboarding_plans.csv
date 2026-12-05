@@ -1,0 +1,12 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+LIFE_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,Background and credit check clear; accounts created; data protection training assigned,HR and IT
+LIFE_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign code of conduct and confidentiality agreement; complete right-to-work check,New hire
+LIFE_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Anti-money laundering, data protection and medical data handling training complete",New hire
+LIFE_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager,Manager
+LIFE_OB_AGENT,Career agent: licensed before selling,Career agents and annuity desk,Week 1,Pre-licensing course and state exam booked; no client contact until the licence is issued,Agency manager
+LIFE_OB_AGENT,Career agent: licensed before selling,Career agents and annuity desk,Before first sale,"Resident licence issued, carrier appointment filed in each selling state, annuity best-interest training complete; registered representative exam passed before any variable product sale",Licensing and compliance
+LIFE_OB_UK_CERT,UK certified and senior manager roles,"UK advisers, actuarial function, compliance and risk roles",Before start,Regulatory references from every employer of the last six years; senior managers start only after regulator approval,Licensing and compliance
+LIFE_OB_UK_CERT,UK certified and senior manager roles,"UK advisers, actuarial function, compliance and risk roles",Month 1,Conduct rules training complete; statement of responsibilities signed for senior managers,New hire
+LIFE_OB_UK_CERT,UK certified and senior manager roles,UK advisers,Months 1 to 3,Advice files checked before sign-off until competence is assessed,Manager
+LIFE_OB_ACT,Actuarial: model access,Actuarial job family,Week 2,Model governance training complete before access to production valuation models; exam plan agreed,Manager
+LIFE_OB_CLAIMS,Claims: payment authority,Claims examiners,Week 2,Claims fraud awareness complete; payment authority granted in steps after file review,Manager

@@ -1,0 +1,17 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+LS Accountant,LS Accountant,Company,Staff accountants for the companies they keep the books for,no
+LS Controller,LS Controller,Company,One controller per company; approves journals and closes periods,no
+LS Revenue Accountant,LS Revenue Accountant,Company,"Contracts, gross-to-net and licence revenue for each selling company",no
+LS Billing Specialist,LS Billing Specialist,Company,Invoices and chargeback credits for each selling company,no
+LS Collections Specialist,LS Collections Specialist,Company,Cash application and deductions for each selling company,no
+LS AP Specialist,LS AP Specialist,Company,Payables team for each company,no
+LS Clinical Finance,LS Clinical Finance,Company,Clinical finance analysts for the companies that run studies,no
+LS Cost Center Manager,LS Cost Center Manager,Cost center,Budget owner for each cost center,no
+LS HR Partner,LS HR Partner,Supervisory organization,People partner for each part of the organisation,no
+LS Compensation Partner,LS Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+LS Absence Partner,LS Absence Partner,Supervisory organization,Leave and time off specialists,no
+LS Quality Assurance,LS Quality Assurance,Supervisory organization,QA managers for the organisations whose GxP training and qualifications they oversee,no
+LS Qualified Person,LS Qualified Person,Location,"The qualified persons named on the manufacturing licence for the plant; a register, not a security role",no
+LS QPPV,LS QPPV,Company,"The QPPV and deputy named on the marketing authorisations; a register, not a security role",no
+LS Study Director,LS Study Director,Supervisory organization,"Study directors of GLP studies; a register, not a security role",no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

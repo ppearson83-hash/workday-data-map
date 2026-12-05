@@ -1,0 +1,8 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+MFG_CCH_ALL,All cost centers,,,
+MFG_CCH_DIRECT,Manufacturing - direct production,MFG_CCH_ALL,MFG_CC_P1_MACH;MFG_CC_P1_ASSY;MFG_CC_P2_FAB;MFG_CC_P2_PAINT;MFG_CC_UK_ASSY,Cost of goods sold (absorbed into standard cost)
+MFG_CCH_OVERHEAD,Manufacturing - plant overhead,MFG_CCH_ALL,MFG_CC_P1_MAINT;MFG_CC_P1_QUAL;MFG_CC_P1_MGMT;MFG_CC_P2_MGMT;MFG_CC_UK_SUPPORT,Cost of goods sold (absorbed through overhead rates)
+MFG_CCH_DIST,Distribution,MFG_CCH_ALL,MFG_CC_DC,Distribution costs
+MFG_CCH_RD,Engineering,MFG_CCH_ALL,MFG_CC_ENG,Research and development
+MFG_CCH_SELL,Selling and service,MFG_CCH_ALL,MFG_CC_SALES;MFG_CC_SERVICE,Selling and service costs
+MFG_CCH_GA,General and administrative,MFG_CCH_ALL,MFG_CC_SUPPLY;MFG_CC_FIN;MFG_CC_PEOPLE;MFG_CC_IT,General and administrative

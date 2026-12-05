@@ -1,0 +1,12 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+HLT Accountant,HLT Accountant,Company,Staff accountants for the companies they keep the books for,no
+HLT Controller,HLT Controller,Company,One controller per company; approves journals and closes periods,no
+HLT Premium Accountant,HLT Premium Accountant,Company,Premium accounting team for the insurers and the services company,no
+HLT Billing Specialist,HLT Billing Specialist,Company,Billing team for self-funded employers,no
+HLT Collections Specialist,HLT Collections Specialist,Company,Collections team for self-funded employers,no
+HLT AP Specialist,HLT AP Specialist,Company,Payables team for each company,no
+HLT Cost Center Manager,HLT Cost Center Manager,Cost center,Budget owner for each cost center,no
+HLT HR Partner,HLT HR Partner,Supervisory organization,People partner for each part of the organisation,no
+HLT Compensation Partner,HLT Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+HLT Absence Partner,HLT Absence Partner,Supervisory organization,Leave and time off specialists,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

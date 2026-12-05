@@ -1,0 +1,191 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,HC Finance Setup Admin,View and modify,None
+Set Up: Accounts,HC Controller,View only,None
+Set Up: Accounting Rules,HC Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,HC Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,HC Finance Setup Admin,View and modify,None
+Set Up: Currencies,HC Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,HC Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,HC Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,HC Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,HC Finance Setup Admin,View and modify,None
+Set Up: Sale Item,HC Finance Setup Admin,View and modify,None
+Set Up: Sale Item,HC Finance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,HC Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,HC Revenue Cycle Accountant,View and modify,None
+Set Up: Advanced Revenue Allocations,HC Revenue Cycle Accountant,View and modify,None
+Set Up: Account Certifications,HC Controller,View and modify,None
+Set Up: Bank Reconciliation,HC Controller,View and modify,None
+Set Up: Consolidation,HC Controller,View and modify,None
+Set Up: Tax,HC Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,HC Revenue Cycle Accountant,View only,None
+Process: Customer Contract - View,HC Reimbursement Analyst,View only,None
+Process: Customer Contract - View,HC Finance Integrations,None,Get and put
+Process: Revenue Schedule - View,HC Revenue Cycle Accountant,View only,None
+Process: Revenue Schedule - View,HC Finance Auditor,View only,None
+Process: Billing Schedule - View,HC Billing Specialist,View only,None
+Process: Customer Invoice - View,HC Billing Specialist,View only,None
+Process: Customer Invoice - Collections,HC Billing Specialist,View and modify,None
+Process: Customer Invoice Payment,HC Billing Specialist,View and modify,None
+Process: Customer Invoice Payment,HC Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,HC Billing Specialist,View and modify,None
+Process: Supplier Invoice,HC AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,HC AP Specialist,View and modify,None
+Process: Bank Reconciliation,HC Accountant,View and modify,None
+Process: Bank Statement - View,HC Accountant,View only,None
+Process: Accounting Center,HC Finance Integrations,None,Get and put
+Process: Accounting Center,HC Accountant,View only,None
+Process: Intercompany,HC Accountant,View and modify,None
+Process: Accounting Adjustment - View,HC Accountant,View only,None
+Process: Business Asset Accounting,HC Accountant,View and modify,None
+Reports: Financial Accounting,HC Accountant,View only,None
+Reports: Financial Accounting,HC Controller,View only,None
+Reports: Financial Accounting,HC CFO,View only,None
+Reports: Financial Accounting,HC Finance Auditor,View only,None
+Reports: Revenue,HC Revenue Cycle Accountant,View only,None
+Reports: Revenue,HC CFO,View only,None
+Reports: Billing,HC Billing Specialist,View only,None
+Reports: Customer,HC Billing Specialist,View only,None
+Reports: Organization Customer Contract,HC Revenue Cycle Accountant,View only,None
+Reports: Banking,HC Controller,View only,None
+Reports: Currency Rates,HC Accountant,View only,None
+Customer Central Webservice,HC Finance Integrations,None,Get and put
+Manage: Company,HC Tenant Build Team,View and modify,None
+Manage: Location,HC Tenant Build Team,View and modify,None
+Manage: Cost Center,HC Tenant Build Team,View and modify,None
+Maintain: Org Designs,HC Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,HC Tenant Build Team,View and modify,None
+Manage: Region,HC Tenant Build Team,View and modify,None
+Manage: Custom Organization,HC Tenant Build Team,View and modify,None
+Set Up: Spend Categories,HC Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,HC Tenant Build Team,View and modify,None
+Set Up: Customer Categories,HC Tenant Build Team,View and modify,None
+Job Information,HC Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,HC Tenant Build Team,View and modify,None
+Security Configuration,HC Tenant Build Team,View and modify,None
+Business Process Administration,HC Tenant Build Team,View and modify,None
+Custom Field Management,HC Tenant Build Team,View and modify,None
+Custom Report Creation,HC Tenant Build Team,View and modify,None
+Integration Configuration,HC Tenant Build Team,View and modify,None
+Manage: Project,HC Tenant Build Team,View and modify,None
+Manage: Project,HC Accountant,View and modify,None
+Manage: Project,HC Controller,View only,None
+Manage: Company,HC Finance Setup Admin,View and modify,None
+Manage: Cost Center,HC Finance Setup Admin,View and modify,None
+Maintain: Org Designs,HC Finance Setup Admin,View and modify,None
+Manage: Region,HC Finance Setup Admin,View and modify,None
+Manage: Custom Organization,HC Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,HC Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,HC Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,HC Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,HC Tenant Build Team,View and modify,None
+Security Configuration,HC Security Administrator,View and modify,None
+Set Up: Assignable Roles,HC Security Administrator,View and modify,None
+Business Process Administration,HC Security Administrator,View and modify,None
+Integration Configuration,HC Security Administrator,View and modify,None
+Custom Report Creation,HC Report Writer,View and modify,None
+Custom Field Management,HC Report Writer,View and modify,None
+Manage: Location,HC HR Administrator,View and modify,None
+Manage: Supervisory Organization,HC HR Administrator,View and modify,None
+Job Information,HC HR Administrator,View and modify,None
+Set Up: Job,HC HR Administrator,View and modify,None
+Set Up: Job,HC Tenant Build Team,View and modify,None
+Set Up: Compensation General,HC Compensation Partner,View only,None
+Set Up: Compensation General,HC HR Administrator,View and modify,None
+Set Up: Compensation General,HC Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,HC HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,HC Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,HC HR Administrator,View and modify,None
+Set Up: Compensation Packages,HC Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,HC HR Administrator,View and modify,None
+Set Up: Merit and Bonus,HC Tenant Build Team,View and modify,None
+Set Up: Time Tracking,HC HR Administrator,View and modify,None
+Set Up: Time Tracking,HC Tenant Build Team,View and modify,None
+Set Up: Calendar,HC HR Administrator,View and modify,None
+Set Up: Calendar,HC Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HC Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),HC HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HC Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,HC HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,HC Tenant Build Team,View and modify,None
+Set Up: Onboarding,HC HR Administrator,View and modify,None
+Set Up: Onboarding,HC Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,HC HR Administrator,View and modify,None
+Set Up: Skills and Experience,HC Tenant Build Team,View and modify,None
+Set Up: Goals,HC HR Administrator,View and modify,None
+Set Up: Goals,HC Tenant Build Team,View and modify,None
+Worker Data: Terminations,HC HR Partner,View and modify,None
+Worker Data: Terminations,HC HR Administrator,View and modify,None
+Worker Data: Terminations,HC Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,HC HR Partner,View and modify,None
+Worker Data: Probation Periods,HC HR Administrator,View and modify,None
+Worker Data: Leave of Absence,HC Absence Partner,View and modify,None
+Worker Data: Leave of Absence,HC HR Administrator,View and modify,None
+Worker Data: Leave of Absence,HC Tenant Build Team,View and modify,None
+Worker Data: All Positions,HC HR Partner,View and modify,None
+Worker Data: All Positions,HC Manager,View only,None
+Worker Data: All Positions,HC Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,HC HR Partner,View and modify,None
+Worker Data: Current Staffing Information,HC Manager,View only,None
+Worker Data: Current Staffing Information,HC Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,HC People Integrations,None,Get only
+Worker Data: Compensation Pay Range,HC Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,HC Manager,View only,None
+Worker Data: Compensation Management,HC Compensation Partner,View and modify,None
+Worker Data: Compensation Management,HC People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),HC Manager,View only,None
+Worker Data: Time Off (Time Off Balances),HC Absence Partner,View only,None
+Worker Data: Skills and Experience,HC Manager,View only,None
+Worker Data: Skills and Experience,HC HR Partner,View and modify,None
+Worker Data: Performance Reviews,HC Manager,View and modify,None
+Worker Data: Performance Reviews,HC HR Partner,View only,None
+Worker Data: Employee Goals,HC Manager,View and modify,None
+Worker Data: Onboarding,HC HR Partner,View only,None
+Worker Data: Background Check Status,HC HR Partner,View only,None
+Worker Data: Background Check Status,HC People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),HC People Integrations,None,Get only
+Worker Data: Benefit Eligibility,HC HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,HC Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,HC HR Partner,View only,None
+Set Up: Supplier Maintenance,HC Tenant Build Team,View and modify,None
+Set Up: Supplier Maintenance,HC Finance Setup Admin,View and modify,None
+Set Up: Supplier Administration,HC Tenant Build Team,View and modify,Get and put
+Set Up: Supplier Administration,HC AP Specialist,View and modify,None
+Reports: Supplier,HC AP Specialist,View only,None
+Reports: Supplier,HC Staffing Coordinator,View only,None
+Process: Supplier Invoice,HC Department Manager,View only,None
+Process: Accounting Center,HC Revenue Cycle Accountant,View and modify,None
+Process: Accounting Center,HC Reimbursement Analyst,View and modify,None
+Reports: Financial Accounting,HC Reimbursement Analyst,View only,None
+Reports: Financial Accounting,HC Revenue Cycle Accountant,View only,None
+Reports: Financial Accounting,HC Department Manager,View only,None
+Worker Data: Collective Agreements,HC Labor Relations,View and modify,None
+Worker Data: Collective Agreements,HC Tenant Build Team,View and modify,Get and put
+Worker Data: Collective Agreements,HC HR Partner,View only,None
+Worker Data: Collective Agreements,HC People Integrations,None,Get only
+Worker Data: Unions,HC Labor Relations,View and modify,None
+Worker Data: Unions,HC Tenant Build Team,View and modify,None
+Worker Data: Unions,HC People Integrations,None,Get only
+Worker Data: Work Shifts,HC Staffing Coordinator,View and modify,None
+Worker Data: Work Shifts,HC Manager,View and modify,None
+Worker Data: Work Shifts,HC Tenant Build Team,View and modify,Get and put
+Worker Data: Work Shifts,HC People Integrations,None,Get only
+Worker Data: Contingent Worker Assignment Details,HC Staffing Coordinator,View and modify,None
+Worker Data: Contingent Worker Assignment Details,HC Manager,View only,None
+Worker Data: Contingent Worker Assignment Details,HC Tenant Build Team,View and modify,Get and put
+Person Data: Licenses,HC Credentialing Specialist,View and modify,None
+Person Data: Licenses,HC HR Partner,View only,None
+Person Data: Licenses,HC People Integrations,None,Get and put
+Person Data: Certifications,HC Credentialing Specialist,View and modify,None
+Person Data: Certifications,HC Manager,View only,None
+Person Data: Certifications,HC Staffing Coordinator,View only,None
+Person Data: Certifications,HC People Integrations,None,Get and put
+Worker Data: Current Staffing Information,HC Staffing Coordinator,View only,None
+Worker Data: Current Staffing Information,HC Credentialing Specialist,View only,None
+Worker Data: Current Staffing Information,HC CNO,View only,None
+Worker Data: Compensation Management,HC Labor Relations,View only,None
+Worker Data: Performance Reviews,HC Credentialing Specialist,View only,None
+Worker Data: Skills and Experience,HC Staffing Coordinator,View only,None
+Worker Data: All Positions,HC CNO,View only,None
+Set Up: Skills and Experience,HC Credentialing Specialist,View and modify,None
+Worker Data: Onboarding,HC Credentialing Specialist,View and modify,None

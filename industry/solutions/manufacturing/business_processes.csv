@@ -1,0 +1,88 @@
+Business process,Order,Step,Who,Condition,Notes
+requisition_event,1,Initiate,MFG Manager,,Supervisors and plant staff request non-stock items; direct materials come from the MRP plan through the buyer
+requisition_event,2,Approve,MFG Cost Center Manager,Requisition above 5000 USD,"Approved by the budget owner of the charged cost center, never the requester"
+purchase_order_event,1,Initiate,MFG Buyer,,
+purchase_order_event,2,Approve,MFG Plant Controller,Purchase order above 25000 USD or a price above standard by more than 5%,
+purchase_order_event,3,Approve,MFG CFO,Purchase order above 250000 USD,
+receipt,1,Initiate,MFG Receiver,,Received at the dock against the purchase order; quantity and lot recorded
+supplier_invoice_event,1,Initiate,MFG AP Specialist,,
+supplier_invoice_event,2,Approve,MFG Cost Center Manager,Invoice without a purchase order,
+supplier_invoice_event,3,Approve,MFG Controller,Invoice above 100000 USD,
+supplier_accounts_match_event,1,Initiate,MFG AP Specialist,,"Three-way match of invoice, purchase order and receipt; price tolerance 2% and 500 USD"
+supplier_accounts_match_event,2,Approve,MFG Buyer,Match exception on price,The buyer agrees the price with the supplier or asks for a credit
+settlement_run_event,1,Initiate,MFG AP Specialist,,
+settlement_run_event,2,Approve,MFG Controller,,
+customer_event,1,Initiate,MFG Plant Integrations,,New customer arrives from order management once credit is approved there
+customer_event,2,Approve,MFG Collections Specialist,Credit limit above 250000 USD or payment terms longer than Net 30,
+customer_invoice_event,1,Initiate,MFG Plant Integrations,,Order management sends each confirmed shipment
+customer_invoice_event,2,Approve,MFG Billing Specialist,Invoice price differs from the price list,
+customer_invoice_event,3,Approve,MFG Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,MFG Collections Specialist,,
+customer_payment_application_event,1,Initiate,MFG Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,MFG Collections Specialist,,
+bad_debt_write_off_event,2,Approve,MFG Controller,,
+bad_debt_write_off_event,3,Approve,MFG CFO,Write-off above 50000 USD,
+accounting_journal_event,1,Initiate,MFG Accountant,,Includes the cost accountant's reserve and variance journals
+accounting_journal_event,1,Initiate,MFG Cost Accountant,,"Reserve, variance and freight remainder journals"
+accounting_journal_event,2,Approve,MFG Plant Controller,Journal on plant cost centers,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_event,3,Approve,MFG Controller,,
+accounting_journal_intercompany_event,1,Initiate,MFG Accountant,,
+accounting_journal_intercompany_event,2,Approve,MFG Controller,,
+accounting_center_batch_initiation_event,1,Initiate,MFG Plant Integrations,,"Daily MRP, shipment, freight and warranty batches"
+accounting_center_detailed_journal_approval_event,1,Approve,MFG Cost Accountant,Batch from MFG_JS_INV or MFG_JS_PROD fails its subledger control total or a variance line is above 25000 USD,
+inventory_count_event,1,Initiate,MFG Receiver,,Quarterly cycle count of the MRO stores
+inventory_adjustment_event,1,Initiate,MFG Receiver,,
+inventory_adjustment_event,2,Approve,MFG Plant Controller,Adjustment above 2500 USD or 2000 GBP,
+asset_registration_event,1,Initiate,MFG Accountant,,Machinery and tooling registered from capital projects or capital purchase orders
+asset_registration_event,2,Approve,MFG Plant Controller,,
+depreciate_assets,1,Initiate,MFG Accountant,,
+create_project,1,Initiate,MFG Plant Controller,,
+create_project,2,Approve,MFG CFO,Capital project above 100000 USD,
+revaluation_run_event,1,Initiate,MFG Accountant,,
+cta_run_event,1,Initiate,MFG Accountant,,
+consolidation,1,Initiate,MFG Controller,,Includes the profit-in-inventory elimination
+account_certification_event,1,Initiate,MFG Cost Accountant,,Inventory accounts 1300 to 1370 certified each period against the MRP subledger
+account_certification_event,2,Approve,MFG Plant Controller,,
+period_close_event,1,Initiate,MFG Controller,,
+bank_statement_load,1,Initiate,MFG Plant Integrations,,
+bank_reconciliation,1,Initiate,MFG Accountant,,
+ledger_account_event,1,Initiate,MFG Finance Setup Admin,,
+ledger_account_event,2,Approve,MFG Controller,,
+supplier_event,1,Initiate,MFG Finance Setup Admin,,
+supplier_event,2,Approve,MFG Controller,,Bank details checked by call-back to a known number before approval
+create_position,1,Initiate,MFG Manager,,
+create_position,2,Approve,MFG HR Partner,,
+create_position,3,Approve,MFG CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,MFG HR Partner,,Starts from an accepted offer or by hand for a seasonal recall
+hire,2,Approve,MFG Compensation Partner,Hourly rate above step 1 of the grade or salary above the midpoint,
+hire,3,To do,MFG People Integrations,,"Background check and, for safety-sensitive jobs, the drug and alcohol test ordered from the vendor; result comes back on the worker"
+propose_compensation_hire,1,Approve,MFG Compensation Partner,"Pay outside the grade range or step, or a sign-on bonus",
+onboarding,1,To do,MFG Manager,,Onboarding plan assigned by audience; safety courses assigned as learning
+onboarding,2,To do,MFG EHS Coordinator,,Safety induction and PPE issue recorded before the first shift on the floor
+change_job,1,Initiate,MFG Manager,,Shift changes follow the seniority bid in the agreement
+change_job,2,Approve,MFG HR Partner,,
+change_job,3,Approve,MFG Compensation Partner,Labour grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,MFG Manager,,
+propose_compensation_change,2,Approve,MFG Compensation Partner,,
+propose_compensation_change,3,Approve,MFG CFO,Increase above 10%,
+request_one_time_payment,1,Initiate,MFG Manager,,"Gainsharing payouts, safety awards and call-in pay corrections"
+request_one_time_payment,2,Approve,MFG Compensation Partner,,
+enter_time,1,Initiate,MFG People Integrations,,Punches from the plant clocks every 15 minutes
+enter_time,2,Approve,MFG Manager,,Supervisors approve their team's week by Monday 10:00
+enter_time,3,Approve,MFG Time Administrator,Week has more than 12 hours of overtime,Supervisors fix missed punches in step 2; the time administrator never edits time they approve
+request_time_off,1,Initiate,MFG Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds supervisors, who can request for their team"
+request_time_off,2,Approve,MFG Manager,Vacation outside the seniority bid window,
+request_time_off,3,Approve,MFG Absence Partner,Initiated by the manager for a team member,A second person approves so a supervisor cannot request and approve the same time off
+place_worker_on_leave,1,Initiate,MFG Absence Partner,,Occupational injury leave starts from the incident report
+place_worker_on_leave,2,Approve,MFG HR Partner,,
+return_from_leave,1,Initiate,MFG Absence Partner,,Return from injury leave needs the fitness-for-work note
+performance_review,1,Initiate,MFG HR Partner,,"Launched for the annual, hourly check-in, probation and apprentice templates"
+performance_review,2,Review,MFG Manager,,
+manage_goals,1,Initiate,MFG Manager,,
+contract_contingent_worker,1,Initiate,MFG Manager,,
+contract_contingent_worker,2,Approve,MFG HR Partner,,"Supplier, contract end date and safety induction date required"
+end_contingent_worker_contract,1,Initiate,MFG Manager,,
+termination,1,Initiate,MFG HR Partner,,Discipline dismissals need the final written warning on file or a gross misconduct investigation
+termination,2,Approve,MFG Labour Relations,Worker is in a bargaining unit,Labour relations checks the agreement steps were followed before the termination completes
+termination,3,Approve,MFG Compensation Partner,Severance above notice pay,
+offboarding,1,To do,MFG People Integrations,,"Badge and accounts removed, PPE and tools returned, union notified, final pay sent to the payroll provider"

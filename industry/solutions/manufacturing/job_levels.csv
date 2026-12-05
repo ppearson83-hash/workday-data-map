@@ -1,0 +1,15 @@
+Job level ID,Name,Ladder,Grade
+MFG_JL_L1,L1 Production associate,Hourly labour grade,MFG_GR_L1
+MFG_JL_L2,L2 Operator,Hourly labour grade,MFG_GR_L2
+MFG_JL_L3,L3 Skilled operator or inspector,Hourly labour grade,MFG_GR_L3
+MFG_JL_L4,"L4 Craft (machinist, welder, technician)",Hourly labour grade,MFG_GR_L4
+MFG_JL_L5,"L5 Senior craft (toolmaker, lead technician)",Hourly labour grade,MFG_GR_L5
+MFG_JL_APP,Apprentice,Hourly labour grade,MFG_GR_APP
+MFG_JL_S1,S1 Associate professional,Salaried professional,MFG_GR_S1
+MFG_JL_S2,S2 Professional,Salaried professional,MFG_GR_S2
+MFG_JL_S3,S3 Senior professional,Salaried professional,MFG_GR_S3
+MFG_JL_S4,S4 Principal,Salaried professional,MFG_GR_S4
+MFG_JL_M1,M1 Supervisor,Management,MFG_GR_M1
+MFG_JL_M2,M2 Manager,Management,MFG_GR_M2
+MFG_JL_M3,M3 Plant manager or director,Management,MFG_GR_M3
+MFG_JL_E1,E1 Executive,Management,MFG_GR_E1

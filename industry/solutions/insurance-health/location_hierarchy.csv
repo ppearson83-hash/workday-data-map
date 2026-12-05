@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+HLT_LH_GLOBAL,Example Health Global,Location hierarchy,Global region,,,,,
+HLT_LH_US,Example Health United States,Location hierarchy,Region,HLT_LH_GLOBAL,,,,
+HLT_LH_PH,Example Health Philippines,Location hierarchy,Region,HLT_LH_GLOBAL,,,,

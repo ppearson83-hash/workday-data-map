@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+UTIL_AS_CHART,Example Grid chart of accounts,UTIL_CO_HOLD;UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER;UTIL_CO_SERV;UTIL_CO_HYDRO;UTIL_CO_ELIM,One shared chart so consolidation needs no mapping; the regulatory account worktag carries the uniform system of accounts
+UTIL_AS_RATECASE,Rate case view,UTIL_CO_ELEC;UTIL_CO_GAS;UTIL_CO_WATER,"Alternate summaries for the commission filings: rate base, cost of service and revenue requirement lines"

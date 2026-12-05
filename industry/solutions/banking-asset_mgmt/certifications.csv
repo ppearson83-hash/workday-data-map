@@ -1,0 +1,12 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+AM_CERT_CONDUCT,Conduct rules training and attestation,AM_CI_INTERNAL,12,All job profiles,The conduct rules apply to almost everyone in a UK regulated firm; trained on hire and yearly
+AM_CERT_AML,Money laundering and sanctions,AM_CI_INTERNAL,12,All job profiles,Every worker; yearly
+AM_CERT_PAD,Code of ethics and personal account dealing attestation,AM_CI_INTERNAL,12,All job profiles,Everyone is an access person; holdings and accounts confirmed every year
+AM_CERT_DATAPROT,Data protection,AM_CI_INTERNAL,12,All job profiles,Client and investor personal data
+AM_CERT_MAR,Market abuse and inside information,AM_CI_INTERNAL,12,AM_JP_CIO;AM_JP_LEADPM;AM_JP_PM;AM_JP_ANALYST;AM_JP_GRAD;AM_JP_PCASSOC;AM_JP_DEALER;AM_JP_COMPLOFF;AM_JP_CCO,Order system access is removed when it lapses
+AM_CERT_FANDP,Fitness and propriety certificate,AM_CI_INTERNAL,12,AM_JP_LEADPM;AM_JP_PM;AM_JP_DEALER;AM_JP_RELMGR;AM_JP_PCASSOC;AM_JP_CFO;AM_JP_CRO,Certification function (including material risk takers): the firm assesses and certifies the person before they start and every year; lapse means they must stop the function
+AM_CERT_SMF,Senior manager function approval,AM_CI_UKREG,,AM_JP_CEO;AM_JP_CIO;AM_JP_CCO;AM_JP_MLRO,Approved by the regulator before the role starts; the yearly fitness and propriety assessment is recorded against it
+AM_CERT_CONDOFF,Conducting officer approval,AM_CI_LUREG,,AM_JP_CONDOFF,"Luxembourg management company: at least two approved conducting officers, based in Luxembourg, at all times"
+AM_CERT_QUAL,Investment qualification and yearly competence confirmation,AM_CI_QUAL,12,AM_JP_LEADPM;AM_JP_PM;AM_JP_DEALER;AM_JP_RELMGR,Firm competence policy for investment and client-facing roles: a recognised qualification held and competence confirmed every year
+AM_CERT_USREP,US investment adviser representative exam,AM_CI_USEXAM,,AM_JP_RELMGR,US relationship managers registered as investment adviser representatives in a state that requires the exam
+AM_CERT_CPA,Professional accountant qualification,AM_CI_ACCOUNTING,12,AM_JP_CONTROLLER;AM_JP_CFO,Statutory and regulatory return sign-off; renewal confirms continuing professional development

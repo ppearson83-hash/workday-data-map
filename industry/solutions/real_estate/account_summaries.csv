@@ -1,0 +1,30 @@
+Summary ID,Name,Parent,Statement
+RE_S_BS,Balance sheet,,Balance sheet
+RE_S_ASSETS,Assets,RE_S_BS,Balance sheet
+RE_S_INVPROP,Investment property,RE_S_ASSETS,Balance sheet
+RE_S_DEVPROP,Development and capital projects,RE_S_ASSETS,Balance sheet
+RE_S_LEASEASSET,Lease assets and deferred leasing costs,RE_S_ASSETS,Balance sheet
+RE_S_CASH,Cash and restricted cash,RE_S_ASSETS,Balance sheet
+RE_S_AR,Tenant and other receivables,RE_S_ASSETS,Balance sheet
+RE_S_PREPAID,Prepaids and other assets,RE_S_ASSETS,Balance sheet
+RE_S_IC_A,Intercompany assets,RE_S_ASSETS,Balance sheet
+RE_S_LIAB,Liabilities,RE_S_BS,Balance sheet
+RE_S_AP,Payables and accruals,RE_S_LIAB,Balance sheet
+RE_S_TENANTL,Tenant deposits and rent in advance,RE_S_LIAB,Balance sheet
+RE_S_TAXL,Tax and payroll liabilities,RE_S_LIAB,Balance sheet
+RE_S_DEBT,Mortgages and loans,RE_S_LIAB,Balance sheet
+RE_S_IC_L,Intercompany liabilities,RE_S_LIAB,Balance sheet
+RE_S_EQUITY,Equity and partners' capital,RE_S_BS,Balance sheet
+RE_S_PL,Income statement,,Income statement
+RE_S_REV,Property revenue,RE_S_PL,Income statement
+RE_S_FEEREV,Fee revenue,RE_S_PL,Income statement
+RE_S_OPEX_REC,Recoverable property operating expenses,RE_S_PL,Income statement
+RE_S_OPEX_NONREC,Non-recoverable property expenses,RE_S_PL,Income statement
+RE_S_NOI,Net operating income items,RE_S_PL,Income statement
+RE_S_PEOPLE,People costs,RE_S_PL,Income statement
+RE_S_GA,General and administrative,RE_S_PL,Income statement
+RE_S_DA,Depreciation and amortisation,RE_S_PL,Income statement
+RE_S_VAL,Valuation gains and losses,RE_S_PL,Income statement
+RE_S_FIN,Finance costs and other,RE_S_PL,Income statement
+RE_S_TAX,Income tax,RE_S_PL,Income statement
+RE_S_STAT,Statistics,,Statistical

@@ -1,0 +1,27 @@
+Group name,Type,Role,Comment
+BANK Accountant,Role-based constrained,BANK Accountant,"Posts journals, reconciles nostros and suspense, and runs the subledger tie-out for their companies"
+BANK Financial Controller,Role-based constrained,BANK Financial Controller,Approves journals and Accounting Center exceptions and closes periods for their companies
+BANK Fee Income Accountant,Role-based constrained,BANK Fee Income Accountant,Sets up corporate fee contracts and recognises fee income for their companies
+BANK Billing Specialist,Role-based constrained,BANK Billing Specialist,"Invoices corporate fees, applies payments and works overdue fees"
+BANK AP Specialist,Role-based constrained,BANK AP Specialist,Enters supplier invoices and runs payments for their companies
+BANK Cost Center Manager,Role-based constrained,BANK Cost Center Manager,Approves spend for their cost centers
+BANK Commercial Banking Operations,User-based,,Checks new business customers and fee agreements against credit and KYC approval
+BANK Treasury Middle Office,User-based,,Confirms treasury valuations and certifies transfer pricing rates before they post
+BANK Credit Risk Model Owner,User-based,,Signs off the expected credit loss run before it posts
+BANK CFO,User-based,,Final approver above the thresholds on the business processes
+BANK Finance Auditor,User-based,,Read-only access to accounting for internal and external auditors and the regulator's reviews
+BANK Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
+BANK Finance Integrations,Integration system,,"Integration accounts for core banking, loans, cards, treasury, credit risk, transfer pricing, bank statements and the regulatory platform"
+BANK Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+BANK Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+BANK Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+BANK HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, unions and HR set-up after go-live"
+BANK Accountability Regime Team,User-based,,"Keeps regime classifications, regulatory references, fitness and propriety assessments and firm certificates"
+BANK Remuneration Committee,User-based,,"Approves material risk taker pay, the bonus pool, deferral and malus or clawback decisions"
+BANK Compliance Approver,User-based,,Approves moves into certified and senior manager roles and decides on conduct rule breach notifications
+BANK Learning Administrator,User-based,,Keeps regulatory courses and their certifications and assigns mandatory training
+BANK HR Partner,Role-based constrained,BANK HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+BANK Compensation Partner,Role-based constrained,BANK Compensation Partner,Approves pay outside the range and runs the pay review for their organisations
+BANK Absence Partner,Role-based constrained,BANK Absence Partner,Approves leave of absence and checks block leave is taken
+BANK Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+BANK People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning, the screening vendor, the regulatory register and learning content"

@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+AM_LOC_LON,Example Asset Management London,Business site,Headquarters,Standard_Hours_35,Europe/London,en_GB,GBP,1 Example Wharf,Floor 12,London,,EC4A 1AA,GB,no
+AM_LOC_LUX,Example Fund Management Luxembourg,Business site,Regional office,Standard_Hours_40,Europe/Luxembourg,fr_LU,EUR,10 Rue Placeholder,,Luxembourg,,L-1000,LU,no
+AM_LOC_FRA,Example Fund Management Frankfurt branch,Business site,Local office,Standard_Hours_40,Europe/Berlin,de_DE,EUR,20 Beispielstrasse,,Frankfurt am Main,HE,60311,DE,no
+AM_LOC_NYC,Example Asset Management New York,Business site,Regional office,Standard_Hours_40,America/New_York,en_US,USD,300 Sample Avenue,Floor 30,New York,NY,10017,US,no
+AM_LOC_REMOTE_UK,Example Asset Management Remote UK,Business site,Remote,Standard_Hours_35,Europe/London,en_GB,GBP,1 Example Wharf,Floor 12,London,,EC4A 1AA,GB,no

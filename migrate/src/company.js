@@ -11,7 +11,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const KEY = /^[a-z0-9][a-z0-9_-]{0,30}$/;
+const KEY = /^[a-z0-9][a-z0-9_]{0,30}$/;   // no "-": the run id is "<key>-...", so one key never prefixes another
 const ONE_ID = /^[A-Za-z0-9_.:-]{1,80}$/;     // one Workday id: no list, no spaces, nothing WQL could read as two
 const MAP_FILE = /^ledger_map(\.[a-z0-9_-]{1,30})?\.json$/;
 // Commands that read or write a company's records. check, inspect, discover, name-hash and approvals (tenant-wide
@@ -23,17 +23,19 @@ const parse = v => (typeof v === 'string' ? JSON.parse(v) : v || {});
 
 export function resolveCompany(env, args = {}, { target = 'business_central', configDir = fileURLToPath(new URL('../config/', import.meta.url)) } = {}) {
   const many = parse(env.MIGRATE_COMPANIES);
-  const asked = args.company === undefined || args.company === true ? undefined : String(args.company);
+  if (args.company === true) throw refuse('--company needs a company key');   // a bare flag, or one eaten by the next flag
+  const asked = args.company === undefined ? undefined : String(args.company);
   let key, entry;
   if (Object.keys(many).length) {
-    if (!asked) throw refuse(`name one company with --company (${Object.keys(many).sort().join(', ')})`);
+    // The keys are not listed: a public log must not show which companies the settings hold.
+    if (!asked) throw refuse('name one company with --company <key from MIGRATE_COMPANIES>');
     if (!Object.hasOwn(many, asked)) throw refuse(`no company "${asked.slice(0, 31)}" in the settings`);
     key = asked; entry = many[asked] || {};
   } else {
     key = asked || 'default';
     entry = { company: parse(env.MIGRATE_PARAMS).company, BC_COMPANY_NAME: env.BC_COMPANY_NAME };
   }
-  if (!KEY.test(key)) throw refuse('a company key is lower-case letters, digits, _ and -');
+  if (!KEY.test(key)) throw refuse('a company key is lower-case letters, digits and _');
   const source = entry.company ?? entry.params?.company;
   if (typeof source !== 'string' || !ONE_ID.test(source)) throw refuse('the run needs exactly one source company: one Workday company id');
   const targetCompany = target === 'business_central' ? entry.BC_COMPANY_NAME : 'n/a';

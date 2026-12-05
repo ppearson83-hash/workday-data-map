@@ -9,7 +9,7 @@ import { resolveCompany, companyRunId, COMPANY_COMMANDS } from '../src/company.j
 import { loadConfig } from '../src/run.js';
 import { mapAccount } from '../src/ledgermap.js';
 import { fillParams } from '../src/workday.js';
-import { run } from '../cli.mjs';
+import { run, stagedAccounts } from '../cli.mjs';
 
 const TWO = { MIGRATE_COMPANIES: JSON.stringify({ usa: { company: 'WD-CO-USA', BC_COMPANY_NAME: 'Target USA' },
                                                    can: { company: 'WD-CO-CAN', BC_COMPANY_NAME: 'Target Canada' } }) };
@@ -17,6 +17,8 @@ const TWO = { MIGRATE_COMPANIES: JSON.stringify({ usa: { company: 'WD-CO-USA', B
 test('a run refuses to start without exactly one source company and one target company', async () => {
   const code = f => { try { f(); return 'started'; } catch (e) { return e.code; } };
   assert.equal(code(() => resolveCompany(TWO, {})), 'one_company_per_run');                    // several, none named
+  assert.ok(!/usa|can/.test((() => { try { resolveCompany(TWO, {}); } catch (e) { return e.message; } })()));  // keys stay out of logs
+  assert.equal(code(() => resolveCompany({ MIGRATE_PARAMS: { company: 'A' }, BC_COMPANY_NAME: 'T' }, { company: true })), 'one_company_per_run');  // "--company --apply"
   assert.equal(code(() => resolveCompany(TWO, { company: 'mex' })), 'one_company_per_run');     // not in the settings
   assert.equal(code(() => resolveCompany({ MIGRATE_PARAMS: { company: 'A,B' }, BC_COMPANY_NAME: 'T' })), 'one_company_per_run');
   assert.equal(code(() => resolveCompany({ MIGRATE_PARAMS: { company: 'A B' }, BC_COMPANY_NAME: 'T' })), 'one_company_per_run');
@@ -59,4 +61,16 @@ test('each company can point at its own ledger map of the shared shape', () => {
     const bad = { MIGRATE_COMPANIES: { can: { ...env.MIGRATE_COMPANIES.can, ledger_map_file: f } } };
     assert.throws(() => resolveCompany(bad, { company: 'can' }, { configDir: dir }), e => e.code === 'one_company_per_run', f);
   }
+});
+
+test("setup from a staged run takes only that company's run", () => {
+  const read = runId => () => ({ run_id: runId, tables: { account: [] }, manifest: {} });
+  assert.throws(() => stagedAccounts('x', read('can-gh-42'), 'usa'), e => e.code === 'one_company_per_run');
+  assert.throws(() => stagedAccounts('x', read('usage-gh-42'), 'usa'), e => e.code === 'one_company_per_run');
+  assert.equal(stagedAccounts('x', read('usa-gh-42'), 'usa').runId, 'usa-gh-42');
+});
+
+test('a company key never prefixes another company key in a run id', () => {
+  const env = { MIGRATE_COMPANIES: { 'usa-x': { company: 'WD-X', BC_COMPANY_NAME: 'X' } } };
+  assert.throws(() => resolveCompany(env, { company: 'usa-x' }), e => e.code === 'one_company_per_run');
 });

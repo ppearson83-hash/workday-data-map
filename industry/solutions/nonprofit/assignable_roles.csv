@@ -1,0 +1,12 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+NFP Accountant,NFP Accountant,Company,Fund accountants for the companies they keep the books for,no
+NFP Controller,NFP Controller,Company,One controller per company; approves journals and closes periods,no
+NFP Grants Accountant,NFP Grants Accountant,Company,"Keeps grant and restricted fund balances, releases restrictions and prepares grant claims",no
+NFP Receivables Specialist,NFP Receivables Specialist,Company,"Bills grant claims, dues and fees and applies receipts",no
+NFP AP Specialist,NFP AP Specialist,Company,Enters supplier invoices and partner grant payments and runs payment runs,no
+NFP Cost Center Manager,NFP Cost Center Manager,Cost center,Budget holder for each cost center,no
+NFP HR Partner,NFP HR Partner,Supervisory organization,People partner for each part of the organisation; deals with the unions locally,no
+NFP Compensation Partner,NFP Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+NFP Absence Partner,NFP Absence Partner,Supervisory organization,"Leave, R&R and time off specialists",no
+NFP Volunteer Coordinator,NFP Volunteer Coordinator,Supervisory organization,Recruits and places volunteers in the organisations they support,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

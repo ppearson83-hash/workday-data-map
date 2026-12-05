@@ -75,8 +75,11 @@ export async function run(command, args, env = process.env) {
     case 'check': return check(c);
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
-    case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run'])) : undefined });
-    case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
+    case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run']), readRun, co.key) : undefined });
+    case 'stage': {
+      if (args['run-id'] === true) { const err = new Error('--run-id needs a value'); err.code = 'run_id_required'; throw err; }
+      return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
+    }
     case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
@@ -89,8 +92,12 @@ export async function run(command, args, env = process.env) {
 }
 
 // INT-023: the chart of accounts as the Business Central setup reads it from a staged copy.
-export function stagedAccounts(dir, read = readRun) {
+// INT-032: only a run staged for the same company (its run id starts with the company key).
+export function stagedAccounts(dir, read = readRun, companyKey) {
   const run = read(dir, STAGED_TABLES.account), table = SHARED_ENTITIES.account.table;
+  if (companyKey !== undefined && !String(run.run_id || '').startsWith(`${companyKey}-`)) {
+    const err = new Error('the staged run belongs to another company'); err.code = 'one_company_per_run'; throw err;
+  }
   return { rows: READERS.account(run.tables), runId: run.run_id, table, manifestEntry: run.manifest[table] };
 }
 

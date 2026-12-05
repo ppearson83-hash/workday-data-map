@@ -1,0 +1,12 @@
+Reason ID,Name,Voluntary,Regretted by default
+MFG_TRM_RESIGN_CAREER,Resignation: career move,Yes,Yes
+MFG_TRM_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+MFG_TRM_RETIRE,Retirement,Yes,No
+MFG_TRM_ABANDON,Job abandonment (three shifts absent without notice),Yes,No
+MFG_TRM_LAYOFF,Layoff: lack of work (recall rights 12 months),No,Yes
+MFG_TRM_REDUNDANCY,Redundancy (UK),No,Yes
+MFG_TRM_DISCIPLINE,Dismissal after final written warning,No,No
+MFG_TRM_SAFETY,Dismissal: gross misconduct (safety rule breach),No,No
+MFG_TRM_PROBATION,Not confirmed at end of probation,No,No
+MFG_TRM_SEASON_END,End of seasonal or fixed term,No,No
+MFG_TRM_MEDICAL,Unable to return after injury or illness,No,No

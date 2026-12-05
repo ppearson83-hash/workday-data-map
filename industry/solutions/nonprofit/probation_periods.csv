@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+NFP_PR_US,US,90-day introductory period,"At-will employment; the period is for check-ins, not a contract term"
+NFP_PR_UK,GB,6 months,One week notice either side during probation
+NFP_PR_KE,KE,"6 months, extendable once to 12",Seven days notice either side during probation

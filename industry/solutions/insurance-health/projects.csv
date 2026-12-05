@@ -1,0 +1,5 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Start,End
+HLT_PJ_CLAIMS,Replace the claims platform,HLT_CO_SVC,HLT_CC_IT,Capital,1400,2027-01-01,2028-06-30
+HLT_PJ_PRIORAUTH,Electronic prior authorisation,HLT_CO_SVC,HLT_CC_IT,Capital,1400,2027-03-01,2027-12-31
+HLT_PJ_STARS,Plan ratings improvement programme,HLT_CO_GOV,HLT_CC_QUALITY,Expense,,2027-01-01,2027-12-31
+HLT_PJ_STATEBID,State managed care contract bid,HLT_CO_GOV,HLT_CC_EXEC,Expense,,2027-02-01,2027-09-30
