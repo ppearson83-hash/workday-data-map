@@ -22,6 +22,7 @@ import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
 
@@ -42,7 +43,17 @@ export async function run(command, args, env = process.env) {
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
-  const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
+  // INT-032: a run that reads or writes a company's records names exactly one source and one target company, with
+  // that company's ledger map, and its staging run ids carry the company key.
+  const co = COMPANY_COMMANDS.has(command) ? resolveCompany(env, args, { target: args.target === 'salesforce' ? 'salesforce' : 'business_central' }) : null;
+  if (co && co.targetCompany !== 'n/a') env = { ...env, BC_COMPANY_NAME: co.targetCompany };
+  const runId = co ? companyRunId(co.key, env) : (env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined);
+  const loadConfig = () => {
+    const cfg = readConfig(undefined, { ledgerMapFile: co?.ledgerMapFile });
+    cfg.params = { ...(cfg.params || {}), ...runParams, ...(co?.params || {}) };
+    if (co) cfg.company = co.key;
+    return cfg;
+  };
   // name-hash is for a person's own machine: a request file is public, so a name must never arrive that way.
   if (command === 'name-hash') {
     if (env.GITHUB_ACTIONS || env.MIGRATE_SEAL_DIR || typeof args.name !== 'string' || !args.name.trim()) { const err = new Error('name-hash runs locally with --name "Given Family"'); err.code = 'name_hash_is_local_only'; throw err; }
@@ -57,7 +68,7 @@ export async function run(command, args, env = process.env) {
     const target = salesforce(new SalesforceClient(sfConfig(env, pack), { readOnly: !write }), pack);
     if (command === 'inspect') { await target.open(); return target.inspect(); }
     const { cfg, entities } = salesforceConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
-    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId });
   }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
@@ -65,13 +76,13 @@ export async function run(command, args, env = process.env) {
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run'])) : undefined });
-    case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: String(args['run-id'] || '') });
+    case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
     case 'sync': return sync(c, loadConfig(), { apply: write });
-    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
-    case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
-    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
+    case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
+    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId });
     case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
-    case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined, stage: (staged, opt) => buildRun(staged, opt) });
+    case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId, stage: (staged, opt) => buildRun(staged, opt) });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }
