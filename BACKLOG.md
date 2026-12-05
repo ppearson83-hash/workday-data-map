@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-403 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+405 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4315,6 +4315,39 @@ P1 · value 5 · effort M · safeguard · status done
 - [ ] Event payloads for sensitive and identity fields store the before value only in a column or table covered by the SEC-004 sensitivity class of that field, not in a general-purpose payload readable by every role; the erasure path is stated for SEC-011.
 
 Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, AI-002, SEC-004. Evidence: blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.
+
+### HR-032 Pay-bearing HR corrections need approval and the pay-change guards
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.
+
+**Outcome.** A correction that changes pay goes through an approval and the same guards as a normal pay change, so there is no side door around pay controls.
+
+**Acceptance criteria**
+
+- [ ] A correction that changes pay does not apply until someone other than the requester approves it.
+- [ ] Two people cannot approve each other's pay corrections; the reciprocity test from the pay-change guards passes for corrections.
+- [ ] A correction that does not touch pay still works as it does today.
+- [ ] Every pay-bearing correction is logged with who asked, who approved and the before and after values.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence: 
+
+### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
+
+**Outcome.** A reader without the compensation grant sees the task but no pay figures, and every read of pay figures in a task is logged.
+
+**Acceptance criteria**
+
+- [ ] A delegate without the compensation grant sees no amount, percentage, grade range or compa-ratio on pay change, job change and hire tasks.
+- [ ] A reader with the grant still sees them, and the read is written to the read log.
+- [ ] The leak suite covers all three task kinds.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence: 
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 

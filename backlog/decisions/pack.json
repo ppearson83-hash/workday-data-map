@@ -34,9 +34,11 @@
         "HR-015",
         "HR-016",
         "HR-018",
+        "HR-032",
+        "HR-033",
         "SEC-016"
       ],
-      "blocks_count": 9
+      "blocks_count": 11
     },
     {
       "key": "ai-platform#1",

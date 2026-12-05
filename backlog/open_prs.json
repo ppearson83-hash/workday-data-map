@@ -32,7 +32,7 @@
  {
   "number": 478,
   "title": "PSA-014: read a statement of work into a draft contract, every value citing its page",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/478"
  },
  {
@@ -58,5 +58,59 @@
   "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/483"
+ },
+ {
+  "number": 484,
+  "title": "IND-010: score books.csv Ledger rows as ledger types (commitment, obligation)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
+ },
+ {
+  "number": 485,
+  "title": "IND-018: generic commercial baseline Workday solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/485"
+ },
+ {
+  "number": 486,
+  "title": "IND-020: Full Workday solution for life insurance",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/486"
+ },
+ {
+  "number": 487,
+  "title": "INT-026: extract open Workday items and load carried ones into the inbox (core 0062)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/487"
+ },
+ {
+  "number": 488,
+  "title": "IND-023: Reinsurer Workday solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/488"
+ },
+ {
+  "number": 489,
+  "title": "IND-008: healthcare provider industry solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/489"
+ },
+ {
+  "number": 490,
+  "title": "IND-024: asset management industry solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/490"
+ },
+ {
+  "number": 491,
+  "title": "IND-022: insurance broker and MGA Workday solution",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/491"
+ },
+ {
+  "number": 492,
+  "title": "IND-015: full Workday solution for real estate (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/492"
  }
 ]

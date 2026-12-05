@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 403,
+  "items": 405,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2900,6 +2900,61 @@
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
    "status": "done",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-032",
+   "title": "Pay-bearing HR corrections need approval and the pay-change guards",
+   "type": "build",
+   "problem": "An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.",
+   "outcome": "A correction that changes pay goes through an approval and the same guards as a normal pay change, so there is no side door around pay controls.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A correction that changes pay does not apply until someone other than the requester approves it.",
+    "Two people cannot approve each other's pay corrections; the reciprocity test from the pay-change guards passes for corrections.",
+    "A correction that does not touch pay still works as it does today.",
+    "Every pay-bearing correction is logged with who asked, who approved and the before and after values."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "proposed",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-033",
+   "title": "Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads",
+   "type": "build",
+   "problem": "Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.",
+   "outcome": "A reader without the compensation grant sees the task but no pay figures, and every read of pay figures in a task is logged.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A delegate without the compensation grant sees no amount, percentage, grade range or compa-ratio on pay change, job change and hire tasks.",
+    "A reader with the grant still sees them, and the read is written to the read log.",
+    "The leak suite covers all three task kinds."
+   ],
+   "depends_on": [
+    "HR-012"
+   ],
+   "status": "proposed",
    "area": "hr",
    "recommended": false
   },
