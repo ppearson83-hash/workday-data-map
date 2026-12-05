@@ -579,7 +579,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-025",
