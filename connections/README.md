@@ -154,10 +154,12 @@ public site. If both locks are set up, both are required.
 
 An Authorise connection can be offered to the live tenant tools (mcp/LIVE.md). Tick **Offer to the live tenant tools**
 in its Authorise section and save. The card then shows its connector URL, `<site>/t/<connection id>/live/mcp`
-(`/atlas/mcp` works the same), and the redirect URI to add to that connection's API client in Workday
+(`/atlas/mcp` works the same), its Tenant health page, `<site>/t/<connection id>/health`, and the redirect URI to add to that connection's API client in Workday
 (`<site>/oauth/workday/callback`, shared by every connection).
 
-- Each person signs in to Workday as themselves through that connection's API client (SEC-001). The connection's own
+- Each person signs in to Workday as themselves through that connection's API client (SEC-001), for the tools and
+  for Tenant health. Health keeps its sign-in cookie and browser history under `/t/<id>/health`, and ignores
+  `HEALTH_TENANT_SETTINGS`, which describe the Worker's own tenant. The connection's own
   stored refresh token is never used for this.
 - Only an Authorise connection can be offered. Any other id, an unticked one or one whose secrets cannot be opened
   answers exactly like an unknown path, so ids reveal nothing.
@@ -185,6 +187,4 @@ in its Authorise section and save. The card then shows its connector URL, `<site
   main, environment `tenant-write`). Only API Client for Integrations and ISU connections are served, never an
   Authorise one. The refresh token never leaves the Worker, and `MIGRATE_SETTINGS` and `WORKDAY_REFRESH_TOKEN` can
   then go. The design is agreed with the Security thread first.
-- **CONN-003 health checks per connection.** Tenant health (/health) reading the chosen connection follows the live
-  tools below.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.
