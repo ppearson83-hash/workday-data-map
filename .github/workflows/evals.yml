@@ -293,9 +293,8 @@ jobs:
   # daily allowance (every case is covered over a few days). No secret: the endpoint checks this job's OIDC token.
   # Scores are reported in the job summary and artifacts, not gating. A run past the allowance is reported as skipped.
   # AI-011: each map case is traced as an agent run; the job fails if a case has no complete trace.
-  # AI-043: the cheapest suites go first (plain-English SQL, then the live-tool pack, then the map questions, which use
-  # about 11k input tokens a case), so one suite running into the allowance no longer leaves the others unscored, and
-  # one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
+  # AI-043/AI-046: each suite on the eval share has its own slice (see the steps), so one suite running into the
+  # allowance no longer leaves the others unscored, and one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
   # hand; deploy-cloudflare's eval-freshness job warns when no daily run has succeeded in 36 hours.
   free-model:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily))
@@ -316,20 +315,20 @@ jobs:
         run: |
           pip install -q --require-hashes -r requirements.lock
           npm ci --prefix mcp/act     # AI-011: the trace store (PGlite with the shared core)
-      # AI-046: each pack that uses the eval share (7,000 neurons) has its own slice, map first, so one pack cannot
+      # AI-046: each pack that uses the eval share (7,000 neurons) has its own slice (map 2,800, live 3,900, 300 headroom), map first, so one pack cannot
       # spend what the next needs (2026-12-05: the live pack used 6,546 and the map pack was skipped). A pack stopped
       # by its slice scores the cases it finished. Plain-English SQL uses /api/nl2sql's own share, so it runs last.
       - name: Map questions on the free model (dated sample of 8, one or more per module)
         id: map
         continue-on-error: true
         env:
-          EVAL_PACK_NEURONS: '3000'
+          EVAL_PACK_NEURONS: '2800'
         run: node evals/run.mjs --quiet --model workers-ai --sample 8 --seed "$(date -u +%F)" --report-only --trace
       - name: Live-tool pack on the free model (dated sample of 6)
         id: live
         continue-on-error: true
         env:
-          EVAL_PACK_NEURONS: '3000'
+          EVAL_PACK_NEURONS: '3900'
         run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
       - name: Plain-English SQL on the free model (dated sample of 5)
         id: nl2sql

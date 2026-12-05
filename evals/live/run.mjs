@@ -54,7 +54,7 @@ try {
 const card = scorecard({ header, results, agent, ablation: o.ablation });
 mkdirSync(o.out, { recursive: true });
 const stem = `live-scorecard-${agent.name.replace(/[^A-Za-z0-9_.-]+/g, '-')}${o.ablation !== 'none' ? '-ablated-' + o.ablation : ''}`;
-writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(card, null, 1) + '\n');
+writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(results.stopped ? { ...card, stopped: results.stopped } : card, null, 1) + '\n');
 writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card)
   + (results.stopped ? `\nScored ${results.stopped.after} of ${results.stopped.of} sampled cases; the rest did not run: ${results.stopped.why}\n` : ''));
 if (results.stopped) console.log(`Stopped after ${results.stopped.after} of ${results.stopped.of} cases: ${results.stopped.why}`);

@@ -59,7 +59,7 @@ const probe = await client.call('find_object', { query: 'worker', limit: 1 });
 const card = scorecard({ header, results, endpoint: client.label, mode, model: o.model, map_version: probe.env?.map_version });
 mkdirSync(o.out, { recursive: true });
 const stem = `scorecard-${mode}${o.model ? '-' + o.model.replace(/[^A-Za-z0-9_.-]+/g, '-') : ''}`;
-writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(card, null, 1) + '\n');
+writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(results.stopped ? { ...card, stopped: results.stopped } : card, null, 1) + '\n');
 writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card) + stoppedNote(results));
 if (traced) {
   const t = await traced.report(results);
