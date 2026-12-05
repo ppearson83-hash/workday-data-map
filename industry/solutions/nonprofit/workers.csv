@@ -1,0 +1,13 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+NFP_EMP_0001,Avery,Example,US,2027-07-05,New hire,NFP_SUP_CEO,NFP_POS_0001,NFP_JP_CEO,NFP_LOC_NYC,Regular,Full time
+NFP_EMP_0002,Blake,Sample,US,2027-07-06,New hire,NFP_SUP_FIN,NFP_POS_0002,NFP_JP_CFO,NFP_LOC_NYC,Regular,Full time
+NFP_EMP_0003,Amani,Placeholder,KE,2027-07-07,New hire,NFP_SUP_KE,NFP_POS_0003,NFP_JP_COUNTRY_DIR,NFP_LOC_NBO,Regular,Full time
+NFP_EMP_0004,Wanjiru,Example,KE,2027-07-08,New hire,NFP_SUP_KE_WASH,NFP_POS_0004,NFP_JP_PROG_MGR,NFP_LOC_KSM,Fixed term,Full time
+NFP_EMP_0005,Otieno,Sample,KE,2027-07-09,New hire,NFP_SUP_KE_WASH,NFP_POS_0005,NFP_JP_WATER_ENG,NFP_LOC_KSM,Fixed term,Full time
+NFP_EMP_0006,Achieng,Placeholder,KE,2027-07-10,New hire,NFP_SUP_KE_WASH,NFP_POS_0006,NFP_JP_FIELD_OFF,NFP_LOC_KSM,Fixed term,Full time
+NFP_EMP_0007,Njeri,Example,KE,2027-07-11,New hire,NFP_SUP_KE_HEALTH,NFP_POS_0007,NFP_JP_NURSE,NFP_LOC_NBO,Fixed term,Full time
+NFP_EMP_0008,Rowan,Sample,GB,2027-07-12,New hire,NFP_SUP_SAFEGUARD,NFP_POS_0008,NFP_JP_SAFEGUARD,NFP_LOC_LON,Regular,Full time
+NFP_EMP_0009,Casey,Placeholder,US,2027-07-13,New hire,NFP_SUP_FR_US,NFP_POS_0009,NFP_JP_MAJOR_GIFTS,NFP_LOC_NYC,Regular,Full time
+NFP_EMP_0010,Harper,Example,GB,2027-07-14,New hire,NFP_SUP_FR_INST,NFP_POS_0010,NFP_JP_GRANTS_MGR,NFP_LOC_LON,Regular,Full time
+NFP_EMP_0011,Kamau,Sample,KE,2027-07-15,New hire,NFP_SUP_FIN_KE,NFP_POS_0011,NFP_JP_ACCOUNTANT,NFP_LOC_NBO,Regular,Full time
+NFP_EMP_0012,Baraka,Placeholder,KE,2027-07-16,New hire,NFP_SUP_KE_OPS,NFP_POS_0012,NFP_JP_DRIVER,NFP_LOC_KSM,Regular,Full time

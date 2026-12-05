@@ -1,0 +1,4 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+NFP_JFG_DELIVERY,Programme delivery,Jobs whose cost is program services.,NFP_JF_PROG;NFP_JF_HUM;NFP_JF_MEAL;NFP_JF_SAFEGUARD,2000-01-01,no
+NFP_JFG_INCOME,Income generation,Jobs whose cost is fundraising.,NFP_JF_FUNDRAISING;NFP_JF_GRANTS,2000-01-01,no
+NFP_JFG_SUPPORT,Support services,Jobs whose cost is management and general.,NFP_JF_FINANCE;NFP_JF_PEOPLE;NFP_JF_OPS;NFP_JF_LEAD,2000-01-01,no

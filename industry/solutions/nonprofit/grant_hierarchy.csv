@@ -1,0 +1,4 @@
+Hierarchy ID,Name,Parent
+NFP_GRH_ALL,All institutional grants,
+NFP_GRH_GOV,Government and multilateral funders,NFP_GRH_ALL
+NFP_GRH_FDN,Foundations and trusts,NFP_GRH_ALL

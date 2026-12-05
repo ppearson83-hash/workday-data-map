@@ -1,0 +1,4 @@
+Holiday calendar ID,Name,Country,Used by
+NFP_HC_US,US office holidays,US,US locations and remote US
+NFP_HC_UK,England bank holidays,GB,London
+NFP_HC_KE,Kenya public holidays,KE,Nairobi and Kisumu

@@ -1,0 +1,27 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+NFP_SC_PARTNER_GRANT,Grants to partner organisations,Grants out,7000,no,no
+NFP_SC_CASH_TRANSFER,Cash transfers to households,Grants out,7010,no,no
+NFP_SC_PROG_SUPPLIES,Programme supplies and materials,Programme delivery,7200,no,no
+NFP_SC_WATER_WORKS,Water point construction,Programme delivery,7230,no,no
+NFP_SC_DRILLING,Borehole drilling services,Programme delivery,7230,no,no
+NFP_SC_MEDICAL,Medical supplies,Programme delivery,7200,no,no
+NFP_SC_SCHOOL,School fees and materials,Programme delivery,7200,no,no
+NFP_SC_TRAINING_EVENTS,Community training and venues,Programme delivery,7240,no,no
+NFP_SC_EVALUATION,Evaluation consultants,Programme delivery,7270,no,no
+NFP_SC_FIELD_TRAVEL,Field travel and accommodation,Travel and transport,7250,no,no
+NFP_SC_FUEL,Vehicle fuel and maintenance,Travel and transport,7260,no,no
+NFP_SC_VEHICLES,Vehicles,Assets,1310,yes,no
+NFP_SC_FIELD_EQUIP,"Field equipment (generators, pumps)",Assets,1310,yes,no
+NFP_SC_COMPUTERS,Computers and phones,Assets,1320,yes,no
+NFP_SC_SOFTWARE,Software subscriptions,Office and IT,8020,no,yes
+NFP_SC_RENT,Office rent,Office and IT,8000,no,yes
+NFP_SC_UTILITIES,Utilities and office running,Office and IT,8010,no,no
+NFP_SC_APPEALS,Appeal mailings and campaigns,Fundraising,8100,no,no
+NFP_SC_PROCESSING,Donation processing fees,Fundraising,8110,no,no
+NFP_SC_CRM,Donor database subscription,Fundraising,8120,no,yes
+NFP_SC_MERCH,Merchandise for resale,Fundraising,1220,no,no
+NFP_SC_AUDIT,Audit and professional fees,Governance,8130,no,no
+NFP_SC_INSURANCE,Insurance and field security cover,Governance,8140,no,yes
+NFP_SC_CHECKS,Background and safeguarding checks,People,6050,no,no
+NFP_SC_LEARNING,Staff training courses,People,6060,no,no
+NFP_SC_VOLUNTEER,Volunteer expenses,People,6070,no,no
