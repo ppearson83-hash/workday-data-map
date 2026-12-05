@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-410 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+411 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -7531,6 +7531,23 @@ P1 · value 4 · effort S · build · status in_progress
 - [ ] A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json
 
 Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-044 Seal migrate-sync results and stop exact counts reaching the public log
+
+P1 · value 4 · effort S · build · status picked
+
+**Problem.** The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).
+
+**Outcome.** migrate-sync seals its results like migrate-run, and no exact tenant-derived count is printed to a public log.
+
+**Acceptance criteria**
+
+- [ ] migrate-sync writes its results sealed, with only a pass or fail and coarse bands in the log.
+- [ ] run.js prints no exact per-period line counts to stdout or stderr in CI.
+- [ ] A test fails if an exact count appears in workflow output.
+- [ ] The playbook entry MIG-13 no longer lists this as a known gap.
+
+Personas: ciso, cio. From wishes: . Depends on: INT-033. Evidence: 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
