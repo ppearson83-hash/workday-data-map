@@ -1,0 +1,5 @@
+Customer category ID,Name,What it drives
+UTIL_CUC_OFFTAKER,Power offtaker,Monthly energy invoice from the settlement meter; named credit owner; collateral tracked under the agreement
+UTIL_CUC_WHOLESALE,Wholesale and transmission customer,Federal tariff billing; disputes go to the transmission tariff process
+UTIL_CUC_JOINTUSE,Joint use and third party,Pole attachment and work billing; collections from 30 days overdue
+UTIL_CUC_AFFILIATE,Affiliate,Intercompany service company billing; settled through the money pool

@@ -1,0 +1,13 @@
+Skill ID,Name,Category,Job families
+MFG_SK_CNC,CNC programming and setup,Machining,MFG_JF_PROD;MFG_JF_ENG
+MFG_SK_TIG,TIG and MIG welding,Fabrication,MFG_JF_PROD
+MFG_SK_PLC,PLC fault-finding,Maintenance,MFG_JF_MAINT
+MFG_SK_HYDRAULICS,Hydraulics and pneumatics,Maintenance,MFG_JF_MAINT
+MFG_SK_BLUEPRINT,Engineering drawing and tolerance reading,Quality,MFG_JF_PROD;MFG_JF_QUAL;MFG_JF_ENG
+MFG_SK_SPC,Statistical process control,Quality,MFG_JF_QUAL;MFG_JF_ENG
+MFG_SK_RCA,Root cause analysis and corrective action,Continuous improvement,MFG_JF_QUAL;MFG_JF_EHS;MFG_JF_ENG
+MFG_SK_LEAN,Lean and continuous improvement,Continuous improvement,MFG_JF_PROD;MFG_JF_ENG;MFG_JF_SUPPLY
+MFG_SK_MRP,MRP planning,Supply chain,MFG_JF_SUPPLY
+MFG_SK_COSTING,Standard costing and variance analysis,Finance,MFG_JF_FIN
+MFG_SK_INCIDENT,Incident investigation,Safety,MFG_JF_EHS;MFG_JF_LEAD
+MFG_SK_NEGOTIATE,Collective bargaining,Labour relations,MFG_JF_PEOPLE

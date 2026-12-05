@@ -1,0 +1,8 @@
+Rule ID,Name,Condition
+HC_ER_RN_UNION,Registered nurses in the bargaining unit,Company is the medical center and the worker is assigned to collective agreement HC_CA_RN
+HC_ER_SERVICE_UNION,Service workers in the bargaining unit,Company is the medical center and the worker is assigned to collective agreement HC_CA_SERVICE
+HC_ER_HOSP_HOURLY,Hospital hourly staff,Company is the medical center; non-exempt; not assigned to a collective agreement
+HC_ER_HOSP_SALARIED,Hospital salaried staff,Company is the medical center; exempt; management level is below vice president
+HC_ER_PHYSICIAN,Employed physicians and nurse practitioners,Company is the physician group and the job category is physicians and advanced practice
+HC_ER_CLINIC_HOURLY,Physician group hourly staff,Company is the physician group; non-exempt
+HC_ER_EXEC,Executives,Management level is vice president or chief executive

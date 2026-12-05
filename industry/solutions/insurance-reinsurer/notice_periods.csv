@@ -1,0 +1,5 @@
+Notice period ID,Country,Length,Notes
+XRE_NT_BM,BM,"1 month (IC1-IC3), 3 months (IC4 and above, managers)",Statutory minimum applies if longer
+XRE_NT_UK,GB,"1 month (IC1-IC3), 3 months (IC4 and above), 6 months (executives)",Garden leave clause for underwriters and client managers
+XRE_NT_CH,CH,"1 month in the first year, 2 months to year nine, 3 months after; 6 months for executives",Notice ends at the end of a month
+XRE_NT_US,US,"2 weeks requested, not required",Non-solicitation of cedants and brokers for 12 months for underwriters

@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+IB_LH_GLOBAL,Example Risk Partners Global,Location hierarchy,Global region,,,,,
+IB_LH_UK,Example Risk Partners UK,Location hierarchy,Region,IB_LH_GLOBAL,,,,
+IB_LH_US,Example Risk Partners US,Location hierarchy,Region,IB_LH_GLOBAL,,,,
+IB_LH_BM,Example Risk Partners Bermuda,Location hierarchy,Region,IB_LH_GLOBAL,,,,

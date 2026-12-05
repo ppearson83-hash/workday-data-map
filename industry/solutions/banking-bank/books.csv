@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+BANK_BK_PRIMARY,Primary (IFRS),Primary,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE;BANK_CO_ELIM,"Every operational transaction; group IFRS basis, including IFRS 9 expected credit loss and hedge accounting"
+BANK_BK_LOCAL,Local GAAP adjustments,Adjustment,BANK_CO_CARDS;BANK_CO_IE,Differences for the subsidiaries' statutory accounts
+BANK_BK_REG,Regulatory reporting (prudential) adjustments,Adjustment,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE,"Prudential filters and deductions on the regulatory consolidation basis, so capital and liquidity returns tie to the ledger"
+BANK_BK_MGMT,Management and FTP adjustments,Adjustment,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE;BANK_CO_ELIM,Funds transfer pricing charges and credits and cost allocations to segments; never reaches statutory or regulatory accounts
+BANK_BK_TAX,Tax adjustments,Adjustment,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE,"Book-to-tax differences, the bank surcharge and the bank levy"

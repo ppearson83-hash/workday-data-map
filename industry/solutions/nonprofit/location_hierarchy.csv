@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+NFP_LH_GLOBAL,Example Relief Network Global,Location hierarchy,Global region,,,,,
+NFP_LH_AMER,Example Relief Network Americas,Location hierarchy,Region,NFP_LH_GLOBAL,,,,
+NFP_LH_EUROPE,Example Relief Network Europe,Location hierarchy,Region,NFP_LH_GLOBAL,,,,
+NFP_LH_AFRICA,Example Relief Network East Africa,Location hierarchy,Region,NFP_LH_GLOBAL,,,,

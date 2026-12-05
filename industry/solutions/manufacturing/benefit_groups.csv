@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+MFG_BG_US_UNION,US bargaining unit,Bargaining unit employees at Plant 1 and Plant 2,Medical and dental through the union health and welfare fund; defined-benefit multiemployer pension fund; contributions per hour worked set by the agreement
+MFG_BG_US_STAFF,US salaried and non-union hourly,Other US employees,"Medical, dental and vision through the broker; 401(k) with a 4% match; life and disability cover"
+MFG_BG_UK,UK employees,Employees of Example Fabrication UK Ltd,Workplace pension auto-enrolment at 5% employer; life cover at 2x pay; employee assistance programme
+MFG_BG_NONE,No company benefits,Temporary employees and seasonal staff in their first 60 days,Statutory benefits only

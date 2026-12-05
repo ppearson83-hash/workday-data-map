@@ -1,0 +1,3 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+MFG_BP_GAINSHARE,Plant gainsharing bonus,Up to 4% of straight-time earnings,Quarterly,Hourly employees at each plant,"Pays on the plant's safety (recordable incident rate), quality (first-pass yield) and delivery (on-time shipments) scorecard; a lost-time injury in the quarter halves the safety part"
+MFG_BP_MGMT,Management bonus,"10% of salary (S and M1), 15% (M2-M3), 30% (E1)",Annually in March,Salaried employees not on commission,Funded on group operating profit; plant managers weighted to plant margin and safety

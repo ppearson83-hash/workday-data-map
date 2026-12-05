@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+RTL_CCH_ALL,Retail P&L,,,Total
+RTL_CCH_STORE,Store contribution,RTL_CCH_ALL,RTL_CC_STORES_US;RTL_CC_STORES_UK;RTL_CC_LP,Store contribution
+RTL_CCH_SUPPLY,Supply chain,RTL_CCH_ALL,RTL_CC_DC_US;RTL_CC_DC_UK,Distribution costs
+RTL_CCH_DIGITAL,Digital,RTL_CCH_ALL,RTL_CC_ECOM;RTL_CC_CS,Digital contribution
+RTL_CCH_MERCH,Merchandising and marketing,RTL_CCH_ALL,RTL_CC_BUYING;RTL_CC_PLANNING;RTL_CC_MKT;RTL_CC_LOYALTY,Merchandising and marketing
+RTL_CCH_CENTRAL,Central costs,RTL_CCH_ALL,RTL_CC_FIN;RTL_CC_PEOPLE;RTL_CC_TECH;RTL_CC_PROPERTY;RTL_CC_EXEC,Central costs

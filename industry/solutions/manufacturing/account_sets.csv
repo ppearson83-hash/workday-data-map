@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+MFG_AS_CHART,Example Fabrication chart of accounts,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+MFG_AS_PLANT,Plant margin view,MFG_CO_US;MFG_CO_UK;MFG_CO_ELIM,"Alternate summaries: standard margin, variances by type and plant overhead spending"

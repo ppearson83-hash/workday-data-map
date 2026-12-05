@@ -1,0 +1,26 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+NFP_JP_CEO,NFP_JP_CEO,Chief Executive,Leads the network and reports to the board of trustees.,NFP_JF_LEAD,Chief executive,NFP_JC_MGMT,no,2000-01-01,no
+NFP_JP_CFO,NFP_JP_CFO,Finance Director,"Owns the books, funds, grants compliance and the audit.",NFP_JF_FINANCE,Director,NFP_JC_MGMT,no,2000-01-01,no
+NFP_JP_PROG_DIR,NFP_JP_PROG_DIR,Programmes Director,"Owns programme quality, partners and the programme budget.",NFP_JF_PROG,Director,NFP_JC_PROG,no,2000-01-01,no
+NFP_JP_COUNTRY_DIR,NFP_JP_COUNTRY_DIR,Country Director,"Runs the Kenya country office, its staff, security and partners.",NFP_JF_PROG,Director,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_PROG_MGR,NFP_JP_PROG_MGR,Programme Manager,"Runs a grant-funded programme to budget, plan and donor rules.",NFP_JF_PROG,Manager,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_PROG_OFF,NFP_JP_PROG_OFF,Programme Officer,Plans activities with communities and partners and tracks spend.,NFP_JF_PROG,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_FIELD_OFF,NFP_JP_FIELD_OFF,Community Field Officer,"Works in villages every day with water committees, schools and families.",NFP_JF_PROG,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_WATER_ENG,NFP_JP_WATER_ENG,Water and Sanitation Engineer,Designs and supervises water points and sanitation works.,NFP_JF_PROG,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_NURSE,NFP_JP_NURSE,Nurse Midwife Trainer,Trains and mentors midwives in partner clinics; must hold a current professional registration.,NFP_JF_PROG,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_EMERG,NFP_JP_EMERG,Emergency Response Coordinator,Leads the first weeks of a response and the surge team.,NFP_JF_HUM,Manager,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_MEAL,NFP_JP_MEAL,MEAL Officer,Collects and checks results data for donor reports.,NFP_JF_MEAL,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_SAFEGUARD,NFP_JP_SAFEGUARD,Safeguarding Lead,"Designated safeguarding lead: runs reporting, case management and safeguarding training.",NFP_JF_SAFEGUARD,Manager,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_FUNDRAISER,NFP_JP_FUNDRAISER,Individual Giving Manager,Runs appeals and regular giving within the fundraising code and donor consent.,NFP_JF_FUNDRAISING,Manager,NFP_JC_FR,yes,2000-01-01,no
+NFP_JP_MAJOR_GIFTS,NFP_JP_MAJOR_GIFTS,Major Gifts Officer,Builds relationships with major donors and secures pledges.,NFP_JF_FUNDRAISING,Individual contributor,NFP_JC_FR,yes,2000-01-01,no
+NFP_JP_GRANTS_MGR,NFP_JP_GRANTS_MGR,Institutional Grants Manager,"Writes proposals, negotiates grant terms and owns donor reporting deadlines.",NFP_JF_GRANTS,Manager,NFP_JC_FR,yes,2000-01-01,no
+NFP_JP_ACCOUNTANT,NFP_JP_ACCOUNTANT,Fund Accountant,"Keeps fund and grant balances, releases restrictions and prepares grant claims.",NFP_JF_FINANCE,Individual contributor,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_FIN_MGR,NFP_JP_FIN_MGR,Country Finance Manager,"Runs the country office books, partner advances and petty cash.",NFP_JF_FINANCE,Manager,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_HR_PARTNER,NFP_JP_HR_PARTNER,People Partner,"Supports managers with hiring, contracts, relations with the unions and wellbeing.",NFP_JF_PEOPLE,Individual contributor,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_VOL_COORD,NFP_JP_VOL_COORD,Volunteer Coordinator,"Recruits, checks, places and thanks volunteers.",NFP_JF_PEOPLE,Individual contributor,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_LOGISTICS,NFP_JP_LOGISTICS,Logistics and Security Officer,"Runs procurement, vehicle movements and the country security plan.",NFP_JF_OPS,Individual contributor,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_DRIVER,NFP_JP_DRIVER,Field Driver,Drives staff and goods to project sites; paid hourly.,NFP_JF_OPS,Individual contributor,NFP_JC_MGMT,yes,2000-01-01,no
+NFP_JP_INTERN,NFP_JP_INTERN,Intern,Works on a scoped project with a mentor for up to six months.,NFP_JF_PROG,Individual contributor,NFP_JC_PROG,yes,2000-01-01,no
+NFP_JP_VOL_COMMUNITY,NFP_JP_VOL_COMMUNITY,Community Volunteer,Unpaid volunteer who supports water committees and school clubs in their own community.,NFP_JF_PEOPLE,Individual contributor,NFP_JC_VOLUNTEER,yes,2000-01-01,no
+NFP_JP_VOL_EVENT,NFP_JP_VOL_EVENT,Fundraising Event Volunteer,Unpaid volunteer at fundraising events and in the office.,NFP_JF_FUNDRAISING,Individual contributor,NFP_JC_VOLUNTEER,yes,2000-01-01,no
+NFP_JP_TRUSTEE,NFP_JP_TRUSTEE,Trustee,Unpaid member of the board of trustees; holds the network to account.,NFP_JF_LEAD,Board,NFP_JC_VOLUNTEER,no,2000-01-01,no

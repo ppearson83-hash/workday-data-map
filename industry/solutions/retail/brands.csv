@@ -1,0 +1,6 @@
+Organization ID,Name,Custom organization type,Superior
+RTL_BR_ALL,All brands,Brand,
+RTL_BR_OUTFIT,Example Outfitters,Brand,RTL_BR_ALL
+RTL_BR_TRAIL,Example Trail,Brand,RTL_BR_ALL
+RTL_BR_HOME,Example Home,Brand,RTL_BR_ALL
+RTL_BR_THIRD,Third-party brands,Brand,RTL_BR_ALL

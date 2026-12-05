@@ -1,0 +1,11 @@
+Sales item ID,Name,Sales item group,Revenue category,Unit,List price (USD),How revenue is earned
+GEN_SI_DESK,Height-adjustable desk,Equipment,GEN_RC_EQUIP,Each,850,When the goods are delivered
+GEN_SI_CHAIR,Ergonomic task chair,Equipment,GEN_RC_EQUIP,Each,420,When the goods are delivered
+GEN_SI_LOCKER,Smart locker bank,Equipment,GEN_RC_EQUIP,Each,6200,When the goods are delivered
+GEN_SI_AV,Meeting room display kit,Equipment,GEN_RC_EQUIP,Each,3400,When the goods are delivered
+GEN_SI_INSTALL_DAY,Installation team day rate,Installation,GEN_RC_INSTALL,Day,1100,When the customer signs off the installation
+GEN_SI_INSTALL_PROJECT,Fit-out installation (fixed price),Installation,GEN_RC_INSTALL,Package,9500,When the customer signs off the installation
+GEN_SI_MAINT_STD,Standard maintenance agreement,Maintenance,GEN_RC_MAINT,Site per year,2400,Evenly over the agreement year
+GEN_SI_MAINT_PRIORITY,Priority maintenance agreement,Maintenance,GEN_RC_MAINT,Site per year,4800,Evenly over the agreement year
+GEN_SI_FREIGHT,Delivery charge,Freight,GEN_RC_FREIGHT,Delivery,150,With the goods it delivers
+GEN_SI_IC_FEE,Intercompany management fee,Intercompany,GEN_RC_IC_FEE,Monthly charge,0,"Monthly: shared finance, IT and people costs allocated on headcount plus a 5 percent mark-up; eliminated at consolidation"

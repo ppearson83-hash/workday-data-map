@@ -1,0 +1,10 @@
+Job level ID,Name,Ladder,Grade
+GEN_JL_T1,T1 Technician,Hourly field,GEN_GR_T1
+GEN_JL_T2,T2 Senior technician,Hourly field,GEN_GR_T2
+GEN_JL_IC1,IC1 Associate,Individual contributor,GEN_GR_IC1
+GEN_JL_IC2,IC2 Intermediate,Individual contributor,GEN_GR_IC2
+GEN_JL_IC3,IC3 Senior,Individual contributor,GEN_GR_IC3
+GEN_JL_IC4,IC4 Specialist,Individual contributor,GEN_GR_IC4
+GEN_JL_M1,M1 Manager,Management,GEN_GR_M1
+GEN_JL_M2,M2 Senior manager or director,Management,GEN_GR_M2
+GEN_JL_E1,E1 Executive,Management,GEN_GR_E1

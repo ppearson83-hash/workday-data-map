@@ -1,0 +1,6 @@
+Benefit group ID,Name,Who,What they get
+HC_BG_FT,Benefited full time,Regular employees at 0.9 FTE or more,"Self-insured medical through the system's own network, dental, vision; 403(b) with 4% match; life cover at 1x salary"
+HC_BG_PT,Benefited part time,Regular employees from 0.5 to 0.89 FTE,"Medical and dental at a higher employee share; 403(b) match"
+HC_BG_RN_UNION,Nurses' agreement,Registered nurses in the bargaining unit,"Benefits as the nurses' agreement sets, including the union's pension contribution of 3% of pay"
+HC_BG_PHYS,Physicians,Employed physicians and nurse practitioners,"Medical, disability with own-occupation cover, 457(b) deferred compensation, malpractice cover through the captive with tail cover"
+HC_BG_NONE,Not benefited,Per diem employees,403(b) employee contributions only; contingent workers are not in any benefit group and get their benefits from the agency

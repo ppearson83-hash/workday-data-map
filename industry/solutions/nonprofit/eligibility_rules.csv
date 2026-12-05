@@ -1,0 +1,6 @@
+Rule ID,Name,Condition
+NFP_ER_US,US employees,Company is Example Relief Network Inc and the worker is not on an international contract
+NFP_ER_UK,UK employees,Company is Example Relief Network UK
+NFP_ER_KE_NATIONAL,Kenya national staff (salaried),Company is Example Relief Network Kenya and the pay rate type is salaried
+NFP_ER_KE_HOURLY,Kenya hourly field staff,Company is Example Relief Network Kenya and the job profile is Field Driver
+NFP_ER_INTL,International staff,Location is in Kenya and the worker holds an international contract

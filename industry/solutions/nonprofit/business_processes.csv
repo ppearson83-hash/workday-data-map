@@ -1,0 +1,84 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_event,1,Initiate,NFP Grants Accountant,,Funders are created when a grant agreement is signed; members and clients by the receivables team
+customer_event,2,Approve,NFP Controller,Customer category is Institutional funder,
+customer_contract_event,1,Initiate,NFP Grants Accountant,,
+customer_contract_event,2,Approve,NFP Controller,Contract value above 100000 USD,
+customer_contract_event,3,Approve,NFP Finance Director,Contract value above 1000000 USD or the funder caps indirect costs below 10%,
+customer_contract_amendment_event,1,Initiate,NFP Grants Accountant,,
+customer_contract_amendment_event,2,Approve,NFP Controller,,
+billing_schedule_event,1,Initiate,NFP Receivables Specialist,,
+billing_schedule_event,2,Approve,NFP Grants Accountant,Contract type is Reimbursable grant agreement,
+revenue_recognition_schedule_event,1,Initiate,NFP Grants Accountant,,
+recognize_revenue,1,Initiate,NFP Grants Accountant,,
+customer_invoice_event,1,Initiate,NFP Receivables Specialist,,
+customer_invoice_event,2,Approve,NFP Grants Accountant,Invoice is a grant claim: every line is an allowable cost under the agreement,
+customer_invoice_event,3,Approve,NFP Controller,Credit note above 5000 USD,
+customer_payment_event,1,Initiate,NFP Receivables Specialist,,
+bad_debt_write_off_event,1,Initiate,NFP Receivables Specialist,,
+bad_debt_write_off_event,2,Approve,NFP Controller,,
+bad_debt_write_off_event,3,Approve,NFP Finance Director,Write-off above 25000 USD or a disallowed grant cost,
+supplier_event,1,Initiate,NFP AP Specialist,,
+supplier_event,2,Approve,NFP Grants Accountant,Supplier category is Grantee partner: due diligence and sanctions screening attached,
+supplier_invoice_event,1,Initiate,NFP AP Specialist,,
+supplier_invoice_event,2,Approve,NFP Cost Center Manager,,
+supplier_invoice_event,3,Approve,NFP Grants Accountant,A line carries a Grant worktag: cost is allowable and inside the grant budget line,
+supplier_invoice_event,4,Approve,NFP Finance Director,Invoice above 50000 USD or a partner grant tranche,
+settlement_run_event,1,Initiate,NFP AP Specialist,,
+settlement_run_event,2,Approve,NFP Controller,,
+accounting_journal_event,1,Initiate,NFP Accountant,,
+accounting_journal_event,2,Approve,NFP Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,NFP Accountant,,
+accounting_journal_intercompany_event,2,Approve,NFP Controller,,
+accounting_center_batch_initiation_event,1,Initiate,NFP Finance Integrations,,"CRM gift batches, donation processor payouts, in-kind valuations and investment statements"
+accounting_center_detailed_journal_approval_event,1,Approve,NFP Development Operations,Batch from NFP_JS_GIFTS or NFP_JS_INKIND differs from the CRM control total,
+accounting_center_detailed_journal_approval_event,2,Approve,NFP Controller,In-kind valuation above 25000 USD,
+allocation_run,1,Initiate,NFP Accountant,,Monthly shared cost allocation by headcount before close
+allocation_finalize_event,1,Approve,NFP Controller,,
+revaluation_run_event,1,Initiate,NFP Accountant,,
+cta_run_event,1,Initiate,NFP Accountant,,
+consolidation,1,Initiate,NFP Controller,,
+account_certification_event,1,Initiate,NFP Accountant,,
+account_certification_event,2,Approve,NFP Controller,,
+period_close_event,1,Initiate,NFP Controller,,
+asset_registration_event,1,Initiate,NFP Accountant,,
+depreciate_assets,1,Initiate,NFP Accountant,,
+bank_statement_load,1,Initiate,NFP Finance Integrations,,
+bank_reconciliation,1,Initiate,NFP Accountant,,
+ledger_account_event,1,Initiate,NFP Finance Setup Admin,,
+ledger_account_event,2,Approve,NFP Controller,,
+create_project,1,Initiate,NFP Grants Accountant,,
+create_project,2,Approve,NFP Controller,Project carries a grant with a government funder,
+create_position,1,Initiate,NFP Manager,,
+create_position,2,Approve,NFP HR Partner,,
+create_position,3,Approve,NFP Grants Accountant,Position is charged to a grant: the grant budget has the line and the end date is not after the grant end,
+create_position,4,Approve,NFP Finance Director,Position has no grant and is outside the approved budget,
+hire,1,Initiate,NFP HR Partner,,"Starts from an accepted offer, or by hand for a conversion"
+hire,2,Approve,NFP Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,To do,NFP People Integrations,,Safeguarding and background check ordered from the vendor for the country; result comes back on the worker
+hire,4,Approve,NFP Safeguarding Lead,Job profile needs the enhanced check,Clears the person to start; without it the hire waits
+propose_compensation_hire,1,Approve,NFP Compensation Partner,"Pay outside the grade range, or a hardship or relocation allowance",
+onboarding,1,To do,NFP Manager,,"Plan assigned by audience; safeguarding, code of conduct and data protection are assigned as learning"
+change_job,1,Initiate,NFP Manager,,
+change_job,2,Approve,NFP HR Partner,,
+change_job,3,Approve,NFP Grants Accountant,The new position is charged to a different grant,
+propose_compensation_change,1,Initiate,NFP Manager,,
+propose_compensation_change,2,Approve,NFP Compensation Partner,,
+propose_compensation_change,3,Approve,NFP Finance Director,Increase above 10% or outside the collective agreement scale,
+request_one_time_payment,1,Initiate,NFP Manager,,R&R travel and on-call payments
+request_one_time_payment,2,Approve,NFP Compensation Partner,,
+request_time_off,1,Initiate,NFP Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,NFP Manager,"More than 5 consecutive days, or R&R outside the cycle","When a manager requested it for their own team, the step routes to the manager's manager: the process definition skips an approver who initiated"
+place_worker_on_leave,1,Initiate,NFP Absence Partner,,
+place_worker_on_leave,2,Approve,NFP HR Partner,,
+return_from_leave,1,Initiate,NFP Absence Partner,,
+performance_review,1,Initiate,NFP HR Partner,,"Launched for the annual, probation and end-of-deployment templates"
+performance_review,2,Review,NFP Manager,,
+manage_goals,1,Initiate,NFP Manager,,
+contract_contingent_worker,1,Initiate,NFP Volunteer Coordinator,,Volunteers come from the volunteer platform; consultants and secondees by the manager
+contract_contingent_worker,2,Approve,NFP HR Partner,Contingent worker type is Consultant or Secondee,
+contract_contingent_worker,3,Approve,NFP Safeguarding Lead,Volunteer role works with children or adults at risk,
+end_contingent_worker_contract,1,Initiate,NFP Volunteer Coordinator,,
+termination,1,Initiate,NFP HR Partner,,Managers ask through the HR partner; involuntary reasons in Kenya follow the collective agreement and need union notice
+termination,2,Approve,NFP Compensation Partner,Severance above notice pay,
+termination,3,Approve,NFP Safeguarding Lead,Reason is Dismissal: safeguarding breach,"Decides whether to report to the regulator, the funders and the misconduct disclosure scheme"
+offboarding,1,To do,NFP People Integrations,,"Accounts removed, equipment and vehicles returned, final pay sent to the payroll provider"

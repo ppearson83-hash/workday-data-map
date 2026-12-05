@@ -1,0 +1,11 @@
+Sales item ID,Name,Sales item group,Revenue category,Compound,Therapeutic area,Unit,List price (USD),How revenue is earned
+LS_SI_101_30,Examplinib 50 mg tablets (pack of 30),Branded products,LS_RC_PRODUCT,LS_CMP_101,LS_TA_ONC,Pack,9800,When the wholesaler takes delivery; the gross-to-net estimate is accrued at the same time
+LS_SI_101_90,Examplinib 50 mg tablets (pack of 90),Branded products,LS_RC_PRODUCT,LS_CMP_101,LS_TA_ONC,Pack,28500,When the wholesaler takes delivery
+LS_SI_204_VIAL,Samplizumab 100 mg vial,Branded products,LS_RC_PRODUCT,LS_CMP_204,LS_TA_IMM,Vial,3200,When the specialty distributor takes delivery
+LS_SI_CHARGEBACK,Wholesaler chargeback credit,Gross-to-net,LS_RC_GTN_REBATE,LS_CMP_NONE,LS_TA_PLATFORM,Credit,0,Credit note against the wholesaler when a contract price claim is validated; trues up the accrual
+LS_SI_RETURN,Product return credit,Gross-to-net,LS_RC_GTN_RETURNS,LS_CMP_NONE,LS_TA_PLATFORM,Credit,0,Credit note when returned packs are received; trues up the returns provision
+LS_SI_LIC_310,LSX-310 licence fee and milestones (Japan),Collaboration,LS_RC_MILESTONE,LS_CMP_310,LS_TA_RARE,Milestone,0,Upfront fee over the technology transfer period; each milestone when the partner confirms the event
+LS_SI_ROY_310,LSX-310 royalties (Japan),Collaboration,LS_RC_ROYALTY,LS_CMP_310,LS_TA_RARE,Percent of partner net sales,12,"When the partner sells, from its quarterly royalty report"
+LS_SI_CMO_BATCH,Contract manufacturing batch,Contract manufacturing,LS_RC_CMO,LS_CMP_NONE,LS_TA_PLATFORM,Batch,250000,When the batch is certified and the customer accepts it
+LS_SI_IC_SUPPLY,Intercompany product supply (transfer price),Intercompany,LS_RC_IC_SUPPLY,LS_CMP_101,LS_TA_ONC,Pack,0,On shipment from the Irish plant to the US company at standard cost plus 12 percent; eliminated at consolidation
+LS_SI_IC_RESEARCH,Intercompany research services (cost plus),Intercompany,LS_RC_IC_RESEARCH,LS_CMP_DISC,LS_TA_PLATFORM,Monthly charge,0,Monthly: the UK lab's costs plus an 8 percent mark-up; eliminated at consolidation

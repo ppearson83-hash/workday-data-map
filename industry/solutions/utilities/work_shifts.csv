@@ -1,0 +1,9 @@
+Shift ID,Name,Description,Days worked,Country
+UTIL_SH_DAY12,Control room day (12 h),06:00 to 18:00 with a 30-minute handover overlap,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US
+UTIL_SH_NIGHT12,Control room night (12 h),18:00 to 06:00; night differential applies to every hour,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US
+UTIL_SH_DAYS8,Plant days (8 h),07:00 to 15:00,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US
+UTIL_SH_EVES8,Plant evenings (8 h),15:00 to 23:00; evening differential applies,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US
+UTIL_SH_NIGHTS8,Plant nights (8 h),23:00 to 07:00; night differential applies,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US
+UTIL_SH_CREW10,Line crew day (10 h),"07:00 to 17:30 with a 30-minute meal break, four days a week",Monday;Tuesday;Wednesday;Thursday,US
+UTIL_SH_OFFICE,Office day,08:00 to 16:30,Monday;Tuesday;Wednesday;Thursday;Friday,US
+UTIL_SH_HYDRO12,Hydro plant day (12 h),"07:00 to 19:00, seven on and seven off",Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,CA

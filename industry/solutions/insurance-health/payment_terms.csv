@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+HLT_PTERM_DUE,Due on receipt,0,Level-funded employers' monthly invoice
+HLT_PTERM_NET15,Net 15,15,Monthly administrative fee and stop-loss invoices
+HLT_PTERM_NET30,Net 30,30,Public sector employers and suppliers

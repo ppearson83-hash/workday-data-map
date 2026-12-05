@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+MFG_LH_GLOBAL,Example Fabrication Global,Location hierarchy,Global region,,,,,
+MFG_LH_AMER,Example Fabrication Americas,Location hierarchy,Region,MFG_LH_GLOBAL,,,,
+MFG_LH_EUR,Example Fabrication Europe,Location hierarchy,Region,MFG_LH_GLOBAL,,,,

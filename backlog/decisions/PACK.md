@@ -11,10 +11,16 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 9** (2 directly: HR-012, HR-018)
+- **Blocks 11** (2 directly: HR-012, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
+
+### What the Business Central route is for (integration#3)
+- **Blocks 7** (3 directly: INT-024, INT-025, INT-026)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 7** (2 directly: AI-017, MAP-024)
@@ -27,12 +33,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low before real data is loaded; high after.
-
-### What the Business Central route is for (integration#3)
-- **Blocks 6** (3 directly: INT-024, INT-025, INT-026)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
 
 ### Identity and payroll targets (hr#2)
 - **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)

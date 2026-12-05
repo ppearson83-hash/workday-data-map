@@ -1,0 +1,172 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,LIFE Finance Setup Admin,View and modify,None
+Set Up: Accounts,LIFE Controller,View only,None
+Set Up: Accounting Rules,LIFE Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,LIFE Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,LIFE Finance Setup Admin,View and modify,None
+Set Up: Currencies,LIFE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,LIFE Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,LIFE Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,LIFE Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,LIFE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,LIFE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,LIFE Insurance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,LIFE Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,LIFE Group Scheme Desk,View and modify,None
+Set Up: Advanced Revenue Allocations,LIFE Revenue Accountant,View and modify,None
+Set Up: Account Certifications,LIFE Controller,View and modify,None
+Set Up: Bank Reconciliation,LIFE Controller,View and modify,None
+Set Up: Consolidation,LIFE Controller,View and modify,None
+Set Up: Tax,LIFE Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,LIFE Revenue Accountant,View only,None
+Process: Customer Contract - View,LIFE Group Scheme Desk,View only,None
+Process: Customer Contract - View,LIFE Insurance Integrations,None,Get and put
+Process: Revenue Schedule - View,LIFE Revenue Accountant,View only,None
+Process: Revenue Schedule - View,LIFE Finance Auditor,View only,None
+Process: Billing Schedule - View,LIFE Billing Specialist,View only,None
+Process: Customer Invoice - View,LIFE Billing Specialist,View only,None
+Process: Customer Invoice - View,LIFE Collections Specialist,View only,None
+Process: Customer Invoice - Collections,LIFE Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,LIFE Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,LIFE Insurance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,LIFE Collections Specialist,View and modify,None
+Process: Supplier Invoice,LIFE AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,LIFE AP Specialist,View and modify,None
+Process: Bank Reconciliation,LIFE Accountant,View and modify,None
+Process: Bank Statement - View,LIFE Accountant,View only,None
+Process: Accounting Center,LIFE Insurance Integrations,None,Get and put
+Process: Accounting Center,LIFE Accountant,View only,None
+Process: Intercompany,LIFE Accountant,View and modify,None
+Process: Accounting Adjustment - View,LIFE Accountant,View only,None
+Process: Business Asset Accounting,LIFE Accountant,View and modify,None
+Reports: Financial Accounting,LIFE Accountant,View only,None
+Reports: Financial Accounting,LIFE Controller,View only,None
+Reports: Financial Accounting,LIFE CFO,View only,None
+Reports: Financial Accounting,LIFE Finance Auditor,View only,None
+Reports: Revenue,LIFE Revenue Accountant,View only,None
+Reports: Revenue,LIFE CFO,View only,None
+Reports: Billing,LIFE Billing Specialist,View only,None
+Reports: Customer,LIFE Collections Specialist,View only,None
+Reports: Organization Customer Contract,LIFE Revenue Accountant,View only,None
+Reports: Banking,LIFE Controller,View only,None
+Reports: Currency Rates,LIFE Accountant,View only,None
+Customer Central Webservice,LIFE Insurance Integrations,None,Get and put
+Manage: Company,LIFE Tenant Build Team,View and modify,None
+Manage: Location,LIFE Tenant Build Team,View and modify,None
+Manage: Cost Center,LIFE Tenant Build Team,View and modify,None
+Maintain: Org Designs,LIFE Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,LIFE Tenant Build Team,View and modify,None
+Manage: Region,LIFE Tenant Build Team,View and modify,None
+Manage: Custom Organization,LIFE Tenant Build Team,View and modify,None
+Set Up: Spend Categories,LIFE Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,LIFE Tenant Build Team,View and modify,None
+Set Up: Customer Categories,LIFE Tenant Build Team,View and modify,None
+Job Information,LIFE Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,LIFE Tenant Build Team,View and modify,None
+Security Configuration,LIFE Tenant Build Team,View and modify,None
+Business Process Administration,LIFE Tenant Build Team,View and modify,None
+Custom Field Management,LIFE Tenant Build Team,View and modify,None
+Custom Report Creation,LIFE Tenant Build Team,View and modify,None
+Integration Configuration,LIFE Tenant Build Team,View and modify,None
+Manage: Project,LIFE Tenant Build Team,View and modify,None
+Manage: Project,LIFE Accountant,View and modify,None
+Manage: Project,LIFE Controller,View only,None
+Manage: Company,LIFE Finance Setup Admin,View and modify,None
+Manage: Cost Center,LIFE Finance Setup Admin,View and modify,None
+Maintain: Org Designs,LIFE Finance Setup Admin,View and modify,None
+Manage: Region,LIFE Finance Setup Admin,View and modify,None
+Manage: Custom Organization,LIFE Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,LIFE Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,LIFE Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,LIFE Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,LIFE Tenant Build Team,View and modify,None
+Security Configuration,LIFE Security Administrator,View and modify,None
+Set Up: Assignable Roles,LIFE Security Administrator,View and modify,None
+Business Process Administration,LIFE Security Administrator,View and modify,None
+Integration Configuration,LIFE Security Administrator,View and modify,None
+Custom Report Creation,LIFE Report Writer,View and modify,None
+Custom Field Management,LIFE Report Writer,View and modify,None
+Manage: Location,LIFE HR Administrator,View and modify,None
+Manage: Supervisory Organization,LIFE HR Administrator,View and modify,None
+Job Information,LIFE HR Administrator,View and modify,None
+Set Up: Job,LIFE HR Administrator,View and modify,None
+Set Up: Job,LIFE Tenant Build Team,View and modify,None
+Set Up: Compensation General,LIFE Compensation Partner,View only,None
+Set Up: Compensation General,LIFE HR Administrator,View and modify,None
+Set Up: Compensation General,LIFE Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,LIFE HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,LIFE Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,LIFE HR Administrator,View and modify,None
+Set Up: Compensation Packages,LIFE Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,LIFE HR Administrator,View and modify,None
+Set Up: Merit and Bonus,LIFE Tenant Build Team,View and modify,None
+Set Up: Time Tracking,LIFE HR Administrator,View and modify,None
+Set Up: Time Tracking,LIFE Tenant Build Team,View and modify,None
+Set Up: Calendar,LIFE HR Administrator,View and modify,None
+Set Up: Calendar,LIFE Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),LIFE Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),LIFE HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),LIFE Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,LIFE HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,LIFE Tenant Build Team,View and modify,None
+Set Up: Onboarding,LIFE HR Administrator,View and modify,None
+Set Up: Onboarding,LIFE Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,LIFE HR Administrator,View and modify,None
+Set Up: Skills and Experience,LIFE Tenant Build Team,View and modify,None
+Set Up: Goals,LIFE HR Administrator,View and modify,None
+Set Up: Goals,LIFE Tenant Build Team,View and modify,None
+Worker Data: Terminations,LIFE HR Partner,View and modify,None
+Worker Data: Terminations,LIFE HR Administrator,View and modify,None
+Worker Data: Terminations,LIFE Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,LIFE HR Partner,View and modify,None
+Worker Data: Probation Periods,LIFE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,LIFE Absence Partner,View and modify,None
+Worker Data: Leave of Absence,LIFE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,LIFE Tenant Build Team,View and modify,None
+Worker Data: All Positions,LIFE HR Partner,View and modify,None
+Worker Data: All Positions,LIFE Manager,View only,None
+Worker Data: All Positions,LIFE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,LIFE HR Partner,View and modify,None
+Worker Data: Current Staffing Information,LIFE Manager,View only,None
+Worker Data: Current Staffing Information,LIFE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,LIFE People Integrations,None,Get only
+Worker Data: Compensation Pay Range,LIFE Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,LIFE Manager,View only,None
+Worker Data: Compensation Management,LIFE Compensation Partner,View and modify,None
+Worker Data: Compensation Management,LIFE People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),LIFE Manager,View only,None
+Worker Data: Time Off (Time Off Balances),LIFE Absence Partner,View only,None
+Worker Data: Skills and Experience,LIFE Manager,View only,None
+Worker Data: Skills and Experience,LIFE HR Partner,View and modify,None
+Worker Data: Performance Reviews,LIFE Manager,View and modify,None
+Worker Data: Performance Reviews,LIFE HR Partner,View only,None
+Worker Data: Employee Goals,LIFE Manager,View and modify,None
+Worker Data: Onboarding,LIFE HR Partner,View only,None
+Worker Data: Background Check Status,LIFE HR Partner,View only,None
+Worker Data: Background Check Status,LIFE People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),LIFE People Integrations,None,Get only
+Worker Data: Benefit Eligibility,LIFE HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,LIFE Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,LIFE HR Partner,View only,None
+Set Up: Fund,LIFE Finance Setup Admin,View and modify,None
+Set Up: Fund,LIFE Tenant Build Team,View and modify,None
+Set Up: Fund,LIFE Investment Accountant,View only,None
+Process: Accounting Center,LIFE Actuarial Reviewer,View only,None
+Process: Accounting Center,LIFE Investment Accountant,View only,None
+Reports: Financial Accounting,LIFE Actuarial Reviewer,View only,None
+Reports: Financial Accounting,LIFE Investment Accountant,View only,None
+Process: Bank Reconciliation,LIFE Investment Accountant,View and modify,None
+Worker Data: Collective Agreements,LIFE HR Administrator,View and modify,None
+Worker Data: Collective Agreements,LIFE Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,LIFE HR Partner,View only,None
+Worker Data: Unions,LIFE HR Partner,View and modify,None
+Worker Data: Unions,LIFE HR Administrator,View and modify,None
+Person Data: Licenses,LIFE Licensing and Compliance,View and modify,None
+Person Data: Licenses,LIFE People Integrations,None,Get and put
+Person Data: Licenses,LIFE HR Partner,View only,None
+Person Data: Certifications,LIFE Licensing and Compliance,View and modify,None
+Person Data: Certifications,LIFE People Integrations,None,Get and put
+Person Data: Certifications,LIFE Manager,View only,None
+Worker Data: Background Check Status,LIFE Licensing and Compliance,View only,None
+Worker Data: Current Staffing Information,LIFE Licensing and Compliance,View only,None
+Worker Data: Performance Reviews,LIFE Licensing and Compliance,View only,None

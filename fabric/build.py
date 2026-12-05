@@ -89,7 +89,9 @@ def register():
 
 
 def load_run(con, run: Path):
-    manifest = json.loads((run / 'manifest.json').read_text())
+    sys.path.insert(0, str(ROOT))
+    from staging.validate import validate   # INT-029: the one contract check, every file's rows and sha256 included
+    manifest = validate(run)
     for schema, s in manifest['schemas'].items():
         for t, e in s['tables'].items():
             con.execute(f"create view {schema}_{t} as select * from read_parquet('{(run / e['file']).as_posix()}')")

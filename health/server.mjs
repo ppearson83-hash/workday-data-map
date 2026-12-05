@@ -28,7 +28,7 @@ import { score, explain, sameParameterSet, SCORING_VERSION, DEFAULT_CONFIG } fro
 import { parseHistory, parseStatuses, parseParameters, importHistory, HISTORY_MAX } from './history.mjs';
 import { simModel, simScore } from './whatif.mjs';
 import { pyErr, pyRound } from './pycompat.mjs';
-import { startSignIn, readSession, messagePage, SECURITY_HEADERS, CLEAR_SESSION, readCookie, SESSION_COOKIE } from './auth.mjs';
+import { startSignIn, readSession, messagePage as page, SECURITY_HEADERS, clearSession, readCookie, SESSION_COOKIE } from './auth.mjs';
 import { pageHtml } from './page.mjs';
 import PACKS from './packs/index.mjs';
 import CATALOGUE from './catalogue.mjs';
@@ -228,7 +228,8 @@ function readBody(req) {
 /** The tenant's own ids and names the packs refer to as {{tenant:<key>}} (TH-034): the HEALTH_TENANT_SETTINGS secret,
  *  a JSON object of key to value. Never in the repository; a check whose setting is missing is skipped. */
 export function tenantSettings(env) {
-  const raw = env?.HEALTH_TENANT_SETTINGS;
+  // HEALTH_TENANT_SETTINGS describe the Worker's own tenant, never a connection's (CONN-003).
+  const raw = env?.LIVE_CONNECTION ? null : env?.HEALTH_TENANT_SETTINGS;
   if (!raw) return null;
   const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   try { const v = JSON.parse(raw); const s = obj(v) ? (v.settings ?? v) : null; return obj(s) ? s : null; } catch { return null; }
@@ -237,6 +238,8 @@ export function tenantSettings(env) {
 export async function handleHealth(req, env, opts = {}) {
   const cfg = config(env || {});
   const { method, route } = req;
+  const CLEAR_SESSION = clearSession(cfg);
+  const messagePage = (st, t, m, h = {}) => page(st, t, m, h, cfg.prefix || '');
   if (!cfg.ok) return messagePage(503, 'Tenant health is not configured', cfg.problem?.startsWith('sealing_key') ? 'LIVE_SEALING_KEY is not set (or is unusable) on this server, so no sign-in can be issued.' : 'The Workday sign-in is not configured on this server yet.');
   if (rateLimited('health:' + (req.ip || 'unknown'))) return json(429, { error: 'rate_limited' }, { 'Retry-After': '60' });
   const session = readSession(cfg, req.headers);
@@ -248,7 +251,7 @@ export async function handleHealth(req, env, opts = {}) {
     const nonce = randomBytes(16).toString('base64');
     return { status: 200, headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` },
-      body: pageHtml(nonce) };
+      body: pageHtml(nonce, cfg.prefix || '') };
   }
 
   if (route === 'run' || route === 'score' || route === 'signout') {

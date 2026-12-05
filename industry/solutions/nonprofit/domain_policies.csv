@@ -1,0 +1,201 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,NFP Finance Setup Admin,View and modify,None
+Set Up: Accounts,NFP Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,NFP Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,NFP Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,NFP Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,NFP Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,NFP Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,NFP Tenant Build Team,View and modify,None
+Set Up: Currencies,NFP Finance Setup Admin,View and modify,None
+Set Up: Currencies,NFP Tenant Build Team,View and modify,None
+Set Up: Company Accounting,NFP Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,NFP Tenant Build Team,View and modify,None
+Set Up: Maintain Custom Worktags,NFP Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,NFP Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,NFP Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,NFP Tenant Build Team,View and modify,None
+Set Up: Sale Item,NFP Finance Setup Admin,View and modify,None
+Set Up: Sale Item,NFP Tenant Build Team,View and modify,None
+Set Up: Customer Contracts - Templates and Types,NFP Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,NFP Tenant Build Team,View and modify,None
+Set Up: Tax,NFP Finance Setup Admin,View and modify,None
+Set Up: Tax,NFP Tenant Build Team,View and modify,None
+Set Up: Fund,NFP Finance Setup Admin,View and modify,None
+Set Up: Fund,NFP Tenant Build Team,View and modify,None
+Set Up: Program,NFP Finance Setup Admin,View and modify,None
+Set Up: Program,NFP Tenant Build Team,View and modify,None
+Set Up: Grants Management,NFP Finance Setup Admin,View and modify,None
+Set Up: Grants Management,NFP Tenant Build Team,View and modify,None
+Manage: Grant / Grant Hierarchies - Edit,NFP Finance Setup Admin,View and modify,None
+Manage: Grant / Grant Hierarchies - Edit,NFP Tenant Build Team,View and modify,None
+Set Up: Basic Gift Definition,NFP Finance Setup Admin,View and modify,None
+Set Up: Basic Gift Definition,NFP Tenant Build Team,View and modify,None
+Set Up: Allocation Pool,NFP Finance Setup Admin,View and modify,None
+Set Up: Allocation Pool,NFP Tenant Build Team,View and modify,None
+Set Up: Supplier Maintenance,NFP Finance Setup Admin,View and modify,None
+Set Up: Supplier Maintenance,NFP Tenant Build Team,View and modify,None
+Manage: Company,NFP Finance Setup Admin,View and modify,None
+Manage: Company,NFP Tenant Build Team,View and modify,None
+Manage: Cost Center,NFP Finance Setup Admin,View and modify,None
+Manage: Cost Center,NFP Tenant Build Team,View and modify,None
+Maintain: Org Designs,NFP Finance Setup Admin,View and modify,None
+Maintain: Org Designs,NFP Tenant Build Team,View and modify,None
+Manage: Region,NFP Finance Setup Admin,View and modify,None
+Manage: Region,NFP Tenant Build Team,View and modify,None
+Set Up: Spend Categories,NFP Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,NFP Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,NFP Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,NFP Tenant Build Team,View and modify,None
+Set Up: Customer Categories,NFP Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,NFP Tenant Build Team,View and modify,None
+Set Up: Accounts,NFP Controller,View only,None
+Set Up: Currency Rates,NFP Finance Setup Admin,View and modify,Get and put
+Set Up: Currency Rates,NFP Tenant Build Team,View and modify,None
+Set Up: Fund,NFP Grants Accountant,View only,None
+Set Up: Grants Management,NFP Grants Accountant,View and modify,None
+Manage: Grant / Grant Hierarchies - Edit,NFP Grants Accountant,View and modify,None
+Manage: Grants - View,NFP Grants Accountant,View only,None
+Manage: Grants - View,NFP Cost Center Manager,View only,None
+Set Up: Basic Gift Definition,NFP Development Operations,View and modify,None
+Set Up: Account Certifications,NFP Controller,View and modify,None
+Set Up: Bank Reconciliation,NFP Controller,View and modify,None
+Set Up: Consolidation,NFP Controller,View and modify,None
+Process: Endowments,NFP Development Operations,View and modify,None
+Process: Endowments,NFP Finance Integrations,None,Get and put
+Process: Endowments,NFP Tenant Build Team,View and modify,None
+Reports: Endowments,NFP Development Operations,View only,None
+Reports: Endowments,NFP Grants Accountant,View only,None
+Reports: Endowments,NFP Finance Director,View only,None
+Manager Reports: Grants,NFP Grants Accountant,View only,None
+Manager Reports: Grants,NFP Finance Director,View only,None
+Process: Customer Contract - View,NFP Grants Accountant,View only,None
+Process: Customer Contract - View,NFP Receivables Specialist,View only,None
+Process: Customer Contract - View,NFP Finance Integrations,None,Get and put
+Process: Customer Invoice - View,NFP Receivables Specialist,View only,None
+Process: Customer Invoice - Collections,NFP Receivables Specialist,View and modify,None
+Process: Customer Invoice Payment,NFP Receivables Specialist,View and modify,None
+Process: Customer Invoice Payment,NFP Finance Integrations,None,Get and put
+Process: Supplier Invoice,NFP AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,NFP AP Specialist,View and modify,None
+Reports: Supplier,NFP AP Specialist,View only,None
+Reports: Supplier,NFP Grants Accountant,View only,None
+Process: Bank Reconciliation,NFP Accountant,View and modify,None
+Process: Bank Statement - View,NFP Accountant,View only,None
+Process: Accounting Center,NFP Finance Integrations,None,Get and put
+Process: Accounting Center,NFP Accountant,View only,None
+Process: Accounting Center,NFP Development Operations,View only,None
+Process: Intercompany,NFP Accountant,View and modify,None
+Process: Business Asset Accounting,NFP Accountant,View and modify,None
+Reports: Financial Accounting,NFP Accountant,View only,None
+Reports: Financial Accounting,NFP Controller,View only,None
+Reports: Financial Accounting,NFP Grants Accountant,View only,None
+Reports: Financial Accounting,NFP Finance Director,View only,None
+Reports: Financial Accounting,NFP Finance Auditor,View only,None
+Reports: Customer,NFP Receivables Specialist,View only,None
+Reports: Currency Rates,NFP Accountant,View only,None
+Customer Central Webservice,NFP Finance Integrations,None,Get and put
+Customer Central Webservice,NFP Grants Accountant,View and modify,None
+Manage: Location,NFP Tenant Build Team,View and modify,None
+Manage: Location,NFP HR Administrator,View and modify,None
+Manage: Supervisory Organization,NFP Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,NFP HR Administrator,View and modify,None
+Manage: Custom Organization,NFP Tenant Build Team,View and modify,None
+Manage: Custom Organization,NFP Finance Setup Admin,View and modify,None
+Manage: Project,NFP Tenant Build Team,View and modify,None
+Manage: Project,NFP Grants Accountant,View and modify,None
+Manage: Project,NFP Controller,View only,None
+Job Information,NFP HR Administrator,View and modify,None
+Job Information,NFP Tenant Build Team,View and modify,None
+Set Up: Job,NFP HR Administrator,View and modify,None
+Set Up: Job,NFP Tenant Build Team,View and modify,None
+Set Up: Compensation General,NFP HR Administrator,View and modify,None
+Set Up: Compensation General,NFP Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,NFP HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,NFP Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,NFP HR Administrator,View and modify,None
+Set Up: Compensation Packages,NFP Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,NFP HR Administrator,View and modify,None
+Set Up: Merit and Bonus,NFP Tenant Build Team,View and modify,None
+Set Up: Time Tracking,NFP HR Administrator,View and modify,None
+Set Up: Time Tracking,NFP Tenant Build Team,View and modify,None
+Set Up: Calendar,NFP HR Administrator,View and modify,None
+Set Up: Calendar,NFP Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),NFP HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),NFP Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,NFP HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,NFP Tenant Build Team,View and modify,None
+Set Up: Onboarding,NFP HR Administrator,View and modify,None
+Set Up: Onboarding,NFP Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,NFP HR Administrator,View and modify,None
+Set Up: Skills and Experience,NFP Tenant Build Team,View and modify,None
+Set Up: Goals,NFP HR Administrator,View and modify,None
+Set Up: Goals,NFP Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,NFP HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,NFP Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,NFP HR Administrator,View and modify,None
+Worker Data: Collective Agreements,NFP Tenant Build Team,View and modify,None
+Set Up: Recruiting,NFP HR Administrator,View and modify,None
+Set Up: Recruiting,NFP Tenant Build Team,View and modify,None
+Set Up: Compensation General,NFP Compensation Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),NFP Absence Partner,View only,None
+Worker Data: Collective Agreements,NFP HR Partner,View only,None
+Worker Data: Unions,NFP HR Partner,View and modify,None
+Worker Data: Unions,NFP HR Administrator,View and modify,None
+Worker Data: Unions,NFP Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,NFP Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,NFP Security Administrator,View and modify,None
+Security Configuration,NFP Tenant Build Team,View and modify,None
+Security Configuration,NFP Security Administrator,View and modify,None
+Business Process Administration,NFP Tenant Build Team,View and modify,None
+Business Process Administration,NFP Security Administrator,View and modify,None
+Integration Configuration,NFP Tenant Build Team,View and modify,None
+Integration Configuration,NFP Security Administrator,View and modify,None
+Custom Field Management,NFP Tenant Build Team,View and modify,None
+Custom Field Management,NFP Report Writer,View and modify,None
+Custom Report Creation,NFP Tenant Build Team,View and modify,None
+Custom Report Creation,NFP Report Writer,View and modify,None
+Worker Data: Terminations,NFP HR Partner,View and modify,None
+Worker Data: Terminations,NFP HR Administrator,View and modify,None
+Worker Data: Terminations,NFP Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,NFP HR Partner,View and modify,None
+Worker Data: Probation Periods,NFP HR Administrator,View and modify,None
+Worker Data: Probation Periods,NFP Tenant Build Team,View and modify,None
+Worker Data: Leave of Absence,NFP Absence Partner,View and modify,None
+Worker Data: Leave of Absence,NFP HR Administrator,View and modify,None
+Worker Data: Leave of Absence,NFP Tenant Build Team,View and modify,None
+Worker Data: All Positions,NFP HR Partner,View and modify,None
+Worker Data: All Positions,NFP Manager,View only,None
+Worker Data: All Positions,NFP Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,NFP HR Partner,View and modify,None
+Worker Data: Current Staffing Information,NFP Manager,View only,None
+Worker Data: Current Staffing Information,NFP Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,NFP People Integrations,None,Get only
+Worker Data: Contingent Worker Assignment Details,NFP Volunteer Coordinator,View and modify,None
+Worker Data: Contingent Worker Assignment Details,NFP HR Partner,View only,None
+Worker Data: Contingent Worker Assignment Details,NFP Tenant Build Team,View and modify,Get and put
+Worker Data: Contingent Worker Assignment Details,NFP People Integrations,None,Get and put
+Worker Data: Compensation Pay Range,NFP Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,NFP Manager,View only,None
+Worker Data: Compensation Management,NFP Compensation Partner,View and modify,None
+Worker Data: Compensation Management,NFP People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),NFP Manager,View only,None
+Worker Data: Time Off (Time Off Balances),NFP Absence Partner,View only,None
+Worker Data: Skills and Experience,NFP Manager,View only,None
+Worker Data: Skills and Experience,NFP HR Partner,View and modify,None
+Worker Data: Skills and Experience,NFP People Integrations,None,Get and put
+Worker Data: Performance Reviews,NFP Manager,View and modify,None
+Worker Data: Performance Reviews,NFP HR Partner,View only,None
+Worker Data: Employee Goals,NFP Manager,View and modify,None
+Worker Data: Onboarding,NFP HR Partner,View only,None
+Worker Data: Onboarding,NFP Volunteer Coordinator,View only,None
+Worker Data: Background Check Status,NFP Safeguarding Lead,View and modify,None
+Worker Data: Background Check Status,NFP HR Partner,View only,None
+Worker Data: Background Check Status,NFP Volunteer Coordinator,View only,None
+Worker Data: Background Check Status,NFP People Integrations,None,Get and put
+Worker Data: Background Check Status,NFP HR Administrator,View and modify,None
+Worker Data: Background Check Status,NFP Tenant Build Team,View and modify,None
+Worker Data: Payroll Interface (Pay Group Specific),NFP People Integrations,None,Get only
+Worker Data: Benefit Eligibility,NFP HR Partner,View only,None
+Process: Manager Position Budgets,NFP Grants Accountant,View only,None
+Process: Manager Position Budgets,NFP Cost Center Manager,View only,None

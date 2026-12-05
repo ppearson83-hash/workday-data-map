@@ -1,0 +1,26 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+HC_SC_MEDSURG,Medical and surgical supplies,Clinical supplies,5010,no,no
+HC_SC_PHARMA,Pharmaceuticals,Clinical supplies,5020,no,no
+HC_SC_IMPLANT,Implants and prosthetics (bill only),Clinical supplies,5030,no,no
+HC_SC_RETAILRX,Retail pharmacy stock,Clinical supplies,5000,no,no
+HC_SC_FOOD,Food and dietary supplies,Non-clinical supplies,5040,no,no
+HC_SC_NONMED,Non-medical supplies,Non-clinical supplies,5050,no,no
+HC_SC_OFFICE,Office supplies,Non-clinical supplies,6370,no,no
+HC_SC_AGENCY_RN,Agency nursing,Purchased labour,6080,no,no
+HC_SC_TRAVEL_RN,Travel nurse contracts,Purchased labour,6080,no,no
+HC_SC_LOCUM,Locum tenens physicians,Purchased labour,6090,no,no
+HC_SC_PHYS_COVER,Physician coverage stipends,Purchased labour,6100,no,no
+HC_SC_PURCH_CLIN,Purchased clinical services,Purchased services,6110,no,no
+HC_SC_PURCH_NONCLIN,Laundry and waste services,Purchased services,6120,no,no
+HC_SC_BIOMED,Biomedical equipment maintenance,Purchased services,6200,no,yes
+HC_SC_MED_EQUIP,Medical equipment,Capital,1330,yes,no
+HC_SC_IT_EQUIP,Computer equipment,Capital,1350,yes,no
+HC_SC_SOFTWARE,Software and IT services,Technology,6230,no,yes
+HC_SC_TELECOM,Telephone and internet,Technology,6240,no,no
+HC_SC_RENT,Rent and occupancy,Facilities,6210,no,yes
+HC_SC_UTILITIES,Utilities,Facilities,6220,no,no
+HC_SC_CE,Continuing education and travel,People,6300,no,no
+HC_SC_RECRUIT,Recruiting and credentialing,People,6360,no,no
+HC_SC_LEGAL,Legal services,Professional fees,6310,no,no
+HC_SC_AUDIT,Audit and accounting,Professional fees,6320,no,no
+HC_SC_INSURANCE,Property and general liability insurance,Professional fees,6330,no,yes

@@ -1,0 +1,12 @@
+Job family ID,Name,Summary,Effective date,Inactive
+EXC_JF_UW,Underwriting,Selects and prices risks within written authority.,2000-01-01,no
+EXC_JF_CLAIMS,Claims,"Investigates, reserves and settles claims within settlement authority.",2000-01-01,no
+EXC_JF_ACT,Actuarial,"Sets rates and reserves and signs the actuarial opinions.",2000-01-01,no
+EXC_JF_DIST,Distribution and sales,Appoints and manages agencies and sells direct as licensed agents.,2000-01-01,no
+EXC_JF_POLSVC,Policy services,"Issues, changes and bills policies and answers policyholders.",2000-01-01,no
+EXC_JF_RISK,Risk and compliance,"Keeps licences, filings and market conduct in order and runs enterprise risk.",2000-01-01,no
+EXC_JF_FIN,Finance,"Keeps the books on every basis, reinsurance accounting and statutory reporting.",2000-01-01,no
+EXC_JF_INVEST,Investments,Manages the investment portfolio and its accounting.,2000-01-01,no
+EXC_JF_TECH,Technology,Builds and runs the policy and claims systems.,2000-01-01,no
+EXC_JF_PEOPLE,People,"Hiring, pay, licensing support and employee relations.",2000-01-01,no
+EXC_JF_EXEC,Executive leadership,Runs the group and its regulated key functions.,2000-01-01,no

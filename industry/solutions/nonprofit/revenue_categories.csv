@@ -1,0 +1,16 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+NFP_RC_CONTRIB_UNR,Contributions without donor restrictions,Contributions,4000,
+NFP_RC_CONTRIB_RES,Contributions with donor restrictions,Contributions,4010,
+NFP_RC_LEGACY,Legacies and bequests,Contributions,4020,
+NFP_RC_GIFTAID,Gift Aid tax reclaim,Contributions,4030,
+NFP_RC_ORG_DONATION,Corporate and foundation donations,Contributions,4040,
+NFP_RC_GRANT_GOV,Government grants,Institutional grants,4100,2210
+NFP_RC_GRANT_FDN,Foundation and trust grants,Institutional grants,4110,2210
+NFP_RC_INKIND_GOODS,In-kind donated goods,In-kind contributions,4200,
+NFP_RC_INKIND_SERV,In-kind donated services,In-kind contributions,4210,
+NFP_RC_PROGFEE,Program service fees,Earned income,4300,2200
+NFP_RC_MEMBER,Membership dues,Earned income,4310,2200
+NFP_RC_TRAINING,Training and consultancy,Earned income,4320,2200
+NFP_RC_MERCH,Fundraising merchandise,Earned income,4330,
+NFP_RC_INVEST,Investment income,Investment income,4400,
+NFP_RC_IC_GRANT,Intercompany grant funding,Intercompany,4500,

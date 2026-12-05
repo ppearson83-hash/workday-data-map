@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+HLT_PG_US_BW,US biweekly hourly,HLT_CO_SVC,Biweekly,External payroll provider (US)
+HLT_PG_US_SM,US semi-monthly salaried,HLT_CO_SVC,Semi-monthly,External payroll provider (US)
+HLT_PG_PH,Philippine semi-monthly,HLT_CO_PH,Semi-monthly,External payroll provider (Philippines)

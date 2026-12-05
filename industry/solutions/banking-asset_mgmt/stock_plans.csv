@@ -1,0 +1,3 @@
+Stock plan ID,Name,Vesting,Eligibility
+AM_SP_FUNDUNITS,Deferred award in fund units,"Equal tranches over 3 years (4 for senior managers), each held 6 months after vesting; notionally invested in the funds the person manages or a house mix",Material risk takers and anyone whose bonus exceeds the deferral threshold
+AM_SP_PARTNER,Partner equity plan,"Five-year cliff, then a further year's holding",Managing directors and the executive committee invited by the board

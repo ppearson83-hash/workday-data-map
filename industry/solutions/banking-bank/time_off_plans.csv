@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+BANK_TO_UK_HOL,UK annual leave,GB,Days,"25 days rising to 28 after five years, plus bank holidays; pro rata for part time",Up to 5 days to 31 March,UK employees
+BANK_TO_IE_HOL,Ireland annual leave,IE,Days,23 days plus public holidays; pro rata for part time,"Up to 5 days, used within six months",Irish employees
+BANK_TO_BLOCK,Mandatory block leave,All,Days,"10 consecutive working days a year, taken from annual leave","None: a fraud control, so the days must be taken in the year","Jobs in sensitive positions: treasury dealers, payments operations, financial control and underwriters; system access is suspended while away"
+BANK_TO_UK_SICK,UK company sick pay,GB,Weeks,26 weeks full pay then 26 weeks half pay a rolling year after probation; statutory sick pay before,None,UK employees
+BANK_TO_IE_SICK,Ireland sick pay,IE,Days,"Statutory paid sick days, topped up to full pay for 20 days a year",None,Irish employees
+BANK_TO_STUDY,Study leave for regulatory qualifications,All,Days,Up to 5 days a year for exams the job requires,None,Employees in jobs whose required certifications include a qualification
+BANK_TO_VOLUNTEER,Volunteering and financial education days,All,Days,2 days a year,None,Regular employees

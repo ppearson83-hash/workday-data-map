@@ -1,0 +1,4 @@
+Holiday calendar ID,Name,Country,Used by
+RTL_HC_US_STORES,US store trading holidays,US,US stores and the distribution centre: closed Thanksgiving Day and Christmas Day only; other public holidays pay time and a half
+RTL_HC_US_OFFICE,US store support holidays,US,Store support centre
+RTL_HC_UK,England bank holidays and closed days,GB,"UK stores, office and distribution centre: stores closed Christmas Day and Easter Sunday"

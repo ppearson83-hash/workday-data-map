@@ -1,0 +1,13 @@
+Course number,Title,Topic,Certification,Duration (minutes),Audience,Due
+BANK_LC_CONDUCT,The conduct rules and what they mean for you,BANK_LT_CONDUCT,BANK_CERT_CONDUCT,45,Everyone,"Week 1, then every year"
+BANK_LC_SMF_DUTY,Senior manager duties and the duty of responsibility,BANK_LT_CONDUCT,BANK_CERT_FP_ASSESS,90,Senior managers and Irish pre-approval controlled functions,"Before approval, then every year"
+BANK_LC_SPEAKUP,Speaking up and whistleblowing,BANK_LT_CONDUCT,,20,Everyone,"Week 1, then every two years"
+BANK_LC_AML,Anti-money laundering and sanctions,BANK_LT_FINCRIME,BANK_CERT_AML,60,Everyone,"Week 1, then every year"
+BANK_LC_FRAUD,Spotting and stopping fraud and scams,BANK_LT_FINCRIME,,30,Customer-facing and payments jobs,"Week 2, then every year"
+BANK_LC_VULNERABLE,Customer outcomes and customers in vulnerable circumstances,BANK_LT_CUSTOMER,BANK_CERT_CONSUMER,60,Customer-facing jobs,"Week 2, then every year"
+BANK_LC_SECURITY,Information security and data protection,BANK_LT_SECURITY,BANK_CERT_SECAWARE,40,Everyone,"Week 1, then every year"
+BANK_LC_CASH,Cash handling and dual control,BANK_LT_CUSTOMER,BANK_CERT_CASH,30,Branch jobs,"Before till access, then every two years"
+BANK_LC_MORTGAGE_CPD,Mortgage advice continuing professional development,BANK_LT_CREDIT,BANK_CERT_MORTGAGE_QUAL,120,UK mortgage advisers,Every year
+BANK_LC_IE_MCC_CPD,Minimum competency continuing professional development,BANK_LT_CREDIT,BANK_CERT_IE_MCC,120,Irish mortgage advisers,Every year
+BANK_LC_CREDIT_MANDATE,Credit sanctioning and affordability,BANK_LT_CREDIT,BANK_CERT_CREDIT_MANDATE,90,Underwriters and relationship managers,"Before the mandate, then every year"
+BANK_LC_MARKET_CONDUCT,Market conduct for dealers,BANK_LT_MARKETS,BANK_CERT_DEALER,60,Treasury dealers,"Before dealing access, then every year"

@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+LS_JC_RD,Research and development,"Research, clinical, regulatory and safety jobs; their time is qualifying R&D cost for the R&D tax claims"
+LS_JC_COGS,Manufacturing and quality,Plant and quality jobs; their cost goes into product cost
+LS_JC_COMM,Commercial and medical,"Field sales, marketing and medical affairs; healthcare compliance rules apply"
+LS_JC_GA,General and administrative,"Finance, people, legal and IT jobs"

@@ -1,0 +1,29 @@
+Rule set,Posting rule type,When,Ledger account
+XRE_PR_STANDARD,Revenue category to revenue,Revenue category is any XRE_RC_ value,Revenue account on revenue_categories.csv
+XRE_PR_STANDARD,Revenue category to deferred revenue,Revenue category is any XRE_RC_ value with a deferred account,Deferred revenue account on revenue_categories.csv
+XRE_PR_STANDARD,Spend category to expense,Spend category is any XRE_SC_ value,Expense account on spend_categories.csv
+XRE_PR_STANDARD,Receivables,Every customer invoice (fee invoices),1220
+XRE_PR_STANDARD,Unapplied cash,Fee payment from the sidecar fund not yet matched,1010
+XRE_PR_STANDARD,Payables,Every supplier invoice,2000
+XRE_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+XRE_PR_STANDARD,Expense report payable,Every expense report,2060
+XRE_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+XRE_PR_STANDARD,Sales tax payable,Tax on fee invoices,2200
+XRE_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1350
+XRE_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+XRE_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+XRE_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+XRE_PR_STANDARD,Unrealised currency gain or loss,"Period-end revaluation of reinsurance balances, reserves and funds withheld",7030
+XRE_PR_STANDARD,Translation adjustment,Translation of XRE_CO_UK and XRE_CO_CH,3200
+XRE_PR_STANDARD,Retained earnings,Year-end close,3100
+XRE_PR_STANDARD,Bad debt write-off,Fee receivable write-off,6360
+XRE_PR_STANDARD,Payroll salaries,Pay results earnings,6000
+XRE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+XRE_PR_TECH,Accounting Center: written premium,Treaty statement premium line by product type,4000 or 4010 with the receivable on 1200 (1205 while still estimated)
+XRE_PR_TECH,Accounting Center: ceding commission and brokerage,Commission and brokerage lines on the treaty statement,1250 deferred then released to 5100 and 5110; payable on 2155 and 2157
+XRE_PR_TECH,Accounting Center: paid claims,Paid claim lines and cash calls,5000 against 2150 (5005 in the parent for intragroup claims)
+XRE_PR_TECH,Accounting Center: funds withheld,Premium an outside cedant keeps back,1210 instead of 1200; interest to 4420
+XRE_PR_TECH,Accounting Center: retrocession,Ceded premium and recoveries from the retrocession feed,"4100 against 2160 (outside retrocessionaires keep funds on 2170, interest 5200); intragroup cessions 4110 against 2171 with interest on 5205, mirrored in the parent on 4005, 1211 and 4425; recoveries 5050 against 1230"
+XRE_PR_TECH,Accounting Center: reserves,Case reserves from treaty statements and claims advices; IBNR and ULAE from the signed reserving run,5010 and 2110 (treaty feed); 5020 and 2120 and 5040 and 2130 (reserving feed)
+XRE_PR_TECH,Accounting Center: IFRS 17 measurement,IFRS 17 engine output by cohort (IFRS 17 book code only),"2500, 2510, 2520, 2530, 1600 and 7100"
+XRE_PR_TECH,Bank reconciliation: cedant settlement,"Cedant and broker receipts and payments on the settlement account, matched by treaty on bank reconciliation",1010 against 1200 or 2150

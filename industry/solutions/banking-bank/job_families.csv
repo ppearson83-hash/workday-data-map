@@ -1,0 +1,15 @@
+Job family ID,Name,Summary,Effective date,Inactive
+BANK_JF_EXEC,Executive leadership,Runs the bank and holds the senior manager functions.,2000-01-01,no
+BANK_JF_BRANCH,Branch banking,Serves customers in the branches.,2000-01-01,no
+BANK_JF_CONTACT,Contact centre and servicing,"Serves customers by phone and chat, fights fraud and collects arrears.",2000-01-01,no
+BANK_JF_LENDING,Lending and mortgages,Advises on and decides mortgages and personal loans.,2000-01-01,no
+BANK_JF_COMMERCIAL,Commercial banking,Looks after business and corporate customers.,2000-01-01,no
+BANK_JF_RISK,Risk management,"Measures and limits credit, market and liquidity risk.",2000-01-01,no
+BANK_JF_COMPLIANCE,Compliance and financial crime,Keeps the bank inside the rules and stops money laundering and fraud.,2000-01-01,no
+BANK_JF_AUDIT,Internal audit,Gives the board independent assurance.,2000-01-01,no
+BANK_JF_TECH,Technology,Builds and runs the banking platforms.,2000-01-01,no
+BANK_JF_OPS,Payments and operations,Processes payments and keeps accounts accurate.,2000-01-01,no
+BANK_JF_TREASURY,Treasury,Funds the bank and manages its liquidity and interest rate risk.,2000-01-01,no
+BANK_JF_FINANCE,Finance and regulatory reporting,"Keeps the books, reports to the regulators and plans the numbers.",2000-01-01,no
+BANK_JF_PEOPLE,People,"Hires, pays and looks after staff, and runs the accountability regime.",2000-01-01,no
+BANK_JF_LEGAL,Legal and company secretariat,Advises on law and runs the board and its committees.,2000-01-01,no

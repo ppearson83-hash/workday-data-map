@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+BANK_CH_BRANCH,Branch,Channel,
+BANK_CH_DIGITAL,Digital (app and web),Channel,
+BANK_CH_PHONE,Telephone,Channel,
+BANK_CH_BROKER,Mortgage broker,Channel,Broker procuration fees are spread under effective interest
+BANK_CH_PAYMENTS,Payment schemes,Channel,"Faster payments, card and direct debit settlement"

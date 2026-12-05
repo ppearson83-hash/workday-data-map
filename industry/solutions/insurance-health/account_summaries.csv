@@ -1,0 +1,35 @@
+Summary ID,Name,Parent,Statement
+HLT_S_BS,Balance sheet,,Balance sheet
+HLT_S_ASSETS,Assets,HLT_S_BS,Balance sheet
+HLT_S_CASH,Cash and cash equivalents,HLT_S_ASSETS,Balance sheet
+HLT_S_INVEST,Invested assets,HLT_S_ASSETS,Balance sheet
+HLT_S_PREMREC,Premium and fee receivables,HLT_S_ASSETS,Balance sheet
+HLT_S_HEALTHREC,Health care and reinsurance receivables,HLT_S_ASSETS,Balance sheet
+HLT_S_PREPAID,Prepaids and deferred acquisition costs,HLT_S_ASSETS,Balance sheet
+HLT_S_NCA,Property and software,HLT_S_ASSETS,Balance sheet
+HLT_S_IC_A,Intercompany assets,HLT_S_ASSETS,Balance sheet
+HLT_S_LIAB,Liabilities,HLT_S_BS,Balance sheet
+HLT_S_CLAIMLIAB,Claims liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_PREMLIAB,Premium liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_PROVLIAB,Provider and programme liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_AP,Payables and accruals,HLT_S_LIAB,Balance sheet
+HLT_S_TAXL,Tax and payroll liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_NCL,Non-current liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_IFRS17,IFRS 17 insurance contract liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_IC_L,Intercompany liabilities,HLT_S_LIAB,Balance sheet
+HLT_S_EQUITY,Equity,HLT_S_BS,Balance sheet
+HLT_S_PL,Income statement,,Income statement
+HLT_S_PREMREV,Premium revenue,HLT_S_PL,Income statement
+HLT_S_FEEREV,Fee and other revenue,HLT_S_PL,Income statement
+HLT_S_MEDCOST,Medical costs,HLT_S_PL,Income statement
+HLT_S_QIE,Quality improvement expense,HLT_S_PL,Income statement
+HLT_S_CAE,Claims adjustment expense,HLT_S_PL,Income statement
+HLT_S_OPEX,Operating expenses,HLT_S_PL,Income statement
+HLT_S_PEOPLE,People costs,HLT_S_OPEX,Income statement
+HLT_S_SELL,Selling and acquisition,HLT_S_OPEX,Income statement
+HLT_S_TECH,Technology and facilities,HLT_S_OPEX,Income statement
+HLT_S_GA,General and administrative,HLT_S_OPEX,Income statement
+HLT_S_DA,Depreciation and amortisation,HLT_S_OPEX,Income statement
+HLT_S_INVINC,Investment income and other,HLT_S_PL,Income statement
+HLT_S_TAX,Income tax,HLT_S_PL,Income statement
+HLT_S_STAT,Statistics,,Statistical

@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+RTL_ET_REGULAR,Employee,Regular,Permanent full- and part-time staff,Part-time contracts state guaranteed weekly hours (UK) or an availability window (US)
+RTL_ET_SEASONAL,Employee,Seasonal,Peak workers hired from September to January in stores and distribution centres,"End date required, no later than the last Saturday of January; rehire-eligible flag set at season end"
+RTL_ET_FIXED,Employee,Fixed term,Cover for leave and store openings,End date required
+RTL_CW_AGENCY,Contingent worker,Agency worker,Distribution centre peak labour from the staffing agency,Supplier and end date required; UK agency workers get equal pay after 12 weeks
+RTL_CW_VENDOR,Contingent worker,Vendor merchandiser,Brand-funded staff who look after a concession in store,Supplier required; works the store schedule but is paid by the brand
+RTL_CW_CONTRACTOR,Contingent worker,Contractor,Technology and store-opening contractors,Supplier and end date required

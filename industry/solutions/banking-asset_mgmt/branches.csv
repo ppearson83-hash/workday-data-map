@@ -1,0 +1,4 @@
+Worktag value ID,Name,Custom worktag,Notes
+AM_BR_LUX_HO,Luxembourg head office,Branch,Example Fund Management S.A. head office
+AM_BR_FRA,Frankfurt branch,Branch,Distribution branch of the Luxembourg company in Germany; its own local accounts and tax return
+AM_BR_NONE,No branch,Branch,Companies without branches

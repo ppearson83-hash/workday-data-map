@@ -1,0 +1,6 @@
+Organization ID,Name,Custom organization type,Superior
+UTIL_JUR_ALL,All jurisdictions,Jurisdiction,
+UTIL_JUR_SA,State A utility commission (example),Jurisdiction,UTIL_JUR_ALL
+UTIL_JUR_SB,State B public service commission (example),Jurisdiction,UTIL_JUR_ALL
+UTIL_JUR_FED,Federal wholesale and transmission,Jurisdiction,UTIL_JUR_ALL
+UTIL_JUR_NONREG,Not regulated,Jurisdiction,UTIL_JUR_ALL

@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_COH_ON_AUTO_2027_ONER,Ontario auto 2027 - onerous at inception,Cohort,Annual cohort; premium allocation approach with a loss component booked at inception
+EXC_COH_ON_AUTO_2027_OTHER,Ontario auto 2027 - other,Cohort,Annual cohort; no significant possibility of becoming onerous
+EXC_COH_ON_HOME_2027_OTHER,Ontario homeowners 2027 - other,Cohort,Annual cohort
+EXC_COH_ON_AUTO_2028_OTHER,Ontario auto 2028 - other,Cohort,Opened at the first 2028 inception
+EXC_COH_ON_HOME_2028_OTHER,Ontario homeowners 2028 - other,Cohort,Opened at the first 2028 inception
+EXC_COH_ON_RI_2027,Ontario reinsurance held 2027,Cohort,Group of reinsurance contracts held for the Canadian company
+EXC_COH_NA,Not in scope of IFRS 17,Cohort,US companies and non-insurance lines
