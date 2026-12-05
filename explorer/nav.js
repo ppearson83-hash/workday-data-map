@@ -113,6 +113,84 @@ export function markCurrent(view) {
   }
 }
 
+/* ---------- 4. on this page, previous and next (NAV-003) ---------- */
+// "On this page" lists the open page's h2 headings, so a long page (Operating model, Industry models, a section
+// overview) can be read in parts. It is built from whatever the view renders, so a new view gets it with no edit.
+// Previous and next walk every page in SECTIONS order, across sections, so a first-time reader can go page by page.
+const SKIP_HEADINGS = '.ds-module, .ds-insight, figure, .task-card, dialog, .ds-chart, .toc, [hidden]';
+const slug = (t) => norm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'part';
+let tocSig = '', spy = null;
+function buildToc() {
+  const toc = $('#toc'), list = $('#toclist'), shell = document.querySelector('.shell');
+  if (!toc || !list) return;
+  const view = document.querySelector('main .view.on');
+  const hs = view ? [...view.querySelectorAll('h2')].filter((h) => h.textContent.trim() && !h.closest(SKIP_HEADINGS) && h.getClientRects().length) : [];
+  // headings re-rendered by their view come back without ids, which changes the signature and rebuilds the list
+  const sig = (view?.id || '') + '|' + hs.map((h) => (h.id || '?') + ':' + h.textContent.trim()).join('|');
+  if (sig === tocSig) return;
+  tocSig = sig;
+  spy?.disconnect();
+  if (hs.length < 3) { toc.hidden = true; shell?.classList.remove('has-toc'); list.innerHTML = ''; return; }
+  const used = new Set();
+  for (const h of hs) {
+    if (!h.id) { let id = `${view.id.slice(2)}-${slug(h.textContent)}`, n = 2; while (used.has(id) || document.getElementById(id)) id = `${view.id.slice(2)}-${slug(h.textContent)}-${n++}`; h.id = id; }
+    used.add(h.id);
+  }
+  tocSig = view.id + '|' + hs.map((h) => h.id + ':' + h.textContent.trim()).join('|');
+  list.innerHTML = hs.map((h) => `<li><a href="${esc(location.hash || '#')}" data-to="${esc(h.id)}">${esc(h.textContent.trim())}</a></li>`).join('');
+  toc.querySelector('summary').textContent = `On this page (${hs.length})`;
+  toc.hidden = false;
+  shell?.classList.add('has-toc');
+  syncTocOpen();
+  // Mark the part being read: the last heading that has passed the upper third of the screen
+  const links = [...list.querySelectorAll('a')];
+  let raf = 0;
+  const mark = () => { raf = 0; let cur = 0; hs.forEach((h, k) => { if (h.getBoundingClientRect().top < innerHeight * 0.33) cur = k; });
+    links.forEach((a, k) => (k === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); };
+  const onScroll = () => { raf ||= requestAnimationFrame(mark); };
+  addEventListener('scroll', onScroll, { passive: true });
+  spy = { disconnect: () => removeEventListener('scroll', onScroll) };
+  mark();
+}
+const WIDE = matchMedia('(min-width: 1280px)');
+function syncTocOpen() { const t = $('#toc'); if (t) t.open = WIDE.matches; }
+let tocTimer = 0;
+const queueToc = () => { clearTimeout(tocTimer); tocTimer = setTimeout(buildToc, 120); };
+
+function buildPager(v) {
+  const el = $('#pager');
+  if (!el) return;
+  const order = SECTIONS.flatMap((s) => s.views);
+  const i = order.indexOf(v);
+  if (i < 0) { el.hidden = true; el.innerHTML = ''; return; }
+  const link = (w, cls, dir) => {
+    const s = secOf(sectionOf(w));
+    const name = w === s.views[0] ? `${s.label} overview` : pageLabel(w);
+    return `<a class="${cls}" href="#${esc(w)}" rel="${cls}"><small>${dir} · ${esc(s.label)}</small><b>${esc(name)}</b><span>${esc(PAGES[w]?.blurb || '')}</span></a>`;
+  };
+  el.innerHTML = (i > 0 ? link(order[i - 1], 'prev', 'Previous') : '') + (i < order.length - 1 ? link(order[i + 1], 'next', 'Next') : '');
+  el.hidden = false;
+}
+
+function initToc() {
+  const list = $('#toclist');
+  if (!list) return;
+  list.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-to]');
+    if (!a) return;
+    e.preventDefault(); // the hash is the page's address here, so jump without changing it
+    const h = document.getElementById(a.dataset.to);
+    if (!h) return;
+    h.scrollIntoView({ block: 'start' });
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    h.focus({ preventScroll: true });
+    if (!WIDE.matches) $('#toc').open = false;
+  });
+  WIDE.addEventListener('change', syncTocOpen);
+  const main = $('#main');
+  if (main) new MutationObserver(queueToc).observe(main, { childList: true, subtree: true });
+}
+
 /* ---------- 2. find a page ---------- */
 let modules = null;
 const loadModules = () => modules ||= fetch(new URL('../architecture/modules.json', import.meta.url))
@@ -235,6 +313,7 @@ function labelButtons() {
 }
 // The footer's All pages link stays on this page (a full /#sitemap path would reload it when opened as /index.html).
 const localFooter = () => { for (const a of document.querySelectorAll('.ds-site-footer a[href="/#sitemap"]')) a.setAttribute('href', '#sitemap'); };
-onNav((v) => { labelButtons(); buildRail(v); crumbs(v); markCurrent(v); localFooter(); });
+onNav((v) => { labelButtons(); buildRail(v); crumbs(v); markCurrent(v); localFooter(); buildPager(v); queueToc(); });
 initRail();
+initToc();
 initFind();
