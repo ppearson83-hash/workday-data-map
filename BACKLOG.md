@@ -9120,7 +9120,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-013 Full Workday solution for retail and consumer
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in retail and consumer have no ready build to start from.
 
