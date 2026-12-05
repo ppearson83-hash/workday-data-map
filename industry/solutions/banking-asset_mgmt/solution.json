@@ -1133,7 +1133,7 @@
     "other_comp_plans.csv": {
      "Plan ID": {
       "via": "compensation_plans",
-      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+      "why": "Put_Compensation_Plans loads salary, hourly, allowance, carried interest and performance fee share plans by ID; the catalog keeps no table for them"
      },
      "Plan type": null,
      "Name": null,
