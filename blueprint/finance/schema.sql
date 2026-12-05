@@ -6800,6 +6800,10 @@ begin
     return new;
   end if;
   inv := (new.data -> 'document' ->> 'id')::uuid;
+  -- One release per invoice, however many events name it.
+  if exists (select 1 from fin_commitment where caused_by_document_id = inv and reason = 'invoiced') then
+    return new;
+  end if;
   for l in select dl.source_line_id po_line, dl.amount from document_line dl join document_line pl on pl.id = dl.source_line_id
              join document pd on pd.id = pl.document_id and pd.doc_type = 'purchase_order'
             where dl.document_id = inv loop
@@ -7012,6 +7016,12 @@ begin
   end if;
   select id into rl from document_line where document_id = rq.id and line_no = p_req_line;
   if rl is null then raise exception 'PO from requisition: the requisition has no line %', p_req_line using errcode = 'check_violation'; end if;
+  if (select coalesce(sum(amount), 0) from fin_commitment where line_id = rl) <= 0
+     or exists (select 1 from document_line x join document xd on xd.id = x.document_id
+                 where x.source_line_id = rl and xd.doc_type = 'purchase_order' and xd.state <> 'canceled'
+                   and not (x.document_id = po.id and x.line_no = p_po_line)) then
+    raise exception 'PO from requisition: requisition line % is already ordered', p_req_line using errcode = 'check_violation';
+  end if;
   update document_line set source_line_id = rl where document_id = po.id and line_no = p_po_line;
   if not found then raise exception 'PO from requisition: the PO has no line %', p_po_line using errcode = 'check_violation'; end if;
 end $$;

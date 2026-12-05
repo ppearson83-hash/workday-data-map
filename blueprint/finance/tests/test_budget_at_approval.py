@@ -107,6 +107,11 @@ def test_approving_a_requisition_raises_commitments_and_invoicing_its_po_moves_t
                                                   'lines': [{**line(None, 'CC100'), 'quantity': 8, 'unit_price': 100}]})
     ba.as_person('acct', f"select fin_po_from_requisition('{order}', 1, '{req}', 1)")
     assert float(check(ba, order)['CC100']['committed']) == before_c   # its own source is not counted against it
+    # A second PO cannot take the same requisition line.
+    other = call(ba, 'acct', 'fin_ap_create_po', {'company_code': 'DEMO-US', 'supplier': sup, 'number': 'PO-' + uuid.uuid4().hex[:6],
+                                                  'date': '2026-12-10', 'lines': [{**line(None, 'CC100'), 'quantity': 1, 'unit_price': 10}]})
+    r = ba.as_person('acct', f"select fin_po_from_requisition('{other}', 1, '{req}', 1)", check=False)
+    assert r.returncode != 0 and 'already ordered' in r.stderr
     approve(ba, order)
     assert committed(ba, 'CC100') == before_c + 800
     # Invoice and post: commitments fall by what actuals rise.
