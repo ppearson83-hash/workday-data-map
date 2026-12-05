@@ -323,3 +323,54 @@ def test_a_leavers_merit_line_is_dropped_and_the_cycle_goes_on(w):
     assert w.val(f"select coalesce(proposed_amount::text, 'none') from merit_line where cycle_id = '{cycle}' and employment_id = '{emp(45)}'") == 'none'
     assert w.val(f"select proposed_amount from merit_line where cycle_id = '{cycle}' and employment_id = '{emp(44)}'") == '52000.00'
     assert w.val(f"select status from merit_cycle where id = '{cycle}'") == 'open'
+
+
+def test_a_moved_task_never_gives_one_person_two_steps(w):
+    # 20 leaves in 30 days. 2 asks for a big raise for 57: the manager step is routed to 20 and the pay review to an HR
+    # partner. The move runs at commit, once both steps exist, so the manager step never goes to whoever holds the pay
+    # review, even when that person is the manager above team 20.
+    inst = w.event(7, TERM, term(20, day(30), day(-10)), dry_run=False)['bp_instance_id']
+    w.decide(8, w.task(inst, 'hr_review'))
+    pay = w.event(2, 'request_compensation_change', {'employment_id': emp(57), 'effective_date': day(40), 'component': 'base',
+                                                     'pay': {'amount': 95000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment',
+                                                     'reason': 'test'}, dry_run=False)['bp_instance_id']
+    mgr, review = w.task(pay, 'manager_approval'), w.task(pay, 'pay_review')
+    who = lambda t: w.val(f"select coalesce(assignee_person_id::text, '') from bp_task where id = '{t}'")
+    assert who(review) == pid(7) and who(mgr) != pid(7)   # 7 is also the manager above team 20
+    assert w.val(f"select normal_assignee_person_id from bp_task where id = '{mgr}'") == pid(20)
+    # The backstop at decision time: even if both steps reach one person, they approve only one of them.
+    w.sql(f"update bp_task set assignee_person_id = '{who(review)}' where id = '{mgr}'")
+    holder = [n for n in range(1, 60) if pid(n) == who(review)][0]
+    w.decide(holder, mgr)
+    r = w.as_(holder, f"select inbox_decide('{review}', 'approved', null);")
+    assert r.returncode and 'a second person must decide' in r.stderr, r.stdout + r.stderr
+    assert w.val(f"select status from bp_instance where id = '{pay}'") == 'in_progress'
+    w.decide(holder, review, 'denied')
+
+
+def test_a_leavers_own_to_do_stays_with_them_and_a_task_nobody_may_take_is_recorded(w):
+    # 19 leaves in three days, then asks for a raise for 51. 19's manager sends it back: the to-do to resubmit is 19's
+    # own and stays with 19, not with the manager deciding the request.
+    inst = w.event(7, TERM, term(19, day(3), day(-30)), dry_run=False)['bp_instance_id']
+    w.decide(8, w.task(inst, 'hr_review'))
+    pay = w.event(19, 'request_compensation_change', {'employment_id': emp(51), 'effective_date': day(40), 'component': 'base',
+                                                      'pay': {'amount': 41000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'},
+                  dry_run=False)['bp_instance_id']
+    mgr = w.task(pay, 'manager_approval')
+    decider = w.val(f"select assignee_person_id from bp_task where id = '{mgr}'")
+    n = [k for k in range(1, 60) if pid(k) == decider][0]
+    back = json.loads(w.ok(n, f"select inbox_decide('{mgr}', 'sent_back', 'fix it');"))
+    todo = back['resubmit_task_id']
+    assert w.val(f"select assignee_person_id from bp_task where id = '{todo}'") == pid(19)
+    assert w.val(f"select count(*) from task_reassignment where bp_task_id = '{todo}'") == '0'
+    # A task reaching a leaver that nobody the process allows can take stays with them, and the record says so. Here
+    # it is a payroll step (nobody holds the role) and the HR owner is, for the test, the leaver.
+    owner = w.val("select value from approval_setting where key = 'hr_owner_public_id'")
+    w.sql(f"""update approval_setting set value = (select public_id from person where id = '{pid(19)}') where key = 'hr_owner_public_id';
+              insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, owning_role)
+              values ('{pay}', 'payroll_check', 'approval', '{pid(19)}', 'open', 'test', 'payroll_admin');
+              update approval_setting set value = '{owner}' where key = 'hr_owner_public_id';""")
+    t = w.val(f"select id from bp_task where bp_instance_id = '{pay}' and step_key = 'payroll_check'")
+    assert w.val(f"select assignee_person_id from bp_task where id = '{t}'") == pid(19)
+    assert w.val(f"select reason || ' ' || coalesce(to_person_id::text, 'nobody') from task_reassignment where bp_task_id = '{t}'") \
+        == 'leaver_no_owner nobody'
