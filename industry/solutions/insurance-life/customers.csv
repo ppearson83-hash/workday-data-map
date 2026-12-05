@@ -1,0 +1,5 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+LIFE_CU_001,Sample Manufacturing Co (example),LIFE_CO_US,LIFE_RG_US_MW,USD,Monthly in advance,Large employer scheme
+LIFE_CU_002,Placeholder Retail Group (example),LIFE_CO_US,LIFE_RG_US_S,USD,Monthly in advance,Small and mid-sized employer scheme
+LIFE_CU_003,Example Engineering Ltd (example),LIFE_CO_UK,LIFE_RG_UK_SCO,GBP,Monthly in advance,Large employer scheme
+LIFE_CU_004,Fictional Software Ltd (example),LIFE_CO_UK,LIFE_RG_UK_ENG,GBP,Net 30,Small and mid-sized employer scheme

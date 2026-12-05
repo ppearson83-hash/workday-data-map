@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+LIFE_JC_ACQ,Acquisition (directly attributable),"Selling, underwriting and issuing new policies; their cost is deferred under US GAAP and sits in the contractual service margin under IFRS 17"
+LIFE_JC_MAINT,Maintenance and claims (directly attributable),"Policy servicing, claims and valuation; insurance service expense"
+LIFE_JC_INV,Investment management,Managing the general account and separate account funds; netted against investment income
+LIFE_JC_OVH,Non-attributable overhead,Corporate jobs outside the insurance contract measurement

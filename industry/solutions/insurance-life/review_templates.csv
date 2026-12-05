@@ -1,0 +1,6 @@
+Template ID,Name,When,Sections,Rating scale
+LIFE_RT_ANNUAL,Annual performance review,November to December; ratings feed the merit and bonus cycle,Goals; conduct and risk behaviours (rated separately); manager rating; calibration,"1 to 5, with a conduct rating of meets / does not meet that caps the overall rating"
+LIFE_RT_FIT_PROPER,Annual fit and proper assessment,Each year before the certificate expires (UK senior managers and certified staff),Honesty and integrity; competence and capability; financial soundness; regulatory references and checks; outcome,Fit and proper / not fit and proper
+LIFE_RT_AGENT,Agent production and conduct review,Quarterly,Production against standard; 13-month persistency; complaints; licence and appointments current,Meets / below standard
+LIFE_RT_PROBATION,End of probation review,Two weeks before probation ends (UK),"Goals; outcome: confirm, extend or end",Confirm / extend / end
+LIFE_RT_SUCCESSION,Senior manager succession review,"Yearly, before the board's review of the senior manager regime",Ready now and ready later successors for each senior manager function,Ready now / 1 to 2 years / not identified

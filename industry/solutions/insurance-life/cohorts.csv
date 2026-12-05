@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+LIFE_COH_TRANS,Issued before 2025 (transition),Issue year cohort,"Contracts in force at transition, measured on the modified retrospective approach"
+LIFE_COH_2025,Issued 2025,Issue year cohort,
+LIFE_COH_2026,Issued 2026,Issue year cohort,
+LIFE_COH_2027,Issued 2027,Issue year cohort,First year of the proof data
+LIFE_COH_2028,Issued 2028,Issue year cohort,
+LIFE_COH_2029,Issued 2029,Issue year cohort,Add the next cohort before 1 January each year
+LIFE_COH_NONE,Not cohort-based,Issue year cohort,Corporate costs

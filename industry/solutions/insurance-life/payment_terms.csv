@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+LIFE_PTERM_ADV,Monthly in advance,0,Group scheme premiums: due on the first day of the cover month
+LIFE_PTERM_NET30,Net 30,30,Scheme administration fees and most employers
+LIFE_PTERM_NET15,Net 15,15,Intercompany charges

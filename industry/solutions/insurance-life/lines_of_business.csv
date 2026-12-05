@@ -1,0 +1,7 @@
+Organization ID,Name,Custom organization type,Superior
+LIFE_LOB_ALL,All lines of business,Line of business,
+LIFE_LOB_INDLIFE,Individual life,Line of business,LIFE_LOB_ALL
+LIFE_LOB_ANNUITY,Annuities,Line of business,LIFE_LOB_ALL
+LIFE_LOB_PENSION,UK pensions and savings,Line of business,LIFE_LOB_ALL
+LIFE_LOB_GROUP,Group risk,Line of business,LIFE_LOB_ALL
+LIFE_LOB_CORP,Corporate and other,Line of business,LIFE_LOB_ALL

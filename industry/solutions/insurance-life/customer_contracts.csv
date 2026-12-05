@@ -1,0 +1,11 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+LIFE_CT_001,LIFE_CU_001,LIFE_CO_US,Group policy,1,LIFE_SI_GTL,2400,4.50,USD,2027-01-01,2027-12-31,Monthly in advance; quantity from the monthly census
+LIFE_CT_001,LIFE_CU_001,LIFE_CO_US,Group policy,2,LIFE_SI_GIP,2400,9.00,USD,2027-01-01,2027-12-31,Monthly in advance; quantity from the monthly census
+LIFE_CT_002,LIFE_CU_001,LIFE_CO_US,Administration services agreement,1,LIFE_SI_ADMIN_SCHEME,1,12000,USD,2027-01-01,2027-12-31,Annual in advance
+LIFE_CT_003,LIFE_CU_002,LIFE_CO_US,Group policy,1,LIFE_SI_GTL,800,4.80,USD,2027-03-01,2028-02-29,Monthly in advance
+LIFE_CT_003,LIFE_CU_002,LIFE_CO_US,Group policy,2,LIFE_SI_GCI,800,3.00,USD,2027-03-01,2028-02-29,Monthly in advance
+LIFE_CT_004,LIFE_CU_003,LIFE_CO_UK,Group policy,1,LIFE_SI_GTL,600,3.60,GBP,2027-04-01,2028-03-31,Monthly in advance
+LIFE_CT_004,LIFE_CU_003,LIFE_CO_UK,Group policy,2,LIFE_SI_GIP,600,7.20,GBP,2027-04-01,2028-03-31,Monthly in advance
+LIFE_CT_005,LIFE_CU_004,LIFE_CO_UK,Group policy,1,LIFE_SI_GTL,150,3.90,GBP,2027-01-01,2027-12-31,Monthly in advance
+LIFE_CT_005,LIFE_CU_004,LIFE_CO_UK,Administration services agreement,2,LIFE_SI_ADMIN_MEMBER,150,15,GBP,2027-01-01,2027-12-31,Annual in advance
+LIFE_CT_IC_01,LIFE_CO_US,LIFE_CO_SVC,Intercompany services agreement,1,LIFE_SI_IC_FEE,1,0,USD,2027-01-01,2029-12-31,Monthly: cost plus 5 percent
