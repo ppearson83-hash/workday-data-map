@@ -236,6 +236,7 @@ def build(with_links=False):
     return out
 
 
+WD_KINDS = ('task', 'setup', 'report')
 ANCHORS = {'month_end', 'close_day', 'pay_date', 'quarter_end', 'year_end', 'month', 'weekday', 'daily', 'event'}
 MODES = ('automate', 'agent_assist', 'human_only')
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri')
@@ -279,6 +280,10 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     for b, ds in con.sql(f"select bp_id, domain_ids from '{os.path.join(ROOT, 'data/chain.parquet')}'").fetchall():
         doms[b].update(ds or [])
     bp_groups, catalogue = map_groups()
+    dom_names = {r[0] for r in con.sql(f"select distinct domain from '{os.path.join(ROOT, 'data/domains.parquet')}'").fetchall()}
+    group_doms = defaultdict(set)
+    for g, ds in con.sql(f"select group_name, typical_domains from '{os.path.join(ROOT, 'data/security_groups.parquet')}'").fetchall():
+        group_doms[g].update(x.strip() for x in (ds or '').split(';') if x.strip())
     pm = json.load(open(os.path.join(ROOT, 'data/process_model.json'), encoding='utf-8'))
     pm_bp = {b['id']: (b['l1'], b['l2']) for b in pm['bps']}
     l1_ids = {x['id']: x['name'] for x in pm['l1']}
@@ -341,7 +346,18 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
             e('needs at least one security group')
         if any(not isinstance(t.get(k), list) for k in ('manual', 'workday', 'controls', 'blueprint')):
             continue
-        d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
+        for w in t['workday']:
+            if not isinstance(w, dict) or not w.get('name') or w.get('kind') not in WD_KINDS:
+                e(f'Workday item {w!r} needs a name and a kind ({", ".join(WD_KINDS)})')
+            elif w.get('domain') and w['domain'] not in dom_names:
+                e(f"Workday item {w['name']!r}: security domain {w['domain']!r} is not in the map (data/domains.parquet)")
+        if errors and errors[-1].startswith(f"{t['id']}: Workday item"):
+            continue
+        tg = set(t.get('groups', []))
+        t = {**t, 'workday': [{**w, **({'group_has_domain': any(w['domain'] in group_doms[g] for g in tg)} if w.get('domain') else {})}
+                              for w in t['workday']]}
+        own_doms = [w['domain'] for w in t['workday'] if w.get('domain')]
+        d = list(dict.fromkeys(own_doms)) + sorted(set().union(*[doms[b] for b in t['bps']]) - set(own_doms)) if t['bps'] else list(dict.fromkeys(own_doms))
         mapped = set().union(*[bp_groups[b] for b in t['bps']]) if t['bps'] else set()
         t = {**t, 'groups': [{'name': g, 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
         out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict,
@@ -386,9 +402,12 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
         by_team[t['team']][t['mode']] += 1
     return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles,
             'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
-                        'by_team': {k: dict(v) for k, v in sorted(by_team.items())}},
+                        'by_team': {k: dict(v) for k, v in sorted(by_team.items())},
+                        'workday_items': {k: sum(w['kind'] == k for t in out for w in t['workday']) for k in WD_KINDS},
+                        'outside_bps': sum(not t['bps'] for t in out)},
             'note': 'A designed, role-level calendar: timings come from the assumptions, Workday links from the map. '
-                    'Workday task and report names are the delivered names as generally known, not read from a tenant.'}
+                    'Workday task and report names are the delivered names as generally known, not read from a tenant and not in the map\'s '
+                    'catalogue; each one\'s security domain is checked against the catalogue.'}
 
 
 def stable(m):

@@ -102,3 +102,7 @@ After editing `tasks.json`, run `python3 opmodel/build.py` and commit `operating
   The page draws each as a swimlane by team (`#opmodel/cycle:<id>`), with SIPOC, a RACI built from the task owners,
   approvers and the map's consulted and informed teams, and a BPMN 2.0 download. The process map links back: a
   business process (`#flows/bp:<id>`) lists the tasks and cycles that use it, and a value chain lists its cycles.
+
+### Workday tasks, not only business processes (OPM-007)
+
+Each entry in a task's `workday` list is `{name, kind, domain}`: `kind` is `task` (a Workday task that runs or starts something), `setup` (configuration kept up to date on a cycle, such as pay group periods or period status) or `report`. `domain` is optional; when given it must be in `data/domains.parquet` or the build fails. The build adds `group_has_domain`, true when one of the task's security groups lists the domain among its typical domains, so the page can flag access to check. Task names are Workday's delivered names as generally known: the map's catalogue has domains, not task names, so names are not validated. Recurring set-up work with no business process (next year's pay periods, completing the pay period, opening the next accounting period, daily currency rates, organisation upkeep) is on the calendar and in its cycles; `pay_calendar_month` sets when pay periods are created.

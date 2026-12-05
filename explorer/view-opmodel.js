@@ -163,10 +163,18 @@ function agenda(a) {
     <p class="desc">Daily tasks show on the first working day only. Also when something happens: ${events.map(t => `<a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a>`).join(', ')}.</p>`;
 }
 
+const WD_KIND = { task: 'Workday task', setup: 'Workday set-up task', report: 'Workday report' };
+const domLink = d => `<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`;
+/** OPM-007: one Workday task, set-up task or report, with the security domain that secures it and whether the task's groups usually hold it. */
+function wdItem(w) {
+  const dom = w.domain ? ` <small class="desc">domain ${domLink(w.domain)}${w.group_has_domain ? '' : ' · not in the usual domains of the groups named here, so check their access'}</small>` : '';
+  return `<li><span class="opm-where opm-w-wd">${WD_KIND[w.kind]}</span> ${esc(w.name)}${dom}</li>`;
+}
+
 function sopTable(a, tasks = M.calendar.tasks.filter(inFn)) {
   const row = t => `<tr><td><a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a><small class="opm-why">${esc(t.why)}</small></td>
     <td>${esc(t.role)}<small class="opm-why">${esc(tname(t.team))}</small></td><td>${esc(when(t, a))}</td>
-    <td>${t.processes.map(p => `<a class="mono" href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a>`).join(', ') || `<span class="desc">${t.workday.map(esc).join(', ')}</span>`}</td>
+    <td>${t.processes.map(p => `<a class="mono" href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a>`).join(', ') || `<span class="desc">${t.workday.map(w => esc(w.name)).join(', ')}</span>`}</td>
     <td>${t.blueprint.map(b => esc(b.id)).join(', ') || '<span class="desc">None yet</span>'}</td><td>${modeBadge(t.mode)}</td></tr>`;
   return `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Task and why</th><th>Role and team</th><th>When</th><th>Workday business processes</th><th>Blueprint</th><th>Agent fit</th></tr></thead>
     <tbody>${tasks.map(row).join('')}</tbody></table></div>`;
@@ -185,15 +193,17 @@ function taskDetail(id, a) {
     <ol class="opm-acts">${[
       ...(t.mode !== 'human_only' ? [`<li><span class="opm-where opm-w-agent">Agent</span> ${esc(t.agent)}</li>`] : []),
       ...t.processes.map(p => `<li><span class="opm-where opm-w-wd">Workday</span> ${p.autonomy === 'rule_completed' ? 'Rule completes' : 'Run or approve'} the business process <a href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a>${p.l2_name ? ` <small class="desc">(${esc(p.l2_name)})</small>` : ''}</li>`),
-      ...t.workday.map(w => `<li><span class="opm-where opm-w-wd">Workday</span> ${esc(w)}</li>`),
+      ...t.workday.filter(w => w.kind !== 'report').map(wdItem),
+      ...t.workday.filter(w => w.kind === 'report').map(wdItem),
       ...t.manual.map(m => `<li><span class="opm-where opm-w-man">Outside Workday</span> ${esc(m)}</li>`)].join('')}</ol>
     <p><b>Agent fit.</b> ${modeBadge(t.mode)} ${esc(t.mode_why)}</p>
     <p><b>What an agent does.</b> ${esc(t.agent)}</p>
     ${t.redesign ? `<p><b>Redesign.</b> ${esc(t.redesign)}</p>` : ''}
     <h3>In Workday</h3>
-    ${li(t.processes.map(p => `<li>Business process <a href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a> <small class="desc">autonomy: ${esc(p.autonomy.replace('_', ' '))}${p.start_and_approve ? ' · one group can start and approve it' : ''}</small></li>`))}
-    <p><b>Tasks and reports.</b> ${t.workday.map(esc).join(', ') || 'None'}</p>
-    <p><b>Security domains.</b> ${t.domains.map(d => `<span class="pill">${esc(d)}</span>`).join(' ') || 'None'}${t.domains_more ? ` and ${t.domains_more} more` : ''}</p>
+    ${t.processes.length ? '' : '<p class="desc">No business process: this work is done through Workday tasks, so nothing routes it for approval and the controls below carry the weight.</p>'}
+    ${t.processes.length ? li(t.processes.map(p => `<li>Business process <a href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a> <small class="desc">autonomy: ${esc(p.autonomy.replace('_', ' '))}${p.start_and_approve ? ' · one group can start and approve it' : ''}</small></li>`)) : ''}
+    <p><b>Tasks and reports.</b> ${t.workday.map(w => `${esc(w.name)} <small class="desc">(${esc(WD_KIND[w.kind].replace('Workday ', ''))})</small>`).join(', ') || 'None'}</p>
+    <p><b>Security domains.</b> ${t.domains.map(domLink).join(' ') || 'None'}${t.domains_more ? ` and ${t.domains_more} more` : ''}</p>
     <h3>Controls</h3>
     ${li([...t.controls.map(c => `<li>${esc(c)}</li>`),
       ...(t.sod_note ? [`<li>Separation of duties: ${esc(t.sod_note)}</li>`] : []),
@@ -275,6 +285,7 @@ function calendarSection(a) {
       ${statTile({ label: 'Automate', value: s.by_mode.automate, note: 'rule completed, exceptions to a person' })}
       ${statTile({ label: 'Agent assists', value: s.by_mode.agent_assist, note: 'agent prepares, a person decides' })}
       ${statTile({ label: 'Human only', value: s.by_mode.human_only, note: 'money, employment and filings' })}
+      ${statTile({ label: 'Workday tasks', value: s.workday_items.task + s.workday_items.setup, note: `${s.workday_items.setup} set-up tasks; ${s.outside_bps} recurring tasks run with no business process` })}
     </div>
     ${assumptionForm(a)}
     <h3>End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
