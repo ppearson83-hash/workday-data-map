@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+IB_AS_CHART,Example Risk Partners chart of accounts,IB_CO_UK;IB_CO_US;IB_CO_CELL;IB_CO_ELIM,"One shared chart for every company; broking, MGA and cell company accounts sit side by side so consolidation needs no mapping"
+IB_AS_BOARD,Board reporting view,IB_CO_UK;IB_CO_US;IB_CO_CELL;IB_CO_ELIM,"Alternate summaries for the broker P&L: net revenue (commission and fees less commission shared), organic growth, EBITDA, and the cell company combined ratio"

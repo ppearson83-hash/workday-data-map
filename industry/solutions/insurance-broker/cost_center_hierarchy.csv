@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+IB_CCH_ALL,All cost centers,,,
+IB_CCH_SERVICE,Client service,IB_CCH_ALL,IB_CC_RETAIL;IB_CC_WHOLESALE;IB_CC_CLAIMS,Broking operating cost
+IB_CCH_UW,Underwriting and risk solutions,IB_CCH_ALL,IB_CC_UW;IB_CC_MGACLAIMS;IB_CC_CAPTIVE,MGA and captive operating cost
+IB_CCH_DIST,Distribution,IB_CCH_ALL,IB_CC_PRODUCERS;IB_CC_MKT,New business cost
+IB_CCH_SUPPORT,Support functions,IB_CCH_ALL,IB_CC_FIN;IB_CC_CLIENTMONEY;IB_CC_COMPLIANCE;IB_CC_PEOPLE;IB_CC_TECH;IB_CC_EXEC,Central costs

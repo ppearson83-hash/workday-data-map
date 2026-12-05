@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_DC_DIRECT,Direct client,Distribution channel,Clients the group broker deals with directly
+IB_DC_INTRODUCER,Introducer or sub-broker,Distribution channel,Business introduced by another broker who shares the commission
+IB_DC_WHOLESALE,Wholesale from other brokers,Distribution channel,London market placements for other retail brokers
+IB_DC_COVERHOLDER,Coverholder (binding authority),Distribution channel,Risks the MGA binds for carriers
+IB_DC_DIGITAL,Digital small business,Distribution channel,Online quote and buy for small commercial

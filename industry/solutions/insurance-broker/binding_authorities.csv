@@ -1,0 +1,4 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_BA_ESPROP_2027,E&S property binder 2027,Binding authority,Carrier IB_MKT_FICTIONAL_SPEC; limit 10 million USD per risk; monthly bordereau; 25% commission; profit commission 20% above a 55% loss ratio
+IB_BA_MPL_2027,Professional liability binder 2027,Binding authority,Carrier IB_MKT_EXAMPLE_ASSUR; limit 5 million USD; monthly bordereau; 27.5% commission
+IB_BA_CLAIMS_2027,Delegated claims authority 2027,Binding authority,Claims settled up to 50000 USD without referral; fee per claim

@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+IB_LOC_LON,Example Risk Partners London,Business site,Headquarters,Standard_Hours_35,Europe/London,en_GB,GBP,1 Example Court,Floor 4,London,,EC3M 1AA,GB,no
+IB_LOC_MAN,Example Risk Partners Manchester,Business site,Regional office,Standard_Hours_35,Europe/London,en_GB,GBP,20 Sample Street,,Manchester,,M1 1AA,GB,no
+IB_LOC_NYC,Example Specialty Underwriting New York,Business site,Regional office,Standard_Hours_40,America/New_York,en_US,USD,300 Placeholder Avenue,Suite 12,New York,NY,10001,US,no
+IB_LOC_DAL,Example Specialty Underwriting Dallas,Business site,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,40 Fictional Boulevard,,Dallas,TX,75201,US,no
+IB_LOC_HAM,Example Cell Insurance Hamilton,Business site,Registered office,Standard_Hours_35,Atlantic/Bermuda,en_US,USD,5 Example Wharf,,Hamilton,,HM 11,BM,no
