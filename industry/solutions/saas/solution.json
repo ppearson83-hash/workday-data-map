@@ -1,0 +1,764 @@
+{
+ "_comment": "IND-003. Software and SaaS industry solution: a complete Workday build for an invented three-company SaaS group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
+ "industry": "saas",
+ "name": "Example Cloud: software and SaaS solution",
+ "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine.",
+ "scenario": [
+  "Customers sign order forms in the CRM; the deal desk checks them and the CRM integration creates the customer and the customer contract in Workday.",
+  "Subscription lines bill annually or monthly in advance and are recognised ratably; usage above plan is imported daily and recognised in the month it happens; services are recognised as hours are delivered or milestones accepted.",
+  "Sales commissions on new contracts are capitalised and released over the contract term; development time on new features is capitalised from project time.",
+  "The UK and Australian companies buy the platform from the parent at cost plus a mark-up; the fee is eliminated in the eliminations company at consolidation.",
+  "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall."
+ ],
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "currencies",
+   "title": "Currencies and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "USD, GBP and AUD are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from SAAS_INT_FXRATES.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "companies",
+   "title": "Companies and company hierarchy",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "what": "Four companies sharing one fiscal schedule and one chart; the eliminations company only ever holds consolidation entries.",
+   "tables": [
+    "company",
+    "intercompany_profile"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "template": "location",
+   "what": "Headquarters, two regional offices, Sydney and a remote-worker location.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Location: View"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "template": "organization",
+   "what": "Global, then Americas, EMEA and Asia Pacific.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "bps": [],
+   "domains": [],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "template": "organization",
+   "what": "Fourteen cost centers, each one belonging to exactly one line of the SaaS functional P&L.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Cost center hierarchy (functional P&L)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "template": "organization",
+   "what": "Leadership, then engineering, go to market, the customer organisation and finance and operations, under position management.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "View: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "Balance sheet and income statement trees that every report groups by.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "guided",
+   "what": "One shared chart for all four companies, and an alternate board-reporting view.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "Which worktags exist, who owns their values, and which accounts require them. The required-worktag rules come from the Required worktags column of the chart.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags",
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "regions",
+   "title": "Regions",
+   "file": "regions.csv",
+   "method": "eib",
+   "what": "Global, three regions and six sub-regions for revenue and go-to-market spend.",
+   "tables": [
+    "region"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Region"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "divisions",
+   "title": "Division (custom organisation)",
+   "file": "divisions.csv",
+   "method": "eib",
+   "what": "Platform products and customer services, so revenue and margin split the way the board reads them.",
+   "tables": [
+    "custom_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Custom Organization"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "plan_tiers",
+   "title": "Plan tier (custom worktag)",
+   "file": "plan_tiers.csv",
+   "method": "eib",
+   "what": "Starter, Growth, Enterprise and Not plan-based, carried on subscription revenue and ARR.",
+   "tables": [
+    "custom_worktag_01"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "what": "Recurring and non-recurring streams, each pointing at its revenue and deferred revenue account.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "what": "Twenty-three categories that drive the expense account, whether the purchase becomes an asset, and whether it is prepaid.",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "what": "Twelve sales items: three platform tiers, add-ons, usage, a term licence, services, training and support, each with its revenue category, unit, list price and how its revenue is earned.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "guided",
+   "what": "One rule set for every company: categories to accounts, control accounts, intercompany, exchange differences, retained earnings and the commission deferred cost.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "guided",
+   "what": "One source per external feed so each one can be proved and reversed on its own.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "template": "job_family",
+   "what": "Ten families in four groups that follow the functional P&L.",
+   "tables": [
+    "job_family"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "template": "job_profile",
+   "what": "Twenty-one profiles, including every finance and deal desk job that a business process step names.",
+   "tables": [
+    "job_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "template": "security_group",
+   "what": "Seven role-based finance groups constrained to their companies or cost centers, four user-based groups and one integration group.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "template": "domain_security_policy",
+   "what": "Who can set up, run, see and integrate each part of the finance model. Activate the pending changes once the batch is in.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Contracts to revenue, invoicing, cash, payables, journals, assets and close, each with who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "bps": [],
+   "domains": [],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "ARR, months remaining, release buckets, ageing bands and the functional P&L line that the reports below rely on.",
+   "tables": [],
+   "bps": [],
+   "domains": [],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Nine reports that prove the build works: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Reports: Financial Accounting",
+    "Reports: Revenue"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery.",
+   "tables": [
+    "customer",
+    "customer_contract",
+    "bank_statement",
+    "settlement_run",
+    "currency"
+   ],
+   "bps": [
+    "customer_contract_event",
+    "bank_statement_load",
+    "settlement_run_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Process: Accounting Center",
+    "Process: Customer Invoice Payment"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "kind": "setup"
+  },
+  {
+   "id": "customers",
+   "title": "Customers (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "kind": "proof",
+   "what": "Five invented customers across the three selling companies, so every proof report has something to show. In production the CRM integration creates customers.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ]
+  },
+  {
+   "id": "customer_contracts",
+   "title": "Customer contracts (proof data)",
+   "file": "customer_contracts.csv",
+   "method": "integration",
+   "kind": "proof",
+   "what": "Five customer contracts and two intercompany reseller agreements covering every sales item pattern: multi-year subscription, add-on, fixed-fee and hourly services, usage, support, training, term licence and card-paid self-serve.",
+   "tables": [
+    "customer_contract",
+    "customer_contract_line",
+    "customer_contract_type"
+   ],
+   "bps": [
+    "customer_contract_event"
+   ],
+   "domains": [
+    "Process: Customer Contract - View"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ]
+  },
+  {
+   "id": "projects",
+   "title": "Development projects (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "kind": "proof",
+   "what": "Two capital development projects and one expensed maintenance project, so development cost capitalisation can be proved.",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D5"
+   ]
+  }
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "Contract line with a subscription sales item; billing schedule bills in advance to 1100 and 2100; the revenue recognition schedule releases 2100 to 4000 each month.",
+   "bps": [
+    "customer_contract_event",
+    "billing_schedule_event",
+    "customer_invoice_event",
+    "revenue_recognition_schedule_event",
+    "recognize_revenue"
+   ],
+   "tables": [
+    "customer_contract",
+    "customer_contract_line",
+    "revenue_recognition_schedule",
+    "revenue_recognition_installment",
+    "billing_installment"
+   ]
+  },
+  "RC-02": {
+   "how": "List prices on sales_items.csv act as standalone selling prices; the contract allocates the total across lines in proportion, and the revenue accountant certifies the price list each quarter.",
+   "bps": [
+    "customer_contract_event",
+    "customer_contract_amendment_event"
+   ],
+   "tables": [
+    "customer_contract_line",
+    "sales_item_price_list"
+   ]
+  },
+  "RC-03": {
+   "how": "The metering platform sends daily usage per contract and sales item to journal source SAAS_JS_USAGE; the usage feed control report proves every record posted; usage bills monthly in arrears.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "customer_invoice_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "customer_invoice_line"
+   ]
+  },
+  "RC-04": {
+   "how": "Commission paid on a new contract posts through the deferred cost rule to 1220 and 1230 and amortises to 6040 over the contract term; the commission asset roll-forward proves it.",
+   "bps": [
+    "accounting_journal_event",
+    "recurring_journal_generation"
+   ],
+   "tables": [
+    "account_posting_rule"
+   ]
+  },
+  "RC-05": {
+   "how": "Engineers book time to capital projects; project time cost moves to 1400 with the credit on 6090; amortisation runs to 5040 once the feature is released.",
+   "bps": [
+    "create_project",
+    "enter_time",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "project",
+    "project_task"
+   ]
+  },
+  "RC-06": {
+   "how": "Cloud provider cost file splits by account tag into cost center and sales item; production hosting goes to 5000 and development hosting to 6210; month-end usage not yet invoiced accrues to 2030.",
+   "bps": [
+    "supplier_invoice_event",
+    "receipt_accrual_event"
+   ],
+   "tables": [
+    "supplier_invoice_line",
+    "spend_category"
+   ]
+  },
+  "RC-07": {
+   "how": "The parent charges the UK and Australian companies a cost-plus fee each month on revenue category SAAS_RC_IC_FEE (4300 and 6380, through 1500 and 2400); the eliminations company removes it at consolidation.",
+   "bps": [
+    "customer_invoice_intercompany_event",
+    "accounting_journal_intercompany_event",
+    "consolidation"
+   ],
+   "tables": [
+    "intercompany_transaction",
+    "intercompany_profile"
+   ]
+  },
+  "RC-08": {
+   "how": "Month-end: recognise revenue, reclassify non-current deferred revenue to 2130, revalue and translate, certify accounts, close the period; ARR and the deferred revenue roll-forward go to the board.",
+   "bps": [
+    "recognize_revenue",
+    "revaluation_run_event",
+    "cta_run_event",
+    "account_certification_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "ledger_period_status",
+    "revenue_recognition_schedule"
+   ]
+  }
+ }
+}

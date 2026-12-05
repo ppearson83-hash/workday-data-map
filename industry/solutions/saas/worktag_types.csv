@@ -1,0 +1,12 @@
+Worktag,Workday object,Delivered or custom,Value owner,Values come from,Required on
+Company,Company,Delivered,Group financial controller,Load file companies.csv,Every journal line
+Cost center,Cost center,Delivered,FP&A lead,Load file cost_centers.csv,"Payroll and operating expense lines, hosting and services cost of revenue, and capital assets"
+Region,Region,Delivered,Revenue operations lead,Load file regions.csv,Revenue and sales and marketing spend
+Division,Custom organization (Division),Custom,CFO,Load file divisions.csv,Revenue
+Revenue category,Revenue category,Delivered,Revenue accounting manager,Load file revenue_categories.csv,Revenue and deferred revenue
+Sales item,Sales item,Delivered,Product finance lead,Load file sales_items.csv,Revenue and cost of revenue
+Customer,Customer,Delivered,Billing manager,Created by the CRM integration,Receivables and revenue
+Customer contract,Customer contract,Delivered,Revenue accounting manager,Created by the deal desk from the signed order form,Revenue and deferred revenue
+Plan tier,Custom worktag,Custom,Product finance lead,Load file plan_tiers.csv,Subscription revenue
+Spend category,Spend category,Delivered,Procurement lead,Load file spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,Delivered,Group financial controller,Derived from the other company on the line,Intercompany accounts

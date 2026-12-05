@@ -87,7 +87,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 1 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | in_progress | yes |
 | 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
 | 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
-| 4 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
+| 4 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | proposed | waits on PSA-012 |
+| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 
 ## Tenant health
 
@@ -203,3 +204,23 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+
+## Industry solutions
+
+Owns: `industry/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | IND-004 Full Workday solution for professional services | P2 | in_progress | yes |
+| 2 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 3 | IND-005 Generic baseline Workday solution | P2 | proposed | yes |
+| 4 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
+| 5 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
+| 6 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
+| 7 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
+| 8 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
+| 9 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
+| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
+| 11 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
+| 12 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
+| 13 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |

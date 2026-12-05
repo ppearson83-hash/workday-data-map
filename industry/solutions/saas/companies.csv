@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+SAAS_CO_US,Example Cloud Inc,1000,USD,US,SAAS_FY_CAL,SAAS_CH_GROUP,Parent and main operating company: owns the product and signs most customer contracts
+SAAS_CO_UK,Example Cloud UK Ltd,2000,GBP,GB,SAAS_FY_CAL,SAAS_CH_GROUP,EMEA sales and support: buys the platform from the parent at cost plus and resells it
+SAAS_CO_AU,Example Cloud Australia Pty Ltd,3000,AUD,AU,SAAS_FY_CAL,SAAS_CH_GROUP,Asia Pacific sales and services: reseller of the platform and seller of local services
+SAAS_CO_ELIM,Example Cloud Eliminations,9000,USD,US,SAAS_FY_CAL,SAAS_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

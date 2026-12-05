@@ -1,0 +1,9 @@
+Field name,Business object,Kind,What it works out,Used by
+SAAS CF Contract ARR,Customer contract,Arithmetic,Annualised value of the subscription lines on the contract: monthly lines times 12; annual lines as is; multi-year lines divided by the term in years,SAAS ARR by customer and tier
+SAAS CF Is Subscription Line,Customer contract line,True or false,True when the line's revenue category is in the Recurring revenue hierarchy,SAAS CF Contract ARR
+SAAS CF Months Remaining,Customer contract line,Date difference,Whole months from the period end to the line's end date,SAAS Deferred revenue waterfall
+SAAS CF Release Bucket,Revenue recognition schedule line,Evaluate expression,Puts each future release into Next 3 months / 4 to 12 months / After 12 months,SAAS Deferred revenue waterfall
+SAAS CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,SAAS Receivables ageing
+SAAS CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from SAAS CF Days Overdue,SAAS Receivables ageing
+SAAS CF Gross Margin Line,Journal line,True or false,True when the ledger account sits under Revenue or Cost of revenue summaries,SAAS SaaS P&L by function
+SAAS CF Functional Line,Journal line,Lookup related value,P&L line from the cost center hierarchy (Cost of revenue / R&D / Sales and marketing / G&A),SAAS SaaS P&L by function

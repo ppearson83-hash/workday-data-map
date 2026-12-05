@@ -18,15 +18,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/449"
  },
  {
-  "number": 459,
-  "title": "OPM-005: role task calendar on the operating model, dated from adjustable assumptions",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/459"
- },
- {
   "number": 460,
   "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
+ },
+ {
+  "number": 464,
+  "title": "NAV-002: side rail for section pages, one-row header, breadcrumb",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/464"
+ },
+ {
+  "number": 466,
+  "title": "CI-007: run the database tests in parallel shards",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
  }
 ]
