@@ -1,0 +1,12 @@
+Sales item ID,Name,Sales item group,Revenue category,Line of business,Division,Unit,List price (GBP),How revenue is earned
+IB_SI_RETAIL_COMM,Retail placement commission,Broking commission,IB_RC_BROKERAGE,IB_LOB_PROPERTY,IB_DV_RETAIL,Placement,,"At the policy inception date, net of an allowance for mid-term cancellations; posted from the broking system"
+IB_SI_WHOLESALE_COMM,London market placement commission,Broking commission,IB_RC_WHOLESALE,IB_LOB_MARINE,IB_DV_WHOLESALE,Placement,,At the inception date of each placement; posted from the broking system
+IB_SI_MGA_COMM,MGA commission on bound risks,MGA income,IB_RC_MGA,IB_LOB_PROPERTY,IB_DV_MGA,Bound risk,,When the risk is bound; posted from the bordereau
+IB_SI_FEE_ANNUAL,Annual broking fee (in lieu of commission),Client fees,IB_RC_FEES,IB_LOB_CASUALTY,IB_DV_RETAIL,Year,25000,Ratably over the fee agreement year; invoiced in Workday
+IB_SI_FEE_PLACEMENT,Placement fee,Client fees,IB_RC_FEES,IB_LOB_PROFLIAB,IB_DV_WHOLESALE,Placement,5000,When the placement is bound
+IB_SI_CONTINGENT,Contingent commission,Variable commission,IB_RC_CONTINGENT,IB_LOB_PROPERTY,IB_DV_RETAIL,Carrier agreement year,,"Estimated monthly from premium placed, constrained to the amount highly probable; trued up to the carrier statement"
+IB_SI_PROFIT_COMM,Binder profit commission,Variable commission,IB_RC_PROFIT,IB_LOB_PROPERTY,IB_DV_MGA,Binder year,,"Estimated from the developing binder loss ratio, recognised only above the threshold"
+IB_SI_CLAIMS_FEE,Delegated claims handling fee,Claims services,IB_RC_CLAIMSFEE,IB_LOB_PROPERTY,IB_DV_MGA,Claim,450,"When the claim file is opened, half, and when it closes, half"
+IB_SI_CAPTIVE_FEE,Captive cell management fee,Captive services,IB_RC_CAPTIVE,IB_LOB_EB,IB_DV_CAPTIVE,Cell per year,60000,Ratably over the year
+IB_SI_CONSULT_DAY,Risk consulting day,Consulting,IB_RC_CONSULT,IB_LOB_CASUALTY,IB_DV_CAPTIVE,Day,1600,As days are delivered
+IB_SI_IC_MGMT,Intercompany captive management fee,Intercompany,IB_RC_CAPTIVE,IB_LOB_EB,IB_DV_CAPTIVE,Monthly charge,10000,Monthly from the UK broker to the cell company; eliminated at consolidation

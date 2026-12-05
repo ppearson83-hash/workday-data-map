@@ -1,0 +1,15 @@
+Organization ID,Name,Custom organization type,Superior
+EXC_LOB_ALL,All lines of business,Line of business,
+EXC_LOB_PERSONAL,Personal lines,Line of business,EXC_LOB_ALL
+EXC_LOB_PAUTO,Personal auto,Line of business,EXC_LOB_PERSONAL
+EXC_LOB_HOME,Homeowners and renters,Line of business,EXC_LOB_PERSONAL
+EXC_LOB_COMMERCIAL,Commercial lines,Line of business,EXC_LOB_ALL
+EXC_LOB_CAUTO,Commercial auto,Line of business,EXC_LOB_COMMERCIAL
+EXC_LOB_CPROP,Commercial property and package,Line of business,EXC_LOB_COMMERCIAL
+EXC_LOB_GL,General liability,Line of business,EXC_LOB_COMMERCIAL
+EXC_LOB_WC,Workers' compensation,Line of business,EXC_LOB_COMMERCIAL
+EXC_LOB_IM,Inland marine,Line of business,EXC_LOB_COMMERCIAL
+EXC_LOB_SPECIALTY,Excess and surplus lines,Line of business,EXC_LOB_ALL
+EXC_LOB_ESPROP,E&S property,Line of business,EXC_LOB_SPECIALTY
+EXC_LOB_ESCAS,E&S casualty,Line of business,EXC_LOB_SPECIALTY
+EXC_LOB_NONE,Not line-specific,Line of business,EXC_LOB_ALL

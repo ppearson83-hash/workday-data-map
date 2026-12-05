@@ -1,0 +1,5 @@
+Supplier category ID,Name,Used for
+IB_SUC_INSURER,Insurers and carriers,Premium payable is settled from client money by the broking system; Workday holds the insurer for fees they bill and for reporting
+IB_SUC_INTRODUCER,Introducers and sub-brokers,Commission shared and referral fees
+IB_SUC_CLAIMS,Loss adjusters and claims administrators,Claims services for the MGA and the cell company
+IB_SUC_GENERAL,General suppliers,Everything else

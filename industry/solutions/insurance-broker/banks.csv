@@ -1,0 +1,4 @@
+Financial institution ID,Name,Country,Used for
+IB_FI_UKBANK,Sample Clearing Bank plc (example),GB,Office and client money accounts in sterling and US dollars
+IB_FI_USBANK,Placeholder Trust Company (example),US,MGA operating and premium trust accounts
+IB_FI_BMBANK,Fictional Bank of Bermuda (example),BM,Cell company operating account and custody

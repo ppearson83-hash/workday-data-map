@@ -1,0 +1,8 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+IB_LV_UK_MAT,Maternity and adoption leave,GB,"26 weeks company pay, then statutory pay",52 weeks,None
+IB_LV_UK_PAT,Paternity leave,GB,2 weeks company pay,2 weeks,26 weeks
+IB_LV_UK_SPL,Shared parental leave,GB,"Company pay matched to maternity, then statutory pay",50 weeks shared,26 weeks
+IB_LV_US_FMLA,Family and medical leave,US,Unpaid; runs alongside short-term disability and company parental pay,12 weeks,12 months
+IB_LV_US_PARENTAL,Parental leave (MGA),US,12 weeks full pay,12 weeks,None
+IB_LV_GARDEN,Garden leave,All,Full pay and benefits; no client contact or access to the broking and binding systems,The notice period,None
+IB_LV_SUSPENSION,Precautionary suspension,All,Full pay; used while a conduct investigation runs,8 weeks then reviewed,None

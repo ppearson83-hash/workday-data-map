@@ -1,0 +1,27 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+GEN_SC_RESALE,Equipment for resale,Cost of sales,5000,no,no
+GEN_SC_SUBCON,Subcontracted installation,Cost of sales,5010,no,no
+GEN_SC_FREIGHT,Freight in,Cost of sales,5020,no,no
+GEN_SC_PARTS,Parts and consumables,Cost of sales,5040,no,no
+GEN_SC_LAPTOPS,Laptops and computer equipment,Technology,1300,yes,no
+GEN_SC_IT_SMALL,Peripherals and small equipment,Technology,6240,no,no
+GEN_SC_SOFTWARE,IT licences and subscriptions,Technology,6230,no,yes
+GEN_SC_TELECOM,Telephone and internet,Technology,6250,no,no
+GEN_SC_VEHICLES,Vehicles,Fleet,1320,yes,no
+GEN_SC_FUEL,Fuel and vehicle running costs,Fleet,6120,no,no
+GEN_SC_TOOLS,Tools and service equipment,Fleet,1360,yes,no
+GEN_SC_ADS,Advertising and promotion,Marketing,6100,no,no
+GEN_SC_EVENTS,Trade shows and events,Marketing,6110,no,yes
+GEN_SC_TEMPS,Temporary and contract staff,People,6060,no,no
+GEN_SC_RECRUIT,Recruiting fees and job boards,People,6070,no,no
+GEN_SC_TRAINING,Training and courses,People,6080,no,no
+GEN_SC_RENT,Rent and service charges,Premises,6200,no,yes
+GEN_SC_UTILITIES,Utilities,Premises,6210,no,no
+GEN_SC_PREM_REPAIR,Premises repairs and maintenance,Premises,6220,no,no
+GEN_SC_FURNITURE,Furniture and fit-out,Premises,1340,yes,no
+GEN_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+GEN_SC_MEALS,Meals and entertainment,Travel,6310,no,no
+GEN_SC_LEGAL,Legal services,Professional fees,6320,no,no
+GEN_SC_AUDIT,Audit and accounting,Professional fees,6330,no,no
+GEN_SC_INSURANCE,Insurance premiums,Professional fees,6340,no,yes
+GEN_SC_OFFICE,Office supplies,General,6370,no,no

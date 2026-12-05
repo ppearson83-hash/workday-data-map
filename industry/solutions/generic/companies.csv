@@ -1,0 +1,4 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+GEN_CO_US,Example Works Inc,1000,USD,US,GEN_FY_CAL,GEN_CH_GROUP,Parent and main operating company: buys and resells workplace equipment and runs installation and maintenance services in North America
+GEN_CO_UK,Example Works UK Ltd,2000,GBP,GB,GEN_FY_CAL,GEN_CH_GROUP,UK and Ireland operating company: same business in its own market; pays the parent a monthly management fee for shared services
+GEN_CO_ELIM,Example Works Eliminations,9000,USD,US,GEN_FY_CAL,GEN_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

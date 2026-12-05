@@ -1,0 +1,5 @@
+Payment type ID,Name,Payment method,Used for
+GEN_PT_ACH,ACH,Direct Deposit,US supplier and expense payments
+GEN_PT_BACS,BACS,Direct Deposit,UK supplier and expense payments
+GEN_PT_WIRE,Wire,Wire,Foreign-currency and urgent supplier payments
+GEN_PT_CHECK,Check,Check,US suppliers that cannot take ACH

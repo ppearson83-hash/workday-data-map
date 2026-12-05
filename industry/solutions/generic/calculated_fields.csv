@@ -1,0 +1,10 @@
+Field name,Business object,Kind,What it works out,Used by
+GEN CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,GEN Receivables ageing
+GEN CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from GEN CF Days Overdue,GEN Receivables ageing
+GEN CF Supplier Days To Due,Supplier invoice,Date difference,Days from today to the invoice due date; negative when overdue,GEN Payables ageing and cash requirement
+GEN CF Gross Margin Line,Journal line,True or false,True when the ledger account sits under the Revenue or Cost of sales summaries,GEN Management P&L
+GEN CF P&L Line,Journal line,Lookup related value,P&L line from the cost center hierarchy (Cost of sales / Selling and distribution / Administrative expenses),GEN Management P&L
+GEN CF Expense Over Policy,Expense report line,True or false,True when the line amount is above the expense item's policy limit,GEN Expense reports over policy
+GEN CF Compa-ratio,Worker,Arithmetic,Base pay (annualised for hourly workers) divided by the midpoint of the worker's grade profile,GEN Pay position in range
+GEN CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,GEN Certifications due or lapsed
+GEN CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",GEN Headcount and attrition

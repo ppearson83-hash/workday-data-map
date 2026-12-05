@@ -1,0 +1,9 @@
+Rule ID,Name,Condition
+EXC_ER_US_SALARIED,US salaried staff,Company is Example Claims Services LLC and the job is exempt and not in another US package
+EXC_ER_US_HOURLY,US hourly staff,"Company is Example Claims Services LLC and the job is non-exempt (customer service, billing, payables, interns)"
+EXC_ER_AGENT,Licensed sales agents,Job profile is Licensed Sales Agent
+EXC_ER_ADJUSTER,Field and catastrophe adjusters,"Job profile is Claims Adjuster - Field, Catastrophe Adjuster or Loss Control Consultant"
+EXC_ER_UW,Underwriters,"Job family is Underwriting, grade is below M2 and the job profile is not Loss Control Consultant"
+EXC_ER_ACT_STUDENT,Actuarial students,Job profile is Actuarial Analyst (exam programme) or Actuarial Intern
+EXC_ER_EXEC,Directors and executives,Grade is M2 or E1 in a US company
+EXC_ER_CA,Canadian employees,Company is Example Casualty Insurance Company of Canada

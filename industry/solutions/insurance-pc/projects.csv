@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Line of business,Start,End
+EXC_PJ_CLAIMSYS,Replace the claims system,EXC_CO_SVC,EXC_CC_IT,Capital,1540,EXC_LOB_NONE,2027-01-01,2028-06-30
+EXC_PJ_CAT_2027_03,Catastrophe response - September 2027 hurricane (example),EXC_CO_SVC,EXC_CC_CLM_CAT,Expense,,EXC_LOB_ESPROP,2027-09-10,2028-03-31
+EXC_PJ_IFRS17,IFRS 17 measurement for the Canadian company,EXC_CO_CA,EXC_CC_CANADA,Expense,,EXC_LOB_NONE,2027-01-01,2027-09-30

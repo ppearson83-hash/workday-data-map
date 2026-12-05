@@ -1,0 +1,6 @@
+Organization ID,Name,Custom organization type,Superior
+IB_DV_ALL,All divisions,Division,
+IB_DV_RETAIL,Retail broking,Division,IB_DV_ALL
+IB_DV_WHOLESALE,Wholesale and specialty broking,Division,IB_DV_ALL
+IB_DV_MGA,Delegated underwriting (MGA),Division,IB_DV_ALL
+IB_DV_CAPTIVE,Captive and risk solutions,Division,IB_DV_ALL
