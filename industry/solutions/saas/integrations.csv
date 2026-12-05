@@ -1,0 +1,10 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+SAAS_INT_CRM,Inbound,CRM,New customers and signed order forms,Customer; Customer contract,Web service (Put_Customer; Put_Customer_Contract) after deal desk approval,Hourly
+SAAS_INT_USAGE,Inbound,Metering platform,Daily usage per contract and sales item,Accounting Center batch (journal source SAAS_JS_USAGE); customer contract usage lines,Accounting Center import with control totals,Daily
+SAAS_INT_GATEWAY,Inbound,Card payment processor,Card and direct debit receipts and fees,Customer payment; journal source SAAS_JS_GATEWAY,Payment file matched by invoice number; fees posted to 5030,Daily
+SAAS_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
+SAAS_INT_BANK_OUT,Outbound,Banks,Supplier and refund payments,Settlement run,pain.001 payment file through the integration engine (FIN-012),Each payment run
+SAAS_INT_HOSTING,Inbound,Cloud provider,Monthly cost and usage,Supplier invoice lines; journal source SAAS_JS_HOSTING,Cost file split by account tag into cost center and sales item,Monthly
+SAAS_INT_EQUITY,Inbound,Equity plan administrator,Stock-based compensation expense,Journal (journal source SAAS_JS_EQUITY),Journal import,Monthly
+SAAS_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+SAAS_INT_INVOICE_OUT,Outbound,Customer portal and email,Invoices as PDF and data,Customer invoice,Invoice delivery by email plus a nightly invoice extract for the portal,Daily

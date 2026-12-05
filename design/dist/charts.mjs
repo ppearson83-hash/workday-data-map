@@ -459,7 +459,7 @@ export const PAGES = {
   health: { label: 'Health checks', blurb: 'The catalogue of checks a tenant health run makes.', keys: 'checks assessment audit controls' },
   build: { label: 'Overview', blurb: 'What Build does: blueprints for a free-to-run replacement.', keys: '' },
   blueprint: { label: 'Blueprint', blurb: 'The HR, Finance and PSA target schema built from the map.', keys: 'schema target core design replacement' },
-  opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation' },
+  opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation task calendar sop month end close payroll cycle' },
   industry: { label: 'Industry models', blurb: 'Which financial data model fits each industry: eight decisions, signature accounts, worktags and recipe cards.', keys: 'industry fdm financial data model insurance banking saas worktags accounts recipes accelerators' },
   move: { label: 'Overview', blurb: 'What Move does: leave Workday with your data and processes.', keys: 'migrate migration' },
   platform: { label: 'Overview', blurb: 'How the pieces fit, how agents connect and how sign-in works.', keys: '' },

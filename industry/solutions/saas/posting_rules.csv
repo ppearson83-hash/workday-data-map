@@ -1,0 +1,24 @@
+Rule set,Posting rule type,When,Ledger account
+SAAS_PR_STANDARD,Revenue category to revenue,Revenue category is any SAAS_RC_ value,Revenue account on revenue_categories.csv
+SAAS_PR_STANDARD,Revenue category to deferred revenue,Revenue category is any SAAS_RC_ value,Deferred revenue account on revenue_categories.csv
+SAAS_PR_STANDARD,Spend category to expense,Spend category is any SAAS_SC_ value,Expense account on spend_categories.csv
+SAAS_PR_STANDARD,Receivables,Every customer invoice,1100
+SAAS_PR_STANDARD,Unbilled receivable,Revenue recognised before the invoice,1120
+SAAS_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
+SAAS_PR_STANDARD,Payables,Every supplier invoice,2000
+SAAS_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+SAAS_PR_STANDARD,Expense report payable,Every expense report,2060
+SAAS_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+SAAS_PR_STANDARD,Payment processor clearing,Card and direct debit receipts,1060
+SAAS_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
+SAAS_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1250
+SAAS_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+SAAS_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+SAAS_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+SAAS_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+SAAS_PR_STANDARD,Translation adjustment,Translation of SAAS_CO_UK and SAAS_CO_AU,3200
+SAAS_PR_STANDARD,Retained earnings,Year-end close,3100
+SAAS_PR_STANDARD,Bad debt write-off,Customer write-off,6360
+SAAS_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5100 for cost centers in the services delivery hierarchy)
+SAAS_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+SAAS_PR_STANDARD,Deferred cost - commission capitalisation,Commission plan payout on a new contract,1220 and 1230 split by contract term

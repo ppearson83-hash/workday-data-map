@@ -107,7 +107,7 @@ GENERIC = {
         A('Depreciation expense', 'D5', r'^depreciation'),
         A('Foreign exchange gain or loss', 'D8', r'exchange (gain|loss)|fx (gain|loss)'),
         A('Translation reserve', 'D8', r'translation|cta'),
-        A('Right-of-use asset and lease liability', 'D3', r'right of use|rou|lease liability'),
+        A('Right-of-use asset and lease liability', 'D3', r'right.of.use|rou|lease liabilit'),
     ],
     'worktags': CORE_WORKTAGS + [
         W('Region or location', 'D4', 'Geographic reporting', ['REGION', 'LOCATION']),

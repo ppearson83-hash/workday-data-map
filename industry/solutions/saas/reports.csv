@@ -1,0 +1,10 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+SAAS Trial balance by company and book,Chart of accounts and books load; every journal posts,Ledger account balances,Company; book code; period,Company; account; summary; book code; opening; activity; closing,SAAS Controller
+SAAS ARR by customer and tier,Customer contracts carry plan tier and revenue category,Customer contract,As-of date,Customer; contract; plan tier; region; SAAS CF Contract ARR,SAAS CFO
+SAAS Deferred revenue waterfall,Revenue schedules release on the expected dates,Revenue recognition schedule line,Company; period,Customer; contract; revenue category; SAAS CF Release Bucket; amount,SAAS Revenue Accountant
+SAAS Deferred revenue roll-forward,Deferred revenue moves only by billing and recognition,Journal line,Company; period,Account 2100-2130; opening; billed; recognised; reclassified; closing,SAAS Revenue Accountant
+SAAS Receivables ageing,Customer invoices and payments apply correctly,Customer invoice,Company; as-of date,Customer; invoice; due date; SAAS CF Ageing Band; amount due,SAAS Collections Specialist
+SAAS SaaS P&L by function,Cost centers roll up to the SaaS functional P&L,Journal line,Company; period; book code,SAAS CF Functional Line; account summary; amount; SAAS CF Gross Margin Line,SAAS CFO
+SAAS Usage feed control,Every usage record from the metering system reached the ledger,Accounting Center batch,Period,Journal source SAAS_JS_USAGE; records received; records posted; amount; difference,SAAS Accountant
+SAAS Intercompany balance check,Intercompany receivable equals the other company's payable,Journal line,Period,Company; intercompany affiliate; account 1500; account 2400; difference,SAAS Controller
+SAAS Commission asset roll-forward,Capitalised commissions are released over the contract term,Journal line,Company; period,Contract; opening 1220 and 1230; capitalised; amortised; closing,SAAS Revenue Accountant

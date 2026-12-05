@@ -197,6 +197,17 @@ test('industry models: decisions, a model and an insurance sub-sector', async ({
   await expect(page.locator('#v-industry')).toContainText('Annual statement line');
 });
 
+test('industry solution: SaaS build plan with tables and load files', async ({ page }) => {
+  await openExplorer(page, 'industry');
+  await page.goto('/#industry/saas');
+  await page.locator('#v-industry a.ds-btn', { hasText: 'Full Workday solution' }).click();
+  await expect(page).toHaveURL(/#industry\/saas\/solution$/);
+  await expect(page.locator('#v-industry .ind-comp').first()).toContainText('Fiscal schedule');
+  await expect(page.locator('#sol-ledger_accounts')).toContainText('ledger_account');
+  await expect(page.locator('#sol-ledger_accounts a.ind-dl')).toHaveAttribute('download', 'ledger_accounts.csv');
+  await expect(page.locator('#v-industry')).toContainText('RC-01');
+});
+
 // NAV-001/NAV-002: ways to find a page. The side rail lists the current section's pages, a breadcrumb says where you
 // are, "Find a page" (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
 test('navigation: side rail, breadcrumb, find a page and all pages', async ({ page }) => {
