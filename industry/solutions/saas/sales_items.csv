@@ -1,0 +1,14 @@
+Sales item ID,Name,Sales item group,Revenue category,Plan tier,Division,Unit,List price (USD),How revenue is earned
+SAAS_SI_STARTER,Platform subscription - Starter,Platform subscriptions,SAAS_RC_SUB,SAAS_PT_STARTER,SAAS_DV_PLATFORM,User per month,25,Ratably over each monthly term
+SAAS_SI_GROWTH,Platform subscription - Growth,Platform subscriptions,SAAS_RC_SUB,SAAS_PT_GROWTH,SAAS_DV_PLATFORM,User per year,480,Ratably over the annual term
+SAAS_SI_ENTERPRISE,Platform subscription - Enterprise,Platform subscriptions,SAAS_RC_SUB,SAAS_PT_ENTERPRISE,SAAS_DV_PLATFORM,User per year,900,Ratably over the contract term
+SAAS_SI_ANALYTICS,Analytics add-on,Add-on modules,SAAS_RC_SUB,SAAS_PT_NONE,SAAS_DV_PLATFORM,User per year,120,Ratably alongside the platform subscription
+SAAS_SI_SANDBOX,Extra sandbox environment,Add-on modules,SAAS_RC_SUB,SAAS_PT_NONE,SAAS_DV_PLATFORM,Environment per year,6000,Ratably over the term
+SAAS_SI_API_OVERAGE,API calls above plan,Usage,SAAS_RC_USAGE,SAAS_PT_NONE,SAAS_DV_PLATFORM,Thousand calls,2,In the month the calls are made
+SAAS_SI_STORAGE,Storage above plan,Usage,SAAS_RC_USAGE,SAAS_PT_NONE,SAAS_DV_PLATFORM,GB per month,1,In the month the storage is used
+SAAS_SI_ONPREM,On-premises term licence,Licences,SAAS_RC_LICENCE,SAAS_PT_NONE,SAAS_DV_PLATFORM,Licence per year,50000,When the licence key is delivered
+SAAS_SI_IMPL_TM,Implementation services (time and materials),Services,SAAS_RC_PS_TM,SAAS_PT_NONE,SAAS_DV_SERVICES,Hour,200,As hours are delivered
+SAAS_SI_IMPL_FIXED,Implementation package (fixed fee),Services,SAAS_RC_PS_FIXED,SAAS_PT_NONE,SAAS_DV_SERVICES,Package,15000,As milestones are accepted
+SAAS_SI_TRAINING,Administrator training course,Services,SAAS_RC_TRAINING,SAAS_PT_NONE,SAAS_DV_SERVICES,Seat,750,When the course is delivered
+SAAS_SI_SUPPORT,Premium support,Support,SAAS_RC_SUPPORT,SAAS_PT_NONE,SAAS_DV_SERVICES,Percent of subscription,20,Ratably over the support term
+SAAS_SI_IC_FEE,Intercompany reseller fee (cost plus),Intercompany,SAAS_RC_IC_FEE,SAAS_PT_NONE,SAAS_DV_PLATFORM,Monthly charge,0,Monthly: the reseller's platform costs plus an 8 percent mark-up; eliminated at consolidation

@@ -204,4 +204,3 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | OPM-005 Role task calendar: each team's recurring tasks dated from adjustable assumptions, linked to Workday and the blueprint | P2 | in_progress | yes |
