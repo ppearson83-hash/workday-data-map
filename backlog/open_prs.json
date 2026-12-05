@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
  },
  {
-  "number": 466,
-  "title": "CI-007: run the database tests in parallel shards",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
- },
- {
   "number": 473,
   "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
   "state": "Ready for review",
@@ -52,12 +46,6 @@
   "title": "IND-010: score books.csv Ledger rows as ledger types (commitment, obligation)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
- },
- {
-  "number": 485,
-  "title": "IND-018: generic commercial baseline Workday solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/485"
  },
  {
   "number": 486,
@@ -182,7 +170,19 @@
  {
   "number": 507,
   "title": "CONN-002 step 1: read-only broker for Actions jobs",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/507"
+ },
+ {
+  "number": 508,
+  "title": "INT-033: migration playbook of rules and lessons, checked against the code",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/508"
+ },
+ {
+  "number": 509,
+  "title": "CI-007: tools/precheck.sh before you push; pipeline runs pytest once",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/509"
  }
 ]
