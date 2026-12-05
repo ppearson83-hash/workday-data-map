@@ -4,6 +4,7 @@ name: migrate-sync
 # sync, so it never runs on a schedule: a person starts it (Actions, migrate-sync, Run workflow).
 # Every step is safe to repeat and the run stops at the first step that is not clean.
 # Runs from main only, so the secrets stay out of reach of pull requests. Reports hold counts and statuses only.
+# MIGRATION RULE MIG-15 (migrate/PLAYBOOK.md)
 on:
   workflow_dispatch:
     inputs:

@@ -39,6 +39,7 @@ export async function run(command, args, env = process.env) {
   // MIGRATE_SETTINGS is optional JSON of the tenant settings (a secret in GitHub Actions); explicit environment variables win.
   // An unset GitHub secret arrives as '', which must not hide a value kept in MIGRATE_SETTINGS.
   if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...Object.fromEntries(Object.entries(env).filter(([, v]) => v !== '')) };
+  // MIGRATION RULE MIG-02 (migrate/PLAYBOOK.md)
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
@@ -113,6 +114,7 @@ export function emit(r, env = process.env) {
   if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  // MIGRATION RULE MIG-13 (migrate/PLAYBOOK.md)
   return { ...publicCopy(r), sealed: true };
 }
 // A failure prints the HTTP status and code only; the message can quote tenant names, hosts or record values.

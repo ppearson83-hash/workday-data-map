@@ -130,7 +130,12 @@
       "blueprint/finance/schema.sql",
       "blueprint/hr/schema.sql",
       "blueprint/core/migrations/**",
-      "security/sensitivity/register.csv"
+      "security/sensitivity/register.csv",
+      "staging/validate.py",
+      "staging/location.py",
+      "cutover/**",
+      ".github/scripts/mask_settings.py",
+      ".github/workflows/migrate-sync.yml"
     ]
   },
   "_fresh_doc": "Shared and generated paths: a pull request touching any of these must contain every shared or generated change main has made since the branch point, because two such PRs can each pass alone and break main together (stale data/manifest.json, migration order, rebuilt outputs). Merge main in (or call update-branch) and the gate reruns.",
