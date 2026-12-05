@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
  },
  {
-  "number": 472,
-  "title": "OPM-006: roles, security groups and end-to-end cycles (swimlane, SIPOC, RACI, BPMN) linked to #flows",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/472"
- },
- {
   "number": 473,
   "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
   "state": "Ready for review",
@@ -42,15 +36,27 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/475"
  },
  {
-  "number": 476,
-  "title": "CONN-003: live tenant tools for a chosen connection",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/476"
+  "number": 478,
+  "title": "PSA-014: read a statement of work into a draft contract, every value citing its page",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/478"
  },
  {
-  "number": 477,
-  "title": "IND-005: HR half of industry solutions and coverage checklist",
+  "number": 479,
+  "title": "HC-UX: Health checks page in the design system reference layout",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/477"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/479"
+ },
+ {
+  "number": 480,
+  "title": "INT-029: one written validator for the staging contract",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/480"
+ },
+ {
+  "number": 481,
+  "title": "CONN-003: Tenant health per connection, and Security Lows",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/481"
  }
 ]
