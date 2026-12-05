@@ -1,0 +1,4 @@
+Goal category ID,Name,Used for
+GEN_GC_COMPANY,Company objective,Cascaded from the yearly company plan
+GEN_GC_TEAM,Team target,"Quarterly team targets (sales, first-time fix rate, days to close)"
+GEN_GC_GROWTH,Personal growth,Development goals agreed with the manager

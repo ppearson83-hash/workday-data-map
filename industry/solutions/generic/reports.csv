@@ -1,0 +1,16 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+GEN Trial balance by company and book,Chart of accounts and books load; every journal posts,Ledger account balances,Company; book code; period,Company; account; summary; book code; opening; activity; closing,GEN Controller
+GEN Management P&L,Cost centers roll up to the management P&L,Journal line,Company; period; book code,GEN CF P&L Line; account summary; amount; GEN CF Gross Margin Line,GEN CFO
+GEN Receivables ageing,Customer invoices and payments apply correctly,Customer invoice,Company; as-of date,Customer; invoice; due date; GEN CF Ageing Band; amount due,GEN Collections Specialist
+GEN Payables ageing and cash requirement,Supplier invoices and payment terms load; payments clear invoices,Supplier invoice,Company; as-of date,Supplier; invoice; due date; GEN CF Supplier Days To Due; amount; payment type,GEN AP Specialist
+GEN Bank reconciliation status,Bank accounts load and statements reconcile,Bank statement,Bank account; period,Bank account; statement date; statement balance; ledger balance (1000-1050); unreconciled lines,GEN Controller
+GEN Expense reports over policy,Expense items carry their limits and receipts rule,Expense report line,Company; period,Worker; expense item; amount; receipt attached; GEN CF Expense Over Policy; approver,GEN AP Specialist
+GEN Asset register and depreciation,Assets register from tracked spend categories and depreciate each month,Business asset,Company; period,Asset; spend category; cost center; cost; accumulated depreciation (1310-1370); net book value,GEN Accountant
+GEN Deferred revenue roll-forward,Maintenance agreements bill in advance and release monthly,Journal line,Company; period,Account 2100; opening; billed; released; closing,GEN Billing Specialist
+GEN Intercompany balance check,Intercompany receivable equals the other company's payable,Journal line,Period,Company; intercompany affiliate; account 1500; account 2400; difference,GEN Controller
+GEN Payroll journal control,Every payroll result from the providers reached the ledger,Accounting Center batch,Period,Journal source GEN_JS_PAYROLL; records received; records posted; amount; difference,GEN Accountant
+GEN Headcount and attrition,"Organisations, positions and hires load; terminations post with reasons",Workers,Company; supervisory organisation; month,Company; organisation; job category; worker type; tenure band; hires; terminations; voluntary; regretted,GEN HR Partner
+GEN Pay position in range,"Grades, pay ranges and packages load; every worker has a grade",Workers,Company; grade,Worker; job profile; grade; currency; base pay; range minimum; midpoint; maximum; compa-ratio,GEN Compensation Partner
+GEN Certifications due or lapsed,"Required safety, driving and conduct certifications are assigned and tracked",Worker certifications,Days ahead,Worker; job profile; certification; issued; expires; days to expiry; allowed on site,GEN Safety Lead
+GEN Time off and leave balances,Time off plans accrue and leave types apply,Time off plan balances,Company; plan,Worker; plan; balance; taken this year; on leave now; expected return,GEN Absence Partner
+GEN Onboarding progress,Onboarding plans assign and complete,Onboarding plan assignments,Hire date range,Worker; plan; task; owner; due; done,GEN HR Partner

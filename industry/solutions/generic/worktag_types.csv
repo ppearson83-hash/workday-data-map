@@ -1,0 +1,10 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payroll, operating expense and cost of sales lines, and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Sales director,regions.csv,Revenue and selling costs
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Billing manager,revenue_categories.csv,Revenue and deferred revenue
+Project,Project,PROJECT,Delivered,Financial controller,projects.csv,Capital and internal projects
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Purchasing lead,spend_categories.csv,Operating expenses and cost of sales
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

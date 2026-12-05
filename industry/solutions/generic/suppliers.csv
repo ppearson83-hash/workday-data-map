@@ -1,0 +1,7 @@
+Supplier ID,Name,Category,Payment terms,Currency,Payment type,Company
+GEN_SU_001,Sample Office Furniture Mfg (example),GEN_SUC_GOODS,Net 45,USD,GEN_PT_ACH,GEN_CO_US
+GEN_SU_002,Placeholder AV Distribution (example),GEN_SUC_GOODS,Net 30,USD,GEN_PT_ACH,GEN_CO_US
+GEN_SU_003,Fictional Fitters Ltd (example),GEN_SUC_SUBCON,Net 30,GBP,GEN_PT_BACS,GEN_CO_UK
+GEN_SU_004,Invented Freight Co (example),GEN_SUC_SERVICES,Net 30,USD,GEN_PT_ACH,GEN_CO_US
+GEN_SU_005,Demo Property Holdings (example),GEN_SUC_UTILITY,Due on receipt,GBP,GEN_PT_BACS,GEN_CO_UK
+GEN_SU_006,Example Works Inc as supplier,GEN_SUC_IC,Due on receipt,USD,GEN_PT_WIRE,GEN_CO_UK

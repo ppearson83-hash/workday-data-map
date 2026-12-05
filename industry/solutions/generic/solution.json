@@ -1,0 +1,3112 @@
+{
+ "_comment": "IND-018. Generic commercial baseline solution: a complete Workday build for an invented two-country commercial group, the minimum every industry solution builds on. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
+ "industry": "generic",
+ "name": "Example Works: generic commercial baseline solution",
+ "summary": "The commercial minimum every other solution builds on: a two-country group (US parent, UK subsidiary and an eliminations company) that resells workplace equipment and sells installation and maintenance services. Finance runs natively in Workday: one chart and one primary book, a short governed worktag list, procure to pay, expenses, order to cash, assets, prepaids, intercompany and the month-end close, with payroll results and card transactions as the only imported journals. The people side is built too: job catalogue, grades and pay for salaried and hourly field staff, time off and leave by country, the safety, driving and conduct certifications field work needs, and the HR processes.",
+ "scenario": [
+  "Example Works buys desks, chairs, lockers and meeting room kit from manufacturers and has them shipped straight to the customer; it holds no stock.",
+  "Field technicians install the equipment and maintain it under annual maintenance agreements, which are billed in advance and released to revenue monthly.",
+  "Suppliers are set up by a supplier data administrator who cannot enter or pay invoices; supplier invoices arrive through a scanning service and are paid by ACH, BACS or wire.",
+  "Employees claim travel, mileage and on-site parts through expense reports; corporate card transactions load daily.",
+  "Laptops, vans, tools and fit-out are capitalised from tracked spend categories and depreciated monthly; insurance and software are prepaid and released monthly.",
+  "The UK company pays the parent a monthly management fee for shared finance, IT and people services; it is netted and settled monthly and eliminated at consolidation.",
+  "Month-end: accrue receipts, release prepaids, depreciate, revalue the euro bank account, translate the UK company, certify reconciliations and close.",
+  "About 350 people in the US and UK under position management: salaried office staff and hourly field technicians, plus UK apprentices and agency temps at peaks.",
+  "Field work drives the people rules: no customer site visit until the safety induction, manual handling and working at height are current and the driving licence has been checked.",
+  "Payroll and benefits are run by outside providers in each country; Workday holds the pay groups and benefit groups, sends the changes each pay period, and takes the pay results back as journals."
+ ],
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period. Add the next year before each year-end.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_year.id",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "currencies",
+   "title": "Currencies and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "USD, GBP and EUR are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from GEN_INT_FXRATES.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "companies",
+   "title": "Companies and company hierarchy",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "what": "Three companies sharing one fiscal schedule and one chart; the eliminations company only ever holds consolidation entries.",
+   "tables": [
+    "company"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "operation": "Financial_Management.Put_Company_Organization",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "template": "location",
+   "what": "Chicago headquarters, the Dallas service centre, the Manchester office, and a field location and a remote location for staff without a desk.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "operation": "Human_Resources.Put_Location",
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "template": "organization",
+   "what": "All sites, then North America and UK and Ireland.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "template": "organization",
+   "what": "Ten cost centers, each belonging to exactly one line of the management P&L.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Cost center hierarchy (functional P&L)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Cost of sales, selling and distribution, administrative expenses. The management P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
+   "tables": [
+    "custom_organization",
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": "custom_organization.id",
+     "Name": null,
+     "Superior": "custom_organization.superior_organization",
+     "Cost centers": "cost_center.organization_and_superiors",
+     "P&L line": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "template": "organization",
+   "what": "Leadership, then operations (field service in each country, purchasing and logistics), commercial and finance and administration, under position management.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "The short governed worktag list (company and intercompany affiliate, cost center, region, location, project, spend and revenue category) with an owner each and the accounts that require them. Customer, supplier and sales item are delivered worktags that transactions carry automatically; they are not governed values and need no owner here.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "Balance sheet and income statement trees that every report groups by.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "A four-digit chart grouped by statement line: cash, receivables, prepayments, fixed assets by class, intercompany, payables and accruals, deferred revenue, tax and payroll liabilities, equity, revenue by stream, cost of sales, operating expenses by nature, other income, tax and statistical accounts. Each account says which worktags it requires.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
+     "Decision": null,
+     "Notes": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "what": "One shared chart for every company, and an alternate management-reporting view.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Set",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "Primary US GAAP book for everything operational, with IFRS, UK local GAAP, tax and management adjustment book codes.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "books.csv": {
+     "Book code ID": "book.id",
+     "Name": null,
+     "Basis": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
+     "What goes in it": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "regions",
+   "title": "Regions",
+   "file": "regions.csv",
+   "method": "eib",
+   "what": "Two markets and four sales regions for revenue and selling costs.",
+   "tables": [
+    "region"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Region"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "regions.csv": {
+     "Region ID": "region.id",
+     "Name": null,
+     "Parent": "region.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "what": "Equipment, installation, maintenance, freight recharges and intercompany fees, each pointing at its revenue account; maintenance also at deferred revenue.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "what": "Twenty-six categories that drive the expense or asset account, whether the purchase becomes a business asset, and whether it is prepaid.",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "what": "Ten sales items: four equipment lines, two installation items, two maintenance agreements, a delivery charge and the intercompany fee, each with its revenue category, unit, list price and when its revenue is earned.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Unit": "sales_item.unit_of_measure",
+     "List price (USD)": "sales_item.unit_price",
+     "How revenue is earned": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms and customer categories",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category"
+   ],
+   "what": "The three payment terms customers and suppliers use (Net 30, Net 45, due on receipt) and the three customer categories that set how billing and credit control treat each customer.",
+   "tables": [
+    "payment_terms",
+    "customer_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": null,
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": null,
+     "What it drives": null
+    }
+   },
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "supplier_categories",
+   "title": "Supplier categories",
+   "file": "supplier_categories.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Supplier_Category",
+   "what": "Five categories that group suppliers for approvals, reporting and the checks each kind needs: goods for resale, subcontractors, business services, utilities and landlords, and group companies.",
+   "tables": [
+    "supplier_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Supplier Accounts"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "supplier_categories.csv": {
+     "Supplier category ID": "supplier_category.id",
+     "Name": null,
+     "Who": null
+    }
+   },
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "payment_types",
+   "title": "Payment types",
+   "file": "payment_types.csv",
+   "method": "api",
+   "operation": "Settlement_Services.Put_Payment_Type",
+   "what": "ACH and BACS for routine payments, wire for foreign currency and urgent payments, and checks for the few US suppliers that need them. Each one names the delivered payment method it uses.",
+   "tables": [
+    "payment_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Settlement"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_types.csv": {
+     "Payment type ID": "payment_type.id",
+     "Name": "payment_type.payment_type_name",
+     "Payment method": "payment_type.payment_method",
+     "Used for": null
+    }
+   },
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "banks",
+   "title": "Banks and bank accounts",
+   "file": "financial_institutions.csv",
+   "also": [
+    "bank_accounts.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Cash_Management.Put_Financial_Institution",
+    "Cash_Management.Put_Bank_Account"
+   ],
+   "what": "One bank in each country and four accounts: operating accounts in each company, the US payroll funding account, and a UK euro account for Irish customers that is revalued at month-end. Each account names its company, currency, payment type and cash ledger account; statements load daily and reconcile against it.",
+   "tables": [
+    "financial_institution",
+    "bank_account"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Bank Entity",
+    "Set Up: Settlement"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "financial_institutions.csv": {
+     "Financial institution ID": "financial_institution.id",
+     "Name": null,
+     "Country": null
+    },
+    "bank_accounts.csv": {
+     "Bank account ID": "bank_account.id",
+     "Account name": "bank_account.account_name",
+     "Financial institution": "bank_account.financial_institution",
+     "Company": "bank_account.legal_owning_company",
+     "Currency": "bank_account.account_currency",
+     "Country": "bank_account.country",
+     "Payment type": "bank_account.payment_type",
+     "Cash account": {
+      "via": "posting_rules",
+      "why": "The bank and cash posting rule picks the cash account for each bank account"
+     },
+     "Usage": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "expense_items",
+   "title": "Expense items",
+   "file": "expense_items.csv",
+   "method": "api",
+   "operation": "Resource_Management.Put_Expense_Item",
+   "what": "Eight expense items employees claim against, each tied to the spend category that picks its account, with whether a receipt is needed and the policy rule the over-policy report checks.",
+   "tables": [
+    "expense_item"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Expense Item"
+   ],
+   "decisions": [
+    "D1",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "expense_items.csv": {
+     "Expense item ID": "expense_item.id",
+     "Name": null,
+     "Spend category": {
+      "via": "expense_items",
+      "why": "Put_Expense_Item sets the spend category on the item; the catalog holds only the item's ID"
+     },
+     "Receipt needed": null,
+     "Rule": null
+    }
+   },
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "intercompany_profiles",
+   "title": "Intercompany profiles",
+   "file": "intercompany_profiles.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Intercompany_Profile",
+   "what": "One profile in each direction between the US and UK companies, so intercompany journals and the management fee invoice post the due-to and due-from accounts automatically and net to zero at consolidation.",
+   "tables": [
+    "intercompany_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "intercompany_profiles.csv": {
+     "Profile ID": "intercompany_profile.id",
+     "Company": {
+      "via": "intercompany_profiles",
+      "why": "Put_Intercompany_Profile sets both companies on the profile; the catalog holds only its ID"
+     },
+     "Affiliate": {
+      "via": "intercompany_profiles",
+      "why": "Put_Intercompany_Profile sets both companies on the profile; the catalog holds only its ID"
+     },
+     "Due to account": {
+      "via": "posting_rules",
+      "why": "The intercompany payable posting rule names the account"
+     },
+     "Due from account": {
+      "via": "posting_rules",
+      "why": "The intercompany receivable posting rule names the account"
+     },
+     "Settlement": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "api",
+   "what": "One rule set for every company: categories to accounts, control accounts, prepaids, depreciation and disposals, intercompany, exchange differences, translation, retained earnings and payroll.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2"
+   ],
+   "kind": "setup",
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "template": "job_family",
+   "what": "Nine families in three groups that follow the management P&L.",
+   "tables": [
+    "job_family"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ],
+   "covers": [
+    "HR-JOB"
+   ]
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Who works here and on what terms: regular, fixed-term and apprentice employees, and agency temps and contractors as contingent workers. Fixed terms, apprenticeships and contracts need an end date; contingent workers need a supplier and a safety induction before any site visit.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades and pay ranges",
+   "file": "pay_ranges.csv",
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Nine grades: two hourly field grades (T1, T2) and seven salaried grades (IC1 to IC4, M1, M2, E1), each with a grade profile per company currency. Salaried ranges run 80% to 120% of the midpoint. Grades drive the job levels, packages and the pay-in-range report.",
+   "tables": [
+    "compensation_pay_range"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Guidelines"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    }
+   }
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Three ladders of job levels (hourly field, individual contributor and management), each tied to a grade; and three job categories that follow the income statement (cost of sales, selling and distribution, administrative), so headcount cost lands on the right line.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   }
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "template": "job_profile",
+   "what": "Twenty-one profiles, including every finance job a business process step names, each with its job category, and US exempt status in its own file (field technicians and finance operations clerks are hourly and non-exempt; apprenticeships are UK only).",
+   "tables": [
+    "job_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
+    }
+   },
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "covers": [
+    "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
+   ]
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "bonus_plans.csv",
+    "merit_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Base salary per company, hourly plans for field technicians with overtime, a commission plan for account managers in each currency, tool and standby allowances, one company bonus and the annual pay review.",
+   "tables": [
+    "bonus_plan",
+    "merit_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "bonus_plans.csv": {
+     "Bonus plan ID": "bonus_plan.id",
+     "Name": null,
+     "Target": null,
+     "Paid": null,
+     "Eligibility": null,
+     "Notes": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    }
+   }
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "Six packages that put the grades and plans together for salaried, field and sales staff in each country, and the eligibility rules that pick the package on hire and job change.",
+   "tables": [
+    "compensation_package"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   }
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Standard office weeks for each country, the field service week, the out-of-hours standby rota, and a holiday calendar per country, so time off is counted in working days and standby pay has a schedule behind it.",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Accrued paid time off and state-level sick time in the US, statutory-plus annual leave and company sick pay in the UK, a volunteer day everywhere; and the leave types each country needs, with company parental pay on top of statutory pay.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   }
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups",
+   "file": "benefit_groups.csv",
+   "method": "guided",
+   "what": "Benefits are bought through a broker in each country; Workday holds the benefit groups that decide who gets what, and the broker and payroll integrations send the changes.",
+   "tables": [
+    "benefit_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    }
+   }
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": "Payroll_Interface.Put_External_Pay_Group",
+   "what": "One pay group per company for the outside payroll providers (US biweekly, UK monthly), so the payroll integration sends each provider only its own workers each pay period.",
+   "tables": [
+    "pay_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Payroll provider": null
+    }
+   }
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "probation_periods.csv",
+   "also": [
+    "notice_periods.csv",
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "Probation periods (six months in the UK, a 90-day introductory period in the US) and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   }
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "A first-30-days plan for everyone and extra plans by audience. Code of conduct, data protection and right to work come first; field staff do not visit a customer site until the driving licence check and safety training are done; finance staff get their roles only after the segregation of duties briefing.",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "The certifications the jobs need and how often they renew: code of conduct and data protection for everyone, safety induction, manual handling and working at height for field staff, a yearly driving licence check for anyone who drives a company vehicle, first aid for field managers, and the professional qualification finance leaders carry.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience",
+    "Person Data: Certifications"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "job_profiles",
+      "why": "Added to each job profile's required certifications"
+     },
+     "Why": null
+    }
+   }
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "The skills that matter for staffing field jobs and growing people, tied to the job families that use them.",
+   "tables": [
+    "skill"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "title": "Goals and review templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Goal categories for company objectives, team targets and personal growth, and three review templates: the annual review that feeds the pay review and bonus (with safety behaviours for field staff), the end-of-probation review and the 30-day check-in.",
+   "tables": [
+    "goal_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   }
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on; HR, compensation, absence and safety leads are assigned on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
+   "tables": [
+    "assignable_role"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null,
+     "Delivered": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "template": "security_group",
+   "what": "Six role-based finance groups constrained to their companies or cost centers, five role-based HR groups, seven user-based groups and two integration groups. The supplier data steward cannot enter or pay invoices.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "template": "domain_security_policy",
+   "what": "Who can set up, run, see and integrate each part of the finance and HR model. The implementation group holds the set-up domains during the build; a named group keeps each one after go-live. Activate the pending changes once the batch is in.",
+   "tables": [
+    "domain",
+    "security_group",
+    "security_policy_permission"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Finance: suppliers and bank detail changes, supplier invoices, receipt accruals, payments, expense reports and card loads, customers, invoicing, cash and write-offs, journals, intercompany, assets, prepaids, bank reconciliation and close. HR: create position, hire with its compensation, safety check and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "bps": [],
+   "domains": [
+    "Business Process Administration"
+   ],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
+    }
+   },
+   "covers": [
+    "HR-BP"
+   ]
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "Finance: ageing bands, supplier days to due, gross margin and P&L lines, expense over policy. HR: compa-ratio, days to certification expiry and tenure band. The reports below rely on them.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Field Management"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Fifteen reports that prove the build works. Finance: trial balance by book, management P&L, receivables and payables ageing, bank reconciliation status, expenses over policy, asset register, deferred revenue roll-forward, intercompany balance and the payroll journal control. HR: headcount and attrition, pay position in range, certifications due or lapsed, time off and leave balances, and onboarding progress.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Report Creation",
+    "Reports: Financial Accounting",
+    "Reports: Banking",
+    "Reports: Business Assets",
+    "Reports: Supplier",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding",
+    "Person Data: Certifications"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "Finance: banks in and out, corporate card, exchange rates, invoice delivery, supplier invoice scanning and payroll results. HR: payroll providers in the US and UK, the benefits broker, identity provisioning for joiners, movers and leavers, and the background check vendor.",
+   "tables": [
+    "bank_statement",
+    "settlement_run",
+    "credit_card_transaction",
+    "currency",
+    "accounting_center_event",
+    "worker",
+    "pay_group"
+   ],
+   "bps": [
+    "bank_statement_load",
+    "settlement_run_event",
+    "credit_card_transaction_load",
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Integration Configuration",
+    "Process: Accounting Center",
+    "Process: Customer Invoice Payment",
+    "Process: Supplier Invoice",
+    "Set Up: Currency Rates",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   },
+   "covers": [
+    "HR-PAY"
+   ]
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "what": "One source per external feed (payroll results, card transactions) so each one can be proved and reversed on its own, plus manual and consolidation sources.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
+    }
+   },
+   "operation": "Financial_Management.Put_Journal_Source",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "customers",
+   "title": "Customers (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "kind": "proof",
+   "what": "Five invented customers across the two operating companies, so every proof report has something to show.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": {
+      "via": "customers",
+      "why": "A customer belongs to no company; its invoices carry the company, and Submit_Customer can restrict it to one"
+     },
+     "Region": "customer.region",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category"
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "suppliers",
+   "title": "Suppliers (proof data)",
+   "file": "suppliers.csv",
+   "method": "api",
+   "tb": "finance_core.suppliers",
+   "kind": "proof",
+   "operation": "Resource_Management.Submit_Supplier",
+   "what": "Six invented suppliers, one of each category plus the parent set up as a supplier to the UK company, so supplier invoices, payments and the payables ageing have something to show. In production suppliers come through a supplier request.",
+   "tables": [
+    "procurement_supplier"
+   ],
+   "bps": [
+    "supplier_event"
+   ],
+   "domains": [
+    "Set Up: Supplier Maintenance",
+    "View: Supplier"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "fields": {
+    "suppliers.csv": {
+     "Supplier ID": "procurement_supplier.supplier_id",
+     "Name": null,
+     "Category": "procurement_supplier.supplier_category",
+     "Payment terms": "procurement_supplier.default_payment_terms",
+     "Currency": "procurement_supplier.default_currency",
+     "Payment type": "procurement_supplier.payment_types_accepted",
+     "Company": "procurement_supplier.company_restrictions"
+    }
+   },
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "projects",
+   "title": "Development projects (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "kind": "proof",
+   "what": "Two capital projects (a service centre fit-out and a field scheduling system) and one expensed improvement project, so capital project cost and assets under construction can be proved.",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D5"
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Kind": null,
+     "Capitalise to": null,
+     "Start": null,
+     "End": null
+    }
+   },
+   "operation": "Resource_Management.Submit_Project",
+   "covers": [
+    "FIN-PROJ"
+   ]
+  },
+  {
+   "id": "positions",
+   "title": "Positions",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "what": "Twelve positions across the organisations, so the invented workers can be hired into them under position management.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type"
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "what": "Twelve invented employees hired into the positions, including field technicians and a UK apprentice, so the headcount, pay-in-range, certification and onboarding reports have people to show.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   }
+  }
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "Supplier invoice from the scanning service on a spend category (equipment for resale to 5000, subcontract to 5010); match to the receipt, cost center manager approves unmatched lines, the settlement run pays by ACH, BACS or wire from the operating account, and the bank statement reconciles 1000 and 2000.",
+   "bps": [
+    "supplier_invoice_event",
+    "settlement_run_event",
+    "bank_statement_load",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "supplier_invoice_document",
+    "procurement_supplier",
+    "settlement_run",
+    "bank_account",
+    "bank_statement"
+   ]
+  },
+  "RC-02": {
+   "how": "Customer invoice with sales items (equipment to 4000, installation to 4100, maintenance to 2100 then 4200); receipts land in 1010, auto-application clears 1100, credit control works the ageing and writes off to 6360 with controller approval.",
+   "bps": [
+    "customer_invoice_event",
+    "customer_payment_event",
+    "customer_payment_application_event",
+    "bad_debt_write_off_event"
+   ],
+   "tables": [
+    "customer_invoice_document",
+    "customer_invoice_line",
+    "customer",
+    "sales_item"
+   ]
+  },
+  "RC-03": {
+   "how": "Employees claim against expense items whose spend categories pick the account; the cost center manager approves, AP audits over-policy lines, the settlement run reimburses through 2060, and card transactions load daily to 2070 for the cardholder to match.",
+   "bps": [
+    "expense_report_event",
+    "credit_card_transaction_load",
+    "settlement_run_event"
+   ],
+   "tables": [
+    "expense_report",
+    "expense_item",
+    "credit_card_transaction"
+   ]
+  },
+  "RC-04": {
+   "how": "The payroll providers send pay results each pay run to journal source GEN_JS_PAYROLL through Accounting Center: salaries to 6000 (5030 for field service cost centers), employer taxes to 6010, net pay to 2230; the payroll journal control report proves every run posted; month-end accrues unpaid days and reverses.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "pay_group"
+   ]
+  },
+  "RC-05": {
+   "how": "Supplier invoice lines on tracked spend categories (laptops 1300, vans 1320, tools 1360, fit-out 1340) register business assets; capital project cost sits in 1380 until in service; depreciation runs monthly to 6400 to 6430; disposals post gain or loss to 6460.",
+   "bps": [
+    "asset_registration_event",
+    "depreciate_assets",
+    "asset_disposal_event",
+    "create_project"
+   ],
+   "tables": [
+    "business_asset",
+    "spend_category",
+    "project"
+   ]
+  },
+  "RC-06": {
+   "how": "Receipts not yet invoiced accrue to 2010 at month-end and reverse; prepaid spend categories (insurance, software, rent, events) create amortisation schedules from 1200 and 1210 to their expense accounts each month.",
+   "bps": [
+    "receipt_accrual_event",
+    "prepaid_spend_amortization_event"
+   ],
+   "tables": [
+    "prepaid_spend_amortization_schedule",
+    "spend_category"
+   ]
+  },
+  "RC-07": {
+   "how": "The parent invoices the UK company a monthly management fee on revenue category GEN_RC_IC_FEE (4900 and 6380, through 1500 and 2400 per the intercompany profiles); balances net and settle by wire monthly; the eliminations company removes the fee and balances at consolidation.",
+   "bps": [
+    "customer_invoice_intercompany_event",
+    "accounting_journal_intercompany_event",
+    "consolidation"
+   ],
+   "tables": [
+    "intercompany_profile",
+    "customer_invoice_document"
+   ]
+  },
+  "RC-08": {
+   "how": "Month-end: revalue the euro bank account and open foreign-currency items (7030), translate the UK company at average and closing rates (3200), eliminate, certify reconciliations and close the period; the trial balance by book and management P&L go to the board.",
+   "bps": [
+    "revaluation_run_event",
+    "cta_run_event",
+    "consolidation",
+    "account_certification_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "ledger_period_status",
+    "currency_rate_type"
+   ]
+  }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and EUR are active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region and supervisory.",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
+  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Each, Day, Package, Site per year, Delivery, Monthly charge).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Service centre, Regional office, Field and Remote.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "payment_method": "Workday delivers the payment methods the payment types name (Direct Deposit, Wire, Check)."
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "regions.csv",
+   "Region ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "bonus_plans.csv",
+   "Bonus plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
+  ],
+  [
+   "supplier_categories.csv",
+   "Supplier category ID"
+  ],
+  [
+   "payment_types.csv",
+   "Payment type ID"
+  ],
+  [
+   "financial_institutions.csv",
+   "Financial institution ID"
+  ],
+  [
+   "bank_accounts.csv",
+   "Bank account ID"
+  ],
+  [
+   "expense_items.csv",
+   "Expense item ID"
+  ],
+  [
+   "intercompany_profiles.csv",
+   "Profile ID"
+  ],
+  [
+   "suppliers.csv",
+   "Supplier ID"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "regions.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "cost center hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "bonus_plans.csv",
+     "Bonus plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Employee type",
+   "to": [
+    [
+     "worker_types.csv",
+     "Name"
+    ]
+   ],
+   "what": "employee type"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Financial institution",
+   "to": [
+    [
+     "financial_institutions.csv",
+     "Financial institution ID"
+    ]
+   ],
+   "what": "bank"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Payment type",
+   "to": [
+    [
+     "payment_types.csv",
+     "Payment type ID"
+    ]
+   ],
+   "what": "payment type"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Cash account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "ledger account"
+  },
+  {
+   "file": "expense_items.csv",
+   "column": "Spend category",
+   "to": [
+    [
+     "spend_categories.csv",
+     "Spend category ID"
+    ]
+   ],
+   "what": "spend category"
+  },
+  {
+   "file": "intercompany_profiles.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "intercompany_profiles.csv",
+   "column": "Affiliate",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "intercompany_profiles.csv",
+   "column": "Due to account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "ledger account"
+  },
+  {
+   "file": "intercompany_profiles.csv",
+   "column": "Due from account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "ledger account"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "supplier_categories.csv",
+     "Supplier category ID"
+    ]
+   ],
+   "what": "supplier category"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Payment type",
+   "to": [
+    [
+     "payment_types.csv",
+     "Payment type ID"
+    ]
+   ],
+   "what": "payment type"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ],
+  [
+   "projects.csv",
+   "Capitalise to"
+  ],
+  [
+   "reports.csv",
+   "Columns"
+  ]
+ ],
+ "not_applicable": {
+  "HR-ER": "Example Works has no recognised unions, works councils or collective agreements in the US or the UK; grievance and disciplinary cases follow the handbook and the HR partner keeps them in the case tool outside Workday. Solutions for unionised industries add unions and collective agreements on top of this baseline."
+ }
+}

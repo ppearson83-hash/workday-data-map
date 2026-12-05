@@ -1,0 +1,27 @@
+Summary ID,Name,Parent,Statement
+GEN_S_BS,Balance sheet,,Balance sheet
+GEN_S_ASSETS,Assets,GEN_S_BS,Balance sheet
+GEN_S_CASH,Cash and cash equivalents,GEN_S_ASSETS,Balance sheet
+GEN_S_AR,Receivables,GEN_S_ASSETS,Balance sheet
+GEN_S_PREPAID,Prepayments and other current assets,GEN_S_ASSETS,Balance sheet
+GEN_S_NCA,Non-current assets,GEN_S_ASSETS,Balance sheet
+GEN_S_IC_A,Intercompany assets,GEN_S_ASSETS,Balance sheet
+GEN_S_LIAB,Liabilities,GEN_S_BS,Balance sheet
+GEN_S_AP,Payables and accruals,GEN_S_LIAB,Balance sheet
+GEN_S_DEFREV,Deferred revenue,GEN_S_LIAB,Balance sheet
+GEN_S_TAXL,Tax and payroll liabilities,GEN_S_LIAB,Balance sheet
+GEN_S_NCL,Non-current liabilities,GEN_S_LIAB,Balance sheet
+GEN_S_IC_L,Intercompany liabilities,GEN_S_LIAB,Balance sheet
+GEN_S_EQUITY,Equity,GEN_S_BS,Balance sheet
+GEN_S_PL,Income statement,,Income statement
+GEN_S_REV,Revenue,GEN_S_PL,Income statement
+GEN_S_COS,Cost of sales,GEN_S_PL,Income statement
+GEN_S_OPEX,Operating expenses,GEN_S_PL,Income statement
+GEN_S_PEOPLE,People costs,GEN_S_OPEX,Income statement
+GEN_S_SELL,Selling and marketing,GEN_S_OPEX,Income statement
+GEN_S_PREM,Premises and technology,GEN_S_OPEX,Income statement
+GEN_S_ADMIN,General and administrative,GEN_S_OPEX,Income statement
+GEN_S_DA,Depreciation and amortisation,GEN_S_OPEX,Income statement
+GEN_S_OTHER,Other income and expense,GEN_S_PL,Income statement
+GEN_S_TAX,Income tax,GEN_S_PL,Income statement
+GEN_S_STAT,Statistics,,Statistical

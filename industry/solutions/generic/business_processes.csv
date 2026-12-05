@@ -1,0 +1,78 @@
+Business process,Order,Step,Who,Condition,Notes
+supplier_event,1,Initiate,GEN Supplier Data Steward,,New suppliers come from a supplier request; bank details are checked by call-back before approval
+supplier_event,2,Approve,GEN Controller,,
+supplier_change_event,1,Initiate,GEN Supplier Data Steward,,
+supplier_change_event,2,Approve,GEN Controller,Bank details change,Call-back to a known contact before the change is approved
+supplier_invoice_event,1,Initiate,GEN AP Specialist,,Invoices from the scanning service arrive in the AP work queue
+supplier_invoice_event,2,Approve,GEN Cost Center Manager,Invoice is not matched to a purchase order or receipt,
+supplier_invoice_event,3,Approve,GEN Controller,Invoice above 50000 USD,
+receipt_accrual_event,1,Initiate,GEN Accountant,,Month-end accrual of goods and services received not invoiced
+settlement_run_event,1,Initiate,GEN AP Specialist,,
+settlement_run_event,2,Approve,GEN Controller,,Separation of duties: the person who sets up suppliers cannot run or approve payments
+expense_report_event,1,Initiate,GEN Manager,,"Employees submit their own through the delivered Employee As Self initiator; this row lets managers submit for their team"
+expense_report_event,2,Approve,GEN Cost Center Manager,,
+expense_report_event,3,Approve,GEN AP Specialist,Any line over policy or without a receipt,
+credit_card_transaction_load,1,Initiate,GEN Finance Integrations,,Daily card file from the card provider
+customer_event,1,Initiate,GEN Billing Specialist,,
+customer_event,2,Approve,GEN Collections Specialist,Credit limit above 50000 USD or payment terms longer than Net 30,
+customer_invoice_event,1,Initiate,GEN Billing Specialist,,
+customer_invoice_event,2,Approve,GEN Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,GEN Collections Specialist,,
+customer_payment_application_event,1,Initiate,GEN Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,GEN Collections Specialist,,
+bad_debt_write_off_event,2,Approve,GEN Controller,,
+bad_debt_write_off_event,3,Approve,GEN CFO,Write-off above 25000 USD,
+accounting_journal_event,1,Initiate,GEN Accountant,,
+accounting_journal_event,2,Approve,GEN Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,GEN Accountant,,
+accounting_journal_intercompany_event,2,Approve,GEN Controller,,
+customer_invoice_intercompany_event,1,Initiate,GEN Accountant,,Monthly management fee from GEN_CO_US to GEN_CO_UK
+accounting_center_batch_initiation_event,1,Initiate,GEN Finance Integrations,,Payroll results and card transactions
+accounting_center_detailed_journal_approval_event,1,Approve,GEN Accountant,Batch from GEN_JS_PAYROLL fails its control total,
+asset_registration_event,1,Initiate,GEN Accountant,,Assets created from supplier invoice lines whose spend category is tracked as an asset
+depreciate_assets,1,Initiate,GEN Accountant,,
+asset_disposal_event,1,Initiate,GEN Accountant,,
+asset_disposal_event,2,Approve,GEN Controller,,
+prepaid_spend_amortization_event,1,Initiate,GEN Accountant,,
+bank_statement_load,1,Initiate,GEN Finance Integrations,,
+bank_reconciliation,1,Initiate,GEN Accountant,,
+revaluation_run_event,1,Initiate,GEN Accountant,,
+cta_run_event,1,Initiate,GEN Accountant,,
+consolidation,1,Initiate,GEN Controller,,
+account_certification_event,1,Initiate,GEN Accountant,,
+account_certification_event,2,Approve,GEN Controller,,
+period_close_event,1,Initiate,GEN Controller,,
+ledger_account_event,1,Initiate,GEN Finance Setup Admin,,
+ledger_account_event,2,Approve,GEN Controller,,
+create_project,1,Initiate,GEN Accountant,,
+create_project,2,Approve,GEN Controller,Project is capital (its costs go to the balance sheet),
+create_position,1,Initiate,GEN Manager,,
+create_position,2,Approve,GEN HR Partner,,
+create_position,3,Approve,GEN CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,GEN HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,Approve,GEN Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,To do,GEN People Integrations,,Background check ordered from the vendor; result comes back on the worker
+hire,4,To do,GEN Safety Lead,Job profile is in the field service job family,Driving licence seen and safety induction booked before the first customer visit
+propose_compensation_hire,1,Approve,GEN Compensation Partner,Pay outside the grade range or a sign-on bonus,
+onboarding,1,To do,GEN Manager,,Onboarding plan assigned by audience; the required certifications are assigned as learning
+change_job,1,Initiate,GEN Manager,,
+change_job,2,Approve,GEN HR Partner,,
+change_job,3,Approve,GEN Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,GEN Manager,,
+propose_compensation_change,2,Approve,GEN Compensation Partner,,
+propose_compensation_change,3,Approve,GEN CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,GEN Manager,,Spot bonuses and standby payments
+request_one_time_payment,2,Approve,GEN Compensation Partner,,
+request_time_off,1,Initiate,GEN Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,GEN Manager,More than 5 consecutive days,
+place_worker_on_leave,1,Initiate,GEN Absence Partner,,
+place_worker_on_leave,2,Approve,GEN HR Partner,,
+return_from_leave,1,Initiate,GEN Absence Partner,,
+performance_review,1,Initiate,GEN HR Partner,,"Launched for the annual, probation and 30-day templates"
+performance_review,2,Review,GEN Manager,,
+manage_goals,1,Initiate,GEN Manager,,
+contract_contingent_worker,1,Initiate,GEN Manager,,
+contract_contingent_worker,2,Approve,GEN HR Partner,,Contract end date and supplier are required
+termination,1,Initiate,GEN HR Partner,,Managers ask through the HR partner; involuntary reasons in the UK need a documented fair process first
+termination,2,Approve,GEN Compensation Partner,Severance above notice pay,
+offboarding,1,To do,GEN People Integrations,,"Accounts removed, van, tools and equipment returned, final pay sent to the payroll provider"

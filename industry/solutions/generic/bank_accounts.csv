@@ -1,0 +1,5 @@
+Bank account ID,Account name,Financial institution,Company,Currency,Country,Payment type,Cash account,Usage
+GEN_BA_US_OPS,Example Works Inc operating,GEN_FI_US,GEN_CO_US,USD,US,GEN_PT_ACH,1000,"Supplier and expense payments, customer receipts"
+GEN_BA_US_PAYROLL,Example Works Inc payroll,GEN_FI_US,GEN_CO_US,USD,US,GEN_PT_ACH,1020,Funds the US payroll provider before each pay date
+GEN_BA_UK_OPS,Example Works UK operating,GEN_FI_UK,GEN_CO_UK,GBP,GB,GEN_PT_BACS,1000,"Supplier and expense payments, customer receipts"
+GEN_BA_UK_EUR,Example Works UK euro,GEN_FI_UK,GEN_CO_UK,EUR,GB,GEN_PT_WIRE,1010,Receipts from Irish customers; revalued at month-end

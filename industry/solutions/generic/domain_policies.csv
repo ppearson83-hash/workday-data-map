@@ -1,0 +1,169 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,GEN Finance Setup Admin,View and modify,None
+Set Up: Accounts,GEN Controller,View only,None
+Set Up: Accounting Rules,GEN Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,GEN Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,GEN Finance Setup Admin,View and modify,None
+Set Up: Currencies,GEN Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,GEN Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,GEN Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,GEN Finance Setup Admin,View and modify,None
+Set Up: Sale Item,GEN Finance Setup Admin,View and modify,None
+Set Up: Sale Item,GEN Finance Integrations,None,Get only
+Set Up: Account Certifications,GEN Controller,View and modify,None
+Set Up: Bank Reconciliation,GEN Controller,View and modify,None
+Set Up: Consolidation,GEN Controller,View and modify,None
+Set Up: Tax,GEN Finance Setup Admin,View and modify,None
+Process: Customer Invoice - View,GEN Billing Specialist,View only,None
+Process: Customer Invoice - View,GEN Collections Specialist,View only,None
+Process: Customer Invoice - Collections,GEN Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,GEN Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,GEN Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,GEN Collections Specialist,View and modify,None
+Process: Supplier Invoice,GEN AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,GEN AP Specialist,View and modify,None
+Process: Bank Reconciliation,GEN Accountant,View and modify,None
+Process: Bank Statement - View,GEN Accountant,View only,None
+Process: Accounting Center,GEN Finance Integrations,None,Get and put
+Process: Accounting Center,GEN Accountant,View only,None
+Process: Intercompany,GEN Accountant,View and modify,None
+Process: Accounting Adjustment - View,GEN Accountant,View only,None
+Process: Business Asset Accounting,GEN Accountant,View and modify,None
+Reports: Financial Accounting,GEN Accountant,View only,None
+Reports: Financial Accounting,GEN Controller,View only,None
+Reports: Financial Accounting,GEN CFO,View only,None
+Reports: Financial Accounting,GEN Finance Auditor,View only,None
+Reports: Revenue,GEN Billing Specialist,View only,None
+Reports: Revenue,GEN CFO,View only,None
+Reports: Billing,GEN Billing Specialist,View only,None
+Reports: Customer,GEN Collections Specialist,View only,None
+Reports: Banking,GEN Controller,View only,None
+Reports: Currency Rates,GEN Accountant,View only,None
+Customer Central Webservice,GEN Finance Integrations,None,Get and put
+Manage: Company,GEN Tenant Build Team,View and modify,None
+Manage: Location,GEN Tenant Build Team,View and modify,None
+Manage: Cost Center,GEN Tenant Build Team,View and modify,None
+Maintain: Org Designs,GEN Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,GEN Tenant Build Team,View and modify,None
+Manage: Region,GEN Tenant Build Team,View and modify,None
+Set Up: Spend Categories,GEN Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,GEN Tenant Build Team,View and modify,None
+Set Up: Customer Categories,GEN Tenant Build Team,View and modify,None
+Job Information,GEN Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,GEN Tenant Build Team,View and modify,None
+Security Configuration,GEN Tenant Build Team,View and modify,None
+Business Process Administration,GEN Tenant Build Team,View and modify,None
+Custom Field Management,GEN Tenant Build Team,View and modify,None
+Custom Report Creation,GEN Tenant Build Team,View and modify,None
+Integration Configuration,GEN Tenant Build Team,View and modify,None
+Manage: Project,GEN Tenant Build Team,View and modify,None
+Manage: Project,GEN Accountant,View and modify,None
+Manage: Project,GEN Controller,View only,None
+Manage: Company,GEN Finance Setup Admin,View and modify,None
+Manage: Cost Center,GEN Finance Setup Admin,View and modify,None
+Maintain: Org Designs,GEN Finance Setup Admin,View and modify,None
+Manage: Region,GEN Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,GEN Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,GEN Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,GEN Finance Setup Admin,View and modify,None
+Security Configuration,GEN Security Administrator,View and modify,None
+Set Up: Assignable Roles,GEN Security Administrator,View and modify,None
+Business Process Administration,GEN Security Administrator,View and modify,None
+Integration Configuration,GEN Security Administrator,View and modify,None
+Custom Report Creation,GEN Report Writer,View and modify,None
+Custom Field Management,GEN Report Writer,View and modify,None
+Manage: Location,GEN HR Administrator,View and modify,None
+Manage: Supervisory Organization,GEN HR Administrator,View and modify,None
+Job Information,GEN HR Administrator,View and modify,None
+Set Up: Job,GEN HR Administrator,View and modify,None
+Set Up: Job,GEN Tenant Build Team,View and modify,None
+Set Up: Compensation General,GEN Compensation Partner,View only,None
+Set Up: Compensation General,GEN HR Administrator,View and modify,None
+Set Up: Compensation General,GEN Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,GEN HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,GEN Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,GEN HR Administrator,View and modify,None
+Set Up: Compensation Packages,GEN Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,GEN HR Administrator,View and modify,None
+Set Up: Merit and Bonus,GEN Tenant Build Team,View and modify,None
+Set Up: Time Tracking,GEN HR Administrator,View and modify,None
+Set Up: Time Tracking,GEN Tenant Build Team,View and modify,None
+Set Up: Calendar,GEN HR Administrator,View and modify,None
+Set Up: Calendar,GEN Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),GEN Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),GEN HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),GEN Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,GEN HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,GEN Tenant Build Team,View and modify,None
+Set Up: Onboarding,GEN HR Administrator,View and modify,None
+Set Up: Onboarding,GEN Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,GEN HR Administrator,View and modify,None
+Set Up: Skills and Experience,GEN Tenant Build Team,View and modify,None
+Set Up: Goals,GEN HR Administrator,View and modify,None
+Set Up: Goals,GEN Tenant Build Team,View and modify,None
+Worker Data: Terminations,GEN HR Partner,View and modify,None
+Worker Data: Terminations,GEN HR Administrator,View and modify,None
+Worker Data: Terminations,GEN Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,GEN HR Partner,View and modify,None
+Worker Data: Probation Periods,GEN HR Administrator,View and modify,None
+Worker Data: Leave of Absence,GEN Absence Partner,View and modify,None
+Worker Data: Leave of Absence,GEN HR Administrator,View and modify,None
+Worker Data: Leave of Absence,GEN Tenant Build Team,View and modify,None
+Worker Data: All Positions,GEN HR Partner,View and modify,None
+Worker Data: All Positions,GEN Manager,View only,None
+Worker Data: All Positions,GEN Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,GEN HR Partner,View and modify,None
+Worker Data: Current Staffing Information,GEN Manager,View only,None
+Worker Data: Current Staffing Information,GEN Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,GEN People Integrations,None,Get only
+Worker Data: Compensation Pay Range,GEN Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,GEN Manager,View only,None
+Worker Data: Compensation Management,GEN Compensation Partner,View and modify,None
+Worker Data: Compensation Management,GEN People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),GEN Manager,View only,None
+Worker Data: Time Off (Time Off Balances),GEN Absence Partner,View only,None
+Worker Data: Skills and Experience,GEN Manager,View only,None
+Worker Data: Skills and Experience,GEN HR Partner,View and modify,None
+Worker Data: Performance Reviews,GEN Manager,View and modify,None
+Worker Data: Performance Reviews,GEN HR Partner,View only,None
+Worker Data: Employee Goals,GEN Manager,View and modify,None
+Worker Data: Onboarding,GEN HR Partner,View only,None
+Worker Data: Background Check Status,GEN HR Partner,View only,None
+Worker Data: Background Check Status,GEN People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),GEN People Integrations,None,Get only
+Worker Data: Benefit Eligibility,GEN HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,GEN Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,GEN HR Partner,View only,None
+Set Up: Bank Entity,GEN Finance Setup Admin,View and modify,None
+Set Up: Bank Entity,GEN Tenant Build Team,View and modify,None
+Set Up: Settlement,GEN Finance Setup Admin,View and modify,None
+Set Up: Settlement,GEN Tenant Build Team,View and modify,None
+Set Up: Settlement,GEN Controller,View only,None
+Set Up: Supplier Accounts,GEN Finance Setup Admin,View and modify,None
+Set Up: Supplier Accounts,GEN Tenant Build Team,View and modify,None
+Set Up: Supplier Maintenance,GEN Supplier Data Steward,View and modify,None
+Set Up: Supplier Maintenance,GEN Tenant Build Team,View and modify,None
+Set Up: Supplier Maintenance,GEN Finance Integrations,None,Get and put
+View: Supplier,GEN AP Specialist,View only,None
+View: Supplier,GEN Finance Auditor,View only,None
+Reports: Supplier,GEN AP Specialist,View only,None
+Set Up: Expense Item,GEN Finance Setup Admin,View and modify,None
+Set Up: Expense Item,GEN Tenant Build Team,View and modify,None
+Process: Expense Report - Core,GEN AP Specialist,View and modify,None
+Process: Expense Report Payment/Settlement,GEN AP Specialist,View and modify,None
+Process: Supplier Invoice,GEN Finance Integrations,None,Get and put
+Process: Intercompany Payment/Settlement,GEN AP Specialist,View and modify,None
+Process: Business Assets,GEN Accountant,View and modify,None
+Reports: Business Assets,GEN Accountant,View only,None
+Reports: Business Assets,GEN Finance Auditor,View only,None
+Set Up: Company Accounting,GEN Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,GEN Tenant Build Team,View and modify,None
+Set Up: Sale Item,GEN Tenant Build Team,View and modify,None
+Set Up: Accounts,GEN Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,GEN Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,GEN Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,GEN Tenant Build Team,View and modify,None
+Set Up: Currency Rates,GEN Finance Integrations,None,Get and put
+Person Data: Certifications,GEN Safety Lead,View and modify,None
+Person Data: Certifications,GEN HR Partner,View only,None
+Person Data: Licenses,GEN Safety Lead,View and modify,None

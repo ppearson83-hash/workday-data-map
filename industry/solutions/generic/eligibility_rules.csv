@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+GEN_ER_US_SALARIED,US salaried staff,Company is Example Works Inc and the job family is not field service or sales
+GEN_ER_US_FIELD,US field technicians,Company is Example Works Inc and the job family is field service and the management level is individual contributor
+GEN_ER_SALES_US,US sales,Company is Example Works Inc and the job profile is account manager or sales director
+GEN_ER_UK_SALARIED,UK salaried staff,Company is Example Works UK Ltd and the job family is not field service or sales
+GEN_ER_UK_FIELD,UK field technicians and apprentices,Company is Example Works UK Ltd and the job family is field service and the management level is individual contributor
+GEN_ER_SALES_UK,UK sales,Company is Example Works UK Ltd and the job profile is account manager or sales director
