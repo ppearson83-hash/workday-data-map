@@ -148,3 +148,20 @@ def test_tenant_settings_kept_as_own_secrets_are_masked_too():
                          env=env, capture_output=True, text=True).stdout
     for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com']:
         assert f'::add-mask::{v}' in out.splitlines(), v
+
+
+def test_migration_results_are_sealed_wherever_they_run():
+    """INT-044: every workflow job that runs the migration CLI with the settings writes its result for sealing and
+    seals it, so only the scrubbed copy (statuses, codes, size bands) reaches the public log."""
+    found = 0
+    for wf in WF:
+        for name, (_, steps) in jobs(wf.read_text()).items():
+            runs = [s for s in steps if 'migrate/cli.mjs' in s and SAFE in s]
+            if not runs:
+                continue
+            found += 1
+            for s in runs:
+                assert 'MIGRATE_SEAL_DIR:' in s, f'{wf.name} {name}: runs the migration without MIGRATE_SEAL_DIR'
+            seal = [s for s in steps if 'timeline/seal.sh' in s]
+            assert seal and 'always()' in condition(seal[0]), f'{wf.name} {name}: no Seal step that runs always()'
+    assert found >= 2   # migrate-run (request runs) and migrate-sync (the manual whole run)
