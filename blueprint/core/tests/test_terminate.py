@@ -203,21 +203,82 @@ def test_an_approved_hire_gets_an_onboarding_checklist_the_pre_hire_completes_th
     assert after['personal_details']['status'] == 'done' and after['emergency_contact']['status'] == 'open'
 
 
-def test_a_load_cannot_confirm_items_or_write_reassignments(w):
+def test_a_load_cannot_confirm_items_write_reassignments_or_record_terminations(w):
     login = f'term_loader_{uuid.uuid4().hex[:8]}'
-    w.sql(f"create role {login} login; grant core_hr_loader to {login}; grant insert, update on checklist_item, task_reassignment to {login};")
+    w.sql(f"create role {login} login; grant core_hr_loader to {login}; "
+          f"grant insert, update on checklist_item, task_reassignment, event_log to {login};")
     try:
         cl = w.val("select id from checklist limit 1")
         task = w.val("select id from bp_task limit 1")
-        # Even given table rights, a load login cannot add a confirmed item or a reassignment record.
+        # Even given table rights, a load login cannot add a confirmed item, a reassignment record, a termination or a
+        # checklist event. (SET SESSION AUTHORIZATION: the login's own session, whatever the server's auth method.)
         for q in (f"insert into checklist_item (checklist_id, item_key, label, owner_role, due_date, status, confirmed_by, confirmed_at, confirm_event_id) "
                   f"values ('{cl}', 'forged', 'Forged', 'hr_admin', current_date, 'done', '{pid(9)}', now(), 1)",
                   f"insert into task_reassignment (bp_task_id, from_person_id, to_person_id, reason, event_id) "
-                  f"values ('{task}', '{pid(18)}', '{pid(6)}', 'leaver', 1)"):
-            r = run('psql', '-X', '-q', '-U', login, '-d', w.name, '-c', q, check=False)
-            assert r.returncode and 'a load cannot' in r.stderr, r.stderr
+                  f"values ('{task}', '{pid(18)}', '{pid(6)}', 'leaver', 1)",
+                  f"insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) "
+                  f"values ('worker.terminated', 'employment', '{emp(43)}', current_date, 'load')",
+                  f"insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) "
+                  f"values ('checklist.item_confirmed', 'employment', '{emp(43)}', current_date, 'load')"):
+            r = w.sql(f"set session authorization {login}; {q};", check=False)
+            assert r.returncode and 'a load cannot' in r.stderr, (q, r.stderr)
     finally:
-        w.sql(f"revoke all on checklist_item, task_reassignment from {login}; drop role {login};", check=False)
+        w.sql(f"revoke all on checklist_item, task_reassignment, event_log from {login}; drop role {login};", check=False)
+
+
+def test_a_leaver_decides_nothing_and_their_pending_changes_and_delegations_end(w):
+    # 18 hands their approvals to 46. 7 asks for a raise for 43 (waiting on 18) and a later one for 46 (waiting on 18).
+    r = w.as_(18, f"select inbox_delegate('{pid(46)}', current_date - 1, current_date + 30, null);")
+    assert r.returncode == 0, r.stderr
+    pay43 = w.event(7, 'request_compensation_change', {'employment_id': emp(43), 'effective_date': day(40), 'component': 'base',
+                                                       'pay': {'amount': 40900, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'},
+                    dry_run=False)['bp_instance_id']
+    t43 = w.task(pay43, 'manager_approval')
+    pay46 = w.event(7, 'request_compensation_change', {'employment_id': emp(46), 'effective_date': day(40), 'component': 'base',
+                                                       'pay': {'amount': 43000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'},
+                    dry_run=False)['bp_instance_id']
+    t46 = w.task(pay46, 'manager_approval')
+    # 46 left yesterday. The dry run lists the raise dated after the last day and the delegation that ends.
+    inp = term(46, day(-1), day(-30))
+    p = w.event(7, TERM, inp)
+    assert [x['bp_instance_id'] for x in p['processes_about_to_cancel']] == [pay46]
+    assert p['delegations_to_end'] == 1
+    inst = w.event(7, TERM, inp, dry_run=False)['bp_instance_id']
+    w.decide(8, w.task(inst, 'hr_review'))
+    assert w.val(f"select status from bp_instance where id = '{inst}'") == 'completed'
+    # The raise about the leaver is cancelled with its open task, and the delegation is revoked, on record.
+    assert w.val(f"select status from bp_instance where id = '{pay46}'") == 'cancelled'
+    assert w.val(f"select status from bp_task where id = '{t46}'") == 'cancelled'
+    assert w.val(f"select count(*) from task_delegation where delegate_person_id = '{pid(46)}' and revoked_at is null") == '0'
+    assert w.val(f"select count(*) from event_log where event_type = 'inbox.delegation_revoked' and bp_instance_id = '{inst}'") == '1'
+    # Even with a delegation in force, someone who no longer works here cannot decide.
+    w.sql(f"update task_delegation set revoked_at = null where delegate_person_id = '{pid(46)}'")
+    try:
+        r = w.as_(46, f"select inbox_decide('{t43}', 'approved', null);")
+        assert r.returncode, r.stdout
+        assert w.ok(46, "select count(*) from inbox_my_tasks();") == '0'
+        assert w.val(f"select (inbox_access('{t43}', '{pid(46)}')).allowed") == 'f'
+    finally:
+        w.sql(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid(46)}'")
+    assert w.val(f"select status from bp_task where id = '{t43}'") == 'open'
+    w.decide(18, t43, 'denied')
+
+
+def test_a_task_is_reassigned_only_to_someone_the_process_allows(w):
+    # 7 asks for a big raise for 47: 18 approves as manager, and the pay review goes to an HR partner.
+    pay = w.event(7, 'request_compensation_change', {'employment_id': emp(47), 'effective_date': day(40), 'component': 'base',
+                                                     'pay': {'amount': 60000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment',
+                                                     'reason': 'test'}, dry_run=False)['bp_instance_id']
+    w.decide(18, w.task(pay, 'manager_approval'))
+    review = w.task(pay, 'pay_review')
+    refusal = lambda n: w.val(f"select hr_task_take_refusal('{review}', '{pid(n)}')")
+    assert refusal(18) == 'already decided another step of the process'
+    assert refusal(7) == 'the requester or the person it is about'
+    assert refusal(47) == 'the requester or the person it is about'
+    assert refusal(46) == 'not working here today'
+    assert refusal(9) == ''
+    assert w.val(f"select assignee_person_id from bp_task where id = '{review}'") == pid(8)
+    w.decide(8, review, 'denied')
 
 
 def test_checklists_and_reassignments_are_seen_only_by_their_people(w):

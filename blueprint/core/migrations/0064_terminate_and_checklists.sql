@@ -145,8 +145,9 @@ insert into sensitivity_register (table_name, class, person_column) values ('che
 
 -- Checklist rows change only through the functions below (the marker, never granted), never in a load, and a
 -- confirmed item is never reopened.
-create table checklist_writing (xact bigint primary key);
+create unlogged table checklist_writing (xact bigint primary key);
 revoke all on checklist_writing from public;
+alter table checklist_writing enable row level security;
 comment on table checklist_writing is 'HR-006: set by the checklist functions for their own transaction; checklist rows refuse any other writer.';
 comment on column checklist_writing.xact is 'The transaction id.';
 
@@ -306,10 +307,11 @@ begin
   if i.status = 'done' then
     return jsonb_build_object('item_id', i.id, 'status', 'done', 'already', true, 'checklist_status', c.status);
   end if;
+  -- The marker first: the event guard admits checklist events only from these functions.
+  insert into checklist_writing (xact) values (txid_current()) on conflict do nothing;
   ev := core_insert_event('checklist.item_confirmed', 'employment', c.employment_id, current_date,
           jsonb_build_object('checklist_id', c.id, 'kind', c.kind, 'item_key', i.item_key, 'is_account', i.is_account),
           null, null, nullif(btrim(p_note), ''), c.bp_instance_id, c.event_id, null, null);
-  insert into checklist_writing (xact) values (txid_current()) on conflict do nothing;
   update checklist_item set status = 'done', confirmed_by = core_person_id(), confirmed_at = now(),
                             note = nullif(btrim(p_note), ''), confirm_event_id = ev
   where id = i.id;
@@ -380,50 +382,111 @@ insert into termination_reason (code, label, voluntary) values
   ('end_of_contract', 'End of fixed-term contract', false), ('redundancy', 'Redundancy', false),
   ('dismissal', 'Dismissal', false), ('death', 'Death in service', false);
 
--- Who takes a leaver's open task: an approver for the task's subject who is not the leaver, the requester or the
--- subject: the holder of the task's role over the subject's orgs, or the manager above the subject's team; for a task
--- about nobody, the leaver's own manager. All of these reach the subject by their scope, so they can see the task.
--- Failing that, the HR owner. Null when even that would be the leaver.
+-- Is the person working on the day (active or on leave in one of their employments)?
+create function hr_person_employed(p_person uuid, p_on date default current_date) returns boolean
+language sql stable security definer as $$
+  select exists (select 1 from employment e
+                 where e.person_id = p_person
+                   and coalesce((employment_status_on(e.id, p_on)).status, e.status) in ('active', 'on_leave'))
+$$;
+comment on function hr_person_employed(uuid, date) is 'HR-006: whether the person is active or on leave on the day in any employment.';
+
+-- Why p_person may not take this open task, or null when they may. The process's own decider rules apply, so a
+-- reassigned task never lands with someone who could not decide it: not the initiator or the subject, someone who
+-- works here today, nobody who already decided another step of the process (a second person means a second person),
+-- and for a merit cycle nobody whose pay it changes. Later migrations add the rules of their processes.
+create function hr_task_take_refusal(p_task uuid, p_person uuid) returns text
+language plpgsql stable security definer as $$
+declare t bp_task; i bp_instance; c uuid;
+begin
+  select * into t from bp_task where id = p_task;
+  select * into i from bp_instance where id = t.bp_instance_id;
+  if p_person is null then
+    return 'nobody';
+  end if;
+  if p_person = i.initiator_person_id or p_person is not distinct from inbox_subject_person(i.id) then
+    return 'the requester or the person it is about';
+  end if;
+  if not hr_person_employed(p_person) then
+    return 'not working here today';
+  end if;
+  if exists (select 1 from bp_task x where x.bp_instance_id = i.id and x.id <> t.id and x.status = 'approved'
+             and p_person in (x.decided_by, x.on_behalf_of_person_id)) then
+    return 'already decided another step of the process';
+  end if;
+  if i.bp_type = 'compensation_review' then
+    select m.id into c from merit_cycle m where m.bp_instance_id = i.id;
+    if c is not null and merit_decider_in_cycle(c, p_person, null) then
+      return 'the merit cycle changes their own pay';
+    end if;
+  end if;
+  return null;
+end $$;
+comment on function hr_task_take_refusal(uuid, uuid) is 'HR-006: why a person may not take a leaver''s open task (the process''s decider rules), or null.';
+
+-- Who takes a leaver's open task: the first candidate the process's rules allow (hr_task_take_refusal), never the
+-- leaver. Candidates, in order: holders of the task's HR role over the subject's orgs, or the managers above the
+-- subject's team, nearest first; for a task about nobody, the managers above the leaver's team; then the HR owner.
+-- All of these reach the subject by their scope, so they can see the task. Null when nobody qualifies: the plan says
+-- so (HR-006-NO-TASK-OWNER) and the termination waits.
 create function hr_term_new_assignee(p_task uuid, p_leaver_emp uuid) returns uuid
 language plpgsql stable security definer as $$
-declare t bp_task; i bp_instance; leaver uuid; subj uuid; orgs uuid[]; excl uuid[]; who uuid; h record; org uuid;
+declare t bp_task; i bp_instance; leaver uuid; subj uuid; orgs uuid[]; excl uuid[]; who uuid; h record; org uuid; n int := 0;
+        role text;
 begin
   select * into t from bp_task where id = p_task;
   select * into i from bp_instance where id = t.bp_instance_id;
   select person_id into leaver from employment where id = p_leaver_emp;
   subj := inbox_subject_person(i.id);
   excl := array_remove(array[leaver, i.initiator_person_id, subj], null);
-  if subj is not null then
+  role := coalesce(t.owning_role, t.assignee_role);
+  if subj is not null and role in ('hr_partner', 'hr_admin', 'payroll_admin') then
     orgs := array(select core_person_orgs(subj));
-    if coalesce(t.owning_role, t.assignee_role) in ('hr_partner', 'hr_admin', 'payroll_admin') then
+    -- The next holder each time one is refused (hr_role_approver gives one), at most 20 tries.
+    loop
+      n := n + 1;
       begin
-        select r.assignee_person_id into who from hr_role_approver(coalesce(t.owning_role, t.assignee_role), orgs, excl) r;
+        select r.assignee_person_id into who from hr_role_approver(role, orgs, excl) r where r.fallback_reason is null;
       exception when others then
         who := null;
       end;
-    else
+      exit when who is null or n > 20;
+      if hr_task_take_refusal(t.id, who) is null and who <> leaver then
+        return who;
+      end if;
+      excl := excl || who;
+    end loop;
+  else
+    if subj is not null then
       select a.supervisory_org_id into org from assignment a join employment e on e.id = a.employment_id
       where e.person_id = subj and a.valid_during @> current_date and upper_inf(a.recorded_during)
       order by e.is_primary desc limit 1;
-      for h in select x.person_id, x.status from org_closure c join org_unit o on o.id = c.ancestor_id
-               cross join lateral approver_holder(o.manager_position_id, current_date) x
-               where c.descendant_id = org order by c.depth loop
-        if h.status = 'active' and not (h.person_id = any (excl)) then
-          who := h.person_id;
-          exit;
-        end if;
-      end loop;
+    else
+      select a.supervisory_org_id into org from assignment a
+      where a.employment_id = p_leaver_emp and a.valid_during @> current_date and upper_inf(a.recorded_during) limit 1;
     end if;
-  else
-    select a.supervisory_org_id into org from assignment a
-    where a.employment_id = p_leaver_emp and a.valid_during @> current_date and upper_inf(a.recorded_during) limit 1;
-    select m.person_id into who from hr_org_manager(org, current_date, p_leaver_emp) m;
+    for h in select x.person_id, x.status from org_closure c join org_unit o on o.id = c.ancestor_id
+             cross join lateral approver_holder(o.manager_position_id, current_date) x
+             where c.descendant_id = org order by c.depth loop
+      if h.status = 'active' and not (h.person_id = any (excl)) and hr_task_take_refusal(t.id, h.person_id) is null then
+        return h.person_id;
+      end if;
+    end loop;
   end if;
-  if who is null or who = any (excl) then
-    select p.id into who from approval_setting s join person p on p.public_id = s.value
-    where s.key = 'hr_owner_public_id' and exists (select 1 from employment e where e.person_id = p.id and e.status = 'active');
+  select p.id into who from approval_setting s join person p on p.public_id = s.value
+  where s.key = 'hr_owner_public_id';
+  if who is not null and not (who = any (excl)) and hr_task_take_refusal(t.id, who) is null then
+    return who;
   end if;
-  return case when who = any (excl) then null else who end;
+  return null;
+end $$;
+
+-- The date a pending change takes effect (a payment's pay date), or null when it has none.
+create function hr_term_pending_date(i bp_instance) returns date language plpgsql stable security definer as $$
+begin
+  return (i.input -> 'request' ->> case i.bp_type when 'request_one_time_payment' then 'payment_date' else 'effective_date' end)::date;
+exception when invalid_datetime_format or datetime_field_overflow then
+  return null;
 end $$;
 
 create function hr_term_plan(p_input jsonb, p_initiator uuid, p_check_access boolean) returns jsonb
@@ -431,7 +494,7 @@ language plpgsql stable security definer as $$
 declare
   inp jsonb := coalesce(p_input, '{}'); emp employment; per person; last_day date; notice date; reason termination_reason;
   warns jsonb := '[]'; route jsonb := '[]'; orgs uuid[]; st employment_status; n int; ndays int; tasks jsonb; procs jsonb; roles jsonb;
-  rv record; checklist jsonb; org uuid;
+  rv record; checklist jsonb; org uuid; about jsonb; delegs int;
 begin
   begin
     emp := (select e from employment e where e.id = (inp ->> 'employment_id')::uuid);
@@ -505,7 +568,19 @@ begin
             where t.assignee_person_id = emp.person_id and t.status = 'open');
   procs := (select coalesce(jsonb_agg(jsonb_build_object('bp_instance_id', i.id, 'process', i.bp_type, 'started', i.created_at)
                                         order by i.created_at), '[]')
-            from bp_instance i where i.initiator_person_id = emp.person_id and i.status in ('draft', 'in_progress'));
+            from bp_instance i where i.initiator_person_id = emp.person_id and i.status in ('draft', 'in_progress')
+              and not exists (select 1 from bp_decision_hook k where k.bp_type = i.bp_type));
+  -- Pending changes about the leaver that take effect after the last day: nothing would be left to change.
+  about := (select coalesce(jsonb_agg(jsonb_build_object('bp_instance_id', x.id, 'process', x.bp_type, 'effective', x.d)
+                                       order by x.created_at), '[]')
+            from (select i.id, i.bp_type, i.created_at, hr_term_pending_date(i) as d from bp_instance i
+                  where i.status in ('draft', 'in_progress')
+                    and i.bp_type in ('change_job', 'request_compensation_change', 'request_one_time_payment')
+                    and i.input -> 'request' ->> 'employment_id' = emp.id::text) x
+            where x.d is null or x.d > last_day);
+  select count(*) into delegs from task_delegation d
+  where d.revoked_at is null and emp.person_id in (d.delegator_person_id, d.delegate_person_id)
+    and upper(d.valid_during) > last_day + 1;
   roles := (select coalesce(jsonb_agg(jsonb_build_object('role', ra.role_code, 'scope', ra.scope) order by ra.role_code), '[]')
             from role_assignment ra join assignment a on a.position_id = ra.position_id
             where a.employment_id = emp.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
@@ -539,13 +614,14 @@ begin
     'notice_days', case when notice is not null then last_day - notice end, 'notice_minimum_days', ndays,
     'changes', jsonb_build_array(jsonb_build_object('field', 'status', 'label', 'Status',
                                                     'from', coalesce(st.status, emp.status), 'to', 'terminated from ' || (last_day + 1))),
-    'tasks_to_reassign', tasks, 'processes_to_cancel', procs, 'roles_held', roles, 'offboarding', checklist,
+    'tasks_to_reassign', tasks, 'processes_to_cancel', procs, 'processes_about_to_cancel', about,
+    'delegations_to_end', delegs, 'roles_held', roles, 'offboarding', checklist,
     'outbox', jsonb_build_array('provision.account_close', 'payroll.final_pay'),
     'route', route, 'warnings', warns,
     'blocked', exists (select 1 from jsonb_array_elements(warns) w where w ->> 'severity' = 'error'),
     'summary', format('Terminate %s (%s): last day %s, %s. %s open task(s) reassigned, %s process(es) cancelled.',
                       per.preferred_name, emp.worker_number, last_day, lower(reason.label), jsonb_array_length(tasks),
-                      jsonb_array_length(procs))
+                      jsonb_array_length(procs) + jsonb_array_length(about))
              || case when exists (select 1 from jsonb_array_elements(warns) w where w ->> 'severity' <> 'info')
                      then ' Warnings: ' || (select string_agg(w ->> 'rule_id', ', ') from jsonb_array_elements(warns) w where w ->> 'severity' <> 'info') || '.'
                      else '' end);
@@ -605,8 +681,29 @@ begin
     n := n + 1;
   end loop;
   delete from checklist_writing where xact = txid_current();
-  update bp_instance set status = 'cancelled'
-  where initiator_person_id = per and status in ('draft', 'in_progress') and id <> i.id;
+  -- Cancelled with their open tasks: the leaver's own processes, except those an area module decides through a hook
+  -- (0039; a time sheet still needs approving for final pay), and changes about the leaver dated after the last day.
+  for t in select x.id from bp_instance x
+           where x.status in ('draft', 'in_progress') and x.id <> i.id
+             and ((x.initiator_person_id = per and not exists (select 1 from bp_decision_hook k where k.bp_type = x.bp_type))
+                  or x.id in (select (a ->> 'bp_instance_id')::uuid from jsonb_array_elements(plan -> 'processes_about_to_cancel') a))
+           for update loop
+    update bp_task set status = 'cancelled' where bp_instance_id = t.id and status = 'open';
+    update bp_instance set status = 'cancelled' where id = t.id;
+  end loop;
+  -- Payments dated after the last day are withdrawn (a terminated employment is not paid them).
+  update one_time_payment set recorded_during = tstzrange(lower(recorded_during), now())
+  where employment_id = emp and pay_date > d and upper_inf(recorded_during);
+  -- Delegations to or from the leaver that run past the last day end now (inbox_access also refuses a delegate who
+  -- no longer works here).
+  for t in select x.id, x.delegator_person_id, x.delegate_person_id, x.event_id from task_delegation x
+           where x.revoked_at is null and per in (x.delegator_person_id, x.delegate_person_id)
+             and upper(x.valid_during) > d + 1 for update loop
+    perform core_insert_event('inbox.delegation_revoked', 'person', t.delegator_person_id, current_date,
+              jsonb_build_object('delegation_id', t.id, 'delegate', t.delegate_person_id, 'reason', 'leaver'), null, null, null,
+              i.id, t.event_id, null, null);
+    update task_delegation set revoked_at = now() where id = t.id;
+  end loop;
 
   -- Ids only: the systems that act on these read what they need under their own grants.
   insert into outbox (topic, event_id, subject_id, payload) values
@@ -750,10 +847,101 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- A leaver decides nothing: inbox_access (0020) as before, and an approval or review is open only to someone who
+-- works here on the day, whether they hold the task, its role, or a delegation. The sign-in stays valid until the
+-- account is closed (provision.account_close), so the inbox does not wait for that.
+create or replace function inbox_access(p_task uuid, p_person uuid, p_on date default current_date,
+                                        out allowed boolean, out on_behalf_of uuid, out delegation_id bigint)
+language plpgsql stable security definer as $$
+declare t bp_task; i bp_instance;
+begin
+  allowed := false;
+  select * into t from bp_task where id = p_task;
+  select * into i from bp_instance where id = t.bp_instance_id;
+  if t.id is null or p_person is null then
+    return;
+  end if;
+  -- Nobody approves or reviews a process they started or that is about them (a to-do, such as resubmitting what
+  -- was sent back, is theirs to do).
+  if t.step_type in ('approval', 'review')
+     and (p_person = i.initiator_person_id or p_person is not distinct from inbox_subject_person(i.id)) then
+    return;
+  end if;
+  if t.step_type in ('approval', 'review') and not hr_person_employed(p_person, p_on) then
+    return;
+  end if;
+  -- A role task goes to holders of that role who may see the person it is about (core_has_role alone ignores the
+  -- role's org scope).
+  if t.assignee_person_id = p_person
+     or (t.assignee_person_id is null and t.assignee_role is not null and p_person = core_person_id()
+         and core_has_role(t.assignee_role)
+         and (inbox_subject_person(i.id) is null or core_can(inbox_subject_person(i.id), 'employment'))) then
+    allowed := true;
+    return;
+  end if;
+  -- A delegate acts only while they work here, whatever the step.
+  if not hr_person_employed(p_person, p_on) then
+    return;
+  end if;
+  select d.id, d.delegator_person_id into delegation_id, on_behalf_of
+  from task_delegation d
+  where d.delegate_person_id = p_person and d.delegator_person_id = t.assignee_person_id and d.revoked_at is null
+    and d.valid_during @> p_on and (d.bp_types is null or i.bp_type = any (d.bp_types))
+  order by d.id limit 1;
+  allowed := delegation_id is not null;
+end $$;
+
+-- The 0059 event guard, plus terminations and checklist events: in a session, worker.terminated only from an
+-- approved termination (the hr_staffing_writing marker) and checklist.% only from the checklist functions (the
+-- checklist_writing marker); a load login writes neither, nor rescinds or corrects them. Feed consumers (SEC-016,
+-- HR-009) can then trust a worker.terminated row.
+create or replace function hr_staffing_event_guard() returns trigger language plpgsql security definer as $$
+declare
+  marked boolean := exists (select 1 from hr_staffing_writing where xact = txid_current());
+  types text[] := array['worker.hired%', 'job.changed%', 'pay.changed%', 'pay.one_time_payment%', 'worker.terminated%'];
+  loader boolean := (pg_has_role(session_user, 'core_loader', 'member') or pg_has_role(session_user, 'core_hr_loader', 'member'))
+                    and not coalesce((select r.rolsuper from pg_roles r where r.rolname = session_user), false);
+begin
+  if new.event_type like 'checklist.%'
+     or exists (select 1 from event_log x where x.id in (new.corrects_event_id, new.rescinds_event_id) and x.event_type like 'checklist.%') then
+    if loader then
+      raise exception 'event_log: a load cannot write checklist events' using errcode = 'insufficient_privilege';
+    end if;
+    if core_in_session() and not exists (select 1 from checklist_writing where xact = txid_current()) then
+      raise exception 'event_log: checklist events are recorded by checklist_item_confirm only' using errcode = 'insufficient_privilege';
+    end if;
+    return new;
+  end if;
+  if loader and new.event_type like 'worker.terminated%' then
+    raise exception 'event_log: a load cannot record a termination; terminate through hr_event' using errcode = 'insufficient_privilege';
+  end if;
+  if marked then
+    return new;
+  end if;
+  if core_in_session()
+     and (new.event_type like any (types)
+          or exists (select 1 from event_log x where x.id in (new.corrects_event_id, new.rescinds_event_id)
+                     and x.event_type like any (types))) then
+    raise exception 'event_log: hires, job changes and terminations are recorded by hr_event, hr_correct and hr_rescind only (pay changes and one-time payments by hr_event)'
+      using errcode = 'insufficient_privilege';
+  end if;
+  -- HR-031: a load login (no session) never rescinds or corrects these events.
+  if (new.corrects_event_id is not null or new.rescinds_event_id is not null) and loader
+     and exists (select 1 from event_log x where x.id in (new.corrects_event_id, new.rescinds_event_id)
+                 and x.event_type like any (types)) then
+    raise exception 'event_log: a load cannot rescind or correct a hire, job change, pay event or termination; use hr_rescind or hr_correct'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
   foreach f in array array['checklist_guard()', 'checklist_visible(uuid)', 'checklist_owner(text, uuid, date)',
                            'checklist_create(uuid, text, date, uuid, bigint)', 'checklist_may_confirm(checklist_item)',
                            'checklist_item_confirm(uuid, text)', 'checklist_view(uuid)', 'checklist_overdue()',
+                           'hr_person_employed(uuid, date)', 'hr_task_take_refusal(uuid, uuid)',
+                           'hr_term_pending_date(bp_instance)', 'inbox_access(uuid, uuid, date)', 'hr_staffing_event_guard()',
                            'hr_term_new_assignee(uuid, uuid)', 'hr_term_plan(jsonb, uuid, boolean)',
                            'hr_term_end_rows(text, uuid, date, bigint)', 'hr_term_apply(bp_instance)',
                            'hr_event_plan_base(text, jsonb, uuid, boolean)', 'hr_event_submit(text, jsonb, boolean, text)',
