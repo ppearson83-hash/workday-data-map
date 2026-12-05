@@ -4803,7 +4803,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6301,7 +6301,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },

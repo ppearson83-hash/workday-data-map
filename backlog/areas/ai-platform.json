@@ -1308,7 +1308,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-047",
@@ -1333,7 +1333,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed"
+   "status": "picked"
   }
  ]
 }

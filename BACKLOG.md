@@ -1146,7 +1146,7 @@ Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule rel
 
 ### AI-046 Share the nightly eval allowance so every scorecard runs
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status picked
 
 **Problem.** The nightly evals ran for the first time since 3 December, but the question-to-SQL pack ran first and used 6,546 of the 7,000 free units, so the map pack and the live-tool pack were skipped. Most of the cost per case is the schema prompt.
 
@@ -1765,7 +1765,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
 
