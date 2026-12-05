@@ -295,3 +295,13 @@ Role bands (project_role) are open to everyone signed in, so a band must be a ro
 cost rate equals their grade's band (as in the demo seed), the band and their grade give their rate away. A worker on
 a project reads it only while that employment is active.
 Tests: tests/test_psa_access.py.
+
+## Migration source map (PSA-015)
+
+`blueprint/psa/source_map/` says where every column of every PSA-owned table comes from in Workday: the web service
+operation and response field, a REST resource, a custom report (RaaS) or nothing, with a confidence, whether the match
+is inferred, and the default or manual step the load takes where Workday has nothing. `raas_reports.csv` lists the
+custom reports the load needs (billable transactions, invoice proposals, utilisation, budget vs actual, project time)
+with their proposed data source, prompts and fields. `python3 blueprint/psa/source_map/build.py --check` and
+`tests/test_psa_source_map.py` fail on a missing column, a duplicate, an operation the KB cannot resolve or a stale
+file. Report data source names and low-confidence fields are proposals to confirm in the tenant (see its README).
