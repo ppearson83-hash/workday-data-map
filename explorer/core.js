@@ -15,7 +15,7 @@ export const AREA_BLURB = {
 };
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-export const status = t => $('#status').textContent = t;
+export const status = t => { const el = $('#status'); el.textContent = t; el.classList.toggle('is-error', /^Failed/.test(t)); };
 
 let conn;
 export const setConn = c => { conn = c; };

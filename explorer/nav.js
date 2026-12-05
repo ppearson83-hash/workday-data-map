@@ -33,9 +33,8 @@ function buildRail(v) {
     head.dataset.s = sec.id;
     head.innerHTML = `<b>${esc(sec.label)}</b>${esc(sec.job)}`;
   }
-  // Rail order follows SECTIONS (buttons added later by arch.js or registerView land in their place), using CSS order
-  for (const b of nav.querySelectorAll('button[data-v]')) b.style.order = String(orderOf(b.dataset.v) * 2);
   // Folded pages: a short indented list under their parent's button
+  const subs = new Map();
   for (const parent of new Set(Object.values(FOLDED))) {
     const pb = nav.querySelector(`button[data-v="${parent}"]`);
     if (!pb) continue;
@@ -44,11 +43,22 @@ function buildRail(v) {
       box = document.createElement('div');
       box.className = 'rail-subs'; box.dataset.parent = parent;
       box.innerHTML = childrenOf(parent).map((c) => `<a class="rail-sub" href="#${esc(c)}" data-v="${esc(c)}">${esc(pageLabel(c))}</a>`).join('');
-      nav.append(box);
     }
-    box.style.order = String(orderOf(parent) * 2 + 1);
     box.hidden = pb.hidden;
+    subs.set(parent, box);
     for (const a of box.querySelectorAll('a')) a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+  // Rail order follows SECTIONS, in the DOM itself (so Tab and screen readers meet the pages in the order shown):
+  // buttons added later by arch.js or registerView move into place, and each folded list sits right after its parent.
+  // Nodes move only when out of order, so the #nav MutationObserver in core.js settles after one more pass.
+  const want = [];
+  const buttons = [...nav.querySelectorAll('button[data-v]')];
+  buttons.map((b, i) => [orderOf(b.dataset.v), i, b]).sort((x, y) => x[0] - y[0] || x[1] - y[1])
+    .forEach(([, , b]) => { want.push(b); if (subs.has(b.dataset.v)) want.push(subs.get(b.dataset.v)); });
+  if (want.some((n, i) => nav.children[i] !== n) || nav.children.length !== want.length) {
+    const focused = document.activeElement;
+    nav.append(...want);
+    if (focused && nav.contains(focused)) focused.focus();
   }
   // Buttons: aria-current on the lit one, the page's blurb as a tooltip
   for (const b of nav.querySelectorAll('button[data-v]')) b.classList.contains('on') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -63,7 +73,7 @@ function buildRail(v) {
   // The narrow-screen bar says where you are
   const parent = FOLDED[v];
   $('#railsec') && ($('#railsec').textContent = sec.label);
-  $('#railpage') && ($('#railpage').textContent = v === 'sitemap' ? 'All pages' : pageLabel(v));
+  $('#railpage') && ($('#railpage').textContent = v === 'sitemap' ? 'All pages' : (parent ? pageLabel(parent) + ' › ' : '') + pageLabel(v));
   if ($('#railbtn')) $('#railbtn').setAttribute('aria-label', `Pages in ${sec.label}. You are on ${parent ? pageLabel(parent) + ', ' : ''}${v === 'sitemap' ? 'All pages' : pageLabel(v)}`);
 }
 
@@ -90,7 +100,8 @@ function initRail() {
   const set = (open) => { rail.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
   btn.addEventListener('click', () => set(!rail.classList.contains('open')));
   rail.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rail.classList.contains('open')) { set(false); btn.focus(); } });
-  window.addEventListener('hashchange', () => set(false));
+  // Picking a page closes the bar; focus goes to the page rather than to a button that has just been hidden
+  window.addEventListener('hashchange', () => { if (!rail.classList.contains('open')) return; const had = rail.contains(document.activeElement); set(false); if (had) $('#main')?.focus(); });
   // The skip link moves focus to the page without touching the hash (the hash is the page's address here)
   document.querySelector('a.skip')?.addEventListener('click', (e) => { e.preventDefault(); $('#main')?.focus(); });
 }

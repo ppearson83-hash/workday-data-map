@@ -264,7 +264,7 @@ test('navigation on a phone: sections stay in view and a pages bar opens the sec
   expect(overflow).toBe(false);
 });
 
-test('navigation by keyboard: skip link, sections and the rail are reachable in order', async ({ page }) => {
+test('navigation by keyboard: skip link, sections, then the rail in the order it is drawn', async ({ page }) => {
   await openExplorer(page);
   await page.keyboard.press('Tab');
   await expect(page.locator('a.skip')).toBeFocused();
@@ -275,7 +275,19 @@ test('navigation by keyboard: skip link, sections and the rail are reachable in 
   await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#check$/);
-  await page.locator('#nav button[data-v="health"]').focus();
+  // Tab walks the rail in the order it is drawn: a page, then the pages folded under it, then the next page
+  await openExplorer(page, 'processes');
+  await page.locator('#nav button[data-v="processes"]').focus();
+  const order = [];
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await page.evaluate(() => document.activeElement?.dataset.v));
+  }
+  expect(order).toEqual(['flows', 'cards', 'lineage', 'security', 'mydata']);
+  // A view registered late (as arch.js and new modules do) lands in its section's place, not at the end
+  const late = await page.evaluate(() => [...document.querySelectorAll('#nav > *')].map((n) => n.dataset.v || 'subs:' + n.dataset.parent));
+  expect(late.indexOf('arch')).toBe(late.indexOf('platform') + 1);
+  expect(late.indexOf('opmodel')).toBe(late.indexOf('blueprint') + 1);
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#health$/);
+  await expect(page).toHaveURL(/#mydata$/);
 });
