@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+XRE_WS_BM35,Bermuda standard 35 hours,35,"Monday to Friday, 9:00 to 17:00 with an hour for lunch",Bermuda employees
+XRE_WS_UK35,UK standard 35 hours,35,"Monday to Friday, 7 hours a day",UK employees
+XRE_WS_CH42,Swiss standard 42 hours,42,"Monday to Friday, 8.4 hours a day",Swiss employees
+XRE_WS_US375,US standard 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",US employees
+XRE_WS_EVENT,Catastrophe event response rota,35,"Standard week, plus a 24/7 rota for two weeks after a major event (modelling loss estimates and cedant contact)",Catastrophe modellers and claims staff
+XRE_WS_RENEWAL,1 January renewal season,45,"Extended days from mid-November to 31 December; time off in lieu in January",Underwriters and underwriting assistants

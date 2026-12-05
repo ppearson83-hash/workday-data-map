@@ -1,0 +1,13 @@
+Job family ID,Name,Summary,Effective date,Inactive
+XRE_JF_UW,Underwriting,Prices and writes treaties within written authority.,2000-01-01,no
+XRE_JF_CAT,Catastrophe and exposure management,Models natural catastrophe risk and keeps the group inside its risk appetite.,2000-01-01,no
+XRE_JF_CLIENT,Client management,Looks after cedant and broker relationships across renewals.,2000-01-01,no
+XRE_JF_ACT,Actuarial,Prices treaties and sets reserves; holds the regulated actuarial roles.,2000-01-01,no
+XRE_JF_CLAIMS,Claims,Agrees and pays claims and audits cedants' claims handling.,2000-01-01,no
+XRE_JF_TECHACCT,Technical accounting and settlement,Books treaty statements and settles balances with cedants and brokers.,2000-01-01,no
+XRE_JF_FIN,Finance and reporting,"Closes the books and reports on every basis: US GAAP, IFRS 17 and statutory.",2000-01-01,no
+XRE_JF_INVEST,Investments and capital,Manages the investment portfolio and third-party capital.,2000-01-01,no
+XRE_JF_RISK,Risk and compliance,Runs the second line: risk management and compliance with each regulator.,2000-01-01,no
+XRE_JF_LEGAL,Legal,Drafts treaty wordings and handles disputes and arbitration.,2000-01-01,no
+XRE_JF_TECH,Technology and data,Runs the underwriting and finance platforms and the data behind them.,2000-01-01,no
+XRE_JF_PEOPLE,People,"Hires, pays and develops staff and keeps regulated-role records.",2000-01-01,no

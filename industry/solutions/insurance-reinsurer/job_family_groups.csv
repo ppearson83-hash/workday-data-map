@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+XRE_JFG_RISKTAKING,Underwriting and risk selection,Jobs that commit the group's capital.,XRE_JF_UW;XRE_JF_CAT;XRE_JF_CLIENT,2000-01-01,no
+XRE_JFG_TECHNICAL,Actuarial and claims,Jobs that measure and settle what was written.,XRE_JF_ACT;XRE_JF_CLAIMS,2000-01-01,no
+XRE_JFG_CONTROL,Control functions,Second-line and legal jobs.,XRE_JF_RISK;XRE_JF_LEGAL,2000-01-01,no
+XRE_JFG_OPS,Finance and operations,"Accounting, investments, technology and people jobs.",XRE_JF_TECHACCT;XRE_JF_FIN;XRE_JF_INVEST;XRE_JF_TECH;XRE_JF_PEOPLE,2000-01-01,no

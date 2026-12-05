@@ -1,0 +1,167 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,XRE Finance Setup Admin,View and modify,None
+Set Up: Accounts,XRE Controller,View only,None
+Set Up: Accounting Rules,XRE Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,XRE Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,XRE Finance Setup Admin,View and modify,None
+Set Up: Currencies,XRE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,XRE Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,XRE Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,XRE Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,XRE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,XRE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,XRE Treaty Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,XRE Finance Setup Admin,View and modify,None
+Set Up: Account Certifications,XRE Controller,View and modify,None
+Set Up: Bank Reconciliation,XRE Controller,View and modify,None
+Set Up: Consolidation,XRE Controller,View and modify,None
+Set Up: Tax,XRE Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,XRE Technical Accountant,View only,None
+Process: Customer Contract - View,XRE Treaty Integrations,None,Get and put
+Process: Revenue Schedule - View,XRE Technical Accountant,View only,None
+Process: Revenue Schedule - View,XRE Finance Auditor,View only,None
+Process: Billing Schedule - View,XRE Billing Specialist,View only,None
+Process: Customer Invoice - View,XRE Billing Specialist,View only,None
+Process: Customer Invoice - View,XRE Credit Controller,View only,None
+Process: Customer Invoice - Collections,XRE Credit Controller,View and modify,None
+Process: Customer Invoice Payment,XRE Credit Controller,View and modify,None
+Process: Customer Invoice Payment,XRE Treaty Integrations,None,Get and put
+Process: Customer Payment Auto-Application,XRE Credit Controller,View and modify,None
+Process: Supplier Invoice,XRE AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,XRE AP Specialist,View and modify,None
+Process: Bank Reconciliation,XRE Accountant,View and modify,None
+Process: Bank Statement - View,XRE Accountant,View only,None
+Process: Accounting Center,XRE Treaty Integrations,None,Get and put
+Process: Accounting Center,XRE Accountant,View only,None
+Process: Intercompany,XRE Accountant,View and modify,None
+Process: Accounting Adjustment - View,XRE Accountant,View only,None
+Process: Business Asset Accounting,XRE Accountant,View and modify,None
+Reports: Financial Accounting,XRE Accountant,View only,None
+Reports: Financial Accounting,XRE Controller,View only,None
+Reports: Financial Accounting,XRE CFO,View only,None
+Reports: Financial Accounting,XRE Finance Auditor,View only,None
+Reports: Revenue,XRE Technical Accountant,View only,None
+Reports: Revenue,XRE CFO,View only,None
+Reports: Billing,XRE Billing Specialist,View only,None
+Reports: Customer,XRE Credit Controller,View only,None
+Reports: Organization Customer Contract,XRE Technical Accountant,View only,None
+Reports: Banking,XRE Controller,View only,None
+Reports: Currency Rates,XRE Accountant,View only,None
+Customer Central Webservice,XRE Treaty Integrations,None,Get and put
+Manage: Company,XRE Tenant Build Team,View and modify,None
+Manage: Location,XRE Tenant Build Team,View and modify,None
+Manage: Cost Center,XRE Tenant Build Team,View and modify,None
+Maintain: Org Designs,XRE Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,XRE Tenant Build Team,View and modify,None
+Manage: Region,XRE Tenant Build Team,View and modify,None
+Manage: Custom Organization,XRE Tenant Build Team,View and modify,None
+Set Up: Spend Categories,XRE Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,XRE Tenant Build Team,View and modify,None
+Set Up: Customer Categories,XRE Tenant Build Team,View and modify,None
+Job Information,XRE Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,XRE Tenant Build Team,View and modify,None
+Security Configuration,XRE Tenant Build Team,View and modify,None
+Business Process Administration,XRE Tenant Build Team,View and modify,None
+Custom Field Management,XRE Tenant Build Team,View and modify,None
+Custom Report Creation,XRE Tenant Build Team,View and modify,None
+Integration Configuration,XRE Tenant Build Team,View and modify,None
+Manage: Project,XRE Tenant Build Team,View and modify,None
+Manage: Project,XRE Accountant,View and modify,None
+Manage: Project,XRE Controller,View only,None
+Manage: Company,XRE Finance Setup Admin,View and modify,None
+Manage: Cost Center,XRE Finance Setup Admin,View and modify,None
+Maintain: Org Designs,XRE Finance Setup Admin,View and modify,None
+Manage: Region,XRE Finance Setup Admin,View and modify,None
+Manage: Custom Organization,XRE Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,XRE Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,XRE Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,XRE Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,XRE Tenant Build Team,View and modify,None
+Security Configuration,XRE Security Administrator,View and modify,None
+Set Up: Assignable Roles,XRE Security Administrator,View and modify,None
+Business Process Administration,XRE Security Administrator,View and modify,None
+Integration Configuration,XRE Security Administrator,View and modify,None
+Custom Report Creation,XRE Report Writer,View and modify,None
+Custom Field Management,XRE Report Writer,View and modify,None
+Manage: Location,XRE HR Administrator,View and modify,None
+Manage: Supervisory Organization,XRE HR Administrator,View and modify,None
+Job Information,XRE HR Administrator,View and modify,None
+Set Up: Job,XRE HR Administrator,View and modify,None
+Set Up: Job,XRE Tenant Build Team,View and modify,None
+Set Up: Compensation General,XRE Compensation Partner,View only,None
+Set Up: Compensation General,XRE HR Administrator,View and modify,None
+Set Up: Compensation General,XRE Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,XRE HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,XRE Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,XRE HR Administrator,View and modify,None
+Set Up: Compensation Packages,XRE Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,XRE HR Administrator,View and modify,None
+Set Up: Merit and Bonus,XRE Tenant Build Team,View and modify,None
+Set Up: Stock,XRE HR Administrator,View and modify,None
+Set Up: Stock,XRE Tenant Build Team,View and modify,None
+Set Up: Time Tracking,XRE HR Administrator,View and modify,None
+Set Up: Time Tracking,XRE Tenant Build Team,View and modify,None
+Set Up: Calendar,XRE HR Administrator,View and modify,None
+Set Up: Calendar,XRE Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),XRE Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),XRE HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),XRE Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,XRE HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,XRE Tenant Build Team,View and modify,None
+Set Up: Onboarding,XRE HR Administrator,View and modify,None
+Set Up: Onboarding,XRE Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,XRE HR Administrator,View and modify,None
+Set Up: Skills and Experience,XRE Tenant Build Team,View and modify,None
+Set Up: Goals,XRE HR Administrator,View and modify,None
+Set Up: Goals,XRE Tenant Build Team,View and modify,None
+Worker Data: Terminations,XRE HR Partner,View and modify,None
+Worker Data: Terminations,XRE HR Administrator,View and modify,None
+Worker Data: Terminations,XRE Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,XRE HR Partner,View and modify,None
+Worker Data: Probation Periods,XRE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,XRE Absence Partner,View and modify,None
+Worker Data: Leave of Absence,XRE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,XRE Tenant Build Team,View and modify,None
+Worker Data: All Positions,XRE HR Partner,View and modify,None
+Worker Data: All Positions,XRE Manager,View only,None
+Worker Data: All Positions,XRE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,XRE HR Partner,View and modify,None
+Worker Data: Current Staffing Information,XRE Manager,View only,None
+Worker Data: Current Staffing Information,XRE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,XRE People Integrations,None,Get only
+Worker Data: Compensation Pay Range,XRE Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,XRE Manager,View only,None
+Worker Data: Compensation Management,XRE Compensation Partner,View and modify,None
+Worker Data: Compensation Management,XRE People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),XRE Manager,View only,None
+Worker Data: Time Off (Time Off Balances),XRE Absence Partner,View only,None
+Worker Data: Skills and Experience,XRE Manager,View only,None
+Worker Data: Skills and Experience,XRE HR Partner,View and modify,None
+Worker Data: Performance Reviews,XRE Manager,View and modify,None
+Worker Data: Performance Reviews,XRE HR Partner,View only,None
+Worker Data: Employee Goals,XRE Manager,View and modify,None
+Worker Data: Onboarding,XRE HR Partner,View only,None
+Worker Data: Background Check Status,XRE HR Partner,View only,None
+Worker Data: Background Check Status,XRE People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),XRE People Integrations,None,Get only
+Worker Data: Benefit Eligibility,XRE HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,XRE Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,XRE HR Partner,View only,None
+Set Up: Maintain Custom Worktags,XRE Treaty Integrations,None,Get and put
+Set Up: Maintain Custom Worktags,XRE Tenant Build Team,View and modify,None
+Process: Accounting Center,XRE Technical Accountant,View and modify,None
+Process: Accounting Center,XRE Chief Actuary,View only,None
+Reports: Financial Accounting,XRE Technical Accountant,View only,None
+Reports: Financial Accounting,XRE Chief Actuary,View only,None
+Process: Customer Contract - View,XRE Billing Specialist,View only,None
+Worker Data: Collective Agreements,XRE HR Administrator,View and modify,None
+Worker Data: Collective Agreements,XRE Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,XRE HR Partner,View only,None
+Person Data: Certifications,XRE Regulatory Compliance,View and modify,None
+Person Data: Certifications,XRE HR Partner,View only,None
+Person Data: Certifications,XRE People Integrations,None,Get only
+Person Data: Passports and Visas,XRE HR Partner,View and modify,None
+Person Data: Passports and Visas,XRE Regulatory Compliance,View only,None
+Worker Data: Compensation Management,XRE Remuneration Committee Secretary,View only,None
+Worker Data: Compensation Pay Range,XRE Remuneration Committee Secretary,View only,None
+Set Up: Skills and Experience,XRE Regulatory Compliance,View and modify,None

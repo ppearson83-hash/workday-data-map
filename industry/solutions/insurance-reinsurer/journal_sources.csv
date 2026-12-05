@@ -1,0 +1,8 @@
+Journal source ID,Name,Feed,Grain,Integration
+XRE_JS_TREATY,Treaty statements - premium commission and claims,Technical accounts from the treaty administration system,"One line per treaty, underwriting year, quarter and entry type (premium, commission, brokerage, claims, funds withheld)",XRE_INT_TREATY
+XRE_JS_RETRO,Retrocession cessions and recoveries,Outward cessions and recoveries from the treaty administration system,One line per retrocession treaty and underwriting year per quarter,XRE_INT_TREATY
+XRE_JS_RESERVES,Actuarial reserves and IBNR,Signed reserving run from the reserving system,One line per line of business and underwriting year per quarter,XRE_INT_RESERVING
+XRE_JS_IFRS17,IFRS 17 measurement engine,"Liability for remaining coverage, incurred claims, contractual service margin and risk adjustment",One line per IFRS 17 cohort and measurement component per quarter,XRE_INT_IFRS17
+XRE_JS_INVEST,Investment manager accounting,"Income, realised gains and market values from the investment managers",Summarised by company and asset class per month,XRE_INT_INVEST
+XRE_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+XRE_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,
