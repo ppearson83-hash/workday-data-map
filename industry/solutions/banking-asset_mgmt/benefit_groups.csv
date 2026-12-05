@@ -1,0 +1,6 @@
+Benefit group ID,Name,Who,What they get
+AM_BG_UK,UK employees,Employees of Example Asset Management Ltd,"Group personal pension with 10% employer contribution; private medical; life cover at 4x salary; income protection"
+AM_BG_LU,Luxembourg employees,Employees of Example Fund Management S.A. in Luxembourg,"Supplementary pension scheme with employer contribution; meal vouchers; life and disability cover"
+AM_BG_DE,Frankfurt branch employees,Employees of Example Fund Management S.A. in the Frankfurt branch,Company pension through salary conversion with employer top-up; job ticket
+AM_BG_US,US employees,Employees of Example Asset Management (US) LLC,"Medical, dental and vision through the broker; 401(k) with 5% match; life and disability cover"
+AM_BG_NONE,Not eligible,Interns and contingent workers,Statutory cover only

@@ -1,0 +1,91 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,AM Fund Data Integrations,,The client relationship system submits a signed mandate agreement once client onboarding has approved it there; fund management agreements are keyed by the fee accountant
+customer_contract_event,2,Approve,AM Controller,,Fee rates checked against the prospectus or the investment management agreement; the person who keyed the agreement cannot approve it
+customer_contract_event,3,Approve,AM CFO,Performance fee or carried interest terms,
+customer_contract_amendment_event,1,Initiate,AM Client Onboarding,,Fee changes follow a prospectus update or a client side letter
+customer_contract_amendment_event,2,Approve,AM Fee Accountant,,
+customer_contract_amendment_event,3,Approve,AM Controller,Amendment lowers a fee rate,
+billing_schedule_event,1,Initiate,AM Fee Billing Specialist,,
+billing_schedule_event,2,Approve,AM Fee Accountant,,
+revenue_recognition_schedule_event,1,Initiate,AM Fee Accountant,,
+revenue_recognition_schedule_event,2,Approve,AM Controller,Schedule differs from the contract line's default treatment,
+recognize_revenue,1,Initiate,AM Fee Accountant,,
+customer_invoice_event,1,Initiate,AM Fee Billing Specialist,,
+customer_invoice_event,2,Approve,AM Fee Accountant,Invoice differs from the fee engine accrual for the month by more than 1%,
+customer_invoice_event,3,Approve,AM Controller,Performance fee invoice or credit note above 25000 GBP,
+customer_payment_event,1,Initiate,AM Collections Specialist,,
+customer_payment_application_event,1,Initiate,AM Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,AM Collections Specialist,,
+bad_debt_write_off_event,2,Approve,AM Controller,,
+bad_debt_write_off_event,3,Approve,AM CFO,Write-off above 50000 GBP,
+supplier_invoice_event,1,Initiate,AM AP Specialist,,
+supplier_invoice_event,2,Approve,AM Cost Center Manager,,
+supplier_invoice_event,3,Approve,AM Controller,Invoice above 100000 GBP or a rebate payment to a distributor,
+settlement_run_event,1,Initiate,AM AP Specialist,,
+settlement_run_event,2,Approve,AM Controller,,
+accounting_journal_event,1,Initiate,AM Accountant,,
+accounting_journal_event,2,Approve,AM Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,AM Accountant,,
+accounting_journal_intercompany_event,2,Approve,AM Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,AM Accountant,Batch from AM_JS_FEECALC or AM_JS_TA fails a control total,
+accounting_center_detailed_journal_approval_event,2,Approve,AM Controller,Batch from AM_JS_TREASURY or AM_JS_SEEDVAL,
+accounting_center_detailed_journal_approval_event,3,Approve,AM Risk Officer,Batch moves the expected credit loss allowance or a level 3 seed valuation,
+revaluation_run_event,1,Initiate,AM Accountant,,
+cta_run_event,1,Initiate,AM Accountant,,
+consolidation,1,Initiate,AM Controller,,
+account_certification_event,1,Initiate,AM Accountant,,
+account_certification_event,2,Approve,AM Controller,,"Dealing nostro, dealing suspense and seed investment accounts are certified every month"
+account_certification_event,3,Approve,AM Risk Officer,Account is 1110 or 1310 (credit loss allowances) or 1200 (seed investments),Risk certifies the credit loss and level 3 valuations
+period_close_event,1,Initiate,AM Controller,,
+asset_registration_event,1,Initiate,AM Accountant,,
+depreciate_assets,1,Initiate,AM Accountant,,
+prepaid_spend_amortization_event,1,Initiate,AM Accountant,,
+bank_statement_load,1,Initiate,AM Fund Data Integrations,,
+bank_reconciliation,1,Initiate,AM Accountant,,
+ledger_account_event,1,Initiate,AM Finance Setup Admin,,
+ledger_account_event,2,Approve,AM Controller,,
+customer_event,1,Initiate,AM Fund Data Integrations,,New mandate client arrives from the client relationship system after onboarding checks; funds are set up by the fee accountant
+customer_event,2,Approve,AM Client Onboarding,Customer category is Institutional client or Group-related fund,
+create_project,1,Initiate,AM Accountant,,
+create_project,2,Approve,AM Controller,Project defers launch costs or commits seed capital,
+create_project,3,Approve,AM CFO,Seed commitment above 10000000 GBP,
+create_position,1,Initiate,AM Manager,,
+create_position,2,Approve,AM HR Partner,,
+create_position,3,Approve,AM Compliance Officer,Job profile is a certification function or senior manager role,
+create_position,4,Approve,AM CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,AM HR Partner,,Starts from an accepted offer
+hire,2,Approve,AM Compensation Partner,Proposed pay is above the midpoint of the grade or includes a buy-out of forfeited deferred awards,
+hire,3,To do,AM People Integrations,,Screening package ordered from the vendor; regulated roles cannot complete until references are back
+hire,4,Approve,AM Compliance Officer,"Job profile is a certification function, senior manager or conducting officer role",Confirms screening and references and that any regulator approval is in place
+propose_compensation_hire,1,Approve,AM Compensation Partner,Pay outside the grade range or a sign-on award,
+propose_compensation_hire,2,Approve,AM Remuneration Committee,Buy-out of deferred awards from a previous employer or a guaranteed bonus,Guaranteed variable pay is allowed only in the first year and only for new hires
+onboarding,1,To do,AM Manager,,"Onboarding plan assigned by audience; conduct, money laundering, personal dealing and market abuse training assigned as certifications"
+change_job,1,Initiate,AM Manager,,
+change_job,2,Approve,AM HR Partner,,
+change_job,3,Approve,AM Compliance Officer,New job profile is a certification function or senior manager role,Screening and the fitness and propriety assessment must be complete first
+change_job,4,Approve,AM Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,AM Manager,,
+propose_compensation_change,2,Approve,AM Compensation Partner,,
+propose_compensation_change,3,Approve,AM Remuneration Committee,Worker is a material risk taker or senior manager,
+propose_compensation_change,4,Approve,AM CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,AM Compensation Partner,,"Annual bonus, performance fee share and carried interest payouts"
+request_one_time_payment,2,Approve,AM Remuneration Committee,,Committee confirms deferral and malus checks before payment
+request_time_off,1,Initiate,AM Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,AM Manager,More than 5 consecutive days,Routes to the worker's manager; a manager's own request goes to the manager of the superior organisation
+request_time_off,3,Approve,AM Absence Partner,Request is mandatory block leave,Absence partner confirms ten consecutive days; compliance removes system access for the period
+place_worker_on_leave,1,Initiate,AM Absence Partner,,Includes garden leave and precautionary suspension during a conduct investigation
+place_worker_on_leave,2,Approve,AM HR Partner,,
+return_from_leave,1,Initiate,AM Absence Partner,,
+performance_review,1,Initiate,AM HR Partner,,"Launched for the annual, fitness and propriety and probation templates"
+performance_review,2,Review,AM Manager,,
+performance_review,3,Review,AM Compliance Officer,Worker is in a certification function,Adds the conduct rating and signs the fitness and propriety outcome
+performance_review,4,Review,AM Remuneration Committee,Worker holds a senior manager function,"Senior manager assessments, including the head of compliance, are signed by the committee chair"
+manage_goals,1,Initiate,AM Manager,,
+contract_contingent_worker,1,Initiate,AM Manager,,
+contract_contingent_worker,2,Approve,AM HR Partner,,Contract end date and supplier are required
+contract_contingent_worker,3,Approve,AM Compliance Officer,Contingent worker type is Independent non-executive director,
+termination,1,Initiate,AM HR Partner,,Managers ask through the HR partner; involuntary reasons need legal review and works council or staff delegation consultation where it applies
+termination,2,Approve,AM Compensation Partner,Severance above notice pay,
+termination,3,Approve,AM Remuneration Committee,Worker holds unvested deferred awards or carried interest,Decides good or bad leaver treatment
+termination,4,Approve,AM Compliance Officer,Worker is in a certification function or senior manager role,Regulatory reference prepared and the regulator told where needed
+offboarding,1,To do,AM People Integrations,,"Accounts and trading access removed, equipment returned, final pay and award status sent to the payroll provider and the award administrator"

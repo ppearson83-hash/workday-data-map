@@ -1,0 +1,14 @@
+Field name,Business object,Kind,What it works out,Used by
+AM CF Average AUM,Journal line,Arithmetic,Average of the daily assets under management on statistical account 9010 for the period by fund and share class,AM Fee accrual check
+AM CF Expected Fee,Journal line,Arithmetic,Average AUM times the share class fee rate times days in the period over days in the year,AM Fee accrual check
+AM CF Fee Difference,Journal line,Arithmetic,Fees posted by the fee engine less AM CF Expected Fee,AM Fee accrual check
+AM CF Fee Margin Bps,Journal line,Arithmetic,Net revenue over average AUM in basis points,AM Net revenue and margin by strategy
+AM CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,AM Fee receivables ageing
+AM CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from AM CF Days Overdue,AM Fee receivables ageing
+AM CF Suspense Age,Journal line,Date difference,Business days an item has sat on the dealing suspense account,AM Dealing nostro and suspense
+AM CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,AM Pay position in range
+AM CF Variable to Fixed Ratio,Worker,Arithmetic,Bonus awarded this year over base salary plus fixed allowances,AM Material risk taker pay and deferral
+AM CF Deferred Amount,Worker,Arithmetic,The part of the bonus the worker's deferral rule defers,AM Material risk taker pay and deferral
+AM CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,AM Certifications and regulatory approvals due or lapsed
+AM CF Block Leave Taken,Worker,True or false,True when the worker has taken 10 consecutive working days this year,AM Block leave compliance
+AM CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",AM Headcount and attrition
