@@ -131,7 +131,7 @@ Owns: `engine/`.
 |---|---|---|---|---|
 | 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | yes |
 | 2 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | in_progress | waits on INT-037, INT-025 |
-| 3 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | waits on INT-026 |
+| 3 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
 | 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
 | 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
 
@@ -144,7 +144,6 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | yes |
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | yes |
-| 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
 
 ## Fabric and analytics
 

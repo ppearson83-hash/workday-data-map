@@ -7804,7 +7804,7 @@ Personas: caio, cio, ciso. From wishes: CAIO-21, CISO-17. Depends on: INT-001, I
 
 ### INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The migration moves master data and balances; HR-008 covers current state. Open process instances (requisitions, expense reports and supplier invoices awaiting approval, job changes mid-route, active delegations) are in nobody's scope, so a team's requests can vanish between two systems.
 
