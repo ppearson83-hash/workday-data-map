@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-407 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+408 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -7572,7 +7572,7 @@ Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005
 
 ### INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.
 
@@ -7805,7 +7805,7 @@ Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014.
 
 ### INT-033 Keep a migration playbook of rules and lessons for other targets
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
 
@@ -7899,6 +7899,23 @@ P2 · value 3 · effort M · build · status in_progress
 - [ ] The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not
 
 Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
+
+**Outcome.** Staging carries draft finance documents, and the migration re-opens them in the target at the right approval step instead of listing them as must re-raise.
+
+**Acceptance criteria**
+
+- [ ] A draft journal and an invoice awaiting approval in the source appear in the target at the same approval step.
+- [ ] Anything that still cannot carry is listed with the reason.
+- [ ] API only and dry run by default.
+- [ ] Synthetic data only in tests (SEC-003).
+
+Personas: cfo, cio. From wishes: . Depends on: INT-026. Evidence: 
 
 
 ## Agents and activity

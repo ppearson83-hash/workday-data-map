@@ -869,7 +869,7 @@
    "depends_on": [
     "INT-022"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-030",
@@ -969,7 +969,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-034",
@@ -1204,6 +1204,31 @@
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
    "status": "done"
+  },
+  {
+   "id": "INT-043",
+   "title": "Carry draft finance documents through staging so in-flight finance items migrate",
+   "type": "build",
+   "problem": "In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.",
+   "outcome": "Staging carries draft finance documents, and the migration re-opens them in the target at the right approval step instead of listing them as must re-raise.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A draft journal and an invoice awaiting approval in the source appear in the target at the same approval step.",
+    "Anything that still cannot carry is listed with the reason.",
+    "API only and dry run by default.",
+    "Synthetic data only in tests (SEC-003)."
+   ],
+   "depends_on": [
+    "INT-026"
+   ],
+   "status": "proposed"
   }
  ]
 }
