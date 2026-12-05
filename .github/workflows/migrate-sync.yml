@@ -3,7 +3,9 @@ name: migrate-sync
 # suppliers and customers, the settled months, then open invoices. This is a migration tool, not an ongoing
 # sync, so it never runs on a schedule: a person starts it (Actions, migrate-sync, Run workflow).
 # Every step is safe to repeat and the run stops at the first step that is not clean.
-# Runs from main only, so the secrets stay out of reach of pull requests. Reports hold counts and statuses only.
+# Runs from main only, so the secrets stay out of reach of pull requests. The log is public: the full result is
+# sealed (timeline/seal.sh) and only a scrubbed copy prints, with each count as its size band (SEC-048, INT-044).
+# Read it with migrate/tools/fetch_run.sh <run id> <dir>.
 on:
   workflow_dispatch:
     inputs:
@@ -49,5 +51,13 @@ jobs:
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+          # The full result is written here and sealed below, never printed.
+          MIGRATE_SEAL_DIR: ${{ github.workspace }}/out
         run: |
           if [ "$APPLY" = "true" ]; then node migrate/cli.mjs sync --apply; else node migrate/cli.mjs sync; fi
+      - name: Seal
+        if: always()
+        run: |
+          test -d out || exit 0
+          mkdir -p sealed && timeline/seal.sh out sealed/result.cms
+          echo "MG-SEALED-BEGIN"; base64 -w 4000 sealed/result.cms; echo "MG-SEALED-END"
