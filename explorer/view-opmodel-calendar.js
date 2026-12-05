@@ -131,11 +131,12 @@ const xe = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '
 export function wrap(text, n, max) {
   const out = [];
   let line = '';
-  for (const w of String(text).split(/\s+/)) {
+  const words = String(text).split(/\s+/).flatMap(w => (w.length > n ? w.match(new RegExp(`.{1,${n - 1}}`, 'g')).map((p, i, a) => (i < a.length - 1 ? p + '-' : p)) : [w]));
+  for (const w of words) {
     if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim();
   }
   if (line) out.push(line);
-  if (out.length > max) { out.length = max; out[max - 1] += '…'; }
+  if (out.length > max) { out.length = max; out[max - 1] = out[max - 1].slice(0, n - 1).trimEnd() + '…'; }
   return out;
 }
 
@@ -146,6 +147,16 @@ export function cycleLayout(cycle, tasksById, { LW = 190, CW = 156, LH = 96, BW 
   const boxes = ts.map((t, i) => ({ t, x: LW + i * CW + (CW - BW) / 2, y: lanes.indexOf(t.team) * LH + (LH - BH) / 2, w: BW, h: BH }));
   const edges = boxes.slice(1).map((b, i) => ({ a: boxes[i], b, handoff: boxes[i].t.team !== b.t.team }));
   return { lanes, boxes, edges, W: LW + ts.length * CW + 20, H: lanes.length * LH, LW, LH };
+}
+
+/** Waypoints for each sequence flow: start event to the first task, task to task (elbow), last task to the end event. */
+export function flowGeometry(L) {
+  const first = L.boxes[0], last = L.boxes[L.boxes.length - 1];
+  const mid = b => b.y + b.h / 2;
+  const elbow = (x1, y1, x2, y2) => { const mx = (x1 + x2) / 2; return y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [mx, y1], [mx, y2], [x2, y2]]; };
+  return [[[L.LW - 14, mid(first)], [first.x, mid(first)]],
+    ...L.boxes.slice(1).map((b, i) => elbow(L.boxes[i].x + L.boxes[i].w, mid(L.boxes[i]), b.x, mid(b))),
+    [[last.x + last.w, mid(last)], [last.x + last.w + 30, mid(last)]]];
 }
 
 /** The cycle as a BPMN 2.0 collaboration (one pool, a lane per team), for Camunda, Signavio, bpmn.io and the like. */
@@ -176,6 +187,7 @@ export function cycleBpmn(cycle, tasksById, teamName) {
     <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="${L.LW - 50}" y="${first.y + first.h / 2 - 18}" width="36" height="36"/></bpmndi:BPMNShape>
     ${L.boxes.map(b => `<bpmndi:BPMNShape id="t_${b.t.id}_di" bpmnElement="t_${b.t.id}"><dc:Bounds x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/></bpmndi:BPMNShape>`).join('\n    ')}
     <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="${last.x + last.w + 30}" y="${last.y + last.h / 2 - 18}" width="36" height="36"/></bpmndi:BPMNShape>
+    ${flowGeometry(L).map((pts, i) => `<bpmndi:BPMNEdge id="f${i}_di" bpmnElement="f${i}">${pts.map(([x, y]) => `<di:waypoint x="${x}" y="${y}"/>`).join('')}</bpmndi:BPMNEdge>`).join('\n    ')}
   </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
 </definitions>
 `;

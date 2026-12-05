@@ -325,7 +325,13 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
             e('automate with no business process must say why nothing needs a decision')
         if not t.get('role'):
             e('needs a business role')
-        own = {g for tm in (t['team'], t.get('approver')) if tm in teams for g in teams[tm]['groups']}
+        own = set(teams[t['team']]['groups']) if t['team'] in teams else set()
+        for k in ('manual', 'workday', 'controls', 'blueprint'):
+            if not isinstance(t.get(k), list):
+                e(f'needs a list {k} (empty is fine)')
+        for b in t['bps']:
+            if b not in pm_bp:
+                e(f'business process {b} is not in data/process_model.json, so it has no page in the process map')
         for g in t.get('groups', []):
             if g not in catalogue:
                 e(f'security group {g!r} is not in the map (data/security_groups.parquet)')
@@ -333,21 +339,31 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
                 e(f'security group {g!r} does not belong to team {t["team"]} in teams.json')
         if not t.get('groups'):
             e('needs at least one security group')
+        if any(not isinstance(t.get(k), list) for k in ('manual', 'workday', 'controls', 'blueprint')):
+            continue
         d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
         mapped = set().union(*[bp_groups[b] for b in t['bps']]) if t['bps'] else set()
         t = {**t, 'groups': [{'name': g, 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
         out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict,
                                         **({'l1': pm_bp[b][0], 'l2': pm_bp[b][1], 'l2_name': l2_names.get(pm_bp[b][1], '')} if b in pm_bp else {})} for b in t['bps']],
-                    'consulted': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'consulted'} - {t['team']}),
-                    'informed': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'informed'} - {t['team']}),
+                    'consulted': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'consulted'} - {t['team'], t.get('approver')}),
+                    'informed': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'informed'} - {t['team'], t.get('approver')}),
                     'domains': d[:8], 'domains_more': max(0, len(d) - 8),
                     'blueprint': [backlog[i] for i in t['blueprint'] if i in backlog],
                     **({'close_check': {'code': t['close_check'], 'title': close_kinds.get(t['close_check'], '')}} if t.get('close_check') else {}),
                     **({'sod': {'rule': t['sod'], 'label': sod.get(t['sod'], '')}} if t.get('sod') else {})})
     task_by = {t['id']: t for t in out}
-    cycles = []
+    cycles, cids = [], set()
     for c in cfg.get('cycles', []):
-        e = lambda msg: errors.append(f"cycle {c['id']}: {msg}")
+        e = lambda msg: errors.append(f"cycle {c.get('id')}: {msg}")
+        if c.get('id') in cids:
+            e('duplicate id')
+        cids.add(c.get('id'))
+        if any(not c.get(k) for k in ('id', 'name', 'apqc', 'trigger', 'outcome', 'tasks')) or set(c.get('sipoc') or {}) != {'suppliers', 'inputs', 'outputs', 'customers'}:
+            e('needs id, name, apqc, trigger, outcome, a non-empty task list and a sipoc with suppliers, inputs, outputs and customers')
+            continue
+        if len(set(c['tasks'])) != len(c['tasks']):
+            e('a task appears twice')
         if c.get('value_chain') and c['value_chain'] not in l1_ids:
             e(f"unknown value chain {c['value_chain']}")
         missing = [i for i in c['tasks'] if i not in task_by]

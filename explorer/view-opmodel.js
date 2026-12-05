@@ -229,18 +229,18 @@ function swimlane(c) {
       ${wrap(t.title, 19, 4).map((l, k) => `<text x="${x + 22}" y="${y + 15 + k * 13}" class="opm-box-t">${esc(l)}</text>`).join('')}
       <text x="${x + 8}" y="${y + h - 8}" class="opm-box-m">Workday ${wd} · Manual ${man}</text></a>`;
   }).join('');
-  return `<div class="ds-table-wrap opm-swim"><svg viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" role="img" aria-label="${esc(c.name)} as a swimlane: ${L.lanes.length} teams, ${c.tasks.length} tasks">
+  return `<div class="ds-table-wrap opm-swim"><svg viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" role="group" aria-label="${esc(c.name)} as a swimlane: ${L.lanes.length} teams, ${c.tasks.length} tasks">
     <defs><marker id="opm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="opm-arrowhead"/></marker></defs>
     ${lanes}${edges}${boxes}</svg></div>
     <p class="desc">Numbered in the order the work happens. Box colour is the agent fit (${Object.entries(MODE).map(([k, v]) => v[1].toLowerCase()).join(', ')}). A heavy line is a hand-off between teams. Each box counts its steps in Workday and its activities outside Workday; click it for the procedure.</p>`;
 }
-function sipoc(c) {
+function sipoc(c, ids = byId()) {
   const col = (h, xs) => `<td><b>${h}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></td>`;
   return `<div class="ds-table-wrap"><table class="ds-table opm-sipoc"><tbody><tr>${col('Suppliers', c.sipoc.suppliers)}${col('Inputs', c.sipoc.inputs)}
-    ${col('Process', c.tasks.map(id => byId()[id].title))}${col('Outputs', c.sipoc.outputs)}${col('Customers', c.sipoc.customers)}</tr></tbody></table></div>`;
+    ${col('Process', c.tasks.map(id => ids[id].title))}${col('Outputs', c.sipoc.outputs)}${col('Customers', c.sipoc.customers)}</tr></tbody></table></div>`;
 }
-function cycleRaci(c) {
-  const ts = c.tasks.map(id => byId()[id]);
+function cycleRaci(c, ids = byId()) {
+  const ts = c.tasks.map(id => ids[id]);
   const cols = [...new Set(ts.flatMap(t => [t.team, t.approver, ...t.consulted, ...t.informed]).filter(Boolean))];
   const cell = (t, tm) => [t.team === tm ? 'R' : '', (t.approver || t.team) === tm ? 'A' : '', t.consulted.includes(tm) ? 'C' : '', t.informed.includes(tm) ? 'I' : ''].join('');
   return `<div class="ds-table-wrap"><table class="ds-table opm-raci"><thead><tr><th>Task</th>${cols.map(tm => `<th>${esc(tname(tm))}</th>`).join('')}</tr></thead>

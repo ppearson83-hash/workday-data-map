@@ -87,10 +87,12 @@ def test_tasks_name_a_role_and_catalogued_security_groups():
     the map's catalogue and belongs to the task's team, and the page says whether the map links it to the processes."""
     import duckdb
     names = {r[0] for r in duckdb.sql(f"select group_name from '{os.path.join(ROOT, 'data/security_groups.parquet')}'").fetchall()}
+    teams = {t['id']: set(t['groups']) for t in json.load(open(os.path.join(ROOT, 'opmodel/teams.json')))['teams']}
     for t in M['calendar']['tasks']:
         assert t['role'] and t['groups'], t['id']
         for g in t['groups']:
             assert g['name'] in names, (t['id'], g['name'])
+            assert g['name'] in teams[t['team']], (t['id'], g['name'], 'not a group of the task team')
         assert isinstance(t['manual'], list)
 
 
@@ -101,8 +103,10 @@ def test_cycles_join_known_tasks_to_the_process_map():
     cycles = M['calendar']['cycles']
     assert cycles
     for c in cycles:
-        assert set(c['tasks']) <= ids, c['id']
+        assert c['tasks'] and set(c['tasks']) <= ids, c['id']
+        assert len(set(c['tasks'])) == len(c['tasks']), c['id']
         assert c['value_chain'] is None or c['value_chain'] in l1, c['id']
         assert set(c['sipoc']) == {'suppliers', 'inputs', 'outputs', 'customers'}, c['id']
+    assert len({c['id'] for c in cycles}) == len(cycles)
     in_a_cycle = {i for c in cycles for i in c['tasks']}
     assert len(in_a_cycle) >= len(ids) // 2, 'most recurring tasks should sit in an end-to-end cycle'

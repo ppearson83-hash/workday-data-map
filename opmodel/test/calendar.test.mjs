@@ -97,8 +97,10 @@ test('a cycle lays out one lane per team and exports as BPMN 2.0', async () => {
     const x = cycleBpmn(c, byId, id => id);
     assert.equal((x.match(/<sequenceFlow /g) || []).length, c.tasks.length + 1, c.id);
     assert.equal((x.match(/<lane /g) || []).length, c.lanes.length, c.id);
+    assert.equal((x.match(/<bpmndi:BPMNEdge /g) || []).length, c.tasks.length + 1, `${c.id}: every flow is drawn`);
     for (const id of c.tasks) assert.ok(x.includes(`id="t_${id}"`), id);
     assert.ok(!/[<>]/.test(x.replace(/<[^>]*>/g, '')), `${c.id}: unescaped text`);
   }
   assert.deepEqual(wrap('one two three four five', 9, 2), ['one two', 'three…']);
+  assert.ok(wrap('Supercalifragilisticexpialidocious', 10, 5).every(l => l.length <= 10), 'long words are cut');
 });

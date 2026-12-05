@@ -445,7 +445,8 @@ function renderBP(body, b, sel) {
 // The role task calendar (opmodel/operating_model.json) names the recurring tasks that use each business process and
 // the end-to-end cycles that run through each value chain. Loaded only when a page wants it.
 let opm = null;
-const loadOpm = () => opm ||= fetch('opmodel/operating_model.json').then(r => (r.ok ? r.json() : null)).then(m => m?.calendar || null).catch(() => null);
+const loadOpm = () => opm ||= fetch('opmodel/operating_model.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(m => m.calendar || null).catch(() => { opm = null; return null; }); // a failed fetch is tried again on the next page
 async function opmLinks(el, pick) {
   const C = await loadOpm();
   if (!C || !el.isConnected) return;
