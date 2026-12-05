@@ -22,6 +22,7 @@ import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { inflightExtract } from './src/inflight.js';
 import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
@@ -81,6 +82,7 @@ export async function run(command, args, env = process.env) {
       if (args['run-id'] === true) { const err = new Error('--run-id needs a value'); err.code = 'run_id_required'; throw err; }
       return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
     }
+    case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
     case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
