@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+HLT_ET_REGULAR,Employee,Regular,Permanent staff in the US and the Philippines,
+HLT_ET_FIXED,Employee,Fixed term,Cover for leave and one-off projects; end date required,Philippine fixed-term rules apply in Manila
+HLT_ET_SEASONAL,Employee,Seasonal,"Enrolment specialists hired for the annual enrolment season, October to January",Hourly; end date required; no bonus or merit
+HLT_CWT_NURSE,Contingent worker,Contract clinical reviewer,Licensed nurses from a staffing agency covering review backlogs,"Agency supplier, end date and a current nursing licence required before any review"
+HLT_CWT_ENROL,Contingent worker,Agency enrolment staff,Call centre staff from an agency during the enrolment season,Agency supplier and end date required; HIPAA training before system access
+HLT_CWT_CONTRACTOR,Contingent worker,IT contractor,Individual contractors on technology projects,Contract end date and supplier required; billed to projects
