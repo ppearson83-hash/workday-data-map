@@ -54,14 +54,15 @@ def readable_fields(entry, item, present, compared):
     """The fields a pack may read from this snapshot of a source. With the source's field list (newer snapshots):
     every field the snapshot kept, so a field absent from a row is empty, as in WQL. Without it: the fields the rows
     hold. Never a field the run could not read, and never a hashed personal field a pack compares by value."""
-    if entry.get("fields"):
-        keep = [re.compile(x) for x in item.get("keep", [])]
+    mode = entry.get("mode", item.get("mode"))
+    if entry.get("fields") and (mode != "hashed" or "health_fields" in entry):
+        keep = [re.compile(x) for x in entry.get("keep", [])]  # the snapshot's own record, never today's request file
         hf = set(entry.get("health_fields", []))
-        got = [f for f in entry["fields"] if f in KEY_FIELDS or item.get("mode") != "hashed" or f in hf
-               or any(x.search(f) for x in keep)]
+        got = [f for f in entry["fields"] if f in KEY_FIELDS or mode != "hashed" or f in hf or any(x.search(f) for x in keep)]
     else:
         got = list(present)
-    bad = set(entry.get("partial_fields", [])) | {f for f in compared if PII.search(f)}
+    # a compared health field keeps its value unless personal (tl.minimise), so only a personal one is a hash here
+    bad = set(entry.get("partial_fields", [])) | set(entry.get("skipped_fields", [])) | {f for f in compared if PII.search(f)}
     return ["workdayID"] + sorted(f for f in set(got) if f != "workdayID" and not f.startswith("_") and f not in bad)
 
 
@@ -80,7 +81,8 @@ def adapt(snap_dir, out_store, req=None, settings_from=None, packs=None):
     for it in man.get("items", []):
         r = req.get(it["name"], {})
         src = r.get("source")
-        if it.get("status") != "ok" or not src or r.get("query") or r.get("where") or r.get("mode") == "events" or not it.get("file"):
+        if (it.get("status") != "ok" or not src or r.get("query") or r.get("where") or r.get("filter")
+                or r.get("mode") == "events" or not it.get("file")):
             continue
         path = os.path.join(snap_dir, it["file"])
         fields, n, sha = _present_fields(path)
@@ -113,6 +115,8 @@ def score_all(store):
     points, sett, pf = [], settings_store(store), pack_fields()
     for snap_dir in sorted(glob.glob(os.path.join(daily, "snapshots", "*", "manifest.json"))):
         snap_dir = os.path.dirname(snap_dir)
+        if snap_dir.endswith(".part"):
+            continue
         stamp = os.path.basename(snap_dir)
         with tempfile.TemporaryDirectory(prefix="tl-health-") as hs:  # local disk: the private store may not take links
             n = adapt(snap_dir, hs, req, sett, pf)
@@ -151,7 +155,9 @@ def moves(points, daily, threshold=MOVE):
             checks = sorted(c for c in set(a["status"]) | set(b["status"]) if a["status"].get(c) != b["status"].get(c))
             srcs = sorted({s for c in checks for s in b["reads"].get(c, []) + a["reads"].get(c, [])})
             led = ledger_counts(daily, b["snapshot"])
+            ran = lambda p: {c for c, st in p["status"].items() if st in ("green", "amber", "red")}
             out.append({"from": a["snapshot"], "to": b["snapshot"], "measure": key, "delta": b[key] - a[key],
+                        "coverage_changed": ran(a) != ran(b),
                         "checks": [{"id": c, "from": a["status"].get(c), "to": b["status"].get(c)} for c in checks],
                         "ledger": f"ledger/{b['snapshot']}.jsonl",
                         "ledger_rows": {s: led[s] for s in srcs if s in led}})

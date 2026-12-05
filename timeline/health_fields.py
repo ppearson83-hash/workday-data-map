@@ -24,12 +24,37 @@ def _strings(x):
             yield from _strings(v)
 
 
+def _value_tests(x):
+    """Fields a check tests by value in Python (fail_when rules, join keys): health/runner.py reads them from rows."""
+    out = set()
+    if isinstance(x, dict):
+        if isinstance(x.get("field"), str) and x.get("op") not in ("empty", "not_empty"):
+            out.add(x["field"])
+            if x.get("op") == "shares_id_with" and isinstance(x.get("value"), str):
+                out.add(x["value"])
+        for k, v in x.items():
+            if k == "on":
+                out.update(_strings(v))
+            out |= _value_tests(v)
+    elif isinstance(x, list):
+        for v in x:
+            out |= _value_tests(v)
+    return out
+
+
 def pack_fields(packs=None):
     """{source alias: {"fields": set, "compared": set}} over every plain WQL select in the packs. `compared` are the
-    fields a WHERE tests with an operator (not just for emptiness)."""
+    fields a check tests by value (a WHERE with an operator, a fail_when rule, a join key), not just for emptiness."""
     import capture
     out = {}
     for pk in packs if packs is not None else capture.packs():
+        for chk in pk.get("checks", []):
+            tested = _value_tests({k: chk.get(k) for k in ("fail_when", "join")})
+            for s in _strings(chk):
+                if s.lstrip().upper().startswith("SELECT"):
+                    ps = capture.parse_select(re.sub(r"\{\{[^}]*\}\}", '"x"', re.sub(r"([\"'])\{\{[^}]*\}\}\1", '"x"', s)))
+                    if ps:
+                        out.setdefault(ps[1][0], {"fields": set(), "compared": set()})["compared"].update(tested)
         for s in _strings(pk):
             if not s.lstrip().upper().startswith("SELECT"):
                 continue

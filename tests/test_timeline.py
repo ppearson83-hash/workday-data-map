@@ -338,6 +338,8 @@ PACKS = [{"pack": "t", "checks": [
 
 
 def test_pack_fields_name_the_fields_and_the_compared_ones():
+    fw = [{"pack": "u", "checks": [{"id": "D", "query": "SELECT workdayID, bankFlag FROM suppliers", "fail_when": {"field": "bankFlag", "op": "eq", "value": True}}]}]
+    assert health_fields.pack_fields(fw)["suppliers"]["compared"] == {"bankFlag"}
     d = health_fields.pack_fields(PACKS)["allActiveEmployees"]
     assert d["fields"] == {"workdayID", "onLeave", "firstDayOfLeave", "primaryHomeAddress", "workAddress_Country"}
     assert d["compared"] == {"onLeave", "firstDayOfLeave", "workAddress_Country"}
@@ -347,8 +349,12 @@ def test_pack_fields_name_the_fields_and_the_compared_ones():
 def test_health_fields_are_kept_hashed_when_personal_and_never_diffed(tmp_path):
     item = {"mode": "hashed", "keep": ["(?i)location"]}
     row = {"workdayID": "w1", "onLeave": True, "primaryHomeAddress": "1 Street", "emergencyContacts": "", "x": 1}
-    out = tl.minimise(row, item, frozenset({"onLeave", "primaryHomeAddress", "emergencyContacts"}))
+    out = tl.minimise(row, item, frozenset({"onLeave", "primaryHomeAddress", "emergencyContacts"}), frozenset({"onLeave"}))
     assert out["onLeave"] is True and out["primaryHomeAddress"].startswith("h:") and out["emergencyContacts"] == ""
+    # only a compared, non-personal health field keeps its value; an empty-tested one is a hash
+    assert tl.minimise({"workdayID": "w1", "x": "Contact"}, item, frozenset({"x"}))["x"].startswith("h:")
+    # outside the health fields nothing changed: an empty personal value is still hashed, so old diffs stay quiet
+    assert tl.minimise({"workdayID": "w1", "email": ""}, {"mode": "full"})["email"].startswith("h:")
     assert "x" not in out and out["_row"] == tl.minimise(row, item)["_row"]  # the hash does not move
     old, new = {"w1": dict(out)}, {"w1": dict(out, onLeave=False)}
     assert tl.diff_items(old, new, item, skip={"onLeave"}) == []
@@ -356,9 +362,12 @@ def test_health_fields_are_kept_hashed_when_personal_and_never_diffed(tmp_path):
 
 def test_snapshot_fields_a_pack_may_read():
     import health_trend
-    entry = {"fields": ["workdayID", "location", "onLeave", "workAddress_Country", "primaryHomeAddress", "secret"],
+    entry = {"mode": "hashed", "keep": ["(?i)location"], "skipped_fields": ["gone"],
+             "fields": ["workdayID", "gone", "location", "onLeave", "workAddress_Country", "primaryHomeAddress", "secret"],
              "health_fields": ["onLeave", "workAddress_Country", "primaryHomeAddress"], "partial_fields": ["location"]}
-    got = health_trend.readable_fields(entry, {"mode": "hashed", "keep": ["(?i)location"]}, [], {"onLeave", "workAddress_Country"})
+    entry["health_fields"].append("gone")
+    # today's request file is ignored: the snapshot's own mode and keep decide
+    got = health_trend.readable_fields(entry, {"mode": "full", "keep": [".*"]}, [], {"onLeave", "workAddress_Country"})
     # location could not be read; a hashed address compared by value would answer wrongly; secret was never kept
     assert got == ["workdayID", "onLeave", "primaryHomeAddress"]
 

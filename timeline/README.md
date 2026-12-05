@@ -61,8 +61,10 @@ sources they read); `render.mjs` adds it to the page.
 
 People and account snapshots are hashed, so `reduce` also keeps the fields the packs read from them
 (`health_fields.py`, worked out from the packs themselves). Those fields are listed as `health_fields` in the
-manifest and never diffed. A personal field is kept hashed with empties left empty, so a pack may ask if it is
-empty but never compare its value: such a check is not answered from the snapshot.
+manifest and never diffed. Only a field a pack compares by value (WHERE, fail_when, join) and that is not personal
+keeps its value; every other one is hashed with empties left empty, enough for `is empty`. A check that compares a
+personal field, reads a field the run skipped, or reads a filtered source is not answered from the snapshot. The
+manifest records each snapshot's own `keep`, so a later request change never rewrites the trend.
 
 ## Running it
 

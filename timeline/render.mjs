@@ -121,7 +121,7 @@ export function healthBody(ht) {
   const num = (v) => (v == null ? null : v);
   const last = pts[pts.length - 1];
   const moves = (ht.moves || []).map((m) => [day(m.to), m.measure === 'score' ? 'Whole catalogue' : 'Checks that ran',
-    `${m.delta > 0 ? '+' : ''}${m.delta}`, m.checks.map((c) => `${c.id} ${c.from || 'none'} to ${c.to || 'none'}`).join('; '),
+    `${m.delta > 0 ? '+' : ''}${m.delta}${m.coverage_changed ? ' (checks that ran changed)' : ''}`, m.checks.map((c) => `${c.id} ${c.from || 'none'} to ${c.to || 'none'}`).join('; '),
     Object.entries(m.ledger_rows || {}).map(([s, n]) => `${s} ${n}`).join(', ') || 'no ledger rows on the sources these checks read', m.ledger]);
   return `
 <section class="ds-section" aria-labelledby="h-health">

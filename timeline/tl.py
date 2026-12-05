@@ -103,9 +103,11 @@ def _key(row: dict):
 EMPTY = (None, "", [], {})
 
 
-def minimise(row: dict, item: dict, health: frozenset = frozenset()) -> dict:
-    """`health` are the fields the health packs read from this source (health_fields.py): kept in a hashed source too,
-    so the snapshot can be scored, and left out of the diff. A personal value is hashed; an empty one stays empty."""
+def minimise(row: dict, item: dict, health: frozenset = frozenset(), compared: frozenset = frozenset()) -> dict:
+    """`health` are the fields the health packs read from this hashed source (health_fields.py), kept so the snapshot
+    can be scored, and left out of the diff. Only a field a pack compares by value (`compared`) and that is not
+    personal keeps its value; any other health field is hashed with an empty value left empty, enough to answer
+    `is empty`."""
     mode = item.get("mode", "full")
     keep = [re.compile(p) for p in item.get("keep", [])]
     out = {}
@@ -114,8 +116,10 @@ def minimise(row: dict, item: dict, health: frozenset = frozenset()) -> dict:
             out[f] = v
         elif mode == "hashed" and f not in health and not any(p.search(f) for p in keep):
             continue
-        elif PII.search(f):
+        elif f in health and (PII.search(f) or f not in compared):
             out[f] = v if v in EMPTY else h(v)
+        elif PII.search(f):
+            out[f] = h(v)
         else:
             out[f] = v
     if mode == "hashed":  # volatile fields stay out of the hash, or every sign-in would read as a change
@@ -157,10 +161,11 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
                "error": None if oks else recs[0][1].get("error"),
                "field_errors": {k: v for _, r in recs for k, v in (r.get("field_errors") or {}).items()}}
         item = by_name.get(name, {"mode": "full"})
-        hf = (hp.get(item.get("source") or "") or {}).get("fields", set())
+        hd = hp.get(item.get("source") or "") or {}
         kp = [re.compile(x) for x in item.get("keep", [])]
-        health = (frozenset(f for f in hf if not any(x.search(f) for x in kp))  # a kept field stays in the diff
+        health = (frozenset(f for f in hd.get("fields", ()) if not any(x.search(f) for x in kp))  # a kept field stays in the diff
                   if item.get("mode") == "hashed" and not item.get("query") else frozenset())
+        compared = frozenset(hd.get("compared", ()))
         rows: dict[str, dict] = {}
         for d, r0 in recs:
             for p in r0.get("parts", []):  # all-field reads come back in column chunks that share workdayID
@@ -168,13 +173,17 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
                     for line in f:
                         r = json.loads(line)
                         rows.setdefault(_key(r), {}).update(r)
-        blob = "".join(json.dumps(minimise(rows[k], item, health), sort_keys=True, ensure_ascii=False) + "\n"
+        blob = "".join(json.dumps(minimise(rows[k], item, health, compared), sort_keys=True, ensure_ascii=False) + "\n"
                        for k in sorted(rows)).encode()
         entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
                  "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
                  "volatile": item.get("volatile", [])}
         if health:  # kept for the health score only: never diffed (health_trend.py, TH-026)
             entry["health_fields"] = sorted(health)
+            entry["keep"] = item.get("keep", [])  # what this snapshot kept, whatever the request file says later
+        skipped = sorted({f for _, r in recs for f in (r.get("skipped_fields") or [])})
+        if skipped:  # in the field list but never read: never readable from this snapshot
+            entry["skipped_fields"] = skipped
         if name in deferred:
             entry["parts_failed"] = failed  # account reads that failed or were skipped this run
             entry["accounts_truncated"] = (expanded or {}).get("accounts_truncated", 0)
