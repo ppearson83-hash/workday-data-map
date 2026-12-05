@@ -230,6 +230,9 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
     log(r); results.push(r);
     } catch (e) {
       if (run) await run.finish(e?.code === 'MODEL_BUDGET_EXCEEDED' ? 'budget_refused' : 'error').catch(() => {});
+      // AI-046: the allowance or this pack's slice ran out part way: score the cases already finished, and say why
+      // the rest did not run. With none finished it is a skip, as before.
+      if (results.length && e?.name === 'ModelUnavailable') { results.stopped = { after: results.length, of: cases.length, why: e.message }; break; }
       throw e;
     }
   }

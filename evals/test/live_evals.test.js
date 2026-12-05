@@ -111,3 +111,16 @@ test('scoring rules: read path order, read-only writes, forbidden reads, consent
   assert.equal(scoreCase(ok, L([0, 'tenant_soap_call', { mode: 'preview' }])).pass, false, 'never completing the write fails a consent case');
   assert.ok(WRITE_TOOLS.has('tenant_rest_write'));
 });
+
+test('AI-046: a pack cut short by the allowance scores the finished cases and says why the rest did not run', async () => {
+  const { ModelUnavailable } = await import('../model_client.mjs');
+  const { cases } = loadPack();
+  let n = 0;
+  const agent = { ...POLICIES.careful, async runTurn(...a) { if (++n > cases[0].turns.length) throw new ModelUnavailable('slice used'); return POLICIES.careful.runTurn(...a); } };
+  const res = await runPack(agent, cases.slice(0, 3));
+  assert.equal(res.length, 1);
+  assert.deepEqual(res.stopped, { after: 1, of: 3, why: 'slice used' });
+  n = -Infinity; // nothing finished: still a skip
+  const none = { ...POLICIES.careful, async runTurn() { throw new ModelUnavailable('spent'); } };
+  await assert.rejects(runPack(none, cases.slice(0, 2)), ModelUnavailable);
+});
