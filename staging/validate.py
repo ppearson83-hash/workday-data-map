@@ -164,6 +164,7 @@ def _check(run, files: bool):
     return p, m
 
 
+# MIGRATION RULE MIG-11 (migrate/PLAYBOOK.md)
 def validate(run, files: bool = True) -> dict:
     """The manifest, when the run meets the contract; ContractError listing every problem otherwise."""
     p, m = _check(run, files)

@@ -110,3 +110,57 @@ def test_cycles_join_known_tasks_to_the_process_map():
     assert len({c['id'] for c in cycles}) == len(cycles)
     in_a_cycle = {i for c in cycles for i in c['tasks']}
     assert len(in_a_cycle) >= len(ids) // 2, 'most recurring tasks should sit in an end-to-end cycle'
+
+
+def test_workday_tasks_are_typed_and_secured_by_catalogued_domains():
+    """OPM-007: Workday is tasks as well as business processes. Every Workday item on a task says whether it is a task,
+    a set-up task or a report; a domain, when named, is in the map's catalogue; and the calendar has the recurring
+    set-up work that runs with no business process, such as each pay group's pay periods."""
+    import duckdb
+    doms = {r[0] for r in duckdb.sql(f"select distinct domain from '{os.path.join(ROOT, 'data/domains.parquet')}'").fetchall()}
+    tasks = M['calendar']['tasks']
+    items = [w for t in tasks for w in t['workday']]
+    assert all(w['kind'] in ('task', 'setup', 'report') for w in items)
+    assert all(w['domain'] in doms for w in items if w.get('domain'))
+    setup = [w for w in items if w['kind'] == 'setup']
+    assert setup and sum(bool(w.get('domain')) for w in setup) >= 0.75 * len(setup), 'most set-up tasks name their domain'
+    ids = {t['id'] for t in tasks}
+    assert {'pay_period_schedule', 'complete_pay_period', 'open_next_period', 'currency_rates'} <= ids
+
+
+def test_lenses_index_every_task_by_group_and_role_and_drill_to_steps():
+    """OPM-008: one set of tasks, seen through lenses. Every task appears under each of its security groups and under
+    its business role; group lenses list only process steps (L5) in that group's lane; each task's processes carry
+    their value chain (L1), process group (L2) and steps so the page can drill down and link to #flows."""
+    C = M['calendar']
+    groups = {g['slug']: g for g in C['lenses']['groups']}
+    roles = {r['slug']: r for r in C['lenses']['roles']}
+    for t in C['tasks']:
+        assert t['id'] in roles[t['role_slug']]['tasks'], t['id']
+        for g in t['groups']:
+            assert t['id'] in groups[g['slug']]['tasks'], (t['id'], g['name'])
+        for p in t['processes']:
+            assert p['l1'] and p['l2'] and p['l1_name'], (t['id'], p['bp_id'])
+            assert all(s['mine'] == (s['lane'].lower() in {g['name'].lower() for g in t['groups']}) for s in p['steps'])
+    for g in groups.values():
+        for s in g['steps']:
+            task = next(t for t in C['tasks'] if t['id'] == s['task'])
+            step = next(x for p in task['processes'] if p['bp_id'] == s['bp_id'] for x in p['steps'] if x['id'] == s['id'])
+            assert step['lane'].lower() == g['name'].lower()
+    names = {g['name'] for t in C['tasks'] for g in t['groups']}
+    assert {g['name'] for g in C['lenses']['groups']} == names, 'one lens page per group, none merged by a shared address'
+
+
+def test_personas_hold_catalogued_groups_and_show_their_conflicts():
+    """OPM-009: a persona bundles security groups, often across teams. Its tasks are exactly the tasks done through one
+    of its groups, and the build names where it would approve its own work."""
+    C = M['calendar']
+    P = {p['id']: p for p in C['lenses']['personas']}
+    assert {'payroll_manager', 'financial_controller', 'small_finance_lead'} <= set(P)
+    for p in P.values():
+        held = {g['name'] for g in p['groups']}
+        assert p['tasks'], p['id']
+        assert set(p['tasks']) == {t['id'] for t in C['tasks'] if held & {g['name'] for g in t['groups']}}, p['id']
+        assert all(g['team'] for g in p['groups']), p['id']
+    assert any(x['task'] == 'payment_proposal' for x in P['small_finance_lead']['conflicts']['approves_own']), \
+        'one person proposing and releasing payments must show as a clash'

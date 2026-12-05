@@ -3,12 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { sealCreds, openCreds, keyId } from '../seal.mjs';
+import { sealCreds, openCreds, keyId, tenantPin } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility, personHashes, isPersonToken } from '../server.mjs';
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
+import { _setFetch as _setLiveFetch } from '../../mcp/live.js';
+import { handleBroker, refusal, verifyCaller, _setOidcVerifier, _resetBroker, BROKER_WORKFLOWS, RUN_CALL_CAP, RUN_BYTES_CAP, RAW_BYTES_MAX, _setRawFetch } from '../broker.mjs';
 import { splitConnectionPath, stateConnection, connectionEnv, liveOffered, _resetLiveCache, CACHE_MS } from '../live.mjs';
 
 // Tamper with a sealed value for certain: flip one bit inside the GCM tag (the last 16 decoded bytes). Editing the
@@ -74,6 +76,18 @@ class MemoryStore {
   }
   markPerson(id, by, hashes = [], action = 'person_detected') { this.pt ??= new Set(); for (const h of hashes) if (/^pt_[A-Za-z0-9_-]{43}$/.test(h)) this.pt.add(h); const r = this.rows.get(id); if (!r) return false; r.person_check = 'person'; this.log(id, action, by); return true; }
   isPersonToken(hashes = []) { return hashes.some((h) => this.pt?.has(h)); }
+  brokerBegin(r, cap, byteCap = Infinity) {
+    this.br ??= new Map(); const k = r.run + '#' + r.attempt;
+    const bound = [...this.br.values()].find((x) => x.run === r.run);
+    if (!this.br.has(k)) this.br.set(k, { run: r.run, attempt: r.attempt, conn: bound ? bound.conn : r.conn, workflow: r.workflow, calls: 0, rows: 0, bytes: 0, refusals: 0, last_refusal: null });
+    const row = this.br.get(k);
+    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : row.calls >= cap ? 'run_call_cap' : row.bytes >= byteCap ? 'run_byte_cap' : null;
+    if (code) { this.brokerRefuse(r, code); return { ok: false, code }; }
+    row.calls++; return { ok: true };
+  }
+  brokerEnd(run, attempt, rows, bytes = 0) { const x = this.br?.get(run + '#' + attempt); if (x) { x.rows += rows; x.bytes = (x.bytes || 0) + bytes; } }
+  brokerRefuse(r, code) { this.br ??= new Map(); const k = r.run + '#' + r.attempt; if (!this.br.has(k)) this.br.set(k, { run: r.run, attempt: r.attempt, conn: r.conn, workflow: r.workflow, calls: 0, rows: 0, refusals: 0 }); const x = this.br.get(k); x.refusals++; x.last_refusal = code; }
+  brokerRuns(conn = null) { return [...(this.br?.values() || [])].filter((x) => !conn || x.conn === conn); }
   recordTest(id, status, note, by, person = null, expect = undefined) {
     const r = this.rows.get(id);
     if (!r || (expect !== undefined && r.creds !== expect)) return false;
@@ -1030,4 +1044,273 @@ test('L1: a token already marked on another connection is marked by a plain test
   await post(t, '/connections/test', { id: first.id });
   assert.equal(t.store.get(first.id).person_check, 'person');
   assert.equal(await t.store.isPersonToken(personHashes(t.cfg, first, 'fake-after-rotation-10')), true, 'a marked connection\'s rotated token stays marked');
+});
+
+// ---------------------------------------------------------------- CONN-002: the read-only broker for Actions jobs
+const B_REPO = 'ppearson83-hash/workday-data-map';
+const B_SECRET = { client_secret: 'fake-client-secret-1', refresh_token: 'fake-refresh-token-2' };
+const B_C = { id: 'c_0123456789ab', label: 'Svc', env_kind: 'demo', ui_host: 'impl.wd119.myworkday.com', services_host: 'impl-services1.wd119.myworkday.com', tenant: 'demo_t1' };
+// The OIDC signature is verifyGithubOidc's job (tested with the evals proxy); here a stand-in applies the same claim checks.
+const B_GOOD = { iss: 'https://token.actions.githubusercontent.com', repository: B_REPO, ref: 'refs/heads/main', workflow_ref: `${B_REPO}/.github/workflows/capture.yml@refs/heads/main`,
+  job_workflow_ref: `${B_REPO}/.github/workflows/capture.yml@refs/heads/main`, environment: 'tenant-read', event_name: 'workflow_dispatch', run_id: '9001', run_attempt: '1', sha: 'a'.repeat(40), actor_id: '1' };
+const btok = (claims = {}) => 'h.' + Buffer.from(JSON.stringify({ ...B_GOOD, ...claims })).toString('base64url') + '.s';
+_setOidcVerifier(async (token, { workflow, audience }) => {
+  const c = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+  assert.equal(audience, 'workday-data-map-broker');
+  if (c.ref !== 'refs/heads/main') throw new Error('ref');
+  if (c.workflow_ref !== `${B_REPO}/${workflow}@refs/heads/main`) throw new Error('workflow');
+  return c;
+});
+
+const bsent = [];
+function bsetup({ settings = {}, person_check = 'not_worker', method = 'refresh_token', status = 'ready', jobs = ['capture.yml'] } = {}) {
+  _resetLimits(); _resetBroker(); bsent.length = 0;
+  const store = sqlStore();
+  const add = (row, sec = B_SECRET) => {
+    store.upsert({ ...row, method, status, settings: JSON.stringify({ client_id: 'cid-1', owner_of_record: 'HR systems lead', grant: 'ISSG_Map', service_account: true, jobs, ...settings }), creds: sealCreds(SEAL, { ...row, method }, sec) }, 'owner');
+    if (person_check === 'person') store.markPerson(row.id, 'test');
+    else if (person_check) store.recordTest(row.id, status, 'test', 'test', person_check);
+  };
+  add(B_C);
+  const env = { CONNECTIONS_SEALING_KEY: SEAL, LIVE_SEALING_KEY: 'l'.repeat(40), TENANT_CONNECTIONS: store, PUBLIC_BASE_URL: 'https://map.test', CONNECTIONS_GITHUB_OWNERS: '1', GITHUB_OAUTH_CLIENT_ID: 'Iv1.fakeclient01', GITHUB_OAUTH_CLIENT_SECRET: 'x'.repeat(40) };
+  const tokenHandler = async (url, init) => {
+    bsent.push({ url: String(url), method: init.method || 'GET', body: init.body });
+    return new Response(JSON.stringify({ access_token: 'fake-access-3', refresh_token: B_SECRET.refresh_token, expires_in: 3600 }), { status: 200 });
+  };
+  _setWorkdayFetch(tokenHandler);
+  _setLiveFetch(async (url, opts = {}) => {
+    bsent.push({ url: String(url), method: opts.method || 'GET', body: opts.body, auth: opts.headers?.Authorization });
+    const u = new URL(url);
+    if (u.pathname.endsWith('/data')) return { ok: true, status: 200, text: async () => JSON.stringify({ total: 2, data: [{ workdayID: 'p1' }, { workdayID: 'p2' }] }) };
+    if (u.pathname.includes('/ccx/service/')) return { ok: true, status: 200, text: async () => '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:Get_Locations_Response xmlns:wd="urn:com.workday/bsvc"><wd:Response_Results><wd:Total_Results>0</wd:Total_Results><wd:Total_Pages>1</wd:Total_Pages></wd:Response_Results><wd:Response_Data/></wd:Get_Locations_Response></env:Body></env:Envelope>' };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ id: 'x' }], total: 1 }) };
+  });
+  const call = (body, claims = {}, extra = {}) => handleBroker({ method: 'POST', ip: '9.9.9.9', headers: { authorization: 'Bearer ' + btok(claims), 'content-type': 'application/json', ...extra }, body: JSON.stringify({ connection: B_C.id, tenant: B_C.tenant, tool: 'wql', args: { query: 'SELECT workdayID FROM allWorkers', limit: 10 }, ...body }) }, env);
+  return { store, env, call, add };
+}
+const bcode = (r) => JSON.parse(r.body).error;
+
+test('CONN-002 broker: a read goes through: the Worker makes one GET on the connection\'s own host and returns rows, no token', async () => {
+  const t = bsetup();
+  const logs = []; const orig = console.log; console.log = (l) => logs.push(l);
+  let r; try { r = await t.call({}); } finally { console.log = orig; }
+  assert.equal(r.status, 200, r.body);
+  assert.equal(r.headers['Cache-Control'], 'no-store');
+  const j = JSON.parse(r.body);
+  assert.equal(j.rows.length, 2);
+  assert.ok(!r.body.includes('fake-access-3') && !r.body.includes(B_SECRET.refresh_token) && !r.body.includes(B_SECRET.client_secret), 'no secret in the reply');
+  const reads = bsent.filter((x) => !x.url.endsWith('/token'));
+  assert.equal(reads.length, 1);
+  assert.equal(reads[0].method, 'GET');
+  assert.ok(reads[0].url.startsWith(`https://${B_C.services_host}/ccx/api/wql/v1/${B_C.tenant}/data?`));
+  const line = JSON.parse(logs.find((l) => String(l).includes('"audit":"broker"')));
+  assert.equal(line.status, 'ok'); assert.equal(line.rows, 2); assert.equal(line.source, 'wql:allWorkers'); assert.equal(line.run_id, '9001');
+  assert.ok(!JSON.stringify(logs).includes('fake-'), 'no secret in the log');
+  assert.ok(!JSON.stringify(logs).includes('SELECT'), 'no query text in the log');
+  const [run] = t.store.brokerRuns(B_C.id);
+  assert.equal(run.calls, 1); assert.equal(run.rows, 2); assert.equal(run.workflow, 'capture.yml');
+  // the access token is cached per connection: a second call makes no token request
+  await t.call({}); assert.equal(bsent.filter((x) => x.url.endsWith('/token')).length, 1);
+});
+
+test('CONN-002 broker: callers: only main, an allow-listed workflow (also as the job workflow), tenant-read and a known event', async () => {
+  const t = bsetup();
+  const cases = {
+    'a branch': { ref: 'refs/heads/feature', workflow_ref: `${B_REPO}/.github/workflows/capture.yml@refs/heads/feature` },
+    'another workflow': { workflow_ref: `${B_REPO}/.github/workflows/ci.yml@refs/heads/main`, job_workflow_ref: `${B_REPO}/.github/workflows/ci.yml@refs/heads/main` },
+    'a reusable workflow standing in': { job_workflow_ref: `${B_REPO}/.github/workflows/other.yml@refs/heads/main` },
+    'tenant-write': { environment: 'tenant-write' },
+    'no environment': { environment: undefined },
+    'a pull request': { event_name: 'pull_request' },
+    'pull_request_target': { event_name: 'pull_request_target' },
+    'an unknown event': { event_name: 'issue_comment' },
+  };
+  for (const [name, claims] of Object.entries(cases)) assert.equal((await t.call({}, claims)).status, 401, name);
+  assert.equal((await handleBroker({ method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }, t.env)).status, 401, 'no token');
+  assert.equal((await handleBroker({ method: 'GET', headers: {} }, t.env)).status, 405);
+  for (const w of BROKER_WORKFLOWS) assert.equal((await verifyCaller(btok({ workflow_ref: `${B_REPO}/.github/workflows/${w}@refs/heads/main`, job_workflow_ref: `${B_REPO}/.github/workflows/${w}@refs/heads/main` }))).workflow, w);
+  assert.equal(bsent.length, 0, 'nothing reached Workday');
+});
+
+test('CONN-002 broker: connections: Authorise, inconclusive, a person, a reused person token, an unticked workflow and ISU are refused', async () => {
+  for (const [name, opts, want] of [
+    ['oauth_code', { method: 'oauth_code' }, 'not_eligible'],
+    ['inconclusive', { person_check: 'inconclusive' }, 'not_eligible'],
+    ['never checked', { person_check: null }, 'not_eligible'],
+    ['a person', { person_check: 'person' }, 'not_eligible'],
+    ['not attested', { settings: { service_account: false } }, 'not_eligible'],
+    ['last test failed', { status: 'failing' }, 'not_eligible'],
+    ['workflow not ticked', { jobs: ['tenant-daily.yml'] }, 'not_allowed_for_workflow'],
+    ['no jobs ticked', { jobs: [] }, 'not_allowed_for_workflow'],
+    ['isu (not served in step 1)', { method: 'isu_password' }, 'method_not_served'],
+  ]) {
+    const t = bsetup(opts);
+    const r = await t.call({});
+    assert.equal(r.status, 403, name); assert.equal(bcode(r), want, name);
+    assert.equal(bsent.length, 0, `${name}: nothing reached Workday`);
+    assert.equal(t.store.brokerRuns(B_C.id)[0]?.refusals, 1, `${name}: the refusal is on the run's row`);
+  }
+  // L1: a token found to be a person's elsewhere is refused although this row says not_worker
+  const t = bsetup();
+  t.store.markPerson('c_ffffffffffff', 'x', personHashes(connectionsConfig(t.env), B_C, B_SECRET.refresh_token));
+  assert.equal(bcode(await t.call({})), 'not_eligible');
+  assert.equal((await t.call({ connection: 'c_eeeeeeeeeeee' })).status, 403, 'unknown connection');
+});
+
+test('CONN-002 broker: a run is bound to one connection and its own tenant; a re-run attempt may only use the same connection', async () => {
+  const t = bsetup();
+  t.add({ ...B_C, id: 'c_222222222222', label: 'Other' });
+  assert.equal((await t.call({})).status, 200);
+  assert.equal(bcode(await t.call({ connection: 'c_222222222222' })), 'run_bound_to_other_connection');
+  assert.equal(bcode(await t.call({ connection: 'c_222222222222' }, { run_attempt: '2' })), 'run_bound_to_other_connection');
+  assert.equal((await t.call({}, { run_attempt: '2' })).status, 200);
+  assert.equal(bcode(await t.call({ tenant: 'other_tenant' }, { run_id: '9002' })), 'tenant_mismatch');
+  // the cap per run
+  for (let i = 0; i < RUN_CALL_CAP; i++) t.store.brokerBegin({ run: '9001', attempt: 1, conn: B_C.id, workflow: 'capture.yml' }, RUN_CALL_CAP);
+  assert.equal(bcode(await t.call({})), 'run_call_cap');
+});
+
+test('CONN-002 broker: read-only: no write shape gets through, and SOAP is a catalogue Get_ with a Worker-built envelope', async () => {
+  const t = bsetup();
+  for (const args of [{ query: 'DELETE FROM x' }, { query: 'SELECT a FROM b; SELECT c FROM d' }]) assert.equal(bcode(await t.call({ args })), 'rule');
+  assert.equal(bcode(await t.call({ tool: 'rest', args: { service: 'common', version: 'v1', resource: '../../x' } })), 'rule');
+  assert.equal(bcode(await t.call({ tool: 'rest', args: { service: 'common', version: 'v1', resource: 'workers', method: 'DELETE' } })), 'rule', 'no method argument exists');
+  assert.equal(bcode(await t.call({ tool: 'rest', args: { service: 'https://evil.example', version: 'v1', resource: 'x' } })), 'rule', 'no host argument');
+  assert.equal(bcode(await t.call({ tool: 'write', args: {} })), 'bad_request');
+  assert.equal(bcode(await t.call({ tool: 'soap_get', args: { service: 'Human_Resources', operation: 'Put_Location', request_xml: '' } })), 'rule');
+  assert.equal(bcode(await t.call({ tool: 'soap_get', args: { service: 'Human_Resources', operation: 'Get_Locations', request_xml: '<!DOCTYPE x [<!ENTITY e "x">]><wd:A/>' } })), 'rule');
+  assert.equal(bcode(await t.call({ tool: 'soap_get', args: { service: 'Human_Resources', operation: 'Get_Locations', request_xml: '<x:Evil/>' } })), 'rule', 'only wd: elements');
+  assert.equal(bcode(await t.call({ tool: 'soap_get', args: { service: 'Human_Resources', operation: 'Get_Locations', request_xml: '<Evil/>' } })), 'rule');
+  const ok = await t.call({ tool: 'soap_get', args: { service: 'Human_Resources', operation: 'Get_Locations' } });
+  assert.equal(ok.status, 200, ok.body);
+  for (const m of ['PUT', 'PATCH', 'DELETE']) assert.equal((await handleBroker({ method: m, headers: {} }, t.env)).status, 405, m);
+  // every request that left the Worker: the token POST, GETs, and SOAP Get_ POSTs only
+  for (const x of bsent) {
+    if (x.url.endsWith(`/ccx/oauth2/${B_C.tenant}/token`)) { assert.equal(x.method, 'POST'); continue; }
+    assert.ok(x.url.startsWith(`https://${B_C.services_host}/`), x.url);
+    if (x.method === 'POST') assert.match(x.body, /<wd:Get_[A-Za-z_]+_Request /); else assert.equal(x.method, 'GET');
+  }
+});
+
+test('CONN-002 broker: refusal() holds person_check === not_worker on its own, even past an eligible-looking row', async () => {
+  const t = bsetup();
+  const cfg = connectionsConfig(t.env);
+  const base = { ...B_C, method: 'refresh_token', status: 'ready', creds: 'x', settings: JSON.stringify({ client_id: 'cid-1', owner_of_record: 'o', grant: 'g', service_account: true, jobs: ['capture.yml'] }) };
+  assert.equal(await refusal(cfg, t.store, { ...base, person_check: 'not_worker' }, 'capture.yml', B_SECRET), null);
+  // jobEligibility() is bypassed here by a row whose method passes it but whose person_check would not: only the
+  // broker's own line refuses these (defence in depth).
+  for (const pc of ['inconclusive', null, 'person', 'something_new']) {
+    assert.equal(await refusal(cfg, t.store, { ...base, person_check: pc, method: 'refresh_token' }, 'capture.yml', B_SECRET, { skipEligibility: true }), 'not_eligible', String(pc));
+  }
+});
+
+// ---- CONN-002 step 2: bulk pass-through tools, the tenant pin and report_owner (Security notes on step 2) ----
+function rawSetup(opts = {}, reply = () => new Response('{"total":1,"data":[{"workdayID":"p1"}]}', { status: 200, headers: { 'content-type': 'application/json', 'x-wd-internal': 'leak' } })) {
+  const t = bsetup({ settings: { report_owner: 'wd-owner01', ...(opts.settings || {}) }, ...opts });
+  const raw = [];
+  _setRawFetch(async (url, init) => { raw.push({ url: String(url), method: init.method, auth: init.headers?.Authorization }); return reply(String(url)); });
+  const rcall = (tool, args, extra = {}) => t.call({ tool, args, ...extra });
+  return { ...t, raw, rcall };
+}
+const WQ = 'SELECT workdayID FROM allWorkers';
+
+test('CONN-002 step 2: wql_data passes Workday\'s body through as JSON text with only the broker\'s headers, one GET, bytes counted', async () => {
+  const t = rawSetup();
+  const logs = []; const orig = console.log; console.log = (l) => logs.push(l);
+  let r; try { r = await t.rcall('wql_data', { query: WQ, limit: 1000, offset: 2000 }); } finally { console.log = orig; _setRawFetch(null); }
+  assert.equal(r.status, 200, r.body);
+  assert.equal(r.body, '{"total":1,"data":[{"workdayID":"p1"}]}');
+  assert.equal(r.headers['Content-Type'], 'application/json'); assert.equal(r.headers['Cache-Control'], 'no-store');
+  assert.ok(!Object.keys(r.headers).some((k) => k.toLowerCase().startsWith('x-wd')), 'no Workday header passes through');
+  assert.equal(t.raw.length, 1); assert.equal(t.raw[0].method, 'GET');
+  const u = new URL(t.raw[0].url);
+  assert.equal(u.host, B_C.services_host); assert.equal(u.pathname, `/ccx/api/wql/v1/${B_C.tenant}/data`);
+  assert.deepEqual([u.searchParams.get('query'), u.searchParams.get('limit'), u.searchParams.get('offset')], [WQ, '1000', '2000']);
+  const line = JSON.parse(logs.find((l) => String(l).includes('"audit":"broker"')));
+  assert.equal(line.bytes, r.body.length); assert.equal(line.source, 'wql:allWorkers');
+  assert.ok(!JSON.stringify(line).includes('p1') && !JSON.stringify(line).includes(B_C.tenant), 'no row or tenant in the log');
+  assert.equal(t.store.brokerRuns(B_C.id)[0].bytes, r.body.length);
+});
+
+test('CONN-002 step 2: every wql_data page passes checkRead, and limit/offset are integers in range', async () => {
+  const t = rawSetup();
+  try {
+    for (const args of [{ query: 'DELETE FROM x', limit: 10 }, { query: 'SELECT a FROM b; SELECT c FROM d', limit: 10 }, { query: WQ, limit: 0 }, { query: WQ, limit: 10001 },
+      { query: WQ, limit: '10' }, { query: WQ, limit: 1.5 }, { query: WQ, limit: 10, offset: -1 }, { query: WQ, limit: 10, extra: 1 }])
+      assert.equal(bcode(await t.rcall('wql_data', args)), 'rule', JSON.stringify(args));
+    assert.equal(t.raw.length, 0, 'nothing reached Workday');
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: wql_meta ids are one plain segment (no dots, slashes or %-escapes) and the path has its fixed shape', async () => {
+  const t = rawSetup();
+  try {
+    for (const id of ['..', '.', 'a/b', 'a.b', '%2e%2e', 'a%2Fb', 'a?b', 'x'.repeat(101), '']) assert.equal(bcode(await t.rcall('wql_meta', { id })), 'rule', id);
+    assert.equal(bcode(await t.rcall('wql_meta', { part: 'fields' })), 'rule', 'part needs an id');
+    assert.equal(bcode(await t.rcall('wql_meta', { id: 'abc', part: 'other' })), 'rule');
+    assert.equal(t.raw.length, 0);
+    assert.equal((await t.rcall('wql_meta', { id: 'f2a$9-x_~', part: 'fields', limit: 100, offset: 100 })).status, 200);
+    assert.equal((await t.rcall('wql_meta', { alias: 'allWorkers' })).status, 200);
+    assert.deepEqual(t.raw.map((x) => new URL(x.url).pathname + new URL(x.url).search), [
+      `/ccx/api/wql/v1/${B_C.tenant}/dataSources/f2a%249-x_~/fields?limit=100&offset=100`, `/ccx/api/wql/v1/${B_C.tenant}/dataSources?alias=allWorkers`]);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: report_data fills only the report_owner placeholder; a job-supplied other owner is refused', async () => {
+  const t = rawSetup();
+  try {
+    assert.equal((await t.rcall('report_data', { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { Effective_as_of: '2026-01-01' } })).status, 200);
+    assert.equal((await t.rcall('report_data', { owner: 'wd-owner01', report: 'TB_Org' })).status, 200, 'the same name is the same owner');
+    const u = new URL(t.raw[0].url);
+    assert.equal(u.pathname, `/ccx/service/customreport2/${B_C.tenant}/wd-owner01/TB_Org`);
+    assert.equal(u.searchParams.get('format'), 'json'); assert.equal(u.searchParams.get('Effective_as_of'), '2026-01-01');
+    for (const args of [{ owner: 'someone_else', report: 'TB_Org' }, { owner: '{{tenant:other}}', report: 'TB_Org' }, { owner: '{{tenant:report_owner}}', report: '../x' },
+      { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { format: 'csv' } }, { owner: '{{tenant:report_owner}}', report: 'TB_Org', params: { Format: 'csv' } }])
+      assert.equal(bcode(await t.rcall('report_data', args)), 'rule', JSON.stringify(args));
+    const none = rawSetup({ settings: { report_owner: undefined } });
+    assert.equal(bcode(await none.rcall('report_data', { owner: '{{tenant:report_owner}}', report: 'TB_Org' })), 'rule', 'no report_owner set: refused');
+    assert.equal(none.raw.length, 0);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: a Workday error or an oversized body returns a fixed code, never Workday\'s text; the per-run byte cap holds', async () => {
+  let t = rawSetup({}, () => new Response('Invalid tenant demo_t1 secret detail', { status: 400 }));
+  try {
+    const r = await t.rcall('wql_data', { query: WQ, limit: 10 });
+    assert.equal(r.status, 502); assert.deepEqual(JSON.parse(r.body), { error: 'workday_error', workday_status: 400 });
+    t = rawSetup({}, () => new Response('x'.repeat(RAW_BYTES_MAX + 1), { status: 200 }));
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'too_large');
+    t = rawSetup({}, () => new Response('{}', { status: 200, headers: { 'content-length': String(RAW_BYTES_MAX + 1) } }));
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'too_large');
+    t = rawSetup();
+    assert.equal((await t.rcall('wql_data', { query: WQ, limit: 10 })).status, 200);
+    t.store.brokerEnd('9001', 1, 0, RUN_BYTES_CAP);
+    assert.equal(bcode(await t.rcall('wql_data', { query: WQ, limit: 10 })), 'run_byte_cap');
+    assert.equal(t.raw.length, 1);
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: the tenant pin (current or old key) stands in for the tenant name; a wrong pin is refused', async () => {
+  const t = rawSetup();
+  try {
+    const c = t.store.get(B_C.id);
+    const pin = tenantPin(SEAL, c);
+    assert.match(pin, /^tp_[A-Za-z0-9_-]{22}$/);
+    assert.equal((await t.call({ tenant: undefined, pin, tool: 'wql_data', args: { query: WQ, limit: 10 } })).status, 200);
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: 'tp_' + 'A'.repeat(22), tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'tenant_mismatch');
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: tenantPin('z'.repeat(40), c), tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'tenant_mismatch');
+    assert.notEqual(tenantPin('n'.repeat(40), c), pin, 'a new sealing key gives a new pin');
+    // During a rotation the old key's pin is still accepted.
+    t.env.CONNECTIONS_SEALING_KEY_OLD = SEAL; t.env.CONNECTIONS_SEALING_KEY = 'n'.repeat(40);
+    t.store.upsert({ ...c, creds: sealCreds('n'.repeat(40), { ...B_C, method: 'refresh_token' }, B_SECRET) }, 'owner');
+    assert.equal((await t.call({ tenant: undefined, pin, tool: 'wql_data', args: { query: WQ, limit: 10 } }, { run_id: '9002' })).status, 200);
+    assert.equal((await t.call({ tenant: undefined, pin: tenantPin('n'.repeat(40), c), tool: 'wql_data', args: { query: WQ, limit: 10 } }, { run_id: '9003' })).status, 200);
+    assert.equal(bcode(await t.call({ tenant: undefined, pin: 'nonsense', tool: 'wql_data', args: { query: WQ, limit: 10 } })), 'bad_request');
+  } finally { _setRawFetch(null); }
+});
+
+test('CONN-002 step 2: the Durable Object passes every broker argument on (the byte cap and bytes)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../worker/index.js', import.meta.url), 'utf8');
+  assert.match(src, /async brokerBegin\(\.\.\.a\) \{ return this\.core\.brokerBegin\(\.\.\.a\); \}/);
+  assert.match(src, /async brokerEnd\(\.\.\.a\) \{ return this\.core\.brokerEnd\(\.\.\.a\); \}/);
 });

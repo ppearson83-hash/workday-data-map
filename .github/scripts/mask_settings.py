@@ -13,6 +13,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
+# MIGRATION RULE MIG-14 (migrate/PLAYBOOK.md)
 MIN = 4  # shorter strings ("true", "v1") would mask ordinary words all over the log
 
 

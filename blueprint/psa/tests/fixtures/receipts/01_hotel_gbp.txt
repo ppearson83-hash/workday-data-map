@@ -1,0 +1,10 @@
+Riverside Hotel London
+12 Bankside, London SE1
+Invoice 88412
+Date: 14 Nov 2026
+Room, 2 nights          238.00
+Breakfast                24.00
+Subtotal                262.00
+VAT 20%                  43.67 incl.
+TOTAL GBP               262.00
+Card ending 0000

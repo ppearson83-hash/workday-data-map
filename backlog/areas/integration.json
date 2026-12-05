@@ -794,7 +794,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-027",
@@ -945,7 +945,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-033",
@@ -969,7 +969,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-034",
@@ -1228,7 +1228,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "INT-044",
@@ -1253,7 +1253,7 @@
    "depends_on": [
     "INT-033"
    ],
-   "status": "picked"
+   "status": "done"
   }
  ]
 }
