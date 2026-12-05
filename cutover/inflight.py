@@ -112,7 +112,8 @@ def outcome(item, cutover, target):
             return 're_raise', 'the delegation covers only some processes in Workday; re-create it in the inbox for those processes'
         if (ends - max(_day(item.get('from')) or cutover, cutover)).days >= 366:
             return 're_raise', 'the delegation runs longer than a year, the most the approvals inbox allows'
-        return 'carried', 'continues as a dated delegation in the approvals inbox'
+        # Never carried: only the delegator may hand someone their approvals (core 0062, Platform review R3-2).
+        return 're_raise', 'the delegator re-creates it in the approvals inbox; delegations are not carried'
     decided = _day(item.get('decided_on'))
     if status in DECIDED or (decided is not None and decided < cutover):
         return 'closed', 'decided in Workday before cutover'

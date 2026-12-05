@@ -50,10 +50,9 @@ ITEMS = [
     item('JOB-RAISEDSELF', 'job_change', awaiting='WD-1', requester='WD-3', subject='EMP-3', request={'pay': {'amount': 100000}}),  # own raise
     item('JOB-PEER', 'job_change', awaiting='WD-1', requester='WD-6', subject='EMP-4', request={'pay': {'amount': 100000}}),  # no role
     item('JOB-PEERAPP', 'job_change', awaiting='WD-6', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 100000}}),  # not routed
-    item('JOB-DELEG', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'reason': 'carried'}),  # 1 delegated to 2
+    item('JOB-WDDELEGATE', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 100000}}),  # 1 delegated to 2 in Workday
     item('DEL-OK', 'delegation', delegator='WD-5', delegate='WD-6', **{'from': '2026-06-01', 'to': '2026-08-01'}),
     item('DEL-MGR', 'delegation', delegator='WD-1', delegate='WD-2', **{'from': '2026-06-01', 'to': '2026-08-01'}),
-    item('DEL-CLASH', 'delegation', delegator='WD-1', delegate='WD-3', **{'from': '2026-06-01', 'to': '2026-08-01'}),  # JOB-OK is about WD-3
     item('DEL-LONG', 'delegation', delegator='WD-4', delegate='WD-6', **{'from': '2026-06-01', 'to': '2028-08-01'}),
     item('DEL-SCOPED', 'delegation', delegator='WD-4', delegate='WD-6', scope='Expense Report', **{'from': '2026-06-01', 'to': '2026-08-01'}),
     item('EXP-1', 'expense_report', awaiting='WD-2', requester='WD-4', subject='DOC-1'),
@@ -140,7 +139,8 @@ def test_carried_items_load_once_with_every_check(env):
     r = load(env, env['workday'], env['loader'])
     assert r.returncode == 0, r.stderr
     got, rep = outcomes(env['workday'])
-    assert rep['balanced'] and rep['carried_items'] == len(ITEMS) - 2      # cutover/inflight.py re-raised DEL-LONG and DEL-SCOPED
+    # cutover/inflight.py re-raises every delegation: only the delegator may re-create one, in the inbox (R3-2).
+    assert rep['balanced'] and rep['carried_items'] == len([i for i in ITEMS if i['kind'] != 'delegation'])
     assert got['JOB-OK'][0] == 'loaded'
     assert got['JOB-SELF'][0] == 're_raise' and 'about or who raised it' in got['JOB-SELF'][1]
     assert got['JOB-NOPOS'] == ('re_raise', 'the position it names was not loaded')
@@ -152,10 +152,9 @@ def test_carried_items_load_once_with_every_check(env):
     assert got['JOB-RAISEDSELF'] == ('re_raise', 'the change was raised by the person it is about')
     assert got['JOB-PEER'] == ('re_raise', 'whoever raised it holds no role that could start this change')
     assert got['JOB-PEERAPP'] == ('re_raise', 'the Workday approver is not who the blueprint routes the change to')
-    assert got['JOB-DELEG'][0] == 'loaded' and got['DEL-MGR'][0] == 'loaded'
-    assert got['DEL-OK'][0] == 'loaded'
-    assert got['DEL-CLASH'] == ('re_raise', 'the delegate has a request waiting for the delegator')
-    assert 'DEL-LONG' not in got and 'DEL-SCOPED' not in got
+    # A Workday delegate is not the routed approver, and the delegation is not carried, so the change is re-raised.
+    assert got['JOB-WDDELEGATE'] == ('re_raise', 'the Workday approver is not who the blueprint routes the change to')
+    assert not any(k.startswith('DEL-') for k in got)
     assert got['EXP-1'][0] == 're_raise'
     # What landed: the instance, its open task for the approver, the request with blueprint ids, the dated delegation.
     row = psql(env['db'], """select i.bp_type || '|' || i.status || '|' || t.step_key || '|' || t.status || '|' ||
@@ -165,21 +164,17 @@ def test_carried_items_load_once_with_every_check(env):
                              from bp_instance i join bp_task t on t.bp_instance_id = i.id
                              join external_ref r on r.internal_id = i.id and r.object = 'bp_instance' and r.external_id = 'JOB-OK'""")
     assert row == 'change_job|in_progress|manager_approval|open|true|100000|review|["manager_approval"]'
-    assert psql(env['db'], "select (select d.valid_during::text from task_delegation d join event_log e on e.id = d.event_id where e.payload->>'workday_id' = 'DEL-OK')") == '[2026-07-01,2026-08-02)'   # from cutover day
+    assert psql(env['db'], "select count(*) from task_delegation") == '0'
     batch = psql(env['db'], "select id from load_batch where source like 'cutover:%' and finished_at is not null")
     assert psql(env['db'], f"select op || ':' || table_name || ':' || count(*) from load_batch_row where load_batch_id = {batch} "
                            "group by op, table_name order by 1").splitlines() == \
-        ['insert:bp_instance:3', 'insert:bp_task:4', 'insert:task_delegation:2', 'ref:bp_instance:3']
-    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '5'
-    # A change Workday's approver holds by delegation stays with the routed manager; the carried delegation shows it to them.
-    assert psql(env['db'], """select t.assignee_person_id = (select internal_id from external_ref where external_id = 'WD-1')
-                             from bp_task t join external_ref r on r.internal_id = t.bp_instance_id and r.external_id = 'JOB-DELEG'""") == 't'
+        ['insert:bp_instance:2', 'insert:bp_task:3', 'ref:bp_instance:2']
+    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '2'
     # A rerun loads nothing twice.
     r = load(env, env['workday'], env['loader'])
     assert r.returncode == 0, r.stderr
     again, _ = outcomes(env['workday'])
-    assert again['JOB-OK'][0] == again['DEL-OK'][0] == 'already_loaded'
-    assert psql(env['db'], "select count(*) from event_log where payload->>'workday_id' = 'DEL-OK'") == '1'
+    assert again['JOB-OK'][0] == 'already_loaded'
 
 
 def test_only_change_job_goes_through_the_core_function(env):
@@ -228,3 +223,13 @@ def test_a_scoped_or_unbounded_delegation_is_refused_by_the_core_function(env):
       select core_load_inflight('{"delegations": [{"id_key": "X", "delegator_workday_id": "WD-5", "delegate_workday_id": "WD-6",
         "valid_during": "[2026-07-01,2026-08-01)", "bp_types": "change_job"}]}');""", env['loader'], check=False)
     assert r.returncode != 0 and 'list of known process types' in r.stderr
+
+
+def test_a_delegation_sent_to_the_core_function_is_never_loaded(env):
+    # Even a well-formed delegation is re-raised: the loader cannot hand anyone a manager's approvals (R3-2).
+    out = psql(env['db'], """select core_open_load_batch('t', 's');
+      select core_load_inflight('{"delegations": [{"id_key": "DX", "delegator_workday_id": "WD-1", "delegate_workday_id": "WD-6",
+        "valid_during": "[2026-07-01,2026-08-01)", "bp_types": null}]}');""", env['loader'])
+    res = json.loads(out.splitlines()[-1])['results']
+    assert res == [{'workday_id': 'DX', 'outcome': 're_raise', 'reason': 'the delegator re-creates the delegation in the new system'}]
+    assert psql(env['db'], "select count(*) from task_delegation") == '0'

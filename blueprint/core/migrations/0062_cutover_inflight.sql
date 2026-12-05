@@ -1,5 +1,5 @@
--- INT-026 shared core, migration 0062: carry the approvals and delegations still open in Workday at cutover into the
--- one approvals inbox, through a least-privilege login.
+-- INT-026 shared core, migration 0062: carry the approvals still open in Workday at cutover into the one approvals
+-- inbox, through a least-privilege login. Delegations are listed for their delegators to re-create, never loaded.
 --
 -- Before: cutover/inflight.py (INT-026 slice 1) listed every open item per manager and wrote the rows a carried item
 -- becomes (landing.json, in the private store), but nothing could load them; a carried job change or delegation had to
@@ -17,16 +17,16 @@
 --   {request, route} so hr_event_apply and its route guard hold on approval; the approver sees the same diff and checks;
 --   every route step is posted as the plan assigns it. The requester must hold a role that could start the change for
 --   the subject (and at any new team or position), and must not be the subject; the Workday approver must be the plan's
---   manager-step assignee, or someone they delegated to in Workday with that delegation carried in the same call.
+--   manager-step assignee (a Workday delegate is a routing difference, since delegations are not carried).
 --   Anything else is re-raised: the loader never chooses who raised or who approves a change.
 -- * Segregation of duties as the inbox applies it (0020): a carried approval is never assigned to the person it is
---   about or to whoever raised it, nor to someone who has left, and a delegation meets inbox_delegate's limits (a current
---   employee, at most a year, starting within a year, and not handing the delegate a decision on their own request that
---   waits for the delegator), checked against what is open after the instances.
+--   about or to whoever raised it, nor to someone who has left.
+-- * Delegations are always re-raised: a delegation hands someone a manager's approvals, so only the delegator may
+--   create it, with inbox_delegate and its checks (Platform review R3-2). The cutover list tells each delegator which of
+--   theirs to re-create. A malformed bp_types is still refused, never widened.
 -- * Only change_job is carried here, and this function refuses any other process. Finance documents are re-raised by
 --   cutover/load.py: staging does not yet carry draft documents, and only FIN-021's routing may start their approval.
--- * Reruns are idempotent: an instance already named by its Workday id, or a delegation already loaded from the same
---   Workday id, comes back as already_loaded.
+-- * Reruns are idempotent: an instance already named by its Workday id comes back as already_loaded.
 -- * Errors carry SQLSTATE, message and constraint name only, never the DETAIL with the failing row.
 -- No table grows and no data is rewritten (upgrade_growth.csv unchanged).
 
@@ -83,7 +83,7 @@ security definer set search_path = pg_catalog, pg_temp as $f$
             else false end)
 $f$;
 
--- Carry job changes and delegations. p: {"instances": [{id, bp_type, bp_version, workday_id, subject_workday_id,
+-- Carry job changes; list delegations to re-create. p: {"instances": [{id, bp_type, bp_version, workday_id, subject_workday_id,
 -- initiator_workday_id, effective_date, request, task: {id, step_key, assignee_role, owning_role, assignee_workday_id}}],
 -- "delegations": [{id_key, delegator_workday_id, delegate_workday_id, valid_during, bp_types}]}.
 -- Returns {"results": [{workday_id, outcome: loaded | already_loaded | re_raise, reason}]}.
@@ -168,18 +168,13 @@ begin
       elsif not exists (select 1 from jsonb_array_elements(plan->'route') x where x->>'step_key' = 'manager_approval') then
         why := 'the blueprint routes the change without a manager step';
       else
-        -- The Workday approver must be who the blueprint routes the manager step to, or someone that person delegated
-        -- to in Workday with the delegation carried in this same call. Any other approver is a routing difference.
+        -- The Workday approver must be who the blueprint routes the manager step to. Any other approver (a Workday
+        -- delegate included, since delegations are not carried) is a routing difference.
         select (x->>'assignee_person_id')::uuid, (x->>'normal_assignee_person_id')::uuid into routed, norm
           from jsonb_array_elements(plan->'route') x where x->>'step_key' = 'manager_approval' limit 1;
         if routed is null then
           why := 'the blueprint finds nobody to route the manager step to';
-        elsif approver is distinct from routed and approver is distinct from norm
-              and not exists (select 1 from jsonb_array_elements(coalesce(p->'delegations', '[]')) g
-                              where @s.cutover_ref('worker', g->>'delegator_workday_id') in (routed, norm)
-                                and @s.cutover_ref('worker', g->>'delegate_workday_id') = approver
-                                and (jsonb_typeof(g->'bp_types') is distinct from 'array'
-                                     or g->'bp_types' ? 'change_job')) then
+        elsif approver is distinct from routed and approver is distinct from norm then
           why := 'the Workday approver is not who the blueprint routes the change to';
         elsif routed = subj or routed = init then
           why := 'the approver is the person it is about or who raised it';
@@ -232,11 +227,6 @@ begin
     if coalesce(wid, '') = '' then
       raise exception 'core_load_inflight: a delegation needs its Workday id' using errcode = 'invalid_parameter_value';
     end if;
-    if exists (select 1 from @s.event_log e where e.event_type = 'inbox.delegated' and e.load_batch_id is not null
-               and e.payload->>'workday_id' = wid) then
-      out := out || jsonb_build_object('workday_id', wid, 'outcome', 'already_loaded');
-      continue;
-    end if;
     -- bp_types is null (every process) or a non-empty array of known process types; anything else is refused, never
     -- widened to every process. cutover/inflight.py re-raises a delegation Workday scoped to some processes.
     if r ? 'bp_types' and jsonb_typeof(r->'bp_types') <> 'null'
@@ -247,36 +237,10 @@ begin
       raise exception 'core_load_inflight: bp_types must be null (every process) or a list of known process types'
         using errcode = 'invalid_parameter_value';
     end if;
-    rng := (r->>'valid_during')::daterange;
-    dl := @s.cutover_ref('worker', r->>'delegator_workday_id');
-    de := @s.cutover_ref('worker', r->>'delegate_workday_id');
-    if dl is null or de is null then why := 'the delegator or the delegate was not loaded';
-    elsif dl = de then why := 'the delegation does not name two different people';
-    elsif rng is null or isempty(rng) or upper_inf(rng) or lower_inf(rng) then why := 'the delegation has no dated range';
-    elsif upper(rng) - lower(rng) > 366 or lower(rng) > current_date + 365 then
-      why := 'the delegation runs longer than a year or starts more than a year ahead, which the inbox does not allow';
-    elsif not exists (select 1 from @s.employment e where e.person_id = de and e.status in ('active', 'on_leave')) then
-      why := 'the delegate is not a current employee';
-    elsif exists (select 1 from @s.bp_task x join @s.bp_instance i on i.id = x.bp_instance_id
-                  where x.assignee_person_id = dl and x.status = 'open' and x.step_type in ('approval', 'review')
-                    and (i.initiator_person_id = de or @s.inbox_subject_person(i.id) = de)) then
-      why := 'the delegate has a request waiting for the delegator';
-    end if;
-    if why is not null then
-      out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise', 'reason', why);
-      continue;
-    end if;
-    insert into @s.event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
-    values ('inbox.delegated', 'person', dl, lower(rng),
-            jsonb_build_object('delegate', de, 'from', lower(rng), 'to', upper(rng) - 1, 'bp_types', r->'bp_types',
-                               'workday_id', wid), 'load')
-    returning id into ev;
-    insert into @s.task_delegation (delegator_person_id, delegate_person_id, valid_during, bp_types, event_id)
-    values (dl, de, rng, (select array_agg(x) from jsonb_array_elements_text(case when jsonb_typeof(r->'bp_types') = 'array'
-                                                                                then r->'bp_types' end) x), ev)
-    returning id into did;
-    insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'task_delegation', did::text, 'insert');
-    out := out || jsonb_build_object('workday_id', wid, 'outcome', 'loaded');
+    -- A delegation is never loaded: the loader could otherwise hand anyone a manager's approvals (Platform review
+    -- R3-2). The delegator re-creates it in the new system with inbox_delegate, under its own checks.
+    out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise',
+                                     'reason', 'the delegator re-creates the delegation in the new system');
   end loop;
   return jsonb_build_object('results', out);
 exception when others then

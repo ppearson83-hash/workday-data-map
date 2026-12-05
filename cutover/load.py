@@ -11,10 +11,10 @@ one transaction. Without --apply the same calls run and are rolled back, so the 
                 with the reason, when the checks block it, when nobody is named as requester, when the person or the
                 approver has left, or when the employment, the approver, the requester or any position, job profile,
                 team or location it names was not loaded
-  delegations   carried as a dated task_delegation under inbox_delegate's limits (a current employee as delegate, at
-                most a year, starting within a year) when both people were loaded and the delegate has no request of
-                their own waiting for the delegator; otherwise re_raise. A delegation Workday limits to some processes
-                is re-raised by cutover/inflight.py, never widened to every process
+  delegations   never loaded: cutover/inflight.py re-raises every one, and core_load_inflight refuses any it is sent,
+                because only the delegator may hand someone their approvals. Each delegator re-creates theirs in the
+                approvals inbox. Blueprint role assignments must be loaded before this runs: without them no requester
+                holds a role that could raise a change, and every job change is re-raised
   finance items re_raise for now: staging does not yet carry draft finance documents, and only the Finance module's
                 routing (FIN-021) may start their approval, by line dimensions
 
