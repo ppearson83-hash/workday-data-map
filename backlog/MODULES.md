@@ -45,9 +45,9 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
-| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 5 | AI-046 Share the nightly eval allowance so every scorecard runs | P1 | picked | waits on AI-043 |
+| 3 | AI-046 Share the nightly eval allowance so every scorecard runs | P1 | in_progress | waits on AI-043 |
+| 4 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
+| 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
 | 6 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | picked | waits on AI-043 |
 | 7 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
 | 8 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |

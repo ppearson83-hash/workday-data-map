@@ -1146,17 +1146,17 @@ Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule rel
 
 ### AI-046 Share the nightly eval allowance so every scorecard runs
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status in_progress
 
-**Problem.** The nightly evals ran for the first time since 3 December, but the question-to-SQL pack ran first and used 6,546 of the 7,000 free units, so the map pack and the live-tool pack were skipped. Most of the cost per case is the schema prompt.
+**Problem.** The nightly evals ran for the first time since 3 December, but the live-tool pack (multi-turn agent calls with tool definitions) used 6,546 of the 7,000 free units, was refused before finishing and reported the whole pack as skipped; the map pack then found the share empty. Question-to-SQL goes through its own share.
 
-**Outcome.** Every pack gets its own slice of the free daily allowance, the cheaper packs run first, and the question-to-SQL pack uses a smaller prompt or sample, so all three scorecards are scored each night at no cost.
+**Outcome.** Every pack gets its own slice of the free daily allowance, the live-tool pack is capped and reports partial results, and all scorecards are scored each night at no cost.
 
 **Acceptance criteria**
 
 - [ ] A nightly run scores all three packs within the 7,000-unit share; none is skipped for budget.
 - [ ] Each pack has its own cap and a pack that hits its cap reports partial results instead of starving the others.
-- [ ] The question-to-SQL cost per case falls well below the current 1,300 units, shown in the budget tag.
+- [ ] The live-tool pack stays inside its cap and reports the cases it finished instead of skipping the whole pack.
 - [ ] Paid model spend stays 0.
 
 Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
