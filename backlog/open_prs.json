@@ -38,7 +38,7 @@
  {
   "number": 487,
   "title": "INT-026: extract open Workday items and load carried ones into the inbox (core 0062)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/487"
  },
  {

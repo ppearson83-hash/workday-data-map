@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-411 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+412 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4645,6 +4645,23 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] The reconciliation report lists active directory accounts with no active employment, and active employments with no account, and is empty on the demo run.
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CHRO-05. Depends on: HR-001, HR-002, HR-006, INT-001, INT-014, INT-015, SEC-016, SEC-001. Evidence: hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)
+
+### HR-034 Pay-carrying process columns readable only by the initiator and logged functions
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.
+
+**Outcome.** For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.
+
+**Acceptance criteria**
+
+- [ ] A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.
+- [ ] A reader with the grant gets them through a function that writes to the read log.
+- [ ] Processes that carry no pay are unchanged.
+- [ ] The leak suite covers the fallback case.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-033. Evidence: 
 
 ### HR-010 Produce a period payroll export with control totals and take results back
 

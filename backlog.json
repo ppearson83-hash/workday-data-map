@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 411,
+  "items": 412,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -9456,6 +9456,34 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)",
+   "status": "proposed",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-034",
+   "title": "Pay-carrying process columns readable only by the initiator and logged functions",
+   "type": "build",
+   "problem": "The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.",
+   "outcome": "For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.",
+    "A reader with the grant gets them through a function that writes to the read log.",
+    "Processes that carry no pay are unchanged.",
+    "The leak suite covers the fallback case."
+   ],
+   "depends_on": [
+    "HR-033"
+   ],
    "status": "proposed",
    "area": "hr",
    "recommended": false

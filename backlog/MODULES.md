@@ -69,8 +69,9 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 7 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 8 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
 | 9 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
-| 10 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 11 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
+| 10 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | waits on HR-033 |
+| 11 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
+| 12 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
 
 ## Finance app
 
