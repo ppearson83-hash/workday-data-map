@@ -1,0 +1,97 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_event,1,Initiate,RE Property Integrations,,New tenant arrives from the property management system once the lease is signed there
+customer_event,2,Approve,RE Collections Specialist,Tenant category is Local commercial tenant and no deposit or guarantee is recorded,
+customer_contract_event,1,Initiate,RE Property Integrations,,The property management system submits the lease once the leasing committee approves it there
+customer_contract_event,2,Approve,RE Lease Accountant,,"Lease abstract checked against the signed lease: rent steps, free rent, recoveries, deposit"
+customer_contract_event,3,Approve,RE Leasing Committee,Net effective rent below the property's leasing guideline or term over 10 years,
+customer_contract_event,4,Approve,RE CFO,Total lease value above 25000000 USD,
+customer_contract_amendment_event,1,Initiate,RE Lease Accountant,,"Renewals, expansions, rent relief and surrenders"
+customer_contract_amendment_event,2,Approve,RE Leasing Committee,,
+customer_contract_amendment_event,3,Approve,RE Asset Manager,Amendment lowers rent or shortens the term,
+billing_schedule_event,1,Initiate,RE Tenant Billing Specialist,,
+billing_schedule_event,2,Approve,RE Lease Accountant,,
+revenue_recognition_schedule_event,1,Initiate,RE Lease Accountant,,Straight-line schedule over the lease term including rent-free months
+revenue_recognition_schedule_event,2,Approve,RE Controller,Schedule differs from the straight-line default,
+recognize_revenue,1,Initiate,RE Lease Accountant,,
+customer_invoice_event,1,Initiate,RE Tenant Billing Specialist,,
+customer_invoice_event,2,Approve,RE Lease Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,RE Asset Manager,Recovery reconciliation invoice or credit above 10000 USD,The asset manager certifies the reconciliation before tenants are billed
+customer_payment_event,1,Initiate,RE Collections Specialist,,
+customer_payment_application_event,1,Initiate,RE Collections Specialist,,
+customer_deposit_event,1,Initiate,RE Collections Specialist,,Security deposit received; held in 2300 and the deposit bank account where required
+customer_deposit_event,2,Approve,RE Controller,Deposit applied to arrears instead of returned,
+customer_refund_event,1,Initiate,RE Collections Specialist,,Deposit returned at lease end less any deductions
+customer_refund_event,2,Approve,RE Property Manager,,Property manager confirms the move-out inspection and deductions
+customer_refund_event,3,Approve,RE Controller,Refund above 50000 USD,
+bad_debt_write_off_event,1,Initiate,RE Collections Specialist,,
+bad_debt_write_off_event,2,Approve,RE Asset Manager,,
+bad_debt_write_off_event,3,Approve,RE CFO,Write-off above 100000 USD,
+supplier_invoice_event,1,Initiate,RE AP Specialist,,
+supplier_invoice_event,2,Approve,RE Property Manager,Invoice carries a property,
+supplier_invoice_event,3,Approve,RE Cost Center Manager,Invoice carries no property,
+supplier_invoice_event,4,Approve,RE Asset Manager,Invoice above 50000 USD or on a capital project,
+supplier_invoice_event,5,Approve,RE Controller,Invoice above 250000 USD,
+settlement_run_event,1,Initiate,RE AP Specialist,,
+settlement_run_event,2,Approve,RE Controller,,
+ad_hoc_payment_event,1,Initiate,RE Fund Controller,,Investor distributions from the fund administrator's notice
+ad_hoc_payment_event,2,Approve,RE CFO,,Two people always: the fund controller prepares and the CFO releases
+accounting_journal_event,1,Initiate,RE Property Accountant,,
+accounting_journal_event,2,Approve,RE Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,RE Property Accountant,,
+accounting_journal_intercompany_event,2,Approve,RE Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,RE Property Accountant,Batch from RE_JS_RENTROLL fails the rent roll control total by property,
+accounting_center_detailed_journal_approval_event,2,Approve,RE Asset Manager,Batch from RE_JS_VALUATION or RE_JS_RECOVERY,The asset manager certifies fair values and recoveries before they post
+accounting_center_detailed_journal_approval_event,3,Approve,RE Fund Controller,Batch from RE_JS_INVESTOR,
+allocation_run,1,Initiate,RE Property Accountant,,Monthly: site staff payroll and shared building costs allocated to properties by lettable area
+revaluation_run_event,1,Initiate,RE Property Accountant,,
+cta_run_event,1,Initiate,RE Property Accountant,,
+consolidation,1,Initiate,RE Controller,,
+account_certification_event,1,Initiate,RE Property Accountant,,
+account_certification_event,2,Approve,RE Controller,,
+period_close_event,1,Initiate,RE Controller,,
+create_project,1,Initiate,RE Property Accountant,,
+create_project,2,Approve,RE Asset Manager,,
+create_project,3,Approve,RE CFO,Budget above 5000000 USD,
+verify_capital_project_expense,1,Initiate,RE Property Accountant,,
+verify_capital_project_expense,2,Approve,RE Asset Manager,,
+asset_registration_event,1,Initiate,RE Property Accountant,,Completed project placed in service as investment property
+depreciate_assets,1,Initiate,RE Property Accountant,,
+prepaid_spend_amortization_event,1,Initiate,RE Property Accountant,,
+bank_statement_load,1,Initiate,RE Property Integrations,,
+bank_reconciliation,1,Initiate,RE Property Accountant,,
+ledger_account_event,1,Initiate,RE Finance Setup Admin,,
+ledger_account_event,2,Approve,RE Controller,,
+create_position,1,Initiate,RE Manager,,
+create_position,2,Approve,RE HR Partner,,
+create_position,3,Approve,RE Asset Manager,Position is site staff charged to a property,The asset manager agrees the cost because it lands in the property budget and recoveries
+create_position,4,Approve,RE CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,RE HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,Approve,RE Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,Approve,RE Labor Relations Partner,Position carries a collective agreement,Checks classification and step against the agreement and records the seniority date
+hire,4,To do,RE People Integrations,,Background check ordered from the vendor (enhanced for residential roles); result comes back on the worker
+propose_compensation_hire,1,Approve,RE Compensation Partner,Pay outside the grade range or a sign-on bonus,
+onboarding,1,To do,RE Manager,,"Onboarding plan assigned by audience; site staff get no building access until the safety induction and licences are recorded"
+change_job,1,Initiate,RE Manager,,
+change_job,2,Approve,RE HR Partner,,
+change_job,3,Approve,RE Labor Relations Partner,Move into or out of a union position,
+change_job,4,Approve,RE Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,RE Manager,,
+propose_compensation_change,2,Approve,RE Compensation Partner,,
+propose_compensation_change,3,Approve,RE CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,RE Manager,,Leasing commissions on rent start and call-out pay
+request_one_time_payment,2,Approve,RE Compensation Partner,,
+request_time_off,1,Initiate,RE Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,RE Manager,More than 5 consecutive days,Union vacation picks follow seniority order
+place_worker_on_leave,1,Initiate,RE Absence Partner,,
+place_worker_on_leave,2,Approve,RE HR Partner,,
+return_from_leave,1,Initiate,RE Absence Partner,,
+performance_review,1,Initiate,RE HR Partner,,"Launched for the annual, union probation and UK probation templates"
+performance_review,2,Review,RE Manager,,
+manage_goals,1,Initiate,RE Manager,,
+contract_contingent_worker,1,Initiate,RE Manager,,
+contract_contingent_worker,2,Approve,RE HR Partner,,Supplier and end date required; agency security officers must show their own registration
+contract_contingent_worker,3,Approve,RE Labor Relations Partner,Contingent worker fills work the collective agreement covers,The agreement limits agency cover to absences
+termination,1,Initiate,RE HR Partner,,Managers ask through the HR partner
+termination,2,Approve,RE Labor Relations Partner,Worker is covered by a collective agreement,Checks the grievance steps were followed and layoffs follow reverse seniority
+termination,3,Approve,RE Compensation Partner,Severance above notice pay,
+offboarding,1,To do,RE People Integrations,,"Building badges and keys cancelled the same day, accounts removed, final pay and union hours sent to payroll"

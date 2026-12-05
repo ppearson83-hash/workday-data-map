@@ -1,0 +1,4 @@
+Fund type ID,Name,Used for
+RE_FT_BALANCE,Balance sheet capital,Properties owned outright by the REIT or the UK company
+RE_FT_CLOSED,Closed-end fund,Funds with outside limited partners and a fixed life
+RE_FT_JV,Joint venture,Properties held with one outside partner

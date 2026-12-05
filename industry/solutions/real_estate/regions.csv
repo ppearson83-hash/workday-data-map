@@ -1,0 +1,9 @@
+Region ID,Name,Parent
+RE_RG_GLOBAL,All markets,
+RE_RG_US,United States,RE_RG_GLOBAL
+RE_RG_US_NE,US Northeast,RE_RG_US
+RE_RG_US_MW,US Midwest,RE_RG_US
+RE_RG_US_S,US South,RE_RG_US
+RE_RG_UK,United Kingdom,RE_RG_GLOBAL
+RE_RG_UK_LON,London,RE_RG_UK
+RE_RG_UK_MID,UK Midlands,RE_RG_UK

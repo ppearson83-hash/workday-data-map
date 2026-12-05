@@ -1,0 +1,10 @@
+Job level ID,Name,Ladder,Grade
+RE_JL_U1,U1 Union entry,Union hourly,RE_GR_U1
+RE_JL_U2,U2 Union skilled,Union hourly,RE_GR_U2
+RE_JL_U3,U3 Union lead or chief,Union hourly,RE_GR_U3
+RE_JL_P1,P1 Associate,Professional,RE_GR_P1
+RE_JL_P2,P2 Professional,Professional,RE_GR_P2
+RE_JL_P3,P3 Senior professional,Professional,RE_GR_P3
+RE_JL_M1,M1 Manager,Management,RE_GR_M1
+RE_JL_M2,M2 Director,Management,RE_GR_M2
+RE_JL_E1,E1 Executive,Management,RE_GR_E1

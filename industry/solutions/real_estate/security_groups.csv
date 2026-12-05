@@ -1,0 +1,27 @@
+Group name,Type,Role,Comment
+RE Property Accountant,Role-based constrained,RE Property Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+RE Controller,Role-based constrained,RE Controller,Approves journals and closes periods for their companies
+RE Lease Accountant,Role-based constrained,RE Lease Accountant,Sets up lease contracts and runs straight-line rent and recoveries for their companies
+RE Tenant Billing Specialist,Role-based constrained,RE Tenant Billing Specialist,Creates tenant and fee invoices and credit notes for their companies
+RE Collections Specialist,Role-based constrained,RE Collections Specialist,"Applies tenant receipts, records and refunds security deposits"
+RE AP Specialist,Role-based constrained,RE AP Specialist,Enters supplier and contractor invoices and runs payments for their companies
+RE Fund Controller,Role-based constrained,RE Fund Controller,Keeps the fund books and approves investor allocations and distributions
+RE Property Manager,Role-based constrained,RE Property Manager,Approves spend and contractor invoices for their properties
+RE Asset Manager,Role-based constrained,RE Asset Manager,"Certifies valuations and recoveries, approves capital projects for their properties"
+RE Cost Center Manager,Role-based constrained,RE Cost Center Manager,Approves spend for their corporate cost centers
+RE Leasing Committee,User-based,,Approves new leases and amendments outside the leasing guidelines
+RE CFO,User-based,,Final approver above the thresholds on the business processes
+RE Investor Relations,User-based,,Keeps investor records and sends capital account statements
+RE Finance Auditor,User-based,,Read-only access to accounting for auditors
+RE Finance Setup Admin,User-based,,"Maintains accounts, worktags, properties, funds, posting rules and books"
+RE Property Integrations,Integration system,,"Integration accounts for the property management system, lease administration, valuer, fund administrator and banks"
+RE Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the Workday tenant is built and is emptied at go-live
+RE Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+RE Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+RE HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, unions and agreements after go-live"
+RE HR Partner,Role-based constrained,RE HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+RE Compensation Partner,Role-based constrained,RE Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+RE Absence Partner,Role-based constrained,RE Absence Partner,Approves leave of absence and corrects time off for their organisations
+RE Labor Relations Partner,Role-based constrained,RE Labor Relations Partner,"Assigns collective agreements, handles grievances and approves union terminations and layoffs"
+RE Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+RE People Integrations,Integration system,,"Integration accounts for payroll providers, the union fund administrator, building access, licence look-up and the background check vendor"

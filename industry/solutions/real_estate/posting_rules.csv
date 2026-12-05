@@ -1,0 +1,34 @@
+Rule set,Posting rule type,When,Ledger account
+RE_PR_STANDARD,Revenue category to revenue,Revenue category is any RE_RC_ value,Revenue account on revenue_categories.csv
+RE_PR_STANDARD,Revenue category to deferred revenue,Revenue category is any RE_RC_ value billed in advance,Deferred revenue account on revenue_categories.csv
+RE_PR_STANDARD,Spend category to expense,Spend category is any RE_SC_ value,Expense or asset account on spend_categories.csv
+RE_PR_STANDARD,Receivables,Every tenant invoice,1100
+RE_PR_STANDARD,Fee receivables,Invoices from the management company to the funds and joint ventures,1160
+RE_PR_STANDARD,Unapplied cash,Tenant payment not yet matched,1130
+RE_PR_STANDARD,Customer deposit,Security deposit received from a tenant,2300
+RE_PR_STANDARD,Restricted cash for deposits,Deposit bank account for residential deposits,1030
+RE_PR_STANDARD,Payables,Every supplier invoice,2000
+RE_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+RE_PR_STANDARD,Capital accrual,Contractor application certified not invoiced,2040
+RE_PR_STANDARD,Retention,Retention held on construction invoices,2050
+RE_PR_STANDARD,Expense report payable,Every expense report,2060
+RE_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+RE_PR_STANDARD,Property collection account,Tenant receipts into a property lockbox,1010
+RE_PR_STANDARD,Sales tax payable,Tax on tenant invoices,2200
+RE_PR_STANDARD,Tax recoverable,VAT on supplier invoices for opted UK properties,1250
+RE_PR_STANDARD,Intercompany receivable,Intercompany lines in the billing company,1500
+RE_PR_STANDARD,Intercompany payable,Intercompany lines in the paying company,2400
+RE_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7140
+RE_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7150
+RE_PR_STANDARD,Translation adjustment,Translation of RE_CO_UK,3200
+RE_PR_STANDARD,Retained earnings,Year-end close,3100
+RE_PR_STANDARD,Bad debt write-off,Tenant write-off,5110
+RE_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5070 for positions in the site operations hierarchy)
+RE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+RE_PR_STANDARD,Union benefit fund contributions,Hours worked by union members times the hourly contribution rate,6020 and 2240
+RE_PR_STANDARD,Straight-line rent,Monthly straight-line run from the rent roll,1120 and 4010
+RE_PR_STANDARD,Deferred leasing commission,Leasing commission on a signed lease,1470
+RE_PR_STANDARD,Construction in progress,Project costs on capital projects,1400 (1410 for capitalised interest)
+RE_PR_STANDARD,Placed in service,Completed project registered as an asset,1320 or 1330 from 1400
+RE_PR_STANDARD,Fair value movement,Quarterly valuation in the fair value book,1350 and 7000
+RE_PR_STANDARD,Distribution to partners,Declared fund distribution,3310 and 2260

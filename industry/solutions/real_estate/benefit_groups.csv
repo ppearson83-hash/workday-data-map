@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+RE_BG_US,US salaried employees,Salaried employees in Example Estates REIT Inc and Example Estates Management LLC,"Medical, dental and vision through the broker; 401(k) with 4% match; life and disability cover"
+RE_BG_US_UNION,US union members,Employees whose position carries collective agreement RE_CA_BLDG,"Health and pension through the union's multiemployer funds: the company pays the hourly contribution in the agreement for every hour paid, and Workday sends the hours to the fund administrator"
+RE_BG_UK,UK employees,Employees in Example Estates UK Ltd,Workplace pension at 6% employer; private medical; life cover at 4x salary
+RE_BG_NONE,Not eligible,Seasonal employees under 30 hours a week and contingent workers,Statutory benefits only

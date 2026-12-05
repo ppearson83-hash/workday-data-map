@@ -1,0 +1,3 @@
+Holiday calendar ID,Name,Country,Used by
+RE_HC_US,US company holidays,US,US offices and properties; union holidays from the agreement are added to this calendar
+RE_HC_UK,England bank holidays,GB,London office and UK properties

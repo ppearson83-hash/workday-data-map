@@ -1,0 +1,14 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+RE_INT_PMS,Inbound,Property management system,"Tenants, signed leases, monthly rent roll, tenant charges and receipts, and the annual recovery reconciliation",Customer; Customer contract; Lease worktag; Accounting Center batch (journal sources RE_JS_RENTROLL and RE_JS_RECOVERY),Web service (Submit_Customer; Submit_Customer_Contract; Put_Custom_Worktag) and Accounting Center import with control totals by property,Nightly; rent roll on the 1st of each month
+RE_INT_LEASEADMIN,Inbound,Lease administration system,Straight-line schedules and lease incentive amortisation by lease,Accounting Center batch (journal source RE_JS_STRAIGHTLINE),Accounting Center import with control totals,Monthly
+RE_INT_VALUER,Inbound,External valuer,Quarterly fair value per property with the valuation report reference,Accounting Center batch (journal source RE_JS_VALUATION) in the fair value book,Accounting Center import; asset manager certifies before posting,Quarterly
+RE_INT_FUNDADMIN,Both,Fund administrator and investor portal,"Out: fund trial balance and property results. In: investor allocations, capital calls and distribution notices",Accounting Center batch (journal source RE_JS_INVESTOR); ad hoc payments to investors,Web service and secure file,Quarterly
+RE_INT_BANK,Both,Banks,"Statements in, including property lockbox files; supplier, deposit refund and distribution payments out",Bank statement; Settlement run,Statement file in and payment file out,Daily
+RE_INT_FXRATES,Inbound,Exchange rate provider,Daily and month-end USD and GBP rates,Currency rate,Web service,Daily
+RE_INT_PAY_US,Outbound,US payroll provider,"Hires, changes, terminations, union hours and pay group membership",Worker; Pay group,Payroll interface (pay group specific),Each pay period (weekly and semi-monthly)
+RE_INT_PAY_UK,Outbound,UK payroll provider,"Hires, changes, terminations and pay group membership",Worker; Pay group,Payroll interface (pay group specific),Monthly
+RE_INT_UNIONFUND,Outbound,Union benefit fund administrator,Hours worked and contribution base for each union member,Worker,Monthly remittance file from the payroll results,Monthly
+RE_INT_PAYROLLGL,Inbound,Payroll providers,"Pay results by worker, cost center and property for the payroll journal",Accounting journal,Accounting Center import with control totals,Each pay period
+RE_INT_ACCESS,Outbound,Building access control,"Joiners, movers and leavers with the properties they may enter, so badges and keys follow the job",Worker,Web service,Hourly
+RE_INT_BGCHECK,Both,Background check vendor,Check requests for new site staff and the result status back,Worker,Web service,On hire
+RE_INT_LICENCE,Inbound,State licence look-up service,Status and expiry of real estate and trade licences held by workers,Worker,Web service; mismatches open a task for the People team,Weekly
