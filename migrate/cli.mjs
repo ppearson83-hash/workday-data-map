@@ -14,6 +14,8 @@
 //   node migrate/cli.mjs approvals [--via direct] [--target business_central]   (plan only: approval workflows and a cannot-map report)
 //   node migrate/cli.mjs inspect --target salesforce            (read only: counts and the custom fields the org still needs)
 //   node migrate/cli.mjs masters --target salesforce [--entities employee,customer] [--apply]   (INT-038, through staging)
+//   node migrate/cli.mjs inspect --target scim                  (read only: user counts and whether the app takes PATCH)
+//   node migrate/cli.mjs masters --target scim [--apply]        (INT-041: workers to SCIM 2.0 Users, through staging)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
@@ -26,6 +28,7 @@ import { inflightExtract } from './src/inflight.js';
 import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
+import { ScimClient, scimConfig, scim, scimRunConfig, loadScimPack } from './src/targets/scim.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -71,6 +74,15 @@ export async function run(command, args, env = process.env) {
     if (command === 'inspect') { await target.open(); return target.inspect(); }
     const { cfg, entities } = salesforceConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId });
+  }
+  // INT-041: the generic SCIM 2.0 connector, the same way.
+  if (args.target === 'scim' && command !== 'approvals') {
+    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no SCIM target`); err.code = 'target_command_unsupported'; throw err; }
+    const pack = loadScimPack();
+    const target = scim(new ScimClient(scimConfig(env, pack), { readOnly: !write }), pack);
+    if (command === 'inspect') { await target.open(); return target.inspect(); }
+    const { cfg, entities } = scimRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {

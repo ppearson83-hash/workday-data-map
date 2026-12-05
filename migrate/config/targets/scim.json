@@ -1,0 +1,171 @@
+{
+  "_about": "INT-041: the generic SCIM 2.0 connector. One pack for any app that provisions users over SCIM 2.0 (RFC 7643/7644): workers become SCIM Users, matched on externalId (the Workday worker number). The adapter is migrate/src/targets/scim.js; it writes only the attributes listed here.",
+  "target": "scim",
+  "name": "SCIM 2.0 app",
+  "api": "SCIM 2.0 /Users (RFC 7644): list with startIndex and count, POST to create, PATCH replace to update",
+  "auth": "A bearer token the app issues for SCIM provisioning (SCIM_TOKEN), sent only to hosts on SCIM_ALLOWED_HOSTS",
+  "page_size": 100,
+  "entities": [
+    {
+      "id": "employee",
+      "label": "Workers to SCIM Users",
+      "target": {
+        "resource": "User",
+        "key": "externalId"
+      },
+      "staging_fields": [
+        {
+          "dst": "externalId",
+          "src": "worker_number",
+          "ops": [
+            "trim",
+            [
+              "required",
+              "worker number"
+            ]
+          ]
+        },
+        {
+          "dst": "userName",
+          "src": "work_email",
+          "ops": [
+            "trim",
+            "lower",
+            [
+              "required",
+              "work email (the SCIM userName)"
+            ]
+          ]
+        },
+        {
+          "dst": "givenName",
+          "src": "given",
+          "ops": [
+            [
+              "truncate",
+              100
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "familyName",
+          "src": "family",
+          "ops": [
+            [
+              "truncate",
+              100
+            ],
+            "trim",
+            [
+              "required",
+              "family name"
+            ]
+          ]
+        },
+        {
+          "dst": "email",
+          "src": "work_email",
+          "ops": [
+            "trim",
+            "lower"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "title",
+          "src": "business_title",
+          "ops": [
+            [
+              "truncate",
+              255
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "active",
+          "src": "status",
+          "ops": [
+            [
+              "map",
+              "scim_active"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "crosswalks": {
+    "scim_active": {
+      "active": true,
+      "on_leave": true,
+      "terminated": false,
+      "pre_hire": false
+    }
+  },
+  "cannot": [
+    "Deleting users: a leaver is set active=false, never removed, so the app keeps its own history",
+    "Groups and roles: SCIM Groups are not written; access in the app stays the app's own decision",
+    "Manager and department (the enterprise extension): not in the staged worker rows yet",
+    "A worker with no work email: the SCIM userName is the work email, so the row is rejected",
+    "Users the app already has without an externalId: they are not matched or changed; link them in the app first",
+    "Apps that do not take PATCH: new users load, changes are refused (inspect reports patch_supported)"
+  ],
+  "people_scope": {
+    "_about": "INT-025 for this target: the worker fields that may go to a SCIM app. Each customer's HR owner signs it for the app they name in recipient; a sign-off for another target never carries over.",
+    "target": "scim",
+    "recipient": "A SCIM 2.0 app the customer names (their own tenant of it)",
+    "purpose": "Workers as user accounts in the customer's own app: who the person is at work, their work email and title, and whether they are still employed.",
+    "person_resources": [
+      "User"
+    ],
+    "worker_sources": [
+      "allWorkers",
+      "allActiveAndTerminatedWorkers",
+      "allActiveEmployees",
+      "allTerminatedEmployees",
+      "allContingentWorkers"
+    ],
+    "allowed_classes": [
+      "internal",
+      "employment"
+    ],
+    "excluded_classes": [
+      "special_category",
+      "gov_id",
+      "bank",
+      "compensation",
+      "contact",
+      "statutory"
+    ],
+    "entities": {
+      "employee": {
+        "workday_fields": [
+          "employeeID",
+          "legalName_FirstName",
+          "legalName_LastName",
+          "email_PrimaryWork",
+          "businessTitle",
+          "hireDate",
+          "terminationDate1",
+          "activeStatus",
+          "onLeave",
+          "company"
+        ],
+        "fields": {
+          "externalId": "core.employment.worker_number",
+          "userName": "core.person.work_email",
+          "givenName": "core.person.legal_name",
+          "familyName": "core.person.legal_name",
+          "email": "core.person.work_email",
+          "title": "core.employment.business_title",
+          "active": "core.employment.status"
+        }
+      }
+    },
+    "sign_off": null
+  }
+}
