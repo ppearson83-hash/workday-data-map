@@ -1,17 +1,18 @@
 {
- "_comment": "IND-003. Software and SaaS industry solution: a complete Workday build for an invented three-company SaaS group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses and IDs are invented.",
- "industry": "saas",
- "name": "Example Therapeutics: software and SaaS solution",
- "summary": "A three-company SaaS group (US parent, UK and Australian resellers, plus an eliminations company) selling subscriptions, usage, term licences and implementation services. Revenue runs natively in Workday from customer contracts through billing and ratable recognition; usage, card settlements, cloud costs and equity expense come in through Accounting Center and the integration engine. The people side is built too: job catalogue, grades and pay, time off and leave by country, the security and privacy training the SaaS controls require, and the HR processes.",
+ "_comment": "IND-019. Life sciences (pharma) industry solution: a complete Workday build for an invented research-led pharmaceutical group. Every load file is in this folder; build order follows the components list. Our own words; company names, products, addresses and IDs are invented.",
+ "industry": "life_sciences",
+ "name": "Example Therapeutics: life sciences (pharma) solution",
+ "summary": "A three-company pharmaceutical group (US parent that runs clinical development and sells to wholesalers, a UK discovery lab, an Irish GMP plant, plus an eliminations company) with two approved products, two compounds in clinical studies and one licensed to a partner. R&D cost is tracked by compound, clinical study and development phase; CRO accruals, the plant ERP and gross-to-net estimates come in through Accounting Center; R&D tax relief has its own adjustment book and qualifying-cost report. The people side is built for GxP: jobs carry GMP, GCP, GLP and GVP classifications, a training matrix assigns versioned curricula that grant certifications, qualified persons and the QPPV are tracked as regulated roles, training records are inspection-ready, and the Irish plant runs shifts under a collective agreement.",
  "scenario": [
-  "Customers sign order forms in the CRM; the deal desk checks them and the CRM integration creates the customer and the customer contract in Workday.",
-  "Subscription lines bill annually or monthly in advance and are recognised ratably; usage above plan is imported daily and recognised in the month it happens; services are recognised as hours are delivered or milestones accepted.",
-  "Sales commissions on new contracts are capitalised and released over the contract term; development time on new features is capitalised from project time.",
-  "The UK and Australian companies buy the platform from the parent at cost plus a mark-up; the fee is eliminated in the eliminations company at consolidation.",
-  "Board reporting is the SaaS P&L by function (cost of revenue, R&D, sales and marketing, G&A) from the cost center hierarchy, plus ARR and the deferred revenue waterfall.",
-  "About 600 people in the US, UK and Australia under position management; engineers, sales and support carry the most head count.",
-  "SOC 2, ISO 27001, GDPR and PCI DSS shape the people side: security and privacy training on hire and every year, secure coding before production access, card data training for anyone who sees payment details.",
-  "Payroll and benefits are run by outside providers in each country; Workday holds the pay groups and benefit groups and sends the changes each pay period."
+  "Clinical studies run as Workday projects tagged with compound and development phase; each month every CRO sends an activity file that clinical operations check and clinical finance approve before it posts as an accrual by study.",
+  "Investigator sites are paid as suppliers against visit and milestone schedules; CRO invoices are checked against the open accrual before they are approved.",
+  "The Irish plant makes product in batches; a qualified person certifies every batch before release, and the plant ERP sends batch release, inventory and cost of goods to Workday each day. Rejected batches go to 5020 by plant.",
+  "US wholesalers buy at list price; the contract pricing system estimates rebates, chargebacks and returns with every sale and sends validated chargeback claims daily, so net sales and the gross-to-net accruals are right at month end.",
+  "LSX-310 is licensed to a partner in Japan: the upfront fee is recognised over the technology transfer, milestones when reached, and royalties from the partner's quarterly report.",
+  "The UK lab charges the parent for research at cost plus 8 percent and the plant supplies the parent at standard cost plus 12 percent; both are eliminated at consolidation. R&D tax relief is claimed in the US, UK and Ireland from the qualifying-cost report, with the US credit in the tax book.",
+  "About 900 people under position management. Every job profile carries its GxP classifications; the training matrix assigns the curriculum on hire and job change, nobody signs a batch record or touches study data until trained, and lapsed qualifications block the task in the quality system.",
+  "Regulators inspect the training records: for any worker and date the inspection training file shows the job, the courses and their versions, who signed and when. Qualified persons, the QPPV, medical monitors and study directors are kept as a register with their licences.",
+  "Production operators at the plant are hourly, work 12-hour continental shifts and are covered by a collective agreement with a union; payroll and benefits are run by outside providers in each country."
  ],
  "components": [
   {
@@ -20,7 +21,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
+   "what": "Calendar-year schedule for 2027 to 2029 with a thirteenth adjustment period each year; every company uses it, so the R&D, plant and commercial companies close together.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -54,7 +55,7 @@
    "title": "Currencies and rate types",
    "file": null,
    "method": "delivered",
-   "what": "USD, GBP and AUD are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from LS_INT_FXRATES.",
+   "what": "Checks USD, GBP and EUR are active and the Current and Average rate types exist; rates arrive daily from the rate provider integration.",
    "tables": [
     "currency",
     "currency_rate_type"
@@ -81,7 +82,7 @@
    ],
    "method": "api",
    "tb": "foundation.companies",
-   "what": "Four companies sharing one fiscal schedule and one chart; the eliminations company only ever holds consolidation entries.",
+   "what": "The US parent (clinical development and US sales), the UK research company, the Irish manufacturing company and an eliminations company, in one company hierarchy.",
    "tables": [
     "company",
     "intercompany_profile"
@@ -127,7 +128,7 @@
    "method": "api",
    "tb": "foundation.locations",
    "template": "location",
-   "what": "Headquarters, two regional offices, Sydney and a remote-worker location.",
+   "what": "Boston headquarters, the clinical operations office, the Cambridge research lab, the Cork plant (also a warehouse) and a remote location for field staff. Hours profiles: Standard_Hours_40, Standard_Hours_37_5 and Standard_Hours_39.",
    "tables": [
     "location",
     "location_type"
@@ -172,7 +173,7 @@
    "method": "api",
    "tb": "foundation.location_hierarchy",
    "template": "organization",
-   "what": "Global, then Americas, EMEA and Asia Pacific.",
+   "what": "Global, Americas and Europe, for reporting and for assigning location-based roles such as the qualified person.",
    "tables": [
     "location_hierarchy"
    ],
@@ -210,7 +211,7 @@
    "method": "api",
    "tb": "foundation.cost_centers",
    "template": "organization",
-   "what": "Fourteen cost centers, each one belonging to exactly one line of the SaaS functional P&L.",
+   "what": "Nineteen cost centres: six in R&D (discovery to pharmacovigilance), four in the plant and quality, four commercial and medical, five general and administrative.",
    "tables": [
     "cost_center"
    ],
@@ -246,7 +247,7 @@
    "title": "Cost center hierarchy (functional P&L)",
    "file": "cost_center_hierarchy.csv",
    "method": "guided",
-   "what": "Cost of revenue, R&D, sales and marketing, G&A. The board P&L reads this hierarchy, so a new cost center is not active until it sits in one branch.",
+   "what": "Cost centres roll up to the pharma P&L lines: cost of goods sold, research and development, and selling, general and administrative.",
    "tables": [
     "custom_organization",
     "cost_center"
@@ -281,7 +282,7 @@
    "method": "api",
    "tb": "foundation.supervisory_orgs",
    "template": "organization",
-   "what": "Leadership, then engineering, go to market, the customer organisation and finance and operations, under position management.",
+   "what": "Leadership, then R&D, technical operations, commercial and finance divisions with their departments; every one under position management.",
    "tables": [
     "supervisory_organization"
    ],
@@ -319,7 +320,7 @@
    "title": "Worktag model and required worktags",
    "file": "worktag_types.csv",
    "method": "guided",
-   "what": "Which worktags exist, who owns their values, and which accounts require them. The required-worktag rules come from the Required worktags column of the chart.",
+   "what": "The worktag spine: company, cost center, location (lab or plant), region, therapeutic area, compound, development phase, project (clinical study), sales item, customer, contract, revenue and spend categories. Every R&D line needs compound and study; clinical accruals need phase too.",
    "tables": [
     "accounting_worktag_type"
    ],
@@ -353,7 +354,7 @@
    "file": "account_summaries.csv",
    "method": "eib",
    "tb": "finance_core.ledger_accounts",
-   "what": "Balance sheet and income statement trees that every report groups by.",
+   "what": "Summaries for the balance sheet (inventories, intangible assets, clinical and gross-to-net accruals) and the pharma P&L (gross-to-net deductions, cost of goods, R&D spend).",
    "tables": [
     "ledger_account_summary"
    ],
@@ -384,7 +385,7 @@
    "file": "ledger_accounts.csv",
    "method": "guided",
    "tb": "finance_core.ledger_accounts",
-   "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
+   "what": "A chart with the life sciences signature accounts: clinical trial accruals and CRO prepayments, inventory by stage including quarantine stock awaiting release, batch write-offs, rebates and chargebacks, milestone and royalty revenue, acquired IPR&D, capitalised development (IFRS book only) and the R&D tax credit receivable.",
    "tables": [
     "ledger_account",
     "ledger_account_type",
@@ -425,7 +426,7 @@
    "title": "Account sets",
    "file": "account_sets.csv",
    "method": "api",
-   "what": "One shared chart for all four companies, and an alternate board-reporting view.",
+   "what": "One shared chart for every company and a board view that groups the P&L the way the pharma board reads it.",
    "tables": [
     "account_set"
    ],
@@ -458,7 +459,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
+   "what": "US GAAP primary book, IFRS and local GAAP adjustment books for the UK and Irish companies (development capitalised after filing), a tax book for R&D relief and a management book for the portfolio view.",
    "tables": [
     "book"
    ],
@@ -491,7 +492,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Global, three regions and six sub-regions for revenue and go-to-market spend.",
+   "what": "Sales regions, including Japan for the licensing partner.",
    "tables": [
     "region"
    ],
@@ -518,11 +519,11 @@
    ]
   },
   {
-   "id": "divisions",
-   "title": "Division (custom organisation)",
-   "file": "divisions.csv",
+   "id": "therapeutic_areas",
+   "title": "Therapeutic area (custom organisation)",
+   "file": "therapeutic_areas.csv",
    "method": "eib",
-   "what": "Platform products and customer services, so revenue and margin split the way the board reads them.",
+   "what": "Therapeutic area as a custom organisation: oncology, immunology, rare diseases and a platform value.",
    "tables": [
     "custom_organization"
    ],
@@ -535,7 +536,7 @@
    ],
    "kind": "setup",
    "fields": {
-    "divisions.csv": {
+    "therapeutic_areas.csv": {
      "Organization ID": "custom_organization.id",
      "Name": null,
      "Custom organization type": "custom_organization.organization_types_primary",
@@ -549,11 +550,11 @@
    ]
   },
   {
-   "id": "plan_tiers",
-   "title": "Plan tier (custom worktag)",
-   "file": "plan_tiers.csv",
+   "id": "compounds",
+   "title": "Compound (custom worktag)",
+   "file": "compounds.csv",
    "method": "eib",
-   "what": "Starter, Growth, Enterprise and Not plan-based, carried on subscription revenue and ARR.",
+   "what": "Compound as a custom worktag: the two approved products, the phase III and phase I compounds, the discovery pool and a not-compound-specific value.",
    "tables": [
     "custom_worktag_01"
    ],
@@ -566,8 +567,38 @@
    ],
    "kind": "setup",
    "fields": {
-    "plan_tiers.csv": {
+    "compounds.csv": {
      "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Custom_Worktag",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "dev_phases",
+   "title": "Development phase (custom worktag)",
+   "file": "dev_phases.csv",
+   "method": "eib",
+   "what": "Development phase as a custom worktag, from discovery to launched, so R&D spend and accruals can be shown by phase.",
+   "tables": [
+    "custom_worktag_02"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "dev_phases.csv": {
+     "Worktag value ID": "custom_worktag_02.id",
      "Name": null,
      "Custom worktag": null,
      "Notes": null
@@ -583,7 +614,7 @@
    "title": "Revenue categories",
    "file": "revenue_categories.csv",
    "method": "eib",
-   "what": "Recurring and non-recurring streams, each pointing at its revenue and deferred revenue account.",
+   "what": "Product sales and the two gross-to-net deduction categories, licence fees and milestones, royalties, contract manufacturing and the two intercompany categories.",
    "tables": [
     "revenue_category",
     "revenue_category_hierarchy"
@@ -626,7 +657,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-three categories that drive the expense account, whether the purchase becomes an asset, and whether it is prepaid.",
+   "what": "Clinical (CRO, sites, central lab, trial supplies), research, regulatory, manufacturing materials, commercial and corporate spend, each with its account.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -665,7 +696,7 @@
    "title": "Sales items",
    "file": "sales_items.csv",
    "method": "eib",
-   "what": "Twelve sales items: three platform tiers, add-ons, usage, a term licence, services, training and support, each with its revenue category, unit, list price and how its revenue is earned.",
+   "what": "The branded packs and vial, gross-to-net credit items, the licence and royalty items for the partner, a contract manufacturing batch and the two intercompany items; each carries its compound and therapeutic area.",
    "tables": [
     "sales_item",
     "sales_item_group",
@@ -686,16 +717,16 @@
      "Name": "sales_item.item_name",
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
-     "Plan tier": {
-      "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
-     },
-     "Division": {
-      "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
-     },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
+     "Compound": {
+      "via": "sales_items",
+      "why": "Put_Sales_Item sets the default worktags on the item, which every contract and invoice line then carries"
+     },
+     "Therapeutic area": {
+      "via": "sales_items",
+      "why": "Put_Sales_Item sets the default worktags on the item, which every contract and invoice line then carries"
+     },
      "How revenue is earned": null
     }
    },
@@ -721,7 +752,7 @@
     "Revenue_Management.Put_Customer_Category",
     "Revenue_Management.Put_Customer_Contract_Type"
    ],
-   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer, plus the four contract types the order forms use.",
+   "what": "Payment terms, customer categories (wholesaler, specialty distributor, licensing partner, contract manufacturing customer) and contract types.",
    "tables": [
     "payment_terms",
     "customer_category",
@@ -764,7 +795,7 @@
    "title": "Account posting rules",
    "file": "posting_rules.csv",
    "method": "api",
-   "what": "One rule set for every company: categories to accounts, control accounts, intercompany, exchange differences, retained earnings and the commission deferred cost.",
+   "what": "One rule set: category-driven revenue and spend accounts plus the life sciences rules for clinical accruals, CRO prepayments, gross-to-net, inventory and cost of goods, batch rejection and the R&D expenditure credit.",
    "tables": [
     "account_posting_rule",
     "account_posting_rule_set",
@@ -802,7 +833,7 @@
    "method": "api",
    "tb": "jobs.job_families",
    "template": "job_family",
-   "what": "Ten families in four groups that follow the functional P&L.",
+   "what": "Twelve families in four groups: research and development, technical operations, commercial and medical, general and administrative.",
    "tables": [
     "job_family"
    ],
@@ -847,7 +878,7 @@
    "title": "Worker and employee types",
    "file": "worker_types.csv",
    "method": "guided",
-   "what": "Who works here and on what terms: regular, fixed-term and intern employees, and contractors and partner consultants as contingent workers. Each type carries its own rules: fixed terms and contracts need an end date, contingent workers need a supplier and get no equity.",
+   "what": "Regular, fixed-term and temporary employees, plus agency operators, CRO functional service provider staff and contractors as contingent workers, each with the GxP checks they need before access.",
    "tables": [
     "worker_type",
     "position_worker_type"
@@ -878,7 +909,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Grade",
    "tb": "compensation.grades",
-   "what": "Eight grades (IC1 to IC5, M1, M2, E1), each with a grade profile per company currency. The range runs 80% to 120% of the midpoint; the midpoint follows the market for each country. Grades drive the job levels, packages and the pay-in-range report.",
+   "what": "An hourly operator grade in euros and eight salaried grades with ranges in USD, GBP and EUR.",
    "tables": [
     "compensation_pay_range"
    ],
@@ -921,7 +952,7 @@
     "Human_Resources.Put_Job_Level",
     "Human_Resources.Put_Job_Category"
    ],
-   "what": "Two ladders of job levels, individual contributor and management, each tied to a grade; and four job categories that follow the income statement (research and development, go to market, cost of revenue, general and administrative), so headcount cost lands on the right line.",
+   "what": "Job levels from the hourly operator ladder to executive, and job categories that split R&D (qualifying for R&D tax claims), manufacturing and quality (product cost), commercial and G&A.",
    "tables": [
     "job_level",
     "job_category"
@@ -959,7 +990,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Twenty-two profiles, including every finance and deal desk job that a business process step names, each with its job category, and US exempt status in its own file (interns are hourly and non-exempt).",
+   "what": "Thirty-two profiles including the regulated roles (qualified person, QPPV, medical monitor, GLP study director), the plant, quality and clinical jobs, the field roles under the code of practice, and every finance job a business process step names; US exempt status in its own file.",
    "tables": [
     "job_profile"
    ],
@@ -1002,6 +1033,50 @@
    ]
   },
   {
+   "id": "job_classifications",
+   "title": "GxP job classifications",
+   "file": "job_classifications.csv",
+   "also": [
+    "job_profile_gxp.csv"
+   ],
+   "method": "api",
+   "operation": "Staffing.Put_Job_Classification_Group",
+   "tables": [
+    "job_classification_group",
+    "job_classification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB",
+    "HR-REG"
+   ],
+   "fields": {
+    "job_classifications.csv": {
+     "Classification ID": "job_classification.job_classification_id",
+     "Group ID": "job_classification.job_classification_group",
+     "Name": null,
+     "Description": "job_classification.job_classification_description"
+    },
+    "job_profile_gxp.csv": {
+     "Job profile ID": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile is sent again for each profile with its job classifications once the classifications exist"
+     },
+     "GxP classifications": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile is sent again for each profile with its job classifications once the classifications exist"
+     },
+     "Regulated tasks": null
+    }
+   },
+   "what": "GxP classifications as a job classification group (GMP, GCP, GLP, GVP, GDP, GxP systems, healthcare professional contact, not regulated) and the classifications each job profile carries. The training matrix and the inspection file both read them."
+  },
+  {
    "id": "compensation_plans",
    "title": "Compensation plans",
    "file": "other_comp_plans.csv",
@@ -1013,7 +1088,7 @@
    "method": "eib",
    "operation": "Compensation.Put_Compensation_Plans",
    "tb": "compensation.plans",
-   "what": "Base salary per company, an hourly plan for interns, a commission plan for account executives and sales directors in each company and currency, home office and on-call allowances, one company bonus, the annual merit plan, and new-hire and refresh share grants.",
+   "what": "Salaries by country, the operator hourly rate set by the collective agreement, the field sales incentive plan, shift, classified-area, batch release on-call and car allowances, the company bonus (which a critical GMP finding can reduce), merit and equity plans.",
    "tables": [
     "bonus_plan",
     "merit_plan",
@@ -1072,7 +1147,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages that put the grades and plans together for each group of people, and the eligibility rules that pick the package on hire and job change.",
+   "what": "Packages for US salaried, US field, US managers, UK, Irish salaried and Irish plant operators, each with its eligibility rule.",
    "tables": [
     "compensation_package"
    ],
@@ -1121,7 +1196,7 @@
     "Human_Resources.Put_Work_Schedule_Calendar",
     "Human_Resources.Put_Holiday_Calendar"
    ],
-   "what": "Standard weeks for each country, the site reliability on-call rota, and a holiday calendar per country, so time off is counted in working days and on-call pay has a schedule behind it.",
+   "what": "Standard weeks by country, the plant's 12-hour continental shift pattern, the QC lab two-shift pattern and the batch release on-call rota; holiday calendars for the US, England and Ireland.",
    "tables": [
     "work_schedule_calendar",
     "holiday_calendar"
@@ -1161,7 +1236,7 @@
    ],
    "method": "guided",
    "tb": "absence.time_off_plans",
-   "what": "Flexible time off in the US with state-level sick time, statutory-plus annual leave and sick pay in the UK, accrued annual and personal leave in Australia, volunteer days everywhere; and the leave types each country needs, with company parental pay on top of statutory pay.",
+   "what": "Paid time off and sick plans for the US, UK and Ireland, and leave types by country including Irish maternity and parent's leave.",
    "tables": [
     "time_off_plan",
     "leave_type_reason"
@@ -1201,7 +1276,7 @@
    "title": "Benefit groups",
    "file": "benefit_groups.csv",
    "method": "guided",
-   "what": "Benefits are bought through a broker in each country; Workday holds the benefit groups that decide who gets what, and the payroll integration sends pension and superannuation contributions.",
+   "what": "Benefit groups by company; the broker and providers run the plans.",
    "tables": [
     "benefit_group"
    ],
@@ -1229,7 +1304,7 @@
    "file": "pay_groups.csv",
    "method": "api",
    "operation": "Payroll_Interface.Put_External_Pay_Group",
-   "what": "One pay group per company for the outside payroll providers, so the payroll integration sends each provider only its own workers each pay period.",
+   "what": "US semi-monthly, UK monthly, Irish monthly salaried and Irish weekly hourly pay groups for the external payroll providers.",
    "tables": [
     "pay_group"
    ],
@@ -1264,7 +1339,7 @@
     "termination_reasons.csv"
    ],
    "method": "guided",
-   "what": "Probation periods (six months in the UK and Australia, none for at-will US staff) and notice periods by country and seniority, and termination reasons marked voluntary or not and regretted or not, so attrition can be reported the way the board asks for it. Hire reasons are delivered by Workday (New hire is the one the proof workers use).",
+   "what": "Probation periods (the Irish one waits for GxP on-the-job sign-off), notice periods including six months for the qualified person and QPPV, and termination reasons including losing a required licence.",
    "tables": [
     "employee_probation_period",
     "notice_period",
@@ -1302,12 +1377,76 @@
    }
   },
   {
+   "id": "unions",
+   "title": "Unions",
+   "file": "unions.csv",
+   "method": "guided",
+   "tables": [
+    "union"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Unions"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "unions.csv": {
+     "Union ID": "union.id",
+     "Name": null,
+     "Country": null,
+     "Represents": null
+    }
+   },
+   "what": "The union that represents the Cork plant's operators and technicians."
+  },
+  {
+   "id": "collective_agreements",
+   "title": "Collective agreement and consultation forum",
+   "file": "collective_agreements.csv",
+   "method": "api",
+   "operation": "Staffing.Put_Collective_Agreement",
+   "tables": [
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Collective Agreements"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "collective_agreements.csv": {
+     "Agreement ID": "collective_agreement.id",
+     "Name": null,
+     "Company": {
+      "via": "collective_agreements",
+      "why": "Put_Collective_Agreement sets the agreement up for the company whose workers it covers"
+     },
+     "Union": {
+      "via": "unions",
+      "why": "Union membership is recorded on each covered worker (Manage Union Membership) and the agreement names the union in its description"
+     },
+     "Covers": null,
+     "Key terms": null,
+     "Renewal": null
+    }
+   },
+   "what": "The Cork plant agreement (pay scale, shift premiums, overtime, roster rules) and the site information and consultation forum; grievance and discipline cases are kept in the HR case tool."
+  },
+  {
    "id": "onboarding",
-   "title": "Onboarding plans",
+   "title": "Onboarding plans and GxP access gates",
    "file": "onboarding_plans.csv",
    "method": "api",
    "operation": "Human_Resources.Put_Onboarding_Plan",
-   "what": "A first-30-days plan for everyone and extra plans by audience. Security awareness and data protection come first; engineers get production access only after secure coding, and sales and support only after product and card data training.",
+   "what": "A first-30-days plan for everyone (background and debarment checks clear before day 1) and plans for the plant, clinical, lab and field audiences and for regulated role holders.",
    "tables": [
     "onboarding_plan"
    ],
@@ -1334,7 +1473,7 @@
   },
   {
    "id": "certifications",
-   "title": "Required certifications",
+   "title": "Licences and GxP certifications",
    "file": "certification_issuers.csv",
    "also": [
     "certifications.csv"
@@ -1344,7 +1483,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "The certifications the jobs need and how often they renew: security awareness and data protection for everyone (SOC 2, ISO 27001, GDPR), secure coding before production access, card data handling for anyone who sees payment details, and the professional qualifications finance and legal roles carry.",
+   "what": "The licences and qualifications the regulated jobs need, with renewal periods: qualified person eligibility, QPPV appointment, medical licence, GCP, GMP, aseptic gowning, GLP, pharmacovigilance, data integrity, dangerous goods, code of practice, system validation and the accounting qualification.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -1408,6 +1547,109 @@
    }
   },
   {
+   "id": "gxp_learning",
+   "title": "GxP curricula (Workday Learning)",
+   "file": "gxp_curricula.csv",
+   "also": [
+    "learning_topics.csv",
+    "learning_certification_rules.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Learning.Put_Learning_Topic",
+    "Learning.Manage_Learning_Certification_Rule",
+    "Learning.Manage_Learning_Course"
+   ],
+   "tables": [
+    "learning_topic",
+    "learning_certification_rule",
+    "learning_content"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Learning",
+    "Manage: Learning Content",
+    "Manage: Learning Certifications"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL",
+    "HR-REG"
+   ],
+   "fields": {
+    "learning_topics.csv": {
+     "Topic ID": "learning_topic.id",
+     "Name": null,
+     "GxP area": null
+    },
+    "learning_certification_rules.csv": {
+     "Rule ID": "learning_certification_rule.id",
+     "Name": null,
+     "Valid for (months)": null,
+     "Retrain window (days)": null,
+     "When it lapses": null
+    },
+    "gxp_curricula.csv": {
+     "Course ID": "learning_content.learning_content_number",
+     "Title": "learning_content.title",
+     "Description": "learning_content.description",
+     "Topic": "learning_content.topic",
+     "Content type": "learning_content.learning_content_type",
+     "Delivery mode": "learning_content.delivery_mode",
+     "Duration (minutes)": "learning_content.duration_in_minutes",
+     "Version": "learning_content.version",
+     "Skills": "learning_content.skills",
+     "Grants certification": "learning_content.certification",
+     "Certification rule": "learning_content.learning_certification_rule",
+     "Retrain every (months)": "learning_content.recurring_expiration_period",
+     "Retrain window (days)": "learning_content.retrain_window"
+    }
+   },
+   "what": "The GxP curricula in Workday Learning: topics, certification rules (annual, six-monthly aseptic, two-yearly, and read-and-understand on every SOP change) and versioned courses. Each course grants its certification and keeps its version on every learning record, so the record shows which version a person was trained on."
+  },
+  {
+   "id": "training_matrix",
+   "title": "GxP training matrix (learning assignment rules)",
+   "file": "training_matrix.csv",
+   "method": "guided",
+   "tables": [
+    "learner_assignment_cycle"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Learning Course Enrollments",
+    "Set Up: Learning"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "training_matrix.csv": {
+     "Matrix row ID": null,
+     "GxP classification": {
+      "via": "training_matrix",
+      "why": "Each row becomes an assignment rule whose condition is the job classification on the worker's job profile"
+     },
+     "Job profiles": {
+      "via": "training_matrix",
+      "why": "Where a row names job profiles, the assignment rule narrows to them"
+     },
+     "Course": "learner_assignment_cycle.learning_content",
+     "Requirement": "learner_assignment_cycle.requirement_level",
+     "Due (days after hire or job change)": null,
+     "Blocks until complete": null
+    }
+   },
+   "what": "The training matrix: which courses each GxP classification (and some specific jobs) must complete, how soon after hire or a job change, and what the person cannot do until they have. It becomes the learning assignment rules."
+  },
+  {
    "id": "talent",
    "title": "Goals and review templates",
    "file": "goal_categories.csv",
@@ -1415,7 +1657,7 @@
     "review_templates.csv"
    ],
    "method": "guided",
-   "what": "Goal categories for company objectives, team key results and personal growth, and three review templates: the annual review that feeds merit and bonus, the end-of-probation review in the UK and Australia, and the 30-day check-in.",
+   "what": "Goal categories for pipeline milestones and quality, and review templates including the on-the-job qualification sign-off.",
    "tables": [
     "goal_category"
    ],
@@ -1448,7 +1690,7 @@
    "title": "Assignable roles",
    "file": "assignable_roles.csv",
    "method": "guided",
-   "what": "The roles that feed the role-based security groups. Finance roles are assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on; HR, compensation and absence partners are assigned on supervisory organisations. The Manager role is delivered by Workday: it is listed (Delivered = yes) so the manager group can name it, and is not created.",
+   "what": "The roles behind the role-based security groups, plus regulated-role registers: the qualified persons on each plant, the QPPV on each company and GLP study directors. The Manager role is delivered by Workday.",
    "tables": [
     "assignable_role"
    ],
@@ -1480,7 +1722,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Seven role-based finance groups constrained to their companies or cost centers, four user-based groups and one integration group.",
+   "what": "Finance, HR, quality and integration groups, a learning administrator group, and a GxP inspection viewer group that gives regulators read-only access to training records during an inspection.",
    "tables": [
     "security_group"
    ],
@@ -1511,7 +1753,7 @@
    "method": "guided",
    "tb": "security.domain_policies",
    "template": "domain_security_policy",
-   "what": "Who can set up, run, see and integrate each part of the finance model. Activate the pending changes once the batch is in.",
+   "what": "Who may do what: the build team holds every set-up domain until go-live, a named group keeps each one after it, quality and the inspection viewer can read learning records, and integrations get only what they move.",
    "tables": [
     "domain",
     "security_group",
@@ -1543,7 +1785,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: contracts to revenue, invoicing, cash, payables, journals, assets and close. HR: create position, hire with its compensation and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance and HR processes with approvals: CRO invoices and accruals approved by clinical finance, study projects approved by tax for the R&D claim, hires and job changes that assign GxP training, agency and CRO staff checked by quality, and regulated role holders whose start or exit needs the regulator told.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1580,7 +1822,7 @@
    "title": "Calculated fields",
    "file": "calculated_fields.csv",
    "method": "guided",
-   "what": "Finance: ARR, months remaining, release buckets, ageing bands, gross margin and functional P&L lines. HR: compa-ratio, days to certification expiry and tenure band. The reports below rely on them.",
+   "what": "Calculated fields for phase grouping, accrual age, R&D tax qualification, gross-to-net rate, training overdue and qualified-for-GxP-tasks.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -1608,7 +1850,7 @@
    "title": "Proof reports",
    "file": "reports.csv",
    "method": "guided",
-   "what": "Fourteen reports that prove the build works. Finance: trial balance by book, ARR, deferred revenue waterfall and roll-forward, ageing, the SaaS P&L, the usage feed control, intercompany balance and the commission asset roll-forward. HR: headcount and attrition, pay position in range, certifications due or lapsed, time off and leave balances, and onboarding progress.",
+   "what": "Reports that prove the build: R&D by compound and phase, clinical accrual and gross-to-net roll-forwards, batch write-offs, the R&D tax qualifying-cost report, training matrix compliance, the inspection training file and the regulated role register.",
    "tables": [],
    "bps": [],
    "domains": [
@@ -1618,7 +1860,10 @@
     "Worker Data: Current Staffing Information",
     "Worker Data: Compensation Pay Range",
     "Worker Data: Time Off (Time Off Balances)",
-    "Worker Data: Onboarding"
+    "Worker Data: Onboarding",
+    "Reports: Learning Record",
+    "Reports: Projects",
+    "Person Data: Certifications"
    ],
    "decisions": [
     "D7"
@@ -1646,7 +1891,7 @@
    "title": "Integrations",
    "file": "integrations.csv",
    "method": "integration",
-   "what": "Finance: CRM, metering, card gateway, banks, cloud provider, equity plan, exchange rates and invoice delivery. HR: payroll providers in the US, UK and Australia, identity provisioning for joiners, movers and leavers, and the background check vendor.",
+   "what": "CRO portals, the plant ERP, the contract pricing system, the licensing partner's royalty report, banks, rates, wholesaler EDI, payroll, identity, background and debarment checks, and the quality management system that reads training status and sends new SOP versions.",
    "tables": [
     "customer",
     "customer_contract",
@@ -1654,7 +1899,8 @@
     "settlement_run",
     "currency",
     "worker",
-    "pay_group"
+    "pay_group",
+    "learning_record"
    ],
    "bps": [
     "customer_contract_event",
@@ -1669,7 +1915,8 @@
     "Worker Data: Payroll Interface (Pay Group Specific)",
     "Worker Data: Current Staffing Information",
     "Worker Data: Background Check Status",
-    "Worker Data: Compensation Management"
+    "Worker Data: Compensation Management",
+    "Reports: Learning Record"
    ],
    "decisions": [
     "D2",
@@ -1696,7 +1943,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed so each one can be proved and reversed on its own.",
+   "what": "One journal source per feed: CRO accruals, the plant ERP, gross-to-net estimates, equity, manual and consolidation.",
    "tables": [
     "accounting_center_event"
    ],
@@ -1735,7 +1982,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented customers across the three selling companies, so every proof report has something to show. In production the CRM integration creates customers.",
+   "what": "Two US wholesalers and distributors, the Japanese licensing partner, a contract manufacturing customer and a UK wholesaler served from Ireland.",
    "tables": [
     "customer"
    ],
@@ -1773,11 +2020,11 @@
   },
   {
    "id": "customer_contracts",
-   "title": "Customer contracts (proof data)",
+   "title": "Customer and licence contracts (proof data)",
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five customer contracts and two intercompany reseller agreements covering every sales item pattern: multi-year subscription, add-on, fixed-fee and hourly services, usage, support, training, term licence and card-paid self-serve.",
+   "what": "Distribution agreements with chargeback and return lines, the licence and royalty agreement, a contract manufacturing agreement and the two intercompany agreements.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -1816,12 +2063,12 @@
   },
   {
    "id": "projects",
-   "title": "Development projects (proof data)",
+   "title": "Clinical studies and R&D projects (proof data)",
    "file": "projects.csv",
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "Two capital development projects and one expensed maintenance project, so development cost capitalisation can be proved.",
+   "what": "Clinical studies in phases I, III and post-approval, a discovery programme and a GLP toxicology package (each with its R&D tax treatment), and a capital project for a new fill-finish line.",
    "tables": [
     "project",
     "project_task"
@@ -1847,12 +2094,17 @@
       "via": "projects",
       "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
      },
+     "Compound": {
+      "via": "projects",
+      "why": "Submit_Project sets the compound and phase worktags on the project, so every cost booked to it carries them"
+     },
+     "Development phase": {
+      "via": "projects",
+      "why": "Submit_Project sets the compound and phase worktags on the project, so every cost booked to it carries them"
+     },
      "Kind": null,
      "Capitalise to": null,
-     "Sales item": {
-      "via": "projects",
-      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
-     },
+     "R&D tax treatment": null,
      "Start": null,
      "End": null
     }
@@ -1869,7 +2121,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Twelve positions across the organisations, so the invented workers can be hired into them under position management.",
+   "what": "Twenty positions across the plant, quality, clinical, research, field and finance, including the qualified person and QPPV.",
    "tables": [
     "position"
    ],
@@ -1903,7 +2155,7 @@
    "method": "eib",
    "operation": "Staffing.Hire_Employee",
    "tb": "hr_core.workers",
-   "what": "Twelve invented employees hired into the positions, so the headcount, pay-in-range, certification and onboarding reports have people to show.",
+   "what": "Twenty invented employees hired into the positions, so the headcount, training compliance, regulated role and onboarding reports have people to show.",
    "tables": [
     "worker"
    ],
@@ -1948,57 +2200,32 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "Contract line with a subscription sales item; billing schedule bills in advance to 1100 and 2100; the revenue recognition schedule releases 2100 to 4000 each month.",
-   "bps": [
-    "customer_contract_event",
-    "billing_schedule_event",
-    "customer_invoice_event",
-    "revenue_recognition_schedule_event",
-    "recognize_revenue"
-   ],
-   "tables": [
-    "customer_contract",
-    "customer_contract_line",
-    "revenue_recognition_schedule",
-    "revenue_recognition_installment",
-    "billing_installment"
-   ]
-  },
-  "RC-02": {
-   "how": "List prices on sales_items.csv act as standalone selling prices; the contract allocates the total across lines in proportion, and the revenue accountant certifies the price list each quarter.",
-   "bps": [
-    "customer_contract_event",
-    "customer_contract_amendment_event"
-   ],
-   "tables": [
-    "customer_contract_line",
-    "sales_item_price_list"
-   ]
-  },
-  "RC-03": {
-   "how": "The metering platform sends daily usage per contract and sales item to journal source LS_JS_USAGE; the usage feed control report proves every record posted; usage bills monthly in arrears.",
+   "how": "Each CRO sends a monthly activity file per study (patients enrolled, visits, pass-through costs); clinical operations confirm it, it posts under journal source LS_JS_CRO to 2030 against 6100 and 6110 by study, compound and phase after clinical finance approve, and reverses when the CRO invoice arrives. Advances sit on 1210 until worked off.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
-    "customer_invoice_event"
+    "supplier_invoice_event"
    ],
    "tables": [
     "accounting_center_event",
-    "customer_invoice_line"
+    "project",
+    "supplier_invoice_line"
    ]
   },
-  "RC-04": {
-   "how": "Commission paid on a new contract posts through the deferred cost rule to 1220 and 1230 and amortises to 6040 over the contract term; the commission asset roll-forward proves it.",
+  "RC-02": {
+   "how": "Investigator sites are suppliers; site fees and patient costs are invoiced against the visit schedule with spend category LS_SC_SITES on the study project, approved by clinical finance against the accrual, and paid in the settlement run.",
    "bps": [
-    "accounting_journal_event",
-    "recurring_journal_generation"
+    "supplier_invoice_event",
+    "settlement_run_event"
    ],
    "tables": [
-    "account_posting_rule"
+    "supplier_invoice_line",
+    "spend_category",
+    "project"
    ]
   },
-  "RC-05": {
-   "how": "Engineers book time to capital projects; project time cost moves to 1400 with the credit on 6090; amortisation runs to 5040 once the feature is released.",
+  "RC-03": {
+   "how": "Study projects carry compound and development phase; time, purchases, accruals and expenses booked to a project inherit them, so R&D by compound, study and phase is read straight from the journal lines.",
    "bps": [
     "create_project",
     "enter_time",
@@ -2009,62 +2236,90 @@
     "project_task"
    ]
   },
-  "RC-06": {
-   "how": "Cloud provider cost file splits by account tag into cost center and sales item; production hosting goes to 5000 and development hosting to 6210; month-end usage not yet invoiced accrues to 2030.",
+  "RC-04": {
+   "how": "The R&D tax qualifying-cost report sums spend on projects marked Qualifying and R&D job category pay; the UK and Irish credits post 1150 against 7040 in the primary book, and the US research credit posts to 8020 in the tax book only.",
    "bps": [
-    "supplier_invoice_event",
-    "receipt_accrual_event"
+    "accounting_journal_event"
    ],
    "tables": [
-    "supplier_invoice_line",
-    "spend_category"
+    "account_posting_rule",
+    "book"
+   ]
+  },
+  "RC-05": {
+   "how": "The plant ERP sends batch release, inventory movements and the standard cost of shipments under LS_JS_ERP; quarantine stock sits on 1340 until the qualified person certifies the batch, then moves to 1330; a refused batch goes to 5020.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
+   ]
+  },
+  "RC-06": {
+   "how": "Every product sale carries an estimate of rebates, chargebacks and returns from LS_JS_GTN (2040 and 2050 against 4010 and 4020); validated chargeback claims become credit notes on the chargeback sales item and true up the accrual; the roll-forward proves it.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "customer_invoice_event",
+    "customer_payment_application_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "customer_invoice_line"
    ]
   },
   "RC-07": {
-   "how": "The parent charges the UK and Australian companies a cost-plus fee each month on revenue category LS_RC_IC_FEE (4300 and 6380, through 1500 and 2400); the eliminations company removes it at consolidation.",
+   "how": "The upfront fee on contract LS_CT_003 bills to 1100 and sits in 2100, released to 4100 over the technology transfer; milestones are recognised when reached (1120 until invoiced); royalties are invoiced from the partner report to 4110, with the last quarter estimated.",
    "bps": [
-    "customer_invoice_intercompany_event",
-    "accounting_journal_intercompany_event",
-    "consolidation"
+    "customer_contract_event",
+    "revenue_recognition_schedule_event",
+    "recognize_revenue",
+    "customer_invoice_event"
    ],
    "tables": [
-    "intercompany_transaction",
-    "intercompany_profile"
+    "customer_contract",
+    "customer_contract_line",
+    "revenue_recognition_schedule"
    ]
   },
   "RC-08": {
-   "how": "Month-end: recognise revenue, reclassify non-current deferred revenue to 2130, revalue and translate, certify accounts, close the period; ARR and the deferred revenue roll-forward go to the board.",
+   "how": "The plant supplies the parent at standard cost plus 12 percent (4300 and 5060) and the UK lab charges research at cost plus 8 percent (4310), through 1500 and 2400; the eliminations company removes both; then revalue, translate, certify accounts and close each company.",
    "bps": [
-    "recognize_revenue",
+    "customer_invoice_intercompany_event",
+    "accounting_journal_intercompany_event",
+    "consolidation",
     "revaluation_run_event",
     "cta_run_event",
     "account_certification_event",
     "period_close_event"
    ],
    "tables": [
-    "ledger_period_status",
-    "revenue_recognition_schedule"
+    "intercompany_transaction",
+    "ledger_period_status"
    ]
   }
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and EUR are active.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
-  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom (Therapeutic area is a custom organization type created first).",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Supervisor, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Pack, Vial, Credit, Milestone, Percent of partner net sales, Batch and Monthly charge).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
-  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office, Remote, Laboratory and Manufacturing plant.",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "time_type": "Workday delivers the time types (Full time and Part time).",
   "country_region": "Workday delivers country regions.",
-  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "learning_content_type": "Workday delivers the learning content types (Course is the one used).",
+  "delivery_mode": "Workday delivers Online and Classroom; On the job (observed practice with trainer sign-off) is created in the tenant before the courses load.",
+  "learning_requirement_level": "Workday delivers the requirement levels (Required is the one the training matrix uses)."
  },
  "keys": [
   [
@@ -2120,16 +2375,8 @@
    "Customer ID"
   ],
   [
-   "divisions.csv",
-   "Organization ID"
-  ],
-  [
    "integrations.csv",
    "Integration ID"
-  ],
-  [
-   "plan_tiers.csv",
-   "Worktag value ID"
   ],
   [
    "job_families.csv",
@@ -2274,6 +2521,50 @@
   [
    "notice_periods.csv",
    "Notice period ID"
+  ],
+  [
+   "therapeutic_areas.csv",
+   "Organization ID"
+  ],
+  [
+   "compounds.csv",
+   "Worktag value ID"
+  ],
+  [
+   "dev_phases.csv",
+   "Worktag value ID"
+  ],
+  [
+   "job_classifications.csv",
+   "Classification ID"
+  ],
+  [
+   "job_profile_gxp.csv",
+   "Job profile ID"
+  ],
+  [
+   "unions.csv",
+   "Union ID"
+  ],
+  [
+   "collective_agreements.csv",
+   "Agreement ID"
+  ],
+  [
+   "learning_topics.csv",
+   "Topic ID"
+  ],
+  [
+   "learning_certification_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "gxp_curricula.csv",
+   "Course ID"
+  ],
+  [
+   "training_matrix.csv",
+   "Matrix row ID"
   ]
  ],
  "refs": [
@@ -2381,17 +2672,6 @@
    "what": "region"
   },
   {
-   "file": "divisions.csv",
-   "column": "Superior",
-   "to": [
-    [
-     "divisions.csv",
-     "Organization ID"
-    ]
-   ],
-   "what": "division"
-  },
-  {
    "file": "revenue_categories.csv",
    "column": "Revenue account",
    "to": [
@@ -2434,28 +2714,6 @@
     ]
    ],
    "what": "revenue category"
-  },
-  {
-   "file": "sales_items.csv",
-   "column": "Plan tier",
-   "to": [
-    [
-     "plan_tiers.csv",
-     "Worktag value ID"
-    ]
-   ],
-   "what": "plan tier"
-  },
-  {
-   "file": "sales_items.csv",
-   "column": "Division",
-   "to": [
-    [
-     "divisions.csv",
-     "Organization ID"
-    ]
-   ],
-   "what": "division"
   },
   {
    "file": "cost_center_hierarchy.csv",
@@ -2682,17 +2940,6 @@
     ]
    ],
    "what": "cost center"
-  },
-  {
-   "file": "projects.csv",
-   "column": "Sales item",
-   "to": [
-    [
-     "sales_items.csv",
-     "Sales item ID"
-    ]
-   ],
-   "what": "sales item"
   },
   {
    "file": "journal_sources.csv",
@@ -2928,6 +3175,197 @@
     ]
    ],
    "what": "job profile"
+  },
+  {
+   "file": "therapeutic_areas.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "therapeutic_areas.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "therapeutic area"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Compound",
+   "to": [
+    [
+     "compounds.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "compound"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Therapeutic area",
+   "to": [
+    [
+     "therapeutic_areas.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "therapeutic area"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Compound",
+   "to": [
+    [
+     "compounds.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "compound"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Development phase",
+   "to": [
+    [
+     "dev_phases.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "development phase"
+  },
+  {
+   "file": "job_profile_gxp.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "job_profile_gxp.csv",
+   "column": "GxP classifications",
+   "to": [
+    [
+     "job_classifications.csv",
+     "Classification ID"
+    ]
+   ],
+   "what": "GxP classification",
+   "many": true
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Required for",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile",
+   "many": true
+  },
+  {
+   "file": "gxp_curricula.csv",
+   "column": "Topic",
+   "to": [
+    [
+     "learning_topics.csv",
+     "Topic ID"
+    ]
+   ],
+   "what": "learning topic"
+  },
+  {
+   "file": "gxp_curricula.csv",
+   "column": "Skills",
+   "to": [
+    [
+     "skills.csv",
+     "Skill ID"
+    ]
+   ],
+   "what": "skill",
+   "many": true
+  },
+  {
+   "file": "gxp_curricula.csv",
+   "column": "Grants certification",
+   "to": [
+    [
+     "certifications.csv",
+     "Certification ID"
+    ]
+   ],
+   "what": "certification"
+  },
+  {
+   "file": "gxp_curricula.csv",
+   "column": "Certification rule",
+   "to": [
+    [
+     "learning_certification_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "certification rule"
+  },
+  {
+   "file": "training_matrix.csv",
+   "column": "GxP classification",
+   "to": [
+    [
+     "job_classifications.csv",
+     "Classification ID"
+    ]
+   ],
+   "what": "GxP classification"
+  },
+  {
+   "file": "training_matrix.csv",
+   "column": "Job profiles",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile",
+   "many": true
+  },
+  {
+   "file": "training_matrix.csv",
+   "column": "Course",
+   "to": [
+    [
+     "gxp_curricula.csv",
+     "Course ID"
+    ]
+   ],
+   "what": "course"
   }
  ],
  "account_text": [
@@ -2940,7 +3378,5 @@
    "Capitalise to"
   ]
  ],
- "not_applicable": {
-  "HR-ER": "Example Therapeutics has no unions, works councils or collective agreements in the US, UK or Australia; the people team keeps grievance and disciplinary cases in a case tool outside Workday."
- }
+ "not_applicable": {}
 }
