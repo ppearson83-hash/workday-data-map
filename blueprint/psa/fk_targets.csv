@@ -152,3 +152,6 @@ contract_version,amended_by,core.person,core.person.id (unchanged),PSA-014
 revenue_recognition,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-008
 revenue_recognition,drafted_by,core.person,core.person.id (unchanged),PSA-008
 revenue_recognition,decided_by,core.person,core.person.id (unchanged),PSA-008
+contract_source_document,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-014
+contract_source_document,read_by,core.person,core.person.id (unchanged),PSA-014
+contract_source_document,terms_acknowledged_by,core.person,core.person.id (unchanged),PSA-014

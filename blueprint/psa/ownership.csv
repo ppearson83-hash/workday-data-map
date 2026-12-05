@@ -66,3 +66,4 @@ forecast_alert_state,psa-owned,psa,,yes,,,"PSA-009: whether a project is over it
 contract_margin_floor,psa-owned,psa,,yes,,,"PSA-014: the floor margin bill rates are checked against, per role or the default."
 contract_version,psa-owned,psa,,yes,,,"PSA-014: a contract as it stood before each amendment, readable as of its dates."
 revenue_recognition,psa-owned,psa,,yes,,,"PSA-008: revenue recognised per contract line and period, drafted then approved by a revenue accountant."
+contract_source_document,psa-owned,psa,,yes,,,"PSA-014: the statement of work a draft contract was read from, with a checked citation for every value and the flagged terms."
