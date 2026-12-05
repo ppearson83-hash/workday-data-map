@@ -58,5 +58,11 @@
   "title": "CONN-003: Tenant health per connection, and Security Lows",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/481"
+ },
+ {
+  "number": 483,
+  "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/483"
  }
 ]
