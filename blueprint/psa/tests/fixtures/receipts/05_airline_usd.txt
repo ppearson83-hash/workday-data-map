@@ -1,0 +1,6 @@
+Skyline Airlines
+E-ticket receipt
+Issued: Nov 2, 2026
+Fare            412.00
+Taxes and fees   67.35
+TOTAL USD       479.35

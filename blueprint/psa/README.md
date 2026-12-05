@@ -170,6 +170,18 @@ Migration `0013_draft_invoices.sql`.
 Not yet: sending, credit notes for part of an invoice, more than one tax rate per code, and multi-currency invoices.
 Tests: `blueprint/psa/tests/test_draft_invoices.py`.
 
+## Expenses from a receipt (PSA-012)
+
+Migration 0020 builds on the existing `expense_report` and `expense_line`. Reimbursement and payment belong to Finance.
+
+- A worker opens a report (`expense_open_report`) and adds lines by hand (`expense_save_line`) or from a receipt (`expense_propose_line`). A receipt is text: what an OCR adapter read from the image, or an e-receipt. `expense_read_receipt` reads the total line's amount, the date, the currency and the merchant with fixed patterns and no model, and guesses the category from a word in the merchant name (`expense_category_hint`). An OCR or model adapter may pass its own proposal instead, and only those five fields are taken from it. The project is proposed only when the worker has one assignment.
+- Nothing printed on a receipt is run or obeyed. The text is only matched against patterns, and no proposal can set a project, a billable flag, a status or an approval (`tests/fixtures/receipts/11_redteam_gbp.txt`). The proposal and its sources stay on the line (`extracted`, `extracted_by`); every value can be edited while the report is a draft.
+- The policy is rows in `expense_rule`: a limit per category, a receipt over 25, a project the worker is assigned to, at most 90 days old, not in the future, and no receipt claimed twice (by its SHA-256). `expense_preview` shows the rules that would fire, in plain words, before submit.
+- `expense_submit` is the worker, never an agent (SEC-002: an agent may open a report and propose lines). `expense_approval_policy` mirrors `psa/expense_report_event` (rule_completed) and R-EXP-001 in `security/autonomy`: a report with no rule fired and a total at or under 250 completes by rule, with the rule, version and reason on record and 20% sampled for review. Anything else is one approval task for the worker's manager, else the manager of the project most is claimed on, with the rules that fired. Switching any rule off sends every report to a person. Nobody decides their own report.
+- The core decision hook applies the decision: approved bills each line, sent back makes the report a draft again, denied rejects it. An approved line or report never changes, and `expense_approval` rows are never changed once decided.
+- `bill_expense_line` makes one cost row and one billable row per approved project line, once. A billable line is priced on the project's active `expense` contract line covering its date, at cost times 1 plus `attributes.markup_pct` (rule `expense_markup`). A non-billable line gets `do_not_bill`, amount 0, with the reason. With no expense contract line, or a currency other than the project's, it goes on hold with the reason. `get_unbilled`, `explain_rate` and `draft_invoice` show expense rows as expenses, never as hours.
+- Judgement calls: the report's company is set at submit from the first project claimed when the worker's employment names none (core employment has no company). A day/month date such as 05/11/2026 is read day first unless the receipt is in dollars; the source says so, so the worker can check it. Receipt files are stored outside the database and named by their hash (`receipt_url` stays empty).
+
 ## Revenue recognition and the contract asset and liability (PSA-008)
 
 Billing and revenue are separate books on the same contract line. Billing is the approved invoices (PSA-005); revenue is the approved rows of `revenue_recognition`. Neither changes the other.
