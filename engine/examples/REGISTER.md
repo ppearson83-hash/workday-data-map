@@ -29,7 +29,7 @@ Which recipient receives which personal field, across every integration built he
 | IBAN |  |  |  |  |  |  | CdtrAcct (bank) |  |
 | Instd amt |  |  |  |  |  |  | InstdAmt (internal) |  |
 | Internal id |  |  | internal_id (public) |  |  |  |  |  |
-| Job title or business title |  |  |  |  |  |  |  | title (employment) |
+| Job title or business title |  | business_title (employment) |  |  |  |  |  | title (employment) |
 | Legal first name |  |  |  |  | Forename (public) | Forename1 (public) |  |  |
 | Legal last name (surname) |  |  |  |  | Surname (public) | Surname (public) |  |  |
 | Legal name family |  |  |  | legal_name__family (public) |  |  |  |  |

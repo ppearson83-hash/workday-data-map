@@ -42,13 +42,14 @@
       "domain": "Worker Data: All Positions",
       "permission": "Get",
       "fields": [
-        "worker_type"
+        "worker_type",
+        "business_title"
       ],
       "class": "employment",
       "class_from": "crosswalk",
       "exposes_columns": 479,
-      "columns_per_mapped_field": 479.0,
-      "warning": "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "columns_per_mapped_field": 239.5,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     }
   ],
   "permission": "Get only",
@@ -60,6 +61,7 @@
       "status"
     ],
     "employment": [
+      "business_title",
       "hire_date",
       "original_hire_date",
       "termination_date",
@@ -140,6 +142,14 @@
       "source": "constant",
       "domain": null,
       "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "business_title",
+      "name": "business_title",
+      "source": "workday",
+      "domain": "Worker Data: All Positions",
+      "class": "employment"
     }
   ],
   "transport": {
@@ -156,7 +166,7 @@
   "warnings": [
     "Worker Data: Current Staffing Information exposes 86 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
     "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

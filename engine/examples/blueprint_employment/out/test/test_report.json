@@ -4,10 +4,10 @@
   "runtime_vs_xslt": "identical",
   "catalog_check": [],
   "blueprint_coverage": {
-    "bound": 2,
+    "bound": 3,
     "gap": 0,
     "unbound": 6,
-    "workday_sourced_fields": 8
+    "workday_sourced_fields": 9
   },
   "validation": {
     "format": "csv",
@@ -25,7 +25,7 @@
     "manifest": "staging/manifest.json",
     "file": "staging/core/employment.parquet",
     "rows": 5,
-    "sha256": "52706f9856d5b104045e41c2f003cc73eb15117ee3fa5afaa3eb0b722ca6ecfb",
+    "sha256": "a8a41605c28fd212c30cf9c102bf64576e209701c8aeb896232e5b274fa9aa2b",
     "rows_left_out": [
       {
         "line": 4,
@@ -35,7 +35,7 @@
       }
     ],
     "columns": {
-      "sourced": 6,
+      "sourced": 7,
       "derived": 2,
       "constant": 1,
       "no_workday_source": 0
@@ -50,7 +50,7 @@
   },
   "signoff": {
     "status": "unsigned",
-    "mapping_sha256": "7620c902419bafcee351681aab729b352cc5705b9615c6dc2dc8f9c89ca64d34",
+    "mapping_sha256": "aff6a3ef6ef442e2372ae155e1cf6b8d6e1caad6097d0fd0950fe191aa6e8ebd",
     "required_roles": [
       "hr_owner"
     ],

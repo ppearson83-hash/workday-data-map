@@ -9,7 +9,7 @@ const INSTANCE = 'https://acme-dev-ed.develop.my.salesforce.com';
 const env = { SF_LOGIN_URL: 'https://login.example', SF_CLIENT_ID: 'id', SF_CLIENT_SECRET: 'secret', SF_ALLOWED_HOSTS: 'login.example,acme-dev-ed.develop.my.salesforce.com', MIGRATE_WRITE_ENABLED: 'true' };
 
 // A Salesforce org in memory: token, describe, SOQL (the shapes the adapter sends) and PATCH by Id or external ID.
-export function fakeSalesforce({ fields = { Contact: ['Id', 'FirstName', 'LastName', 'Email', 'Workday_Worker_Number__c', 'Workday_Active__c'], Account: ['Id', 'Name', 'Workday_Customer_Number__c'] }, pageSize = 2, fail = {} } = {}) {
+export function fakeSalesforce({ fields = { Contact: ['Id', 'FirstName', 'LastName', 'Email', 'Title', 'Workday_Worker_Number__c', 'Workday_Active__c'], Account: ['Id', 'Name', 'Workday_Customer_Number__c'] }, pageSize = 2, fail = {} } = {}) {
   const db = { Contact: [], Account: [] }, log = [];
   let n = 0;
   const json = (status, body) => ({ ok: status < 400, status, json: async () => body, text: async () => (body == null ? '' : JSON.stringify(body)) });
@@ -59,7 +59,7 @@ export function fakeSalesforce({ fields = { Contact: ['Id', 'FirstName', 'LastNa
 }
 
 const staged = [
-  { worker_number: '21001', given: 'Ada', family: 'Lin', work_email: 'ada@example.test', status: 'active' },
+  { worker_number: '21001', given: 'Ada', family: 'Lin', work_email: 'ada@example.test', business_title: 'Payroll Lead', status: 'active' },
   { worker_number: '21002', given: '', family: 'Ng', work_email: '', status: 'terminated' },
   { worker_number: '21003', given: 'Kofi', family: 'Mensah', work_email: 'kofi@example.test', status: 'on_leave' },
 ];
@@ -71,7 +71,7 @@ test('the Salesforce pack maps only staged columns and is a complete five-call a
   const cap = a.capabilities();
   assert.deepEqual([cap.target, cap.entities.employee.resource, cap.entities.employee.key, cap.entities.customer.resource], ['salesforce', 'Contact', 'Workday_Worker_Number__c', 'Account']);
   // Every mapped source is a staged (blueprint) column, never a Workday field name.
-  const blueprint = new Set(['worker_number', 'given', 'family', 'work_email', 'status', 'party_number', 'name']);
+  const blueprint = new Set(['worker_number', 'given', 'family', 'work_email', 'business_title', 'status', 'party_number', 'name']);
   for (const e of pack.entities) for (const f of e.staging_fields) assert.ok(blueprint.has(f.src), `${e.id}.${f.dst} reads ${f.src}`);
   // Every custom field the pack writes is in the setup list Phill follows in the org.
   const custom = pack.entities.flatMap(e => e.staging_fields.map(f => [e.target.resource, f.dst])).filter(([, f]) => f.endsWith('__c'));
@@ -110,6 +110,8 @@ test('plan, apply and a rerun that writes nothing; leavers are updated, never de
   assert.deepEqual([d1.create, d1.update, d1.failed], [3, 0, []]);
   assert.deepEqual(fake.db.Contact.map(r => [r.Workday_Worker_Number__c, r.LastName, r.Workday_Active__c]), [['21001', 'Lin', true], ['21002', 'Ng', false], ['21003', 'Mensah', true]]);
   assert.equal(fake.db.Contact.find(r => r.Workday_Worker_Number__c === '21002').Email, undefined, 'a blank email is not sent');
+  // INT-042: the profile title goes to Contact.Title; a blank one is not sent.
+  assert.deepEqual(fake.db.Contact.map(r => r.Title), ['Payroll Lead', undefined, undefined]);
   assert.deepEqual(await a.reconcile(employee, p1.actions.map(x => x.key)), { check: 'count', entity: 'employee', status: 'pass', source: 3, in_target: 3, missing: 0 });
 
   // Same rows again: every record is a skip, across more than one page of SOQL results.
