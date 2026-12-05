@@ -156,7 +156,11 @@
       "blueprint/finance/schema.sql",
       "blueprint/hr/schema.sql",
       "blueprint/core/migrations/**",
-      "security/sensitivity/register.csv"
+      "security/sensitivity/register.csv",
+      "staging/**",
+      "cutover/**",
+      ".github/scripts/**",
+      ".github/workflows/migrate*.yml"
     ]
   },
   "_e2e_doc": "CI-007: e2e runs only when what the smoke tests serve can change: the files and folders pipeline/publish.json publishes, and every module e2e/serve.mjs, mcp/node.js and worker/index.js import (tests/test_ci_suites.py fails if one is missing here). On main every suite runs.",

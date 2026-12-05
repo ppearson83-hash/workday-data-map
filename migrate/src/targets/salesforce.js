@@ -58,6 +58,7 @@ export class SalesforceClient {
     return this.token;
   }
   host() { return this.instance ? new URL(this.instance).host.toLowerCase() : null; }
+  // MIGRATION RULE MIG-03 (migrate/PLAYBOOK.md)
   assertWritable(method) {
     if (method === 'GET') return;
     if (this.readOnly) throw Object.assign(new Error(`read-only Salesforce client refused ${method}`), { code: 'read_only' });
