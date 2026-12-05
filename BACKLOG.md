@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-374 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+375 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4918,6 +4918,23 @@ P2 · value 4 · effort M · build · status done
 - [ ] The alert names the project, the threshold, the current EAC and the largest contributing variance.
 
 Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PSA-006, PSA-011. Evidence: psa-kb/api_design_ai_native.md forecast_margin, budget.threshold_crossed, capacity.alert; ai_native_notes.md row plan_event / budget_amendment_event; project_resource_plan_detail.standard_cost_rate vs contract_billing_rate
+
+### PSA-022 Keep expense receipts in private storage and hash them on the server
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
+
+**Outcome.** Receipt files live in private storage, the server computes the hash and reads the text itself, and the sample reviewer for rule R-EXP-001 can open the receipt behind an access check.
+
+**Acceptance criteria**
+
+- [ ] A receipt upload stores the file in private storage and the server computes its SHA-256; a hash or receipt text supplied by the caller is ignored or rejected.
+- [ ] A line whose stored file does not match its recorded hash fails a check and is flagged.
+- [ ] The R-EXP-001 sample reviewer can open the receipt; someone without that role cannot, and every open is logged.
+- [ ] No receipt file or receipt text reaches the public site or the repo (SEC-003).
+
+Personas: cfo, ciso, manager. From wishes: . Depends on: PSA-012. Evidence: psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line
 
 ### PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward
 

@@ -1,5 +1,10 @@
 [
  {
+  "title": "Release PR 460 (expenses from a receipt)",
+  "note": "Security has reviewed it and it is ready. Auto mode stopped the thread from releasing it, so it needs your tap on the card in the Finance app thread.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
+ },
+ {
   "title": "Add three secrets to the fabric environment: FABRIC_READER_CLIENT_SECRET, FABRIC_READER_CLIENT_ID and FABRIC_READER_OBJECT_ID",
   "note": "Every Fabric deploy now signs in as a plain reader and proves it cannot reach data outside the model (pull request 380, merged). The reader app, the read-only share and the admin setting are already set up. Deploys stop on purpose until these three secrets exist, and secrets have to come from you.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
