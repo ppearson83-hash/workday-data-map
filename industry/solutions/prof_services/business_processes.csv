@@ -1,0 +1,97 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,PRO Finance Integrations,,The CRM submits the statement of work once the engagement desk approves it there
+customer_contract_event,2,Approve,PRO Revenue Accountant,,
+customer_contract_event,3,Approve,PRO Controller,Total contract value above 250000 USD or non-standard payment terms,
+customer_contract_event,4,Approve,PRO CFO,Total contract value above 1000000 USD,
+customer_contract_amendment_event,1,Initiate,PRO Engagement Desk,,
+customer_contract_amendment_event,2,Approve,PRO Revenue Accountant,,
+customer_contract_amendment_event,3,Approve,PRO Controller,Amendment lowers contract value,
+billing_schedule_event,1,Initiate,PRO Billing Specialist,,
+billing_schedule_event,2,Approve,PRO Revenue Accountant,,
+revenue_recognition_schedule_event,1,Initiate,PRO Revenue Accountant,,
+revenue_recognition_schedule_event,2,Approve,PRO Controller,Schedule differs from the contract line's default treatment,
+recognize_revenue,1,Initiate,PRO Revenue Accountant,,
+customer_invoice_event,1,Initiate,PRO Billing Specialist,,
+customer_invoice_event,2,Approve,PRO Revenue Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,PRO Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,PRO Collections Specialist,,
+customer_payment_application_event,1,Initiate,PRO Collections Specialist,,
+bad_debt_write_off_event,1,Initiate,PRO Collections Specialist,,
+bad_debt_write_off_event,2,Approve,PRO Controller,,
+bad_debt_write_off_event,3,Approve,PRO CFO,Write-off above 50000 USD,
+supplier_invoice_event,1,Initiate,PRO AP Specialist,,
+supplier_invoice_event,2,Approve,PRO Cost Center Manager,,
+supplier_invoice_event,3,Approve,PRO Controller,Invoice above 100000 USD,
+settlement_run_event,1,Initiate,PRO AP Specialist,,
+settlement_run_event,2,Approve,PRO Controller,,
+accounting_journal_event,1,Initiate,PRO Accountant,,
+accounting_journal_event,2,Approve,PRO Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,PRO Accountant,,
+accounting_journal_intercompany_event,2,Approve,PRO Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,PRO Accountant,Batch from PRO_JS_PCT fails a control total,
+revaluation_run_event,1,Initiate,PRO Accountant,,
+cta_run_event,1,Initiate,PRO Accountant,,
+consolidation,1,Initiate,PRO Controller,,
+account_certification_event,1,Initiate,PRO Accountant,,
+account_certification_event,2,Approve,PRO Controller,,
+period_close_event,1,Initiate,PRO Controller,,
+asset_registration_event,1,Initiate,PRO Accountant,,
+depreciate_assets,1,Initiate,PRO Accountant,,
+prepaid_spend_amortization_event,1,Initiate,PRO Accountant,,
+bank_statement_load,1,Initiate,PRO Finance Integrations,,
+bank_reconciliation,1,Initiate,PRO Accountant,,
+ledger_account_event,1,Initiate,PRO Finance Setup Admin,,
+ledger_account_event,2,Approve,PRO Controller,,
+customer_event,1,Initiate,PRO Finance Integrations,,New client arrives from the CRM after engagement desk approval
+customer_event,2,Approve,PRO Engagement Desk,Customer category is Enterprise or payment terms are longer than Net 30,
+create_project,1,Initiate,PRO Project Accountant,,
+create_project,2,Approve,PRO Controller,"Fixed fee projects, or contract value over 250,000 USD",
+create_position,1,Initiate,PRO Manager,,
+create_position,2,Approve,PRO HR Partner,,
+create_position,3,Approve,PRO CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,PRO HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,Approve,PRO Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,To do,PRO People Integrations,,Background check ordered from the vendor; result comes back on the worker
+propose_compensation_hire,1,Approve,PRO Compensation Partner,Pay outside the grade range or a sign-on bonus,
+onboarding,1,To do,PRO Manager,,Onboarding plan assigned by audience; the security and data protection certifications are assigned as learning
+change_job,1,Initiate,PRO Manager,,
+change_job,2,Approve,PRO HR Partner,,
+change_job,3,Approve,PRO Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,PRO Manager,,
+propose_compensation_change,2,Approve,PRO Compensation Partner,,
+propose_compensation_change,3,Approve,PRO CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,PRO Manager,,Spot bonuses and on-call payments
+request_one_time_payment,2,Approve,PRO Compensation Partner,,
+request_time_off,1,Initiate,PRO Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,PRO Manager,More than 5 consecutive days,
+place_worker_on_leave,1,Initiate,PRO Absence Partner,,
+place_worker_on_leave,2,Approve,PRO HR Partner,,
+return_from_leave,1,Initiate,PRO Absence Partner,,
+performance_review,1,Initiate,PRO HR Partner,,"Launched for the annual, probation and 30-day templates"
+performance_review,2,Review,PRO Manager,,
+manage_goals,1,Initiate,PRO Manager,,
+contract_contingent_worker,1,Initiate,PRO Manager,,
+contract_contingent_worker,2,Approve,PRO Resource Manager,,Contract end date and supplier are required
+termination,1,Initiate,PRO HR Partner,,Managers ask through the HR partner; involuntary reasons need legal review in the UK and India
+termination,2,Approve,PRO Compensation Partner,Severance above notice pay,
+offboarding,1,To do,PRO People Integrations,,"Accounts removed, equipment returned, final pay sent to the payroll provider"
+create_project_hierarchy,1,Initiate,PRO Project Accountant,,
+create_project_hierarchy,2,Approve,PRO Controller,,
+maintain_project_plan,1,Initiate,PRO Project Manager,,
+project_resource_request,1,Initiate,PRO Project Manager,,
+project_resource_request,2,Approve,PRO Resource Manager,,The resource manager fills the request with a named person or a contractor
+enter_time,1,Initiate,PRO Manager,,Workers enter their own time through the delivered Employee As Self initiator; this row lets managers correct it
+enter_time,2,Approve,PRO Project Manager,Hours on a billable project,The project manager approves time on their project; internal time goes to the line manager
+review_project_time,1,Review,PRO Project Accountant,,Month end: unapproved and unbilled hours are chased before the billing run
+expense_report_event,1,Approve,PRO Project Manager,Billable expenses charged to a project,
+expense_report_event,2,Approve,PRO Manager,Non-billable expenses,
+percent_complete_project_event,1,Initiate,PRO Project Manager,,The engagement manager certifies percent complete and the estimate to complete each month
+percent_complete_project_event,2,Approve,PRO Project Accountant,Change of more than 10 points in a month,
+ad_hoc_project_transaction_event,1,Initiate,PRO Project Accountant,,
+ad_hoc_project_transaction_event,2,Approve,PRO Controller,,
+intercompany_customer_contract_event,1,Initiate,PRO Project Accountant,,
+intercompany_customer_contract_event,2,Approve,PRO Controller,,
+end_contingent_worker_contract,1,Initiate,PRO Manager,,
+end_contingent_worker_contract,2,Approve,PRO HR Partner,,
+close_project,1,Initiate,PRO Project Manager,,
+close_project,2,Approve,PRO Project Accountant,,Only when every hour and expense is billed or written off

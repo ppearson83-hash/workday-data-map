@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+PRO_TO_US_PTO,US paid time off,US,Days,"20 days a year, accrued each pay period",Up to 5 days,US regular employees
+PRO_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
+PRO_TO_UK_HOL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+PRO_TO_UK_SICK,UK company sick pay,GB,Days,"10 days full pay a year, then statutory sick pay",None,UK employees after probation
+PRO_TO_IN_EARNED,India earned leave,IN,Days,"18 days a year, accrued monthly",Up to 30 days; balance above that is paid out,India employees
+PRO_TO_IN_CASUAL,India casual and sick leave,IN,Days,12 days a year,None,India employees
+PRO_TO_STUDY,Exam and study leave,All,Days,Up to 5 days a year for a sponsored certification,None,Regular employees on an approved certification

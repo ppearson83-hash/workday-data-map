@@ -1,0 +1,10 @@
+Project role ID,Name,Category,Description
+PRO_ROLE_PARTNER,Engagement partner,PRO_RCAT_LEAD,Owns the client relationship and signs off quality
+PRO_ROLE_DIRECTOR,Engagement director,PRO_RCAT_LEAD,Accountable for delivery and margin on large engagements
+PRO_ROLE_MANAGER,Engagement manager,PRO_RCAT_LEAD,Runs the plan day to day and certifies percent complete
+PRO_ROLE_SENIOR,Senior consultant,PRO_RCAT_CONSULT,Leads workstreams
+PRO_ROLE_CONSULT,Consultant,PRO_RCAT_CONSULT,Delivers analysis and design
+PRO_ROLE_ARCHITECT,Solution architect,PRO_RCAT_TECH,Owns the technical design
+PRO_ROLE_DEVELOPER,Developer,PRO_RCAT_TECH,Builds and tests
+PRO_ROLE_DATAENG,Data engineer,PRO_RCAT_TECH,Builds data pipelines and models
+PRO_ROLE_OFFSHORE,Delivery centre engineer,PRO_RCAT_TECH,Staffed from the India delivery centre

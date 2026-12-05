@@ -1,0 +1,3 @@
+Rate sheet ID,Name,From company,To company,Project role,Hourly charge (USD)
+PRO_TP_IN_US,Delivery centre to US (cost plus 10 percent),PRO_CO_IN,PRO_CO_US,PRO_ROLE_OFFSHORE,24
+PRO_TP_IN_UK,Delivery centre to UK (cost plus 10 percent),PRO_CO_IN,PRO_CO_UK,PRO_ROLE_OFFSHORE,24

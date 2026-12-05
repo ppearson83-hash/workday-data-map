@@ -1,0 +1,12 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+PRO_CC_STRATEGY,Strategy delivery,Cost centre,Cost centre,,100,,,
+PRO_CC_TECH,Technology delivery,Cost centre,Cost centre,,110,,,
+PRO_CC_DATA,Data delivery,Cost centre,Cost centre,,120,,,
+PRO_CC_MANAGED,Managed services delivery,Cost centre,Cost centre,,130,,,
+PRO_CC_DELIVERY_IN,Delivery centre India,Cost centre,Cost centre,,140,,,
+PRO_CC_RESOURCE,Resource management,Cost centre,Cost centre,,200,,,
+PRO_CC_BD,Business development and marketing,Cost centre,Cost centre,,300,,,
+PRO_CC_PARTNERS,Partners' office,Cost centre,Cost centre,,400,,,
+PRO_CC_FIN,Finance,Cost centre,Cost centre,,410,,,
+PRO_CC_PEOPLE,People,Cost centre,Cost centre,,420,,,
+PRO_CC_IT,IT and knowledge management,Cost centre,Cost centre,,430,,,

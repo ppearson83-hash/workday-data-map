@@ -1,0 +1,7 @@
+Region ID,Name,Parent
+PRO_RG_GLOBAL,Global,
+PRO_RG_NA,North America,PRO_RG_GLOBAL
+PRO_RG_EUR,Europe,PRO_RG_GLOBAL
+PRO_RG_UKI,UK and Ireland,PRO_RG_EUR
+PRO_RG_DACH,Germany Austria and Switzerland,PRO_RG_EUR
+PRO_RG_APAC,Asia Pacific,PRO_RG_GLOBAL
