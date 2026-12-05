@@ -21,6 +21,19 @@ Source extractors (Workday today) write it; target adapters (Business Central in
   or capture it came from) and per column the Postgres type, the file columns it became and its
   `sensitivity_class` from `security/sensitivity/register.csv`. A target checks `sha256` and `rows` before it loads.
 
+## Checking a run (INT-029)
+
+```bash
+python3 -m staging.validate <run dir>     # exits 1 and lists every problem, naming tables and columns, never values
+```
+
+`staging/validate.py` is the one written check of this contract. Every reader that loads a run calls `validate(run)` first:
+the migration framework's exporter (`migrate/stage/export.py`), the Fabric build (`fabric/build.py`), the HR loader
+and the finance accounts loader. It checks the manifest's version, run id, date and schemas; each schema's
+`schema_hash`; each table's path, row count, sha256 and primary key; every column's type, file columns and sensitivity
+class; and that each Parquet file holds exactly the rows and columns the manifest says. The `fabric` workflow runs it
+on the synthetic run, and `staging/tests/test_validate.py` breaks a run one way at a time.
+
 ## Writing a run
 
 ```bash

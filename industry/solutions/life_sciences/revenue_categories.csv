@@ -1,0 +1,9 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+LS_RC_PRODUCT,Product sales,Product revenue,4000,
+LS_RC_GTN_REBATE,Rebates and chargebacks,Product revenue,4010,
+LS_RC_GTN_RETURNS,Returns and prompt-pay discounts,Product revenue,4020,
+LS_RC_MILESTONE,Licence fees and milestones,Collaboration revenue,4100,2100
+LS_RC_ROYALTY,Royalties received,Collaboration revenue,4110,
+LS_RC_CMO,Contract manufacturing,Other revenue,4120,2110
+LS_RC_IC_SUPPLY,Intercompany product supply,Intercompany,4300,
+LS_RC_IC_RESEARCH,Intercompany research services,Intercompany,4310,

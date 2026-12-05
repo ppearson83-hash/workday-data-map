@@ -1,0 +1,32 @@
+Summary ID,Name,Parent,Statement
+IB_S_BS,Balance sheet,,Balance sheet
+IB_S_ASSETS,Assets,IB_S_BS,Balance sheet
+IB_S_CASH,Own cash (office accounts),IB_S_ASSETS,Balance sheet
+IB_S_FIDCASH,Fiduciary cash: client money and premium trust,IB_S_ASSETS,Balance sheet
+IB_S_AR,Fee receivables and contract assets,IB_S_ASSETS,Balance sheet
+IB_S_INSDEBT,Insurance debtors (premium and claims in transit),IB_S_ASSETS,Balance sheet
+IB_S_PREPAID,Prepaids and deferred costs,IB_S_ASSETS,Balance sheet
+IB_S_CELL_A,Cell company insurance and investment assets,IB_S_ASSETS,Balance sheet
+IB_S_NCA,Non-current assets,IB_S_ASSETS,Balance sheet
+IB_S_IC_A,Intercompany assets,IB_S_ASSETS,Balance sheet
+IB_S_LIAB,Liabilities,IB_S_BS,Balance sheet
+IB_S_INSCRED,"Insurance creditors (premium due to insurers, claims due to clients)",IB_S_LIAB,Balance sheet
+IB_S_AP,Payables and accruals,IB_S_LIAB,Balance sheet
+IB_S_DEFREV,Deferred revenue,IB_S_LIAB,Balance sheet
+IB_S_TAXL,Tax and payroll liabilities,IB_S_LIAB,Balance sheet
+IB_S_CELL_L,Cell company insurance contract liabilities,IB_S_LIAB,Balance sheet
+IB_S_NCL,Non-current liabilities,IB_S_LIAB,Balance sheet
+IB_S_IC_L,Intercompany liabilities,IB_S_LIAB,Balance sheet
+IB_S_EQUITY,Equity,IB_S_BS,Balance sheet
+IB_S_PL,Income statement,,Income statement
+IB_S_REV,Commission and fee income,IB_S_PL,Income statement
+IB_S_INSREV,Cell company insurance result,IB_S_PL,Income statement
+IB_S_COS,Commission shared and introducer costs,IB_S_PL,Income statement
+IB_S_OPEX,Operating expenses,IB_S_PL,Income statement
+IB_S_PEOPLE,People costs,IB_S_OPEX,Income statement
+IB_S_MARKET,"Market access, technology and facilities",IB_S_OPEX,Income statement
+IB_S_GA,"General, regulatory and administrative",IB_S_OPEX,Income statement
+IB_S_DA,Depreciation and amortisation,IB_S_OPEX,Income statement
+IB_S_OTHER,"Investment income, finance costs and FX",IB_S_PL,Income statement
+IB_S_TAX,Income tax,IB_S_PL,Income statement
+IB_S_STAT,Statistics,,Statistical

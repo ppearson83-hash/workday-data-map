@@ -1,0 +1,9 @@
+Sales item ID,Name,Sales item group,Revenue category,Program,Unit,List price (USD),How revenue is earned
+NFP_SI_GRANT_CLAIM,Reimbursable grant claim,Grant claims,NFP_RC_GRANT_GOV,NFP_PG_WATER,Claim,1,Recognised as eligible spend is incurred; claimed quarterly at cost
+NFP_SI_GRANT_CLAIM_FDN,Reimbursable trust grant claim,Grant claims,NFP_RC_GRANT_FDN,NFP_PG_HEALTH,Claim,1,Recognised as the condition (midwives trained) is met; claimed every six months
+NFP_SI_MEMBER_ORG,Network membership - organisation,Memberships,NFP_RC_MEMBER,NFP_PG_ADV,Member per year,1200,Ratably over the membership year
+NFP_SI_MEMBER_IND,Network membership - individual,Memberships,NFP_RC_MEMBER,NFP_PG_ADV,Member per year,60,Ratably over the membership year
+NFP_SI_TRAINING_DAY,Water committee training day,Training and consultancy,NFP_RC_TRAINING,NFP_PG_WATER,Day,650,When the day is delivered
+NFP_SI_WATER_DESIGN,Water scheme design consultancy,Training and consultancy,NFP_RC_TRAINING,NFP_PG_WATER,Day,900,As days are delivered
+NFP_SI_SCHOOL_FEES,School fee contribution,Program services,NFP_RC_PROGFEE,NFP_PG_EDU,Term,40,Over the school term
+NFP_SI_MERCH,Fundraising merchandise,Merchandise,NFP_RC_MERCH,NFP_PG_ADV,Each,25,On sale

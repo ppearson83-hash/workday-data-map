@@ -36,6 +36,7 @@ export function shapeLines(lines, { grain = 'journal', period, docPrefix = 'WD' 
 export function checkLines(lines, period, knownAccounts, docPrefix) {
   const problems = [];
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
+  // MIGRATION RULE MIG-08 (migrate/PLAYBOOK.md)
   if (total !== 0) problems.push({ code: 'period_unbalanced', detail: `${period} is out by ${(total / 100).toFixed(2)}` });
   const byDoc = new Map();
   for (const l of lines) byDoc.set(l.documentNumber, (byDoc.get(l.documentNumber) || 0) + l.amountCents);
@@ -100,6 +101,7 @@ export async function loadPeriod(bc, period, lines, cfg, { dimensionIds = {}, kn
   // Last gate before posting, which cannot be undone: the batch must hold exactly what was planned.
   const staged = await bc.list(`journals(${journal.id})/journalLines`, { select: 'accountNumber,amount' });
   const stagedDiff = compareTotals(expected, sumByAccount(staged.map(l => ({ account: l.accountNumber, cents: cents(l.amount) }))));
+  // MIGRATION RULE MIG-06 (migrate/PLAYBOOK.md)
   if (staged.length !== shaped.length || stagedDiff.length) return { ...result, status: 'batch_differs', problems: [{ code: 'batch_differs', detail: `${staged.length} lines staged, ${shaped.length} planned, ${stagedDiff.length} accounts differ` }], differences: stagedDiff };
   await bc.action('journals', journal.id, 'post');
   const posted = sumByAccount(await bcEntries(bc, period, { docPrefix: cfg.doc_prefix }));

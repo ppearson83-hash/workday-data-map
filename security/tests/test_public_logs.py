@@ -143,8 +143,29 @@ def test_tenant_settings_kept_as_own_secrets_are_masked_too():
             assert f'{name}: ${{{{ secrets.{name} }}}}' in mask, f'{f.name}: give {name} to the mask step too'
     env = {'MIGRATE_SETTINGS': '{"x": "unrelated-value"}', 'PATH': '/usr/bin:/bin',
            'SF_LOGIN_URL': 'https://acme-dev-ed.develop.my.salesforce.com',
-           'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com'}
+           'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com',
+           'SCIM_BASE_URL': 'https://acme-tenant.scim.example/scim/v2', 'SCIM_ALLOWED_HOSTS': 'acme-tenant.scim.example'}
     out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
                          env=env, capture_output=True, text=True).stdout
-    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com']:
+    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com', 'acme-tenant.scim.example', 'acme-tenant']:
         assert f'::add-mask::{v}' in out.splitlines(), v
+
+
+def test_migration_results_are_sealed_wherever_they_run():
+    """INT-044: every workflow job that runs the migration CLI with the settings writes its result for sealing and
+    seals it, so only the scrubbed copy (statuses, codes, size bands) reaches the public log."""
+    found = 0
+    for wf in WF:
+        for name, (_, steps) in jobs(wf.read_text()).items():
+            # Either credential marks a live run, so a step that renames the settings variable is still held.
+            runs = [s for s in steps if 'migrate/cli.mjs' in s and (SAFE in s or 'secrets.WORKDAY_REFRESH_TOKEN' in s)]
+            if not runs:
+                continue
+            found += 1
+            for s in runs:
+                m = re.search(r'^\s*MIGRATE_SEAL_DIR:\s*(\S.*?)\s*$', s, re.M)
+                assert m and m.group(1).strip('\'"'), f'{wf.name} {name}: runs the migration without a MIGRATE_SEAL_DIR'
+                assert 'out' in m.group(1), f'{wf.name} {name}: MIGRATE_SEAL_DIR must be the out folder the Seal step seals'
+            seal = [s for s in steps if 'timeline/seal.sh' in s]
+            assert seal and 'always()' in condition(seal[0]), f'{wf.name} {name}: no Seal step that runs always()'
+    assert found >= 2   # migrate-run (request runs) and migrate-sync (the manual whole run)

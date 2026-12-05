@@ -1,0 +1,7 @@
+Job category ID,Name,Description
+HE_JC_FACULTY,Instructional faculty,Faculty whose main duty is teaching; counted in faculty FTE and student-to-faculty ratios
+HE_JC_RESEARCH,Research staff,"Research faculty, postdoctoral scholars and laboratory staff; usually paid from awards"
+HE_JC_STUDENT,Student employees,Graduate assistants and student workers; employment depends on enrolment
+HE_JC_EXEC,Executive and academic administration,"President, provost, deans and directors"
+HE_JC_PROF,Professional staff,Exempt professional and administrative staff
+HE_JC_SUPPORT,"Support, trades and service staff","Non-exempt clerical, trades, service and public safety staff; many are in a union"

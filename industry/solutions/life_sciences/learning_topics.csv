@@ -1,0 +1,9 @@
+Topic ID,Name,GxP area
+LS_LT_GMP,Good manufacturing practice,GMP
+LS_LT_GCP,Good clinical practice,GCP
+LS_LT_GLP,Good laboratory practice,GLP
+LS_LT_GVP,Pharmacovigilance,GVP
+LS_LT_SOP,Standard operating procedures (read and understand),All
+LS_LT_DATAINT,Data integrity,All
+LS_LT_HCP,Healthcare compliance,Code of practice
+LS_LT_SAFETY,Lab and plant safety,Health and safety

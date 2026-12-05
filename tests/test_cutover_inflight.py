@@ -77,16 +77,16 @@ def test_a_manager_sees_only_their_own_items_and_what_was_delegated_to_them():
 def test_blueprint_target_lands_carried_items_as_bp_instance_and_bp_task_rows():
     report, lists, landing = run('blueprint')
     carried = {x['workday_id'] for items in lists.values() for x in items if x['outcome'] == 'carried'}
-    assert carried == {'REQ-1', 'EXP-1', 'INV-1', 'JOB-1', 'DEL-1', 'EXP-2', 'EXP-3'}
+    assert carried == {'REQ-1', 'EXP-1', 'INV-1', 'JOB-1', 'EXP-2', 'EXP-3'}
     inst = {r['workday_id']: r for r in landing['bp_instance']}
-    assert set(inst) == carried - {'DEL-1'}
+    assert set(inst) == carried
     assert inst['JOB-1']['bp_type'] == 'change_job' and inst['REQ-1']['bp_type'] == 'fin_document_approval'
     tasks = {t['bp_instance_id']: t for t in landing['bp_task']}
     assert set(tasks) == {r['id'] for r in inst.values()}
     assert tasks[inst['JOB-1']['id']]['step_key'] == 'manager_approval' and tasks[inst['JOB-1']['id']]['assignee_workday_id'] == 'M2'
     assert tasks[inst['INV-1']['id']]['step_key'] == 'line_approval' and all(t['status'] == 'open' for t in tasks.values())
     assert tasks[inst['EXP-3']['id']]['assignee_workday_id'] is None
-    assert [d['id_key'] for d in landing['task_delegation']] == ['DEL-1'] and landing['task_delegation'][0]['valid_during'] == '[2026-07-01,2026-08-02)'
+    assert landing['task_delegation'] == []      # delegations are re-created by their delegators, never carried
     assert tasks[inst['REQ-1']['id']]['assignee_role'] == 'dimension_holder' and tasks[inst['JOB-1']['id']]['assignee_role'] == 'manager'
     assert inst['JOB-1']['subject_type'] == 'employment' and inst['JOB-1']['input'] == {'request': {'job_profile': 'JP-2'}}
     assert (inst['EXP-1']['subject_type'], inst['EXP-1']['subject_workday_id'], inst['EXP-1']['initiator_workday_id']) == ('person', 'E7', 'E7')
@@ -113,10 +113,13 @@ def test_delegations_the_inbox_cannot_hold_are_re_raised_or_closed():
     assert one({**base})[0]['outcome'] == 're_raise'                                   # no end date
     assert one({**base, 'delegator': None, 'to': '2026-08-01'})[0]['outcome'] == 're_raise'
     assert one({**base, 'delegate': 'M1', 'to': '2026-08-01'})[0]['outcome'] == 're_raise'
-    line, landing = one({**base, 'to': '2026-07-01'})                                   # the last day is cutover day
-    assert line['outcome'] == 'carried' and landing['task_delegation'][0]['valid_during'] == '[2026-07-01,2026-07-02)'
+    line, landing = one({**base, 'to': '2026-07-01'})                                   # in force: still not carried
+    assert line['outcome'] == 're_raise' and 're-creates' in line['reason'] and landing['task_delegation'] == []
     assert one({**base, 'to': '2026-06-30'})[0]['outcome'] == 'closed'
     assert one({**base, 'from': '2026-09-01', 'to': '2026-07-15'})[0]['outcome'] == 're_raise'      # starts after it ends
+    assert one({**base, 'to': '2026-08-01', 'scope': 'Expense Report'})[0]['outcome'] == 're_raise'  # never widened to all
+    assert one({**base, 'to': '2027-07-02'})[0]['outcome'] == 're_raise'                # longer than the inbox allows
+
 
 
 def test_ids_are_trimmed_so_the_manager_sees_what_is_filed_under_them():

@@ -14,6 +14,8 @@
 //   node migrate/cli.mjs approvals [--via direct] [--target business_central]   (plan only: approval workflows and a cannot-map report)
 //   node migrate/cli.mjs inspect --target salesforce            (read only: counts and the custom fields the org still needs)
 //   node migrate/cli.mjs masters --target salesforce [--entities employee,customer] [--apply]   (INT-038, through staging)
+//   node migrate/cli.mjs inspect --target scim                  (read only: user counts and whether the app takes PATCH)
+//   node migrate/cli.mjs masters --target scim [--apply]        (INT-041: workers to SCIM 2.0 Users, through staging)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
@@ -22,8 +24,11 @@ import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { inflightExtract } from './src/inflight.js';
+import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
+import { ScimClient, scimConfig, scim, scimRunConfig, loadScimPack } from './src/targets/scim.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -39,10 +44,22 @@ export async function run(command, args, env = process.env) {
   // MIGRATE_SETTINGS is optional JSON of the tenant settings (a secret in GitHub Actions); explicit environment variables win.
   // An unset GitHub secret arrives as '', which must not hide a value kept in MIGRATE_SETTINGS.
   if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...Object.fromEntries(Object.entries(env).filter(([, v]) => v !== '')) };
+  // MIGRATION RULE MIG-02 (migrate/PLAYBOOK.md)
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
-  const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
+  if (args.target === 'salesforce' && !['inspect', 'masters', 'approvals'].includes(command)) { const err = new Error(`${command} has no Salesforce target`); err.code = 'target_command_unsupported'; throw err; }
+  // INT-032: a run that reads or writes a company's records names exactly one source and one target company, with
+  // that company's ledger map, and its staging run ids carry the company key.
+  const co = COMPANY_COMMANDS.has(command) ? resolveCompany(env, args, { target: args.target === 'salesforce' ? 'salesforce' : 'business_central' }) : null;
+  if (co && co.targetCompany !== 'n/a') env = { ...env, BC_COMPANY_NAME: co.targetCompany };
+  const runId = co ? companyRunId(co.key, env) : (env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined);
+  const loadConfig = () => {
+    const cfg = readConfig(undefined, { ledgerMapFile: co?.ledgerMapFile });
+    cfg.params = { ...(cfg.params || {}), ...runParams, ...(co?.params || {}) };
+    if (co) cfg.company = co.key;
+    return cfg;
+  };
   // name-hash is for a person's own machine: a request file is public, so a name must never arrive that way.
   if (command === 'name-hash') {
     if (env.GITHUB_ACTIONS || env.MIGRATE_SEAL_DIR || typeof args.name !== 'string' || !args.name.trim()) { const err = new Error('name-hash runs locally with --name "Given Family"'); err.code = 'name_hash_is_local_only'; throw err; }
@@ -52,11 +69,19 @@ export async function run(command, args, env = process.env) {
   if (command === 'approvals' && write) { const err = new Error('approvals writes a plan only'); err.code = 'approvals_plan_only'; throw err; }
   // INT-038: a prebuilt connector. It needs no Business Central settings, and runs through staging only.
   if (args.target === 'salesforce' && command !== 'approvals') {
-    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no Salesforce target`); err.code = 'target_command_unsupported'; throw err; }
     const pack = loadSalesforcePack();
     const target = salesforce(new SalesforceClient(sfConfig(env, pack), { readOnly: !write }), pack);
     if (command === 'inspect') { await target.open(); return target.inspect(); }
     const { cfg, entities } = salesforceConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId });
+  }
+  // INT-041: the generic SCIM 2.0 connector, the same way.
+  if (args.target === 'scim' && command !== 'approvals') {
+    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no SCIM target`); err.code = 'target_command_unsupported'; throw err; }
+    const pack = loadScimPack();
+    const target = scim(new ScimClient(scimConfig(env, pack), { readOnly: !write }), pack);
+    if (command === 'inspect') { await target.open(); return target.inspect(); }
+    const { cfg, entities } = scimRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
@@ -64,22 +89,30 @@ export async function run(command, args, env = process.env) {
     case 'check': return check(c);
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
-    case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run'])) : undefined });
-    case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: String(args['run-id'] || '') });
+    case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run']), readRun, co.key) : undefined });
+    case 'stage': {
+      if (args['run-id'] === true) { const err = new Error('--run-id needs a value'); err.code = 'run_id_required'; throw err; }
+      return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
+    }
+    case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
     case 'sync': return sync(c, loadConfig(), { apply: write });
-    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
-    case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
-    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
+    case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
+    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId });
     case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
-    case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined, stage: (staged, opt) => buildRun(staged, opt) });
+    case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId, stage: (staged, opt) => buildRun(staged, opt) });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }
 }
 
 // INT-023: the chart of accounts as the Business Central setup reads it from a staged copy.
-export function stagedAccounts(dir, read = readRun) {
+// INT-032: only a run staged for the same company (its run id starts with the company key).
+export function stagedAccounts(dir, read = readRun, companyKey) {
   const run = read(dir, STAGED_TABLES.account), table = SHARED_ENTITIES.account.table;
+  if (companyKey !== undefined && !String(run.run_id || '').startsWith(`${companyKey}-`)) {
+    const err = new Error('the staged run belongs to another company'); err.code = 'one_company_per_run'; throw err;
+  }
   return { rows: READERS.account(run.tables), runId: run.run_id, table, manifestEntry: run.manifest[table] };
 }
 
@@ -113,6 +146,7 @@ export function emit(r, env = process.env) {
   if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  // MIGRATION RULE MIG-13 (migrate/PLAYBOOK.md)
   return { ...publicCopy(r), sealed: true };
 }
 // A failure prints the HTTP status and code only; the message can quote tenant names, hosts or record values.

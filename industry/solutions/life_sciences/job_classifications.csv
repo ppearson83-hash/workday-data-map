@@ -1,0 +1,9 @@
+Classification ID,Group ID,Name,Description
+LS_JCL_GMP,LS_JCG_GXP,GMP,"Makes, tests, releases or stores product: good manufacturing practice applies"
+LS_JCL_GCP,LS_JCG_GXP,GCP,"Designs, runs, monitors or analyses clinical studies: good clinical practice applies"
+LS_JCL_GLP,LS_JCG_GXP,GLP,Runs or reports non-clinical safety studies: good laboratory practice applies
+LS_JCL_GVP,LS_JCG_GXP,GVP,Handles adverse events or safety signals: good pharmacovigilance practice applies
+LS_JCL_GDP,LS_JCG_GXP,GDP,Stores or ships product: good distribution practice applies
+LS_JCL_CSV,LS_JCG_GXP,GxP systems,Owns or changes a validated GxP computer system
+LS_JCL_HCP,LS_JCG_GXP,Healthcare professional contact,Meets prescribers or pays them: the code of practice and transparency reporting apply
+LS_JCL_NONE,LS_JCG_GXP,Not GxP-regulated,Corporate roles; general compliance training only

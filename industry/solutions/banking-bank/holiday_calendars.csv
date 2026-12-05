@@ -1,0 +1,4 @@
+Holiday calendar ID,Name,Country,Used by
+BANK_HC_ENG,England and Wales bank holidays,GB,"Leeds, Manchester and London"
+BANK_HC_SCOT,Scotland bank holidays,GB,Glasgow contact centre (the contact centre stays open; staff working a bank holiday get a day in lieu)
+BANK_HC_IE,Ireland public holidays,IE,Dublin and Cork

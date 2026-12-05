@@ -420,7 +420,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-013",
@@ -483,7 +483,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-015",
@@ -517,7 +517,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "PSA-016",
@@ -725,7 +725,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }

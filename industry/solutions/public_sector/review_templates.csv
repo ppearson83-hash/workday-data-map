@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+PS_RT_ANNUAL,Annual evaluation,30 days before the anniversary date; a satisfactory rating releases the step increase,Job standards; goals; training and certifications; supervisor rating; employee comments,Unsatisfactory / needs improvement / meets / exceeds
+PS_RT_PROBATION,End of probation review,Two weeks before probation ends,"Standards met; recommendation: pass, extend (once) or release",Pass / extend / release
+PS_RT_FTO,Field training phase review,End of each field training phase for deputies and dispatchers,Daily observation report summary; phase decision,Pass / repeat phase / release

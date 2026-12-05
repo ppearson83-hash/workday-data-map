@@ -1,0 +1,9 @@
+Reason ID,Name,Voluntary,Regretted by default,Deferred awards
+AM_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes,Bad leaver: unvested awards lapse
+AM_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No,Bad leaver unless the remuneration committee decides otherwise
+AM_TR_RETIRE,Retirement,Yes,No,Good leaver: awards vest on the normal dates subject to malus
+AM_TR_REDUNDANCY,Redundancy,No,No,Good leaver: awards vest on the normal dates subject to malus
+AM_TR_PERFORMANCE,Performance,No,No,Bad leaver
+AM_TR_CONDUCT,Breach of conduct rules,No,No,Bad leaver; malus and clawback reviewed; regulatory reference records the breach
+AM_TR_NOT_FIT,Certificate not renewed (not fit and proper),No,No,Bad leaver; regulator told within the deadline where the person held a senior manager function
+AM_TR_END_TERM,End of fixed term,No,No,Not applicable

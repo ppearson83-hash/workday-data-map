@@ -102,3 +102,15 @@ After editing `tasks.json`, run `python3 opmodel/build.py` and commit `operating
   The page draws each as a swimlane by team (`#opmodel/cycle:<id>`), with SIPOC, a RACI built from the task owners,
   approvers and the map's consulted and informed teams, and a BPMN 2.0 download. The process map links back: a
   business process (`#flows/bp:<id>`) lists the tasks and cycles that use it, and a value chain lists its cycles.
+
+### Workday tasks, not only business processes (OPM-007)
+
+Each entry in a task's `workday` list is `{name, kind, domain}`: `kind` is `task` (a Workday task that runs or starts something), `setup` (configuration kept up to date on a cycle, such as pay group periods or period status) or `report`. `domain` is optional; when given it must be in `data/domains.parquet` or the build fails. The build adds `group_has_domain`, true when one of the task's security groups lists the domain among its typical domains, so the page can flag access to check. Task names are Workday's delivered names as generally known: the map's catalogue has domains, not task names, so names are not validated. Recurring set-up work with no business process (next year's pay periods, completing the pay period, opening the next accounting period, daily currency rates, organisation upkeep) is on the calendar and in its cycles; `pay_calendar_month` sets when pay periods are created.
+
+### Lenses and drill-down (OPM-008)
+
+The calendar is the macro timeline; the same tasks can be looked at through four lenses on the page: by month (the agenda), by team, by security group and by business role. The last three open as a year-at-a-glance grid (tasks per month for each team, group or role). `calendar.lenses` in the built file indexes tasks by group (`#opmodel/group:<slug>`) and by role (`#opmodel/role:<slug>`), with the business process steps whose lane is that group. Each task's processes carry their value chain (L1), process group (L2) and steps (L5) from `data/process_model.json`, so a task drills down from L1 to L5 and every level links to `#flows`.
+
+### Personas (OPM-009)
+
+`opmodel/personas.json` names jobs as people hold them, each a bundle of catalogued security groups (a payroll manager holds payroll partner, administrator and settlement groups; a finance lead in a small company holds ledger, payables, receivables and cash groups). The build gives each persona its tasks (every task done through one of its groups), teams, roles and cycles, and two clash checks: it holds a group of the team that approves one of its own tasks, or its teams carry both duties of a toxic pair from `teams.json`. The page adds a persona lens and `#opmodel/persona:<id>`, and lists personas on task, group and role pages.

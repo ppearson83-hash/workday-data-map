@@ -116,3 +116,5 @@ fin_close_run,*,defaulted,,,,,New in the new system (FIN-009): the close checkli
 fin_close_task,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
 fin_close_task_log,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
 fin_close_pack,*,defaulted,,,,,New in the new system (FIN-009): the close checklist and pack start with the first close after cutover
+fin_commitment,*,defaulted,,,,,Written in the new system (FIN-022) when spend documents are approved; Workday obligations are not migrated
+fin_budget_override,*,defaulted,,,,,Written in the new system (FIN-022) when an approval is given over budget

@@ -1,0 +1,25 @@
+Rule set,Posting rule type,When,Ledger account
+LIFE_PR_STANDARD,Revenue category to revenue,Revenue category is any LIFE_RC_ value,Revenue account on revenue_categories.csv
+LIFE_PR_STANDARD,Revenue category to deferred revenue,Revenue category is LIFE_RC_PREM_GRP or LIFE_RC_ADMIN,Deferred revenue account on revenue_categories.csv
+LIFE_PR_STANDARD,Spend category to expense,Spend category is any LIFE_SC_ value,Expense account on spend_categories.csv
+LIFE_PR_STANDARD,Receivables,Every customer invoice,1210
+LIFE_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1230
+LIFE_PR_STANDARD,Payables,Every supplier invoice,2200
+LIFE_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2210
+LIFE_PR_STANDARD,Expense report payable,Every expense report,2250
+LIFE_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+LIFE_PR_STANDARD,Premium collections clearing,Premium receipts before the policy administration system applies them,1010
+LIFE_PR_STANDARD,Premium tax accrual,"Premiums received by LIFE_CO_US each month, by state",6345 with the credit on 2300
+LIFE_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1700
+LIFE_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+LIFE_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+LIFE_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+LIFE_PR_STANDARD,Translation adjustment,Translation of LIFE_CO_UK,3200
+LIFE_PR_STANDARD,Retained earnings,Year-end close,3100
+LIFE_PR_STANDARD,Bad debt write-off,Customer write-off,6360
+LIFE_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5300 for the group scheme administration team; 5100 is filled by the claims cost allocation)
+LIFE_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+LIFE_PR_STANDARD,Deferred acquisition cost,First-year commission and deferrable underwriting cost on a new policy cohort,1400 with the credit on 5230
+LIFE_PR_STANDARD,Ceded premium,Reinsurance premium due under a treaty,4030 and 2150
+LIFE_PR_STANDARD,Reinsurance recovery,Reinsurers' share of a paid claim,1300 and 5030
+LIFE_PR_STANDARD,Separate account mirror,Any movement on 1500 or 1510 from the unit pricing feed,"The same amount on 2100 or 2110, so the separate accounts always net to zero"

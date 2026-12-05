@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+BANK_PTERM_DEBIT,Debit from account,0,Customers who bank with us: the fee is taken from their business current account on the invoice date
+BANK_PTERM_NET14,Net 14,14,Agency and facility fees invoiced to the borrower
+BANK_PTERM_NET30,Net 30,30,Treasury counterparties and the intercompany recharge

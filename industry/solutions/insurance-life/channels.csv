@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+LIFE_DC_CAREER,Career agents,Distribution channel,Employed by the services company; paid commission through payroll
+LIFE_DC_INDEP,Independent agents,Distribution channel,Appointed agents paid commission through accounts payable
+LIFE_DC_DESK,Annuity sales desk,Distribution channel,Registered representatives taking annuity business by phone
+LIFE_DC_IFA,UK independent financial advisers,Distribution channel,Adviser charges paid from the policy; no product commission
+LIFE_DC_EB,Employee benefits consultants,Distribution channel,Group schemes
+LIFE_DC_DIRECT,Direct online,Distribution channel,
+LIFE_DC_NONE,Not channel-based,Distribution channel,

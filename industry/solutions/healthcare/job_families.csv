@@ -1,0 +1,11 @@
+Job family ID,Name,Summary,Effective date,Inactive
+HC_JF_NURSING,Registered and licensed nursing,Licensed nurses who give and lead bedside care.,2000-01-01,no
+HC_JF_NURS_SUPPORT,Nursing support,"Nursing assistants and unit secretaries who support the licensed nurses.",2000-01-01,no
+HC_JF_PHYSICIAN,Physicians,Employed physicians in the physician group.,2000-01-01,no
+HC_JF_APP,Advanced practice,Nurse practitioners who see patients under their own licence.,2000-01-01,no
+HC_JF_ALLIED,Allied health,"Pharmacy, laboratory, imaging, respiratory and surgical technologists.",2000-01-01,no
+HC_JF_SUPPORT,Support services,"Environmental services, dietary and supply chain.",2000-01-01,no
+HC_JF_REVCYCLE,Revenue cycle,"Coding, billing and reimbursement.",2000-01-01,no
+HC_JF_FINANCE,Finance,"Accounting, payables and control.",2000-01-01,no
+HC_JF_PEOPLE,People and medical staff services,"Human resources, central staffing and credentialing.",2000-01-01,no
+HC_JF_LEADERSHIP,Executive leadership,The system's executive team.,2000-01-01,no

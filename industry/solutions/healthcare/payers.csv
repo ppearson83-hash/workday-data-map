@@ -1,0 +1,10 @@
+Worktag value ID,Name,Custom worktag,Notes
+HC_PAY_MCR,Medicare traditional,Payer financial class,Paid by diagnosis group and outpatient fee schedules; settles through the yearly cost report
+HC_PAY_MCA,Medicare Advantage,Payer financial class,Commercial plans paying Medicare-like rates under contract; no cost report settlement
+HC_PAY_MCD,Medicaid,Payer financial class,State fee schedule plus supplemental payments; settles through the state cost report
+HC_PAY_MCO,Medicaid managed care,Payer financial class,Managed care plans paying under contract with the state
+HC_PAY_COM,Commercial,Payer financial class,Negotiated rates: percent of charges or case rates under each payer contract
+HC_PAY_WC,Workers' compensation,Payer financial class,State workers' compensation fee schedule
+HC_PAY_GOV,Other government,Payer financial class,"Military, veterans and other federal programmes"
+HC_PAY_SELF,Self-pay,Payer financial class,Uninsured patients and patient balances after insurance; financial assistance screening applies
+HC_PAY_NONE,Not patient-related,Payer financial class,"Non-patient revenue, overheads and balance sheet lines that need no payer"

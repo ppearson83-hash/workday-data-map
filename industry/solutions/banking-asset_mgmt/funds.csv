@@ -1,0 +1,9 @@
+Fund ID,Name,Fund type,Hierarchy,Managing company,Product strategy,Base currency,Launched
+AM_FUND_GEQ,Example Global Equity Fund (Luxembourg SICAV sub-fund),AM_FT_UCITS,AM_FH_LUX,AM_CO_LU,AM_PS_GEQ,USD,2019-03-01
+AM_FUND_EUBOND,Example Euro Corporate Bond Fund (Luxembourg SICAV sub-fund),AM_FT_UCITS,AM_FH_LUX,AM_CO_LU,AM_PS_IGCREDIT,EUR,2020-06-01
+AM_FUND_MA,Example Multi-Asset Income Fund (Luxembourg SICAV sub-fund),AM_FT_UCITS,AM_FH_LUX,AM_CO_LU,AM_PS_MA,EUR,2027-04-01
+AM_FUND_UKEQ,Example UK Equity Income Fund (UK OEIC),AM_FT_UKOEIC,AM_FH_UK,AM_CO_UK,AM_PS_UKEQ,GBP,2018-01-02
+AM_FUND_PC1,Example Private Credit Fund I SCSp,AM_FT_AIF,AM_FH_PRIVATE,AM_CO_LU,AM_PS_PC,EUR,2026-10-01
+AM_FUND_SMA_PEN,Mandate: invented pension scheme global equity,AM_FT_SMA,AM_FH_MANDATES,AM_CO_UK,AM_PS_GEQ,GBP,2025-07-01
+AM_FUND_SMA_US,Mandate: invented US endowment global equity,AM_FT_SMA,AM_FH_MANDATES,AM_CO_US,AM_PS_GEQ,USD,2026-01-02
+AM_FUND_NONE,Not fund-specific,AM_FT_SMA,AM_FH_ALL,AM_CO_UK,AM_PS_NONE,GBP,2000-01-01

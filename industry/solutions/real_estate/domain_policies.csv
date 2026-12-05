@@ -1,0 +1,186 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,RE Finance Setup Admin,View and modify,None
+Set Up: Accounts,RE Controller,View only,None
+Set Up: Accounting Rules,RE Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,RE Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,RE Finance Setup Admin,View and modify,None
+Set Up: Currencies,RE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,RE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,RE Property Integrations,None,Get and put
+Set Up: Company Accounting,RE Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,RE Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,RE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,RE Finance Setup Admin,View and modify,None
+Set Up: Sale Item,RE Property Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,RE Finance Setup Admin,View and modify,None
+Set Up: Account Certifications,RE Controller,View and modify,None
+Set Up: Bank Reconciliation,RE Controller,View and modify,None
+Set Up: Consolidation,RE Controller,View and modify,None
+Set Up: Tax,RE Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,RE Lease Accountant,View only,None
+Process: Customer Contract - View,RE Leasing Committee,View only,None
+Process: Customer Contract - View,RE Property Integrations,None,Get and put
+Process: Revenue Schedule - View,RE Lease Accountant,View only,None
+Process: Revenue Schedule - View,RE Finance Auditor,View only,None
+Process: Billing Schedule - View,RE Tenant Billing Specialist,View only,None
+Process: Customer Invoice - View,RE Tenant Billing Specialist,View only,None
+Process: Customer Invoice - View,RE Collections Specialist,View only,None
+Process: Customer Invoice - Collections,RE Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,RE Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,RE Property Integrations,None,Get and put
+Process: Customer Payment Auto-Application,RE Collections Specialist,View and modify,None
+Process: Supplier Invoice,RE AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,RE AP Specialist,View and modify,None
+Process: Bank Reconciliation,RE Property Accountant,View and modify,None
+Process: Bank Statement - View,RE Property Accountant,View only,None
+Process: Accounting Center,RE Property Integrations,None,Get and put
+Process: Accounting Center,RE Property Accountant,View only,None
+Process: Intercompany,RE Property Accountant,View and modify,None
+Process: Accounting Adjustment - View,RE Property Accountant,View only,None
+Process: Business Asset Accounting,RE Property Accountant,View and modify,None
+Reports: Financial Accounting,RE Property Accountant,View only,None
+Reports: Financial Accounting,RE Controller,View only,None
+Reports: Financial Accounting,RE CFO,View only,None
+Reports: Financial Accounting,RE Finance Auditor,View only,None
+Reports: Revenue,RE Lease Accountant,View only,None
+Reports: Revenue,RE CFO,View only,None
+Reports: Billing,RE Tenant Billing Specialist,View only,None
+Reports: Customer,RE Collections Specialist,View only,None
+Reports: Organization Customer Contract,RE Lease Accountant,View only,None
+Reports: Banking,RE Controller,View only,None
+Reports: Currency Rates,RE Property Accountant,View only,None
+Customer Central Webservice,RE Property Integrations,None,Get and put
+Manage: Company,RE Tenant Build Team,View and modify,None
+Manage: Location,RE Tenant Build Team,View and modify,None
+Manage: Cost Center,RE Tenant Build Team,View and modify,None
+Maintain: Org Designs,RE Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,RE Tenant Build Team,View and modify,None
+Manage: Region,RE Tenant Build Team,View and modify,None
+Manage: Custom Organization,RE Tenant Build Team,View and modify,None
+Set Up: Spend Categories,RE Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,RE Tenant Build Team,View and modify,None
+Set Up: Customer Categories,RE Tenant Build Team,View and modify,None
+Job Information,RE Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,RE Tenant Build Team,View and modify,None
+Security Configuration,RE Tenant Build Team,View and modify,None
+Business Process Administration,RE Tenant Build Team,View and modify,None
+Custom Field Management,RE Tenant Build Team,View and modify,None
+Custom Report Creation,RE Tenant Build Team,View and modify,None
+Integration Configuration,RE Tenant Build Team,View and modify,None
+Manage: Project,RE Tenant Build Team,View and modify,None
+Manage: Project,RE Property Accountant,View and modify,None
+Manage: Project,RE Controller,View only,None
+Manage: Company,RE Finance Setup Admin,View and modify,None
+Manage: Cost Center,RE Finance Setup Admin,View and modify,None
+Maintain: Org Designs,RE Finance Setup Admin,View and modify,None
+Manage: Region,RE Finance Setup Admin,View and modify,None
+Manage: Custom Organization,RE Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,RE Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,RE Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,RE Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,RE Tenant Build Team,View and modify,None
+Security Configuration,RE Security Administrator,View and modify,None
+Set Up: Assignable Roles,RE Security Administrator,View and modify,None
+Business Process Administration,RE Security Administrator,View and modify,None
+Integration Configuration,RE Security Administrator,View and modify,None
+Custom Report Creation,RE Report Writer,View and modify,None
+Custom Field Management,RE Report Writer,View and modify,None
+Manage: Location,RE HR Administrator,View and modify,None
+Manage: Supervisory Organization,RE HR Administrator,View and modify,None
+Job Information,RE HR Administrator,View and modify,None
+Set Up: Job,RE HR Administrator,View and modify,None
+Set Up: Job,RE Tenant Build Team,View and modify,None
+Set Up: Compensation General,RE Compensation Partner,View only,None
+Set Up: Compensation General,RE HR Administrator,View and modify,None
+Set Up: Compensation General,RE Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,RE HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,RE Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,RE HR Administrator,View and modify,None
+Set Up: Compensation Packages,RE Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,RE HR Administrator,View and modify,None
+Set Up: Merit and Bonus,RE Tenant Build Team,View and modify,None
+Set Up: Stock,RE HR Administrator,View and modify,None
+Set Up: Stock,RE Tenant Build Team,View and modify,None
+Set Up: Time Tracking,RE HR Administrator,View and modify,None
+Set Up: Time Tracking,RE Tenant Build Team,View and modify,None
+Set Up: Calendar,RE HR Administrator,View and modify,None
+Set Up: Calendar,RE Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),RE Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),RE HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),RE Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,RE HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,RE Tenant Build Team,View and modify,None
+Set Up: Onboarding,RE HR Administrator,View and modify,None
+Set Up: Onboarding,RE Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,RE HR Administrator,View and modify,None
+Set Up: Skills and Experience,RE Tenant Build Team,View and modify,None
+Set Up: Goals,RE HR Administrator,View and modify,None
+Set Up: Goals,RE Tenant Build Team,View and modify,None
+Worker Data: Terminations,RE HR Partner,View and modify,None
+Worker Data: Terminations,RE HR Administrator,View and modify,None
+Worker Data: Terminations,RE Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,RE HR Partner,View and modify,None
+Worker Data: Probation Periods,RE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,RE Absence Partner,View and modify,None
+Worker Data: Leave of Absence,RE HR Administrator,View and modify,None
+Worker Data: Leave of Absence,RE Tenant Build Team,View and modify,None
+Worker Data: All Positions,RE HR Partner,View and modify,None
+Worker Data: All Positions,RE Manager,View only,None
+Worker Data: All Positions,RE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,RE HR Partner,View and modify,None
+Worker Data: Current Staffing Information,RE Manager,View only,None
+Worker Data: Current Staffing Information,RE Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,RE People Integrations,None,Get only
+Worker Data: Compensation Pay Range,RE Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,RE Manager,View only,None
+Worker Data: Compensation Management,RE Compensation Partner,View and modify,None
+Worker Data: Compensation Management,RE People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),RE Manager,View only,None
+Worker Data: Time Off (Time Off Balances),RE Absence Partner,View only,None
+Worker Data: Skills and Experience,RE Manager,View only,None
+Worker Data: Skills and Experience,RE HR Partner,View and modify,None
+Worker Data: Performance Reviews,RE Manager,View and modify,None
+Worker Data: Performance Reviews,RE HR Partner,View only,None
+Worker Data: Employee Goals,RE Manager,View and modify,None
+Worker Data: Onboarding,RE HR Partner,View only,None
+Worker Data: Background Check Status,RE HR Partner,View only,None
+Worker Data: Background Check Status,RE People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),RE People Integrations,None,Get only
+Worker Data: Benefit Eligibility,RE HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,RE Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,RE HR Partner,View only,None
+Set Up: Fund,RE Finance Setup Admin,View and modify,None
+Set Up: Fund,RE Tenant Build Team,View and modify,None
+Set Up: Fund,RE Fund Controller,View only,None
+Set Up: Investor,RE Finance Setup Admin,View and modify,None
+Set Up: Investor,RE Investor Relations,View and modify,None
+View: Investor,RE Fund Controller,View only,None
+View: Investor,RE Investor Relations,View only,None
+Set Up: Maintain Custom Worktags,RE Property Integrations,None,Get and put
+Set Up: Capital Projects,RE Finance Setup Admin,View and modify,None
+Manage: Capital Projects,RE Asset Manager,View and modify,None
+Manage: Capital Projects,RE Property Accountant,View only,None
+Manage: Project,RE Asset Manager,View only,None
+Process: Customer Deposit,RE Collections Specialist,View and modify,None
+Process: Customer Deposit,RE Property Integrations,None,Get and put
+Process: Intercompany,RE Fund Controller,View and modify,None
+Reports: Financial Accounting,RE Fund Controller,View only,None
+Reports: Financial Accounting,RE Asset Manager,View only,None
+Reports: Financial Accounting,RE Property Manager,View only,None
+Process: Supplier Invoice,RE Property Manager,View only,None
+Process: Accounting Center,RE Fund Controller,View only,None
+Worker Data: Collective Agreements,RE HR Administrator,View and modify,None
+Worker Data: Collective Agreements,RE Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,RE Labor Relations Partner,View and modify,None
+Worker Data: Collective Agreements,RE People Integrations,None,Get only
+Worker Data: Unions,RE Labor Relations Partner,View and modify,None
+Worker Data: Unions,RE HR Partner,View only,None
+Worker Data: Work Shifts,RE HR Administrator,View and modify,None
+Worker Data: Work Shifts,RE Tenant Build Team,View and modify,None
+Worker Data: Work Shifts,RE Manager,View only,None
+Person Data: Certifications,RE HR Partner,View and modify,None
+Person Data: Certifications,RE Manager,View only,None
+Person Data: Certifications,RE People Integrations,None,Get and put
+Worker Data: Terminations,RE Labor Relations Partner,View only,None
+Worker Data: Current Staffing Information,RE Labor Relations Partner,View only,None
+Worker Data: Leave of Absence,RE Labor Relations Partner,View only,None

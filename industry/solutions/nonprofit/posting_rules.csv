@@ -1,0 +1,29 @@
+Rule set,Posting rule type,When,Ledger account
+NFP_PR_STANDARD,Revenue category to revenue,Revenue category is any NFP_RC_ value,Revenue account on revenue_categories.csv
+NFP_PR_STANDARD,Revenue category to deferred revenue,"Membership, fee or training billed in advance, or a grant advance received before its condition is met; reimbursable grant claims go straight from 1120 to income with no deferral",Deferred revenue account on revenue_categories.csv
+NFP_PR_STANDARD,Spend category to expense,Spend category is any NFP_SC_ value,Expense account on spend_categories.csv
+NFP_PR_STANDARD,Receivables,Every customer invoice that is not a grant claim,1100
+NFP_PR_STANDARD,Grant claim receivable,Customer invoice on a reimbursable grant agreement,1120
+NFP_PR_STANDARD,Pledge receivable,CRM pledge lines; due date within a year or later,1150 or 1160
+NFP_PR_STANDARD,Unapplied cash,Gift or customer receipt not yet matched,2230
+NFP_PR_STANDARD,Payables,Every supplier invoice,2000
+NFP_PR_STANDARD,Grants payable,Unconditional partner sub-grant approved (expense 7000); each payment then debits this account,2100 (2110 for instalments after a year)
+NFP_PR_STANDARD,Partner advance,Conditional partner sub-grant tranche paid before the spend report; cleared to 7000 when the report is accepted,1260
+NFP_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+NFP_PR_STANDARD,Expense report payable,Every expense report,2060
+NFP_PR_STANDARD,Bank and cash,Settlement from each bank account to its own cash account,"1000, 1010, 1020 or 1030"
+NFP_PR_STANDARD,Payment processor clearing,Online card and direct debit gifts,1050
+NFP_PR_STANDARD,VAT payable,Tax on customer invoices (UK and Kenya),2070
+NFP_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1250
+NFP_PR_STANDARD,Intercompany receivable,Intercompany grant lines in the granting company,1500
+NFP_PR_STANDARD,Intercompany payable,Intercompany grant lines in the receiving company,2400
+NFP_PR_STANDARD,Release from restriction,"Expense line whose fund is purpose restricted, or the start of the period a time restriction names","4900 debit and 4910 credit, same fund, restriction class moved to Without donor restrictions"
+NFP_PR_STANDARD,In-kind contribution,Valuation lines from journal source NFP_JS_INKIND,"1210 or 7220 debit, 4200 or 4210 credit"
+NFP_PR_STANDARD,Shared cost allocation,Allocation run from the shared costs pool,"8200 credit, 8210 debit"
+NFP_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,8900
+NFP_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,8910
+NFP_PR_STANDARD,Translation adjustment,Translation of NFP_CO_UK and NFP_CO_KE,3200
+NFP_PR_STANDARD,Retained earnings,"Year-end close, by fund and restriction class",3100
+NFP_PR_STANDARD,Bad debt write-off,Customer or pledge write-off,8160
+NFP_PR_STANDARD,Payroll salaries,"Pay results earnings, split by position costing to grants and funds",6000
+NFP_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010

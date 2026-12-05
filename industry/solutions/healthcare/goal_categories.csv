@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+HC_GC_QUALITY,Quality and patient safety,"Falls, infections, readmissions and safety events"
+HC_GC_EXPERIENCE,Patient experience,Survey scores for each unit and clinic
+HC_GC_FINANCE,Stewardship,"Labour cost per unit of service, agency use and supply cost"
+HC_GC_GROWTH,Professional growth,"Clinical ladder steps, specialty certification and education"

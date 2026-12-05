@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+HC_LH_SYSTEM,Example Health System,Location hierarchy,Global region,,,,,
+HC_LH_NORTH,North market,Location hierarchy,Region,HC_LH_SYSTEM,,,,
+HC_LH_SOUTH,South market,Location hierarchy,Region,HC_LH_SYSTEM,,,,

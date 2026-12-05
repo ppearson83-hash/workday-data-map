@@ -1,0 +1,9 @@
+Expense item ID,Name,Spend category,Receipt needed,Rule
+GEN_EI_AIR,Air travel,GEN_SC_TRAVEL,yes,Economy for flights under 6 hours
+GEN_EI_HOTEL,Hotel,GEN_SC_TRAVEL,yes,Nightly cap by city in the travel policy
+GEN_EI_MILEAGE,Mileage in own car,GEN_SC_TRAVEL,no,Fixed rate per mile or kilometre
+GEN_EI_FUEL,Fuel for company van,GEN_SC_FUEL,yes,Field staff only
+GEN_EI_MEALS_TRAVEL,Meals while travelling,GEN_SC_MEALS,yes,Daily cap
+GEN_EI_CLIENT_ENT,Customer entertainment,GEN_SC_MEALS,yes,Attendees and business purpose required
+GEN_EI_PARTS,Parts bought on site,GEN_SC_PARTS,yes,Field engineers; charged to the job's cost center
+GEN_EI_TRAINING,Course fees,GEN_SC_TRAINING,yes,Pre-approved by the manager

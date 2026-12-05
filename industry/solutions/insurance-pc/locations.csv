@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+EXC_LOC_CMH,Example Casualty Columbus,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,100 Example Avenue,Floor 12,Columbus,OH,43215,US,no
+EXC_LOC_DAL,Example Casualty Dallas Claims Centre,Business site,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,2500 Sample Parkway,,Dallas,TX,75201,US,no
+EXC_LOC_CHI,Example Specialty Chicago,Business site,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,300 Placeholder Street,Suite 1800,Chicago,IL,60606,US,no
+EXC_LOC_TOR,Example Casualty Toronto,Business site,Regional office,Standard_Hours_40,America/Toronto,en_CA,CAD,40 Fictional Road,,Toronto,ON,M5H 1A1,CA,no
+EXC_LOC_REMOTE_US,Example Casualty Field and Remote US,Business site,Remote,Standard_Hours_40,America/Chicago,en_US,USD,2500 Sample Parkway,,Dallas,TX,75201,US,no

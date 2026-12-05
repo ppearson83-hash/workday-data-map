@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+LIFE_AS_CHART,Example Life chart of accounts,LIFE_CO_US;LIFE_CO_UK;LIFE_CO_SVC;LIFE_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+LIFE_AS_IFRS17,IFRS 17 presentation view,LIFE_CO_US;LIFE_CO_UK;LIFE_CO_SVC;LIFE_CO_ELIM,"Alternate summaries for insurance revenue, insurance service expense and insurance finance result"

@@ -1,0 +1,8 @@
+Region ID,Name,Parent
+GEN_RG_ALL,All markets,
+GEN_RG_NA,North America,GEN_RG_ALL
+GEN_RG_US_CENTRAL,US Central,GEN_RG_NA
+GEN_RG_US_SOUTH,US South,GEN_RG_NA
+GEN_RG_UKI,UK and Ireland,GEN_RG_ALL
+GEN_RG_UK_NORTH,UK North,GEN_RG_UKI
+GEN_RG_UK_SOUTH,UK South and Ireland,GEN_RG_UKI

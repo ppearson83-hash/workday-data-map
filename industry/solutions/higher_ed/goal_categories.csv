@@ -1,0 +1,6 @@
+Goal category ID,Name,Used for
+HE_GC_TEACH,Teaching,"Faculty: courses, curriculum and student outcomes"
+HE_GC_RESEARCH,Research and scholarship,"Faculty: publications, creative work and funding"
+HE_GC_SERVICE,Service,"Faculty: committees, profession and community"
+HE_GC_OPS,Operational goals,Staff: unit objectives
+HE_GC_DEV,Professional development,Everyone: learning and career growth

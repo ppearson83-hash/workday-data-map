@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+PS_JFG_SAFETY,Public safety,"Sheriff, jail and 911 jobs.",PS_JF_LAW;PS_JF_DETENTION;PS_JF_DISPATCH,2000-01-01,no
+PS_JFG_INFRA,Infrastructure,"Roads, engineering and water jobs.",PS_JF_ROADS;PS_JF_ENG;PS_JF_WATER,2000-01-01,no
+PS_JFG_COMMUNITY,Community services,"Parks, library and assistance jobs.",PS_JF_COMMUNITY,2000-01-01,no
+PS_JFG_INTERNAL,Internal services,"Finance, people, administration and technology jobs.",PS_JF_FIN;PS_JF_PEOPLE;PS_JF_ADMIN,2000-01-01,no

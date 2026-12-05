@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+RE_PG_US_WEEKLY,US weekly (union hourly),RE_CO_MGMT,Weekly,External payroll provider (US)
+RE_PG_US_SEMI,US semi-monthly (salaried),RE_CO_MGMT,Semi-monthly,External payroll provider (US)
+RE_PG_REIT_SEMI,REIT executives semi-monthly,RE_CO_REIT,Semi-monthly,External payroll provider (US)
+RE_PG_UK,UK monthly,RE_CO_UK,Monthly,External payroll provider (UK)

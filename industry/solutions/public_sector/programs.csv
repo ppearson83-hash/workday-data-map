@@ -1,0 +1,13 @@
+Program ID,Name,Hierarchy,Default fund,Performance measure
+PS_PG_PATROL,Patrol and investigations,PS_PH_SAFE,PS_FD_100,Priority 1 response time under 8 minutes
+PS_PG_DETENTION,Detention and inmate care,PS_PH_SAFE,PS_FD_100,"Jail population and incidents per 1,000 bed-days"
+PS_PG_911,911 call answering and dispatch,PS_PH_SAFE,PS_FD_100,90% of 911 calls answered in 15 seconds
+PS_PG_ROADMAINT,Road maintenance and resurfacing,PS_PH_INFRA,PS_FD_200,Pavement condition index at or above 70
+PS_PG_SNOW,Snow and ice control,PS_PH_INFRA,PS_FD_200,Priority routes clear within 4 hours of snowfall end
+PS_PG_WATER,Drinking water treatment and distribution,PS_PH_INFRA,PS_FD_500,Zero drinking water violations
+PS_PG_PARKS,Parks and recreation programs,PS_PH_COMM,PS_FD_100,Program participants per year
+PS_PG_LIBRARY,Library lending and programs,PS_PH_COMM,PS_FD_800,Items circulated per resident
+PS_PG_COMMSVC,Community services and assistance,PS_PH_COMM,PS_FD_210,Households assisted per month
+PS_PG_ELECTIONS,Elections,PS_PH_GOV,PS_FD_100,Ballots counted by election night
+PS_PG_TAXADMIN,Property tax billing and collection,PS_PH_GOV,PS_FD_100,Collection rate at or above 98%
+PS_PG_ADMIN,Administration and support services,PS_PH_GOV,PS_FD_100,Days to close each month

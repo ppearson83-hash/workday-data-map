@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+XRE_PTERM_QTR_45,Quarterly account - 45 days,45,"Treaty balances: the cedant sends the quarterly statement and the balance settles 45 days after the quarter ends"
+XRE_PTERM_CASHCALL_14,Cash call - 14 days,14,Large claims the treaty lets the cedant call for before the next statement
+XRE_PTERM_NET30,Net 30,30,Management and performance fee invoices

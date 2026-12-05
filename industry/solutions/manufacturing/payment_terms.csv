@@ -1,0 +1,5 @@
+Payment terms ID,Name,Days to pay,Used by
+MFG_PTERM_NET30,Net 30,30,Most customers and suppliers
+MFG_PTERM_NET60,Net 60,60,Large utility and mining customers; strategic raw material suppliers
+MFG_PTERM_2P10,2% 10 Net 30,30,Distributors that take the early payment discount
+MFG_PTERM_CIA,Cash in advance,0,New customers until credit is approved; engineered-to-order deposits

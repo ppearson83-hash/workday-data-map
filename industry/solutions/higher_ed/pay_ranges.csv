@@ -1,0 +1,18 @@
+Grade ID,Grade profile ID,Name,Company,Currency,Minimum,Midpoint,Maximum,Frequency
+HE_GR_FAC_ASST,HE_GP_FAC_ASST,Assistant professor (9-month),HE_CO_UNIV,USD,72000,86000,100000,Annual
+HE_GR_FAC_ASSOC,HE_GP_FAC_ASSOC,Associate professor (9-month),HE_CO_UNIV,USD,86000,104000,122000,Annual
+HE_GR_FAC_PROF,HE_GP_FAC_PROF,Professor (9-month),HE_CO_UNIV,USD,110000,138000,166000,Annual
+HE_GR_FAC_LECT,HE_GP_FAC_LECT,Lecturer and clinical faculty (9-month),HE_CO_UNIV,USD,56000,68000,80000,Annual
+HE_GR_POSTDOC,HE_GP_POSTDOC,Postdoctoral scholar (12-month),HE_CO_UNIV,USD,58000,63000,68000,Annual
+HE_GR_GRAD,HE_GP_GRAD,Graduate assistant stipend (half time),HE_CO_UNIV,USD,24000,27000,30000,Annual
+HE_GR_STUDENT,HE_GP_STUDENT,Student worker hourly,HE_CO_UNIV,USD,15,17,19,Hourly
+HE_GR_S2,HE_GP_S2,Staff grade S2 (non-exempt),HE_CO_UNIV,USD,19,23,27,Hourly
+HE_GR_S3,HE_GP_S3,Staff grade S3 (non-exempt),HE_CO_UNIV,USD,23,28,33,Hourly
+HE_GR_S4,HE_GP_S4,Staff grade S4 (exempt),HE_CO_UNIV,USD,52000,62000,72000,Annual
+HE_GR_S5,HE_GP_S5,Staff grade S5 (exempt),HE_CO_UNIV,USD,64000,77000,90000,Annual
+HE_GR_S6,HE_GP_S6,Staff grade S6 (exempt),HE_CO_UNIV,USD,80000,96000,112000,Annual
+HE_GR_S7,HE_GP_S7,Staff grade S7 (director),HE_CO_UNIV,USD,100000,125000,150000,Annual
+HE_GR_EXEC,HE_GP_EXEC,Executive and dean (12-month),HE_CO_UNIV,USD,180000,240000,300000,Annual
+HE_GR_UK1,HE_GP_UK1,London centre grade 1,HE_CO_UK,GBP,28000,32000,36000,Annual
+HE_GR_UK2,HE_GP_UK2,London centre grade 2,HE_CO_UK,GBP,38000,45000,52000,Annual
+HE_GR_RES1,HE_GP_RES1,Research corporation staff,HE_CO_RES,USD,70000,90000,110000,Annual

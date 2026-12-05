@@ -1,0 +1,9 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+BANK_CCH_ALL,All cost centers,,,
+BANK_CCH_RETAIL,Retail banking,BANK_CCH_ALL,BANK_CC_BRANCH;BANK_CC_MORTGAGE;BANK_CC_PERSONAL;BANK_CC_CONTACT;BANK_CC_CARDS,Retail banking segment
+BANK_CCH_COMMERCIAL,Commercial banking,BANK_CCH_ALL,BANK_CC_COMMERCIAL,Commercial banking segment
+BANK_CCH_TREASURY,Treasury,BANK_CCH_ALL,BANK_CC_TREASURY,Treasury segment
+BANK_CCH_IRELAND,Ireland,BANK_CCH_ALL,BANK_CC_IE_RETAIL;BANK_CC_IE_CONTROL,Ireland segment
+BANK_CCH_RISK,Risk and control functions,BANK_CCH_ALL,BANK_CC_CREDIT_RISK;BANK_CC_COMPLIANCE;BANK_CC_AUDIT,Central costs allocated to segments
+BANK_CCH_OPSTECH,Operations and technology,BANK_CCH_ALL,BANK_CC_PAYOPS;BANK_CC_TECH,Central costs allocated to segments
+BANK_CCH_CENTRAL,Central functions,BANK_CCH_ALL,BANK_CC_EXEC;BANK_CC_FINANCE;BANK_CC_PEOPLE;BANK_CC_LEGAL,Central costs allocated to segments

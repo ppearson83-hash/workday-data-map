@@ -23,7 +23,7 @@ Every industry answers the same eight decisions:
 
 Then: signature accounts, a worktag spine, books and ledgers, other signals (journal sources, categories, posting rules, sales items), a recipe card starter library and six accelerators (four to configure and build, two to operate and assure). Sub-sectors add their own accounts, worktags and recipes; insurance has P&C carrier, life insurer, health insurer, broker and MGA, and reinsurer.
 
-Models: generic commercial (baseline), insurance, banking and capital markets, healthcare providers, higher education, public sector, not-for-profit, professional services, software and SaaS, manufacturing and distribution, retail and consumer, energy and utilities, real estate.
+Models: generic commercial (baseline), insurance, banking and capital markets, healthcare providers, higher education, public sector, not-for-profit, professional services, software and SaaS, manufacturing and distribution, retail and consumer, energy and utilities, real estate, life sciences and pharma.
 
 The content is our own wording of common industry accounting practice. It names Workday features (worktag types, book codes, Accounting Center) only to say where a design lands.
 
@@ -63,6 +63,8 @@ template; copy its folder to start another.
   `account_text` lists free-text columns whose four-digit numbers must be accounts in the chart; `templates` adds
   Tenant Build template files beyond the standard ones. All of these live in the solution, so a new industry with new
   files never edits shared code.
+- `books.csv` rows with Basis `Primary` are books, `Ledger` rows are ledger types beside Actuals (commitment, obligation), and
+  any other basis is a book code.
 - `worktag_types.csv` lists the worktags (`Worktag, Workday object, Type ID, Delivered or custom, Value owner, Values
   file, Required on`); `score.py` counts each worktag's values from its values file, so the solution scores like a tenant.
 

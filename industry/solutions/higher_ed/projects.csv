@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Fund,Start,End
+HE_PJ_SCIBLDG,Build the integrated science building,HE_CO_UNIV,HE_CC_FACOPS,Capital,1440,HE_FD_500,2026-09-01,2029-06-30
+HE_PJ_LIBHVAC,Renew the library heating and cooling,HE_CO_UNIV,HE_CC_FACOPS,Capital,1440,HE_FD_500,2027-01-01,2027-12-31
+HE_PJ_DEFMAINT,Deferred maintenance programme,HE_CO_UNIV,HE_CC_FACOPS,Expense,,HE_FD_100,2026-07-01,2027-06-30

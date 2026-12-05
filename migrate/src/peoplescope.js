@@ -43,7 +43,14 @@ export function scopeProblems(cfg, scope, register, stagerReads = {}) {
     else if (e.source?.kind !== 'wql') problems.push(`entity ${e.id}: only a WQL source with a field list can be checked against the people scope`);
     // The staging route is held to the same list: the stager's reads and the staged mapping's targets.
     for (const w of stagerReads[e.id] || []) read.add(w);
-    for (const f of e.staging_fields || []) if (!allow.fields?.[f.dst]) problems.push(`entity ${e.id}: staged field ${f.dst} is not on the people scope allow list`);
+    for (const f of e.staging_fields || []) {
+      const col = allow.fields?.[f.dst];
+      if (!col) { problems.push(`entity ${e.id}: staged field ${f.dst} is not on the people scope allow list`); continue; }
+      // A staged field is held to the register like a direct one: its column needs a class the scope allows.
+      const cls = register.get(col);
+      if (!cls) problems.push(`entity ${e.id}: staged field ${f.dst} maps to ${col}, which has no sensitivity class (treated as excluded)`);
+      else if (!(scope.allowed_classes || []).includes(cls)) problems.push(`entity ${e.id}: staged field ${f.dst} maps to ${col}, class ${cls}, which is excluded`);
+    }
     for (const f of e.fields) {
       if (f.src) { if (String(f.src).includes('.')) problems.push(`entity ${e.id}: field ${f.dst} reads a nested value (${f.src}); worker fields must be named directly`); read.add(String(f.src).split('.')[0]); }
       for (const op of f.ops || []) if (Array.isArray(op) && ['employee_status', 'debit_minus_credit', 'concat'].includes(op[0])) for (const a of op.slice(1)) if (typeof a === 'string') read.add(a.replace(/^\$/, '').split('.')[0]);

@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+RE_TO_US_PTO,US paid time off,US,Days,"15 days a year, rising to 20 after five years",Up to 5 days,US salaried employees
+RE_TO_US_UNIONVAC,Union vacation,US,Days,"From the agreement: 10 days after one year, 15 after five, 20 after ten, by seniority date",None; unused days paid out each year,Union members
+RE_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
+RE_TO_US_PERSONAL,Union personal days,US,Days,3 days a year,None,Union members
+RE_TO_UK_ANNUAL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+RE_TO_UK_SICK,UK company sick pay,GB,Days,"Full pay for 10 days a year, then statutory sick pay",None,UK employees after probation
+RE_TO_VOLUNTEER,Community volunteer day,All,Days,2 days a year,None,All employees

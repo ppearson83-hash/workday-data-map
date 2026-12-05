@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+XRE_SK_TREATY_PRICING,Treaty pricing (experience and exposure rating),Underwriting,XRE_JF_UW;XRE_JF_ACT
+XRE_SK_CATMODEL,Catastrophe modelling and accumulation,Underwriting,XRE_JF_CAT;XRE_JF_UW
+XRE_SK_WORDINGS,Treaty wordings and clauses,Underwriting,XRE_JF_UW;XRE_JF_LEGAL;XRE_JF_CLAIMS
+XRE_SK_RESERVING,Reserving methods (chain ladder and Bornhuetter-Ferguson),Actuarial,XRE_JF_ACT
+XRE_SK_IFRS17,IFRS 17 measurement,Finance,XRE_JF_FIN;XRE_JF_ACT
+XRE_SK_TECHACCT,Technical accounts and settlement,Finance,XRE_JF_TECHACCT
+XRE_SK_CAPITAL,Solvency capital modelling,Risk,XRE_JF_RISK;XRE_JF_ACT
+XRE_SK_CLAIMS_AUDIT,Cedant claims audit,Claims,XRE_JF_CLAIMS
+XRE_SK_ILS,Insurance-linked securities and sidecars,Capital,XRE_JF_INVEST
+XRE_SK_CLIENT,Cedant and broker relationships,Client management,XRE_JF_CLIENT;XRE_JF_UW

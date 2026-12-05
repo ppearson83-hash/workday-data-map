@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+HE_PT_NET30,Net 30,30,Sponsors billed by invoice and outside customers
+HE_PT_LOC,Letter of credit drawdown,0,Federal sponsors paid by drawdown on the payment system
+HE_PT_TERM,Due at term start,0,"Student charges, due on the first day of term or under a payment plan"

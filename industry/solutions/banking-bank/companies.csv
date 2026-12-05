@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+BANK_CO_PLC,Example Harbour Bank plc,1000,GBP,GB,BANK_FY_CAL,BANK_CH_GROUP,"Deposit-taking retail and commercial bank: branches, mortgages, personal and business lending, current and savings accounts; employs the UK staff and recharges shared services"
+BANK_CO_CARDS,Example Harbour Card Services Ltd,2000,GBP,GB,BANK_FY_CAL,BANK_CH_GROUP,"Credit card issuer: card receivables, interchange, rewards and scheme fees; funded by the plc through an intercompany loan"
+BANK_CO_IE,Example Harbour Bank Ireland DAC,3000,EUR,IE,BANK_FY_CAL,BANK_CH_GROUP,Irish subsidiary bank: mortgages and deposits in euro under its own banking licence and Irish senior manager rules
+BANK_CO_ELIM,Example Harbour Bank Eliminations,9000,GBP,GB,BANK_FY_CAL,BANK_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

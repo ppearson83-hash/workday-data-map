@@ -1,0 +1,16 @@
+Job family ID,Name,Summary,Effective date,Inactive
+HE_JF_TT,Tenure-track and tenured faculty,"Teaches, researches and serves on the tenure ladder.",2000-01-01,no
+HE_JF_NTT,Teaching and clinical faculty,Teaches and supervises clinical placements off the tenure ladder.,2000-01-01,no
+HE_JF_RESFAC,Research faculty and postdoctoral scholars,Runs and staffs funded research.,2000-01-01,no
+HE_JF_LEAD,Academic leadership,"Leads the institution, colleges and departments.",2000-01-01,no
+HE_JF_GRAD,Graduate assistants,Graduate students who teach or research while enrolled.,2000-01-01,no
+HE_JF_STUWORK,Student workers,Undergraduates employed on campus while enrolled.,2000-01-01,no
+HE_JF_SPONS,Sponsored programs and grants,"Wins, sets up and accounts for sponsored awards.",2000-01-01,no
+HE_JF_COMPLY,Research compliance,"Runs ethics review, safety and export control.",2000-01-01,no
+HE_JF_STUSVC,Student services,"Admits, registers, advises and supports students.",2000-01-01,no
+HE_JF_FIN,Finance and accounting,"Keeps the books, funds and endowment.",2000-01-01,no
+HE_JF_HR,Human resources and faculty affairs,Hires and looks after faculty and staff.,2000-01-01,no
+HE_JF_ADV,Advancement,Raises gifts and keeps donors informed.,2000-01-01,no
+HE_JF_FACOPS,Facilities and trades,Runs and maintains buildings and grounds.,2000-01-01,no
+HE_JF_SAFETY,Public safety,Polices and protects the campus.,2000-01-01,no
+HE_JF_LIB,Library,Builds and serves the collections.,2000-01-01,no

@@ -1,0 +1,15 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+HE Accountant,HE Accountant,Company,General ledger accountants,no
+HE Controller,HE Controller,Company,One controller per company; approves journals and closes periods,no
+HE Grants Accountant,HE Grants Accountant,Company,"Post-award accountants: billing, F&A and closeout",no
+HE Principal Investigator,HE Principal Investigator,Grant,The faculty member who leads each award,no
+HE Gift Manager,HE Gift Manager,Gift,The dean or director who spends each restricted gift under its terms,no
+HE AP Specialist,HE AP Specialist,Company,Payables team,no
+HE Cost Center Manager,HE Cost Center Manager,Cost center,Budget owner for each budget unit,no
+HE Dean,HE Dean,Supervisory organization,Dean of each college or school,no
+HE Department Chair,HE Department Chair,Supervisory organization,Chair of each academic department,no
+HE HR Partner,HE HR Partner,Supervisory organization,Staff HR partner for each area,no
+HE Faculty Affairs Partner,HE Faculty Affairs Partner,Supervisory organization,Faculty affairs specialist for each college,no
+HE Compensation Partner,HE Compensation Partner,Supervisory organization,Compensation team,no
+HE Absence Partner,HE Absence Partner,Supervisory organization,Leave and sabbatical administrators,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

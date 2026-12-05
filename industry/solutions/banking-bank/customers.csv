@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+BANK_CU_001,Sample Freight Ltd (example),BANK_CO_PLC,BANK_RG_UK_N,GBP,Debit from account,Business banking
+BANK_CU_002,Placeholder Dairies Ltd (example),BANK_CO_PLC,BANK_RG_UK_SCOT,GBP,Net 14,Corporate banking
+BANK_CU_003,Fictional Builders DAC (example),BANK_CO_IE,BANK_RG_IE,EUR,Debit from account,Business banking
+BANK_CU_004,Example Correspondent Bank AG (example),BANK_CO_PLC,BANK_RG_INTL,EUR,Net 30,Treasury counterparty
+BANK_CU_005,Invented Clearing House Ltd (example),BANK_CO_PLC,BANK_RG_UK_S,GBP,Net 30,Treasury counterparty

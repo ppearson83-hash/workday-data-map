@@ -1,0 +1,6 @@
+Project ID,Name,Company,Property,Fund,Cost center,Kind,Capitalise to,Budget (USD),Start,End
+RE_PJ_NORTHGATE,Northgate logistics building development,RE_CO_REIT,RE_PROP_NORTHGATE,RE_FD_BALANCE,RE_CC_DEV,Development,1400 then 1310 when placed in service,62000000,2027-01-01,2028-06-30
+RE_PJ_HP15TI,Harbour Point floors 15-16 tenant fit-out,RE_CO_REIT,RE_PROP_HARBOUR,RE_FD_BALANCE,RE_CC_DEV,Tenant improvements,1400 then 1330 when the tenant moves in,4800000,2026-10-01,2027-01-31
+RE_PJ_RVRENO,Riverside Apartments unit renovation programme,RE_CO_FUND3,RE_PROP_RIVERSIDE,RE_FD_FUND3,RE_CC_DEV,Capital improvement,1400 then 1320 as each phase completes,9500000,2027-02-01,2028-12-31
+RE_PJ_THROOF,Thameside House roof and plant replacement,RE_CO_UK,RE_PROP_THAMES,RE_FD_UKCORE,RE_CC_DEV,Capital improvement,1400 then 1320 on completion,1900000,2027-04-01,2027-11-30
+RE_PJ_MSREPAIR,Market Square car park resurfacing,RE_CO_FUND3,RE_PROP_MARKET,RE_FD_FUND3,RE_CC_PM,Recoverable repair,"Expensed to 5000 and recovered through common area maintenance",350000,2027-05-01,2027-06-30

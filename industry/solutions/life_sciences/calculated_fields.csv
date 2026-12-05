@@ -1,0 +1,12 @@
+Field name,Business object,Kind,What it works out,Used by
+LS CF Functional Line,Journal line,Lookup related value,"P&L line from the cost center hierarchy (Cost of goods sold / Research and development / Selling, general and administrative)","LS R&D spend by compound, study and phase"
+LS CF Phase Group,Project,Evaluate expression,"Early (discovery to phase I) / late (phase II to registration) / launched, from the Development phase worktag","LS R&D spend by compound, study and phase"
+LS CF Accrual Months Open,Journal line,Date difference,Months since a clinical accrual line on 2030 was posted without a matching CRO invoice,LS Clinical accrual roll-forward by study
+LS CF Is Qualifying R&D,Journal line,True or false,"True when the line's project R&D tax treatment starts with Qualifying, or its cost center is in the R&D hierarchy and it has no project",LS R&D tax qualifying cost
+LS CF Gross-to-Net Rate,Sales item,Arithmetic,Gross-to-net deductions (4010 and 4020) divided by gross product sales (4000) for the period,LS Gross-to-net accrual roll-forward
+LS CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,LS Receivables and deductions ageing
+LS CF Compa-ratio,Worker,Arithmetic,Base pay divided by the midpoint of the worker's grade profile (hourly for grade OP),LS Pay position in range
+LS CF Training Overdue,Learner assignment,True or false,True when a required assignment is past its due date and not complete,LS GxP training matrix compliance
+LS CF Qualified For GxP Tasks,Worker,True or false,True when every required assignment for the worker's GxP classifications is complete and in date; the QMS reads it,LS GxP training matrix compliance
+LS CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,LS Regulated role holders and licences
+LS CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",LS Headcount and attrition

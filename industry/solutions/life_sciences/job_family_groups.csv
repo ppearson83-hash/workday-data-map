@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+LS_JFG_RD,Research and development,"Research, clinical, regulatory and safety jobs.",LS_JF_RESEARCH;LS_JF_CLINICAL;LS_JF_REGSAFE,2000-01-01,no
+LS_JFG_TECHOPS,Technical operations,Manufacturing and quality jobs.,LS_JF_MFG;LS_JF_QUALITY,2000-01-01,no
+LS_JFG_COMM,Commercial and medical,Medical affairs and commercial jobs.,LS_JF_MEDICAL;LS_JF_COMM,2000-01-01,no
+LS_JFG_GA,General and administrative,Finance and corporate jobs.,LS_JF_ACCT;LS_JF_FPA;LS_JF_PEOPLE;LS_JF_LEGAL;LS_JF_IT,2000-01-01,no

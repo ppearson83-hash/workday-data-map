@@ -1,0 +1,8 @@
+Track ID,Name,Probation and review,Appointment length
+HE_TRK_TT,Tenure track and tenured,Third-year review; tenure review in year six; post-tenure review every five years,"Tenure-track 3 + 3 years, then continuous"
+HE_TRK_TEACH,Teaching faculty,Annual review; promotion to senior lecturer after six years,1 to 3 year renewable terms
+HE_TRK_CLIN,Clinical faculty,Annual review; licence checked every renewal,1 to 3 year renewable terms
+HE_TRK_RES,Research faculty,Annual review; renewal depends on award funding,"Term matches the funding, up to 3 years"
+HE_TRK_ADJ,Adjunct,Course evaluations each term,One term at a time
+HE_TRK_VISIT,Visiting,None,Up to 2 years
+HE_TRK_EMER,Emeritus,None,"Honorary, after retirement"

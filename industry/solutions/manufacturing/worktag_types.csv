@@ -1,0 +1,15 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Plant controllers and FP&A,cost_centers.csv,"Payroll, plant overhead and operating expense lines, and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,"Location (plant, stores and distribution centre)",LOCATION,Delivered,Plant controllers,locations.csv,"Inventory, variances, plant overhead, fixed assets and workers"
+Region,Region,REGION,Delivered,Sales operations lead,regions.csv,Revenue and selling costs
+Production line,Custom organization (Production line),,Custom,Plant managers,production_lines.csv,"Work in process, usage and labour variances, scrap and machinery"
+Product family,Custom worktag (Product family),,Custom,Cost accountant,product_families.csv,"Inventory, sales, cost of goods sold and warranty"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accountant,revenue_categories.csv,Revenue and deferred revenue
+Sales item,Sales item,SALES_ITEM,Delivered,Product management,sales_items.csv,Revenue and standard cost of goods sold
+Customer,Customer,CUSTOMER,Delivered,Credit manager,customers.csv,Receivables and revenue (created by the order management integration in production)
+Supplier,Supplier,SUPPLIER,Delivered,Purchasing manager,suppliers.csv,"Payables, receipt accruals, purchase price variance and freight"
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Purchasing manager,spend_categories.csv,"Purchases, MRO issues and operating expenses"
+Project,Project,PROJECT,Delivered,Plant controllers,projects.csv,Capital projects and assets under construction
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts and intercompany sales

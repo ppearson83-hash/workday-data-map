@@ -1,0 +1,9 @@
+Classification ID,Group,Description
+UTIL_JCL_LOCAL101,UTIL_JCG_BARGAIN,"Electrical workers local 101 (example): line, substation, generation and control room crafts"
+UTIL_JCL_LOCAL202,UTIL_JCG_BARGAIN,"Gas and water workers local 202 (example): gas field, water treatment and meter crafts"
+UTIL_JCL_HYDRO_CA,UTIL_JCG_BARGAIN,"Hydro plant workers (Canada, example): operators and maintainers at the hydro plant"
+UTIL_JCL_NONREP,UTIL_JCG_BARGAIN,Not represented
+UTIL_JCL_DOT_YES,UTIL_JCG_DOT,Safety-sensitive: in the random testing pool
+UTIL_JCL_DOT_NO,UTIL_JCG_DOT,Not safety-sensitive
+UTIL_JCL_CIP_YES,UTIL_JCG_CIP,Needs critical infrastructure access
+UTIL_JCL_CIP_NO,UTIL_JCG_CIP,No critical infrastructure access

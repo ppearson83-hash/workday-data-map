@@ -1,0 +1,9 @@
+Shift ID,Name,Description,Days,Country,Start,End,Premium,Inactive
+MFG_SH_DAY,Day shift,First shift on the 5 x 8 pattern,Monday;Tuesday;Wednesday;Thursday;Friday,US,06:00,14:30,None,no
+MFG_SH_BACK,Back shift,Second shift on the 5 x 8 pattern,Monday;Tuesday;Wednesday;Thursday;Friday,US,14:30,23:00,Back shift differential,no
+MFG_SH_NIGHT,Night shift,Third shift on the 5 x 8 pattern; Sunday night start,Sunday;Monday;Tuesday;Wednesday;Thursday,US,22:30,07:00,Night shift differential,no
+MFG_SH_CONT_D,Continental day,12-hour day shift on the 2-2-3 maintenance rota,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US,06:00,18:00,None,no
+MFG_SH_CONT_N,Continental night,12-hour night shift on the 2-2-3 maintenance rota,Monday;Tuesday;Wednesday;Thursday;Friday;Saturday;Sunday,US,18:00,06:00,Night shift differential,no
+MFG_SH_UK_EARLY,UK early shift,Early shift on the alternating weekly rota,Monday;Tuesday;Wednesday;Thursday;Friday,GB,06:00,13:30,None,no
+MFG_SH_UK_LATE,UK late shift,Late shift on the alternating weekly rota,Monday;Tuesday;Wednesday;Thursday;Friday,GB,13:30,21:00,Late shift premium,no
+MFG_SH_OFFICE,Office day,Salaried staff at the head office and plants,Monday;Tuesday;Wednesday;Thursday;Friday,US,08:00,17:00,None,no
