@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+NFP_PTERM_NET30,Net 30,30,"Memberships, training and consultancy"
+NFP_PTERM_NET45,Net 45,45,Trust and foundation claims
+NFP_PTERM_CLAIM60,Grant claim 60 days,60,"Government grant claims, which the funder reviews before paying"

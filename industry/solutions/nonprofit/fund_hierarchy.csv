@@ -1,0 +1,4 @@
+Hierarchy ID,Name,Parent
+NFP_FH_ALL,All funds,
+NFP_FH_UNR,Funds without donor restrictions,NFP_FH_ALL
+NFP_FH_RES,Funds with donor restrictions,NFP_FH_ALL

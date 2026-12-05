@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+NFP_CUC_FUNDER,Institutional funder,"Grant claims with the funder's claim form; follow-up by the institutional grants manager, never collections"
+NFP_CUC_MEMBER,Member organisation,Annual dues invoices; reminders from 15 days overdue
+NFP_CUC_CLIENT,Training and consultancy client,Invoices on delivery; standard collections

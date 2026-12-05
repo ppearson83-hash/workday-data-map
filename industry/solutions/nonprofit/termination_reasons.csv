@@ -1,0 +1,8 @@
+Reason ID,Name,Voluntary,Regretted by default
+NFP_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+NFP_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+NFP_TR_GRANT_END,End of fixed-term contract: grant funding ended,No,No
+NFP_TR_PROGRAMME_CLOSE,Redundancy: programme closure,No,No
+NFP_TR_MISCONDUCT,Dismissal: misconduct,No,No
+NFP_TR_SAFEGUARDING,Dismissal: safeguarding breach,No,No
+NFP_TR_RETIREMENT,Retirement,Yes,No

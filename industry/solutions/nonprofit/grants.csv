@@ -1,0 +1,6 @@
+Grant ID,Name,Hierarchy,Funder,Program,Fund,Award amount,Currency,Start,End,Terms
+NFP_GR_GOV_WATER,Rural water access grant,NFP_GRH_GOV,Government aid agency (example),NFP_PG_WATER,NFP_FD_WATER,2400000,USD,2027-07-01,2030-06-30,Conditional: reimbursed quarterly on eligible spend; 7% indirect cost cap; unspent advance returned
+NFP_GR_FDN_EDU,Girls in school grant,NFP_GRH_FDN,Sample Foundation (example),NFP_PG_EDU,NFP_FD_EDU,900000,USD,2027-07-01,2030-06-30,"Unconditional, paid in three annual instalments; purpose restricted"
+NFP_GR_TRUST_HEALTH,Midwife training grant,NFP_GRH_FDN,Placeholder Trust (example),NFP_PG_HEALTH,NFP_FD_HEALTH,450000,GBP,2027-09-01,2029-08-31,Conditional on midwives trained; claims every six months
+NFP_GR_GOV_EMERG,Drought response grant,NFP_GRH_GOV,Humanitarian pooled fund (example),NFP_PG_EMERG,NFP_FD_EMERG,600000,USD,2027-08-01,2028-07-31,"Advance paid up front, refundable if not spent; 12-month response window"
+NFP_GR_FDN_LIVE,Savings groups grant,NFP_GRH_FDN,Example Family Foundation (example),NFP_PG_LIVE,NFP_FD_GENERAL,250000,USD,2027-07-01,2029-06-30,Unconditional and unrestricted beyond the programme description

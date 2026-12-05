@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+NFP_TO_US_PTO,US paid time off,US,Days,"20 days a year, accrued monthly",Up to 5 days,US employees
+NFP_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 56 hours a year",Up to 40 hours,US employees
+NFP_TO_UK_HOL,UK annual leave,GB,Days,"27 days plus bank holidays, pro rata for part time",Up to 5 days to 30 September,UK employees
+NFP_TO_KE_ANNUAL,Kenya annual leave,KE,Days,24 working days a year (21 statutory plus 3 under the collective agreement),Up to 10 days to 30 September,Kenya employees
+NFP_TO_KE_SICK,Kenya sick leave,KE,Days,"7 days on full pay and 7 on half pay a year, then the collective agreement scale",None,Kenya employees after two months of service
+NFP_TO_RR,Rest and recuperation,All,Days,5 working days every 8 weeks at a hardship duty station; 10 days after each emergency deployment,None: taken in the cycle or lost,Staff at hardship duty stations and on the deployment rota
+NFP_TO_VOLUNTEERING,Volunteering days,All,Days,2 days a year to volunteer with a community partner,None,All employees
