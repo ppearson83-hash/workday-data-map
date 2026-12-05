@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+LS_PTERM_NET30,Net 30,30,Wholesalers and distributors
+LS_PTERM_NET45,Net 45,45,Licensing partners
+LS_PTERM_NET60,Net 60,60,Contract manufacturing customers

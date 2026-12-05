@@ -1,0 +1,7 @@
+Journal source ID,Name,Feed,Grain,Integration
+LS_JS_CRO,CRO clinical accruals,"Monthly activity and accrual file from each CRO, checked by clinical operations","One line per study, compound, phase and cost type",LS_INT_CRO
+LS_JS_ERP,Manufacturing ERP inventory and batches,"Batch release, inventory movements and standard cost of shipments from the plant ERP","Summarised by site, sales item and movement type per day",LS_INT_ERP
+LS_JS_GTN,Gross-to-net estimates,"Monthly rebate, chargeback and returns estimate from the contract pricing system","One line per customer, sales item and deduction type",LS_INT_GTN
+LS_JS_EQUITY,Equity plan administrator,Monthly stock-based compensation expense from the equity plan,Summarised by company and cost center,LS_INT_EQUITY
+LS_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+LS_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

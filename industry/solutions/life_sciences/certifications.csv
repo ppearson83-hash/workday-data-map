@@ -1,0 +1,14 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+LS_CERT_QP,Qualified person eligibility,LS_CI_QPBODY,36,LS_JP_QP,EU and UK law: every batch is certified by a qualified person named on the manufacturing licence; continuing development is confirmed every three years
+LS_CERT_QPPV,QPPV appointment notified to the regulator,LS_CI_MEDAGENCY,12,LS_JP_QPPV,The QPPV is named on each marketing authorisation; the appointment and deputy are confirmed every year
+LS_CERT_MEDLIC,Medical licence (physician registration),LS_CI_MEDREG,12,LS_JP_MEDMON,The medical monitor makes medical decisions about study participants and must be a registered physician
+LS_CERT_GCP,Good clinical practice certificate (ICH E6),LS_CI_GCPPROV,24,LS_JP_CRA;LS_JP_CTM;LS_JP_MEDMON;LS_JP_BIOSTAT;LS_JP_REGAFF;LS_JP_CLINFIN,Regulators inspect that everyone on a study is trained in GCP; access to study systems needs a current certificate
+LS_CERT_GMP,GMP qualification,LS_CI_INTERNAL,12,LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST;LS_JP_QAMGR;LS_JP_QP;LS_JP_TRAINCOORD;LS_JP_REGAFF,Annual GMP refresher plus the role curriculum; a lapsed qualification blocks batch record sign-off
+LS_CERT_ASEPTIC,Aseptic gowning and media fill qualification,LS_CI_INTERNAL,6,LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST,Entry to grade A/B areas needs a passed gowning assessment and a media fill every six months
+LS_CERT_GLP,GLP principles,LS_CI_INTERNAL,24,LS_JP_SCIENTIST;LS_JP_LABTECH;LS_JP_STUDYDIR,Staff on non-clinical safety studies are trained before they generate study data
+LS_CERT_GVP,Pharmacovigilance and adverse event reporting,LS_CI_INTERNAL,12,LS_JP_QPPV;LS_JP_PVSCI;LS_JP_MEDMON;LS_JP_MSL;LS_JP_SALESREP;LS_JP_SALESDIR,Anyone who may hear of an adverse event reports it within one working day
+LS_CERT_DATAINT,Data integrity (ALCOA+),LS_CI_INTERNAL,12,LS_JP_SCIENTIST;LS_JP_LABTECH;LS_JP_STUDYDIR;LS_JP_CRA;LS_JP_CTM;LS_JP_BIOSTAT;LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST;LS_JP_QAMGR;LS_JP_QP;LS_JP_CSV,"Records must be attributable, legible, contemporaneous, original and accurate; inspectors ask for this training first"
+LS_CERT_DG,Dangerous goods shipping (biological samples),LS_CI_DGBODY,24,LS_JP_LABTECH;LS_JP_CRA,Staff who pack clinical or lab samples for transport
+LS_CERT_HCP,Code of practice and anti-bribery,LS_CI_INTERNAL,12,LS_JP_SALESREP;LS_JP_SALESDIR;LS_JP_MSL;LS_JP_COMPLIANCE,Interactions with healthcare professionals; payments are reported under transparency rules
+LS_CERT_CSV,Computer system validation,LS_CI_INTERNAL,24,LS_JP_CSV;LS_JP_QAMGR,"Validation of GxP systems, including the learning system that holds the training records"
+LS_CERT_CPA,Professional accountant qualification,LS_CI_ACCOUNTING,12,LS_JP_CONTROLLER;LS_JP_CFO;LS_JP_TAX,Statutory accounts and R&D claim sign-off; renewal confirms continuing professional development

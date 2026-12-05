@@ -1,0 +1,33 @@
+Job profile ID,GxP classifications,Regulated tasks
+LS_JP_SCIENTIST,LS_JCL_GLP,Records raw data and signs GLP study records
+LS_JP_LABTECH,LS_JCL_GLP,Records raw data and signs GLP study records
+LS_JP_STUDYDIR,LS_JCL_GLP,Records raw data and signs GLP study records
+LS_JP_CRA,LS_JCL_GCP,"Works with study data, sites or participants"
+LS_JP_CTM,LS_JCL_GCP,"Works with study data, sites or participants"
+LS_JP_MEDMON,LS_JCL_GCP;LS_JCL_GVP,"Works with study data, sites or participants"
+LS_JP_BIOSTAT,LS_JCL_GCP,"Works with study data, sites or participants"
+LS_JP_REGAFF,LS_JCL_GCP;LS_JCL_GMP,"Works with study data, sites or participants"
+LS_JP_QPPV,LS_JCL_GVP,Reports or assesses adverse events
+LS_JP_PVSCI,LS_JCL_GVP,Reports or assesses adverse events
+LS_JP_PRODOP,LS_JCL_GMP,Executes or approves batch record steps
+LS_JP_PRODSUP,LS_JCL_GMP,Executes or approves batch record steps
+LS_JP_QCANALYST,LS_JCL_GMP,Executes or approves batch record steps
+LS_JP_QAMGR,LS_JCL_GMP;LS_JCL_GDP;LS_JCL_CSV,Executes or approves batch record steps
+LS_JP_QP,LS_JCL_GMP;LS_JCL_GDP,Executes or approves batch record steps
+LS_JP_TRAINCOORD,LS_JCL_GMP;LS_JCL_GCP,Executes or approves batch record steps
+LS_JP_MSL,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals
+LS_JP_SALESREP,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals
+LS_JP_SALESDIR,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals
+LS_JP_GLACCT,LS_JCL_NONE,None
+LS_JP_AP,LS_JCL_NONE,None
+LS_JP_REVACCT,LS_JCL_NONE,None
+LS_JP_BILLING,LS_JCL_NONE,None
+LS_JP_COLLECT,LS_JCL_NONE,None
+LS_JP_TAX,LS_JCL_NONE,None
+LS_JP_CONTROLLER,LS_JCL_NONE,None
+LS_JP_CLINFIN,LS_JCL_GCP,"Works with study data, sites or participants"
+LS_JP_FPA,LS_JCL_NONE,None
+LS_JP_CFO,LS_JCL_NONE,None
+LS_JP_HRBP,LS_JCL_NONE,None
+LS_JP_COMPLIANCE,LS_JCL_HCP,Meets or pays healthcare professionals
+LS_JP_CSV,LS_JCL_CSV,Approves validation of GxP systems

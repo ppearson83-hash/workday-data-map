@@ -1,0 +1,9 @@
+Worktag value ID,Name,Custom worktag,Notes
+LS_PH_DISC,Discovery,Development phase,Target and lead work before a candidate is nominated
+LS_PH_PRECLIN,Preclinical,Development phase,GLP toxicology and pharmacology before first-in-human
+LS_PH_P1,Phase I,Development phase,First-in-human safety and dose finding
+LS_PH_P2,Phase II,Development phase,Proof of concept in patients
+LS_PH_P3,Phase III,Development phase,Pivotal studies for the marketing application
+LS_PH_REG,Registration,Development phase,Marketing application under review
+LS_PH_P4,Launched and post-approval,Development phase,"Approved product, post-approval commitments and new indications"
+LS_PH_NA,Not phase-specific,Development phase,Plant and overhead costs

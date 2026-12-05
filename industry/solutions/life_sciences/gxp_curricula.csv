@@ -1,0 +1,15 @@
+Course ID,Title,Description,Topic,Content type,Delivery mode,Duration (minutes),Version,Skills,Grants certification,Certification rule,Retrain every (months),Retrain window (days)
+LS_LC_GMP_INDUCT,GMP induction,"Principles of GMP, the pharmaceutical quality system, deviations and good documentation practice",LS_LT_GMP,Course,Classroom,240,3.0,LS_SK_CAPA,LS_CERT_GMP,LS_LCR_ANNUAL,12,60
+LS_LC_GMP_ANNUAL,GMP annual refresher,Changes in GMP guidance and this year's inspection and audit findings,LS_LT_GMP,Course,Online,90,2027.1,,LS_CERT_GMP,LS_LCR_ANNUAL,12,60
+LS_LC_GOWNING,Aseptic gowning and media fill,Gowning assessment with settle plates and participation in a media fill run,LS_LT_GMP,Course,On the job,180,4.1,LS_SK_ASEPTIC,LS_CERT_ASEPTIC,LS_LCR_6M,6,30
+LS_LC_BATCH_OJT,Batch record execution (on the job),Trainer observes three supervised executions of each step before the trainee signs alone,LS_LT_SOP,Course,On the job,480,2.0,LS_SK_ASEPTIC,,LS_LCR_SOP,0,14
+LS_LC_QP_RELEASE,Batch certification and release,"Release procedure, the QP declaration and the release register",LS_LT_GMP,Course,Classroom,120,1.2,LS_SK_CAPA,,LS_LCR_SOP,0,14
+LS_LC_GCP,Good clinical practice (ICH E6),"Investigator and sponsor responsibilities, informed consent, monitoring and essential documents",LS_LT_GCP,Course,Online,180,5.0,LS_SK_ICH,LS_CERT_GCP,LS_LCR_2Y,24,90
+LS_LC_PROTOCOL,Study protocol training,"Protocol, monitoring plan and study systems for each new study or amendment",LS_LT_GCP,Course,Online,60,1.0,LS_SK_EDC,,LS_LCR_SOP,0,14
+LS_LC_GLP,GLP principles,"Study director role, raw data, archives and the quality assurance unit",LS_LT_GLP,Course,Online,120,2.1,LS_SK_ASSAY,LS_CERT_GLP,LS_LCR_2Y,24,90
+LS_LC_PV,Adverse event reporting,How to recognise and report an adverse event within one working day,LS_LT_GVP,Course,Online,45,6.0,LS_SK_SIGNAL,LS_CERT_GVP,LS_LCR_ANNUAL,12,60
+LS_LC_DATAINT,Data integrity (ALCOA+),"Attributable, legible, contemporaneous, original and accurate records, paper and electronic",LS_LT_DATAINT,Course,Online,60,3.2,,LS_CERT_DATAINT,LS_LCR_ANNUAL,12,60
+LS_LC_DG,Dangerous goods shipping,Packing and labelling biological samples for transport,LS_LT_SAFETY,Course,Classroom,240,1.4,,LS_CERT_DG,LS_LCR_2Y,24,90
+LS_LC_HCP,Code of practice and anti-bribery,"Promotion within the label, hospitality limits and transparency reporting",LS_LT_HCP,Course,Online,90,2027.1,,LS_CERT_HCP,LS_LCR_ANNUAL,12,60
+LS_LC_CSV,Computer system validation,"Validation life cycle, electronic records and signatures, change control",LS_LT_DATAINT,Course,Online,120,2.0,LS_SK_CSV,LS_CERT_CSV,LS_LCR_2Y,24,90
+LS_LC_SOP_QA_001,SOP QA-001 Deviation management (read and understand),Read and understand the current version; signed electronically,LS_LT_SOP,Course,Online,30,7.0,LS_SK_CAPA,,LS_LCR_SOP,0,14

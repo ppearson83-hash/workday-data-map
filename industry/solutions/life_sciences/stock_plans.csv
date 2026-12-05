@@ -1,0 +1,4 @@
+Stock plan ID,Name,Vesting,Eligibility
+LS_SP_RSU_NEW,New hire RSU grant,"Four years, one-year cliff, then quarterly",Salaried employees on offer
+LS_SP_RSU_REFRESH,Refresh RSU grant,Four years quarterly,Salaried employees through the annual review
+LS_SP_PSU_PIPELINE,Pipeline performance share grant,Vests on named regulatory approvals within five years,Executives and R&D leaders

@@ -1,0 +1,8 @@
+Project ID,Name,Company,Cost center,Compound,Development phase,Kind,Capitalise to,R&D tax treatment,Start,End
+LS_PJ_310_P3,LSX-310 pivotal phase III study,LS_CO_US,LS_CC_CLINOPS,LS_CMP_310,LS_PH_P3,Clinical study (expensed),,Qualifying clinical testing for the US research credit,2027-01-01,2029-12-31
+LS_PJ_412_P1,LSX-412 first-in-human phase I study,LS_CO_US,LS_CC_CLINOPS,LS_CMP_412,LS_PH_P1,Clinical study (expensed),,Qualifying clinical testing for the US research credit,2027-03-01,2028-06-30
+LS_PJ_204_P3,LSX-204 new indication phase III study,LS_CO_US,LS_CC_CLINOPS,LS_CMP_204,LS_PH_P3,Clinical study (expensed in US GAAP; capitalised in the IFRS book after the filing),1490,Qualifying clinical testing for the US research credit,2027-01-01,2028-12-31
+LS_PJ_101_P4,LSX-101 post-approval safety study,LS_CO_US,LS_CC_MEDAFF,LS_CMP_101,LS_PH_P4,Clinical study (expensed),,Not qualifying: post-approval commitment,2027-01-01,2029-06-30
+LS_PJ_DISC_UK,Discovery research programme (Cambridge),LS_CO_UK,LS_CC_DISC,LS_CMP_DISC,LS_PH_DISC,Research programme (expensed),,Qualifying for the UK R&D expenditure credit,2027-01-01,2027-12-31
+LS_PJ_412_TOX,LSX-412 GLP toxicology package,LS_CO_UK,LS_CC_PRECLIN,LS_CMP_412,LS_PH_PRECLIN,Preclinical study (expensed),,Qualifying for the UK R&D expenditure credit,2027-01-01,2027-09-30
+LS_PJ_PLANT_FILL,Cork plant fill-finish line,LS_CO_IE,LS_CC_MFG,LS_CMP_NONE,LS_PH_NA,Capital project,1420,Not qualifying: capital plant (capital allowances instead),2027-02-01,2027-11-30

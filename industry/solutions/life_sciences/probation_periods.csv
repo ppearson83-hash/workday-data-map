@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+LS_PR_US,US,None (at-will employment),
+LS_PR_UK,GB,6 months,One week notice either side during probation
+LS_PR_IE,IE,6 months,Can be extended to 11 months; GxP qualification on the job must be signed off before it ends

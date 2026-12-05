@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+LS_BG_US,US employees,Regular and fixed-term employees in Example Therapeutics Inc,"Medical, dental and vision through the broker; 401(k) with 5% match; life and disability cover"
+LS_BG_UK,UK employees,Employees in Example Therapeutics Research Ltd,Workplace pension at 8% employer; private medical; life cover at 4x salary
+LS_BG_IE,Ireland employees,Employees in Example Therapeutics Manufacturing Ltd,Occupational pension at 8% employer (operators: rate set by the collective agreement); health insurance; life cover
+LS_BG_NONE,Not eligible,Temporary students and contingent workers,Statutory cover only
