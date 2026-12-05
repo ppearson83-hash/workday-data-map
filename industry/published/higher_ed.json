@@ -12843,9 +12843,9 @@
    ]
   },
   {
-   "id": "union_memberships",
-   "title": "Union memberships (proof data)",
-   "file": "union_memberships.csv",
+   "id": "worker_unions",
+   "title": "Workers in unions (proof data)",
+   "file": "worker_unions.csv",
    "method": "eib",
    "operation": [
     "Human_Resources.Manage_Union_Membership",
@@ -12867,7 +12867,7 @@
     "HR-ER"
    ],
    "fields": {
-    "union_memberships.csv": {
+    "worker_unions.csv": {
      "Employee ID": "worker.employee_id",
      "Union": "worker.unions_active",
      "Collective agreement": "worker.collective_agreement",
@@ -12877,7 +12877,7 @@
    "n": 58,
    "files": [
     {
-     "name": "union_memberships.csv",
+     "name": "worker_unions.csv",
      "columns": [
       "Employee ID",
       "Union",
@@ -13443,7 +13443,7 @@
     "name": "Employee relations",
     "by": [
      "labor_relations",
-     "union_memberships"
+     "worker_unions"
     ],
     "not_applicable": null
    },
