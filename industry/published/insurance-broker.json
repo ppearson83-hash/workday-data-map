@@ -1438,7 +1438,7 @@
    "title": "Worktag types and rules",
    "file": "worktag_types.csv",
    "method": "guided",
-   "what": "Thirteen delivered worktags plus nine custom ones: line of business, product, underwriting year, IFRS 17 cohort, reinsurance treaty, distribution channel, carrier or market, binding authority and producer. Every fiduciary account requires the carrier or binding authority, so client money can be traced to the insurer it is owed to.",
+   "what": "Twelve delivered worktags, the division custom organisation and nine custom worktags: line of business, product, underwriting year, IFRS 17 cohort, reinsurance treaty, distribution channel, carrier or market, binding authority and producer. Every fiduciary account requires the carrier or binding authority, so client money can be traced to the insurer it is owed to.",
    "tables": [
     "accounting_worktag_type"
    ],
@@ -1918,7 +1918,7 @@
    "file": "ledger_accounts.csv",
    "method": "guided",
    "tb": "finance_core.ledger_accounts",
-   "what": "About 110 accounts: office and client money cash, premium trust accounts, premium receivable and payable to insurers, commission, fee and contingent commission income, producer commission, and the cell company's premium, reserve, IBNR, reinsurance and IFRS 17 accounts.",
+   "what": "About 120 accounts: office and client money cash, premium trust accounts, premium receivable and payable to insurers, commission, fee and contingent commission income, producer commission, and the cell company's premium, reserve, IBNR, reinsurance and IFRS 17 accounts.",
    "tables": [
     "ledger_account",
     "ledger_account_type",
@@ -10680,7 +10680,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented fee-paying clients: two commercial clients, a corporate risk client, a cell owner and a carrier that pays claims handling fees. Premium clients live in the broking system, not in Workday.",
+   "what": "Five invented fee-paying clients: a commercial client, two corporate risk clients, a cell owner and a carrier that pays claims handling fees. Premium clients live in the broking system, not in Workday.",
    "tables": [
     "customer"
    ],
