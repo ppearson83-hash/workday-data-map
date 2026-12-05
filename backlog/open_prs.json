@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/480"
  },
  {
-  "number": 481,
-  "title": "CONN-003: Tenant health per connection, and Security Lows",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/481"
- },
- {
   "number": 483,
   "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
   "state": "Ready for review",
@@ -68,13 +62,13 @@
  {
   "number": 485,
   "title": "IND-018: generic commercial baseline Workday solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/485"
  },
  {
   "number": 486,
   "title": "IND-020: Full Workday solution for life insurance",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/486"
  },
  {
@@ -104,13 +98,55 @@
  {
   "number": 491,
   "title": "IND-022: insurance broker and MGA Workday solution",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/491"
  },
  {
   "number": 492,
   "title": "IND-015: full Workday solution for real estate (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/492"
+ },
+ {
+  "number": 493,
+  "title": "IND-014: energy and utilities Workday solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/493"
+ },
+ {
+  "number": 494,
+  "title": "IND-021: full Workday solution for health insurers",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/494"
+ },
+ {
+  "number": 495,
+  "title": "IND-019: life sciences (pharma) industry model and full Workday solution",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/495"
+ },
+ {
+  "number": 496,
+  "title": "IND-011: full Workday solution for not-for-profit (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/496"
+ },
+ {
+  "number": 497,
+  "title": "IND-025: Full Workday solution for P&C insurance carriers (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/497"
+ },
+ {
+  "number": 498,
+  "title": "IND-026: retail and commercial bank Workday solution (finance and HR)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/498"
+ },
+ {
+  "number": 499,
+  "title": "IND-013: retail and consumer industry solution",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/499"
  }
 ]
