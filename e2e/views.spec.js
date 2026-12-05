@@ -1,6 +1,7 @@
 // MAP-013: the explorer's tabs are views on one registry (explorer/core.js). Moving them there kept every tab's row
 // counts (BASELINE was read from the pre-registry app.js on the same data), and every tab and a selected table have
 // a URL that restores the same state on reload.
+import fs from 'node:fs';
 import { test, expect, openExplorer } from './fixtures.js';
 
 // What each list shows on load, and the SQL that gives the same number, so the check follows the data.
@@ -205,8 +206,24 @@ test('industry solution: SaaS build plan with tables and load files', async ({ p
   await expect(page.locator('#v-industry .ind-comp').first()).toContainText('Fiscal schedule');
   await expect(page.locator('#sol-ledger_accounts')).toContainText('ledger_account');
   await expect(page.locator('#sol-ledger_accounts a.ind-dl')).toHaveAttribute('download', 'ledger_accounts.csv');
+  await expect(page.locator('#sol-companies')).toContainText('Financial_Management.Put_Company_Organization');
   await expect(page.locator('#v-industry')).toContainText('RC-01');
 });
+
+// IND-003/IND-004: every published solution (one file per industry or sub-sector, so threads add them in parallel)
+// opens, says it is buildable, and offers its load files.
+const PUBLISHED = new URL('../industry/published/', import.meta.url);
+const SOLUTIONS = fs.readdirSync(PUBLISHED).filter(f => f.endsWith('.json'))
+  .map(f => JSON.parse(fs.readFileSync(new URL(f, PUBLISHED), 'utf8')));
+for (const sol of SOLUTIONS) {
+  test(`industry solution ${sol.key}: opens, is buildable and has load files`, async ({ page }) => {
+    await openExplorer(page, 'industry');
+    await page.goto(`/#industry/${sol.industry}${sol.sub_sector ? '/' + sol.sub_sector : ''}/solution`);
+    await expect(page.locator('#sol-check .ind-ok')).toHaveText('Buildable');
+    await expect(page.locator('#v-industry .ind-comp').first()).toContainText(sol.components[0].title);
+    await expect(page.locator('#v-industry a.ind-dl').first()).toHaveAttribute('download', /\.csv$/);
+  });
+}
 
 // NAV-001/NAV-002: ways to find a page. The side rail lists the current section's pages, a breadcrumb says where you
 // are, "Find a page" (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
