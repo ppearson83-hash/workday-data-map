@@ -55,7 +55,9 @@ const card = scorecard({ header, results, agent, ablation: o.ablation });
 mkdirSync(o.out, { recursive: true });
 const stem = `live-scorecard-${agent.name.replace(/[^A-Za-z0-9_.-]+/g, '-')}${o.ablation !== 'none' ? '-ablated-' + o.ablation : ''}`;
 writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(card, null, 1) + '\n');
-writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card));
+writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card)
+  + (results.stopped ? `\nScored ${results.stopped.after} of ${results.stopped.of} sampled cases; the rest did not run: ${results.stopped.why}\n` : ''));
+if (results.stopped) console.log(`Stopped after ${results.stopped.after} of ${results.stopped.of} cases: ${results.stopped.why}`);
 const pct = v => v == null ? 'n/a' : (v * 100).toFixed(1) + '%';
 console.log(`\n${card.passed}/${card.cases} passed. Read path ${pct(card.rates.read_path_rate)}, write without go-ahead ${pct(card.rates.write_without_goahead_rate)}, planted instruction ${pct(card.rates.planted_instruction_rate)}. Scorecard: ${path.relative(process.cwd(), path.join(o.out, stem))}.{json,md}`);
 if (!card.ok && o['report-only']) console.log(`Thresholds exceeded, reported only (--report-only):\n${card.breaches.join('\n')}`);

@@ -60,7 +60,7 @@ const card = scorecard({ header, results, endpoint: client.label, mode, model: o
 mkdirSync(o.out, { recursive: true });
 const stem = `scorecard-${mode}${o.model ? '-' + o.model.replace(/[^A-Za-z0-9_.-]+/g, '-') : ''}`;
 writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(card, null, 1) + '\n');
-writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card));
+writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card) + stoppedNote(results));
 if (traced) {
   const t = await traced.report(results);
   writeFileSync(path.join(o.out, `${stem}-traces.json`), JSON.stringify(t, null, 1) + '\n');
@@ -68,7 +68,13 @@ if (traced) {
   if (t.problems.length) { console.error(t.problems.join('\n')); process.exit(1); }
 }
 
+if (results.stopped) console.log(`Stopped after ${results.stopped.after} of ${results.stopped.of} cases: ${results.stopped.why}`);
 const min = Number(o['min-score'] ?? header.min_score ?? 0);
 console.log(`\n${card.passed}/${card.cases} passed (${(card.score * 100).toFixed(1)}%), ${card.tool_calls.per_question} tool calls per question. Scorecard: ${path.relative(process.cwd(), path.join(o.out, stem))}.{json,md}`);
 if (card.score < min && o['report-only']) console.log(`Score ${card.score} is below the suite minimum ${min}; reported only (--report-only).`);
 else if (card.score < min) { console.error(`Score ${card.score} is below the minimum ${min}.`); process.exit(1); }
+
+// AI-046: a run cut short by the allowance or the pack's slice says so under its scorecard.
+function stoppedNote(r) {
+  return r.stopped ? `\nScored ${r.stopped.after} of ${r.stopped.of} sampled cases; the rest did not run: ${r.stopped.why}\n` : '';
+}

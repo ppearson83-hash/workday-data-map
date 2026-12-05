@@ -316,18 +316,25 @@ jobs:
         run: |
           pip install -q --require-hashes -r requirements.lock
           npm ci --prefix mcp/act     # AI-011: the trace store (PGlite with the shared core)
+      # AI-046: each pack that uses the eval share (7,000 neurons) has its own slice, map first, so one pack cannot
+      # spend what the next needs (2026-12-05: the live pack used 6,546 and the map pack was skipped). A pack stopped
+      # by its slice scores the cases it finished. Plain-English SQL uses /api/nl2sql's own share, so it runs last.
+      - name: Map questions on the free model (dated sample of 8, one or more per module)
+        id: map
+        continue-on-error: true
+        env:
+          EVAL_PACK_NEURONS: '3000'
+        run: node evals/run.mjs --quiet --model workers-ai --sample 8 --seed "$(date -u +%F)" --report-only --trace
+      - name: Live-tool pack on the free model (dated sample of 6)
+        id: live
+        continue-on-error: true
+        env:
+          EVAL_PACK_NEURONS: '3000'
+        run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
       - name: Plain-English SQL on the free model (dated sample of 5)
         id: nl2sql
         continue-on-error: true
         run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)" --report-only
-      - name: Live-tool pack on the free model (dated sample of 6)
-        id: live
-        continue-on-error: true
-        run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
-      - name: Map questions on the free model (dated sample of 8, one or more per module)
-        id: map
-        continue-on-error: true
-        run: node evals/run.mjs --quiet --model workers-ai --sample 8 --seed "$(date -u +%F)" --report-only --trace
       - name: Scorecards
         if: always()
         env:
