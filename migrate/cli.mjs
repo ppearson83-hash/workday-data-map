@@ -43,6 +43,7 @@ export async function run(command, args, env = process.env) {
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
+  if (args.target === 'salesforce' && !['inspect', 'masters', 'approvals'].includes(command)) { const err = new Error(`${command} has no Salesforce target`); err.code = 'target_command_unsupported'; throw err; }
   // INT-032: a run that reads or writes a company's records names exactly one source and one target company, with
   // that company's ledger map, and its staging run ids carry the company key.
   const co = COMPANY_COMMANDS.has(command) ? resolveCompany(env, args, { target: args.target === 'salesforce' ? 'salesforce' : 'business_central' }) : null;
@@ -63,7 +64,6 @@ export async function run(command, args, env = process.env) {
   if (command === 'approvals' && write) { const err = new Error('approvals writes a plan only'); err.code = 'approvals_plan_only'; throw err; }
   // INT-038: a prebuilt connector. It needs no Business Central settings, and runs through staging only.
   if (args.target === 'salesforce' && command !== 'approvals') {
-    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no Salesforce target`); err.code = 'target_command_unsupported'; throw err; }
     const pack = loadSalesforcePack();
     const target = salesforce(new SalesforceClient(sfConfig(env, pack), { readOnly: !write }), pack);
     if (command === 'inspect') { await target.open(); return target.inspect(); }
