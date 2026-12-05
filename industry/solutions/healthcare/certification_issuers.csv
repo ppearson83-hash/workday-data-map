@@ -6,4 +6,5 @@ HC_CI_RESUS,Resuscitation training body (example)
 HC_CI_SPECIALTY,Nursing specialty certification board (example)
 HC_CI_PHYS_BOARD,Physician specialty board (example)
 HC_CI_ALLIED,Allied health certification board (example)
+HC_CI_STATE_PHARMACY,State board of pharmacy (example)
 HC_CI_INTERNAL,Example Health learning and medical staff office

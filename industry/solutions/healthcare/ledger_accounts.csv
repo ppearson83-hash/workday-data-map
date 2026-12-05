@@ -10,7 +10,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1140,Unapplied patient and payer cash,Asset,HC_S_AR,Facility,D6,Contra asset until patient accounting matches the remittance
 1150,Trade receivables - other,Asset,HC_S_AR,Customer,D6,Control account for non-patient customer invoices
 1160,Third-party settlements receivable,Asset,HC_S_AR,Payer financial class;Customer,D5,Cost report years where the programmes owe the hospital
-1170,Grants and other receivables,Asset,HC_S_AR,Customer,D6,
+1170,Grants and other receivables,Asset,HC_S_AR,Customer,D6,Grant costs incurred and not yet drawn down
 1200,Medical supplies inventory,Asset,HC_S_INV,Facility;Spend category,D1,Par-level stock in the storerooms; consumption charged to departments
 1210,Pharmacy inventory,Asset,HC_S_INV,Facility;Spend category,D1,Inpatient and retail pharmacy stock
 1220,Prepaid expenses,Asset,HC_S_PREPAID,Department;Spend category,D5,Amortised through prepaid spend schedules
@@ -40,7 +40,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2100,Estimated third-party settlements - Medicare,Liability,HC_S_SETTLE,Payer financial class,D5,Cost report settlement estimate for each open year; reimbursement certifies it each quarter
 2110,Estimated third-party settlements - Medicaid,Liability,HC_S_SETTLE,Payer financial class,D5,State cost report and supplemental payment estimates
 2120,Payer refunds and credit balances payable,Liability,HC_S_SETTLE,Payer financial class,D6,Overpayments owed back to payers and patients
-2130,Deferred revenue - grants and capitation,Liability,HC_S_SETTLE,Customer;Customer contract;Revenue category,D5,Capitation and grant money received ahead of the month it covers
+2130,Deferred revenue - capitation,Liability,HC_S_SETTLE,Customer;Customer contract;Revenue category,D5,Capitation received ahead of the month it covers
 2200,Payroll taxes payable,Liability,HC_S_PAYROLL,,D6,
 2210,Net wages payable,Liability,HC_S_PAYROLL,,D6,
 2220,Retirement plan and benefit contributions payable,Liability,HC_S_PAYROLL,,D6,

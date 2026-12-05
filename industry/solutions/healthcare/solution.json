@@ -718,11 +718,11 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Payer financial class": {
       "via": "customer_contracts",
-      "why": "The contract line carries the payer and service line worktags for its sales item"
+      "why": "The default worktag for the sales item; each contract line that sells it carries the worktag (customer_contracts.csv), because the catalog keeps no worktag on the sales item itself"
      },
      "Service line": {
       "via": "customer_contracts",
-      "why": "The contract line carries the payer and service line worktags for its sales item"
+      "why": "The default worktag for the sales item; each contract line that sells it carries the worktag (customer_contracts.csv), because the catalog keeps no worktag on the sales item itself"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
@@ -1522,7 +1522,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "The licences and certifications each clinical job needs and how often they renew: nursing, practical nursing, advanced practice, physician and pharmacist licences, controlled substance registration, board certification, life support (BLS, ACLS, PALS, NRP), specialty nursing certification, and privacy and infection prevention for everyone. A lapse stops scheduling and is a termination reason.",
+   "what": "The licences and certifications each clinical job needs and how often they renew: nursing, practical nursing, advanced practice, physician and pharmacist licences, controlled substance registration, board certification, life support (BLS, ACLS, PALS, NRP), specialty nursing certification, and privacy and infection prevention for everyone. A lapse stops scheduling and is a termination reason. Licences are kept as certifications so one expiry rule, one report and one lapse process cover both; the licence number and state the verification service matches on sit in Person Data: Licenses.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -1547,8 +1547,8 @@
      "Issuer": "certification.certification_issuer",
      "Renew every (months)": "certification.renewable_in_months",
      "Required for": {
-      "via": "job_profiles",
-      "why": "Added to each job profile's required certifications"
+      "via": "certifications",
+      "why": "Once the certifications exist, each job profile named here gets them as required certifications (Edit Job Profile); the job profiles load earlier without them"
      },
      "Why": null
     }
@@ -1978,6 +1978,8 @@
      "Contract type": "customer_contract.contract_type",
      "Line": null,
      "Sales item": "customer_contract_line.sales_item",
+     "Payer financial class": "customer_contract_line.worktag_01",
+     "Service line": "customer_contract_line.custom_organization_01",
      "Quantity": "customer_contract_line.quantity",
      "Unit price": "customer_contract_line.list_unit_price",
      "Currency": null,
@@ -2046,7 +2048,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Fourteen funded positions in nursing units, the ICU, the emergency department, pharmacy, the hospitalists, a clinic, reimbursement and credentialing; one ICU post is filled by a travel nurse.",
+   "what": "Sixteen funded positions with their company and department: nursing units, the ICU, the emergency department, the float pool, pharmacy, the hospitalists, a clinic, reimbursement and credentialing. Three are restricted to a contingent worker type (a travel nurse ICU post, an agency float post and a locum hospitalist post), the way vacancies are covered while recruitment runs; the company on the position decides the worker's pay group, package and benefits.",
    "tables": [
     "position"
    ],
@@ -2066,9 +2068,11 @@
     "positions.csv": {
      "Position ID": "position.position_id",
      "Supervisory organisation": "position.supervisory_organization",
+     "Company": "position.company",
+     "Cost center": "position.cost_center",
      "Job profile": "position.job_profile",
      "Location": "position.location",
-     "Employee type": "position.employee_type",
+     "Worker type": "position.position_worker_type",
      "Time type": "position.time_type"
     }
    }
@@ -2113,12 +2117,52 @@
      },
      "Employee type": {
       "via": "positions",
-      "why": "The worker takes the position's employee type"
+      "why": "The worker takes the position's worker type"
      },
      "Time type": {
       "via": "positions",
       "why": "The worker takes the position's time type"
      }
+    }
+   }
+  },
+  {
+   "id": "union_memberships",
+   "title": "Union membership and agreement assignment (proof data)",
+   "file": "union_memberships.csv",
+   "method": "api",
+   "operation": [
+    "Human_Resources.Manage_Union_Membership",
+    "Human_Resources.Assign_Employee_Collective_Agreement_Event"
+   ],
+   "what": "The four proof registered nurses joined to the nurses' association and assigned to the RN agreement, so the RN package, step merit, time off plan and labor relations approvals have members to apply to.",
+   "tables": [
+    "union_member",
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Unions",
+    "Worker Data: Collective Agreements"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "union_memberships.csv": {
+     "Membership ID": "union_member.id",
+     "Employee ID": {
+      "via": "union_memberships",
+      "why": "Manage_Union_Membership names the worker the membership is for"
+     },
+     "Union": {
+      "via": "union_memberships",
+      "why": "Manage_Union_Membership names the union"
+     },
+     "Collective agreement": "collective_agreement.id",
+     "Start": null
     }
    }
   },
@@ -2239,10 +2283,10 @@
    ]
   },
   "RC-06": {
-   "how": "The physician compensation system sends monthly work RVUs and the productivity accrual to HC_JS_PHYSCOMP: 6020 against 2030 by provider group and department; quarterly payouts go through one-time payments and clear the accrual.",
+   "how": "The physician compensation system sends monthly work RVUs and the productivity accrual to HC_JS_PHYSCOMP: 6020 against 2030 by provider group and department; quarterly payouts are paid on the productivity bonus plan through the payroll interface and clear the accrual.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "request_one_time_payment"
+    "accounting_journal_event"
    ],
    "tables": [
     "accounting_center_event",
@@ -2279,18 +2323,18 @@
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step checks USD is active and adds EUR for imported equipment invoices.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
-  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_type": "Workday delivers the organization types (company, cost center, location hierarchy, region, supervisory); the custom organization type Service line is created in the tenant before the service lines load.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Vice president, Director, Manager, Supervisor, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Member per month, Test, Pickup, Prescription, Grant year and Daily takings).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
-  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Local office (the hospitals use the first two, the surgery center and clinics the third).",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "time_type": "Workday delivers the time types (Full time and Part time).",
   "country_region": "Workday delivers country regions.",
@@ -2493,6 +2537,10 @@
   [
    "notice_periods.csv",
    "Notice period ID"
+  ],
+  [
+   "union_memberships.csv",
+   "Membership ID"
   ],
   [
    "service_lines.csv",
@@ -3116,14 +3164,14 @@
   },
   {
    "file": "positions.csv",
-   "column": "Employee type",
+   "column": "Worker type",
    "to": [
     [
      "worker_types.csv",
      "Name"
     ]
    ],
-   "what": "employee type"
+   "what": "worker type"
   },
   {
    "file": "workers.csv",
@@ -3301,6 +3349,83 @@
     ]
    ],
    "what": "location"
+  },
+  {
+   "file": "union_memberships.csv",
+   "column": "Employee ID",
+   "to": [
+    [
+     "workers.csv",
+     "Employee ID"
+    ]
+   ],
+   "what": "worker"
+  },
+  {
+   "file": "union_memberships.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "union_memberships.csv",
+   "column": "Collective agreement",
+   "to": [
+    [
+     "collective_agreements.csv",
+     "Collective agreement ID"
+    ]
+   ],
+   "what": "collective agreement"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Payer financial class",
+   "to": [
+    [
+     "payers.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "payer financial class"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Service line",
+   "to": [
+    [
+     "service_lines.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "service line"
   }
  ],
  "account_text": [

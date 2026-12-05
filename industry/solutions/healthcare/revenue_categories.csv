@@ -9,7 +9,7 @@ HC_RC_SETTLEMENT,Third-party settlement adjustments,Net patient service revenue,
 HC_RC_CAPITATION,Capitation,Other operating revenue,4200,2130
 HC_RC_REFLAB,Reference laboratory,Other operating revenue,4210,
 HC_RC_RETAILRX,Retail pharmacy,Other operating revenue,4220,
-HC_RC_GRANT,Grants,Other operating revenue,4230,2130
+HC_RC_GRANT,Grants,Other operating revenue,4230,
 HC_RC_CAFE,Cafeteria and parking,Other operating revenue,4240,
 HC_RC_IC_SUPPORT,Intercompany physician practice support,Intercompany,4300,
 HC_RC_IC_PREMIUM,Intercompany captive premium,Intercompany,4310,

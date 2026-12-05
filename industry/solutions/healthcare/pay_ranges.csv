@@ -1,9 +1,10 @@
 Grade ID,Grade profile ID,Name,Company,Currency,Minimum,Midpoint,Maximum,Frequency
 HC_GR_H1,HC_GP_H1_HOSP,H1 hourly support,HC_CO_HOSP,USD,16.50,19.80,23.10,Hourly
 HC_GR_H2,HC_GP_H2_HOSP,H2 hourly clinical support,HC_CO_HOSP,USD,18.50,22.20,25.90,Hourly
+HC_GR_H2,HC_GP_H2_PHYS,H2 clinic support,HC_CO_PHYS,USD,18.00,21.60,25.20,Hourly
 HC_GR_H3,HC_GP_H3_HOSP,H3 technologist,HC_CO_HOSP,USD,27.00,32.40,37.80,Hourly
 HC_GR_H4,HC_GP_H4_HOSP,H4 licensed practical nurse,HC_CO_HOSP,USD,25.00,30.00,35.00,Hourly
-HC_GR_RN,HC_GP_RN_HOSP,RN union scale,HC_CO_HOSP,USD,36.00,43.50,52.00,Hourly
+HC_GR_RN,HC_GP_RN_HOSP,RN hospital union scale,HC_CO_HOSP,USD,36.00,43.50,52.00,Hourly
 HC_GR_RN,HC_GP_RN_PHYS,RN clinic scale,HC_CO_PHYS,USD,34.00,41.00,48.00,Hourly
 HC_GR_P1,HC_GP_P1_HOSP,P1 professional,HC_CO_HOSP,USD,62000,77500,93000,Annual
 HC_GR_P2,HC_GP_P2_HOSP,P2 senior professional,HC_CO_HOSP,USD,82000,102500,123000,Annual

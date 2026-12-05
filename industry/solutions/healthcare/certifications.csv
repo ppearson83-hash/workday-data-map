@@ -10,8 +10,9 @@ HC_CERT_ACLS,Advanced cardiac life support,HC_CI_RESUS,24,"Critical care, emerge
 HC_CERT_PALS,Paediatric advanced life support,HC_CI_RESUS,24,Emergency nurses,Emergency department cares for children
 HC_CERT_NRP,Neonatal resuscitation,HC_CI_RESUS,24,Labor and delivery nurses,Every delivery has a resuscitation-trained nurse
 HC_CERT_CCRN,Critical care nursing certification,HC_CI_SPECIALTY,36,Optional for critical care nurses,Earns the specialty certification premium
+HC_CERT_CEN,Emergency nursing certification,HC_CI_SPECIALTY,48,Optional for emergency nurses,Earns the specialty certification premium
 HC_CERT_CNA,Nursing assistant certification,HC_CI_STATE_NURSING,24,Certified nursing assistants,State registry listing required
-HC_CERT_PHARM_LIC,Pharmacist licence,HC_CI_ALLIED,24,Pharmacists,Cannot practise without it
+HC_CERT_PHARM_LIC,Pharmacist licence,HC_CI_STATE_PHARMACY,24,Pharmacists,Cannot practise without it
 HC_CERT_RAD,Radiologic technologist registration,HC_CI_ALLIED,24,Radiologic technologists,State licence for ionising radiation
 HC_CERT_PRIVACY,Patient privacy and security,HC_CI_INTERNAL,12,All job profiles,Every worker trains on hire and every year
 HC_CERT_INFECTION,Infection prevention,HC_CI_INTERNAL,12,Every clinical and support services job profile,Accreditation and hand hygiene programme

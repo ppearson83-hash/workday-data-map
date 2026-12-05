@@ -2076,7 +2076,7 @@
        "HC_S_AR",
        "Customer",
        "D6",
-       ""
+       "Grant costs incurred and not yet drawn down"
       ],
       [
        "1200",
@@ -2341,12 +2341,12 @@
       ],
       [
        "2130",
-       "Deferred revenue - grants and capitation",
+       "Deferred revenue - capitation",
        "Liability",
        "HC_S_SETTLE",
        "Customer;Customer contract;Revenue category",
        "D5",
-       "Capitation and grant money received ahead of the month it covers"
+       "Capitation received ahead of the month it covers"
       ],
       [
        "2200",
@@ -3742,7 +3742,7 @@
        "Grants",
        "Other operating revenue",
        "4230",
-       "2130"
+       ""
       ],
       [
        "HC_RC_CAFE",
@@ -4053,11 +4053,11 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Payer financial class": {
       "via": "customer_contracts",
-      "why": "The contract line carries the payer and service line worktags for its sales item"
+      "why": "The default worktag for the sales item; each contract line that sells it carries the worktag (customer_contracts.csv), because the catalog keeps no worktag on the sales item itself"
      },
      "Service line": {
       "via": "customer_contracts",
-      "why": "The contract line carries the payer and service line worktags for its sales item"
+      "why": "The default worktag for the sales item; each contract line that sells it carries the worktag (customer_contracts.csv), because the catalog keeps no worktag on the sales item itself"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
@@ -4136,11 +4136,11 @@
        "Retail prescription",
        "Retail pharmacy",
        "HC_RC_RETAILRX",
-       "HC_PAY_NONE",
+       "HC_PAY_COM",
        "HC_SL_PRIMARY",
        "Prescription",
        "0",
-       "At dispensing; price set by the pharmacy system per drug"
+       "At dispensing; paid mostly by pharmacy benefit managers at contracted rates and set per drug by the pharmacy system"
       ],
       [
        "HC_SI_GRANT_CHW",
@@ -4506,35 +4506,35 @@
      ],
      "lines": [
       [
-       "HC_SUP_AGENCY1",
+       "HC_VND_AGENCY1",
        "Sample Nurse Staffing Co (example)",
        "HC_SUC_STAFFING",
        "Net 30",
        "Agency nurse"
       ],
       [
-       "HC_SUP_TRAVEL1",
+       "HC_VND_TRAVEL1",
        "Placeholder Travel Nursing (example)",
        "HC_SUC_STAFFING",
        "Net 30",
        "Travel nurse"
       ],
       [
-       "HC_SUP_LOCUM1",
+       "HC_VND_LOCUM1",
        "Example Locum Partners (example)",
        "HC_SUC_STAFFING",
        "Net 30",
        "Locum tenens physician"
       ],
       [
-       "HC_SUP_MEDSURG1",
+       "HC_VND_MEDSURG1",
        "Fictional Medical Distribution (example)",
        "HC_SUC_MEDSURG",
        "Net 30",
        ""
       ],
       [
-       "HC_SUP_PHARMA1",
+       "HC_VND_PHARMA1",
        "Sample Drug Wholesale (example)",
        "HC_SUC_PHARMA",
        "Net 30",
@@ -4596,7 +4596,7 @@
       [
        "HC_PR_STANDARD",
        "Revenue category to deferred revenue",
-       "Revenue category is HC_RC_CAPITATION or HC_RC_GRANT",
+       "Revenue category is HC_RC_CAPITATION (paid a month ahead)",
        "2130"
       ],
       [
@@ -4608,8 +4608,8 @@
       [
        "HC_PR_STANDARD",
        "Receivables",
-       "Every customer invoice",
-       "1150"
+       "Every customer invoice (grant draw-downs to 1170)",
+       "1150 and 1170"
       ],
       [
        "HC_PR_STANDARD",
@@ -4995,6 +4995,17 @@
        "Hourly"
       ],
       [
+       "HC_GR_H2",
+       "HC_GP_H2_PHYS",
+       "H2 clinic support",
+       "HC_CO_PHYS",
+       "USD",
+       "18.00",
+       "21.60",
+       "25.20",
+       "Hourly"
+      ],
+      [
        "HC_GR_H3",
        "HC_GP_H3_HOSP",
        "H3 technologist",
@@ -5019,7 +5030,7 @@
       [
        "HC_GR_RN",
        "HC_GP_RN_HOSP",
-       "RN union scale",
+       "RN hospital union scale",
        "HC_CO_HOSP",
        "USD",
        "36.00",
@@ -6067,6 +6078,14 @@
        "Registered nurses in the bargaining unit (HC_CA_RN)"
       ],
       [
+       "HC_HRLY_SERVICE",
+       "Hourly",
+       "Service agreement wage table",
+       "USD",
+       "Wage table in the service and maintenance agreement: rate by job and years of service",
+       "Environmental services, dietary and nursing assistants at the community hospital in the bargaining unit (HC_CA_SERVICE)"
+      ],
+      [
        "HC_HRLY_CLINIC",
        "Hourly",
        "Clinic hourly pay",
@@ -6197,14 +6216,14 @@
       [
        "HC_MP_ANNUAL",
        "Annual merit increase",
-       "0-4% by performance and position in range",
-       "Non-union employees hired before 1 April"
+       "0-4% by performance and position in range, on the anniversary review",
+       "Non-union employees past their introductory period"
       ],
       [
        "HC_MP_STEP",
        "Union step increase",
-       "One step on the anniversary date as the nurses' agreement sets; no performance factor",
-       "Registered nurses in the bargaining unit"
+       "One step or wage table move on the anniversary date as the collective agreement sets; no performance factor",
+       "Workers in either bargaining unit"
       ]
      ]
     }
@@ -6274,6 +6293,13 @@
        "HC_ER_RN_UNION"
       ],
       [
+       "HC_PKG_SERVICE_UNION",
+       "Service workers (bargaining unit)",
+       "HC_GR_H1;HC_GR_H2",
+       "HC_HRLY_SERVICE;HC_ALW_EVENING;HC_ALW_NIGHT;HC_ALW_WEEKEND;HC_MP_STEP",
+       "HC_ER_SERVICE_UNION"
+      ],
+      [
        "HC_PKG_HOURLY",
        "Hospital hourly",
        "HC_GR_H1;HC_GR_H2;HC_GR_H3;HC_GR_H4",
@@ -6290,14 +6316,21 @@
       [
        "HC_PKG_PHYSICIAN",
        "Physician and advanced practice",
-       "HC_GR_PHY1;HC_GR_PHY2;HC_GR_P3;HC_GR_RN",
-       "HC_SAL_PHYS;HC_HRLY_CLINIC;HC_BON_PHYS_PROD;HC_BON_PHYS_QUAL;HC_MP_ANNUAL",
+       "HC_GR_PHY1;HC_GR_PHY2;HC_GR_P3",
+       "HC_SAL_PHYS;HC_BON_PHYS_PROD;HC_BON_PHYS_QUAL;HC_MP_ANNUAL",
        "HC_ER_PHYSICIAN"
+      ],
+      [
+       "HC_PKG_CLINIC",
+       "Physician group hourly",
+       "HC_GR_RN;HC_GR_H2",
+       "HC_HRLY_CLINIC;HC_MP_ANNUAL",
+       "HC_ER_CLINIC_HOURLY"
       ],
       [
        "HC_PKG_EXEC",
        "Executive",
-       "HC_GR_E1;HC_GR_M2",
+       "HC_GR_E1",
        "HC_SAL_HOSP;HC_BON_MGMT;HC_MP_ANNUAL",
        "HC_ER_EXEC"
       ]
@@ -6314,12 +6347,17 @@
       [
        "HC_ER_RN_UNION",
        "Registered nurses in the bargaining unit",
-       "Company is the medical center and the job profile is a staff or charge registered nurse"
+       "Company is the medical center and the worker is assigned to collective agreement HC_CA_RN"
+      ],
+      [
+       "HC_ER_SERVICE_UNION",
+       "Service workers in the bargaining unit",
+       "Company is the medical center and the worker is assigned to collective agreement HC_CA_SERVICE"
       ],
       [
        "HC_ER_HOSP_HOURLY",
        "Hospital hourly staff",
-       "Company is the medical center; non-exempt; not in the bargaining unit"
+       "Company is the medical center; non-exempt; not assigned to a collective agreement"
       ],
       [
        "HC_ER_HOSP_SALARIED",
@@ -6330,6 +6368,11 @@
        "HC_ER_PHYSICIAN",
        "Employed physicians and nurse practitioners",
        "Company is the physician group and the job category is physicians and advanced practice"
+      ],
+      [
+       "HC_ER_CLINIC_HOURLY",
+       "Physician group hourly staff",
+       "Company is the physician group; non-exempt"
       ],
       [
        "HC_ER_EXEC",
@@ -6425,7 +6468,7 @@
       [
        "HC_WS_HOSPITALIST",
        "Hospitalist 7 on 7 off",
-       "84",
+       "42",
        "Seven 12-hour days on, seven off (42 hours a week averaged over two weeks)",
        "Hospitalist physicians"
       ],
@@ -6514,7 +6557,7 @@
       [
        "HC_SH_NIGHT12",
        "Night 12",
-       "19:00 to 07:30; night differential applies to every hour",
+       "19:00 to 07:30; evening differential to 23:00, night differential from 23:00",
        "Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday",
        "US"
       ],
@@ -6781,8 +6824,8 @@
       [
        "HC_BG_NONE",
        "Not benefited",
-       "Per diem employees and contingent workers",
-       "403(b) employee contributions only"
+       "Per diem employees",
+       "403(b) employee contributions only; contingent workers are not in any benefit group and get their benefits from the agency"
       ]
      ]
     }
@@ -7275,7 +7318,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "The licences and certifications each clinical job needs and how often they renew: nursing, practical nursing, advanced practice, physician and pharmacist licences, controlled substance registration, board certification, life support (BLS, ACLS, PALS, NRP), specialty nursing certification, and privacy and infection prevention for everyone. A lapse stops scheduling and is a termination reason.",
+   "what": "The licences and certifications each clinical job needs and how often they renew: nursing, practical nursing, advanced practice, physician and pharmacist licences, controlled substance registration, board certification, life support (BLS, ACLS, PALS, NRP), specialty nursing certification, and privacy and infection prevention for everyone. A lapse stops scheduling and is a termination reason. Licences are kept as certifications so one expiry rule, one report and one lapse process cover both; the licence number and state the verification service matches on sit in Person Data: Licenses.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -7300,8 +7343,8 @@
      "Issuer": "certification.certification_issuer",
      "Renew every (months)": "certification.renewable_in_months",
      "Required for": {
-      "via": "job_profiles",
-      "why": "Added to each job profile's required certifications"
+      "via": "certifications",
+      "why": "Once the certifications exist, each job profile named here gets them as required certifications (Edit Job Profile); the job profiles load earlier without them"
      },
      "Why": null
     }
@@ -7342,6 +7385,10 @@
       [
        "HC_CI_ALLIED",
        "Allied health certification board (example)"
+      ],
+      [
+       "HC_CI_STATE_PHARMACY",
+       "State board of pharmacy (example)"
       ],
       [
        "HC_CI_INTERNAL",
@@ -7449,6 +7496,14 @@
        "Earns the specialty certification premium"
       ],
       [
+       "HC_CERT_CEN",
+       "Emergency nursing certification",
+       "HC_CI_SPECIALTY",
+       "48",
+       "Optional for emergency nurses",
+       "Earns the specialty certification premium"
+      ],
+      [
        "HC_CERT_CNA",
        "Nursing assistant certification",
        "HC_CI_STATE_NURSING",
@@ -7459,7 +7514,7 @@
       [
        "HC_CERT_PHARM_LIC",
        "Pharmacist licence",
-       "HC_CI_ALLIED",
+       "HC_CI_STATE_PHARMACY",
        "24",
        "Pharmacists",
        "Cannot practise without it"
@@ -10419,7 +10474,7 @@
        "Inbound",
        "Licence verification service",
        "Licence status and expiry from the state boards for every licensed worker",
-       "Worker licences and certifications",
+       "Worker licence (number, state, expiry) and the matching certification",
        "Web service; a lapse opens a task for the credentialing specialist",
        "Daily"
       ],
@@ -10688,6 +10743,8 @@
      "Contract type": "customer_contract.contract_type",
      "Line": null,
      "Sales item": "customer_contract_line.sales_item",
+     "Payer financial class": "customer_contract_line.worktag_01",
+     "Service line": "customer_contract_line.custom_organization_01",
      "Quantity": "customer_contract_line.quantity",
      "Unit price": "customer_contract_line.list_unit_price",
      "Currency": null,
@@ -10711,6 +10768,8 @@
       "Contract type",
       "Line",
       "Sales item",
+      "Payer financial class",
+      "Service line",
       "Quantity",
       "Unit price",
       "Currency",
@@ -10726,6 +10785,8 @@
        "Capitation agreement",
        "1",
        "HC_SI_CAP_PRIMARY",
+       "HC_PAY_MCO",
+       "HC_SL_PRIMARY",
        "4200",
        "38",
        "USD",
@@ -10740,6 +10801,8 @@
        "Outreach services agreement",
        "1",
        "HC_SI_LAB_PANEL",
+       "HC_PAY_NONE",
+       "HC_SL_MED",
        "600",
        "22",
        "USD",
@@ -10754,6 +10817,8 @@
        "Outreach services agreement",
        "2",
        "HC_SI_LAB_CBC",
+       "HC_PAY_NONE",
+       "HC_SL_MED",
        "900",
        "15",
        "USD",
@@ -10768,6 +10833,8 @@
        "Outreach services agreement",
        "3",
        "HC_SI_LAB_COURIER",
+       "HC_PAY_NONE",
+       "HC_SL_MED",
        "250",
        "30",
        "USD",
@@ -10782,6 +10849,8 @@
        "Outreach services agreement",
        "1",
        "HC_SI_LAB_PANEL",
+       "HC_PAY_NONE",
+       "HC_SL_MED",
        "300",
        "22",
        "USD",
@@ -10796,6 +10865,8 @@
        "Outreach services agreement",
        "2",
        "HC_SI_LAB_CBC",
+       "HC_PAY_NONE",
+       "HC_SL_MED",
        "400",
        "15",
        "USD",
@@ -10810,6 +10881,8 @@
        "Grant award",
        "1",
        "HC_SI_GRANT_CHW",
+       "HC_PAY_NONE",
+       "HC_SL_PRIMARY",
        "1",
        "250000",
        "USD",
@@ -10928,7 +11001,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Fourteen funded positions in nursing units, the ICU, the emergency department, pharmacy, the hospitalists, a clinic, reimbursement and credentialing; one ICU post is filled by a travel nurse.",
+   "what": "Sixteen funded positions with their company and department: nursing units, the ICU, the emergency department, the float pool, pharmacy, the hospitalists, a clinic, reimbursement and credentialing. Three are restricted to a contingent worker type (a travel nurse ICU post, an agency float post and a locum hospitalist post), the way vacancies are covered while recruitment runs; the company on the position decides the worker's pay group, package and benefits.",
    "tables": [
     "position"
    ],
@@ -10948,9 +11021,11 @@
     "positions.csv": {
      "Position ID": "position.position_id",
      "Supervisory organisation": "position.supervisory_organization",
+     "Company": "position.company",
+     "Cost center": "position.cost_center",
      "Job profile": "position.job_profile",
      "Location": "position.location",
-     "Employee type": "position.employee_type",
+     "Worker type": "position.position_worker_type",
      "Time type": "position.time_type"
     }
    },
@@ -10961,15 +11036,19 @@
      "columns": [
       "Position ID",
       "Supervisory organisation",
+      "Company",
+      "Cost center",
       "Job profile",
       "Location",
-      "Employee type",
+      "Worker type",
       "Time type"
      ],
      "lines": [
       [
        "HC_POS_0001",
        "HC_SUP_CEO",
+       "HC_CO_HOSP",
+       "HC_CC_ADMIN",
        "HC_JP_CNO",
        "HC_LOC_RMC",
        "Regular",
@@ -10978,6 +11057,8 @@
       [
        "HC_POS_0002",
        "HC_SUP_4WEST",
+       "HC_CO_HOSP",
+       "HC_CC_MEDSURG",
        "HC_JP_NURSE_MGR",
        "HC_LOC_RMC",
        "Regular",
@@ -10986,6 +11067,8 @@
       [
        "HC_POS_0003",
        "HC_SUP_4WEST",
+       "HC_CO_HOSP",
+       "HC_CC_MEDSURG",
        "HC_JP_CHARGE_RN",
        "HC_LOC_RMC",
        "Regular",
@@ -10994,6 +11077,8 @@
       [
        "HC_POS_0004",
        "HC_SUP_4WEST",
+       "HC_CO_HOSP",
+       "HC_CC_MEDSURG",
        "HC_JP_RN",
        "HC_LOC_RMC",
        "Regular",
@@ -11002,6 +11087,8 @@
       [
        "HC_POS_0005",
        "HC_SUP_4WEST",
+       "HC_CO_HOSP",
+       "HC_CC_MEDSURG",
        "HC_JP_RN",
        "HC_LOC_RMC",
        "Fixed term",
@@ -11010,6 +11097,8 @@
       [
        "HC_POS_0006",
        "HC_SUP_4WEST",
+       "HC_CO_HOSP",
+       "HC_CC_MEDSURG",
        "HC_JP_CNA",
        "HC_LOC_RMC",
        "Regular",
@@ -11018,6 +11107,8 @@
       [
        "HC_POS_0007",
        "HC_SUP_ICU",
+       "HC_CO_HOSP",
+       "HC_CC_ICU",
        "HC_JP_RN_ICU",
        "HC_LOC_RMC",
        "Regular",
@@ -11026,6 +11117,8 @@
       [
        "HC_POS_0008",
        "HC_SUP_ED",
+       "HC_CO_HOSP",
+       "HC_CC_ED",
        "HC_JP_RN_ED",
        "HC_LOC_RMC",
        "Temporary",
@@ -11034,14 +11127,18 @@
       [
        "HC_POS_0009",
        "HC_SUP_ICU",
+       "HC_CO_HOSP",
+       "HC_CC_ICU",
        "HC_JP_RN_ICU",
        "HC_LOC_RMC",
-       "Regular",
+       "Travel nurse",
        "Full time"
       ],
       [
        "HC_POS_0010",
        "HC_SUP_ANCILLARY",
+       "HC_CO_HOSP",
+       "HC_CC_PHARM",
        "HC_JP_PHARMACIST",
        "HC_LOC_RMC",
        "Regular",
@@ -11050,6 +11147,8 @@
       [
        "HC_POS_0011",
        "HC_SUP_HOSPITALIST",
+       "HC_CO_PHYS",
+       "HC_CC_HOSPITALIST",
        "HC_JP_HOSPITALIST",
        "HC_LOC_RMC",
        "Regular",
@@ -11058,6 +11157,8 @@
       [
        "HC_POS_0012",
        "HC_SUP_PRIMARY",
+       "HC_CO_PHYS",
+       "HC_CC_CLINICS",
        "HC_JP_NP",
        "HC_LOC_CLN_N",
        "Regular",
@@ -11066,6 +11167,8 @@
       [
        "HC_POS_0013",
        "HC_SUP_REVCYCLE",
+       "HC_CO_HOSP",
+       "HC_CC_REVCYCLE",
        "HC_JP_REIMB",
        "HC_LOC_SSC",
        "Regular",
@@ -11074,9 +11177,31 @@
       [
        "HC_POS_0014",
        "HC_SUP_PEOPLE",
+       "HC_CO_HOSP",
+       "HC_CC_ADMIN",
        "HC_JP_CRED",
        "HC_LOC_SSC",
        "Regular",
+       "Full time"
+      ],
+      [
+       "HC_POS_0015",
+       "HC_SUP_FLOAT",
+       "HC_CO_HOSP",
+       "HC_CC_FLOAT",
+       "HC_JP_RN",
+       "HC_LOC_RMC",
+       "Agency nurse",
+       "Full time"
+      ],
+      [
+       "HC_POS_0016",
+       "HC_SUP_HOSPITALIST",
+       "HC_CO_PHYS",
+       "HC_CC_HOSPITALIST",
+       "HC_JP_HOSPITALIST",
+       "HC_LOC_RMC",
+       "Locum tenens physician",
        "Full time"
       ]
      ]
@@ -11123,7 +11248,7 @@
      },
      "Employee type": {
       "via": "positions",
-      "why": "The worker takes the position's employee type"
+      "why": "The worker takes the position's worker type"
      },
      "Time type": {
       "via": "positions",
@@ -11337,6 +11462,89 @@
    ]
   },
   {
+   "id": "union_memberships",
+   "title": "Union membership and agreement assignment (proof data)",
+   "file": "union_memberships.csv",
+   "method": "api",
+   "operation": [
+    "Human_Resources.Manage_Union_Membership",
+    "Human_Resources.Assign_Employee_Collective_Agreement_Event"
+   ],
+   "what": "The four proof registered nurses joined to the nurses' association and assigned to the RN agreement, so the RN package, step merit, time off plan and labor relations approvals have members to apply to.",
+   "tables": [
+    "union_member",
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Unions",
+    "Worker Data: Collective Agreements"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "union_memberships.csv": {
+     "Membership ID": "union_member.id",
+     "Employee ID": {
+      "via": "union_memberships",
+      "why": "Manage_Union_Membership names the worker the membership is for"
+     },
+     "Union": {
+      "via": "union_memberships",
+      "why": "Manage_Union_Membership names the union"
+     },
+     "Collective agreement": "collective_agreement.id",
+     "Start": null
+    }
+   },
+   "n": 57,
+   "files": [
+    {
+     "name": "union_memberships.csv",
+     "columns": [
+      "Membership ID",
+      "Employee ID",
+      "Union",
+      "Collective agreement",
+      "Start"
+     ],
+     "lines": [
+      [
+       "HC_UM_0001",
+       "HC_EMP_0003",
+       "HC_UN_RN",
+       "HC_CA_RN",
+       "2027-07-06"
+      ],
+      [
+       "HC_UM_0002",
+       "HC_EMP_0004",
+       "HC_UN_RN",
+       "HC_CA_RN",
+       "2027-07-06"
+      ],
+      [
+       "HC_UM_0003",
+       "HC_EMP_0005",
+       "HC_UN_RN",
+       "HC_CA_RN",
+       "2027-07-07"
+      ],
+      [
+       "HC_UM_0004",
+       "HC_EMP_0007",
+       "HC_UN_RN",
+       "HC_CA_RN",
+       "2027-07-08"
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "id": "contingent_workers",
    "title": "Agency, travel and locum workers (proof data)",
    "file": "contingent_workers.csv",
@@ -11386,7 +11594,7 @@
      }
     }
    },
-   "n": 57,
+   "n": 58,
    "files": [
     {
      "name": "contingent_workers.csv",
@@ -11410,7 +11618,7 @@
        "Example",
        "2027-08-02",
        "2027-10-30",
-       "HC_SUP_TRAVEL1",
+       "HC_VND_TRAVEL1",
        "Travel nurse",
        "HC_SUP_ICU",
        "HC_POS_0009",
@@ -11423,10 +11631,10 @@
        "Placeholder",
        "2027-08-09",
        "2027-12-31",
-       "HC_SUP_AGENCY1",
+       "HC_VND_AGENCY1",
        "Agency nurse",
        "HC_SUP_FLOAT",
-       "",
+       "HC_POS_0015",
        "HC_JP_RN",
        "HC_LOC_RMC"
       ],
@@ -11436,10 +11644,10 @@
        "Testperson",
        "2027-09-01",
        "2027-11-30",
-       "HC_SUP_LOCUM1",
+       "HC_VND_LOCUM1",
        "Locum tenens physician",
        "HC_SUP_HOSPITALIST",
-       "",
+       "HC_POS_0016",
        "HC_JP_HOSPITALIST",
        "HC_LOC_RMC"
       ]
@@ -11513,10 +11721,10 @@
    ]
   },
   "RC-06": {
-   "how": "The physician compensation system sends monthly work RVUs and the productivity accrual to HC_JS_PHYSCOMP: 6020 against 2030 by provider group and department; quarterly payouts go through one-time payments and clear the accrual.",
+   "how": "The physician compensation system sends monthly work RVUs and the productivity accrual to HC_JS_PHYSCOMP: 6020 against 2030 by provider group and department; quarterly payouts are paid on the productivity bonus plan through the payroll interface and clear the accrual.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "request_one_time_payment"
+    "accounting_journal_event"
    ],
    "tables": [
     "accounting_center_event",
@@ -11553,18 +11761,18 @@
  },
  "prerequisites": {
   "country": "Workday delivers countries.",
-  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "currency": "Workday delivers currencies; the currencies step checks USD is active and adds EUR for imported equipment invoices.",
   "time_zone": "Workday delivers time zones.",
   "locale": "Workday delivers locales.",
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
-  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_type": "Workday delivers the organization types (company, cost center, location hierarchy, region, supervisory); the custom organization type Service line is created in the tenant before the service lines load.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Vice president, Director, Manager, Supervisor, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Member per month, Test, Pickup, Prescription, Grant year and Daily takings).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
-  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Remote.",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Local office (the hospitals use the first two, the surgery center and clinics the third).",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "time_type": "Workday delivers the time types (Full time and Part time).",
   "country_region": "Workday delivers country regions.",
@@ -11573,12 +11781,12 @@
  },
  "validation": {
   "checked": {
-   "components": 57,
-   "tables": 96,
-   "fields": 190,
-   "relationships": 129,
-   "operations": 46,
-   "domains": 84,
+   "components": 58,
+   "tables": 98,
+   "fields": 196,
+   "relationships": 140,
+   "operations": 48,
+   "domains": 86,
    "business_processes": 13,
    "dry_run_rows": 325,
    "checklist_items": 25
@@ -11819,7 +12027,8 @@
     "name": "Employee relations",
     "by": [
      "unions",
-     "collective_agreements"
+     "collective_agreements",
+     "union_memberships"
     ],
     "not_applicable": null
    },
@@ -11868,8 +12077,8 @@
   "buildable": true
  },
  "counts": {
-  "components": 57,
-  "files": 71,
-  "lines": 1059
+  "components": 58,
+  "files": 72,
+  "lines": 1073
  }
 }

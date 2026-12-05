@@ -1,8 +1,8 @@
 Rule set,Posting rule type,When,Ledger account
 HC_PR_STANDARD,Revenue category to revenue,Revenue category is any HC_RC_ value,Revenue account on revenue_categories.csv
-HC_PR_STANDARD,Revenue category to deferred revenue,Revenue category is HC_RC_CAPITATION or HC_RC_GRANT,2130
+HC_PR_STANDARD,Revenue category to deferred revenue,Revenue category is HC_RC_CAPITATION (paid a month ahead),2130
 HC_PR_STANDARD,Spend category to expense,Spend category is any HC_SC_ value,Expense account on spend_categories.csv
-HC_PR_STANDARD,Receivables,Every customer invoice,1150
+HC_PR_STANDARD,Receivables,Every customer invoice (grant draw-downs to 1170),1150 and 1170
 HC_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1140
 HC_PR_STANDARD,Payables,Every supplier invoice,2000
 HC_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
