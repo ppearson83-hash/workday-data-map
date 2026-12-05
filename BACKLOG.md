@@ -8398,7 +8398,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
 
-P1 · value 4 · effort M · safeguard · status in_progress
+P1 · value 4 · effort M · safeguard · status done
 
 **Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
 
@@ -8430,7 +8430,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009. Evidence:
 
 ### FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope
 
-P1 · value 4 · effort M · safeguard · status picked
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.
 

@@ -99,6 +99,17 @@
       "value": "true",
       "transform": [],
       "note": "One employment per worker in this slice, so it is the primary one"
+    },
+    {
+      "column": "business_title",
+      "class": "sourced",
+      "concept": "job.job_title",
+      "workday": "position.business_title",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
     }
   ],
   "target_schema_mapping": {

@@ -11,6 +11,7 @@ blueprint_employment,Free-to-run blueprint schema,Employment status (active or t
 blueprint_employment,Free-to-run blueprint schema,Hire date (most recent),hire_date,employment,no
 blueprint_employment,Free-to-run blueprint schema,Original hire date,original_hire_date,employment,no
 blueprint_employment,Free-to-run blueprint schema,Termination or leaving date,termination_date,employment,no
+blueprint_employment,Free-to-run blueprint schema,Job title or business title,business_title,employment,no
 blueprint_external_ref,Free-to-run blueprint schema,Employee ID or payroll number,external_id,public,no
 blueprint_external_ref,Free-to-run blueprint schema,Internal id,internal_id,public,no
 blueprint_person,Free-to-run blueprint schema,Workday internal ID (WID),id,public,no
