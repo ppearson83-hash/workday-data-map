@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-391 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+392 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8065,6 +8065,22 @@ P1 · value 4 · effort M · build · status done
 - [ ] The guided security step lists each group and domain policy change and reads them back to confirm
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY
+
+### TB-015 Show tenant writes that failed their read-back check
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
+
+**Outcome.** Failed read-back records from the write ledger appear in the weekly review and as a count on the status page, each with what was written, what came back and why it matters.
+
+**Acceptance criteria**
+
+- [ ] Every tenant_write.verify_failed record in the SEC-025 ledger is listed with the object, the time, the expected value and what was read back.
+- [ ] The list is private: no tenant data reaches the public site (SEC-003).
+- [ ] A fixture ledger with two failed writes shows exactly two entries, and an empty ledger says there are none.
+
+Personas: ciso, cio. From wishes: . Depends on: TB-014, SEC-025. Evidence: Split from TB-005 by the tenant build thread, 2026-12-02
 
 ### TB-013 Order tenant build packages from the tenant's own build sequence report
 

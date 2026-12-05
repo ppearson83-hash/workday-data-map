@@ -179,6 +179,7 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 |---|---|---|---|---|
 | 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 | 2 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
+| 3 | TB-015 Show tenant writes that failed their read-back check | P2 | proposed | waits on TB-014 |
 
 ## Module usage and API forecast
 
