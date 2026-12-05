@@ -117,6 +117,27 @@ it (Actions, migrate-sync, Run workflow; it is a dry run unless "apply" is ticke
 never amended, so it only counts as ended `sync.settle_days` days after its last day. Payments are not copied
 across: an invoice part-paid in Workday after the load stays at its loaded amount.
 
+## One company per run (INT-032)
+
+Every run that reads or writes a company's records (`setup`, `stage`, `sync`, `open-items`, `masters`, `history`,
+`verify`, `reconcile`) moves exactly one source company (one Workday company id) into exactly one target company
+(`BC_COMPANY_NAME`), and refuses to start otherwise (`one_company_per_run`). For several companies, the settings hold
+`MIGRATE_COMPANIES`, keyed by a short lower-case name:
+
+    "MIGRATE_COMPANIES": { "usa": { "company": "<Workday company id>", "BC_COMPANY_NAME": "<target company>",
+                                    "ledger_map_file": "ledger_map.usa.json", "params": { } } }
+
+and each run names one with `--company usa` (the `company` input of migrate-sync, or `args.company` in a request
+file). Each company can have its own ledger map, a `config/ledger_map.<name>.json` of the shared shape; without one it
+uses `config/ledger_map.json`. Staging run ids start with the company key (`usa-gh-<run>`), so two companies land in
+separate folders with separate manifests and are checked and signed off separately. Without `MIGRATE_COMPANIES`, the
+single `company` in `MIGRATE_PARAMS` and `BC_COMPANY_NAME` are the one company, under the key `default`.
+
+Keys are lower-case letters, digits and `_` (no `-`), so one company's run ids never start with another's key, and
+`setup --from-run` takes only a run staged for the same company. Sources Workday keeps tenant-wide (suppliers, the
+ledger account list, cost centres) have no company filter: each company's run copies the same list into its own target
+company, and the company's ledger map decides which accounts it uses.
+
 ## The shared ledger map (INT-024)
 
 `config/ledger_map.json` holds the account and dimension mapping for the company being loaded, in the same shape

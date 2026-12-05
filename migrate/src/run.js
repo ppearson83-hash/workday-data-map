@@ -16,7 +16,7 @@ import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
+export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url), { ledgerMapFile } = {}) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
   const ids = new Set();
   for (const e of cfg.entities) {
@@ -25,7 +25,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
     for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
   }
   // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
-  cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
+  // INT-032: a company may name its own map of the same shape (migrate/src/company.js checks the file name).
+  cfg.ledger_map = loadLedgerMap(new URL(ledgerMapFile || cfg.ledger_map_file || './ledger_map.json', path));
   // INT-025: worker data moves only inside the published people scope.
   cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
   const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
