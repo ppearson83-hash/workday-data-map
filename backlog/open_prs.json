@@ -2,7 +2,7 @@
  {
   "number": 446,
   "title": "SEC-014: production gate the database enforces (core 0061)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/446"
  },
  {
@@ -24,18 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
  },
  {
-  "number": 468,
-  "title": "IND-004: buildability check for industry solutions",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/468"
- },
- {
-  "number": 471,
-  "title": "NAV-003: On this page contents and previous/next on every page",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/471"
- },
- {
   "number": 472,
   "title": "OPM-006: roles, security groups and end-to-end cycles (swimlane, SIPOC, RACI, BPMN) linked to #flows",
   "state": "Ready for review",
@@ -44,7 +32,31 @@
  {
   "number": 473,
   "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
+ },
+ {
+  "number": 474,
+  "title": "TB-014: append each Tenant Build run's writes to the site's write ledger",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
+ },
+ {
+  "number": 475,
+  "title": "TH-026: Tenant Health Score per daily snapshot, with the ledger rows behind each move",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/475"
+ },
+ {
+  "number": 476,
+  "title": "CONN-003: live tenant tools for a chosen connection",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/476"
+ },
+ {
+  "number": 477,
+  "title": "IND-005: HR half of industry solutions and coverage checklist",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/477"
  }
 ]
