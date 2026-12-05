@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+RE_AS_CHART,Example Estates chart of accounts,RE_CO_REIT;RE_CO_MGMT;RE_CO_UK;RE_CO_FUND3;RE_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+RE_AS_NOI,Net operating income view,RE_CO_REIT;RE_CO_UK;RE_CO_FUND3;RE_CO_ELIM,"Alternate summaries for investor reporting: revenue, recoverable and non-recoverable expenses, net operating income, then below-the-line items"

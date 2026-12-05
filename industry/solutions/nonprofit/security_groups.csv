@@ -1,0 +1,23 @@
+Group name,Type,Role,Comment
+NFP Accountant,Role-based constrained,NFP Accountant,Fund accountants for the companies they keep the books for
+NFP Controller,Role-based constrained,NFP Controller,One controller per company; approves journals and closes periods
+NFP Grants Accountant,Role-based constrained,NFP Grants Accountant,"Keeps grant and restricted fund balances, releases restrictions and prepares grant claims"
+NFP Receivables Specialist,Role-based constrained,NFP Receivables Specialist,"Bills grant claims, dues and fees and applies receipts"
+NFP AP Specialist,Role-based constrained,NFP AP Specialist,Enters supplier invoices and partner grant payments and runs payment runs
+NFP Cost Center Manager,Role-based constrained,NFP Cost Center Manager,Budget holder for each cost center
+NFP HR Partner,Role-based constrained,NFP HR Partner,People partner for each part of the organisation; deals with the unions locally
+NFP Compensation Partner,Role-based constrained,NFP Compensation Partner,Reward team; sees pay for the organisations they support
+NFP Absence Partner,Role-based constrained,NFP Absence Partner,"Leave, R&R and time off specialists"
+NFP Volunteer Coordinator,Role-based constrained,NFP Volunteer Coordinator,Recruits and places volunteers in the organisations they support
+NFP Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+NFP Development Operations,User-based,,"Gift processing team: owns CRM gift batches, pledge write-offs and in-kind valuations"
+NFP Finance Director,User-based,,Final approver above the thresholds on the business processes
+NFP Finance Auditor,User-based,,Read-only access to accounting for auditors and the trustees' finance committee
+NFP Finance Setup Admin,User-based,,"Maintains accounts, worktags, funds, programmes, grants, posting rules and books"
+NFP Finance Integrations,Integration system,,"Integration accounts for the CRM, donation processor, banks, investment manager and rates feeds"
+NFP Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+NFP Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+NFP Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+NFP HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue and the collective agreements after go-live"
+NFP Safeguarding Lead,User-based,,Designated safeguarding leads: see check status and clear people to start; nothing else
+NFP People Integrations,Integration system,,"Integration accounts for payroll providers, identity, check vendors, the volunteer platform and the learning platform"

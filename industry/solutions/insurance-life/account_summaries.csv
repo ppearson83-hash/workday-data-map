@@ -1,0 +1,33 @@
+Summary ID,Name,Parent,Statement
+LIFE_S_BS,Balance sheet,,Balance sheet
+LIFE_S_ASSETS,Assets,LIFE_S_BS,Balance sheet
+LIFE_S_CASH,Cash and cash equivalents,LIFE_S_ASSETS,Balance sheet
+LIFE_S_INVEST,General account invested assets,LIFE_S_ASSETS,Balance sheet
+LIFE_S_AR,Premiums and other receivables,LIFE_S_ASSETS,Balance sheet
+LIFE_S_REINS,Reinsurance assets,LIFE_S_ASSETS,Balance sheet
+LIFE_S_DAC,Deferred acquisition costs and prepaids,LIFE_S_ASSETS,Balance sheet
+LIFE_S_SA,Separate account and unit-linked assets,LIFE_S_ASSETS,Balance sheet
+LIFE_S_NCA,Other non-current assets,LIFE_S_ASSETS,Balance sheet
+LIFE_S_IC_A,Intercompany assets,LIFE_S_ASSETS,Balance sheet
+LIFE_S_LIAB,Liabilities,LIFE_S_BS,Balance sheet
+LIFE_S_RES,Policy liabilities and reserves,LIFE_S_LIAB,Balance sheet
+LIFE_S_IFRS17,IFRS 17 insurance contract liabilities,LIFE_S_LIAB,Balance sheet
+LIFE_S_SAL,Separate account and unit-linked liabilities,LIFE_S_LIAB,Balance sheet
+LIFE_S_AP,Payables and accruals,LIFE_S_LIAB,Balance sheet
+LIFE_S_TAXL,Tax and payroll liabilities,LIFE_S_LIAB,Balance sheet
+LIFE_S_NCL,Non-current liabilities,LIFE_S_LIAB,Balance sheet
+LIFE_S_IC_L,Intercompany liabilities,LIFE_S_LIAB,Balance sheet
+LIFE_S_EQUITY,Equity,LIFE_S_BS,Balance sheet
+LIFE_S_PL,Income statement,,Income statement
+LIFE_S_REV,"Premiums, policy charges and fees",LIFE_S_PL,Income statement
+LIFE_S_INVINC,Investment result,LIFE_S_PL,Income statement
+LIFE_S_BEN,"Benefits, claims and reserve movements",LIFE_S_PL,Income statement
+LIFE_S_ACQ,Acquisition costs,LIFE_S_PL,Income statement
+LIFE_S_OPEX,Operating expenses,LIFE_S_PL,Income statement
+LIFE_S_PEOPLE,People costs,LIFE_S_OPEX,Income statement
+LIFE_S_TECH,Technology and facilities,LIFE_S_OPEX,Income statement
+LIFE_S_GA,General and administrative,LIFE_S_OPEX,Income statement
+LIFE_S_DA,Depreciation and amortisation,LIFE_S_OPEX,Income statement
+LIFE_S_OTHER,Other income and expense,LIFE_S_PL,Income statement
+LIFE_S_TAX,Income tax,LIFE_S_PL,Income statement
+LIFE_S_STAT,Statistics,,Statistical

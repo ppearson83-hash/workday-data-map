@@ -1,0 +1,17 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Head of financial planning,cost_centers.csv,"Payroll and corporate expense lines, and site staff cost before it is charged to a property"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and site offices
+Region,Region,REGION,Delivered,Head of asset management,regions.csv,Market reporting on properties and tenants
+Property,Custom organization (Property),,Custom,Head of property accounting,properties.csv,"Every property revenue, operating expense, investment property, debt and tenant balance line; site staff positions"
+Lease,Custom worktag (Lease),,Custom,Head of property accounting,leases.csv,"Rent, straight-line, recoveries, tenant improvements and leasing costs (created by the property management integration when a lease is signed)"
+Fund,Fund,FUND,Delivered,Fund controller,funds.csv,"Investment property, debt, partners' capital and fee revenue"
+Investor,Custom worktag (Investor),,Custom,Investor relations lead,investors.csv,Partners' capital and distributions
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Head of property accounting,revenue_categories.csv,Revenue and rent in advance
+Sales item,Sales item,SALES_ITEM,Delivered,Head of property accounting,sales_items.csv,Tenant invoice lines
+Customer,Customer,CUSTOMER,Delivered,Accounts receivable lead,customers.csv,Tenant receivables and deposits (created by the property management integration in production)
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Head of property accounting,customer_contracts.csv,Lease billing (created from the signed lease in production)
+Project,Project,PROJECT,Delivered,Head of development,projects.csv,Construction in progress and capital projects
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Property operating and corporate expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

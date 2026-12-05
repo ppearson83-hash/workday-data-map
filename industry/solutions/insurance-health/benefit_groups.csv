@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+HLT_BG_US_FT,US full-time employees,Regular and fixed-term employees working 30 hours or more,"Medical through the company's own PPO plan (self-funded, administered by Example Health Services at no fee); dental, vision, 401(k) with 5% match, life and disability. HR sees enrolment only; employees' claims stay with the claims system under HIPAA"
+HLT_BG_US_PT,US part-time employees,Regular employees under 30 hours,401(k) and the employee assistance programme; medical at full cost
+HLT_BG_PH,Philippine employees,Employees in Example Health Services Philippines Inc,"Local HMO card for the employee and two dependants, group life; social security, state health insurance and housing fund contributions through payroll"
+HLT_BG_NONE,Not eligible,Seasonal and contingent workers,Statutory cover only

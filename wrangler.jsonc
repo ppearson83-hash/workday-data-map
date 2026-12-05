@@ -17,7 +17,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
-    "run_worker_first": ["/mcp", "/api/*", "/live/*", "/atlas/*", "/oauth/*", "/.well-known/*", "/health", "/health/*", "/connections", "/connections/*"]
+    "run_worker_first": ["/mcp", "/api/*", "/live/*", "/atlas/*", "/oauth/*", "/.well-known/*", "/health", "/health/*", "/connections", "/connections/*", "/t/*", "/broker/*"]
   },
   // SEC-017: shared rate limits for the anonymous /mcp (per Cloudflare location; mcp/server.js sharedLimited).
   "ratelimits": [

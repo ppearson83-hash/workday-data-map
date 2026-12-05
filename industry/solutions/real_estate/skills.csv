@@ -1,0 +1,10 @@
+Skill ID,Name,Category,Job families
+RE_SK_LEASEABS,Lease abstraction,Accounting,RE_JF_ACCT;RE_JF_LEASING
+RE_SK_CAMRECON,Recovery and service charge reconciliation,Accounting,RE_JF_ACCT;RE_JF_PROPMGMT
+RE_SK_UNDERWRITE,Property underwriting and cash flow modelling,Investment,RE_JF_INVEST;RE_JF_ASSETMGMT
+RE_SK_VALUATION,Valuation methods,Investment,RE_JF_ASSETMGMT
+RE_SK_HVAC,HVAC and building controls,Engineering,RE_JF_ENGINEERING
+RE_SK_LIFESAFETY,Fire and life safety systems,Engineering,RE_JF_ENGINEERING;RE_JF_SITESVC
+RE_SK_CONTRACTS,Construction contracts and cost control,Development,RE_JF_DEV
+RE_SK_TENANTREL,Tenant relationships and negotiation,Operations,RE_JF_PROPMGMT;RE_JF_LEASING;RE_JF_RESI
+RE_SK_ENERGY,Energy management and building certification,Engineering,RE_JF_ENGINEERING;RE_JF_ASSETMGMT

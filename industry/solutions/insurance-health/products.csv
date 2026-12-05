@@ -1,0 +1,12 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_PRD_GRP_PPO,Group PPO,Product,Large and small group preferred provider plan
+HLT_PRD_GRP_HMO,Group HMO,Product,Group plan limited to the HMO network with a primary care gatekeeper
+HLT_PRD_GRP_HDHP,Group high-deductible plan with health savings account,Product,
+HLT_PRD_IND_SILVER,Individual silver HMO,Product,Sold on the public exchange; eligible for cost-sharing reductions
+HLT_PRD_IND_GOLD,Individual gold PPO,Product,
+HLT_PRD_SEN_HMO,Senior plan HMO with drug cover,Product,
+HLT_PRD_SEN_PPO,Senior plan PPO,Product,
+HLT_PRD_SEN_DUAL,Dual-eligible special needs plan,Product,Members eligible for both federal and state programmes
+HLT_PRD_STATE,State managed care plan,Product,
+HLT_PRD_STOPLOSS,Employer stop-loss (specific and aggregate),Product,
+HLT_PRD_ASO,Self-funded plan administration,Product,No insurance risk; fee only

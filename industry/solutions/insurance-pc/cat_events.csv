@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_CAT_NONE,Not catastrophe-related,Catastrophe event,Attritional losses
+EXC_CAT_2027_01,Winter storm - January 2027 (example),Catastrophe event,Freeze and burst-pipe losses across the Great Lakes states
+EXC_CAT_2027_02,Spring hail - April 2027 (example),Catastrophe event,Hail and wind across the Southwest and Gulf territory
+EXC_CAT_2027_03,Hurricane - September 2027 (example),Catastrophe event,Gulf coast landfall; E&S property and the catastrophe treaties respond

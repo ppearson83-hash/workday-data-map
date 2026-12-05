@@ -1,0 +1,9 @@
+Fund ID,Name,Fund type,Fund hierarchy,Restriction class,Purpose or condition
+NFP_FD_GENERAL,General fund,NFP_FT_UNRESTRICTED,NFP_FH_UNR,NFP_RCL_NONE,Any charitable purpose
+NFP_FD_RESERVE,Operating reserve (board designated),NFP_FT_DESIGNATED,NFP_FH_UNR,NFP_RCL_NONE,"Three months of running costs, set by the board"
+NFP_FD_WATER,Clean water fund,NFP_FT_PURPOSE,NFP_FH_RES,NFP_RCL_PURPOSE,Water points and sanitation in Western Kenya
+NFP_FD_EDU,Girls' education fund,NFP_FT_PURPOSE,NFP_FH_RES,NFP_RCL_PURPOSE,"School fees, materials and mentoring for girls"
+NFP_FD_HEALTH,Maternal health fund,NFP_FT_PURPOSE,NFP_FH_RES,NFP_RCL_PURPOSE,Clinic outreach and midwife training
+NFP_FD_EMERG,Drought emergency appeal,NFP_FT_PURPOSE,NFP_FH_RES,NFP_RCL_PURPOSE,Emergency response in the northern drylands; anything left after the response goes to resilience work as the appeal said
+NFP_FD_MULTIYEAR,Multi-year pledges,NFP_FT_TIME,NFP_FH_RES,NFP_RCL_TIME,Pledges for future fiscal years; released at the start of each year
+NFP_FD_ENDOW,Scholarship endowment,NFP_FT_ENDOWMENT,NFP_FH_RES,NFP_RCL_PERPETUAL,Principal kept forever; income funds scholarships in the education fund

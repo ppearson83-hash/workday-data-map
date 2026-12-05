@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_SVC_INPATIENT,Inpatient,Service category,
+HLT_SVC_OUTPATIENT,Outpatient facility,Service category,
+HLT_SVC_PROFESSIONAL,Professional,Service category,
+HLT_SVC_PHARMACY,Pharmacy,Service category,
+HLT_SVC_BEHAVIOURAL,Behavioural health,Service category,
+HLT_SVC_CAPITATION,Capitated services,Service category,
+HLT_SVC_OTHER,Other medical,Service category,"Ambulance, equipment and home health"

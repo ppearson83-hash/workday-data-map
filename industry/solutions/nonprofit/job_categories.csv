@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+NFP_JC_PROG,Program services,"Programme, humanitarian, MEAL and safeguarding jobs; their pay is a program services expense and is often charged to grants"
+NFP_JC_FR,Fundraising,Fundraising and institutional funding jobs; their pay is a fundraising expense
+NFP_JC_MGMT,Management and general,"Finance, people, operations and leadership jobs; their pay is management and general"
+NFP_JC_VOLUNTEER,Volunteer roles,Unpaid roles held by contingent workers of type Volunteer

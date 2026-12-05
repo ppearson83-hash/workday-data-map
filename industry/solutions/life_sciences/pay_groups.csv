@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+LS_PG_US,US semi-monthly,LS_CO_US,Semi-monthly,External payroll provider (US)
+LS_PG_UK,UK monthly,LS_CO_UK,Monthly,External payroll provider (UK)
+LS_PG_IE_SAL,Ireland monthly salaried,LS_CO_IE,Monthly,External payroll provider (Ireland)
+LS_PG_IE_OP,Ireland weekly hourly,LS_CO_IE,Weekly,External payroll provider (Ireland); shift premiums and overtime from the time system

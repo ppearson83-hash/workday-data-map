@@ -9,6 +9,8 @@
 //   /api/ledger-head                      the write ledger's latest hash, for the audit-anchor workflow on main (SEC-007)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
+//   /broker/v1/read                       read-only broker for Actions jobs on main, GitHub OIDC (connections/broker.mjs)
+//   /t/<connection>/...                    live tenant tools for a connection offered on /connections (connections/live.mjs)
 //   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
 //                                         its Authorise sign-in also returns on /oauth/workday/callback
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
@@ -26,6 +28,8 @@ import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
 import { BudgetCore, budgetFrom } from '../nl2sql/budget.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
+import { splitConnectionPath, stateConnection, connectionEnv } from '../connections/live.mjs';
+import { handleBroker, BROKER_PATH, BODY_MAX as BROKER_BODY_MAX } from '../connections/broker.mjs';
 import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
@@ -102,7 +106,13 @@ export class TenantConnections extends DurableObject {
   async setCreds(id, binding, creds, status, by, action, expect) { return this.core.setCreds(id, binding, creds, status, by, action, expect); }
   async claimState(h, exp) { return this.core.claimState(h, exp); }
   async isClaimed(h) { return this.core.isClaimed(h); }
-  async markPerson(id, by) { return this.core.markPerson(id, by); }
+  async markPerson(id, by, hashes, action) { return this.core.markPerson(id, by, hashes, action); }
+  async isPersonToken(hashes) { return this.core.isPersonToken(hashes); }
+  // Every argument is passed on (step 2 added the byte cap and bytes): a wrapper that names them can drop one.
+  async brokerBegin(...a) { return this.core.brokerBegin(...a); }
+  async brokerEnd(...a) { return this.core.brokerEnd(...a); }
+  async brokerRefuse(r, code) { return this.core.brokerRefuse(r, code); }
+  async brokerRuns(conn, limit) { return this.core.brokerRuns(conn, limit); }
   async recordTest(id, status, note, by, person, expect) { return this.core.recordTest(id, status, note, by, person, expect); }
   async setDefault(id, by) { return this.core.setDefault(id, by); }
   async remove(id, by) { return this.core.remove(id, by); }
@@ -196,6 +206,10 @@ export default {
         const body = b ? { ...(await b.usage()), shares: b.shares } : { error: 'not_configured' };
         return send({ status: b ? 200 : 501, headers: head, body: JSON.stringify(body) }, request.method);
       }
+      if (p === BROKER_PATH) {
+        // CONN-002: read-only broker for Actions jobs on main (GitHub OIDC); the Worker makes each Workday read itself.
+        return send(await handleBroker({ method: request.method, body: await readBody(request, BROKER_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin }), request.method);
+      }
       if (p === '/api/eval-model') {
         // AI-039: one eval turn on the free Workers AI model, for the evals workflow on main only (GitHub OIDC).
         let limited = false;
@@ -228,13 +242,31 @@ export default {
         const out = await handleConnections({ method: request.method, path: p, query: Object.fromEntries(url.searchParams), body: await readBody(request, 16_000), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
         return send(out, request.method);
       }
+      // CONN-003: the live tenant tools for a connection offered on /connections (connections/live.mjs).
+      const split = splitConnectionPath(p);
+      if (split) {
+        const hroute = HEALTH[split.rest];
+        const route = hroute ? '' : liveRoute(split.rest);
+        const cenv = hroute || (route && route !== 'callback') ? await connectionEnv(cfgEnv, split.conn, ip) : null;
+        if (!cenv) return send(notFound, request.method);
+        if (hroute) return send(await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cenv), request.method);
+        const out = await handleLive({ method: request.method, route, path: split.rest, query: Object.fromEntries(url.searchParams), body: await readBody(request), headers: Object.fromEntries(request.headers), ip }, cenv);
+        return send(out, request.method);
+      }
       const route = liveRoute(p);
       if (route) {
         const query = Object.fromEntries(url.searchParams);
         const headers = Object.fromEntries(request.headers);
         const cfg = config(cfgEnv);
         const ccfg = route === 'callback' ? connectionsConfig(cfgEnv) : null;
-        const out = route === 'callback' && isConnectionsState(ccfg, query.state)
+        const sc = route === 'callback' ? stateConnection(query.state) : null;
+        const scEnv = sc ? await connectionEnv(cfgEnv, sc.conn, ip) : null;
+        if (sc && !scEnv) return send(notFound, request.method);
+        const out = sc && isHealthState(config(scEnv), sc.state)
+          ? await healthCallback({ query: { ...query, state: sc.state }, headers, ip }, config(scEnv))
+          : sc
+          ? await handleLive({ method: request.method, route, path: p, query: { ...query, state: sc.state }, body: undefined, headers, ip }, scEnv)
+          : route === 'callback' && isConnectionsState(ccfg, query.state)
           ? await connectionsCallback({ query, headers, ip }, ccfg)
           : route === 'callback' && isHealthState(cfg, query.state)
           ? await healthCallback({ query, headers, ip }, cfg)

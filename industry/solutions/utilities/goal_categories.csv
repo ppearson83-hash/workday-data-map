@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+UTIL_GC_SAFETY,Safety,"Recordable injuries, near-miss reporting and observations"
+UTIL_GC_RELIABILITY,Reliability,"Outage minutes per customer, restoration time, plant availability"
+UTIL_GC_CUSTOMER,Customer,"Satisfaction, call answer times, billing accuracy"
+UTIL_GC_COST,Cost and capital,"Budget, capital programme delivery and work order close-out"

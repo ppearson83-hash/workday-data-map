@@ -1,0 +1,4 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+GEN_JFG_OPS,Operations,Field service and purchasing jobs.,GEN_JF_FIELD;GEN_JF_LOGI,2000-01-01,no
+GEN_JFG_COMM,Commercial,Sales and customer jobs.,GEN_JF_SALES;GEN_JF_CUST,2000-01-01,no
+GEN_JFG_GA,General and administrative,Finance and corporate jobs.,GEN_JF_ACCT;GEN_JF_FIN_OPS;GEN_JF_PEOPLE;GEN_JF_IT;GEN_JF_EXEC,2000-01-01,no

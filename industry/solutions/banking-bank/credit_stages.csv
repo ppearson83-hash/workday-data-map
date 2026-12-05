@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+BANK_ST_1,Stage 1 - performing,Credit stage,12-month expected credit loss
+BANK_ST_2,Stage 2 - significant increase in credit risk,Credit stage,Lifetime expected credit loss
+BANK_ST_3,Stage 3 - credit impaired,Credit stage,Lifetime expected credit loss; interest on the net balance
+BANK_ST_POCI,Purchased or originated credit impaired,Credit stage,
+BANK_ST_NA,Not credit-risk bearing,Credit stage,"Deposits, fees and overheads"

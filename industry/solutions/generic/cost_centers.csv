@@ -1,0 +1,11 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+GEN_CC_SVC,Installation and field service,Cost centre,Cost centre,,100,,,
+GEN_CC_LOGI,Purchasing and logistics,Cost centre,Cost centre,,110,,,
+GEN_CC_SALES,Sales,Cost centre,Cost centre,,200,,,
+GEN_CC_MKT,Marketing,Cost centre,Cost centre,,210,,,
+GEN_CC_CUST,Customer service,Cost centre,Cost centre,,220,,,
+GEN_CC_EXEC,Executive office,Cost centre,Cost centre,,300,,,
+GEN_CC_FIN,Finance,Cost centre,Cost centre,,310,,,
+GEN_CC_PEOPLE,People,Cost centre,Cost centre,,320,,,
+GEN_CC_IT,IT,Cost centre,Cost centre,,330,,,
+GEN_CC_FAC,Facilities and health and safety,Cost centre,Cost centre,,340,,,

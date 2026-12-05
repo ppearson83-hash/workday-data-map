@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+RTL_JC_STORE,Store labour,Jobs paid from the store labour budget; their hours count in the labour-to-sales ratio
+RTL_JC_SUPPLY,Supply chain labour,Distribution centre jobs; cost goes to distribution and fulfilment
+RTL_JC_DIGITAL,Digital,Online and customer service jobs
+RTL_JC_CENTRAL,Store support,"Merchandising, finance, people, technology and executive jobs"

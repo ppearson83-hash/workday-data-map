@@ -1,0 +1,15 @@
+Skill ID,Name,Category,Job families
+EXC_SK_RISKSEL,Risk selection and pricing,Underwriting,EXC_JF_UW;EXC_JF_ACT
+EXC_SK_COVERAGE,Coverage analysis,Claims,EXC_JF_CLAIMS;EXC_JF_UW;EXC_JF_POLSVC
+EXC_SK_ESTIMATE,Property damage estimating,Claims,EXC_JF_CLAIMS
+EXC_SK_INJURY,Bodily injury evaluation,Claims,EXC_JF_CLAIMS
+EXC_SK_NEGOTIATE,Settlement negotiation,Claims,EXC_JF_CLAIMS
+EXC_SK_SUBRO,Subrogation and salvage recovery,Claims,EXC_JF_CLAIMS;EXC_JF_FIN
+EXC_SK_FRAUD,Fraud detection,Claims,EXC_JF_CLAIMS;EXC_JF_RISK
+EXC_SK_RESERVING,Loss reserving methods,Actuarial,EXC_JF_ACT;EXC_JF_FIN
+EXC_SK_CATMODEL,Catastrophe modelling,Actuarial,EXC_JF_ACT;EXC_JF_UW
+EXC_SK_REINS,Reinsurance structuring and accounting,Finance,EXC_JF_ACT;EXC_JF_FIN
+EXC_SK_STAT,Statutory accounting,Finance,EXC_JF_FIN
+EXC_SK_IFRS17,IFRS 17 measurement,Finance,EXC_JF_FIN;EXC_JF_ACT
+EXC_SK_FILINGS,Rate and form filings,Compliance,EXC_JF_RISK;EXC_JF_ACT
+EXC_SK_SALES,Consultative insurance sales,Distribution,EXC_JF_DIST;EXC_JF_POLSVC

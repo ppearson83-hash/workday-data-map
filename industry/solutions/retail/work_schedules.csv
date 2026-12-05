@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+RTL_WS_US_FT40,US full time 40 hours,40,Five shifts a week on the weekly store schedule; overtime after 40 hours,US full-time hourly and salaried staff
+RTL_WS_US_PT,US part time variable,0 to 29,Scheduled each week from the worker's availability; kept under 30 hours on average unless benefits-eligible,US part-time and seasonal associates
+RTL_WS_UK_FT,UK full time 37.5 hours,37.5,Five shifts a week on the weekly store schedule,UK full-time staff
+RTL_WS_UK_PT16,UK part time 16 guaranteed hours,16,Guaranteed 16 hours; extra hours offered first to existing part-timers,UK part-time associates
+RTL_WS_UK_DC_4ON4OFF,UK distribution four on four off,42 average,"Four 12-hour shifts then four days off, crews rotating between days and nights as the collective agreement sets",UK distribution centre hourly staff
+RTL_WS_OFFICE,Store support office,40,"Monday to Friday, 8 hours a day; store visits in peak",Store support centre staff

@@ -1,0 +1,8 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+XRE_RC_PROP,Assumed premium - proportional,Reinsurance revenue,4000,2100
+XRE_RC_NONPROP,Assumed premium - non-proportional,Reinsurance revenue,4010,2100
+XRE_RC_REINST,Reinstatement premium,Reinsurance revenue,4020,
+XRE_RC_RETRO,Retrocession premium ceded,Reinsurance revenue,4100,
+XRE_RC_MGMT_FEE,Third-party capital management fees,Fee revenue,4200,2180
+XRE_RC_PERF_FEE,Third-party capital performance fees,Fee revenue,4210,
+XRE_RC_IC_FEE,Intercompany underwriting services,Intercompany,4300,

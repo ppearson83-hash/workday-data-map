@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+BANK_SG_RETAIL,Retail,Customer segment,Personal customers
+BANK_SG_PREMIER,Premier,Customer segment,Personal customers with a relationship manager
+BANK_SG_SME,Small business,Customer segment,Turnover under 6.5 million
+BANK_SG_CORPORATE,Corporate,Customer segment,
+BANK_SG_FI,Financial institutions,Customer segment,Other banks and treasury counterparties

@@ -1,0 +1,8 @@
+Region ID,Name,Parent
+UTIL_RG_ALL,All service territories,
+UTIL_RG_SA,State A service territory,UTIL_RG_ALL
+UTIL_RG_SA_NORTH,State A North district,UTIL_RG_SA
+UTIL_RG_SA_METRO,State A Metro district,UTIL_RG_SA
+UTIL_RG_SB,State B service territory,UTIL_RG_ALL
+UTIL_RG_SB_SOUTH,State B South district,UTIL_RG_SB
+UTIL_RG_CA,Canada (hydro),UTIL_RG_ALL

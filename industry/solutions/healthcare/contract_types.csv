@@ -1,0 +1,4 @@
+Contract type ID,Name,Used for
+HC_CTT_CAPITATION,Capitation agreement,Per member per month agreements with managed care plans
+HC_CTT_OUTREACH,Outreach services agreement,Reference lab services for outside physicians and nursing homes
+HC_CTT_GRANT,Grant award,Public health and community grants

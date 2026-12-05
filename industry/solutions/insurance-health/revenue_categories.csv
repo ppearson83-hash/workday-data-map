@@ -1,0 +1,10 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+HLT_RC_PREM_GROUP,Premium - commercial group,Premium,4000,2150
+HLT_RC_PREM_INDIV,Premium - individual,Premium,4010,2150
+HLT_RC_PREM_SENIOR,Premium - senior plans,Premium,4020,2150
+HLT_RC_PREM_STATE,Premium - state managed care,Premium,4030,2150
+HLT_RC_PREM_STOPLOSS,Premium - stop-loss,Premium,4040,2150
+HLT_RC_ASO_FEE,Administrative services fees,Fees,4100,2350
+HLT_RC_ASO_IMPL,Implementation fees,Fees,4100,2350
+HLT_RC_NETWORK_FEE,Network access and care management fees,Fees,4110,
+HLT_RC_IC_FEE,Intercompany fees,Intercompany,4300,

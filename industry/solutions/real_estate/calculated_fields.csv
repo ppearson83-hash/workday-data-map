@@ -1,0 +1,13 @@
+Field name,Business object,Kind,What it works out,Used by
+RE CF Annualised Base Rent,Customer contract,Arithmetic,Monthly base rent line times 12 at the as-of date (quarterly lines times 4),RE Rent roll tie-out by property
+RE CF Lease Months Remaining,Customer contract,Date difference,Whole months from the as-of date to the lease end,RE Lease expiry and WALT
+RE CF WALT Weight,Customer contract,Arithmetic,Annualised base rent times lease months remaining; summed and divided by total rent to give the weighted average lease term,RE Lease expiry and WALT
+RE CF Occupancy,Ledger account balance,Arithmetic,Leased area (9010) divided by lettable area (9000) for the property,RE Net operating income by property
+RE CF NOI Line,Journal line,Lookup related value,"Revenue, recoverable expense, non-recoverable expense or below net operating income, from the account summary",RE Net operating income by property
+RE CF Recovery Variance,Journal line,Arithmetic,Recoverable expenses for the property less recoveries billed (4100-4130) in the year,RE Recovery reconciliation
+RE CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,RE Tenant arrears ageing
+RE CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from RE CF Days Overdue,RE Tenant arrears ageing
+RE CF Compa-ratio,Worker,Arithmetic,Base pay divided by the midpoint of the worker's grade profile (hourly rate for union grades),RE Pay position in range
+RE CF Licence days to expiry,Worker certification,Date difference,Days from today to the licence or certificate's expiry date; negative when lapsed,RE Licences and certificates due or lapsed
+RE CF Union Seniority Years,Worker,Date difference,Years from the seniority date in the collective agreement to today,RE Union roster by seniority
+RE CF Recoverable Payroll,Worker,True or false,True when the worker's job category is Site operations (recoverable),RE Site staff cost by property

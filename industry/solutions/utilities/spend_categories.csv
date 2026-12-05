@@ -1,0 +1,30 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+UTIL_SC_FUEL_GAS,Natural gas for generation,Fuel and energy,1250,no,no
+UTIL_SC_FUEL_OIL,Fuel oil for generation,Fuel and energy,1250,no,no
+UTIL_SC_PURCH_POWER,Purchased power and capacity,Fuel and energy,5010,no,no
+UTIL_SC_PURCH_GAS,Purchased gas for resale,Fuel and energy,5020,no,no
+UTIL_SC_TRANS_OTHERS,Transmission service from others,Fuel and energy,5030,no,no
+UTIL_SC_POLES,Poles and crossarms,Stores materials,1260,no,no
+UTIL_SC_CONDUCTOR,Conductor and cable,Stores materials,1260,no,no
+UTIL_SC_TRANSFORMER,Distribution transformers,Stores materials,1260,no,no
+UTIL_SC_METERS,Meters and communication modules,Stores materials,1260,no,no
+UTIL_SC_GASPIPE,"Gas pipe, valves and fittings",Stores materials,1260,no,no
+UTIL_SC_SUBSTN_EQUIP,Substation equipment,Capital equipment,1320,yes,no
+UTIL_SC_VEHICLES,Vehicles and heavy equipment,Capital equipment,1340,yes,no
+UTIL_SC_CONTRACT_CREW,Contract line and gas crews,Field services,6060,no,no
+UTIL_SC_VEGETATION,Vegetation management services,Field services,5150,no,no
+UTIL_SC_MUTUAL_AID,Storm mutual assistance crews,Field services,5160,no,no
+UTIL_SC_CHEMICALS,Water treatment chemicals,Field services,5140,no,no
+UTIL_SC_FLEET,Fleet fuel and repairs,Fleet and facilities,6210,no,no
+UTIL_SC_RENT,Rent and service charges,Fleet and facilities,6220,no,yes
+UTIL_SC_RADIO,Telephone and field radio,Fleet and facilities,6230,no,no
+UTIL_SC_SOFTWARE,Software and IT services,Corporate,6200,no,yes
+UTIL_SC_PPE,Personal protective equipment and safety gear,People,6080,no,no
+UTIL_SC_TRAINING,"Training, certification and licence fees",People,6080,no,no
+UTIL_SC_RECRUIT,Recruiting fees and pre-employment testing,People,6070,no,no
+UTIL_SC_REG_PROC,Rate case consultants and legal,Corporate,6320,no,no
+UTIL_SC_AUDIT,Audit and accounting,Corporate,6330,no,no
+UTIL_SC_INSURANCE,Insurance premiums,Corporate,6340,no,yes
+UTIL_SC_TRAVEL,Travel and crew lodging,Corporate,6300,no,no
+UTIL_SC_ENVIRO,Environmental remediation services,Corporate,6390,no,no
+UTIL_SC_OFFICE,Office supplies,Corporate,6370,no,no

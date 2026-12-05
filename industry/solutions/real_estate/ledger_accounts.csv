@@ -1,0 +1,134 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,RE_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - property rent collection accounts,Asset,RE_S_CASH,Property,D6,One lockbox or collection account per property; swept to operating weekly
+1020,Cash - payroll account,Asset,RE_S_CASH,,D6,
+1030,Restricted cash - tenant security deposits,Asset,RE_S_CASH,Property,D6,Residential deposits held in a separate account where state law requires it; must equal the residential deposits in account 2300
+1040,Restricted cash - lender reserves,Asset,RE_S_CASH,Property,D6,"Tax, insurance and capital reserves the mortgage lender holds"
+1050,Cash in transit,Asset,RE_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Tenant receivables,Asset,RE_S_AR,Property;Lease;Customer,D6,Control account for rent and recovery invoices; ties to the rent roll aged receivables by property
+1110,Allowance for doubtful tenant accounts,Asset,RE_S_AR,Property;Customer,D5,Contra asset; reviewed by tenant each quarter
+1120,Straight-line rent receivable,Asset,RE_S_AR,Property;Lease,D5,Cumulative difference between straight-line rent and rent billed; reverses over the lease
+1130,Unapplied tenant cash,Asset,RE_S_AR,Property;Customer,D6,Receipts not yet matched to the tenant's invoices
+1140,Recoveries receivable (unbilled reconciliation),Asset,RE_S_AR,Property;Lease,D5,Year-end recovery reconciliation amounts owed by tenants and not yet billed
+1150,Accounts receivable - other,Asset,RE_S_AR,,D6,
+1160,Management fees receivable,Asset,RE_S_AR,Fund;Customer,D6,Fees the management company bills the funds and joint ventures
+1200,Prepaid expenses,Asset,RE_S_PREPAID,Property;Spend category,D5,"Property insurance, ground rent and service contracts paid ahead"
+1210,Prepaid real estate taxes,Asset,RE_S_PREPAID,Property,D5,Property tax instalments paid ahead of the period they cover
+1250,VAT recoverable,Asset,RE_S_PREPAID,,D8,UK properties opted to tax
+1300,Investment property - land,Asset,RE_S_INVPROP,Property;Fund,D5,Historical cost in the primary book; fair value in the fair value book
+1310,Investment property - buildings,Asset,RE_S_INVPROP,Property;Fund,D5,Business assets by property and component
+1320,Investment property - building improvements,Asset,RE_S_INVPROP,Property;Fund;Project,D5,Capital projects placed in service
+1330,Investment property - tenant improvements,Asset,RE_S_INVPROP,Property;Lease;Project,D5,Fit-out the landlord owns; depreciated over the lease term
+1340,Accumulated depreciation - investment property,Asset,RE_S_INVPROP,Property;Fund,D5,Primary book only; the fair value book carries no depreciation
+1350,Investment property - fair value adjustment,Asset,RE_S_INVPROP,Property;Fund,D5,Fair value book only: difference between fair value and cost; moves with each valuation
+1400,Construction in progress,Asset,RE_S_DEVPROP,Property;Project,D5,Development and capital project cost until the work is placed in service
+1410,Capitalised interest on development,Asset,RE_S_DEVPROP,Property;Project,D5,Borrowing cost on qualifying development spend
+1420,Land held for development,Asset,RE_S_DEVPROP,Property;Project,D5,
+1450,Right-of-use asset - ground lease,Asset,RE_S_LEASEASSET,Property,D3,Harbour Point ground lease
+1460,Accumulated depreciation - right-of-use asset,Asset,RE_S_LEASEASSET,Property,D3,
+1470,Deferred leasing commissions,Asset,RE_S_LEASEASSET,Property;Lease,D5,Leasing commissions paid on new leases; amortised over the lease term
+1480,Lease incentives - tenant improvement allowances,Asset,RE_S_LEASEASSET,Property;Lease,D5,Cash allowances to tenants the tenant owns; amortised against rental income
+1490,Accumulated amortisation - leasing costs,Asset,RE_S_LEASEASSET,Property;Lease,D5,
+1500,Intercompany receivable,Asset,RE_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1510,Intercompany loan receivable,Asset,RE_S_IC_A,Intercompany affiliate,D8,REIT loans to the UK company
+1520,Investment in subsidiaries and the fund,Asset,RE_S_IC_A,Intercompany affiliate;Fund,D8,Eliminated on consolidation
+1600,Furniture and office equipment,Asset,RE_S_PREPAID,Cost center,D5,Corporate offices only
+1610,Accumulated depreciation - furniture and equipment,Asset,RE_S_PREPAID,Cost center,D5,
+2000,Accounts payable,Liability,RE_S_AP,,D6,Control account for supplier invoices
+2010,Goods and services received not invoiced,Liability,RE_S_AP,Property;Spend category,D5,Receipt accruals
+2020,Accrued expenses,Liability,RE_S_AP,Property;Spend category,D5,
+2030,Accrued real estate taxes,Liability,RE_S_AP,Property,D5,Property tax accrued monthly ahead of the bill
+2040,Accrued capital expenditure,Liability,RE_S_AP,Property;Project,D5,Contractor applications for payment certified but not invoiced
+2050,Retention payable,Liability,RE_S_AP,Property;Project,D5,Retention held back from contractors until practical completion
+2060,Employee expenses payable,Liability,RE_S_AP,,D6,
+2100,Rent received in advance (deferred revenue),Liability,RE_S_TENANTL,Property;Lease;Customer,D5,Rent billed or paid ahead of the period it covers; quarterly UK rent in advance lands here
+2110,Recoveries billed in excess,Liability,RE_S_TENANTL,Property;Lease,D5,Estimated recovery billings above the actual recoverable cost; refunded at reconciliation
+2120,Service charge funds held (UK),Liability,RE_S_TENANTL,Property,D5,UK service charge money held on trust for tenants
+2300,Security deposits held,Liability,RE_S_TENANTL,Property;Lease;Customer,D6,Tenant security deposits; returned or applied at lease end; ties to the deposit ledger
+2310,Interest payable on security deposits,Liability,RE_S_TENANTL,Property;Customer,D6,Where state law requires interest on residential deposits
+2200,Sales and use tax payable,Liability,RE_S_TAXL,,D8,
+2210,VAT payable,Liability,RE_S_TAXL,,D8,UK rents opted to tax
+2220,Real estate transfer tax payable,Liability,RE_S_TAXL,Property,D8,
+2230,Accrued salaries and wages,Liability,RE_S_TAXL,Cost center,D6,
+2240,Payroll taxes and union benefit contributions payable,Liability,RE_S_TAXL,Cost center,D6,Hourly contributions owed to the union health and pension funds each month
+2250,Income tax payable,Liability,RE_S_TAXL,,D8,Taxable REIT subsidiary and UK company only
+2260,Distributions payable,Liability,RE_S_AP,Fund;Investor,D6,Declared dividends and fund distributions not yet paid
+2400,Intercompany payable,Liability,RE_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,RE_S_IC_L,Intercompany affiliate,D8,
+2500,Mortgage loans payable,Liability,RE_S_DEBT,Property;Fund,D6,One loan per property
+2510,Unamortised loan costs,Liability,RE_S_DEBT,Property;Fund,D5,Contra liability
+2520,Construction loan payable,Liability,RE_S_DEBT,Property;Project,D6,Northgate development
+2530,Ground lease liability,Liability,RE_S_DEBT,Property,D3,Harbour Point ground lease
+2540,Revolving credit facility,Liability,RE_S_DEBT,,D6,
+3000,Common stock and paid-in capital,Equity,RE_S_EQUITY,,D8,REIT only
+3100,Retained earnings,Equity,RE_S_EQUITY,,D8,
+3110,Distributions in excess of earnings,Equity,RE_S_EQUITY,,D8,REIT dividends paid above earnings
+3200,Translation reserve,Equity,RE_S_EQUITY,,D8,Translation of the UK company
+3300,Partners' capital - contributions,Equity,RE_S_EQUITY,Fund;Investor,D8,Capital called from each investor
+3310,Partners' capital - distributions,Equity,RE_S_EQUITY,Fund;Investor,D8,Distributions paid to each investor
+3320,Partners' capital - allocated income,Equity,RE_S_EQUITY,Fund;Investor,D8,Income and valuation movement allocated by share of fund
+3400,Non-controlling interests,Equity,RE_S_EQUITY,Fund,D8,Outside partners' share of the fund and the joint venture
+4000,Rental income - base rent,Revenue,RE_S_REV,Property;Lease;Customer;Revenue category,D1,Contractual rent from the rent roll
+4010,Rental income - straight-line adjustment,Revenue,RE_S_REV,Property;Lease,D5,Straight-line rent less rent billed this period
+4020,Rental income - percentage rent,Revenue,RE_S_REV,Property;Lease;Customer,D1,Retail rent above the sales breakpoint
+4030,Rental income - lease incentive amortisation,Revenue,RE_S_REV,Property;Lease,D5,Tenant allowances and rent-free amortised against rent
+4040,Residential rental income,Revenue,RE_S_REV,Property;Lease,D1,From the rent roll pooled by property
+4100,Expense recoveries - common area maintenance,Revenue,RE_S_REV,Property;Lease;Customer;Revenue category,D5,Estimated monthly billing trued up at reconciliation
+4110,Expense recoveries - real estate taxes,Revenue,RE_S_REV,Property;Lease;Customer,D5,
+4120,Expense recoveries - insurance and utilities,Revenue,RE_S_REV,Property;Lease;Customer,D5,
+4130,Service charge income (UK),Revenue,RE_S_REV,Property;Lease;Customer,D5,
+4200,Parking revenue,Revenue,RE_S_REV,Property;Revenue category,D1,
+4210,Other property revenue,Revenue,RE_S_REV,Property;Revenue category,D1,"Signage, telecom licences, late fees and lease termination fees"
+4300,Property management fee revenue,Revenue,RE_S_FEEREV,Fund;Customer;Revenue category,D1,Management company fees from the owning companies and the fund; intercompany part eliminated
+4310,Leasing fee revenue,Revenue,RE_S_FEEREV,Fund;Customer;Revenue category,D1,
+4320,Asset management fee revenue,Revenue,RE_S_FEEREV,Fund;Investor;Revenue category,D1,REIT fee on Fund III committed capital
+4330,Development management fee revenue,Revenue,RE_S_FEEREV,Fund;Project,D1,
+5000,Repairs and maintenance,Expense,RE_S_OPEX_REC,Property;Spend category,D5,Recoverable where the lease allows
+5010,Cleaning and janitorial,Expense,RE_S_OPEX_REC,Property;Spend category,D5,
+5020,Security services,Expense,RE_S_OPEX_REC,Property;Spend category,D5,
+5030,Utilities - common areas,Expense,RE_S_OPEX_REC,Property;Spend category,D5,
+5040,Landscaping and snow removal,Expense,RE_S_OPEX_REC,Property;Spend category,D5,
+5050,Real estate taxes,Expense,RE_S_OPEX_REC,Property,D5,
+5060,Property insurance,Expense,RE_S_OPEX_REC,Property,D5,
+5070,Site staff payroll and union fund contributions - recoverable,Expense,RE_S_OPEX_REC,Property;Cost center,D5,"Building engineers, technicians and porters charged to their property, with their union health and pension contributions; recovered through common area maintenance"
+5080,Property management fee expense,Expense,RE_S_OPEX_REC,Property;Fund,D5,Fee charged by the management company; recoverable up to the cap in each lease
+5100,Non-recoverable repairs,Expense,RE_S_OPEX_NONREC,Property;Spend category,D5,
+5110,Bad debt expense,Expense,RE_S_OPEX_NONREC,Property;Customer,D5,
+5120,Ground rent expense,Expense,RE_S_OPEX_NONREC,Property,D3,Variable ground rent not in the lease liability
+5130,Vacancy costs,Expense,RE_S_OPEX_NONREC,Property;Lease,D5,Utilities and taxes on vacant space the landlord cannot recover
+5140,Marketing and leasing costs,Expense,RE_S_OPEX_NONREC,Property;Spend category,D5,
+5200,Cost of revenue - management services,Expense,RE_S_NOI,Cost center,D1,Management company site and service costs against fee revenue
+6000,Salaries and wages,Expense,RE_S_PEOPLE,Cost center,D1,Corporate staff; site staff go to 5070
+6010,Employer payroll taxes,Expense,RE_S_PEOPLE,Cost center,D1,
+6020,Benefits - corporate staff,Expense,RE_S_PEOPLE,Cost center,D1,
+6030,Bonus and incentive compensation,Expense,RE_S_PEOPLE,Cost center,D5,
+6040,Leasing commissions - internal agents,Expense,RE_S_PEOPLE,Cost center;Lease,D5,Commission to own leasing agents that is not capitalised
+6050,Long-term incentive and promote,Expense,RE_S_PEOPLE,Cost center;Fund,D5,Restricted stock and carried interest units
+6060,Recruiting and training,Expense,RE_S_PEOPLE,Cost center;Spend category,D1,
+6100,Office rent and occupancy,Expense,RE_S_GA,Cost center;Spend category,D1,
+6110,Technology and software,Expense,RE_S_GA,Cost center;Spend category,D1,Including the property management system
+6120,Professional fees,Expense,RE_S_GA,Cost center;Spend category,D1,"Audit, legal and tax"
+6130,Valuation fees,Expense,RE_S_GA,Property;Spend category,D5,External valuers
+6140,Fund administration and investor reporting,Expense,RE_S_GA,Fund;Spend category,D1,
+6150,Abandoned deal costs,Expense,RE_S_GA,Cost center;Project,D5,Due diligence on acquisitions that did not complete
+6160,Travel and entertainment,Expense,RE_S_GA,Cost center;Spend category,D1,
+6170,Intercompany management fee expense,Expense,RE_S_GA,Intercompany affiliate,D8,Eliminated on consolidation
+6500,Depreciation - investment property,Expense,RE_S_DA,Property;Fund,D5,Primary book
+6510,Amortisation - leasing costs,Expense,RE_S_DA,Property;Lease,D5,
+6520,Depreciation - right-of-use asset,Expense,RE_S_DA,Property,D3,
+6530,Depreciation - furniture and equipment,Expense,RE_S_DA,Cost center,D5,
+7000,Fair value gain or loss on investment property,Expense,RE_S_VAL,Property;Fund,D5,Fair value book; valuer certified each quarter
+7010,Gain or loss on sale of property,Expense,RE_S_VAL,Property;Fund,D5,
+7020,Impairment of real estate,Expense,RE_S_VAL,Property;Fund,D5,Primary book under historical cost
+7100,Mortgage interest expense,Expense,RE_S_FIN,Property;Fund,D6,
+7110,Amortisation of loan costs,Expense,RE_S_FIN,Property;Fund,D5,
+7120,Interest on ground lease liability,Expense,RE_S_FIN,Property,D3,
+7130,Interest income,Revenue,RE_S_FIN,,D6,
+7140,Realised exchange gain or loss,Expense,RE_S_FIN,,D8,
+7150,Unrealised exchange gain or loss,Expense,RE_S_FIN,,D8,
+7160,Income from joint venture,Revenue,RE_S_FIN,Fund,D8,Equity method in the primary book where not consolidated
+7200,Income tax expense,Expense,RE_S_TAX,,D8,Taxable REIT subsidiary and UK company
+9000,Statistical - lettable area (sq ft),Statistical,RE_S_STAT,Property,D7,From the rent roll each month
+9010,Statistical - leased area (sq ft),Statistical,RE_S_STAT,Property;Lease,D7,Occupancy = leased over lettable
+9020,Statistical - annualised base rent,Statistical,RE_S_STAT,Property;Lease,D7,For yield and weighted average lease term
+9030,Statistical - headcount,Statistical,RE_S_STAT,Cost center,D7,From Workday HCM at month-end

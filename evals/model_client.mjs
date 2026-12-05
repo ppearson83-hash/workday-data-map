@@ -9,7 +9,8 @@
 //     Studio) at LOCAL_MODEL_URL, default http://127.0.0.1:11434/v1/chat/completions. Nothing leaves the machine
 //     and nothing is paid; it never runs in CI, which has no local model.
 // All return the same shape as the Anthropic SDK's messages.create, so the runners do not care which it is.
-import { DEFAULT_EVAL_MODEL, EVAL_AUDIENCE } from './proxy/eval_model.mjs';
+import { DEFAULT_EVAL_MODEL, EVAL_AUDIENCE, EVAL_RATES } from './proxy/eval_model.mjs';
+import { neurons, tokensOf } from '../nl2sql/budget.mjs';
 import { modelsOff } from '../ai/router.mjs';
 
 export const EVAL_MODEL_URL = 'https://workday-data-map.wdmap.workers.dev/api/eval-model';
@@ -20,7 +21,7 @@ export const isLocalModel = (m) => /^local:./.test(String(m || ''));
 export const resolveModel = (m) => (m === 'workers-ai' ? DEFAULT_EVAL_MODEL : m);
 
 // The model call was refused for want of capacity (the free daily allowance, or the model down): the run is skipped.
-export class ModelUnavailable extends Error {}
+export class ModelUnavailable extends Error { get name() { return 'ModelUnavailable'; } }
 
 export async function githubOidcToken(audience = EVAL_AUDIENCE, env = process.env, fetchImpl = globalThis.fetch) {
   const url = env.ACTIONS_ID_TOKEN_REQUEST_URL, bearer = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
@@ -66,16 +67,36 @@ export function fromWorkersAi(res, model, seq = { n: 0 }) {
   };
 }
 
-export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL_URL, token, fetchImpl = globalThis.fetch } = {}) {
+// AI-046: a pack's slice of the eval share, in neurons (EVAL_PACK_NEURONS; unset or 0 = no slice). The nightly gives
+// each pack its own slice, so one pack cannot spend the share the next pack needs (on 2026-12-05 the live pack used
+// 6,546 of 7,000 and the map pack was skipped). The client counts what each call cost from the usage the proxy
+// reports, and refuses a call whose most possible cost would pass the slice; the runner then scores the cases it
+// finished. The Worker's own share and reserve (nl2sql/budget.mjs) still apply on top.
+export function packSlice(env = process.env) {
+  const v = Number(env.EVAL_PACK_NEURONS);
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL_URL, token, fetchImpl = globalThis.fetch, slice = packSlice() } = {}) {
   const seq = { n: 0 };
-  return { messages: { async create({ model, max_tokens, system, tools, messages }) {
+  const spent = { neurons: 0 };
+  return { spent, slice, messages: { async create({ model, max_tokens, system, tools, messages }) {
     const m = resolveModel(model);
+    const maxOut = Math.min(max_tokens || 1024, 2048);
+    const payload = toWorkersAi({ system, messages, tools });
+    const rate = EVAL_RATES[m];
+    if (slice) {
+      const most = neurons(rate, tokensOf(JSON.stringify(payload.messages) + JSON.stringify(payload.tools ?? [])), maxOut);
+      if (spent.neurons + most > slice) {
+        throw new ModelUnavailable(`this pack's slice of the eval share is used (${Math.round(spent.neurons)} of ${slice} neurons spent; the next call could cost up to ${Math.round(most)})`);
+      }
+    }
     const bearer = token || process.env.EVAL_MODEL_TOKEN || await githubOidcToken(EVAL_AUDIENCE, process.env, fetchImpl);
     for (let attempt = 0; ; attempt++) {
       const r = await fetchImpl(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
-        body: JSON.stringify({ model: m, max_tokens: Math.min(max_tokens || 1024, 2048), ...toWorkersAi({ system, messages, tools }) }),
+        body: JSON.stringify({ model: m, max_tokens: maxOut, ...payload }),
       });
       if (r.status === 503) {
         const body = await r.clone().text();
@@ -88,7 +109,10 @@ export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL
       if (r.status === 429 && attempt < 3) { await new Promise((res) => setTimeout(res, 5000 * (attempt + 1))); continue; }
       const text = await r.text();
       if (!r.ok) throw new Error(`eval-model: HTTP ${r.status} ${text.slice(0, 200)}`);
-      return fromWorkersAi(JSON.parse(text), m, seq);
+      const res = JSON.parse(text);
+      spent.neurons += neurons(rate, Number(res.usage?.prompt_tokens) || tokensOf(JSON.stringify(payload)),
+        Number(res.usage?.completion_tokens) || tokensOf(res.response ?? ''));
+      return fromWorkersAi(res, m, seq);
     }
   } } };
 }

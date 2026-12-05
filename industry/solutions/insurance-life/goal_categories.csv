@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+LIFE_GC_COMPANY,Company objective,"Cascaded from the yearly plan: new business value, persistency, expense ratio"
+LIFE_GC_RISK,Risk and conduct objective,Required for every senior manager and certified person; mirrors their statement of responsibilities
+LIFE_GC_EXAMS,Professional exams and qualifications,"Actuarial exam plan, licences and adviser qualifications"
+LIFE_GC_GROWTH,Personal growth,Development goals agreed with the manager

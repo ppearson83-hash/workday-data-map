@@ -1,0 +1,7 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+HC_CCH_ALL,All departments,,,
+HC_CCH_NURSING,Nursing and inpatient units,HC_CCH_ALL,HC_CC_MEDSURG;HC_CC_ICU;HC_CC_ED;HC_CC_LD;HC_CC_CCH_INPT;HC_CC_FLOAT,Revenue-producing: routine and nursing
+HC_CCH_ANCILLARY,Ancillary and procedural,HC_CCH_ALL,HC_CC_OR;HC_CC_ASC;HC_CC_LAB;HC_CC_IMAGING;HC_CC_PHARM,Revenue-producing: ancillary
+HC_CCH_AMB,Ambulatory and physician,HC_CCH_ALL,HC_CC_CLINICS;HC_CC_CARDIO;HC_CC_HOSPITALIST,Revenue-producing: professional
+HC_CCH_SUPPORT,Clinical and facility support,HC_CCH_ALL,HC_CC_SUPPLY;HC_CC_EVS;HC_CC_REVCYCLE,Overhead: allocated in the cost report
+HC_CCH_GA,General and administrative,HC_CCH_ALL,HC_CC_FIN;HC_CC_HR;HC_CC_IT;HC_CC_ADMIN;HC_CC_RISK,Overhead: allocated in the cost report

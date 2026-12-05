@@ -1,0 +1,10 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+NFP_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Safeguarding check cleared and two references taken, one from the last employer naming any safeguarding concern",People team
+NFP_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign the code of conduct and the safeguarding policy; right-to-work check,New hire
+NFP_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Safeguarding and PSEA training, data protection, counter-fraud and whistleblowing",New hire
+NFP_OB_ALL,Everyone: first 30 days,All new employees,Day 30,Check-in with the manager on the induction plan,Manager
+NFP_OB_FIELD,Kenya field staff,Employees based at Kisumu or travelling to project sites,Before first field trip,"Country security briefing, vehicle movement rules and first aid; drivers: licence and defensive driving checked",Logistics and Security Officer
+NFP_OB_INTL,International staff,Staff on an international contract,Before travel,"Work permit, medical clearance, evacuation cover confirmed, hostile environment training, R&R cycle explained",People team
+NFP_OB_GRANTS,Grant-funded staff,Fixed-term staff on a grant,Week 1,"Funder rules briefing: allowable costs, timesheets for grant charging, branding and reporting dates",Institutional Grants Manager
+NFP_OB_FUNDRAISING,Fundraisers,Fundraising and institutional funding jobs,Week 2,"Fundraising code of practice, donor consent and gift acceptance policy",Individual Giving Manager
+NFP_OB_VOLUNTEER,Volunteers,Contingent workers of type Volunteer,Before the first shift,"Safeguarding check where the role needs it, code of conduct signed, safeguarding briefing, expenses policy",Volunteer Coordinator

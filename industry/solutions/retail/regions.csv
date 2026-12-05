@@ -1,0 +1,13 @@
+Region ID,Name,Parent
+RTL_RG_ALL,All trading regions,
+RTL_RG_US,United States,RTL_RG_ALL
+RTL_RG_US_EAST,US East,RTL_RG_US
+RTL_RG_US_CENTRAL,US Central and West,RTL_RG_US
+RTL_RG_D_OHIO,Ohio district,RTL_RG_US_EAST
+RTL_RG_D_PENN,Pennsylvania district,RTL_RG_US_EAST
+RTL_RG_D_LAKES,Great Lakes district,RTL_RG_US_CENTRAL
+RTL_RG_D_WEST,Mountain and Pacific district,RTL_RG_US_CENTRAL
+RTL_RG_UK,United Kingdom,RTL_RG_ALL
+RTL_RG_UK_NORTH,UK North district,RTL_RG_UK
+RTL_RG_UK_SOUTH,UK South district,RTL_RG_UK
+RTL_RG_ONLINE,Online and marketplace (no store),RTL_RG_ALL

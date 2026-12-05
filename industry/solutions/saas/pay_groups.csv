@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+SAAS_PG_US,US semi-monthly,SAAS_CO_US,Semi-monthly,External payroll provider (US)
+SAAS_PG_UK,UK monthly,SAAS_CO_UK,Monthly,External payroll provider (UK)
+SAAS_PG_AU,AU monthly,SAAS_CO_AU,Monthly,External payroll provider (AU)

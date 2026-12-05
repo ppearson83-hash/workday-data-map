@@ -1,0 +1,10 @@
+Region ID,Name,Parent
+AM_RG_GLOBAL,Global,
+AM_RG_UK,United Kingdom,AM_RG_GLOBAL
+AM_RG_EUROPE,Continental Europe,AM_RG_GLOBAL
+AM_RG_DACH,"Germany, Austria and Switzerland",AM_RG_EUROPE
+AM_RG_BENELUX,Benelux and Nordics,AM_RG_EUROPE
+AM_RG_SOUTH,Southern Europe,AM_RG_EUROPE
+AM_RG_AMER,Americas,AM_RG_GLOBAL
+AM_RG_US,United States,AM_RG_AMER
+AM_RG_ASIA,Asia and Middle East,AM_RG_GLOBAL

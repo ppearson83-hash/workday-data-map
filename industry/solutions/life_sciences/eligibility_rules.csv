@@ -1,0 +1,6 @@
+Rule ID,Name,Condition
+LS_ER_US,US salaried employees,Company is Example Therapeutics Inc and the job profile is not in field sales or medical science liaison
+LS_ER_FIELD,US field sales and medical,"Company is Example Therapeutics Inc and the job profile is a specialty sales representative, regional sales director or medical science liaison"
+LS_ER_UK,UK employees,Company is Example Therapeutics Research Ltd
+LS_ER_IE,Ireland salaried,Company is Example Therapeutics Manufacturing Ltd and the pay rate type is salary
+LS_ER_IE_OP,Ireland plant operators,Company is Example Therapeutics Manufacturing Ltd and the worker is covered by the plant collective agreement

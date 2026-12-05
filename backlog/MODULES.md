@@ -23,9 +23,9 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 3 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
+| 1 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | picked | yes |
+| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
+| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 
 ## Data map and knowledge bases
@@ -45,14 +45,17 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
-| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 10 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 3 | CI-007 Cut slow CI runs with parallel database tests and a pre-push check | P1 | in_progress | yes |
+| 4 | AI-046 Share the nightly eval allowance so every scorecard runs | P1 | in_progress | waits on AI-043 |
+| 5 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
+| 6 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
+| 7 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | picked | waits on AI-043 |
+| 8 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 9 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 10 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 11 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 12 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 
@@ -61,14 +64,16 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
-| 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
-| 7 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
-| 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
+| 2 | HR-032 Pay-bearing HR corrections need approval and the pay-change guards | P1 | in_progress | waits on HR-012 |
+| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
+| 4 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
+| 5 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | picked | waits on HR-012 |
+| 6 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
+| 7 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 8 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
+| 9 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
+| 10 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
+| 11 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
 
 ## Finance app
 
@@ -111,10 +116,9 @@ Owns: `health/`, `backlog/health/`.
 | 13 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
 | 14 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
 | 15 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
-| 16 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
-| 17 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 18 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 19 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
+| 16 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
+| 17 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
+| 18 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
 
@@ -129,11 +133,12 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | waits on INT-029 |
-| 2 | INT-042 Carry job title from Workday through to connector targets | P2 | in_progress | yes |
-| 3 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | picked | waits on INT-037, INT-025 |
+| 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | yes |
+| 2 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | in_progress | waits on INT-037, INT-025 |
+| 3 | INT-044 Seal migrate-sync results and stop exact counts reaching the public log | P1 | picked | waits on INT-033 |
 | 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
 | 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 6 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | proposed | waits on INT-026 |
 
 ## Dynamics migration
 
@@ -143,11 +148,10 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 |---|---|---|---|---|
 | 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | yes |
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
-| 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
-| 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
-| 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
-| 7 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
+| 3 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | yes |
+| 4 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
+| 5 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | in_progress | yes |
+| 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-024 |
 
 ## Fabric and analytics
 
@@ -157,13 +161,12 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | in_progress | yes |
+| 1 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | in_progress | waits on FAB-004, FAB-005 |
 | 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
-| 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
-| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
-| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
-| 7 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | yes |
+| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
+| 5 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
+| 6 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
@@ -180,6 +183,7 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 |---|---|---|---|---|
 | 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 | 2 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
+| 3 | TB-015 Show tenant writes that failed their read-back check | P2 | proposed | waits on TB-014 |
 
 ## Module usage and API forecast
 
@@ -194,9 +198,8 @@ Owns: `connections/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | in_progress | yes |
-| 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | yes |
-| 3 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
+| 1 | CONN-002 Read-only broker so Actions jobs read a tenant without holding a token | P1 | in_progress | yes |
+| 2 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
 
 ## Operating model
 
@@ -211,16 +214,23 @@ Owns: `industry/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | IND-004 Full Workday solution for professional services | P2 | in_progress | yes |
-| 2 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
-| 3 | IND-005 Generic baseline Workday solution | P2 | proposed | yes |
-| 4 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
-| 5 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
-| 6 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
-| 7 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
-| 8 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
-| 9 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
-| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
-| 11 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
-| 12 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
-| 13 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |
+| 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 2 | IND-017 Full Workday solution for professional services | P2 | in_progress | yes |
+| 3 | IND-008 Full Workday solution for healthcare providers | P3 | in_progress | yes |
+| 4 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
+| 5 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
+| 6 | IND-011 Full Workday solution for not-for-profit | P3 | in_progress | yes |
+| 7 | IND-012 Full Workday solution for manufacturing and distribution | P3 | in_progress | yes |
+| 8 | IND-013 Full Workday solution for retail and consumer | P3 | in_progress | yes |
+| 9 | IND-014 Full Workday solution for energy and utilities | P3 | in_progress | yes |
+| 10 | IND-015 Full Workday solution for real estate | P3 | in_progress | yes |
+| 11 | IND-019 Full Workday solution for life sciences (pharma) | P3 | in_progress | yes |
+| 12 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
+| 13 | IND-021 Full Workday solution for health insurers | P3 | in_progress | yes |
+| 14 | IND-022 Full Workday solution for insurance brokers and MGAs | P3 | in_progress | yes |
+| 15 | IND-023 Full Workday solution for reinsurers | P3 | in_progress | yes |
+| 16 | IND-024 Full Workday solution for asset managers | P3 | in_progress | yes |
+| 17 | IND-025 Full Workday solution for P&C insurance carriers | P3 | in_progress | yes |
+| 18 | IND-026 Full Workday solution for retail banks | P3 | in_progress | yes |
+| 19 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020, IND-021, IND-022, IND-023, IND-025 |
+| 20 | IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions) | P3 | proposed | waits on IND-024, IND-026 |

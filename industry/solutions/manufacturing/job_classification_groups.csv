@@ -1,0 +1,4 @@
+Group ID,Name,Country,Used for
+MFG_JCG_EEO,EEO-1 job categories,US,Federal workforce reporting for the US plants
+MFG_JCG_BARGAIN,Bargaining unit status,All,"Whether a job sits inside a collective agreement; drives union membership, pay scale and grievance rights"
+MFG_JCG_SAFETY,Safety-sensitive work,All,Jobs that need pre-employment and post-incident drug and alcohol testing and a fitness-for-work check

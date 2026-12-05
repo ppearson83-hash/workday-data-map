@@ -1,0 +1,9 @@
+Sales item ID,Name,Sales item group,Revenue category,Payer financial class,Service line,Unit,List price (USD),How revenue is earned
+HC_SI_CAP_PRIMARY,Primary care capitation,Capitation,HC_RC_CAPITATION,HC_PAY_MCO,HC_SL_PRIMARY,Member per month,38,Recognised in the month of coverage; received a month ahead into 2130
+HC_SI_LAB_PANEL,Reference lab - basic metabolic panel,Reference laboratory,HC_RC_REFLAB,HC_PAY_NONE,HC_SL_MED,Test,22,When the result is reported
+HC_SI_LAB_CBC,Reference lab - complete blood count,Reference laboratory,HC_RC_REFLAB,HC_PAY_NONE,HC_SL_MED,Test,15,When the result is reported
+HC_SI_LAB_COURIER,Reference lab - courier pickup,Reference laboratory,HC_RC_REFLAB,HC_PAY_NONE,HC_SL_MED,Pickup,30,When the pickup is made
+HC_SI_RETAIL_RX,Retail prescription,Retail pharmacy,HC_RC_RETAILRX,HC_PAY_COM,HC_SL_PRIMARY,Prescription,0,At dispensing; paid mostly by pharmacy benefit managers at contracted rates and set per drug by the pharmacy system
+HC_SI_GRANT_CHW,Community health worker programme,Grants,HC_RC_GRANT,HC_PAY_NONE,HC_SL_PRIMARY,Grant year,250000,As grant conditions are met and costs incurred
+HC_SI_CAFE,Cafeteria sales,Cafeteria and parking,HC_RC_CAFE,HC_PAY_NONE,,Daily takings,0,At the point of sale
+HC_SI_PARKING,Visitor parking,Cafeteria and parking,HC_RC_CAFE,HC_PAY_NONE,,Daily takings,0,At the point of sale

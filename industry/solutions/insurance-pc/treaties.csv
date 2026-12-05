@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_TR_CATXL_27_L1,Property catastrophe excess of loss 2027 - first layer,Treaty,"Protects the admitted and specialty carriers above the retention per event; one reinstatement"
+EXC_TR_CATXL_27_L2,Property catastrophe excess of loss 2027 - second layer,Treaty,Sits above the first layer to the modelled one-in-250-year event
+EXC_TR_ESQS_27,E&S casualty 40% quota share 2027,Treaty,Proportional cession with a provisional ceding commission and a sliding scale
+EXC_TR_WCXL_27,Workers' compensation per occurrence excess of loss 2027,Treaty,Protects against a single accident injuring several workers
+EXC_TR_ONQS_27,Ontario auto 25% quota share 2027,Treaty,Proportional cession of the Canadian auto book; funds held by the cedant
+EXC_TR_IC_QS_27,Intercompany 50% quota share 2027,Treaty,Example Specialty cedes half of its property to Example Casualty Insurance Company; eliminated on consolidation
+EXC_TR_NONE,Net retained,Treaty,Business not ceded under any treaty

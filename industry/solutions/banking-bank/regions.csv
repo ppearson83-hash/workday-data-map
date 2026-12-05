@@ -1,0 +1,8 @@
+Region ID,Name,Parent
+BANK_RG_ALL,All regions,
+BANK_RG_UK,United Kingdom,BANK_RG_ALL
+BANK_RG_UK_N,North of England,BANK_RG_UK
+BANK_RG_UK_S,South of England and London,BANK_RG_UK
+BANK_RG_UK_SCOT,Scotland,BANK_RG_UK
+BANK_RG_IE,Ireland,BANK_RG_ALL
+BANK_RG_INTL,International counterparties,BANK_RG_ALL

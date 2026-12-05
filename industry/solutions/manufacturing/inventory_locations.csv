@@ -1,0 +1,5 @@
+Storage location ID,Name,Inventory site,Kind
+MFG_IL_P1_MRO,Plant 1 maintenance spares cage,MFG_LOC_P1_STORES,Bin storage; counted every quarter
+MFG_IL_P1_CONSUM,Plant 1 consumables vending,MFG_LOC_P1_STORES,Point-of-use vending; issues post to the worker's cost center
+MFG_IL_P1_PPE,Plant 1 PPE crib,MFG_LOC_P1_STORES,Issue to worker on induction and replacement
+MFG_IL_UK_MRO,UK plant spares and PPE,MFG_LOC_UK_STORES,Bin storage; counted every quarter

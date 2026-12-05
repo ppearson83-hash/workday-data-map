@@ -1,0 +1,17 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+BANK_CERT_SMF_APPROVAL,Senior manager approval,BANK_CI_UK_REG,,Jobs classified SMF1 to SMF24,The person may not perform the function until the regulators approve; a change of function needs a new approval
+BANK_CERT_IE_PCF,Pre-approval controlled function approval (Ireland),BANK_CI_IE_REG,,Jobs classified as pre-approval controlled functions,Approval before appointment in the Irish bank
+BANK_CERT_FP_ASSESS,Annual fitness and propriety assessment (senior managers),BANK_CI_INTERNAL,12,Senior manager functions,"The firm assesses each senior manager at least once a year; the regulators approved the person, so there is no firm certificate"
+BANK_CERT_IE_FP,Fitness and probity confirmation (Ireland),BANK_CI_INTERNAL,12,Irish pre-approval controlled functions and controlled functions,Due diligence before appointment and the person's yearly confirmation that they still meet the standards
+BANK_CERT_FIT_PROPER,Fitness and propriety certificate (certified staff),BANK_CI_INTERNAL,12,UK certification functions,Issued after the yearly assessment; the person may not perform the function once it lapses
+BANK_CERT_CONDUCT,Conduct rules,BANK_CI_INTERNAL,12,Every job profile,Staff are trained on the conduct rules that apply to them and attest every year
+BANK_CERT_AML,Anti-money laundering and sanctions,BANK_CI_INTERNAL,12,Every job profile,Money laundering regulations: relevant employees are trained regularly
+BANK_CERT_CONSUMER,Customer outcomes and vulnerable customers,BANK_CI_INTERNAL,12,Customer-facing job profiles,Consumer protection rules: staff spot and support customers in vulnerable circumstances
+BANK_CERT_SECAWARE,Information security and data protection,BANK_CI_INTERNAL,12,Every job profile,Operational resilience and data protection
+BANK_CERT_CASH,Cash handling and dual control,BANK_CI_INTERNAL,24,Branch job profiles,Till and vault access only while current
+BANK_CERT_MORTGAGE_QUAL,Mortgage advice qualification,BANK_CI_INSTITUTE,12,Mortgage advisers (UK),Advice is given unsupervised only once qualified and signed off as competent; renewal confirms continuing professional development
+BANK_CERT_IE_MCC,Minimum competency qualification (Ireland),BANK_CI_INSTITUTE,12,Mortgage advisers (Ireland),Recognised qualification plus yearly continuing professional development hours
+BANK_CERT_CREDIT_MANDATE,Credit sanctioning mandate,BANK_CI_INTERNAL,12,Underwriters and relationship managers,Lending authority up to the mandate; lapses if not renewed
+BANK_CERT_DEALER,Treasury dealing mandate and market conduct,BANK_CI_INTERNAL,12,Treasury dealers,Dealing system access only while current
+BANK_CERT_ACCOUNTANT,Professional accountant qualification,BANK_CI_ACCOUNTING,12,Chief financial officer and financial controller,Statutory and regulatory accounts sign-off
+BANK_CERT_AUDIT_QUAL,Internal audit qualification,BANK_CI_AUDIT,36,Head of internal audit and internal auditors,Professional standards for the third line

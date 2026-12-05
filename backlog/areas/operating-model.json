@@ -144,6 +144,33 @@
    ],
    "evidence": "Asked for by the owner on 2026-12-05 after the close checklist merged (FIN-009, pull request 455)",
    "status": "done"
+  },
+  {
+   "id": "OPM-006",
+   "title": "Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map",
+   "type": "build",
+   "problem": "The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.",
+   "outcome": "Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Security groups are in the map's catalogue and held by the task's team; the build fails otherwise",
+    "Cycles name a value chain from the process map and only known tasks; the process map links back to them",
+    "BPMN export has one lane per team and a flow per hand-off, with node tests",
+    "Role level and invented: no tenant data"
+   ],
+   "depends_on": [
+    "OPM-005"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 after OPM-005 went live",
+   "status": "done"
   }
  ]
 }

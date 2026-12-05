@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+HLT_RT_ANNUAL,Annual performance review,"January, after the enrolment season; ratings feed merit and bonus",Goals; values; compliance conduct rating; manager rating; calibration,1 to 5
+HLT_RT_CLINICAL,Clinical quality review,Twice a year for clinical reviewers,Inter-rater reliability score; turnaround; appeal overturn rate; never denial rates,Meets / does not meet
+HLT_RT_PROBATION,End of probation review,"Two weeks before probation ends (Manila; union introductory period)","Goals; outcome: confirm, extend or end",Confirm / extend / end

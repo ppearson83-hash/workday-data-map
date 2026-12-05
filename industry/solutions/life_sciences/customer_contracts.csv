@@ -1,0 +1,12 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+LS_CT_001,LS_CU_001,LS_CO_US,Distribution agreement,1,LS_SI_101_30,1200,9800,USD,2027-01-01,2027-12-31,On shipment
+LS_CT_001,LS_CU_001,LS_CO_US,Distribution agreement,2,LS_SI_101_90,300,28500,USD,2027-01-01,2027-12-31,On shipment
+LS_CT_001,LS_CU_001,LS_CO_US,Distribution agreement,3,LS_SI_CHARGEBACK,0,0,USD,2027-01-01,2027-12-31,Credit notes as chargeback claims are validated
+LS_CT_002,LS_CU_002,LS_CO_US,Distribution agreement,1,LS_SI_204_VIAL,2000,3200,USD,2027-01-01,2027-12-31,On shipment
+LS_CT_002,LS_CU_002,LS_CO_US,Distribution agreement,2,LS_SI_RETURN,0,0,USD,2027-01-01,2027-12-31,Credit notes when returns are received
+LS_CT_003,LS_CU_003,LS_CO_US,Licence and collaboration agreement,1,LS_SI_LIC_310,1,25000000,USD,2027-01-01,2036-12-31,Upfront fee on signature; each milestone when the partner confirms it
+LS_CT_003,LS_CU_003,LS_CO_US,Licence and collaboration agreement,2,LS_SI_ROY_310,0,0,USD,2027-01-01,2036-12-31,Quarterly in arrears from the partner royalty report
+LS_CT_004,LS_CU_004,LS_CO_IE,Contract manufacturing agreement,1,LS_SI_CMO_BATCH,4,250000,EUR,2027-02-01,2028-01-31,Reservation fee on signature; balance on batch acceptance
+LS_CT_005,LS_CU_005,LS_CO_IE,Distribution agreement,1,LS_SI_101_30,200,7600,GBP,2027-01-01,2027-12-31,On shipment
+LS_CT_IC_IE,LS_CO_US,LS_CO_IE,Intercompany agreement,1,LS_SI_IC_SUPPLY,1,0,USD,2027-01-01,2027-12-31,On each shipment at standard cost plus 12 percent
+LS_CT_IC_UK,LS_CO_US,LS_CO_UK,Intercompany agreement,1,LS_SI_IC_RESEARCH,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent

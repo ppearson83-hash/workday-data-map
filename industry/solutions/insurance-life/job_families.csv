@@ -1,0 +1,14 @@
+Job family ID,Name,Summary,Effective date,Inactive
+LIFE_JF_ACT,Actuarial,"Prices products, values reserves and signs the actuarial opinions.",2000-01-01,no
+LIFE_JF_RISK,Risk and compliance,"Runs the risk framework, regulatory compliance and the senior manager regime.",2000-01-01,no
+LIFE_JF_UW,Underwriting,Assesses applications and decides the terms of cover.,2000-01-01,no
+LIFE_JF_CLAIMS,Claims,"Assesses and pays death, disability and critical illness claims.",2000-01-01,no
+LIFE_JF_POLSVC,Policy servicing,"Keeps policies in force: changes, loans, surrenders and customer contact.",2000-01-01,no
+LIFE_JF_AGENCY,Agency and advice,"Licensed agents, registered representatives and advisers who sell and advise.",2000-01-01,no
+LIFE_JF_MKT,Marketing,Product marketing and distribution support.,2000-01-01,no
+LIFE_JF_FIN,Finance,"Accounting, reporting, FP&A and tax.",2000-01-01,no
+LIFE_JF_INV,Investments,Manages the general account and the separate account funds.,2000-01-01,no
+LIFE_JF_PEOPLE,People,"HR, reward and talent.",2000-01-01,no
+LIFE_JF_TECH,Technology,"Policy, valuation and corporate systems.",2000-01-01,no
+LIFE_JF_LEGAL,Legal,Legal counsel and company secretariat.,2000-01-01,no
+LIFE_JF_EXEC,Executive,Group leadership.,2000-01-01,no

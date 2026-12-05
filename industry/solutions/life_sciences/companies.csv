@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+LS_CO_US,Example Therapeutics Inc,1000,USD,US,LS_FY_CAL,LS_CH_GROUP,"Parent: runs clinical development, holds the US marketing authorisations and sells to US wholesalers"
+LS_CO_UK,Example Therapeutics Research Ltd,2000,GBP,GB,LS_FY_CAL,LS_CH_GROUP,Discovery research lab: charges the parent for research at cost plus; claims the UK R&D expenditure credit on the research it decides and directs
+LS_CO_IE,Example Therapeutics Manufacturing Ltd,3000,EUR,IE,LS_FY_CAL,LS_CH_GROUP,"GMP plant: makes and releases product, supplies the parent at a transfer price, sells in Europe and makes batches for other companies"
+LS_CO_ELIM,Example Therapeutics Eliminations,9000,USD,US,LS_FY_CAL,LS_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

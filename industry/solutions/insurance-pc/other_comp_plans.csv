@@ -1,0 +1,10 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+EXC_SAL_US,Salary,US base salary,USD,Pay range of the grade,Regular and fixed-term employees of Example Claims Services LLC
+EXC_SAL_CA,Salary,Canadian base salary,CAD,Pay range of the grade,Employees of Example Casualty Insurance Company of Canada
+EXC_HRLY_US,Hourly,US hourly pay,USD,Hourly rate inside the grade range divided by 2080,"Non-exempt jobs: licensed agents, customer service, billing, payables and interns; overtime at time and a half"
+EXC_COM_AGENT,Commission,Direct agent new business commission,USD,"8% of first-term written premium bound, 2% of retained renewals; paid monthly; clawed back if the policy cancels in the first 90 days",Licensed sales agents with a current resident licence and appointment in the state the policy is written
+EXC_ALW_CAT,Allowance,Catastrophe deployment allowance,USD,"75 USD a day per diem plus a 20% premium on base pay while deployed",Adjusters deployed to a declared catastrophe event
+EXC_ALW_VEHICLE,Allowance,Field vehicle allowance,USD,650 USD a month,Field and catastrophe adjusters and loss control consultants who use their own vehicle
+EXC_ALW_LICENCE,Allowance,Licence and designation fees,USD,"Licence, appointment, continuing education and exam fees paid in full",Every job that needs a licence or designation
+EXC_EXAM_AWARD,One-time payment,Actuarial exam pass award,USD,"2,000 USD per preliminary exam and 4,000 USD per fellowship exam passed, plus a base pay step",Actuarial analysts and interns in the exam programme
+EXC_SAL_STEP,Salary,Actuarial exam step increase,USD,Step on base pay for each exam passed,Actuarial analysts in the exam programme

@@ -17,14 +17,9 @@ def _mod(name, path):
 
 solutions = _mod('industry_solutions', os.path.join(ROOT, 'industry', 'solutions.py'))
 score = _mod('industry_score_sol', os.path.join(ROOT, 'industry', 'score.py'))
-template = _mod('tb_template', os.path.join(ROOT, 'tenantbuild', 'tb', 'template.py'))
+validate = _mod('industry_validate', os.path.join(ROOT, 'industry', 'validate.py'))
 
-INDEX = json.load(open(os.path.join(ROOT, 'industry', 'solutions', 'index.json'), encoding='utf-8'))
-IDS = [s['industry'] for s in INDEX['solutions']]
-# Files that Tenant Build loads with one of its templates: they must pass its reader with no rejected row.
-TEMPLATES = {'locations.csv': 'location', 'location_hierarchy.csv': 'organization', 'cost_centers.csv': 'organization',
-             'supervisory_orgs.csv': 'organization', 'job_families.csv': 'job_family', 'job_family_groups.csv': 'job_family_group',
-             'job_profiles.csv': 'job_profile', 'security_groups.csv': 'security_group', 'domain_policies.csv': 'domain_security_policy'}
+IDS = solutions.keys()
 
 
 def _names(sql):
@@ -42,8 +37,20 @@ def test_index_is_fresh():
     assert r.returncode == 0, r.stderr or r.stdout
 
 
-def test_saas_comes_first():
+def test_saas_golden_template_is_there():
     assert 'saas' in IDS
+
+
+@pytest.mark.parametrize('ind', IDS)
+def test_folder_name_matches_industry(ind):
+    meta = solutions.load(ind)['meta']
+    fw = json.load(open(os.path.join(ROOT, 'industry', 'frameworks.json'), encoding='utf-8'))
+    inds = {i['id']: i for i in fw['industries']}
+    assert meta['industry'] in inds
+    sub = meta.get('sub_sector')
+    if sub:
+        assert sub in {s['id'] for s in inds[meta['industry']]['sub_sectors']}
+    assert ind == (f"{meta['industry']}-{sub}" if sub else meta['industry'])
 
 
 @pytest.mark.parametrize('ind', IDS)
@@ -62,37 +69,83 @@ def test_names_only_real_atlas_objects(ind):
     # Tenant Build's own setup tables (bp definitions, steps, condition rules) are in the setup object list, not the catalog.
     assert sorted(tables - TABLES - SETUP_TABLES) == []
     assert sorted(bps - BPS) == []
-    assert sorted(domains - DOMAINS - {'Job Information'}) == []
+    assert sorted(domains - DOMAINS - validate.EXTRA_DOMAINS) == []
 
 
 @pytest.mark.parametrize('ind', IDS)
-def test_template_files_load_in_tenant_build(ind):
+def test_solution_is_buildable(ind):
+    """IND-004: industry/validate.py finds no gap, and it really looked (fields mapped, relationships followed, rows dry-run)."""
     sol = solutions.load(ind)
-    d = os.path.join(ROOT, 'industry', 'solutions', ind)
-    for f, obj in TEMPLATES.items():
-        if f in sol['files']:
-            rows, rejects = template.read(template.load(obj), open(os.path.join(d, f), encoding='utf-8').read())
-            assert rejects == [], (f, rejects)
-            assert rows, f
+    assert solutions.problems(sol) == []
+    rep = validate.validate(sol, ind, sol['edges'])
+    assert rep['gaps'] == []
+    n = rep['checked']
+    assert n['fields'] >= n['components'] and n['relationships'] > 0 and n['operations'] > 0 and n['dry_run_rows'] > 0, n
+    pub = json.load(open(os.path.join(ROOT, 'industry', 'published', f'{ind}.json'), encoding='utf-8'))
+    assert pub['validation'] == rep
+
+
+def _checklist_gaps(mutate):
+    sol = solutions.load('saas')
+    solutions.problems(sol)
+    mutate(sol['meta'])
+    return validate.validate(sol, 'saas', sol['edges'])['gaps']
+
+
+def test_checklist_coverage_is_enforced():
+    """IND-005: an uncovered area, an unknown id, a double claim or a malformed entry each fail the check."""
+    def drop(m):
+        for c in m['components']:
+            if 'HR-REG' in c.get('covers', []):
+                c['covers'] = [k for k in c['covers'] if k != 'HR-REG'] or ['HR-ORG']
+    assert any(g.startswith('HR-REG') and 'not covered' in g for g in _checklist_gaps(drop))
+
+    def unknown(m):
+        m['components'][0]['covers'] = ['HR-NOPE']
+    assert any('HR-NOPE' in g for g in _checklist_gaps(unknown))
+
+    def double(m):
+        m['not_applicable'] = {'HR-JOB': 'claimed and covered'}
+    assert any(g.startswith('HR-JOB') and 'also marked not applicable' in g for g in _checklist_gaps(double))
+
+    def empty(m):
+        m['components'][0]['covers'] = []
+    assert any('non-empty list' in g for g in _checklist_gaps(empty))
+
+    def notdict(m):
+        m['not_applicable'] = ['HR-ER']
+    assert any('must map a checklist id' in g for g in _checklist_gaps(notdict))
 
 
 @pytest.mark.parametrize('ind', IDS)
 def test_solution_scores_as_its_own_industry(ind):
+    meta = solutions.load(ind)['meta']
     res = score.score(solutions.profile(solutions.load(ind)))
-    assert res['verdict'] == ind
+    industry, sub = meta['industry'], meta.get('sub_sector')
     by = {r['id']: r for r in res['industries']}
-    assert by[ind]['missing'] == [], by[ind]['missing']
     assert by['generic']['missing'] == [], by['generic']['missing']
+    if industry != 'generic':
+        assert res['verdict'] == industry
+        assert by[industry]['missing'] == [], by[industry]['missing']
+    if sub:
+        subs = {s['id']: s for s in by[industry]['sub_sectors']}
+        assert subs[sub]['missing'] == [], subs[sub]['missing']
+        assert max(subs.values(), key=lambda s: s['own_pct'])['id'] == sub
 
 
 @pytest.mark.parametrize('ind', IDS)
 def test_every_framework_recipe_is_built(ind):
     fw = json.load(open(os.path.join(ROOT, 'industry', 'frameworks.json'), encoding='utf-8'))
-    want = {r['id'] for i in fw['industries'] if i['id'] == ind for r in i['recipes']}
+    meta = solutions.load(ind)['meta']
+    ind_fw = next(i for i in fw['industries'] if i['id'] == meta['industry'])
+    want = {r['id'] for r in ind_fw['recipes']}
+    if meta.get('sub_sector'):
+        want |= {r['id'] for s in ind_fw['sub_sectors'] if s['id'] == meta['sub_sector'] for r in s['recipes']}
     assert set(solutions.load(ind)['meta']['recipes']) == want
 
 
-def test_solutions_hold_no_tenant_names():
-    text = open(os.path.join(ROOT, 'industry', 'solutions', 'index.json'), encoding='utf-8').read().lower()
+@pytest.mark.parametrize('ind', IDS)
+def test_solutions_hold_no_tenant_names(ind):
+    text = open(os.path.join(ROOT, 'industry', 'published', f'{ind}.json'), encoding='utf-8').read().lower()
     for word in ('zjgldxrbhk', 'odpimpl', 'next level enterprises', 'advanced solutions', 'pawsworth', 'nle usa', 'pawsome'):
         assert word not in text

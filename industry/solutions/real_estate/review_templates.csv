@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+RE_RT_ANNUAL,Annual performance review,November to December; ratings feed merit and bonus for salaried staff,Goals; values; safety; manager rating; calibration,1 to 5
+RE_RT_UNION,Union probation review,"Two weeks before the 90-day probation ends; the agreement sets pay steps, so there is no merit rating",Attendance; safety; skills sign-off; outcome: confirm or end,Confirm / end
+RE_RT_PROBATION,UK end of probation review,Two weeks before the six-month probation ends,"Goals; outcome: confirm, extend or end",Confirm / extend / end

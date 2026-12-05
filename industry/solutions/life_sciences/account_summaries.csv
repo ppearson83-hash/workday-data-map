@@ -1,0 +1,32 @@
+Summary ID,Name,Parent,Statement
+LS_S_BS,Balance sheet,,Balance sheet
+LS_S_ASSETS,Assets,LS_S_BS,Balance sheet
+LS_S_CASH,Cash and cash equivalents,LS_S_ASSETS,Balance sheet
+LS_S_AR,Receivables and contract assets,LS_S_ASSETS,Balance sheet
+LS_S_INV,Inventories,LS_S_ASSETS,Balance sheet
+LS_S_PREPAID,Prepaids and other current assets,LS_S_ASSETS,Balance sheet
+LS_S_NCA,Non-current assets,LS_S_ASSETS,Balance sheet
+LS_S_INTANG,Intangible assets (acquired compounds and product rights),LS_S_NCA,Balance sheet
+LS_S_IC_A,Intercompany assets,LS_S_ASSETS,Balance sheet
+LS_S_LIAB,Liabilities,LS_S_BS,Balance sheet
+LS_S_AP,Payables and accruals,LS_S_LIAB,Balance sheet
+LS_S_CLINACC,Clinical and gross-to-net accruals,LS_S_LIAB,Balance sheet
+LS_S_DEFREV,Deferred revenue,LS_S_LIAB,Balance sheet
+LS_S_TAXL,Tax and payroll liabilities,LS_S_LIAB,Balance sheet
+LS_S_NCL,Non-current liabilities,LS_S_LIAB,Balance sheet
+LS_S_IC_L,Intercompany liabilities,LS_S_LIAB,Balance sheet
+LS_S_EQUITY,Equity,LS_S_BS,Balance sheet
+LS_S_PL,Income statement,,Income statement
+LS_S_REV,Revenue,LS_S_PL,Income statement
+LS_S_GTN,Gross-to-net deductions,LS_S_REV,Income statement
+LS_S_COGS,Cost of goods sold,LS_S_PL,Income statement
+LS_S_OPEX,Operating expenses,LS_S_PL,Income statement
+LS_S_PEOPLE,People costs,LS_S_OPEX,Income statement
+LS_S_RD,Research and development spend,LS_S_OPEX,Income statement
+LS_S_SM,Selling and medical affairs spend,LS_S_OPEX,Income statement
+LS_S_FAC,Facilities and technology,LS_S_OPEX,Income statement
+LS_S_GA,General and administrative,LS_S_OPEX,Income statement
+LS_S_DA,Depreciation and amortisation,LS_S_OPEX,Income statement
+LS_S_OTHER,Other income and expense,LS_S_PL,Income statement
+LS_S_TAX,Income tax,LS_S_PL,Income statement
+LS_S_STAT,Statistics,,Statistical

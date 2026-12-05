@@ -11,3 +11,12 @@ SAAS CFO,User-based,,Final approver above the thresholds on the business process
 SAAS Finance Auditor,User-based,,Read-only access to accounting for auditors
 SAAS Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
 SAAS Revenue Integrations,Integration system,,"Integration accounts for the CRM, metering, gateway and cloud provider feeds"
+SAAS Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+SAAS Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+SAAS Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+SAAS HR Administrator,User-based,,"Keeps locations, supervisory organisations and the job catalogue after go-live"
+SAAS HR Partner,Role-based constrained,SAAS HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+SAAS Compensation Partner,Role-based constrained,SAAS Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+SAAS Absence Partner,Role-based constrained,SAAS Absence Partner,Approves leave of absence and corrects time off for their organisations
+SAAS Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+SAAS People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning and the background check vendor"

@@ -1,0 +1,15 @@
+Job family ID,Name,Summary,Effective date,Inactive
+RTL_JF_STOREMGMT,Store management,"Runs a store or a district: sales, people, stock and standards.",2000-01-01,no
+RTL_JF_STOREASSOC,Store associates,"Serves customers, runs the tills and fills the shelves.",2000-01-01,no
+RTL_JF_VM,Visual merchandising,Sets the floor and the windows to the merchandising plan.,2000-01-01,no
+RTL_JF_DIST,Distribution,"Receives, stores, picks and ships stock to stores and customers.",2000-01-01,no
+RTL_JF_ECOM,E-commerce,Runs the online store and the marketplaces.,2000-01-01,no
+RTL_JF_CS,Customer service,"Answers customers about orders, returns and gift cards.",2000-01-01,no
+RTL_JF_BUYING,Buying,Chooses the range and buys it from suppliers.,2000-01-01,no
+RTL_JF_PLANNING,Planning and allocation,Plans stock by store and week and allocates it.,2000-01-01,no
+RTL_JF_MKT,Marketing and loyalty,"Promotions, campaigns and the loyalty programme.",2000-01-01,no
+RTL_JF_LP,Loss prevention,Protects stock and cash and investigates losses.,2000-01-01,no
+RTL_JF_FIN,Finance,"Sales audit, accounting, payables and control.",2000-01-01,no
+RTL_JF_PEOPLE,People,"People partnering, payroll, time and scheduling.",2000-01-01,no
+RTL_JF_TECH,Retail technology,"Point of sale, store systems and integrations.",2000-01-01,no
+RTL_JF_EXEC,Executive,Runs the company.,2000-01-01,no

@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+BANK_AS_CHART,Example Harbour Bank chart of accounts,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE;BANK_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+BANK_AS_REG,Regulatory reporting view,BANK_CO_PLC;BANK_CO_CARDS;BANK_CO_IE;BANK_CO_ELIM,"Alternate summaries in the order of the prudential returns, so the regulatory platform maps once"

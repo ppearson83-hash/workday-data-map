@@ -62,8 +62,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'  # node:sqlite for nl2sql/test/budget.test.mjs (AI-044)
-      - name: Test committed data
-        run: python -m pytest -q
+      # CI-007: pytest runs once, after the drift check below. That check fails unless the rebuild left every file
+      # in the checkout as committed, so the rebuilt data it tests is the committed data byte for byte (the test run
+      # that used to come first here repeated the same 3 minutes on the same files).
       - name: Validate the knowledge base snapshots
         # Fails on any contract error: a snapshot file changed without its kb_manifest.json
         # (integrity) or a key that is malformed or does not resolve (content, MAP-017).
@@ -83,7 +84,14 @@ jobs:
           fi
           untracked=$(git ls-files --others --exclude-standard -- data/ mcp/data/ kb/reports/)
           if [ -n "$untracked" ]; then echo "::error::Rebuild created untracked files: $untracked"; exit 1; fi
-      - name: Test rebuilt data
+          # The rebuild also writes generated files elsewhere (.github/ci/suites.json "generated", e.g.
+          # health/catalogue.json, nl2sql/schema.mjs): nothing anywhere in the checkout may differ from the commit.
+          changed=$(git status --porcelain --untracked-files=all)
+          if [ -n "$changed" ]; then
+            echo "::error::The rebuild changed or created files outside data/ (commit them after running pipeline/run.sh):"
+            echo "$changed"; git diff --stat; exit 1
+          fi
+      - name: Test the data (committed and rebuilt are identical, checked above)
         run: python -m pytest -q
       - name: Publish boundary (SEC-003) - list served files, fail on anything outside the allow-list
         run: node pipeline/publish.mjs

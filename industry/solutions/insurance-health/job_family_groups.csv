@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+HLT_JFG_HCS,Health care services,Clinical and pharmacy jobs.,HLT_JF_CLINICAL;HLT_JF_PHARMACY,2000-01-01,no
+HLT_JFG_OPS,Operations,Claims and service jobs.,HLT_JF_CLAIMS;HLT_JF_SERVICE,2000-01-01,no
+HLT_JFG_MARKETS,Markets,"Sales, network and actuarial jobs.",HLT_JF_SALES;HLT_JF_NETWORK;HLT_JF_ACTUARIAL,2000-01-01,no
+HLT_JFG_CORP,Corporate,"Finance, people, compliance and technology jobs.",HLT_JF_ACCT;HLT_JF_PREMIUM;HLT_JF_FPA;HLT_JF_PEOPLE;HLT_JF_COMPLIANCE;HLT_JF_TECH,2000-01-01,no

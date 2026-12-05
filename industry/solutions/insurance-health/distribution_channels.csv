@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_DC_BROKER,Broker,Distribution channel,Appointed brokers paid commission by the commission system
+HLT_DC_DIRECT,Direct,Distribution channel,Employed sales staff and online enrolment
+HLT_DC_EXCHANGE,Public exchange,Distribution channel,Individual enrolment through the public exchange
+HLT_DC_GOVENROL,Government enrolment,Distribution channel,State auto-assignment and member choice for state managed care

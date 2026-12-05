@@ -1,0 +1,16 @@
+Matrix row ID,GxP classification,Job profiles,Course,Requirement,Due (days after hire or job change),Blocks until complete
+LS_TM_01,LS_JCL_NONE,,LS_LC_DATAINT,Required,30,Nothing; reported on the compliance dashboard
+LS_TM_02,LS_JCL_GMP,,LS_LC_GMP_INDUCT,Required,5,Entry to production and QC areas
+LS_TM_03,LS_JCL_GMP,,LS_LC_GMP_ANNUAL,Required,365,GxP task sign-off in the QMS once the qualification expires
+LS_TM_04,LS_JCL_GMP,,LS_LC_DATAINT,Required,14,Batch record and lab notebook sign-off
+LS_TM_05,LS_JCL_GMP,LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST,LS_LC_GOWNING,Required,14,Entry to grade A/B areas
+LS_TM_06,LS_JCL_GMP,LS_JP_PRODOP;LS_JP_PRODSUP,LS_LC_BATCH_OJT,Required,56,Unsupervised batch record steps
+LS_TM_07,LS_JCL_GMP,LS_JP_QP;LS_JP_QAMGR,LS_LC_QP_RELEASE,Required,30,Batch certification
+LS_TM_08,LS_JCL_GMP,LS_JP_QAMGR;LS_JP_QP;LS_JP_PRODSUP,LS_LC_SOP_QA_001,Required,14,Approving deviations
+LS_TM_09,LS_JCL_GCP,,LS_LC_GCP,Required,7,Access to study systems and site visits
+LS_TM_10,LS_JCL_GCP,LS_JP_CRA;LS_JP_CTM;LS_JP_MEDMON,LS_LC_PROTOCOL,Required,14,First monitoring visit on the study
+LS_TM_11,LS_JCL_GLP,,LS_LC_GLP,Required,14,Generating GLP study data
+LS_TM_12,LS_JCL_GLP,LS_JP_LABTECH,LS_LC_DG,Required,30,Packing samples for shipment
+LS_TM_13,LS_JCL_GVP,,LS_LC_PV,Required,7,Nothing; overdue is escalated to the QPPV
+LS_TM_14,LS_JCL_HCP,,LS_LC_HCP,Required,7,Meeting or paying a healthcare professional
+LS_TM_15,LS_JCL_CSV,,LS_LC_CSV,Required,30,Approving validation documents

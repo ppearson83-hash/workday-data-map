@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+NFP_CU_001,Government aid agency (example),NFP_CO_US,NFP_RG_US,USD,Grant claim 60 days,Institutional funder
+NFP_CU_002,Placeholder Trust (example),NFP_CO_UK,NFP_RG_UK,GBP,Net 45,Institutional funder
+NFP_CU_003,Example Community Water Network (example),NFP_CO_KE,NFP_RG_KE_WEST,KES,Net 30,Member organisation
+NFP_CU_004,Sample County Water Board (example),NFP_CO_KE,NFP_RG_KE_WEST,KES,Net 30,Training and consultancy client
+NFP_CU_005,Fictional Schools Trust (example),NFP_CO_KE,NFP_RG_KE_COAST,KES,Net 30,Member organisation
