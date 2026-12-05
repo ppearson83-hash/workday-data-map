@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+IB_ET_REGULAR,Employee,Regular,Permanent staff in the UK broker and the MGA,
+IB_ET_FIXED,Employee,Fixed term,Cover for parental leave and renewal-season peaks; end date required,
+IB_ET_APPRENTICE,Employee,Apprentice,Two-year insurance apprentices working towards the entry qualification,"""Paid hourly; may not give advice or bind until qualified and signed off"""
+IB_CWT_DIRECTOR,Contingent worker,Independent director,The cell company's non-executive directors in Bermuda,"""Fee paid by the cell company; held for the board register, conflicts and fit and proper checks only"""
+IB_CWT_TEMP,Contingent worker,Agency temporary,Account handling and credit control temps in renewal season,"""Supplier and end date required; no client money or binding system access"""
+IB_CWT_ADJUSTER,Contingent worker,Independent adjuster,Licensed adjusters engaged by the MGA for claim surges,"""Must hold an adjuster licence for the state before assignment"""

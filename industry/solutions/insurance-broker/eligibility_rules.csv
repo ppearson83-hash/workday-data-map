@@ -1,0 +1,6 @@
+Rule ID,Name,Condition
+IB_ER_UK_STAFF,UK employees not on producer commission,Company is Example Risk Partners Ltd and the job family is not Producers
+IB_ER_UK_PRODUCERS,UK producers,Company is Example Risk Partners Ltd and the job family is Producers
+IB_ER_US_STAFF,US employees not on producer commission,Company is Example Specialty Underwriting LLC and the job family is not Producers
+IB_ER_US_PRODUCERS,US MGA producers,Company is Example Specialty Underwriting LLC and the job family is Producers
+IB_ER_US_UW,MGA underwriters,Company is Example Specialty Underwriting LLC and the job family is Underwriting (MGA)

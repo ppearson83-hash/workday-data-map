@@ -1,0 +1,25 @@
+Group name,Type,Role,Comment
+IB Accountant,Role-based constrained,IB Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+IB Controller,Role-based constrained,IB Controller,Approves journals and closes periods for their companies
+IB Revenue Accountant,Role-based constrained,IB Revenue Accountant,"""Sets up fee agreements, runs fee recognition and estimates contingent and profit commission"""
+IB Billing Specialist,Role-based constrained,IB Billing Specialist,Creates fee invoices and credit notes for their companies
+IB Collections Specialist,Role-based constrained,IB Collections Specialist,Applies fee receipts and works overdue accounts
+IB AP Specialist,Role-based constrained,IB AP Specialist,Enters supplier invoices and runs payments for their companies
+IB Client Money Controller,Role-based constrained,IB Client Money Controller,"""Approves client money and premium trust payments and signs the daily client money reconciliation; cannot initiate a payment they approve"""
+IB Cost Center Manager,Role-based constrained,IB Cost Center Manager,Approves spend for their cost centers
+IB Fee Desk,User-based,,Checks fee agreements and captive management agreements before revenue set-up
+IB CFO,User-based,,Final approver above the thresholds on the business processes
+IB Cell Company Actuary,User-based,,The appointed actuary's delegate: approves actuarial and IFRS 17 batches for the cell company
+IB Compliance Officer,User-based,,"""Keeps the certification and licence registers, signs fit and proper assessments, sees conduct cases"""
+IB Finance Auditor,User-based,,Read-only access to accounting for auditors and the client money auditor
+IB Finance Setup Admin,User-based,,"""Maintains accounts, worktags, posting rules, books and bank accounts"""
+IB Broking Integrations,Integration system,,"""Integration accounts for the broking system, MGA policy administration, claims, actuarial, IFRS 17, custodian and bank feeds"""
+IB Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+IB Security Administrator,User-based,,"""Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"""
+IB Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+IB HR Administrator,User-based,,"""Keeps locations, supervisory organisations, the job catalogue, certifications and learning topics after go-live"""
+IB HR Partner,Role-based constrained,IB HR Partner,"""Runs hires, job changes, leave, cases and terminations for the organisations they support"""
+IB Compensation Partner,Role-based constrained,IB Compensation Partner,Approves pay outside the range and producer commission splits; runs the merit cycle
+IB Absence Partner,Role-based constrained,IB Absence Partner,Approves leave of absence and corrects time off for their organisations
+IB Manager,Role-based constrained,Manager,"""Managers act for their own teams: propose changes, approve time off, write reviews"""
+IB People Integrations,Integration system,,"""Integration accounts for payroll providers, the commission engine, identity provisioning, the licensing registry, the background screening vendor and the learning provider"""

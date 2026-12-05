@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+IB_TO_UK_HOL,UK annual leave,GB,Days,"""25 days plus bank holidays, rising to 28 after five years; pro rata for part time""",Up to 5 days to 31 March,UK employees
+IB_TO_UK_SICK,UK company sick pay,GB,Days,"""15 days full pay a year, then statutory sick pay""",None,UK employees after probation
+IB_TO_UK_STUDY,Qualification study leave,GB,Days,"""One study day before each exam and the exam day itself, for the entry qualification, the diploma and chartered status""",None,UK employees in client-facing regulated jobs and apprentices
+IB_TO_US_PTO,US paid time off,US,Days,"""20 days a year, accrued each pay period""",Up to 5 days,US employees
+IB_TO_US_SICK,US paid sick time,US,Hours,"""1 hour per 30 worked, up to 56 hours a year (New York rule applied in every state)""",Up to 40 hours,US employees
+IB_TO_US_CE,Continuing education time,US,Hours,"""Up to 24 hours every two years for licence continuing education, paid""",None,Licensed US employees
+IB_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Employees in every company

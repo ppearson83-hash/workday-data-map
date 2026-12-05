@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+IB_JC_CLIENT,Client-facing regulated,"""Jobs that advise clients, arrange or place insurance, or bind risks; licensing, qualification and CPD rules apply"""
+IB_JC_CERTIFIED,Certified function,Jobs the firm must certify as fit and proper every year before the holder performs them
+IB_JC_SENIOR,Senior manager function,Jobs that need the regulator's approval before the holder starts and carry a statement of responsibilities
+IB_JC_SUPPORT,Support,"""Finance, people, technology and operations jobs; conduct rules apply to everyone"""

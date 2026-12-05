@@ -1,0 +1,41 @@
+Rule set,Posting rule type,When,Ledger account
+IB_PR_STANDARD,Revenue category to revenue,Revenue category is any IB_RC_ value,Revenue account on revenue_categories.csv
+IB_PR_STANDARD,Revenue category to deferred revenue,"Revenue category is IB_RC_FEES, IB_RC_CAPTIVE, IB_RC_CONSULT or IB_RC_PREMIUM",Deferred revenue account on revenue_categories.csv
+IB_PR_STANDARD,Spend category to expense,Spend category is any IB_SC_ value,Expense account on spend_categories.csv
+IB_PR_STANDARD,Receivables,Every customer invoice (fees only; premium never goes through Workday invoicing),1100
+IB_PR_STANDARD,Unbilled receivable,Fee earned before it is invoiced,1120
+IB_PR_STANDARD,Unapplied cash,Fee receipt not yet matched,1130
+IB_PR_STANDARD,Payables,Every supplier invoice,2000
+IB_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+IB_PR_STANDARD,Expense report payable,Every expense report,2050
+IB_PR_STANDARD,Bank and cash,Settlement from an office bank account,1000
+IB_PR_STANDARD,Client money bank,Settlement from a client money bank account (insurer settlements and return premiums only),1050
+IB_PR_STANDARD,Premium trust bank,Settlement from a premium trust account (carrier remittances only),1060
+IB_PR_STANDARD,Sales tax payable,VAT on fee invoices,2200
+IB_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1250
+IB_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+IB_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+IB_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+IB_PR_STANDARD,Unrealised currency gain or loss,"Period-end revaluation, including US dollar client money and insurer balances",7030
+IB_PR_STANDARD,Translation adjustment,Translation of IB_CO_US and IB_CO_CELL,3200
+IB_PR_STANDARD,Retained earnings,Year-end close,3100
+IB_PR_STANDARD,Bad debt write-off,Fee receivable write-off,6320
+IB_PR_STANDARD,Payroll salaries,Pay results earnings,6000
+IB_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+IB_PR_STANDARD,Producer commission,"Producer commission earnings in pay results, by producer code",6030
+IB_PR_STANDARD,Deferred cost - producer commission,Producer commission on a multi-year fee agreement,1220
+IB_PR_BROKING,Premium debit,Broking system premium event: client debited for gross premium,1150 against 2060 and 4000
+IB_PR_BROKING,Commission shared,Placement with an introducer split,5000 against 2090
+IB_PR_BROKING,Insurer settlement,Insurer statement paid from client money,2060 against 1050
+IB_PR_BROKING,Commission transfer,Earned commission moved from client money to the office account,1000 against 1050
+IB_PR_BROKING,Claims monies,Claim received from an insurer and paid to the client,1050 against 2070
+IB_PR_MGA,Bound premium,Bordereau line: premium bound under a binding authority,1190 against 2120 and 4020
+IB_PR_MGA,Carrier remittance,Monthly bordereau settlement from the premium trust account,2120 against 1060
+IB_PR_MGA,Profit commission estimate,Quarterly binder loss ratio estimate,1180 against 4050
+IB_PR_CELL,Written premium,Cell premium written,1350 against 2500
+IB_PR_CELL,Earned premium,Monthly earning of unearned premium,2500 against 4100
+IB_PR_CELL,Case reserve movement,Claims administrator reserve change,5020 against 2510
+IB_PR_CELL,IBNR movement,Actuary's quarterly IBNR certification,5040 against 2520
+IB_PR_CELL,Reinsurance cession,Quota share cession of written premium,4110 against 2550
+IB_PR_CELL,Reinsurance recovery,Reinsurers' share of claims reserves,1310 against 5060
+IB_PR_CELL,Acquisition cost deferral,Fronting and brokerage costs deferred and released with premium,1320 against 5050

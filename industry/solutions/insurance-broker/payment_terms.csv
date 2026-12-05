@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+IB_PTERM_NET30,Net 30,30,Fee invoices to commercial clients
+IB_PTERM_INCEPTION,Due at inception,0,"Placement fees and cell premium, due on the inception date"
+IB_PTERM_NET60,Net 60,60,Corporate risk clients with negotiated terms

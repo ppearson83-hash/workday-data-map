@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+IB_RT_ANNUAL,Annual performance and conduct review,"""November to December; the conduct rating feeds the fit and proper certification, bonus malus and merit""",Business results; customer outcomes; conduct rating; manager rating; calibration,"""Performance 1 to 5; conduct: meets, needs improvement, breach"""
+IB_RT_FIT_PROPER,Annual fit and proper assessment,Eight weeks before each certificate expires,"""Competence (qualifications, CPD); honesty and integrity (checks, breaches); financial soundness (credit check)""",Fit and proper / not fit and proper
+IB_RT_PRODUCER,Producer quarterly scorecard,Each quarter,New business against target; file quality audit; commission splits agreed in writing,1 to 5
+IB_RT_PROBATION,End of probation review,Two weeks before probation ends (UK),"""Goals; outcome: confirm, extend or end""",Confirm / extend / end

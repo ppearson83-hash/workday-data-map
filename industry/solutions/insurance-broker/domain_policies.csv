@@ -1,0 +1,191 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,IB Finance Setup Admin,View and modify,None
+Set Up: Accounts,IB Controller,View only,None
+Set Up: Accounting Rules,IB Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,IB Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,IB Finance Setup Admin,View and modify,None
+Set Up: Currencies,IB Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,IB Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,IB Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,IB Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,IB Finance Setup Admin,View and modify,None
+Set Up: Sale Item,IB Finance Setup Admin,View and modify,None
+Set Up: Sale Item,IB Broking Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,IB Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,IB Fee Desk,View and modify,None
+Set Up: Advanced Revenue Allocations,IB Revenue Accountant,View and modify,None
+Set Up: Account Certifications,IB Controller,View and modify,None
+Set Up: Bank Reconciliation,IB Controller,View and modify,None
+Set Up: Consolidation,IB Controller,View and modify,None
+Set Up: Tax,IB Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,IB Revenue Accountant,View only,None
+Process: Customer Contract - View,IB Fee Desk,View only,None
+Process: Customer Contract - View,IB Broking Integrations,None,Get and put
+Process: Revenue Schedule - View,IB Revenue Accountant,View only,None
+Process: Revenue Schedule - View,IB Finance Auditor,View only,None
+Process: Billing Schedule - View,IB Billing Specialist,View only,None
+Process: Customer Invoice - View,IB Billing Specialist,View only,None
+Process: Customer Invoice - View,IB Collections Specialist,View only,None
+Process: Customer Invoice - Collections,IB Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,IB Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,IB Broking Integrations,None,Get and put
+Process: Customer Payment Auto-Application,IB Collections Specialist,View and modify,None
+Process: Supplier Invoice,IB AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,IB AP Specialist,View and modify,None
+Process: Bank Reconciliation,IB Accountant,View and modify,None
+Process: Bank Statement - View,IB Accountant,View only,None
+Process: Accounting Center,IB Broking Integrations,None,Get and put
+Process: Accounting Center,IB Accountant,View only,None
+Process: Intercompany,IB Accountant,View and modify,None
+Process: Accounting Adjustment - View,IB Accountant,View only,None
+Process: Business Asset Accounting,IB Accountant,View and modify,None
+Reports: Financial Accounting,IB Accountant,View only,None
+Reports: Financial Accounting,IB Controller,View only,None
+Reports: Financial Accounting,IB CFO,View only,None
+Reports: Financial Accounting,IB Finance Auditor,View only,None
+Reports: Revenue,IB Revenue Accountant,View only,None
+Reports: Revenue,IB CFO,View only,None
+Reports: Billing,IB Billing Specialist,View only,None
+Reports: Customer,IB Collections Specialist,View only,None
+Reports: Organization Customer Contract,IB Revenue Accountant,View only,None
+Reports: Banking,IB Controller,View only,None
+Reports: Currency Rates,IB Accountant,View only,None
+Customer Central Webservice,IB Broking Integrations,None,Get and put
+Manage: Company,IB Tenant Build Team,View and modify,None
+Manage: Location,IB Tenant Build Team,View and modify,None
+Manage: Cost Center,IB Tenant Build Team,View and modify,None
+Maintain: Org Designs,IB Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,IB Tenant Build Team,View and modify,None
+Manage: Region,IB Tenant Build Team,View and modify,None
+Manage: Custom Organization,IB Tenant Build Team,View and modify,None
+Set Up: Spend Categories,IB Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,IB Tenant Build Team,View and modify,None
+Set Up: Customer Categories,IB Tenant Build Team,View and modify,None
+Job Information,IB Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,IB Tenant Build Team,View and modify,None
+Security Configuration,IB Tenant Build Team,View and modify,None
+Business Process Administration,IB Tenant Build Team,View and modify,None
+Custom Field Management,IB Tenant Build Team,View and modify,None
+Custom Report Creation,IB Tenant Build Team,View and modify,None
+Integration Configuration,IB Tenant Build Team,View and modify,None
+Manage: Project,IB Tenant Build Team,View and modify,None
+Manage: Project,IB Accountant,View and modify,None
+Manage: Project,IB Controller,View only,None
+Manage: Company,IB Finance Setup Admin,View and modify,None
+Manage: Cost Center,IB Finance Setup Admin,View and modify,None
+Maintain: Org Designs,IB Finance Setup Admin,View and modify,None
+Manage: Region,IB Finance Setup Admin,View and modify,None
+Manage: Custom Organization,IB Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,IB Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,IB Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,IB Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,IB Tenant Build Team,View and modify,None
+Security Configuration,IB Security Administrator,View and modify,None
+Set Up: Assignable Roles,IB Security Administrator,View and modify,None
+Business Process Administration,IB Security Administrator,View and modify,None
+Integration Configuration,IB Security Administrator,View and modify,None
+Custom Report Creation,IB Report Writer,View and modify,None
+Custom Field Management,IB Report Writer,View and modify,None
+Manage: Location,IB HR Administrator,View and modify,None
+Manage: Supervisory Organization,IB HR Administrator,View and modify,None
+Job Information,IB HR Administrator,View and modify,None
+Set Up: Job,IB HR Administrator,View and modify,None
+Set Up: Job,IB Tenant Build Team,View and modify,None
+Set Up: Compensation General,IB Compensation Partner,View only,None
+Set Up: Compensation General,IB HR Administrator,View and modify,None
+Set Up: Compensation General,IB Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,IB HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,IB Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,IB HR Administrator,View and modify,None
+Set Up: Compensation Packages,IB Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,IB HR Administrator,View and modify,None
+Set Up: Merit and Bonus,IB Tenant Build Team,View and modify,None
+Set Up: Stock,IB HR Administrator,View and modify,None
+Set Up: Stock,IB Tenant Build Team,View and modify,None
+Set Up: Time Tracking,IB HR Administrator,View and modify,None
+Set Up: Time Tracking,IB Tenant Build Team,View and modify,None
+Set Up: Calendar,IB HR Administrator,View and modify,None
+Set Up: Calendar,IB Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),IB Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),IB HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),IB Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,IB HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,IB Tenant Build Team,View and modify,None
+Set Up: Onboarding,IB HR Administrator,View and modify,None
+Set Up: Onboarding,IB Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,IB HR Administrator,View and modify,None
+Set Up: Skills and Experience,IB Tenant Build Team,View and modify,None
+Set Up: Goals,IB HR Administrator,View and modify,None
+Set Up: Goals,IB Tenant Build Team,View and modify,None
+Worker Data: Terminations,IB HR Partner,View and modify,None
+Worker Data: Terminations,IB HR Administrator,View and modify,None
+Worker Data: Terminations,IB Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,IB HR Partner,View and modify,None
+Worker Data: Probation Periods,IB HR Administrator,View and modify,None
+Worker Data: Leave of Absence,IB Absence Partner,View and modify,None
+Worker Data: Leave of Absence,IB HR Administrator,View and modify,None
+Worker Data: Leave of Absence,IB Tenant Build Team,View and modify,None
+Worker Data: All Positions,IB HR Partner,View and modify,None
+Worker Data: All Positions,IB Manager,View only,None
+Worker Data: All Positions,IB Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,IB HR Partner,View and modify,None
+Worker Data: Current Staffing Information,IB Manager,View only,None
+Worker Data: Current Staffing Information,IB Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,IB People Integrations,None,Get only
+Worker Data: Compensation Pay Range,IB Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,IB Manager,View only,None
+Worker Data: Compensation Management,IB Compensation Partner,View and modify,None
+Worker Data: Compensation Management,IB People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),IB Manager,View only,None
+Worker Data: Time Off (Time Off Balances),IB Absence Partner,View only,None
+Worker Data: Skills and Experience,IB Manager,View only,None
+Worker Data: Skills and Experience,IB HR Partner,View and modify,None
+Worker Data: Performance Reviews,IB Manager,View and modify,None
+Worker Data: Performance Reviews,IB HR Partner,View only,None
+Worker Data: Employee Goals,IB Manager,View and modify,None
+Worker Data: Onboarding,IB HR Partner,View only,None
+Worker Data: Background Check Status,IB HR Partner,View only,None
+Worker Data: Background Check Status,IB People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),IB People Integrations,None,Get only
+Worker Data: Benefit Eligibility,IB HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,IB Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,IB HR Partner,View only,None
+Set Up: Bank Entity,IB Tenant Build Team,View and modify,None
+Set Up: Bank Entity,IB Finance Setup Admin,View and modify,None
+Set Up: Bank Entity,IB Client Money Controller,View only,None
+Process: Bank Reconciliation,IB Client Money Controller,View and modify,None
+Process: Bank Statement - View,IB Client Money Controller,View only,None
+Process: Supplier Invoice Payment/Settlement,IB Client Money Controller,View and modify,None
+Reports: Banking,IB Client Money Controller,View only,None
+Reports: Financial Accounting,IB Client Money Controller,View only,None
+Reports: Financial Accounting,IB Cell Company Actuary,View only,None
+Process: Accounting Center,IB Cell Company Actuary,View and modify,None
+Process: Accounting Adjustment - View,IB Client Money Controller,View only,None
+Set Up: Supplier Administration,IB Tenant Build Team,View and modify,None
+Set Up: Supplier Administration,IB Finance Setup Admin,View and modify,None
+Set Up: Supplier Maintenance,IB AP Specialist,View and modify,None
+Set Up: Supplier Maintenance,IB Tenant Build Team,View and modify,None
+View: Supplier,IB AP Specialist,View only,None
+View: Supplier,IB Controller,View only,None
+Reports: Supplier,IB AP Specialist,View only,None
+Set Up: Learning,IB HR Administrator,View and modify,None
+Set Up: Learning,IB Tenant Build Team,View and modify,None
+Person Data: Learning,IB Compliance Officer,View only,None
+Person Data: Learning,IB People Integrations,None,Get and put
+Reports: Learning Record,IB Compliance Officer,View only,None
+Person Data: Certifications,IB Compliance Officer,View and modify,None
+Person Data: Certifications,IB HR Partner,View only,None
+Person Data: Certifications,IB People Integrations,None,Get and put
+Person Data: Licenses,IB Compliance Officer,View and modify,None
+Person Data: Licenses,IB People Integrations,None,Get and put
+Set Up: Skills and Experience,IB Compliance Officer,View only,None
+Worker Data: Background Check Status,IB Compliance Officer,View only,None
+Worker Data: Current Staffing Information,IB Compliance Officer,View only,None
+Worker Data: Performance Reviews,IB Compliance Officer,View only,None
+Set Up: Help Case Management,IB HR Administrator,View and modify,None
+Set Up: Help Case Management,IB Tenant Build Team,View and modify,None
+Process: Help Cases,IB HR Partner,View and modify,None
+Process: Help Cases,IB Compliance Officer,View and modify,None
+Reports: Help Case Management,IB HR Partner,View only,None
+Reports: Help Case Management,IB Compliance Officer,View only,None
+Worker Data: Contingent Worker Assignment Details,IB HR Partner,View and modify,None

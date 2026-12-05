@@ -1,0 +1,5 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+IB_WS_UK35,UK standard 35 hours,35,"""Monday to Friday, 9:00 to 17:00 with an hour for lunch""",UK employees
+IB_WS_US40,US standard 40 hours,40,"""Monday to Friday, 8 hours a day""",US employees
+IB_WS_CLAIMS_OOH,Out-of-hours claims line,0,"""One week in six on call, 17:00 to 9:00 and weekends; calls logged as on-call time""",Claims advocates on the rota (alongside IB_WS_UK35)
+IB_WS_MARKET,Market quarter days,35,"""Monday to Friday; on the four market quarter days placing brokers work to the bureau cut-off, with time off in lieu""",Wholesale placing

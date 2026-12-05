@@ -1,0 +1,6 @@
+Case type ID,Name,Who sees it,What happens
+IB_CASE_CONDUCT,Conduct rule breach,Compliance officer and HR partner,"""Investigation; outcome recorded; the firm notifies the regulator of breaches that lead to disciplinary action, and the breach appears in regulatory references for six years"""
+IB_CASE_DISCIPLINARY,Disciplinary,HR partner and manager,"""Investigation, hearing and appeal; a precautionary suspension uses leave type IB_LV_SUSPENSION"""
+IB_CASE_GRIEVANCE,Grievance,HR partner,Informal stage then formal hearing and appeal
+IB_CASE_WHISTLE,Whistleblowing disclosure,Whistleblowing champion (a non-executive) only,Kept confidential from the line; outcome reported to the board
+IB_CASE_REGREF,Regulatory reference request,HR partner and compliance officer,"""References given within six weeks of a request, covering six years, including any breach findings"""

@@ -1,0 +1,23 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,Payroll and operating expense lines
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,"Workers, leases and fit-out"
+Region,Region,REGION,Delivered,Head of distribution,regions.csv,Fee revenue
+Division,Custom organization (Division),,Custom,CFO,divisions.csv,Revenue
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,"Commission, fees and cell premium"
+Sales item,Sales item,SALES_ITEM,Delivered,Head of broking finance,sales_items.csv,Fee revenue
+Customer,Customer,CUSTOMER,Delivered,Credit control manager,customers.csv,Fee receivables and revenue
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Revenue accounting manager,customer_contracts.csv,Fee revenue and deferred revenue
+Project,Project,PROJECT,Delivered,Technology finance lead,projects.csv,Capitalised software and consulting
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts
+Line of business,Custom worktag (Line of business),,Custom,Head of broking finance,lines_of_business.csv,"""Premium, commission, claims and cell accounts (1150-1160, 2060-2070, 2500-2540, 4000-4100, 5020-5060)"""
+Product,Custom worktag (Product),,Custom,Head of broking finance,products.csv,MGA commission and cell earned premium
+Underwriting year,Custom worktag (Underwriting year),,Custom,Cell company finance director,underwriting_years.csv,"""Cell company insurance accounts, binder profit commission and reinsurance"""
+IFRS 17 cohort,Custom worktag (IFRS 17 cohort),,Custom,Cell company finance director,ifrs17_cohorts.csv,Cell company insurance contract liabilities and results
+Reinsurance treaty,Custom worktag (Reinsurance treaty),,Custom,Cell company finance director,reinsurance_treaties.csv,"""Ceded premium, reinsurance recoverable and recoveries"""
+Distribution channel,Custom worktag (Distribution channel),,Custom,Head of distribution,distribution_channels.csv,"""Commission revenue, commission shared and acquired books"""
+Carrier or market,Custom worktag (Carrier or market),,Custom,Head of client money,carriers.csv,"""Every fiduciary account: premium receivable, premium payable to insurers, claims monies, return premiums"""
+Binding authority,Custom worktag (Binding authority),,Custom,MGA finance director,binding_authorities.csv,"""Premium trust accounts, MGA commission, profit commission and carrier payables"""
+Producer,Custom worktag (Producer),,Custom,Head of broking finance,producers.csv,"""Commission revenue, commission shared, producer commission expense and accruals"""

@@ -1,0 +1,6 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_MKT_SAMPLEMUTUAL,Sample Mutual Insurance (example),Carrier or market,Retail panel insurer
+IB_MKT_PLACEHOLDER_SYN,Placeholder Syndicate 0001 (example),Carrier or market,Subscription market lead
+IB_MKT_FICTIONAL_SPEC,Fictional Specialty Insurance Co (example),Carrier or market,Carrier behind the E&S property binder
+IB_MKT_EXAMPLE_ASSUR,Example Assurance plc (example),Carrier or market,Carrier behind the professional liability binder
+IB_MKT_CELL,Example Cell Insurance PCC (group),Carrier or market,The group's own cell company; eliminated on consolidation

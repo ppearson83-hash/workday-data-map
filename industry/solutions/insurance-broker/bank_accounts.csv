@@ -1,0 +1,12 @@
+Bank account ID,Account name,Company,Bank,Currency,Kind,Ledger account,Trust status
+IB_BNK_UK_OFFICE_GBP,Office account GBP,IB_CO_UK,IB_FI_UKBANK,GBP,Office,1000,Own money
+IB_BNK_UK_OFFICE_USD,Office account USD,IB_CO_UK,IB_FI_UKBANK,USD,Office,1010,Own money
+IB_BNK_UK_PAYROLL,Payroll account,IB_CO_UK,IB_FI_UKBANK,GBP,Payroll,1020,Own money
+IB_BNK_UK_CM_GBP,Client money statutory trust account GBP,IB_CO_UK,IB_FI_UKBANK,GBP,Client money,1050,"""Statutory trust; bank acknowledgement letter on file; never used for the firm's own payments"""
+IB_BNK_UK_CM_USD,Client money statutory trust account USD,IB_CO_UK,IB_FI_UKBANK,USD,Client money,1051,Statutory trust; bank acknowledgement letter on file
+IB_BNK_UK_CM_NOTICE,Client money designated deposit (notice),IB_CO_UK,IB_FI_UKBANK,GBP,Client money,1055,Statutory trust; within the notice-period limit in the client money policy
+IB_BNK_US_OPERATING,MGA operating account,IB_CO_US,IB_FI_USBANK,USD,Office,1010,Own money
+IB_BNK_US_TRUST_NY,Premium trust account New York,IB_CO_US,IB_FI_USBANK,USD,Premium trust,1060,Fiduciary under state law; premium and return premium only
+IB_BNK_US_TRUST_TX,Premium trust account Texas,IB_CO_US,IB_FI_USBANK,USD,Premium trust,1061,Fiduciary under state law; premium and return premium only
+IB_BNK_BM_OPERATING,Cell company operating account,IB_CO_CELL,IB_FI_BMBANK,USD,Office,1070,Cell company core
+IB_BNK_BM_CUSTODY,Cell company custody cash,IB_CO_CELL,IB_FI_BMBANK,USD,Custody,1080,Held against cell liabilities

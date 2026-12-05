@@ -1,0 +1,6 @@
+Contract type ID,Name,Used for
+IB_CTT_FEE,Broking fee agreement,"Fees agreed with the client instead of, or as well as, commission"
+IB_CTT_CAPTIVE,Captive management agreement,Cell management for a cell owner
+IB_CTT_CLAIMS,Delegated claims agreement,Claims handling for a carrier under a delegated claims authority
+IB_CTT_CONSULT,Consulting statement of work,Risk reviews and captive feasibility studies
+IB_CTT_IC,Intercompany management agreement,Captive management by the UK broker for the cell company

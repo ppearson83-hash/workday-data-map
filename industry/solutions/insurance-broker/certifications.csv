@@ -1,0 +1,14 @@
+Certification ID,Name,Issuer,Renew every (months),Country,State or region,Required for,Why
+IB_CERT_CONDUCT,Conduct rules training,IB_CI_INTERNAL,12,,,All job profiles,Every employee is bound by the conduct rules and trained on them on hire and yearly
+IB_CERT_AML,Anti-money laundering and sanctions,IB_CI_INTERNAL,12,,,All job profiles,"""Financial crime controls: every worker on hire and yearly"""
+IB_CERT_FIT_PROPER,Certified function: fit and proper,IB_CI_INTERNAL,12,GB,,IB_JP_ACCT_EXEC;IB_JP_BROKING_DIR;IB_JP_PLACING;IB_JP_PRODUCER;IB_JP_PRODUCER_DIR;IB_JP_CAPTIVE_MGR,"""The firm certifies each person yearly; a lapsed certificate means the person stops performing the function the same day"""
+IB_CERT_SMF_APPROVAL,Senior manager approval and statement of responsibilities,IB_CI_INTERNAL,12,GB,,IB_JP_CEO;IB_JP_CFO;IB_JP_COMPLIANCE;IB_JP_MLRO,"""Regulator approval on appointment; the statement of responsibilities is reviewed yearly and on any change"""
+IB_CERT_ENTRY_QUAL,Certificate in insurance (entry qualification),IB_CI_INSTITUTE,,GB,,IB_JP_ACCT_HANDLER;IB_JP_TECHNICIAN;IB_JP_CLAIMS_ADV;IB_JP_APPRENTICE,Required within 18 months of joining for anyone who handles client business
+IB_CERT_DIPLOMA,Diploma in insurance,IB_CI_INSTITUTE,,GB,,IB_JP_ACCT_EXEC;IB_JP_BROKING_DIR;IB_JP_PLACING;IB_JP_PRODUCER;IB_JP_CAPTIVE_MGR,Required before a person advises clients without supervision
+IB_CERT_CPD,Annual CPD declaration (15 hours),IB_CI_INSTITUTE,12,GB,,IB_JP_ACCT_HANDLER;IB_JP_ACCT_EXEC;IB_JP_BROKING_DIR;IB_JP_PLACING;IB_JP_TECHNICIAN;IB_JP_PRODUCER;IB_JP_PRODUCER_DIR;IB_JP_CLAIMS_ADV;IB_JP_CAPTIVE_MGR;IB_JP_RISK_CONSULT,"""At least 15 hours of professional development a year for anyone who distributes insurance, recorded by topic"""
+IB_CERT_CASS,Client money rules,IB_CI_INTERNAL,12,GB,,IB_JP_CM_ACCT;IB_JP_CREDIT_CTRL;IB_JP_FIN_CTRL;IB_JP_CFO,Needed before access to client money bank accounts and the reconciliation
+IB_CERT_LIC_NY_PC,Resident producer licence: property and casualty (New York),IB_CI_STATE_NY,24,US,USA-NY,IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO,"""The MGA may not pay commission to, or let bind, anyone without a current licence for the state"""
+IB_CERT_LIC_NY_EXCESS,Excess line broker licence (New York),IB_CI_STATE_NY,24,US,USA-NY,IB_JP_UW;IB_JP_CUO,Needed to place excess and surplus lines business in the state
+IB_CERT_LIC_TX_AGENT,General lines agent licence (Texas),IB_CI_STATE_TX,24,US,USA-TX,IB_JP_PRODUCER_US;IB_JP_UW,Non-resident licence for Texas business
+IB_CERT_LIC_TX_ADJ,Adjuster licence (Texas),IB_CI_STATE_TX,24,US,USA-TX,IB_JP_CLAIMS_HANDLER,Needed to settle claims under the delegated claims authority
+IB_CERT_US_CE,Licence continuing education (24 hours including 3 ethics),IB_CI_STATE_NY,24,US,,IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO;IB_JP_CLAIMS_HANDLER,Licences do not renew until the continuing education is complete

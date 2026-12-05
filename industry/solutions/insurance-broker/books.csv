@@ -1,0 +1,8 @@
+Book code ID,Name,Basis,Companies,What goes in it
+IB_BK_PRIMARY,Primary (IFRS),Primary,IB_CO_UK;IB_CO_US;IB_CO_CELL;IB_CO_ELIM,Every operational transaction; group reporting basis
+IB_BK_LOCAL,Local GAAP adjustments (UK),Adjustment,IB_CO_UK,Differences for the UK statutory accounts
+IB_BK_IFRS17,IFRS 17 measurement (cell company),Adjustment,IB_CO_CELL,"Liability for remaining coverage, contractual service margin and discounting of incurred claims from the measurement engine; replaces the reserve view of the primary book"
+IB_BK_STAT,Statutory solvency (cell company),Adjustment,IB_CO_CELL,"The cell company's statutory return and solvency capital basis, cell by cell"
+IB_BK_USGAAP,US GAAP adjustments (MGA),Adjustment,IB_CO_US,Differences for the MGA's lenders and carrier reporting
+IB_BK_TAX,Tax adjustments,Adjustment,IB_CO_UK;IB_CO_US;IB_CO_CELL;IB_CO_ELIM,"Book-to-tax differences, including acquired books of business"
+IB_BK_MGMT,Management adjustments,Adjustment,IB_CO_UK;IB_CO_US;IB_CO_CELL;IB_CO_ELIM,Organic growth restatements and pro forma acquisitions for the board pack

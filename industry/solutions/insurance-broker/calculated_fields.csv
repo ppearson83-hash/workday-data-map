@@ -1,0 +1,12 @@
+Field name,Business object,Kind,What it works out,Used by
+IB CF Client Money Difference,Ledger account balance,Arithmetic,"""Client money held (1050, 1051, 1055, 1090 bank balances) less the client money requirement (statistical account 9020); a shortfall must be topped up from office money the same day""",IB Client money reconciliation
+IB CF Premium Days Outstanding,Journal line,Date difference,Days from the premium debit date to today for unpaid premium on 1150 and unsettled premium on 2060,IB Premium due to insurers by carrier
+IB CF Insurer Credit Breach,Journal line,True or false,True when premium payable to an insurer is older than the credit terms in that insurer's terms of business,IB Premium due to insurers by carrier
+IB CF Producer Split Share,Journal line,Lookup related value,The producer's percentage of the placement from the split file the commission engine sends,IB Commission by producer and split
+IB CF Net Revenue,Journal line,Arithmetic,Commission and fee income (4000-4080) less commission shared and introducer fees (5000-5010),IB Broker P&L and organic growth
+IB CF Binder Loss Ratio,Journal line,Arithmetic,Incurred claims reported on the binder's claims bordereau divided by earned premium for the binding authority and underwriting year,IB Binder performance and profit commission
+IB CF Cell Combined Ratio,Journal line,Arithmetic,"""(Claims incurred, IBNR change, claims handling and acquisition costs) divided by net earned premium, by cell cohort""",IB Cell company combined ratio and gross to net
+IB CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,IB Pay position in range
+IB CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,IB Licences and certifications due or lapsed
+IB CF CPD Hours This Year,Worker,Arithmetic,Sum of completed learning hours in the CPD topics since 1 January,IB CPD hours against requirement
+IB CF Tenure band,Worker,Evaluate expression,"""Under 1 year, 1 to 3 years, over 3 years from the continuous service date""",IB Headcount and attrition

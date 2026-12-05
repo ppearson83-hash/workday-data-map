@@ -1,0 +1,13 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+IB Accountant,IB Accountant,Company,Staff accountants for the companies they keep the books for,no
+IB Controller,IB Controller,Company,One controller per company; approves journals and closes periods,no
+IB Revenue Accountant,IB Revenue Accountant,Company,"""Commission, fee and contingent commission accounting for each company""",no
+IB Billing Specialist,IB Billing Specialist,Company,Fee billing for each company,no
+IB Collections Specialist,IB Collections Specialist,Company,Credit control for fee debtors,no
+IB AP Specialist,IB AP Specialist,Company,Payables team for each company,no
+IB Client Money Controller,IB Client Money Controller,Company,"""Owns the daily client money reconciliation and approves every payment out of a client money or premium trust account""",no
+IB Cost Center Manager,IB Cost Center Manager,Cost center,Budget owner for each cost center,no
+IB HR Partner,IB HR Partner,Supervisory organization,People partner for each part of the organisation,no
+IB Compensation Partner,IB Compensation Partner,Supervisory organization,Reward team; producer commission splits and pay for the organisations they support,no
+IB Absence Partner,IB Absence Partner,Supervisory organization,Leave and time off specialists,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

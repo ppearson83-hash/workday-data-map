@@ -1,0 +1,12 @@
+Job family ID,Name,Summary,Effective date,Inactive
+IB_JF_BROKING,Broking and account handling,Advises clients and arranges their insurance programmes.,2000-01-01,no
+IB_JF_PLACING,Wholesale placing,Places risks with insurers in the subscription market.,2000-01-01,no
+IB_JF_PRODUCERS,Producers,Wins new clients and new business.,2000-01-01,no
+IB_JF_UNDERWRITING,Underwriting (MGA),Prices and binds risks under binding authorities.,2000-01-01,no
+IB_JF_CLAIMS,Claims,Advocates for clients' claims and handles delegated claims.,2000-01-01,no
+IB_JF_CAPTIVE,Captive and risk consulting,Runs the cell company and advises on risk financing.,2000-01-01,no
+IB_JF_FINANCE,Finance and client money,"""Keeps the books, the client money and the cell company accounts.""",2000-01-01,no
+IB_JF_COMPLIANCE,Compliance and risk,Keeps the firm and its people within the rules.,2000-01-01,no
+IB_JF_PEOPLE,People,Hires and looks after staff.,2000-01-01,no
+IB_JF_TECH,Technology,Runs the broking platform and data.,2000-01-01,no
+IB_JF_EXEC,Executive,Leads the group.,2000-01-01,no
