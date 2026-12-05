@@ -142,7 +142,9 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await expect(page.locator('#hcount')).not.toHaveText(`${all} checks`);
   const first = rows.first();
   const id = await first.getAttribute('data-id');
-  await first.click();
+  // a row opens from the keyboard too
+  await first.focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`#health/${id}$`));
   await expect(page.locator('#hdetail .meta')).toContainText(id);
   await expect(page.locator('#hdetail')).toContainText('Red');
@@ -160,6 +162,14 @@ test('health checks tab filters the catalogue and opens a check with its tables'
   await link.click();
   await expect(page.locator('#v-tables')).toBeVisible();
   await expect(page.locator('#tdetail .meta')).toContainText(table);
+});
+
+test('a check link opens at the check, not the top of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openExplorer(page, 'health/HC-C-001');
+  await expect(page.locator('#hdetail .meta')).toContainText('HC-C-001');
+  await expect(page.locator('#hdetail h3.hc-title')).toBeInViewport();
+  await expect(page.locator('#hcscore')).toContainText('Exceptional 800 to 850');
 });
 
 test('health checks tab fits a phone screen', async ({ page }) => {

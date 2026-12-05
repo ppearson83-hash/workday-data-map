@@ -303,7 +303,9 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 #v-health h2{margin:0;font-size:var(--fs-xl)}
 #hchero .ds-row{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
 #hctiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
-#hctiles .hc-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--space-4)}
+#hctiles .hc-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)}
+#hctiles .ds-legend{display:none}
+@media (max-width:1000px){#hctiles .hc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #hctiles .tile{min-width:0}
 #hctiles .hc-wide{grid-column:1/-1}
 #hctiles .tile h3{margin:0;font-size:var(--fs-md)}#hctiles .tile .ds-chart__sub{display:block;margin-top:2px}
@@ -338,7 +340,8 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
 #hdetail .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink-2);font-size:var(--fs-sm);margin:0}
 .hc-score{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:var(--space-4);align-items:start}
 .hc-gauge p{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
-.hc-rules{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hc-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hc-bands{list-style:none;padding:0!important}.hc-bands b{display:inline-block;min-width:92px;color:var(--ink)}
 .hc-rules h3{margin:0;font-size:var(--fs-md)}.hc-rules ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:var(--fs-sm)}.hc-rules li{margin:4px 0}
 @media (max-width:1100px){.hc-score{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.hc-rules{grid-template-columns:minmax(0,1fr)}}
@@ -610,6 +613,9 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
           <div class="ds-card ds-card--flat"><h3>Caps</h3><ul>
             <li>Any open severity-5 red caps the score at 669.</li>
             <li>Three or more cap it at 579.</li></ul></div>
+          <div class="ds-card ds-card--flat"><h3>Bands</h3><ul class="hc-bands">
+            <li><b>Exceptional</b> 800 to 850</li><li><b>Very good</b> 740 to 799</li><li><b>Good</b> 670 to 739</li>
+            <li><b>Fair</b> 580 to 669</li><li><b>Poor</b> 300 to 579</li></ul></div>
         </div>
       </div>
     </section>

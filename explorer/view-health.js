@@ -92,10 +92,10 @@ async function renderHealthTiles() {
   const hi = sevs.filter(r => Number(r.v) >= 4).reduce((a, r) => a + r.n, 0);
   $('#hctiles').innerHTML = `
     <div class="hc-stats">
-      <div class="tile">${statTile({ label: 'Checks', value: total, note: 'each with a line for green, amber and red' })}</div>
+      ${statTile({ label: 'Checks', value: total, note: 'each with a line for green, amber and red' })}
       ${statTile({ label: 'Severity 5', value: s5, note: 'any one red caps the score at 669' })}
-      ${statTile({ label: 'Tables read', value: tables, note: 'from the public catalogue' })}
-      ${statTile({ label: thirdCol === 'impact_area' ? 'Impact areas' : 'Domains', value: third.length, note: `${hi} checks are high or critical` })}
+      ${statTile({ label: 'Tables the checks read', value: tables, note: 'from the public catalogue' })}
+      ${statTile({ label: thirdCol === 'impact_area' ? 'Impact areas' : 'Domains', value: third.length, note: thirdCol === 'impact_area' ? 'who feels it when a check goes red' : 'the parts of Workday the checks cover' })}
     </div>
     <div class="ds-card tile">${segmentedBar({ title: 'Checks by severity', takeaway: `${hi} of ${total} checks are high or critical.`, parts: sevParts, table: false })}${bars(sevs, 'hsev', r => esc(SEV_LABEL[r.v] || ''))}</div>
     <div class="ds-card tile"><h3>By pillar</h3><span class="ds-chart__sub">Where in Workday the check looks</span>${bars(pillars, 'hpillar', r => esc(PILLAR_LABEL[r.v] || r.v), r => PILLAR_BLURB[r.v] || '')}</div>
@@ -157,4 +157,14 @@ async function openCheck(id) {
 }
 
 // On a phone the detail sits under the list, so opening a check brings it into view
-registerView({ id: 'health', init: initHealth, route: async arg => { if (!arg) return; await openCheck(arg); if (narrow()) $('#hdetail').scrollIntoView({ block: 'start' }); } });
+// A deep link (#health/<id>) opens at the check at any width; a pick in the list scrolls only on a phone, where the
+// detail sits under the list. Focus follows on a phone so the next Tab is in the detail, not the rest of the list.
+let firstRoute = true;
+registerView({ id: 'health', init: initHealth, route: async arg => {
+  const first = firstRoute; firstRoute = false;
+  if (!arg) return;
+  await openCheck(arg);
+  $('#hctable tr.sel')?.scrollIntoView({ block: 'nearest' });
+  if (first || narrow()) $('#hdetail').scrollIntoView({ block: 'start' });
+  if (narrow()) $('#hdetail').focus({ preventScroll: true });
+} });
