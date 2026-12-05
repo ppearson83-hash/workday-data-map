@@ -1,0 +1,87 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,UTIL Billing Specialist,,
+customer_contract_event,2,Approve,UTIL Controller,,
+customer_contract_event,3,Approve,UTIL CFO,Contract longer than 5 years or above 10000000 USD in total value,
+customer_invoice_event,1,Initiate,UTIL Billing Specialist,,
+customer_invoice_event,2,Approve,UTIL Controller,Credit note above 25000 USD,
+customer_payment_event,1,Initiate,UTIL Billing Specialist,,
+customer_event,1,Initiate,UTIL Billing Specialist,,Only non-tariff customers live in Workday; retail customers stay in the billing system
+customer_event,2,Approve,UTIL Controller,Customer category is Power offtaker or Wholesale and transmission customer,
+supplier_invoice_event,1,Initiate,UTIL AP Specialist,,
+supplier_invoice_event,2,Approve,UTIL Cost Center Manager,,Charged to a work order: the work order's cost center manager approves
+supplier_invoice_event,3,Approve,UTIL Controller,Invoice above 250000 USD,
+supplier_invoice_event,4,Approve,UTIL CFO,Invoice above 2000000 USD,
+receipt_accrual_event,1,Initiate,UTIL Accountant,,
+settlement_run_event,1,Initiate,UTIL AP Specialist,,
+settlement_run_event,2,Approve,UTIL Controller,,
+accounting_journal_event,1,Initiate,UTIL Accountant,,
+accounting_journal_event,2,Approve,UTIL Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,UTIL Accountant,,
+accounting_journal_intercompany_event,2,Approve,UTIL Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,UTIL Accountant,Batch from UTIL_JS_CIS or UTIL_JS_MDM fails its control total against the billing register,
+accounting_center_batch_initiation_event,1,Initiate,UTIL Utility Integrations,,Each feed starts its own batch under its journal source
+recurring_journal_generation,1,Initiate,UTIL Plant Accountant,,ARO accretion and regulatory amortisation each month
+revaluation_run_event,1,Initiate,UTIL Accountant,,
+cta_run_event,1,Initiate,UTIL Accountant,,
+consolidation,1,Initiate,UTIL Controller,,
+account_certification_event,1,Initiate,UTIL Accountant,,
+account_certification_event,2,Approve,UTIL Controller,,
+period_close_event,1,Initiate,UTIL Controller,,
+create_project,1,Initiate,UTIL Plant Accountant,,Work orders are raised in the work management system and arrive by integration; this path is for corrections
+create_project,2,Approve,UTIL Cost Center Manager,,
+create_project,3,Approve,UTIL Controller,Capital work order above 1000000 USD,
+create_project,4,Approve,UTIL CFO,Capital work order above 10000000 USD,
+edit_project,1,Initiate,UTIL Plant Accountant,,
+edit_project,2,Approve,UTIL Controller,Budget increase above 10%,
+close_project,1,Initiate,UTIL Plant Accountant,,Work order in service: AFUDC stops and CWIP moves to plant
+close_project,2,Approve,UTIL Controller,,
+enter_time,1,Initiate,UTIL People Integrations,,Crew time by work order arrives from the field time system each day
+enter_time,2,Approve,UTIL Manager,Overtime above 16 hours in a day outside a declared storm,
+review_project_time,1,Initiate,UTIL Plant Accountant,,
+asset_registration_event,1,Initiate,UTIL Plant Accountant,,
+asset_registration_event,2,Approve,UTIL Controller,Asset cost above 1000000 USD,
+depreciate_assets,1,Initiate,UTIL Plant Accountant,,
+asset_removal_retire,1,Initiate,UTIL Plant Accountant,,Group retirement at original cost against accumulated depreciation
+ledger_account_event,1,Initiate,UTIL Finance Setup Admin,,
+ledger_account_event,2,Approve,UTIL Controller,,
+bank_statement_load,1,Initiate,UTIL Utility Integrations,,
+bank_reconciliation,1,Initiate,UTIL Accountant,,
+create_position,1,Initiate,UTIL Manager,,
+create_position,2,Approve,UTIL HR Partner,,
+create_position,3,Approve,UTIL CFO,Position is outside the approved crew complement,
+hire,1,Initiate,UTIL HR Partner,,Represented hires take the step rate of the wage scale; no negotiation
+hire,2,To do,UTIL People Integrations,,"Background check and, for safety-sensitive jobs, the pre-employment drug test; the hire waits for both"
+hire,3,Approve,UTIL Compensation Partner,Pay is above the midpoint (non-represented) or not on a wage step (represented),
+hire,4,To do,UTIL Labour Relations,Job classification is a bargaining unit,"Record union membership, dues authorisation and seniority date"
+propose_compensation_hire,1,Approve,UTIL Compensation Partner,Pay outside the grade range or off the wage scale,
+onboarding,1,To do,UTIL Manager,,Plans assigned by audience; required certifications assigned as learning
+onboarding,2,To do,UTIL Safety and Training,,Records every certification and qualification before field work starts
+change_job,1,Initiate,UTIL Manager,,Apprentice step advances and shift bids won on seniority use this process
+change_job,2,Approve,UTIL HR Partner,,
+change_job,3,Approve,UTIL Labour Relations,"Moves into or out of a bargaining unit, or changes shift schedule",
+change_job,4,Approve,UTIL Compensation Partner,Grade changes or pay goes outside the range,
+propose_compensation_change,1,Initiate,UTIL Manager,,
+propose_compensation_change,2,Approve,UTIL Compensation Partner,,
+propose_compensation_change,3,Approve,UTIL CFO,Increase above 10%,
+compensation_review,1,Initiate,UTIL Compensation Partner,,"Merit for non-represented staff; general wage increase for represented staff is a mass change, not a review"
+request_one_time_payment,1,Initiate,UTIL Manager,,Storm meal allowances and crew safety awards
+request_one_time_payment,2,Approve,UTIL Compensation Partner,,
+request_time_off,1,Initiate,UTIL Manager,,Employees request for themselves; vacation on a 24/7 rotation is granted by seniority from the yearly bid
+request_time_off,2,Approve,UTIL Manager,"More than 3 consecutive shifts, or any day in the storm season",The supervisor checks the request against the shift roster and minimum staffing before approving
+correct_time_off,1,Initiate,UTIL Absence Partner,,
+place_worker_on_leave,1,Initiate,UTIL Absence Partner,,
+place_worker_on_leave,2,Approve,UTIL HR Partner,,
+place_worker_on_leave,3,To do,UTIL People Integrations,Worker has critical infrastructure access,Suspend control centre and control system access while on leave
+return_from_leave,1,Initiate,UTIL Absence Partner,,Occupational injury and fitness-for-duty leave need a fit note before return
+performance_review,1,Initiate,UTIL HR Partner,,"Annual, apprentice step, probation and succession templates"
+performance_review,2,Review,UTIL Manager,,
+manage_goals,1,Initiate,UTIL Manager,,
+contract_contingent_worker,1,Initiate,UTIL Manager,,
+contract_contingent_worker,2,Approve,UTIL HR Partner,,"Supplier, end date and current qualifications are required"
+contract_contingent_worker,3,To do,UTIL Safety and Training,,Checks the contractor's qualifications before site access
+end_contingent_worker_contract,1,Initiate,UTIL Manager,,Mutual assistance crews are ended in bulk when they leave
+termination,1,Initiate,UTIL HR Partner,,
+termination,2,Approve,UTIL Labour Relations,Worker is represented and the reason is involuntary,The agreement's discipline steps must be complete; the union is notified
+termination,3,Approve,UTIL Compensation Partner,Severance above the policy,
+offboarding,1,To do,UTIL People Integrations,,Physical and electronic access removed within 24 hours; final pay to the payroll provider
+offboarding,2,To do,UTIL Manager,,"Tools, keys, radio and company truck returned"

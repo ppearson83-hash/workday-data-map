@@ -1,0 +1,3 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+UTIL_BP_AIP,Annual incentive plan,"5% of base (professional), 15% (M1-M2), 40% (E1)",Annually in March,Non-represented employees,"Scorecard: safety (recordable injuries), reliability (outage minutes per customer), customer satisfaction and budget; a fatality or serious injury cuts the safety part to zero"
+UTIL_BP_SAFETY,Crew safety award,Flat 500 per year,Annually in January,Represented employees whose crew had no recordable injury,Agreed with the unions in the collective agreements

@@ -1,0 +1,9 @@
+Topic ID,Name,Curriculum,Audience
+UTIL_LT_LINE_APPR,Line apprenticeship,"Eight six-month steps: climbing, rigging, de-energised work, energised work with rubber gloves, underground, switching; a step test before each wage step",Apprentice lineworkers
+UTIL_LT_ELEC_SAFETY,Electrical safety,"Approach distances, grounding, arc flash, personal protective equipment","Line, substation, plant and meter crafts"
+UTIL_LT_SWITCHING,Switching and tagging,"Clearance procedure, switching orders, hold tags, simulator test","Foremen, substation technicians and control room"
+UTIL_LT_GAS_OQ,Gas operator qualification,"One module and practical evaluation per covered task: leak survey, purging, tapping, valve maintenance",Gas crafts and gas control
+UTIL_LT_CTRL_ROOM,Control room operator programme,"Simulator scenarios, emergency operations, restoration plan; continuing education hours for the operator certification","System operators, dispatchers and gas controllers"
+UTIL_LT_WATER,Water treatment,"Plant class modules, sampling and testing, licence exam preparation",Water treatment operators
+UTIL_LT_CIP,Critical infrastructure protection,"Physical and cyber security, access rules, incident reporting",Anyone with control centre or control system access
+UTIL_LT_STORM,Storm response,"Storm roles, mutual assistance, damage assessment, working long hours safely",Everyone on the storm roster

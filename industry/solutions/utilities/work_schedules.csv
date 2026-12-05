@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Shifts,Used by
+UTIL_WS_CTRL_ROT,Control room 12-hour rotation (four crews),42,"Four crews rotate days and nights on a two-on, two-off, three-on pattern over a 28-day cycle; average 42 hours, overtime after 40 in the week",UTIL_SH_DAY12;UTIL_SH_NIGHT12,"System operators, dispatchers and gas controllers"
+UTIL_WS_PLANT_3X8,Plant three-shift rotation (five crews),40,"Five crews rotate days, evenings and nights weekly, with a relief week for training",UTIL_SH_DAYS8;UTIL_SH_EVES8;UTIL_SH_NIGHTS8,Plant operators and water treatment operators
+UTIL_WS_CREW_4X10,Line and gas crews four tens,40,"Monday to Thursday, 10 hours a day; Friday is overtime and the standby rota covers nights and weekends",UTIL_SH_CREW10,"Line, substation, gas and meter crews"
+UTIL_WS_STANDBY,Crew standby rota,40,One week in four on standby outside the crew schedule; respond within 45 minutes; call-out pays a 2-hour minimum at double time,UTIL_SH_CREW10,Line and gas crews on the standby list
+UTIL_WS_OFFICE40,Office standard 40 hours,40,"Monday to Friday, 8 hours a day",UTIL_SH_OFFICE,Office staff
+UTIL_WS_HYDRO_7ON7OFF,"Hydro seven on, seven off",42,Seven 12-hour days on then seven off; averaging agreement under the provincial rules,UTIL_SH_HYDRO12,Hydro plant operators
