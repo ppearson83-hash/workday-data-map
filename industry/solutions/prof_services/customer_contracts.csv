@@ -9,4 +9,5 @@ PRO_CT_003,PRO_CU_003,PRO_CO_UK,Managed service agreement,1,PRO_SI_RETAINER,12,2
 PRO_CT_004,PRO_CU_004,PRO_CO_UK,Statement of work - time and materials,1,PRO_SI_CONSULT_HR,600,180,EUR,2027-04-01,2027-09-30,Monthly in arrears; 10 percent retention until acceptance
 PRO_CT_004,PRO_CU_004,PRO_CO_UK,Statement of work - time and materials,2,PRO_SI_PASSTHRU,1,0,EUR,2027-04-01,2027-09-30,At cost when the third party invoices
 PRO_CT_005,PRO_CU_005,PRO_CO_UK,Statement of work - fixed fee,1,PRO_SI_FIXED_PHASE,1,220000,GBP,2027-05-01,2028-03-31,On phase acceptance with 5 percent retention
-PRO_CT_IC1,PRO_CO_US,PRO_CO_IN,Intercompany delivery agreement,1,PRO_SI_IC_DELIVERY,3000,24,USD,2027-02-01,2027-12-31,Monthly from approved delivery centre hours
+PRO_CT_IC1,PRO_CO_US,PRO_CO_IN,Intercompany delivery agreement,1,PRO_SI_IC_DELIVERY,3000,22,USD,2027-02-01,2027-12-31,Monthly from approved delivery centre hours
+PRO_CT_IC2,PRO_CO_UK,PRO_CO_IN,Intercompany delivery agreement,1,PRO_SI_IC_DELIVERY,1200,22,USD,2027-02-01,2027-12-31,Monthly from approved delivery centre hours

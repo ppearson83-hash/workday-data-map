@@ -95,3 +95,5 @@ end_contingent_worker_contract,1,Initiate,PRO Manager,,
 end_contingent_worker_contract,2,Approve,PRO HR Partner,,
 close_project,1,Initiate,PRO Project Manager,,
 close_project,2,Approve,PRO Project Accountant,,Only when every hour and expense is billed or written off
+customer_invoice_intercompany_event,1,Initiate,PRO Project Accountant,,Monthly delivery centre charge from approved hours at the transfer pricing rate
+customer_invoice_intercompany_event,2,Approve,PRO Controller,,

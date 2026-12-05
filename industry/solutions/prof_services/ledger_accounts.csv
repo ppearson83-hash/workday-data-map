@@ -11,7 +11,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1220,Unbilled billable expenses,Asset,PRO_S_WIP,Customer;Project,D1,Rebillable expenses waiting for the next invoice
 1300,Prepaid expenses,Asset,PRO_S_OCA,Cost center;Spend category,D5,
 1310,Employee advances,Asset,PRO_S_OCA,Worker,D6,
-1320,GST and VAT recoverable,Asset,PRO_S_OCA,,D8,
+1320,VAT and GST recoverable (UK and India),Asset,PRO_S_OCA,,D8,
 1400,Computer equipment,Asset,PRO_S_NCA,Cost center,D5,
 1410,Accumulated depreciation - computer equipment,Asset,PRO_S_NCA,Cost center,D5,
 1420,Leasehold improvements,Asset,PRO_S_NCA,Cost center,D5,

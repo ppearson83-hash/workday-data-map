@@ -30,7 +30,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
+   "what": "Calendar years 2027 and 2028, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -315,7 +315,7 @@
    "title": "Currencies and rate types",
    "file": null,
    "method": "delivered",
-   "what": "USD, GBP and INR are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from PRO_INT_FXRATES.",
+   "what": "USD, GBP, EUR and INR are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from PRO_INT_FXRATES.",
    "tables": [
     "currency",
     "currency_rate_type"
@@ -1749,7 +1749,7 @@
       ],
       [
        "1320",
-       "GST and VAT recoverable",
+       "VAT and GST recoverable (UK and India)",
        "Asset",
        "PRO_S_OCA",
        "",
@@ -2564,7 +2564,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Global, North America, Europe and its sub-regions, and Asia Pacific, for clients and revenue reporting.",
+   "what": "Global, North America, Europe and its sub-regions, for clients and revenue reporting.",
    "tables": [
     "region"
    ],
@@ -2623,11 +2623,6 @@
        "PRO_RG_DACH",
        "Germany Austria and Switzerland",
        "PRO_RG_EUR"
-      ],
-      [
-       "PRO_RG_APAC",
-       "Asia Pacific",
-       "PRO_RG_GLOBAL"
       ]
      ]
     }
@@ -3025,7 +3020,7 @@
    "title": "Sales items",
    "file": "sales_items.csv",
    "method": "eib",
-   "what": "Ten sales items: hourly time for each level, delivery centre hours, fixed fee phases, managed service retainer, success fee, rebilled expenses, pass-through costs and intercompany delivery hours, each with its revenue category and how its revenue is earned.",
+   "what": "Ten sales items: hourly time at partner, manager, consultant and delivery centre rates (the contract rate sheet prices every role), fixed fee phases, managed service retainer, success fee, rebilled expenses, pass-through costs and intercompany delivery hours, each with its revenue category and how its revenue is earned.",
    "tables": [
     "sales_item",
     "sales_item_group",
@@ -3711,7 +3706,7 @@
     "Resource_Management.Put_Project_Standard_Cost_Rate_Sheet",
     "Resource_Management.Put_Transfer_Pricing_Rate_Sheet"
    ],
-   "what": "The rate card by role in USD and GBP, loaded as contract rate sheets that time and materials contracts bill at; the standard cost per role that approved hours cost the project at; and the cost-plus charge the delivery centre makes to the US and UK companies.",
+   "what": "The rate card by role in USD, GBP and EUR, loaded as contract rate sheets that time and materials contracts bill at; the standard cost per role that approved hours cost the project at; and the cost-plus charge the delivery centre makes to the US and UK companies.",
    "tables": [
     "contract_rate_sheet",
     "project_role",
@@ -3908,6 +3903,69 @@
        "GBP",
        "PRO_ROLE_OFFSHORE",
        "48"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_PARTNER",
+       "414"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_DIRECTOR",
+       "345"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_MANAGER",
+       "276"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_SENIOR",
+       "230"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_CONSULT",
+       "184"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_ARCHITECT",
+       "293"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_DEVELOPER",
+       "172"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_DATAENG",
+       "195"
+      ],
+      [
+       "PRO_BR_EUR_STD",
+       "Standard rates (EUR)",
+       "EUR",
+       "PRO_ROLE_OFFSHORE",
+       "55"
       ]
      ]
     },
@@ -3983,6 +4041,62 @@
        "INR",
        "PRO_ROLE_OFFSHORE",
        "1700"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_PARTNER",
+       "168"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_DIRECTOR",
+       "128"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_MANAGER",
+       "96"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_SENIOR",
+       "76"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_CONSULT",
+       "60"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_ARCHITECT",
+       "100"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_DEVELOPER",
+       "56"
+      ],
+      [
+       "PRO_CR_GBP",
+       "Standard cost (GBP)",
+       "GBP",
+       "PRO_ROLE_DATAENG",
+       "64"
       ]
      ]
     },
@@ -3998,20 +4112,20 @@
      ],
      "lines": [
       [
-       "PRO_TP_IN_US",
+       "PRO_XR_IN_US",
        "Delivery centre to US (cost plus 10 percent)",
        "PRO_CO_IN",
        "PRO_CO_US",
        "PRO_ROLE_OFFSHORE",
-       "24"
+       "22"
       ],
       [
-       "PRO_TP_IN_UK",
+       "PRO_XR_IN_UK",
        "Delivery centre to UK (cost plus 10 percent)",
        "PRO_CO_IN",
        "PRO_CO_UK",
        "PRO_ROLE_OFFSHORE",
-       "24"
+       "22"
       ]
      ]
     }
@@ -4735,17 +4849,6 @@
        "200000",
        "240000",
        "Annual"
-      ],
-      [
-       "PRO_GR_E1",
-       "PRO_GP_E1_INR",
-       "E1 INR",
-       "PRO_CO_IN",
-       "INR",
-       "3040000",
-       "3800000",
-       "4560000",
-       "Annual"
       ]
      ]
     }
@@ -4763,7 +4866,7 @@
     "Human_Resources.Put_Job_Level",
     "Human_Resources.Put_Job_Category"
    ],
-   "what": "One career ladder from analyst to partner, each level tied to a grade and to a utilisation target and billing role; and four job categories (client delivery, engagement leadership, business development, firm operations) that decide cost of revenue and who carries a utilisation target.",
+   "what": "One career ladder from analyst to partner, each level tied to a grade; the utilisation target for each level sits in the bonus plan and the billing rate on the project role. Four job categories (client delivery, engagement leadership, business development, firm operations) decide cost of revenue and who carries a utilisation target.",
    "tables": [
     "job_level",
     "job_category"
@@ -5476,7 +5579,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages that put the grades and plans together for each group of people (US consultants and operations, US business development, partners, UK and India), and the eligibility rules that pick the package on hire and job change.",
+   "what": "Seven packages that put the grades and plans together for each group of people (US consultants and operations, US business development, US and UK partners, UK, India and US interns), and the eligibility rules that pick the package on hire and job change.",
    "tables": [
     "compensation_package"
    ],
@@ -5540,10 +5643,17 @@
       ],
       [
        "PRO_PKG_PARTNER",
-       "Partners",
+       "US partners",
        "PRO_GR_E1",
        "PRO_SAL_US;PRO_BP_PARTNER",
        "PRO_ER_PARTNER"
+      ],
+      [
+       "PRO_PKG_PARTNER_UK",
+       "UK partners",
+       "PRO_GR_E1",
+       "PRO_SAL_UK;PRO_BP_PARTNER",
+       "PRO_ER_PARTNER_UK"
       ],
       [
        "PRO_PKG_UK",
@@ -5555,9 +5665,16 @@
       [
        "PRO_PKG_IN",
        "India delivery centre",
-       "PRO_GR_IC1;PRO_GR_IC2;PRO_GR_IC3;PRO_GR_IC4;PRO_GR_M1",
+       "PRO_GR_IC1;PRO_GR_IC2;PRO_GR_IC3;PRO_GR_IC4;PRO_GR_IC5;PRO_GR_M1;PRO_GR_M2",
        "PRO_SAL_IN;PRO_BP_UTIL;PRO_MP_ANNUAL",
        "PRO_ER_IN"
+      ],
+      [
+       "PRO_PKG_INTERN",
+       "US interns",
+       "PRO_GR_IC1",
+       "PRO_HR_INTERN",
+       "PRO_ER_INTERN"
       ]
      ]
     },
@@ -5572,7 +5689,7 @@
       [
        "PRO_ER_US",
        "US delivery and operations",
-       "Company is Example Advisory LLC and job category is not Business development and the job level is not Partner"
+       "Company is Example Advisory LLC and job category is not Business development and the job level is not Partner and the employee type is not Intern"
       ],
       [
        "PRO_ER_US_BD",
@@ -5581,8 +5698,13 @@
       ],
       [
        "PRO_ER_PARTNER",
-       "Partners",
-       "Job level is Partner"
+       "US partners",
+       "Company is Example Advisory LLC and job level is Partner"
+      ],
+      [
+       "PRO_ER_PARTNER_UK",
+       "UK partners",
+       "Company is Example Advisory UK Ltd and job level is Partner"
       ],
       [
        "PRO_ER_UK",
@@ -5593,6 +5715,11 @@
        "PRO_ER_IN",
        "India delivery centre",
        "Company is Example Advisory Delivery India Pvt Ltd"
+      ],
+      [
+       "PRO_ER_INTERN",
+       "US interns",
+       "Company is Example Advisory LLC and the employee type is Intern"
       ]
      ]
     }
@@ -5757,7 +5884,7 @@
        "PRO_TP_CONSULT",
        "Consultant timesheet",
        "Client-facing employees and contractors",
-       "Enter time weekly against a project task by Friday 5pm; 40 standard hours; every hour on a project or an internal task"
+       "Enter time weekly against a project task by Friday 5pm; standard hours come from the work schedule (40 in the US, 37.5 in the UK); every hour on a project or an internal task"
       ],
       [
        "PRO_TP_DELIVERY_IN",
@@ -8975,6 +9102,22 @@
        "PRO Project Accountant",
        "",
        "Only when every hour and expense is billed or written off"
+      ],
+      [
+       "customer_invoice_intercompany_event",
+       "1",
+       "Initiate",
+       "PRO Project Accountant",
+       "",
+       "Monthly delivery centre charge from approved hours at the transfer pricing rate"
+      ],
+      [
+       "customer_invoice_intercompany_event",
+       "2",
+       "Approve",
+       "PRO Controller",
+       "",
+       ""
       ]
      ]
     }
@@ -9614,7 +9757,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five statements of work and an intercompany delivery agreement covering every billing pattern: time and materials with rebilled expenses, fixed fee with a success fee, a managed service retainer, time and materials with retention and pass-through costs, and a public sector fixed fee with retention.",
+   "what": "Five statements of work and intercompany delivery agreements with the US and UK companies (the receiving company is the customer on these) covering every billing pattern: time and materials with rebilled expenses, fixed fee with a success fee, a managed service retainer, time and materials with retention and pass-through costs, and a public sector fixed fee with retention.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -9817,7 +9960,21 @@
        "1",
        "PRO_SI_IC_DELIVERY",
        "3000",
-       "24",
+       "22",
+       "USD",
+       "2027-02-01",
+       "2027-12-31",
+       "Monthly from approved delivery centre hours"
+      ],
+      [
+       "PRO_CT_IC2",
+       "PRO_CO_UK",
+       "PRO_CO_IN",
+       "Intercompany delivery agreement",
+       "1",
+       "PRO_SI_IC_DELIVERY",
+       "1200",
+       "22",
        "USD",
        "2027-02-01",
        "2027-12-31",
@@ -10461,7 +10618,7 @@
        "Finley",
        "Sample",
        "US",
-       "2027-01-09",
+       "2027-01-11",
        "New hire",
        "PRO_SUP_DATA",
        "PRO_POS_0006",
@@ -10475,7 +10632,7 @@
        "Gray",
        "Placeholder",
        "IN",
-       "2027-01-10",
+       "2027-01-12",
        "New hire",
        "PRO_SUP_DELIVERY_IN",
        "PRO_POS_0007",
@@ -10489,7 +10646,7 @@
        "Harper",
        "Testperson",
        "IN",
-       "2027-01-11",
+       "2027-01-13",
        "New hire",
        "PRO_SUP_DELIVERY_IN",
        "PRO_POS_0008",
@@ -10503,7 +10660,7 @@
        "Indigo",
        "Example",
        "US",
-       "2027-01-12",
+       "2027-01-14",
        "New hire",
        "PRO_SUP_RESOURCE",
        "PRO_POS_0009",
@@ -10517,7 +10674,7 @@
        "Jordan",
        "Sample",
        "US",
-       "2027-01-13",
+       "2027-01-15",
        "New hire",
        "PRO_SUP_FIN",
        "PRO_POS_0010",
@@ -10531,7 +10688,7 @@
        "Kai",
        "Placeholder",
        "GB",
-       "2027-01-14",
+       "2027-01-18",
        "New hire",
        "PRO_SUP_BILLING",
        "PRO_POS_0011",
@@ -10545,7 +10702,7 @@
        "Logan",
        "Testperson",
        "GB",
-       "2027-01-15",
+       "2027-01-19",
        "New hire",
        "PRO_SUP_PEOPLE",
        "PRO_POS_0012",
@@ -10609,7 +10766,7 @@
    ]
   },
   "RC-05": {
-   "how": "At month end the unbilled work in progress report reconciles approved, unbilled hours and expenses to 1200 and 1220; invoicing clears them to 1100; anything written off goes to 5200 with the project accountant's reason.",
+   "how": "At month end the unbilled work in progress report reconciles approved, unbilled hours and expenses to 1200 and 1220; invoicing clears them to 1100; the gap between standard value and what is billed goes to 4100 with the project accountant's reason.",
    "bps": [
     "review_project_time",
     "customer_invoice_event",
@@ -10633,7 +10790,7 @@
    ]
   },
   "RC-07": {
-   "how": "Delivery centre hours on US and UK projects are charged at the transfer pricing rate sheet (cost plus 10 percent): 4300 and 1500 in the India company, 5030 and 2400 in the contracting company; the eliminations company removes both at consolidation.",
+   "how": "Delivery centre hours on US and UK projects are charged at the transfer pricing rate sheet (22 USD an hour, cost plus 10 percent): 4300 and 1500 in the India company, 5030 and 2400 in the contracting company; the eliminations company removes both at consolidation.",
    "bps": [
     "intercompany_customer_contract_event",
     "customer_invoice_intercompany_event",
@@ -10668,8 +10825,8 @@
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Vice president, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them: Hour, Phase, Month, Outcome and At cost.",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
@@ -10974,6 +11131,6 @@
  "counts": {
   "components": 55,
   "files": 73,
-  "lines": 951
+  "lines": 973
  }
 }

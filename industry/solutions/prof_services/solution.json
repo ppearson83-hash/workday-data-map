@@ -20,7 +20,7 @@
    "file": "fiscal_schedule.csv",
    "method": "guided",
    "tb": "foundation.fiscal_schedule",
-   "what": "Calendar years 2027 to 2029, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
+   "what": "Calendar years 2027 and 2028, each with twelve monthly periods and a thirteenth adjustment period, so the longest proof contract has open periods to bill and recognise into. Add the next year before each year-end.",
    "tables": [
     "fiscal_schedule",
     "fiscal_year",
@@ -54,7 +54,7 @@
    "title": "Currencies and rate types",
    "file": null,
    "method": "delivered",
-   "what": "USD, GBP and INR are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from PRO_INT_FXRATES.",
+   "what": "USD, GBP, EUR and INR are delivered; add a month-end rate type for revaluation and an average rate type for translating the income statement. Rates arrive daily from PRO_INT_FXRATES.",
    "tables": [
     "currency",
     "currency_rate_type"
@@ -491,7 +491,7 @@
    "title": "Regions",
    "file": "regions.csv",
    "method": "eib",
-   "what": "Global, North America, Europe and its sub-regions, and Asia Pacific, for clients and revenue reporting.",
+   "what": "Global, North America, Europe and its sub-regions, for clients and revenue reporting.",
    "tables": [
     "region"
    ],
@@ -635,7 +635,7 @@
    "title": "Sales items",
    "file": "sales_items.csv",
    "method": "eib",
-   "what": "Ten sales items: hourly time for each level, delivery centre hours, fixed fee phases, managed service retainer, success fee, rebilled expenses, pass-through costs and intercompany delivery hours, each with its revenue category and how its revenue is earned.",
+   "what": "Ten sales items: hourly time at partner, manager, consultant and delivery centre rates (the contract rate sheet prices every role), fixed fee phases, managed service retainer, success fee, rebilled expenses, pass-through costs and intercompany delivery hours, each with its revenue category and how its revenue is earned.",
    "tables": [
     "sales_item",
     "sales_item_group",
@@ -868,7 +868,7 @@
     "Resource_Management.Put_Project_Standard_Cost_Rate_Sheet",
     "Resource_Management.Put_Transfer_Pricing_Rate_Sheet"
    ],
-   "what": "The rate card by role in USD and GBP, loaded as contract rate sheets that time and materials contracts bill at; the standard cost per role that approved hours cost the project at; and the cost-plus charge the delivery centre makes to the US and UK companies.",
+   "what": "The rate card by role in USD, GBP and EUR, loaded as contract rate sheets that time and materials contracts bill at; the standard cost per role that approved hours cost the project at; and the cost-plus charge the delivery centre makes to the US and UK companies.",
    "tables": [
     "contract_rate_sheet",
     "project_role",
@@ -1091,7 +1091,7 @@
     "Human_Resources.Put_Job_Level",
     "Human_Resources.Put_Job_Category"
    ],
-   "what": "One career ladder from analyst to partner, each level tied to a grade and to a utilisation target and billing role; and four job categories (client delivery, engagement leadership, business development, firm operations) that decide cost of revenue and who carries a utilisation target.",
+   "what": "One career ladder from analyst to partner, each level tied to a grade; the utilisation target for each level sits in the bonus plan and the billing rate on the project role. Four job categories (client delivery, engagement leadership, business development, firm operations) decide cost of revenue and who carries a utilisation target.",
    "tables": [
     "job_level",
     "job_category"
@@ -1233,7 +1233,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "Five packages that put the grades and plans together for each group of people (US consultants and operations, US business development, partners, UK and India), and the eligibility rules that pick the package on hire and job change.",
+   "what": "Seven packages that put the grades and plans together for each group of people (US consultants and operations, US business development, US and UK partners, UK, India and US interns), and the eligibility rules that pick the package on hire and job change.",
    "tables": [
     "compensation_package"
    ],
@@ -1968,7 +1968,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Five statements of work and an intercompany delivery agreement covering every billing pattern: time and materials with rebilled expenses, fixed fee with a success fee, a managed service retainer, time and materials with retention and pass-through costs, and a public sector fixed fee with retention.",
+   "what": "Five statements of work and intercompany delivery agreements with the US and UK companies (the receiving company is the customer on these) covering every billing pattern: time and materials with rebilled expenses, fixed fee with a success fee, a managed service retainer, time and materials with retention and pass-through costs, and a public sector fixed fee with retention.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -2237,7 +2237,7 @@
    ]
   },
   "RC-05": {
-   "how": "At month end the unbilled work in progress report reconciles approved, unbilled hours and expenses to 1200 and 1220; invoicing clears them to 1100; anything written off goes to 5200 with the project accountant's reason.",
+   "how": "At month end the unbilled work in progress report reconciles approved, unbilled hours and expenses to 1200 and 1220; invoicing clears them to 1100; the gap between standard value and what is billed goes to 4100 with the project accountant's reason.",
    "bps": [
     "review_project_time",
     "customer_invoice_event",
@@ -2261,7 +2261,7 @@
    ]
   },
   "RC-07": {
-   "how": "Delivery centre hours on US and UK projects are charged at the transfer pricing rate sheet (cost plus 10 percent): 4300 and 1500 in the India company, 5030 and 2400 in the contracting company; the eliminations company removes both at consolidation.",
+   "how": "Delivery centre hours on US and UK projects are charged at the transfer pricing rate sheet (22 USD an hour, cost plus 10 percent): 4300 and 1500 in the India company, 5030 and 2400 in the contracting company; the eliminations company removes both at consolidation.",
    "bps": [
     "intercompany_customer_contract_event",
     "customer_invoice_intercompany_event",
@@ -2296,8 +2296,8 @@
   "location_usage": "Workday delivers location usages (Business site is the one used here).",
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
-  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Vice president, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them: Hour, Phase, Month, Outcome and At cost.",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
