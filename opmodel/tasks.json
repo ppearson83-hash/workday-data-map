@@ -73,6 +73,31 @@
    "label": "Workday feature release months",
    "drives": "release regression testing"
   },
+  "comp_structure_month": {
+   "value": 1,
+   "label": "Pay range and merit budget planning month (before the merit cycle)",
+   "drives": "pay range review and merit and bonus planning"
+  },
+  "benefit_renewal_month": {
+   "value": 8,
+   "label": "Benefit plan renewal review month",
+   "drives": "benefit plan and carrier review"
+  },
+  "benefit_setup_month": {
+   "value": 10,
+   "label": "Open enrolment set-up and testing month",
+   "drives": "open enrolment set-up"
+  },
+  "absence_year_end_month": {
+   "value": 12,
+   "label": "Last month of the leave year",
+   "drives": "leave year-end carry-over and next year's plans and holiday calendar"
+  },
+  "tax_year_end_month": {
+   "value": 12,
+   "label": "Last month of the payroll tax year",
+   "drives": "payroll year-end"
+  },
   "holidays": {
    "value": [],
    "label": "Public holidays (YYYY-MM-DD), not working days",
@@ -1769,6 +1794,245 @@
    "controls": [
     "Preview then submit",
     "Recorded against a named person"
+   ]
+  },
+  {
+   "id": "leave_year_end",
+   "team": "time_absence",
+   "title": "Close the leave year: carry-over, forfeits and next year's absence plans",
+   "at": {
+    "anchor": "month",
+    "key": "absence_year_end_month"
+   },
+   "why": "Balances must roll into the new leave year under the right plan rules, or people lose or gain days they should not.",
+   "bps": [
+    "correct_time_off"
+   ],
+   "workday": [
+    "Time Off Plan Balances report",
+    "Accrual and carry-over set-up"
+   ],
+   "blueprint": [
+    "HR-005"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Balance corrections are draft only; plan rule changes are configuration a person approves.",
+   "agent": "Projects every balance to the year end, lists who will forfeit days or carry over above the limit, and checks next year's accrual plans and eligibility against policy.",
+   "controls": [
+    "Carry-over limit applied by rule, exceptions approved by HR",
+    "Plan changes reviewed before the new year starts"
+   ],
+   "redesign": "Tell people in the autumn how many days they will lose, so the year end is not a clean-up."
+  },
+  {
+   "id": "leave_balance_projection",
+   "team": "time_absence",
+   "title": "Project leave balances to the end of the leave year",
+   "at": {
+    "anchor": "quarter_end",
+    "from": 1,
+    "to": 5
+   },
+   "why": "Large unused balances are a cost and a wellbeing risk; negative ones are an overpayment.",
+   "bps": [],
+   "workday": [
+    "Time Off Plan Balances report"
+   ],
+   "blueprint": [
+    "HR-005",
+    "HR-007"
+   ],
+   "mode": "automate",
+   "mode_why": "Reporting only: nothing changes until a person acts.",
+   "agent": "Projects balances to year end and sends each manager the people likely to forfeit or go negative.",
+   "controls": [
+    "Small groups suppressed in team views"
+   ]
+  },
+  {
+   "id": "holiday_calendar",
+   "team": "systems",
+   "title": "Load next year's public holidays and work schedules",
+   "at": {
+    "anchor": "month",
+    "key": "absence_year_end_month"
+   },
+   "why": "Leave, time, payroll and the close calendar all count working days from these.",
+   "bps": [],
+   "workday": [
+    "Holiday Calendar",
+    "Work Schedule Calendar"
+   ],
+   "blueprint": [
+    "SEC-024"
+   ],
+   "mode": "human_only",
+   "mode_why": "A configuration change in the live system, recorded against a named person.",
+   "agent": "Drafts next year's holiday list per country and location and shows what it changes in leave and time.",
+   "controls": [
+    "Preview then submit",
+    "Checked by HR for each country"
+   ]
+  },
+  {
+   "id": "benefit_plan_review",
+   "team": "comp_bens",
+   "title": "Review benefit plans, carrier renewals, rates and eligibility for next plan year",
+   "at": {
+    "anchor": "month",
+    "key": "benefit_renewal_month"
+   },
+   "why": "Plan design and cost are fixed for a year once open enrolment starts.",
+   "bps": [],
+   "workday": [
+    "Benefit Plan Enrollment report",
+    "Benefit Cost report"
+   ],
+   "blueprint": [
+    "FIN-014"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Plan and rate changes are configuration a person approves.",
+   "agent": "Compares carrier renewal rates with this year, models the cost of each option on current enrolment, and drafts the list of plan and eligibility changes.",
+   "controls": [
+    "Cost agreed with finance before set-up",
+    "Health detail never shown to the agent"
+   ]
+  },
+  {
+   "id": "open_enrollment_setup",
+   "team": "comp_bens",
+   "title": "Set up and test open enrolment",
+   "at": {
+    "anchor": "month",
+    "key": "benefit_setup_month"
+   },
+   "why": "A wrong rate or eligibility rule reaches every employee's pay for a year.",
+   "bps": [
+    "open_enrollment_event"
+   ],
+   "workday": [
+    "Open Enrollment Event set-up",
+    "Benefit Rates"
+   ],
+   "blueprint": [
+    "SEC-024"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Configuration changes are a person's; the agent tests.",
+   "agent": "Checks next year's rates and eligibility rules against the agreed changes and tests sample employees through the event.",
+   "controls": [
+    "Tested on sample people before launch",
+    "Rates checked by a second person"
+   ]
+  },
+  {
+   "id": "pay_range_review",
+   "team": "comp_bens",
+   "title": "Review pay ranges and grades against market data",
+   "at": {
+    "anchor": "month",
+    "key": "comp_structure_month"
+   },
+   "why": "Ranges anchor every offer and pay change; out-of-date ranges cause pay gaps and lost hires.",
+   "bps": [],
+   "workday": [
+    "Compensation Grade and Range report",
+    "Compa-ratio report"
+   ],
+   "blueprint": [
+    "HR-012",
+    "HR-017"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Range changes are configuration a person approves.",
+   "agent": "Compares ranges with the market data, lists people below or above range and the cost of moving them, and checks equal-value job groups.",
+   "controls": [
+    "Pay equity checked before ranges change",
+    "Changes dated and approved"
+   ]
+  },
+  {
+   "id": "merit_planning",
+   "team": "comp_bens",
+   "title": "Set merit and bonus budgets, guidelines and eligibility",
+   "at": {
+    "anchor": "month",
+    "key": "comp_structure_month"
+   },
+   "why": "The merit cycle can only be as fair and affordable as the budget and rules it starts with.",
+   "bps": [
+    "plan_event"
+   ],
+   "workday": [
+    "Compensation Review set-up",
+    "Merit Budget"
+   ],
+   "blueprint": [
+    "HR-012",
+    "FIN-014"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Budgets and guidelines are decisions for compensation and finance.",
+   "agent": "Models budget options from current pay and performance, drafts the guideline matrix and the eligibility list.",
+   "controls": [
+    "Budget agreed with finance",
+    "Guidelines approved before the cycle opens"
+   ],
+   "approver": "fpa"
+  },
+  {
+   "id": "payroll_year_end",
+   "team": "payroll",
+   "title": "Payroll year end: tax forms, statutory rates and the new tax year",
+   "at": {
+    "anchor": "month",
+    "key": "tax_year_end_month"
+   },
+   "why": "A legal filing for every employee, and new statutory rates from the first payroll of the year.",
+   "bps": [
+    "payroll_input"
+   ],
+   "workday": [
+    "Year End Tax Forms",
+    "Payroll Year-to-Date report"
+   ],
+   "blueprint": [
+    "HR-010",
+    "FIN-013"
+   ],
+   "mode": "human_only",
+   "mode_why": "Filings and statutory pay changes are human only.",
+   "agent": "Reconciles year-to-date totals to the ledger, lists missing tax data, and checks the new statutory rates are in place.",
+   "controls": [
+    "Year-to-date agrees with the ledger",
+    "Filed by a named person"
+   ]
+  },
+  {
+   "id": "next_fiscal_year",
+   "team": "controllership",
+   "title": "Set up the next fiscal year: periods, close schedule and recurring journals",
+   "at": {
+    "anchor": "year_end",
+    "from": -15,
+    "to": -5
+   },
+   "why": "Nothing can post to a year that does not exist, and the close calendar for the year is set here.",
+   "bps": [],
+   "workday": [
+    "Fiscal Schedule",
+    "Recurring Journal Templates"
+   ],
+   "blueprint": [
+    "FIN-008",
+    "FIN-016"
+   ],
+   "mode": "agent_assist",
+   "mode_why": "Fiscal set-up is configuration a person approves.",
+   "agent": "Drafts next year's periods and close dates from the assumptions on this page and lists recurring journals that end this year.",
+   "controls": [
+    "Periods created closed until their month opens"
    ]
   }
  ]
