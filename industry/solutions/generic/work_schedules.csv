@@ -1,0 +1,5 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+GEN_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US office staff
+GEN_WS_UK375,UK standard 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",UK office staff
+GEN_WS_FIELD,Field service week,40,"Monday to Friday, 8 hours a day starting 07:00; Saturday installs by agreement at overtime rates",Field technicians in both countries
+GEN_WS_STANDBY,Out-of-hours standby rota,40,"Field service week plus one standby week in five, weekday evenings and weekends",Field technicians on the priority maintenance rota

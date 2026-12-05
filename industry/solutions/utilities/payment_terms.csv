@@ -1,0 +1,3 @@
+Payment terms ID,Name,Grace days,Used by
+UTIL_PTERM_NET20,Net 20,0,Power purchase agreement and transmission invoices
+UTIL_PTERM_NET30,Net 30,5,"Pole attachment, relocation and damage claim invoices"

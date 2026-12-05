@@ -1,0 +1,6 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+HLT_LOC_HQ,Example Health Columbus,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,1 Example Plaza,Floor 12,Columbus,OH,43215,US,no
+HLT_LOC_PHX,Example Health Phoenix Operations,Business site,Regional office,Standard_Hours_40,America/Phoenix,en_US,USD,100 Sample Avenue,,Phoenix,AZ,85004,US,no
+HLT_LOC_TPA,Example Health Tampa Member Services,Business site,Regional office,Standard_Hours_40,America/New_York,en_US,USD,25 Placeholder Boulevard,,Tampa,FL,33602,US,no
+HLT_LOC_MNL,Example Health Manila Service Centre,Business site,Regional office,Standard_Hours_40,Asia/Manila,en_PH,PHP,8 Fictional Avenue,Tower 2,Taguig,00,1634,PH,no
+HLT_LOC_REMOTE_US,Example Health Remote US,Business site,Remote,Standard_Hours_40,America/New_York,en_US,USD,1 Example Plaza,Floor 12,Columbus,OH,43215,US,no

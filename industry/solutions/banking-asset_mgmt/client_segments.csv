@@ -1,0 +1,6 @@
+Organization ID,Name,Custom organization type,Superior
+AM_SEG_ALL,All client segments,Client segment,
+AM_SEG_INST,Institutional (pension schemes and insurers),Client segment,AM_SEG_ALL
+AM_SEG_WHOLESALE,Wholesale (fund platforms and wealth managers),Client segment,AM_SEG_ALL
+AM_SEG_SUBADV,Sub-advisory and model portfolios,Client segment,AM_SEG_ALL
+AM_SEG_GROUP,Group and seed capital,Client segment,AM_SEG_ALL

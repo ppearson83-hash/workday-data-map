@@ -29,8 +29,15 @@ it): a connection is eligible for unattended jobs only if all of these hold. Any
   change. A network error, 5xx, 429 or any other answer is `inconclusive`, which is also "no". The person mark is
   written before the rest of the result, and a test whose secrets were replaced meanwhile is dropped, so a save and a
   test racing cannot lose or forge it.
-  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe); pasting
-  the same token again keeps the mark, and only a different token or API client clears it.
+  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe).
+- The mark follows the token, not the connection (L1). A token found to be a person's is remembered by a keyed hash
+  (HMAC under a key derived from `CONNECTIONS_SEALING_KEY`, over host, tenant and token; the token is never stored in
+  clear). Pasting it again, into this or any other connection on the same tenant, marks that connection at once,
+  before its test, because a later 403 from `workers/me` may only mean the API client lacks the scope. A token Workday
+  rotates on a marked connection is remembered too. Only a different token clears the mark. During a sealing key
+  rotation the old key's hashes still match; once the old key is removed, findings made before the rotation are
+  forgotten, so test refresh-token connections again after a rotation. The CONN-002 broker asks the same question
+  (`isPersonToken()` in connections/server.mjs) before it hands out a token.
 - An ISU has no technical person check: Workday ISUs are not workers, so eligibility rests on the owner's attestation,
   the owner of record and the grant.
 
@@ -154,16 +161,21 @@ public site. If both locks are set up, both are required.
 
 An Authorise connection can be offered to the live tenant tools (mcp/LIVE.md). Tick **Offer to the live tenant tools**
 in its Authorise section and save. The card then shows its connector URL, `<site>/t/<connection id>/live/mcp`
-(`/atlas/mcp` works the same), and the redirect URI to add to that connection's API client in Workday
+(`/atlas/mcp` works the same), its Tenant health page, `<site>/t/<connection id>/health`, and the redirect URI to add to that connection's API client in Workday
 (`<site>/oauth/workday/callback`, shared by every connection).
 
-- Each person signs in to Workday as themselves through that connection's API client (SEC-001). The connection's own
+- Each person signs in to Workday as themselves through that connection's API client (SEC-001), for the tools and
+  for Tenant health. Health keeps its sign-in cookie and browser history under `/t/<id>/health`, and ignores
+  `HEALTH_TENANT_SETTINGS`, which describe the Worker's own tenant. The connection's own
   stored refresh token is never used for this.
 - Only an Authorise connection can be offered. Any other id, an unticked one or one whose secrets cannot be opened
   answers exactly like an unknown path, so ids reveal nothing.
 - The connection has its own issuer (`<site>/t/<id>`), so its tokens are sealed under a key of their own and never
   open for another connection or for the default `/live/mcp`.
 - Writes keep every guard of mcp/LIVE.md. They are on only for a tenant named on `WRITE_TENANTS`.
+- Sessions, the write ledger and `WRITE_TENANTS` go by tenant name, so a tenant name offered on two different hosts
+  (or also the Worker's own tenant on other hosts) is refused. `AUDIT_READERS` applies to the Worker's own tenant
+  only; a connection's tenant has no audit readers.
 - Unticking stops new and existing sessions within a minute (the Worker keeps a 60 second cache per isolate). Lookups
   of uncached ids are rate limited per address.
 
@@ -182,6 +194,4 @@ in its Authorise section and save. The card then shows its connector URL, `<site
   main, environment `tenant-write`). Only API Client for Integrations and ISU connections are served, never an
   Authorise one. The refresh token never leaves the Worker, and `MIGRATE_SETTINGS` and `WORKDAY_REFRESH_TOKEN` can
   then go. The design is agreed with the Security thread first.
-- **CONN-003 health checks per connection.** Tenant health (/health) reading the chosen connection follows the live
-  tools below.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.

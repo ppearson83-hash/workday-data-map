@@ -1,0 +1,31 @@
+Summary ID,Name,Parent,Statement
+HC_S_BS,Balance sheet,,Balance sheet
+HC_S_ASSETS,Assets,HC_S_BS,Balance sheet
+HC_S_CASH,Cash and cash equivalents,HC_S_ASSETS,Balance sheet
+HC_S_AR,Patient and other receivables,HC_S_ASSETS,Balance sheet
+HC_S_INV,Inventories,HC_S_ASSETS,Balance sheet
+HC_S_PREPAID,Prepaid expenses,HC_S_ASSETS,Balance sheet
+HC_S_PPE,Property and equipment,HC_S_ASSETS,Balance sheet
+HC_S_ALU,Assets limited as to use,HC_S_ASSETS,Balance sheet
+HC_S_IC_A,Intercompany assets,HC_S_ASSETS,Balance sheet
+HC_S_LIAB,Liabilities,HC_S_BS,Balance sheet
+HC_S_AP,Payables and accruals,HC_S_LIAB,Balance sheet
+HC_S_SETTLE,Third-party settlements and payer balances,HC_S_LIAB,Balance sheet
+HC_S_PAYROLL,Payroll and benefit liabilities,HC_S_LIAB,Balance sheet
+HC_S_RESERVE,Self-insurance reserves,HC_S_LIAB,Balance sheet
+HC_S_NCL,Long-term debt and leases,HC_S_LIAB,Balance sheet
+HC_S_IC_L,Intercompany liabilities,HC_S_LIAB,Balance sheet
+HC_S_EQUITY,Net assets and equity,HC_S_BS,Balance sheet
+HC_S_PL,Statement of operations,,Income statement
+HC_S_REV,Operating revenue,HC_S_PL,Income statement
+HC_S_NPSR,Net patient service revenue,HC_S_REV,Income statement
+HC_S_OTHREV,Other operating revenue,HC_S_REV,Income statement
+HC_S_OPEX,Operating expenses,HC_S_PL,Income statement
+HC_S_LABOR,Salaries and benefits,HC_S_OPEX,Income statement
+HC_S_SUPPLY,Supplies and drugs,HC_S_OPEX,Income statement
+HC_S_PURCH,Purchased services and professional fees,HC_S_OPEX,Income statement
+HC_S_OTHEXP,Other operating expenses,HC_S_OPEX,Income statement
+HC_S_DA,Depreciation and amortisation,HC_S_OPEX,Income statement
+HC_S_NONOP,Non-operating gains and losses,HC_S_PL,Income statement
+HC_S_TAX,Income tax,HC_S_PL,Income statement
+HC_S_STAT,Statistics,,Statistical

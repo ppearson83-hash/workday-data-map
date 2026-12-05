@@ -1,0 +1,4 @@
+Contingent worker ID,First name,Last name,Contract start,Contract end,Supplier,Contingent worker type,Supervisory organisation,Position ID,Job profile,Location
+HC_CW_0001,Quinn,Example,2027-08-02,2027-10-30,HC_VND_TRAVEL1,Travel nurse,HC_SUP_ICU,HC_POS_0009,HC_JP_RN_ICU,HC_LOC_RMC
+HC_CW_0002,Riley,Placeholder,2027-08-09,2027-12-31,HC_VND_AGENCY1,Agency nurse,HC_SUP_FLOAT,HC_POS_0015,HC_JP_RN,HC_LOC_RMC
+HC_CW_0003,Sawyer,Testperson,2027-09-01,2027-11-30,HC_VND_LOCUM1,Locum tenens physician,HC_SUP_HOSPITALIST,HC_POS_0016,HC_JP_HOSPITALIST,HC_LOC_RMC

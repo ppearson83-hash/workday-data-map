@@ -1,0 +1,10 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+RE_CU_001,Sample Legal Partners LLP (example),RE_CO_REIT,RE_RG_US_NE,USD,Due on the 1st,National credit tenant
+RE_CU_002,Placeholder Media Group (example),RE_CO_REIT,RE_RG_US_NE,USD,Due on the 1st,National credit tenant
+RE_CU_003,Example Coffee Roasters (example),RE_CO_REIT,RE_RG_US_NE,USD,Due on the 1st,Local commercial tenant
+RE_CU_004,Sample Freight Services (example),RE_CO_REIT,RE_RG_US_MW,USD,Due on the 1st,National credit tenant
+RE_CU_005,Placeholder Insurance Brokers Ltd (example),RE_CO_UK,RE_RG_UK_LON,GBP,Due on the quarter day,National credit tenant
+RE_CU_006,Example Grocery Stores (example),RE_CO_FUND3,RE_RG_US_S,USD,Due on the 1st,National credit tenant
+RE_CU_007,Riverside Apartments residents (pooled),RE_CO_FUND3,RE_RG_US_S,USD,Due on the 1st,Residential resident
+RE_CU_008,Example Estates REIT Inc (as owner),RE_CO_MGMT,RE_RG_US,USD,Net 30,Group affiliate
+RE_CU_009,Example Estates Value-Add Fund III LP (as owner),RE_CO_MGMT,RE_RG_US,USD,Net 30,Group affiliate

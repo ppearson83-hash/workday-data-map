@@ -1,0 +1,6 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+HC_TO_PTO,Paid time off,US,Hours,"Accrued per hour paid: 0.0846 (about 22 days a year) rising to 0.1154 after 10 years; covers vacation, holidays worked off and short illness",Up to 240 hours,Regular employees at 0.5 FTE or more
+HC_TO_PTO_RN,Paid time off (nurses' agreement),US,Hours,As the nurses' agreement sets: 0.0923 an hour (about 24 days a year) rising to 0.1231 after 8 years,Up to 300 hours,Registered nurses in the bargaining unit
+HC_TO_EIB,Extended illness bank,US,Hours,"Accrued 0.0192 an hour; used from the fourth consecutive day of illness",Up to 720 hours,Regular employees at 0.5 FTE or more
+HC_TO_SICK_STATE,State paid sick leave,US,Hours,"1 hour per 40 worked, up to 40 hours a year",Up to 40 hours,Per diem and fixed-term employees not on paid time off
+HC_TO_CME,Continuing medical education,US,Days,5 days a year plus an allowance through expense reports,None,Employed physicians and nurse practitioners

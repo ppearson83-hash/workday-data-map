@@ -4379,20 +4379,43 @@
      "Approval routed to the budget holder's dated role"
     ],
     "approver": "people_managers",
+    "role": "Accounts payable specialist",
+    "groups": [
+     {
+      "name": "Accounts Payable Specialist",
+      "in_map": true
+     },
+     {
+      "name": "Accounts Payable Data Entry Specialist",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Chase suppliers and budget holders for missing invoices and receipts",
+     "Agree the cut-off date with suppliers who bill late"
+    ],
     "processes": [
      {
       "bp_id": "supplier_invoice_event",
       "name": "Supplier Invoice Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      },
      {
       "bp_id": "supplier_accounts_match_event",
       "name": "Supplier Accounts Match Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Access Supplier (Segmented)",
      "Manage: Company",
@@ -4403,7 +4426,11 @@
      "Process: Purchase Order - Reporting",
      "Process: Purchase Order - View"
     ],
-    "domains_more": 31
+    "domains_more": 31,
+    "cycles": [
+     "month_end_close",
+     "procure_to_pay"
+    ]
    },
    {
     "id": "receipt_accruals",
@@ -4444,16 +4471,38 @@
      "code": "accruals",
      "title": "Accruals and prepayments booked"
     },
+    "role": "Buyer",
+    "groups": [
+     {
+      "name": "Buyer",
+      "in_map": false
+     },
+     {
+      "name": "Receiver",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask requesters to confirm goods and services received but not yet receipted"
+    ],
     "processes": [
      {
       "bp_id": "receipt_accrual_event",
       "name": "Receipt Accrual Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.requisition_and_buy",
+      "l2_name": "Requisition and buy"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "manual_accruals",
@@ -4501,26 +4550,48 @@
      "title": "Accruals and prepayments booked"
     },
     "redesign": "Most recurring accruals follow a schedule: generate them as drafts on WD+1 so the accountant only reviews.",
+    "role": "Accountant",
+    "groups": [
+     {
+      "name": "Accountant",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Gather support for each accrual (contracts, emails, estimates)",
+     "Agree estimates with budget holders"
+    ],
     "processes": [
      {
       "bp_id": "accounting_journal_event",
       "name": "Accounting Journal Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      },
      {
       "bp_id": "prepaid_spend_amortization_event",
       "name": "Prepaid Spend Amortization Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      },
      {
       "bp_id": "recurring_journal_generation",
       "name": "Recurring Journal Generation",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Company",
      "Manage: Cost Center",
@@ -4530,7 +4601,10 @@
      "Set Up: Accounts",
      "Set Up: Payroll - Company Specific (Accounting)"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "depreciation",
@@ -4559,26 +4633,51 @@
      "Preview reviewed before the run",
      "Asset register agrees to the ledger"
     ],
+    "role": "Asset accountant",
+    "groups": [
+     {
+      "name": "Asset Accountant",
+      "in_map": true
+     },
+     {
+      "name": "Asset Specialist",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Confirm disposals and transfers with facilities and IT"
+    ],
     "processes": [
      {
       "bp_id": "depreciate_assets",
       "name": "Depreciate Assets (Depreciation Run)",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "a2r",
+      "l2": "a2r.register_and_maintain_assets",
+      "l2_name": "Register and maintain assets"
      },
      {
       "bp_id": "asset_registration_event",
       "name": "Asset Registration Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "a2r",
+      "l2": "a2r.register_and_maintain_assets",
+      "l2_name": "Register and maintain assets"
      },
      {
       "bp_id": "asset_disposal_event",
       "name": "Asset Disposal Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "a2r",
+      "l2": "a2r.register_and_maintain_assets",
+      "l2_name": "Register and maintain assets"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Business Asset Accounting",
      "Process: Business Assets",
@@ -4589,7 +4688,10 @@
      "Process: Supplier Invoice - Mass Action",
      "Process: Supplier Invoice - Reporting"
     ],
-    "domains_more": 14
+    "domains_more": 14,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "payroll_journal",
@@ -4628,20 +4730,38 @@
      "Control totals agree before posting",
      "Pay detail read only with a compensation grant, and logged"
     ],
+    "role": "Accountant",
+    "groups": [
+     {
+      "name": "Accountant",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Receive the payroll provider's results and control totals"
+    ],
     "processes": [
      {
       "bp_id": "accounting_journal_event",
       "name": "Accounting Journal Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      },
      {
       "bp_id": "allocation_run",
       "name": "Allocation Run",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Company",
      "Manage: Cost Center",
@@ -4651,7 +4771,11 @@
      "Set Up: Accounts",
      "Set Up: Payroll - Company Specific (Accounting)"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close",
+     "payroll_cycle"
+    ]
    },
    {
     "id": "bank_rec",
@@ -4699,20 +4823,43 @@
      "code": "bank_reconciled",
      "title": "Every bank account reconciled to its statement"
     },
+    "role": "Cash manager",
+    "groups": [
+     {
+      "name": "Cash Manager",
+      "in_map": true
+     },
+     {
+      "name": "Settlement Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask the bank about items that will not match",
+     "Sign the reconciliation on the close checklist"
+    ],
     "processes": [
      {
       "bp_id": "bank_statement_load",
       "name": "Bank Statement Load",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      },
      {
       "bp_id": "bank_reconciliation",
       "name": "Bank Reconciliation",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Ad Hoc Bank Transaction - Reporting",
      "Process: Ad Hoc Bank Transaction - View",
@@ -4723,7 +4870,10 @@
      "Reports: Cash Forecast Reporting",
      "Set Up: Bank Entity"
     ],
-    "domains_more": 1
+    "domains_more": 1,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "subledger_tieout",
@@ -4765,16 +4915,39 @@
      "title": "Sub-ledgers agree to their control accounts"
     },
     "redesign": "With the self-checking close task this becomes an exception review, not a reconciliation exercise.",
+    "role": "Accounting manager",
+    "groups": [
+     {
+      "name": "Accounting Manager",
+      "in_map": false
+     },
+     {
+      "name": "Accountant",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Investigate differences with the sub-ledger owners",
+     "Sign the tie-out on the close checklist"
+    ],
     "processes": [
      {
       "bp_id": "reconciliation_period_event",
       "name": "Reconciliation Period Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "intercompany",
@@ -4815,22 +4988,43 @@
      "code": "intercompany_agreed",
      "title": "Intercompany balances agree with each partner"
     },
+    "role": "Accountant",
+    "groups": [
+     {
+      "name": "Accountant",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Agree balances by email or call with each partner company's accountant"
+    ],
     "processes": [
      {
       "bp_id": "accounting_journal_intercompany_event",
       "name": "Accounting Journal Intercompany Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      },
      {
       "bp_id": "direct_intercompany_netting_transaction_group_event",
       "name": "Direct Intercompany Netting Transaction Group Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "fx_reval",
@@ -4861,16 +5055,34 @@
     "controls": [
      "Rate source is fixed and recorded"
     ],
+    "role": "Accountant",
+    "groups": [
+     {
+      "name": "Accountant",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Take month-end rates from the agreed source"
+    ],
     "processes": [
      {
       "bp_id": "revaluation_run_event",
       "name": "Revaluation Run Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "allocations",
@@ -4902,14 +5114,29 @@
     "controls": [
      "Driver data dated and signed off"
     ],
+    "role": "Accounting manager",
+    "groups": [
+     {
+      "name": "Accounting Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Collect driver data (headcount, floor space) from its owners"
+    ],
     "processes": [
      {
       "bp_id": "allocation_run",
       "name": "Allocation Run",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Cost Center",
      "Reports: Financial Accounting",
@@ -4917,7 +5144,10 @@
      "Set Up: Accounts",
      "Set Up: Payroll - Company Specific (Accounting)"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "revenue_rec",
@@ -4959,20 +5189,42 @@
      "code": "revenue_confirmed",
      "title": "PSA revenue run for the period posted"
     },
+    "role": "Revenue accountant",
+    "groups": [
+     {
+      "name": "Revenue Accountant",
+      "in_map": true
+     },
+     {
+      "name": "Revenue Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Confirm delivery and milestones with project and contract owners"
+    ],
     "processes": [
      {
       "bp_id": "recognize_revenue",
       "name": "Recognize Revenue (Revenue Recognition Run)",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.recognise_revenue",
+      "l2_name": "Recognise revenue"
      },
      {
       "bp_id": "revenue_recognition_schedule_event",
       "name": "Revenue Recognition Schedule Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.recognise_revenue",
+      "l2_name": "Recognise revenue"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Customer Contract - View",
      "Process: Customer Invoice - View",
@@ -4983,7 +5235,10 @@
      "Reports: Organization Customer Contract",
      "Reports: Project Billing"
     ],
-    "domains_more": 6
+    "domains_more": 6,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "close_pack",
@@ -5022,19 +5277,37 @@
      "code": "close_pack",
      "title": "Close pack approved"
     },
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Review the pack with the finance director before approval"
+    ],
     "processes": [
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Company",
      "Public Reporting Items"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "period_close",
@@ -5076,19 +5349,37 @@
      "Cannot close while a required task is open or a signed check fails",
      "Closed periods are sealed and hash chained"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Tell budget holders and the business the period is closed"
+    ],
     "processes": [
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Company",
      "Public Reporting Items"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "consolidation",
@@ -5125,22 +5416,43 @@
     "controls": [
      "Run after every company's period is closed"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Agree late adjustments with each company's controller"
+    ],
     "processes": [
      {
       "bp_id": "consolidation",
       "name": "Consolidation (Translate & Consolidate)",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      },
      {
       "bp_id": "cta_run_event",
       "name": "CTA Run Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "budget_vs_actual",
@@ -5178,16 +5490,38 @@
      "Budget versions are append-only"
     ],
     "redesign": "Send each budget holder a drafted explanation to correct rather than a blank template.",
+    "role": "Budget analyst",
+    "groups": [
+     {
+      "name": "Budget Analyst",
+      "in_map": false
+     },
+     {
+      "name": "Budget Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Meet budget holders to agree variance explanations"
+    ],
     "processes": [
      {
       "bp_id": "check_budget",
       "name": "Check Budget (Financial)",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "reforecast",
@@ -5219,20 +5553,42 @@
     "controls": [
      "Forecast version recorded with its author"
     ],
+    "role": "Budget manager",
+    "groups": [
+     {
+      "name": "Budget Manager",
+      "in_map": true
+     },
+     {
+      "name": "Budget Analyst",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Collect forecast changes from budget holders"
+    ],
     "processes": [
      {
       "bp_id": "plan_event",
       "name": "Plan Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      },
      {
       "bp_id": "budget_amendment_event",
       "name": "Budget Amendment Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Cost Center",
@@ -5243,7 +5599,10 @@
      "Process: Billing - Rate Sheet",
      "Process: Budget"
     ],
-    "domains_more": 25
+    "domains_more": 25,
+    "cycles": [
+     "month_end_close"
+    ]
    },
    {
     "id": "account_certification",
@@ -5274,16 +5633,34 @@
     "controls": [
      "Preparer and certifier are different people"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Each account owner signs their reconciliation"
+    ],
     "processes": [
      {
       "bp_id": "account_certification_event",
       "name": "Account Certification Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "year_end_plan"
+    ]
    },
    {
     "id": "vat_return",
@@ -5316,16 +5693,33 @@
      "Return reconciles to the control accounts",
      "Filed by a named person"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Submit the return on the tax authority's portal",
+     "Pay or reclaim the balance"
+    ],
     "processes": [
      {
       "bp_id": "tax_declaration_event",
       "name": "Tax Declaration Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "year_end",
@@ -5358,25 +5752,50 @@
     "controls": [
      "Auditor gets read-only access, logged"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": true
+     },
+     {
+      "name": "Auditor",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Work through the auditor's request list and meetings"
+    ],
     "processes": [
      {
       "bp_id": "period_close_event",
       "name": "Period Close Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.account_and_close",
+      "l2_name": "Account and close"
      },
      {
       "bp_id": "budgetary_roll_forward_close_event",
       "name": "Budgetary Roll Forward Close Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Company",
      "Public Reporting Items"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "year_end_plan"
+    ]
    },
    {
     "id": "annual_budget",
@@ -5408,20 +5827,43 @@
     "controls": [
      "Each budget version kept and attributed"
     ],
+    "role": "Budget manager",
+    "groups": [
+     {
+      "name": "Budget Manager",
+      "in_map": true
+     },
+     {
+      "name": "Budget Analyst",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Run budget workshops with leaders",
+     "Board approves the budget"
+    ],
     "processes": [
      {
       "bp_id": "plan_event",
       "name": "Plan Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      },
      {
       "bp_id": "position_budget_event",
       "name": "Position Budget Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Cost Center",
@@ -5432,7 +5874,10 @@
      "Process: Billing - Rate Sheet",
      "Process: Budget"
     ],
-    "domains_more": 24
+    "domains_more": 24,
+    "cycles": [
+     "year_end_plan"
+    ]
    },
    {
     "id": "payment_proposal",
@@ -5465,14 +5910,29 @@
      "Duplicate invoice check"
     ],
     "approver": "treasury",
+    "role": "Accounts payable settlement specialist",
+    "groups": [
+     {
+      "name": "Accounts Payable Settlement Specialist",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Agree urgent payments and holds with AP and buyers"
+    ],
     "processes": [
      {
       "bp_id": "settlement_run_event",
       "name": "Settlement Run Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Business Views: Banking, Settlements, and Payments",
      "Manage: Expense Report for Pre-Hire",
@@ -5483,7 +5943,10 @@
      "Process: Customer Invoice Payment/Settlement",
      "Process: Customer Refund Settlement"
     ],
-    "domains_more": 30
+    "domains_more": 30,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "payment_release",
@@ -5519,18 +5982,40 @@
      "rule": "bank_and_payroll",
      "label": "Change bank details and run payroll"
     },
+    "role": "Treasurer",
+    "groups": [
+     {
+      "name": "Treasurer",
+      "in_map": true
+     },
+     {
+      "name": "Cash Manager",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Approve the payment file in the bank's portal (second signatory)"
+    ],
     "processes": [
      {
       "bp_id": "payment_release_event",
       "name": "Payment Release Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Set Up: Settlement"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "supplier_bank_change",
@@ -5571,20 +6056,39 @@
      "rule": "bank_and_payroll",
      "label": "Change bank details and run payroll"
     },
+    "role": "Supplier administrator",
+    "groups": [
+     {
+      "name": "Supplier Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Call the supplier back on a known number to confirm the change",
+     "Keep the call record as evidence"
+    ],
     "processes": [
      {
       "bp_id": "supplier_settlement_bank_account_change_event",
       "name": "Supplier Settlement Bank Account Change Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      },
      {
       "bp_id": "supplier_change_event",
       "name": "Supplier Change Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Access Supplier (Segmented)",
      "Reports: Banking",
@@ -5592,7 +6096,10 @@
      "Reports: Supplier",
      "Set Up: Bank Entity"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "cash_position",
@@ -5621,14 +6128,29 @@
     "controls": [
      "Statement file hash recorded"
     ],
+    "role": "Cash manager",
+    "groups": [
+     {
+      "name": "Cash Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Move cash between accounts in the bank's portal when needed"
+    ],
     "processes": [
      {
       "bp_id": "bank_statement_load",
       "name": "Bank Statement Load",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Bank Reconciliation",
      "Process: Bank Statement - Reporting",
@@ -5637,7 +6159,10 @@
      "Reports: Cash Forecast Reporting",
      "Set Up: Bank Entity"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "cash_forecast",
@@ -5665,16 +6190,36 @@
     "mode_why": "Cash forecasts are draft only.",
     "agent": "Builds the forecast from payables due, receivables expected and payroll.",
     "controls": [],
+    "role": "Cash manager",
+    "groups": [
+     {
+      "name": "Cash Manager",
+      "in_map": false
+     },
+     {
+      "name": "Treasurer",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask the business about large receipts and payments due"
+    ],
     "processes": [
      {
       "bp_id": "cash_forecast_event_2_0",
       "name": "Cash Forecast Event 2.0",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "cash_application",
@@ -5705,20 +6250,42 @@
     "controls": [
      "Matcher cannot confirm its own matches"
     ],
+    "role": "Customer payment specialist",
+    "groups": [
+     {
+      "name": "Customer Payment Specialist",
+      "in_map": true
+     },
+     {
+      "name": "Accounts Receivable Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask customers for remittance advice for unidentified receipts"
+    ],
     "processes": [
      {
       "bp_id": "customer_payment_event",
       "name": "Customer Payment Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      },
      {
       "bp_id": "customer_payment_application_event",
       "name": "Customer Payment Application Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "r2r",
+      "l2": "r2r.bank_settle_and_pay",
+      "l2_name": "Bank, settle and pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Customer Collection",
      "Process: Customer Invoice - View",
@@ -5729,7 +6296,10 @@
      "Process: Settlement",
      "Reports Organization: Customer Invoice Document"
     ],
-    "domains_more": 10
+    "domains_more": 10,
+    "cycles": [
+     "order_to_cash"
+    ]
    },
    {
     "id": "collections",
@@ -5760,27 +6330,52 @@
     "controls": [
      "Letters go out only after a person sends them"
     ],
+    "role": "Collector",
+    "groups": [
+     {
+      "name": "Collector",
+      "in_map": true
+     },
+     {
+      "name": "Accounts Receivable Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Call or email overdue customers and log promises to pay"
+    ],
     "processes": [
      {
       "bp_id": "customer_dispute_collection_case",
       "name": "Customer Dispute / Collection Case",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.invoice_and_collect",
+      "l2_name": "Invoice and collect"
      },
      {
       "bp_id": "dunning_letter_email_event",
       "name": "Dunning Letter Email Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.invoice_and_collect",
+      "l2_name": "Invoice and collect"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Customer Invoice - View",
      "Process: Project Billing - Invoicing",
      "Process: Project Billing - View",
      "Reports Organization: Customer Invoice Document"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "order_to_cash"
+    ]
    },
    {
     "id": "bad_debt_review",
@@ -5812,21 +6407,39 @@
      "Write-off approved above the AR team"
     ],
     "approver": "controllership",
+    "role": "Accounts receivable analyst",
+    "groups": [
+     {
+      "name": "Accounts Receivable Analyst",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Agree provisions with sales and the controller"
+    ],
     "processes": [
      {
       "bp_id": "bad_debt_write_off_event",
       "name": "Bad Debt Write off Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.invoice_and_collect",
+      "l2_name": "Invoice and collect"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Process: Customer Invoice - View",
      "Process: Project Billing - Invoicing",
      "Process: Project Billing - View",
      "Reports Organization: Customer Invoice Document"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "order_to_cash"
+    ]
    },
    {
     "id": "customer_invoicing",
@@ -5869,20 +6482,38 @@
      "rule": "rate_card_and_invoice",
      "label": "Set up rate cards and approve invoices"
     },
+    "role": "Customer billing specialist",
+    "groups": [
+     {
+      "name": "Customer Billing Specialist",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Send invoices to customer portals that need manual upload"
+    ],
     "processes": [
      {
       "bp_id": "customer_invoice_event",
       "name": "Customer Invoice Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.invoice_and_collect",
+      "l2_name": "Invoice and collect"
      },
      {
       "bp_id": "create_customer_invoices_for_billing_installments",
       "name": "Create Customer Invoices for Billing Installments",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.bill",
+      "l2_name": "Bill"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Customer Collection",
      "Manage: Company",
@@ -5893,7 +6524,11 @@
      "Process: Project Billing - Invoicing",
      "Process: Project Billing - View"
     ],
-    "domains_more": 19
+    "domains_more": 19,
+    "cycles": [
+     "month_end_close",
+     "order_to_cash"
+    ]
    },
    {
     "id": "expense_audit",
@@ -5925,14 +6560,33 @@
      "Sample of rule-approved reports audited monthly"
     ],
     "sod_note": "In the map the employee group can start and approve an expense report. Here the rule approves, never the person who submitted it, and every rejection goes to a named person.",
+    "role": "Expense analyst",
+    "groups": [
+     {
+      "name": "Expense Analyst",
+      "in_map": true
+     },
+     {
+      "name": "Expense Partner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Ask employees for missing receipts"
+    ],
     "processes": [
      {
       "bp_id": "expense_report_event",
       "name": "Expense Report Event",
       "autonomy": "rule_completed",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2p",
+      "l2": "p2p.expenses",
+      "l2_name": "Expenses"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Access Expense Item (Segmented)",
      "Manage: Cost Center",
@@ -5943,7 +6597,10 @@
      "Process: Credit Card",
      "Process: Expense Report - Reporting"
     ],
-    "domains_more": 26
+    "domains_more": 26,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "po_cleanup",
@@ -5969,20 +6626,38 @@
     "controls": [
      "Requester confirms before an order is closed"
     ],
+    "role": "Buyer",
+    "groups": [
+     {
+      "name": "Buyer",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Ask requesters whether open orders are still needed"
+    ],
     "processes": [
      {
       "bp_id": "purchase_order_event",
       "name": "Purchase Order Event",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2p",
+      "l2": "p2p.requisition_and_buy",
+      "l2_name": "Requisition and buy"
      },
      {
       "bp_id": "procurement_roll_forward",
       "name": "Procurement Roll Forward",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.requisition_and_buy",
+      "l2_name": "Requisition and buy"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Access Supplier (Segmented)",
      "Manager Reports: Grants",
@@ -5993,7 +6668,10 @@
      "Process: Supplier Contract - Reporting",
      "Process: Supplier Contract - View"
     ],
-    "domains_more": 11
+    "domains_more": 11,
+    "cycles": [
+     "procure_to_pay"
+    ]
    },
    {
     "id": "supplier_review",
@@ -6018,14 +6696,29 @@
     "controls": [
      "Changes approved outside AP"
     ],
+    "role": "Supplier administrator",
+    "groups": [
+     {
+      "name": "Supplier Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Confirm with buyers before inactivating a supplier"
+    ],
     "processes": [
      {
       "bp_id": "supplier_change_event",
       "name": "Supplier Change Event",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Access Supplier (Segmented)",
      "Reports: Banking",
@@ -6033,7 +6726,8 @@
      "Reports: Supplier",
      "Set Up: Bank Entity"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "form_1099",
@@ -6058,22 +6752,42 @@
     "controls": [
      "Filed by a named person"
     ],
+    "role": "1099 specialist",
+    "groups": [
+     {
+      "name": "1099 Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Request missing tax forms from suppliers",
+     "Send forms to suppliers"
+    ],
     "processes": [
      {
       "bp_id": "form_1099_adjustment",
       "name": "1099 Adjustment",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      },
      {
       "bp_id": "form_1099_electronic_filing_run_event",
       "name": "1099 Electronic Filing Run Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2p",
+      "l2": "p2p.manage_suppliers_and_invoices",
+      "l2_name": "Manage suppliers and invoices"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "hr_changes_chase",
@@ -6103,7 +6817,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "HR-003",
@@ -6117,25 +6831,53 @@
     "controls": [
      "Changes effective after cut-off flagged as arrears"
     ],
+    "role": "HR administrator",
+    "groups": [
+     {
+      "name": "HR Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Chase managers by email or chat for decisions not yet entered"
+    ],
     "processes": [
      {
       "bp_id": "hire",
       "name": "Hire",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "change_job",
       "name": "Change Job",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "termination",
       "name": "Termination",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      }
+    ],
+    "consulted": [
+     "employee_self",
+     "people_managers"
+    ],
+    "informed": [
+     "employee_self",
+     "payroll",
+     "people_managers"
     ],
     "domains": [
      "Audits: Workday Support",
@@ -6147,7 +6889,10 @@
      "Manage Pre-Hire Process: View Pre-Hire",
      "Manage: Company"
     ],
-    "domains_more": 24
+    "domains_more": 24,
+    "cycles": [
+     "payroll_cycle"
+    ]
    },
    {
     "id": "payroll_inputs",
@@ -6179,26 +6924,53 @@
     "controls": [
      "Inputs over a threshold need a second approver"
     ],
+    "role": "Payroll administrator",
+    "groups": [
+     {
+      "name": "Payroll Administrator",
+      "in_map": true
+     },
+     {
+      "name": "Payroll Partner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Collect inputs from outside the system (overtime sheets, bonus letters)"
+    ],
     "processes": [
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.pay",
+      "l2_name": "Pay"
      },
      {
       "bp_id": "request_one_time_payment",
       "name": "Request One-Time Payment",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.reward",
+      "l2_name": "Reward"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Set Up: Payroll (Calculations - Payroll Specific)",
      "Set Up: Time Off (Calculations - Absence Specific)",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "payroll_cycle",
+     "reward_cycle",
+     "benefits_year"
+    ]
    },
    {
     "id": "payroll_reconcile",
@@ -6235,20 +7007,38 @@
     "controls": [
      "Every variance over the threshold has a reason"
     ],
+    "role": "Payroll partner",
+    "groups": [
+     {
+      "name": "Payroll Partner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Exchange queries with the payroll provider"
+    ],
     "processes": [
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.pay",
+      "l2_name": "Pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Set Up: Payroll (Calculations - Payroll Specific)",
      "Set Up: Time Off (Calculations - Absence Specific)",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "payroll_cycle"
+    ]
    },
    {
     "id": "payroll_approve",
@@ -6288,20 +7078,42 @@
      "rule": "bank_and_payroll",
      "label": "Change bank details and run payroll"
     },
+    "role": "Payroll partner",
+    "groups": [
+     {
+      "name": "Payroll Partner",
+      "in_map": true
+     },
+     {
+      "name": "Payroll Settlement Specialist",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Approve the payroll with the provider and fund the payroll account"
+    ],
     "processes": [
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.pay",
+      "l2_name": "Pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Set Up: Payroll (Calculations - Payroll Specific)",
      "Set Up: Time Off (Calculations - Absence Specific)",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "payroll_cycle"
+    ]
    },
    {
     "id": "absence_review",
@@ -6334,20 +7146,45 @@
     "controls": [
      "Health detail never shown to the agent"
     ],
+    "role": "Absence partner",
+    "groups": [
+     {
+      "name": "Absence Partner",
+      "in_map": true
+     },
+     {
+      "name": "Absence Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Keep in touch with people on long absence",
+     "Arrange return-to-work meetings"
+    ],
     "processes": [
      {
       "bp_id": "place_worker_on_leave",
       "name": "Place Worker on Leave",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.time_off_and_leave",
+      "l2_name": "Time off and leave"
      },
      {
       "bp_id": "return_from_leave",
       "name": "Return from Leave",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.time_off_and_leave",
+      "l2_name": "Time off and leave"
      }
     ],
+    "consulted": [
+     "payroll"
+    ],
+    "informed": [],
     "domains": [
      "Business Process Reporting",
      "Self-Service: Leave of Absence",
@@ -6355,7 +7192,11 @@
      "Worker Data: Leave of Absence (Leave of Absence Manager View)",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "payroll_cycle",
+     "leave_year"
+    ]
    },
    {
     "id": "time_off_approvals",
@@ -6390,13 +7231,30 @@
      "A rule may only approve; a no goes to a named person"
     ],
     "sod_note": "In the map the same group can start and approve time off. Here the rule approves, never the requester, and everything else goes to the manager.",
+    "role": "Line manager",
+    "groups": [
+     {
+      "name": "Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Agree cover in the team"
+    ],
     "processes": [
      {
       "bp_id": "request_time_off",
       "name": "Request Time Off",
       "autonomy": "rule_completed",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.time_off_and_leave",
+      "l2_name": "Time off and leave"
      }
+    ],
+    "consulted": [],
+    "informed": [
+     "employee_self"
     ],
     "domains": [
      "Reports: Schedule Shift Details",
@@ -6408,7 +7266,11 @@
      "Worker Data: Time Off (Time Off Balances)",
      "Worker Data: Time Off (Time Off Manager View)"
     ],
-    "domains_more": 2
+    "domains_more": 2,
+    "cycles": [
+     "payroll_cycle",
+     "leave_year"
+    ]
    },
    {
     "id": "headcount_pack",
@@ -6444,9 +7306,22 @@
      "Groups below the minimum size suppressed",
      "Reads logged"
     ],
+    "role": "HR business partner",
+    "groups": [
+     {
+      "name": "HR Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Talk leaders through the numbers in their monthly review"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "contract_ends",
@@ -6469,7 +7344,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "mode": "agent_assist",
@@ -6478,19 +7353,43 @@
     "controls": [
      "Decision recorded with the manager's name"
     ],
+    "role": "HR business partner",
+    "groups": [
+     {
+      "name": "HR Partner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Hold probation and contract review meetings with managers"
+    ],
     "processes": [
      {
       "bp_id": "end_contingent_worker_contract",
       "name": "End Contingent Worker Contract",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "termination",
       "name": "Termination",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      }
+    ],
+    "consulted": [
+     "employee_self",
+     "hr_ops",
+     "people_managers"
+    ],
+    "informed": [
+     "payroll"
     ],
     "domains": [
      "Business Process Reporting",
@@ -6502,7 +7401,8 @@
      "Worker Data: Employee Contracts",
      "Worker Data: Historical Staffing Information"
     ],
-    "domains_more": 2
+    "domains_more": 2,
+    "cycles": []
    },
    {
     "id": "requisitions",
@@ -6539,26 +7439,54 @@
     "controls": [
      "Requisition only against an approved position budget"
     ],
+    "role": "Recruiter",
+    "groups": [
+     {
+      "name": "Recruiter",
+      "in_map": true
+     },
+     {
+      "name": "Recruiting Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Interview candidates and gather feedback",
+     "Make the verbal offer"
+    ],
     "processes": [
      {
       "bp_id": "create_job_requisition",
       "name": "Create Job Requisition",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.attract_and_recruit",
+      "l2_name": "Attract and recruit"
      },
      {
       "bp_id": "job_application",
       "name": "Job Application",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.attract_and_recruit",
+      "l2_name": "Attract and recruit"
      },
      {
       "bp_id": "offer",
       "name": "Offer",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "h2r",
+      "l2": "h2r.attract_and_recruit",
+      "l2_name": "Attract and recruit"
      }
     ],
+    "consulted": [
+     "employee_self"
+    ],
+    "informed": [],
     "domains": [
      "Audits: Workday Support",
      "Candidate Data: Interview Schedule",
@@ -6569,7 +7497,8 @@
      "Job Postings",
      "Job Profile: View"
     ],
-    "domains_more": 19
+    "domains_more": 19,
+    "cycles": []
    },
    {
     "id": "onboarding",
@@ -6612,19 +7541,47 @@
      "Hire submitted by a person",
      "Accounts follow the HR event"
     ],
+    "role": "HR administrator",
+    "groups": [
+     {
+      "name": "HR Administrator",
+      "in_map": true
+     },
+     {
+      "name": "Onboarding Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Check right-to-work documents in person",
+     "Prepare the first day with the manager"
+    ],
     "processes": [
      {
       "bp_id": "hire",
       "name": "Hire",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "onboarding",
       "name": "Onboarding",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "h2r",
+      "l2": "h2r.onboard",
+      "l2_name": "Onboard"
      }
+    ],
+    "consulted": [
+     "employee_self",
+     "people_managers"
+    ],
+    "informed": [
+     "people_managers"
     ],
     "domains": [
      "Audits: Workday Support",
@@ -6636,7 +7593,8 @@
      "Location: View",
      "Manage Pre-Hire Process: Manage Pre-Hires"
     ],
-    "domains_more": 42
+    "domains_more": 42,
+    "cycles": []
    },
    {
     "id": "leaver",
@@ -6659,7 +7617,7 @@
      {
       "id": "HR-006",
       "title": "Ship Terminate with enforced onboarding and offboarding checklists",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "SEC-016",
@@ -6673,19 +7631,43 @@
     "controls": [
      "Access removed by the identity lifecycle, not by hand"
     ],
+    "role": "HR administrator",
+    "groups": [
+     {
+      "name": "HR Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Hold the exit interview",
+     "Collect equipment"
+    ],
     "processes": [
      {
       "bp_id": "termination",
       "name": "Termination",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "offboarding",
       "name": "Offboarding",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "h2r",
+      "l2": "h2r.offboard",
+      "l2_name": "Offboard"
      }
+    ],
+    "consulted": [
+     "employee_self",
+     "people_managers"
+    ],
+    "informed": [
+     "payroll"
     ],
     "domains": [
      "Business Process Administration",
@@ -6697,7 +7679,8 @@
      "Worker Data: Active and Terminated Workers",
      "Worker Data: All Positions"
     ],
-    "domains_more": 3
+    "domains_more": 3,
+    "cycles": []
    },
    {
     "id": "merit_cycle",
@@ -6733,13 +7716,37 @@
      "Budget checked at approval",
      "Calibration before submission"
     ],
+    "role": "Compensation partner",
+    "groups": [
+     {
+      "name": "Compensation Partner",
+      "in_map": true
+     },
+     {
+      "name": "Compensation Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Run calibration meetings with leaders",
+     "Send pay letters"
+    ],
     "processes": [
      {
       "bp_id": "compensation_review",
       "name": "Compensation Review",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.reward",
+      "l2_name": "Reward"
      }
+    ],
+    "consulted": [
+     "people_managers"
+    ],
+    "informed": [
+     "employee_self"
     ],
     "domains": [
      "Audits: Workday Support",
@@ -6751,7 +7758,10 @@
      "Set Up: Learning Catalog",
      "Set Up: Merit and Bonus"
     ],
-    "domains_more": 6
+    "domains_more": 6,
+    "cycles": [
+     "reward_cycle"
+    ]
    },
    {
     "id": "pay_equity",
@@ -6789,9 +7799,24 @@
     "controls": [
      "Pseudonymous rows in, suppressed aggregates out"
     ],
+    "role": "Compensation partner",
+    "groups": [
+     {
+      "name": "Compensation Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Review the findings with legal and leadership"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "reward_cycle"
+    ]
    },
    {
     "id": "open_enrollment",
@@ -6816,20 +7841,42 @@
     "controls": [
      "Each person submits their own election"
     ],
+    "role": "Benefits partner",
+    "groups": [
+     {
+      "name": "Benefits Partner",
+      "in_map": true
+     },
+     {
+      "name": "Benefits Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Hold benefit briefings for employees"
+    ],
     "processes": [
      {
       "bp_id": "open_enrollment_event",
       "name": "Open Enrollment Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "h2r",
+      "l2": "h2r.reward",
+      "l2_name": "Reward"
      },
      {
       "bp_id": "benefit_change",
       "name": "Benefit Change (Benefit Event)",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.reward",
+      "l2_name": "Reward"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Business Process Administration",
      "Manage: Business Process Definitions",
@@ -6839,7 +7886,10 @@
      "Worker Data: Benefit Elections",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "benefits_year"
+    ]
    },
    {
     "id": "performance_review",
@@ -6870,20 +7920,42 @@
     "controls": [
      "Manager owns every rating"
     ],
+    "role": "Talent administrator",
+    "groups": [
+     {
+      "name": "Talent Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Managers hold review conversations",
+     "Run calibration sessions"
+    ],
     "processes": [
      {
       "bp_id": "performance_review",
       "name": "Performance Review (Employee Review)",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.develop_talent",
+      "l2_name": "Develop talent"
      },
      {
       "bp_id": "manage_goals",
       "name": "Manage Goals",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.develop_talent",
+      "l2_name": "Develop talent"
      }
     ],
+    "consulted": [
+     "employee_self",
+     "people_managers"
+    ],
+    "informed": [],
     "domains": [
      "Business Process Administration",
      "Person Data: Competencies",
@@ -6894,7 +7966,10 @@
      "Worker Data: Performance Reviews",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "reward_cycle"
+    ]
    },
    {
     "id": "position_hygiene",
@@ -6926,24 +8001,43 @@
     "controls": [
      "Budget holder confirms"
     ],
+    "role": "Position administrator",
+    "groups": [
+     {
+      "name": "Organization / Position Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask budget holders whether open positions are still needed"
+    ],
     "processes": [
      {
       "bp_id": "close_position",
       "name": "Close Position",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      },
      {
       "bp_id": "edit_position_restrictions",
       "name": "Edit Position Restrictions",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.manage_workforce_changes",
+      "l2_name": "Manage workforce changes"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Worker Data: All Positions"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": []
    },
    {
     "id": "time_entry",
@@ -6978,14 +8072,27 @@
     "controls": [
      "The person confirms their own time"
     ],
+    "role": "Employee",
+    "groups": [
+     {
+      "name": "Employee As Self",
+      "in_map": true
+     }
+    ],
+    "manual": [],
     "processes": [
      {
       "bp_id": "enter_time",
       "name": "Enter Time",
       "autonomy": "rule_completed",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2pr",
+      "l2": "p2pr.capture_time",
+      "l2_name": "Capture time"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Project Details",
@@ -6996,7 +8103,11 @@
      "Self-Service: Resource Management",
      "Set Up: Project Hierarchy"
     ],
-    "domains_more": 8
+    "domains_more": 8,
+    "cycles": [
+     "payroll_cycle",
+     "project_to_profit"
+    ]
    },
    {
     "id": "time_approval",
@@ -7033,14 +8144,29 @@
      "Kill switch on the rule"
     ],
     "sod_note": "In the map the same group can enter and approve time. Here the rule approves, never the person who entered it, and exceptions go to the project manager.",
+    "role": "Project manager",
+    "groups": [
+     {
+      "name": "Project Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Ask team members about entries outside the rule"
+    ],
     "processes": [
      {
       "bp_id": "enter_time",
       "name": "Enter Time",
       "autonomy": "rule_completed",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "p2pr",
+      "l2": "p2pr.capture_time",
+      "l2_name": "Capture time"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Project Details",
@@ -7051,7 +8177,11 @@
      "Self-Service: Resource Management",
      "Set Up: Project Hierarchy"
     ],
-    "domains_more": 8
+    "domains_more": 8,
+    "cycles": [
+     "order_to_cash",
+     "project_to_profit"
+    ]
    },
    {
     "id": "missing_time",
@@ -7077,9 +8207,24 @@
     "mode_why": "A reminder only; no transaction.",
     "agent": "Lists who has not submitted and sends reminders, escalating to the manager after two days.",
     "controls": [],
+    "role": "Resource manager",
+    "groups": [
+     {
+      "name": "Resource Manager",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Escalate repeat late submitters to their managers"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "project_to_profit"
+    ]
    },
    {
     "id": "unbilled_review",
@@ -7115,14 +8260,29 @@
     "controls": [
      "Write-offs approved by the project owner"
     ],
+    "role": "Project accountant",
+    "groups": [
+     {
+      "name": "Project Accountant",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Ask project managers why items are not billed"
+    ],
     "processes": [
      {
       "bp_id": "review_billable_transactions",
       "name": "Review Billable Transactions / Create Billing Lines",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "q2c",
+      "l2": "q2c.bill",
+      "l2_name": "Bill"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Expense Report for Pre-Hire",
      "Process: Billing - Rate Sheet",
@@ -7133,7 +8293,11 @@
      "Process: Project Billing - Usage",
      "Process: Project Billing - View"
     ],
-    "domains_more": 19
+    "domains_more": 19,
+    "cycles": [
+     "order_to_cash",
+     "project_to_profit"
+    ]
    },
    {
     "id": "project_review",
@@ -7170,20 +8334,42 @@
     "controls": [
      "Budget change approved by the project owner"
     ],
+    "role": "Project manager",
+    "groups": [
+     {
+      "name": "Project Manager",
+      "in_map": true
+     },
+     {
+      "name": "Project Owner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Hold the monthly project review with the client and the team"
+    ],
     "processes": [
      {
       "bp_id": "maintain_project_plan",
       "name": "Maintain Project Plan (Edit Project Plan / Build Projects)",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.plan_projects",
+      "l2_name": "Plan projects"
      },
      {
       "bp_id": "project_budget_event",
       "name": "Project Budget Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.set_up_projects",
+      "l2_name": "Set up projects"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Project",
      "Manage: Project Details",
@@ -7194,7 +8380,10 @@
      "Self-Service: Project",
      "Set Up: Customer Milestones"
     ],
-    "domains_more": 5
+    "domains_more": 5,
+    "cycles": [
+     "project_to_profit"
+    ]
    },
    {
     "id": "resource_plan",
@@ -7230,20 +8419,42 @@
     "controls": [
      "Project leader confirms each booking"
     ],
+    "role": "Resource manager",
+    "groups": [
+     {
+      "name": "Resource Manager",
+      "in_map": true
+     },
+     {
+      "name": "Project Resource Manager",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Agree bookings with project leaders and people managers"
+    ],
     "processes": [
      {
       "bp_id": "resource_forecast_generation",
       "name": "Resource Forecast / Capacity (generate forecast lines)",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.staff_projects",
+      "l2_name": "Staff projects"
      },
      {
       "bp_id": "project_resource_request",
       "name": "Project Resource Request",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.staff_projects",
+      "l2_name": "Staff projects"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Job Profile: View",
      "Location: View",
@@ -7254,7 +8465,10 @@
      "Manage: Project Resources",
      "Manage: Resource Pool"
     ],
-    "domains_more": 16
+    "domains_more": 16,
+    "cycles": [
+     "project_to_profit"
+    ]
    },
    {
     "id": "award_billing",
@@ -7279,14 +8493,33 @@
     "controls": [
      "Allowable cost checked before billing"
     ],
+    "role": "Grant billing specialist",
+    "groups": [
+     {
+      "name": "Grant Billing Specialist",
+      "in_map": true
+     },
+     {
+      "name": "Grants Accountant",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Submit the bill on the sponsor's portal"
+    ],
     "processes": [
      {
       "bp_id": "award_billing",
       "name": "Award Billing (Grant Billing)",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.manage_grants",
+      "l2_name": "Manage grants"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manager Reports: Grants",
      "Process: Award - View",
@@ -7297,7 +8530,8 @@
      "Process: Transfer Pricing",
      "Reports Organization: Customer Invoice Document"
     ],
-    "domains_more": 4
+    "domains_more": 4,
+    "cycles": []
    },
    {
     "id": "project_close",
@@ -7327,14 +8561,33 @@
     "controls": [
      "No unbilled items at close"
     ],
+    "role": "Project owner",
+    "groups": [
+     {
+      "name": "Project Owner",
+      "in_map": false
+     },
+     {
+      "name": "Project Manager",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Get the client's sign-off on the final deliverable"
+    ],
     "processes": [
      {
       "bp_id": "close_project",
       "name": "Close Project (Edit Project status = Closed)",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2pr",
+      "l2": "p2pr.set_up_projects",
+      "l2_name": "Set up projects"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Capital Projects",
@@ -7345,7 +8598,10 @@
      "Process: Revenue Schedule - View",
      "Reports: Alternate Customer Contract"
     ],
-    "domains_more": 9
+    "domains_more": 9,
+    "cycles": [
+     "project_to_profit"
+    ]
    },
    {
     "id": "access_review",
@@ -7390,9 +8646,29 @@
      "rule": "roles_and_hr_data",
      "label": "Assign security roles and hold HR data"
     },
+    "role": "Security administrator",
+    "groups": [
+     {
+      "name": "Security Administrator",
+      "in_map": false
+     },
+     {
+      "name": "Security Auditor",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Owners certify access by sign-off",
+     "Keep the certification as audit evidence"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "access_governance"
+    ]
    },
    {
     "id": "service_accounts",
@@ -7422,9 +8698,28 @@
      "Every account has a named owner",
      "Every use logged"
     ],
+    "role": "Security administrator",
+    "groups": [
+     {
+      "name": "Security Administrator",
+      "in_map": false
+     },
+     {
+      "name": "Integration System User (ISSG)",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Confirm each account's owner is still in role"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "access_governance"
+    ]
    },
    {
     "id": "integration_watch",
@@ -7450,9 +8745,24 @@
     "mode_why": "Monitoring only; no transaction.",
     "agent": "Reads the overnight runs and opens a ticket with the error and the records affected.",
     "controls": [],
+    "role": "Integration administrator",
+    "groups": [
+     {
+      "name": "Finance Integration Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Contact the receiving system's owner when a feed fails"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "access_governance"
+    ]
    },
    {
     "id": "release_testing",
@@ -7480,9 +8790,29 @@
     "controls": [
      "Changes go through review before production"
     ],
+    "role": "Business process administrator",
+    "groups": [
+     {
+      "name": "Business Process Administrator",
+      "in_map": false
+     },
+     {
+      "name": "Security Configurator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Business users test their key processes in the preview tenant",
+     "Sign off the release"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "access_governance"
+    ]
    },
    {
     "id": "config_change",
@@ -7517,9 +8847,28 @@
      "Preview then submit",
      "Recorded against a named person"
     ],
+    "role": "Security configurator",
+    "groups": [
+     {
+      "name": "Security Configurator",
+      "in_map": false
+     },
+     {
+      "name": "Business Process Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "The change board approves the request"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "access_governance"
+    ]
    },
    {
     "id": "leave_year_end",
@@ -7552,20 +8901,43 @@
      "Plan changes reviewed before the new year starts"
     ],
     "redesign": "Tell people in the autumn how many days they will lose, so the year end is not a clean-up.",
+    "role": "Absence administrator",
+    "groups": [
+     {
+      "name": "Absence Administrator",
+      "in_map": false
+     },
+     {
+      "name": "Absence Partner",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Tell employees about days they will lose",
+     "Agree exceptions with managers"
+    ],
     "processes": [
      {
       "bp_id": "correct_time_off",
       "name": "Correct Time Off",
       "autonomy": "draft_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.time_off_and_leave",
+      "l2_name": "Time off and leave"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Self-Service: Time Off",
      "Worker Data: Time Off (Time Off Manager View)",
      "Worker Data: Time Off (Time Off)"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "leave_year"
+    ]
    },
    {
     "id": "leave_balance_projection",
@@ -7599,9 +8971,22 @@
     "controls": [
      "Small groups suppressed in team views"
     ],
+    "role": "Absence partner",
+    "groups": [
+     {
+      "name": "Absence Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "leave_year"
+    ]
    },
    {
     "id": "holiday_calendar",
@@ -7631,9 +9016,24 @@
      "Preview then submit",
      "Checked by HR for each country"
     ],
+    "role": "Business process administrator",
+    "groups": [
+     {
+      "name": "Business Process Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Confirm next year's public holidays per country"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "leave_year"
+    ]
    },
    {
     "id": "benefit_plan_review",
@@ -7663,9 +9063,25 @@
      "Cost agreed with finance before set-up",
      "Health detail never shown to the agent"
     ],
+    "role": "Benefits partner",
+    "groups": [
+     {
+      "name": "Benefits Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Negotiate renewals with carriers and the broker",
+     "Agree changes with finance and leadership"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "benefits_year"
+    ]
    },
    {
     "id": "open_enrollment_setup",
@@ -7697,14 +9113,29 @@
      "Tested on sample people before launch",
      "Rates checked by a second person"
     ],
+    "role": "Benefits administrator",
+    "groups": [
+     {
+      "name": "Benefits Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "Write employee communications for the enrolment"
+    ],
     "processes": [
      {
       "bp_id": "open_enrollment_event",
       "name": "Open Enrollment Event",
       "autonomy": "human_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "h2r",
+      "l2": "h2r.reward",
+      "l2_name": "Reward"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Business Process Administration",
      "Manage: Business Process Definitions",
@@ -7713,7 +9144,10 @@
      "Worker Data: Benefit Elections",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "benefits_year"
+    ]
    },
    {
     "id": "pay_range_review",
@@ -7748,9 +9182,25 @@
      "Pay equity checked before ranges change",
      "Changes dated and approved"
     ],
+    "role": "Compensation partner",
+    "groups": [
+     {
+      "name": "Compensation Partner",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Buy or collect market survey data",
+     "Agree changes with leadership"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "reward_cycle"
+    ]
    },
    {
     "id": "merit_planning",
@@ -7788,14 +9238,33 @@
      "Guidelines approved before the cycle opens"
     ],
     "approver": "fpa",
+    "role": "Compensation partner",
+    "groups": [
+     {
+      "name": "Compensation Partner",
+      "in_map": false
+     },
+     {
+      "name": "Compensation Administrator",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Agree pools with finance and leadership"
+    ],
     "processes": [
      {
       "bp_id": "plan_event",
       "name": "Plan Event",
       "autonomy": "draft_only",
-      "start_and_approve": false
+      "start_and_approve": false,
+      "l1": "p2perf",
+      "l2": "p2perf.budget_and_check",
+      "l2_name": "Budget and check"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Manage: Advanced Project Resource Management",
      "Manage: Cost Center",
@@ -7806,7 +9275,10 @@
      "Process: Billing - Rate Sheet",
      "Process: Budget"
     ],
-    "domains_more": 24
+    "domains_more": 24,
+    "cycles": [
+     "reward_cycle"
+    ]
    },
    {
     "id": "payroll_year_end",
@@ -7843,20 +9315,43 @@
      "Year-to-date agrees with the ledger",
      "Filed by a named person"
     ],
+    "role": "Payroll partner",
+    "groups": [
+     {
+      "name": "Payroll Partner",
+      "in_map": true
+     },
+     {
+      "name": "Payroll Administrator",
+      "in_map": true
+     }
+    ],
+    "manual": [
+     "File with the tax authority",
+     "Send year-end tax forms to employees"
+    ],
     "processes": [
      {
       "bp_id": "payroll_input",
       "name": "Payroll Input",
       "autonomy": "human_only",
-      "start_and_approve": true
+      "start_and_approve": true,
+      "l1": "h2r",
+      "l2": "h2r.pay",
+      "l2_name": "Pay"
      }
     ],
+    "consulted": [],
+    "informed": [],
     "domains": [
      "Set Up: Payroll (Calculations - Payroll Specific)",
      "Set Up: Time Off (Calculations - Absence Specific)",
      "Worker Data: Public Worker Reports"
     ],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "year_end_plan"
+    ]
    },
    {
     "id": "next_fiscal_year",
@@ -7891,9 +9386,568 @@
     "controls": [
      "Periods created closed until their month opens"
     ],
+    "role": "Controller",
+    "groups": [
+     {
+      "name": "Controller",
+      "in_map": false
+     }
+    ],
+    "manual": [
+     "Agree next year's close calendar with the finance team"
+    ],
     "processes": [],
+    "consulted": [],
+    "informed": [],
     "domains": [],
-    "domains_more": 0
+    "domains_more": 0,
+    "cycles": [
+     "year_end_plan"
+    ]
+   }
+  ],
+  "cycles": [
+   {
+    "id": "month_end_close",
+    "name": "Month-end close",
+    "value_chain": "r2r",
+    "apqc": "9.0 Manage financial resources",
+    "trigger": "The period ends",
+    "outcome": "A closed, sealed period and an approved close pack",
+    "sipoc": {
+     "suppliers": [
+      "Suppliers",
+      "Banks",
+      "Payroll provider",
+      "Sub-ledger teams"
+     ],
+     "inputs": [
+      "Invoices and receipts",
+      "Bank statements",
+      "Payroll results",
+      "Revenue run"
+     ],
+     "outputs": [
+      "Trial balance",
+      "Close pack",
+      "Sealed period"
+     ],
+     "customers": [
+      "Leadership and board",
+      "Budget holders",
+      "Auditors",
+      "Lenders"
+     ]
+    },
+    "tasks": [
+     "ap_cutoff",
+     "receipt_accruals",
+     "customer_invoicing",
+     "manual_accruals",
+     "depreciation",
+     "payroll_journal",
+     "revenue_rec",
+     "bank_rec",
+     "intercompany",
+     "subledger_tieout",
+     "fx_reval",
+     "allocations",
+     "close_pack",
+     "period_close",
+     "consolidation",
+     "budget_vs_actual",
+     "reforecast"
+    ],
+    "value_chain_name": "Record to Report",
+    "lanes": [
+     "ap",
+     "procurement",
+     "billing",
+     "gl_close",
+     "revenue",
+     "treasury",
+     "controllership",
+     "fpa"
+    ],
+    "handoffs": 8,
+    "workday_steps": 60,
+    "manual_steps": 21,
+    "by_mode": {
+     "automate": 0,
+     "agent_assist": 16,
+     "human_only": 1
+    }
+   },
+   {
+    "id": "payroll_cycle",
+    "name": "Monthly payroll",
+    "value_chain": "h2r",
+    "apqc": "7.0 Develop and manage human capital",
+    "trigger": "Payroll cut-off approaches",
+    "outcome": "Everyone paid right and on time, and the cost in the ledger",
+    "sipoc": {
+     "suppliers": [
+      "Managers",
+      "Employees",
+      "HR",
+      "Time and absence"
+     ],
+     "inputs": [
+      "Hires, changes and leavers",
+      "Time and absence",
+      "One-time payments"
+     ],
+     "outputs": [
+      "Net pay",
+      "Payslips",
+      "Payroll journal"
+     ],
+     "customers": [
+      "Employees",
+      "Finance",
+      "Tax authority"
+     ]
+    },
+    "tasks": [
+     "time_entry",
+     "time_off_approvals",
+     "absence_review",
+     "hr_changes_chase",
+     "payroll_inputs",
+     "payroll_reconcile",
+     "payroll_approve",
+     "payroll_journal"
+    ],
+    "value_chain_name": "Hire to Retire",
+    "lanes": [
+     "employee_self",
+     "people_managers",
+     "time_absence",
+     "hr_ops",
+     "payroll",
+     "gl_close"
+    ],
+    "handoffs": 5,
+    "workday_steps": 25,
+    "manual_steps": 8,
+    "by_mode": {
+     "automate": 1,
+     "agent_assist": 6,
+     "human_only": 1
+    }
+   },
+   {
+    "id": "procure_to_pay",
+    "name": "Weekly procure to pay",
+    "value_chain": "p2p",
+    "apqc": "9.0 Manage financial resources",
+    "trigger": "Invoices arrive and payments fall due",
+    "outcome": "Suppliers paid on terms, with no duplicate or fraudulent payment",
+    "sipoc": {
+     "suppliers": [
+      "Suppliers",
+      "Requesters",
+      "Receivers"
+     ],
+     "inputs": [
+      "Purchase orders",
+      "Receipts",
+      "Invoices",
+      "Bank details"
+     ],
+     "outputs": [
+      "Approved invoices",
+      "Payment run",
+      "Bank file"
+     ],
+     "customers": [
+      "Suppliers",
+      "Treasury",
+      "Accounting"
+     ]
+    },
+    "tasks": [
+     "supplier_bank_change",
+     "ap_cutoff",
+     "expense_audit",
+     "payment_proposal",
+     "payment_release",
+     "cash_position",
+     "po_cleanup"
+    ],
+    "value_chain_name": "Procure to Pay",
+    "lanes": [
+     "procurement",
+     "ap",
+     "expenses",
+     "treasury"
+    ],
+    "handoffs": 5,
+    "workday_steps": 20,
+    "manual_steps": 9,
+    "by_mode": {
+     "automate": 1,
+     "agent_assist": 4,
+     "human_only": 2
+    }
+   },
+   {
+    "id": "order_to_cash",
+    "name": "Order to cash",
+    "value_chain": "q2c",
+    "apqc": "9.0 Manage financial resources",
+    "trigger": "Work is delivered or a billing date arrives",
+    "outcome": "Customers invoiced promptly and cash collected",
+    "sipoc": {
+     "suppliers": [
+      "Project teams",
+      "Contract owners",
+      "Customers"
+     ],
+     "inputs": [
+      "Approved time and expenses",
+      "Billing schedules",
+      "Remittances"
+     ],
+     "outputs": [
+      "Invoices",
+      "Applied cash",
+      "Aged debt view"
+     ],
+     "customers": [
+      "Customers",
+      "Treasury",
+      "Accounting"
+     ]
+    },
+    "tasks": [
+     "time_approval",
+     "unbilled_review",
+     "customer_invoicing",
+     "cash_application",
+     "collections",
+     "bad_debt_review"
+    ],
+    "value_chain_name": "Quote to Cash",
+    "lanes": [
+     "project_delivery",
+     "project_finance",
+     "billing",
+     "ar"
+    ],
+    "handoffs": 3,
+    "workday_steps": 17,
+    "manual_steps": 6,
+    "by_mode": {
+     "automate": 1,
+     "agent_assist": 4,
+     "human_only": 1
+    }
+   },
+   {
+    "id": "project_to_profit",
+    "name": "Weekly project delivery",
+    "value_chain": "p2pr",
+    "apqc": "5.0 Deliver services",
+    "trigger": "The working week ends",
+    "outcome": "Time captured, people staffed and project margin on track",
+    "sipoc": {
+     "suppliers": [
+      "Consultants",
+      "Project leaders",
+      "Resource managers"
+     ],
+     "inputs": [
+      "Assignments",
+      "Calendars",
+      "Open staffing requests"
+     ],
+     "outputs": [
+      "Approved time",
+      "Bookings",
+      "Estimate at completion"
+     ],
+     "customers": [
+      "Clients",
+      "Billing",
+      "Finance"
+     ]
+    },
+    "tasks": [
+     "time_entry",
+     "missing_time",
+     "time_approval",
+     "resource_plan",
+     "project_review",
+     "unbilled_review",
+     "project_close"
+    ],
+    "value_chain_name": "Project to Profit",
+    "lanes": [
+     "employee_self",
+     "resourcing",
+     "project_delivery",
+     "project_finance"
+    ],
+    "handoffs": 6,
+    "workday_steps": 15,
+    "manual_steps": 6,
+    "by_mode": {
+     "automate": 2,
+     "agent_assist": 5,
+     "human_only": 0
+    }
+   },
+   {
+    "id": "reward_cycle",
+    "name": "Annual reward cycle",
+    "value_chain": "h2r",
+    "apqc": "7.0 Develop and manage human capital",
+    "trigger": "The reward calendar opens",
+    "outcome": "Fair, affordable pay decisions paid through payroll",
+    "sipoc": {
+     "suppliers": [
+      "Market data providers",
+      "Finance",
+      "Managers"
+     ],
+     "inputs": [
+      "Market data",
+      "Ratings",
+      "Budget"
+     ],
+     "outputs": [
+      "Ranges",
+      "Merit and bonus decisions",
+      "Pay letters"
+     ],
+     "customers": [
+      "Employees",
+      "Payroll",
+      "Leadership"
+     ]
+    },
+    "tasks": [
+     "pay_range_review",
+     "pay_equity",
+     "merit_planning",
+     "performance_review",
+     "merit_cycle",
+     "payroll_inputs"
+    ],
+    "value_chain_name": "Hire to Retire",
+    "lanes": [
+     "comp_bens",
+     "talent_coe",
+     "payroll"
+    ],
+    "handoffs": 3,
+    "workday_steps": 14,
+    "manual_steps": 9,
+    "by_mode": {
+     "automate": 0,
+     "agent_assist": 6,
+     "human_only": 0
+    }
+   },
+   {
+    "id": "benefits_year",
+    "name": "Benefits plan year",
+    "value_chain": "h2r",
+    "apqc": "7.0 Develop and manage human capital",
+    "trigger": "Carrier renewals arrive",
+    "outcome": "Next year's plans set up and every employee enrolled",
+    "sipoc": {
+     "suppliers": [
+      "Carriers and brokers",
+      "Finance",
+      "Employees"
+     ],
+     "inputs": [
+      "Renewal rates",
+      "Enrolment data",
+      "Budget"
+     ],
+     "outputs": [
+      "Plan set-up",
+      "Elections",
+      "Deductions"
+     ],
+     "customers": [
+      "Employees",
+      "Payroll",
+      "Carriers"
+     ]
+    },
+    "tasks": [
+     "benefit_plan_review",
+     "open_enrollment_setup",
+     "open_enrollment",
+     "payroll_inputs"
+    ],
+    "value_chain_name": "Hire to Retire",
+    "lanes": [
+     "comp_bens",
+     "payroll"
+    ],
+    "handoffs": 1,
+    "workday_steps": 11,
+    "manual_steps": 5,
+    "by_mode": {
+     "automate": 0,
+     "agent_assist": 4,
+     "human_only": 0
+    }
+   },
+   {
+    "id": "leave_year",
+    "name": "Leave year",
+    "value_chain": "h2r",
+    "apqc": "7.0 Develop and manage human capital",
+    "trigger": "The leave year runs",
+    "outcome": "Balances right, leave taken and the new year set up",
+    "sipoc": {
+     "suppliers": [
+      "Employees",
+      "Managers",
+      "HR"
+     ],
+     "inputs": [
+      "Requests",
+      "Plan rules",
+      "Public holidays"
+     ],
+     "outputs": [
+      "Balances",
+      "Carry-over",
+      "Next year's plans"
+     ],
+     "customers": [
+      "Employees",
+      "Payroll",
+      "Finance (accrual)"
+     ]
+    },
+    "tasks": [
+     "time_off_approvals",
+     "absence_review",
+     "leave_balance_projection",
+     "leave_year_end",
+     "holiday_calendar"
+    ],
+    "value_chain_name": "Hire to Retire",
+    "lanes": [
+     "people_managers",
+     "time_absence",
+     "systems"
+    ],
+    "handoffs": 2,
+    "workday_steps": 12,
+    "manual_steps": 6,
+    "by_mode": {
+     "automate": 2,
+     "agent_assist": 2,
+     "human_only": 1
+    }
+   },
+   {
+    "id": "year_end_plan",
+    "name": "Year end and planning",
+    "value_chain": "p2perf",
+    "apqc": "9.0 Manage financial resources",
+    "trigger": "The fiscal year end approaches",
+    "outcome": "A budget for next year, a new year set up and an audited year end",
+    "sipoc": {
+     "suppliers": [
+      "Leaders",
+      "Budget holders",
+      "Auditors"
+     ],
+     "inputs": [
+      "Forecast",
+      "Hiring plans",
+      "Year-end balances"
+     ],
+     "outputs": [
+      "Budget",
+      "Next year's periods",
+      "Audited accounts"
+     ],
+     "customers": [
+      "Board",
+      "Budget holders",
+      "Lenders"
+     ]
+    },
+    "tasks": [
+     "annual_budget",
+     "next_fiscal_year",
+     "payroll_year_end",
+     "year_end",
+     "account_certification"
+    ],
+    "value_chain_name": "Plan to Perform",
+    "lanes": [
+     "fpa",
+     "controllership",
+     "payroll"
+    ],
+    "handoffs": 3,
+    "workday_steps": 15,
+    "manual_steps": 7,
+    "by_mode": {
+     "automate": 0,
+     "agent_assist": 2,
+     "human_only": 3
+    }
+   },
+   {
+    "id": "access_governance",
+    "name": "Access and change governance",
+    "value_chain": null,
+    "apqc": "8.0 Manage information technology",
+    "trigger": "Each quarter, and each change request",
+    "outcome": "Only the right people can do each thing, and every change is recorded",
+    "sipoc": {
+     "suppliers": [
+      "Group owners",
+      "Change requesters",
+      "Workday"
+     ],
+     "inputs": [
+      "Group memberships",
+      "Change requests",
+      "Release notes"
+     ],
+     "outputs": [
+      "Certified access",
+      "Approved changes",
+      "Release sign-off"
+     ],
+     "customers": [
+      "Auditors",
+      "Every team"
+     ]
+    },
+    "tasks": [
+     "access_review",
+     "service_accounts",
+     "config_change",
+     "release_testing",
+     "integration_watch"
+    ],
+    "value_chain_name": "",
+    "lanes": [
+     "systems"
+    ],
+    "handoffs": 0,
+    "workday_steps": 8,
+    "manual_steps": 7,
+    "by_mode": {
+     "automate": 1,
+     "agent_assist": 3,
+     "human_only": 1
+    }
    }
   ],
   "summary": {

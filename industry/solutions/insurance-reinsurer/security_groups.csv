@@ -1,0 +1,24 @@
+Group name,Type,Role,Comment
+XRE Accountant,Role-based constrained,XRE Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+XRE Controller,Role-based constrained,XRE Controller,Approves journals and closes periods for their companies
+XRE Technical Accountant,Role-based constrained,XRE Technical Accountant,"Books and approves treaty statement batches, retrocession and funds withheld for their companies"
+XRE Billing Specialist,Role-based constrained,XRE Billing Specialist,Creates fee invoices and credit notes for the third-party capital contracts
+XRE Credit Controller,Role-based constrained,XRE Credit Controller,Applies cedant and fund payments and follows up overdue reinsurance balances
+XRE AP Specialist,Role-based constrained,XRE AP Specialist,Enters supplier invoices and runs payments for their companies
+XRE Cost Center Manager,Role-based constrained,XRE Cost Center Manager,Approves spend for their cost centers
+XRE Chief Actuary,User-based,,Approves the reserving and IFRS 17 batches before they post; signs the reserves
+XRE CFO,User-based,,Final approver above the thresholds on the business processes
+XRE Finance Auditor,User-based,,Read-only access to accounting for auditors and the external reserve reviewer
+XRE Finance Setup Admin,User-based,,"Maintains accounts, worktags (including treaties), posting rules and books"
+XRE Treaty Integrations,Integration system,,"Integration accounts for the treaty administration, reserving, IFRS 17, investment and bank feeds"
+XRE Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+XRE Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+XRE Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+XRE HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue and the collective agreements after go-live"
+XRE Regulatory Compliance,User-based,,"Compliance team: keeps regulated-role approvals, underwriting and claims authority letters and fitness and propriety records"
+XRE Remuneration Committee Secretary,User-based,,Approves pay and incentives for material risk takers on behalf of the remuneration committee
+XRE HR Partner,Role-based constrained,XRE HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+XRE Compensation Partner,Role-based constrained,XRE Compensation Partner,Approves pay outside the range and runs the merit and incentive cycle for their organisations
+XRE Absence Partner,Role-based constrained,XRE Absence Partner,Approves leave of absence and corrects time off for their organisations
+XRE Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+XRE People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning and the background check vendor"

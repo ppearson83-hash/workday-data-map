@@ -1,0 +1,8 @@
+Rule ID,Name,Condition
+MFG_ER_US_UNION,US bargaining unit,"Company is Example Fabrication Inc, location is Plant 1 or Plant 2 and the job profile has the Bargaining unit classification"
+MFG_ER_US_HOURLY,US hourly not in a bargaining unit,"Company is Example Fabrication Inc, pay rate type is hourly and the worker is not in a bargaining unit (distribution centre staff, and hourly jobs outside the agreements)"
+MFG_ER_UK_HOURLY,UK hourly,Company is Example Fabrication UK Ltd and pay rate type is hourly
+MFG_ER_US_SALARIED,US salaried,"Company is Example Fabrication Inc, pay rate type is salary, management level below executive, not a sales engineer"
+MFG_ER_SALES,Sales engineers,Job profile is Sales Engineer
+MFG_ER_UK_SALARIED,UK salaried,Company is Example Fabrication UK Ltd and pay rate type is salary
+MFG_ER_EXEC,Executives,Management level is chief executive or executive vice president

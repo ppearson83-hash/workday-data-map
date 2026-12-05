@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+AM_CS_1,Stage 1 - performing,Credit stage,12-month expected credit loss
+AM_CS_2,Stage 2 - significant increase in credit risk,Credit stage,Lifetime expected credit loss
+AM_CS_3,Stage 3 - credit impaired,Credit stage,Lifetime expected credit loss; interest on the net amount
+AM_CS_SIMPLE,Simplified approach (fee receivables),Credit stage,Lifetime expected credit loss from a provision matrix on fee receivables

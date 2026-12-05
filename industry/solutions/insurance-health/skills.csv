@@ -1,0 +1,13 @@
+Skill ID,Name,Category,Job families
+HLT_SK_UMCRITERIA,Medical necessity criteria,Clinical,HLT_JF_CLINICAL
+HLT_SK_CAREPLAN,Care planning for chronic conditions,Clinical,HLT_JF_CLINICAL
+HLT_SK_FORMULARY,Drug list management,Pharmacy,HLT_JF_PHARMACY
+HLT_SK_ADJUDICATION,Claims adjudication and coordination of benefits,Operations,HLT_JF_CLAIMS;HLT_JF_SERVICE
+HLT_SK_RISKCODING,Risk adjustment coding,Operations,HLT_JF_CLAIMS;HLT_JF_ACTUARIAL
+HLT_SK_FRAUD,Fraud waste and abuse investigation,Operations,HLT_JF_CLAIMS
+HLT_SK_RESERVING,Health claims reserving (completion factors),Actuarial,HLT_JF_ACTUARIAL;HLT_JF_ACCT
+HLT_SK_MLR,Loss ratio rebate calculation,Actuarial,HLT_JF_ACTUARIAL;HLT_JF_PREMIUM
+HLT_SK_CAPITATION,Capitation and value-based contracting,Network,HLT_JF_NETWORK;HLT_JF_ACCT
+HLT_SK_STATACCT,Statutory accounting for health insurers,Finance,HLT_JF_ACCT;HLT_JF_FPA
+HLT_SK_PLANRATINGS,Plan ratings and quality measures,Quality,HLT_JF_CLINICAL;HLT_JF_SERVICE
+HLT_SK_PRIVACY,Health privacy law,Compliance,HLT_JF_COMPLIANCE;HLT_JF_PEOPLE

@@ -1,0 +1,9 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+SAAS_CERT_SECAWARE,Security awareness,SAAS_CI_INTERNAL,12,All job profiles,SOC 2 and ISO 27001 controls: every worker trains on hire and yearly
+SAAS_CERT_DATAPROT,Data protection and privacy,SAAS_CI_INTERNAL,12,All job profiles,GDPR and customer contracts: anyone who may see personal data
+SAAS_CERT_SECCODE,Secure coding,SAAS_CI_INTERNAL,12,SAAS_JP_SWE;SAAS_JP_SRE;SAAS_JP_ENG_MGR,Production access is granted only while this is current
+SAAS_CERT_CARDDATA,Card data handling,SAAS_CI_INTERNAL,12,SAAS_JP_SUPPORT;SAAS_JP_BILLING;SAAS_JP_COLLECT,PCI DSS: staff who can see card payment details
+SAAS_CERT_CLOUDARCH,Cloud architect (professional),SAAS_CI_CLOUD,36,SAAS_JP_SRE;SAAS_JP_CONSULT,Partner tier with the cloud provider needs a set number of certified staff
+SAAS_CERT_PRODUCT,Product certification,SAAS_CI_INTERNAL,12,SAAS_JP_AE;SAAS_JP_CSM;SAAS_JP_CONSULT;SAAS_JP_SUPPORT,Before the first customer call
+SAAS_CERT_CPA,Professional accountant qualification,SAAS_CI_ACCOUNTING,12,SAAS_JP_CONTROLLER;SAAS_JP_CFO,Statutory accounts sign-off; renewal confirms continuing professional development
+SAAS_CERT_PRIVACYPRO,Privacy professional,SAAS_CI_PRIVACY,24,SAAS_JP_COUNSEL,Data protection officer role for the UK company

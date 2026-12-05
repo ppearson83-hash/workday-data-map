@@ -86,6 +86,15 @@
 .opm-field{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm)}.opm-field small{color:var(--ink-3)}
 .opm-cal-head{display:flex;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}.opm-cal-head input{width:6em}
 .opm-day{white-space:nowrap;vertical-align:top;text-align:left}.opm-agenda{list-style:none;margin:0;padding:0}
+.opm-acts{padding-left:1.2em}.opm-acts li{margin:0 0 4px}.opm-where{display:inline-block;min-width:10em;font:var(--fw-semibold) 11px var(--font-sans);text-transform:uppercase;letter-spacing:.03em;color:var(--ink-2)}
+.opm-w-agent{color:var(--accent)}.opm-w-man{color:var(--warn,#b25e00)}
+.opm-cyc{text-decoration:none;color:inherit}.opm-cyc:hover{border-color:var(--accent)}.opm-cyc h3{margin:4px 0}
+.opm-swim svg{display:block;max-width:none}.opm-lane{fill:var(--surface)}.opm-lane--alt{fill:var(--surface-2,var(--bg))}
+.opm-lane-t{font:600 12.5px var(--font-sans);fill:var(--ink)}.opm-lane-r{font:11px var(--font-sans);fill:var(--ink-3)}
+.opm-box{stroke:var(--ink-3);stroke-width:1}.opm-box--auto{stroke-dasharray:4 3}.opm-node:hover .opm-box{stroke:var(--accent);stroke-width:2}
+.opm-box-n{font:700 11px var(--font-mono);fill:var(--ink-3)}.opm-box-t{font:500 11.5px var(--font-sans);fill:var(--ink)}.opm-box-m{font:10.5px var(--font-sans);fill:var(--ink-3)}
+.opm-edge{fill:none;stroke:var(--ink-3);stroke-width:1.2}.opm-edge--hand{stroke:var(--ink);stroke-width:2.2}.opm-arrowhead{fill:var(--ink-2)}
+.opm-sipoc td{vertical-align:top}.opm-sipoc ul{margin:4px 0 0;padding-left:1.1em}.opm-raci td.mono{text-align:center}
 .opm-agenda li{margin:0 0 6px}.opm-agenda small,.opm-why{display:block;color:var(--ink-3)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
@@ -297,21 +306,58 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 .sev{display:inline-block;min-width:22px;text-align:center;border-radius:999px;font:600 11px var(--sans);padding:1px 6px;border:1px solid currentColor}
 .sev.s1,.sev.s2{color:var(--muted)}.sev.s3{color:var(--warn)}.sev.s4,.sev.s5{color:var(--bad)}.sev.s5{background:var(--bad);color:var(--panel);border-color:var(--bad)}
 .band{font-weight:600}.band.g{color:var(--ok)}.band.a{color:var(--warn)}.band.r{color:var(--bad)}
-#v-health .split{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+/* Health checks (explorer/view-health.js), in the design system's reference-page layout */
+#v-health.on{display:flex;flex-direction:column;gap:var(--space-8)}
+#v-health .hc-sec{display:flex;flex-direction:column;gap:var(--space-4)}
+#v-health h2{margin:0;font-size:var(--fs-xl)}
+#hchero .ds-row{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+#hctiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
+#hctiles .hc-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)}
+#hctiles .ds-legend{display:none}
+@media (max-width:1000px){#hctiles .hc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#hctiles .tile{min-width:0}
+#hctiles .hc-wide{grid-column:1/-1}
+#hctiles .tile h3{margin:0;font-size:var(--fs-md)}#hctiles .tile .ds-chart__sub{display:block;margin-top:2px}
+.hbar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(60px,1.4fr) 34px;gap:10px;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:6px 8px;margin:0 -8px;border-radius:var(--radius-md);cursor:pointer}
+.hbar:hover,.hbar.on{background:var(--accent-soft)}.hbar.on .hbar-l{color:var(--accent-ink);font-weight:var(--fw-semibold)}
+.hbar:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hbar-l{min-width:0;overflow-wrap:anywhere;font-size:var(--fs-sm);line-height:1.3}.hbar-l small{display:block;color:var(--ink-3);font-size:var(--fs-xs);font-weight:400}
+.hbar-t{height:12px;border-radius:4px;background:var(--surface-2);overflow:hidden}.hbar-t i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--series-1)}
+.hbar-t i.w0{width:0}
+.hbar-n{text-align:right;font-variant-numeric:tabular-nums;font-weight:var(--fw-semibold);font-size:var(--fs-sm)}
+.hbar[data-f=hsev][data-v="5"] .hbar-t i{background:var(--critical)}.hbar[data-f=hsev][data-v="4"] .hbar-t i{background:var(--serious)}.hbar[data-f=hsev][data-v="3"] .hbar-t i{background:var(--warning)}.hbar[data-f=hsev][data-v="2"] .hbar-t i{background:var(--info)}.hbar[data-f=hsev][data-v="1"] .hbar-t i{background:var(--neutral)}
+.hc-first{display:grid;gap:var(--space-4)}
+.hc-first .ds-insight__foot a{color:var(--accent-ink)}
+.hc-more{align-self:flex-start}
+.hc-controls{margin:0}
+#v-health .hc-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
+.hc-listcard{padding:0;gap:0;max-height:calc(100vh - var(--hdr) - 120px);overflow:auto}
+#hdetail{position:sticky;top:calc(var(--hdr) + 12px);max-height:calc(100vh - var(--hdr) - 24px);overflow:auto}
+#hdetail:focus{outline:none}
+#hdetail{scroll-margin-top:calc(var(--hdr) + 12px)}
+@media (max-width:700px){#hdetail{scroll-margin-top:100px}#hctiles .hc-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}#hctiles .hc-stats .ds-stat{padding:var(--space-3)}}
+table.hc-rows{width:100%;border-collapse:collapse}
+table.hc-rows tr{cursor:pointer;border-top:1px solid var(--line)}table.hc-rows tr:first-child{border-top:0}
+table.hc-rows tr:hover{background:var(--surface-2)}table.hc-rows tr.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+table.hc-rows td{padding:10px 14px;vertical-align:top}
+table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
+.hc-t{display:block;font-weight:var(--fw-medium);color:var(--ink)}
+.hc-why{display:block;margin-top:2px;font-size:var(--fs-sm);color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hc-id{display:block;margin-top:3px;font:var(--fs-xs) var(--font-mono);color:var(--ink-3)}
+.hc-chev{display:inline-block;width:14px;height:14px;margin-left:6px;vertical-align:middle;color:var(--ink-3)}
+#hdetail h3.hc-title{margin:6px 0 0;font-size:var(--fs-xl);line-height:1.25}
+#hdetail .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink-2);font-size:var(--fs-sm);margin:0}
+.hc-score{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.hc-gauge p{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
+.hc-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hc-bands{list-style:none;padding:0!important}.hc-bands b{display:inline-block;min-width:92px;color:var(--ink)}
+.hc-rules h3{margin:0;font-size:var(--fs-md)}.hc-rules ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:var(--fs-sm)}.hc-rules li{margin:4px 0}
+@media (max-width:1100px){.hc-score{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.hc-rules{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){#hctiles{grid-template-columns:minmax(0,1fr)}#hdetail{position:static;max-height:none}.hc-listcard{max-height:60vh}}
 #hdetail,#hdetail .kv>div{min-width:0;overflow-wrap:anywhere}#hdetail .pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}#v-health .split>*{min-width:0}
 .score .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.score ul{margin:6px 0 0;padding-left:18px}.score li{margin:2px 0}
 .eyebrow{font:700 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-#hctiles{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
-#hctiles .tile{min-width:0}
-.tile-facts{list-style:none;margin:10px 0 0;padding:0}.tile-facts li{padding:4px 0;border-top:1px dashed var(--line);color:var(--muted);font-size:12.5px}.tile-facts b{color:var(--ink)}
-.hbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 26px;gap:8px;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer}
-.hbar:hover,.hbar.on{background:var(--accent-soft)}.hbar.on .hbar-l{color:var(--accent);font-weight:600}
-.hbar:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.hbar-l{min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.3}.hbar-l small{display:block;color:var(--muted);font-size:11px;font-weight:400}
-.hbar-t{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.hbar-t i{display:block;height:100%;border-radius:4px;background:var(--accent)}
-.hbar-n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
-.scalebar{display:flex;gap:2px;margin:12px 0 2px}.scalebar div{min-width:0;text-align:center;font-size:11px;color:var(--muted);line-height:1.3}
-.scalebar div i{display:block;height:8px;border-radius:2px;margin-bottom:4px}.scalebar b{display:block;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .hwhy{border-left:4px solid var(--accent);padding:2px 0 2px 14px;margin:4px 0 14px}.hwhy p{margin:0;font-size:15.5px;line-height:1.5}
 .hblocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .hblock{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}.hblock p{margin:0}
@@ -322,7 +368,6 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 .hthr .g{border-left-color:var(--ok)}.hthr .a{border-left-color:var(--warn)}.hthr .r{border-left-color:var(--bad)}
 #hclear{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 10px;font:inherit;cursor:pointer}
 [hidden]{display:none!important}
-@media (max-width:1100px){#hctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #covlist,#covsub,#covsetup .tablewrap{overflow-x:auto;max-width:100%}
 #v-coverage .controls{flex-wrap:wrap}
 .linkish{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
@@ -352,7 +397,7 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 #covsummary{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
 @media (max-width:860px){.covmods .hide-sm{display:none}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:12px 0 24px}}
-@media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
+@media (max-width:560px){.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
 /* NAV-001: find a page, the phone menu and the All pages index (explorer/nav.js) */
 .find-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:var(--radius-md);padding:5px 8px 5px 10px;font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
 .find-btn:hover{color:var(--ink);border-color:var(--line-strong)}
@@ -535,48 +580,54 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
     <div class="tablewrap" id="opwork"></div>
   </section>
   <section class="view" id="v-health">
-    <div class="note">The tenant health check catalogue: why each check matters, who it affects and what to do about it, plus what it reads, the thresholds for green, amber and red, the control frameworks it evidences and the tables it touches. Definitions only. No tenant results or evidence are published here.</div>
-    <div id="hctiles" aria-label="Catalogue summary"></div>
-    <details class="card score" id="hcscore">
-      <summary><strong>How the health score works</strong> <span class="desc">300 to 850, read like a credit score</span></summary>
-      <div class="grid" style="margin-top:10px">
-        <div><h3>Per check</h3><ul class="desc">
-          <li>Credit: green 1, amber 0.5, red 0. Error and skipped earn nothing and lower coverage.</li>
-          <li>Weight by severity 1 to 5: 1, 2, 4, 7, 10.</li>
-          <li>Red in 3 or more extracts in a row weighs 1.5 times as much.</li></ul></div>
-        <div><h3>Overall</h3><ul class="desc">
-          <li>Pillar weights: config 40%, data 35%, integration 25%. Empty pillars drop out.</li>
-          <li>Score = 300 + 550 × overall health; each pillar gets its own sub-score.</li>
-          <li>Coverage below 60% means "Not scored".</li></ul></div>
-        <div><h3>Caps</h3><ul class="desc">
-          <li>Any open severity-5 red caps the score at 669.</li>
-          <li>Three or more cap it at 579.</li></ul></div>
-        <div><h3>Bands</h3><div class="kv" style="grid-template-columns:auto 1fr;margin:4px 0">
-          <div>800 to 850</div><div class="band g">Exceptional</div><div>740 to 799</div><div class="band g">Very good</div>
-          <div>670 to 739</div><div class="band g">Good</div><div>580 to 669</div><div class="band a">Fair</div>
-          <div>300 to 579</div><div class="band r">Poor</div></div></div>
+    <!-- HC-UX (2026-12-05): laid out like the design system's reference page (/design/dist/example.html): insight
+         first, then the data. Definitions only: no tenant result is published here (SEC-003). -->
+    <div id="hchero"></div>
+    <section class="hc-sec" aria-labelledby="hc-h-glance">
+      <div class="ds-section__head"><h2 id="hc-h-glance">The catalogue at a glance</h2><p>Click a bar to list those checks.</p></div>
+      <div id="hctiles" aria-label="Catalogue summary"></div>
+    </section>
+    <section class="hc-sec" aria-labelledby="hc-h-first">
+      <div class="ds-section__head"><h2 id="hc-h-first">Start with these</h2><p>Severity 5: one red caps the whole score.</p></div>
+      <div class="hc-first" id="hcfirst"></div>
+    </section>
+    <section class="hc-sec" aria-labelledby="hc-h-all">
+      <div class="ds-section__head"><h2 id="hc-h-all">All checks</h2><p class="status" id="hcount"></p></div>
+      <div class="controls hc-controls">
+        <input type="search" id="hq" placeholder="Search checks, tables or risks" aria-label="Search checks">
+        <select id="hpillar" aria-label="Pillar"><option value="">All pillars</option></select>
+        <select id="hdomain" aria-label="Domain"><option value="">All domains</option></select>
+        <select id="hsev" aria-label="Severity"><option value="">All severities</option></select>
+        <select id="himpact" aria-label="Impact area" hidden><option value="">All impact areas</option></select>
+        <button type="button" class="ds-btn ds-btn--ghost" id="hclear" hidden>Clear filters</button>
       </div>
-      <div class="scalebar" role="img" aria-label="Score scale from 300 to 850 in five bands: Poor, Fair, Good, Very good, Exceptional">
-        <div style="flex:1"><i style="background:var(--bad)"></i><b>Poor</b>300–579</div><div style="flex:1"><i style="background:var(--warn)"></i><b>Fair</b>580–669</div>
-        <div style="flex:1"><i style="background:var(--ok);opacity:.45"></i><b>Good</b>670–739</div><div style="flex:1"><i style="background:var(--ok);opacity:.7"></i><b>Very good</b>740–799</div>
-        <div style="flex:1"><i style="background:var(--ok)"></i><b>Exceptional</b>800–850</div>
+      <div class="split hc-split">
+        <div class="ds-card hc-listcard" id="hctable"></div>
+        <div class="ds-card detail" id="hdetail" tabindex="-1"><p class="desc">Pick a check to see why it matters, what to do and how it is measured.</p></div>
       </div>
-    </details>
-    <div class="split" style="margin-top:12px">
-      <div>
-        <div class="controls">
-          <input type="search" id="hq" placeholder="Search checks">
-          <select id="hpillar"><option value="">All pillars</option></select>
-          <select id="hdomain"><option value="">All domains</option></select>
-          <select id="hsev"><option value="">All severities</option></select>
-          <select id="himpact" hidden><option value="">All impact areas</option></select>
-          <button type="button" id="hclear" hidden>Clear filters</button>
+    </section>
+    <section class="hc-sec" aria-labelledby="hc-h-score" id="hcscore">
+      <div class="ds-section__head"><h2 id="hc-h-score">How the health score works</h2><p>300 to 850, read like a credit score.</p></div>
+      <div class="hc-score">
+        <div class="ds-card hc-gauge" id="hcgauge"></div>
+        <div class="ds-grid hc-rules">
+          <div class="ds-card ds-card--flat"><h3>Per check</h3><ul>
+            <li>Green earns full credit, amber half, red none. A check that errors or is skipped earns nothing and lowers coverage.</li>
+            <li>Weight by severity 1 to 5: 1, 2, 4, 7, 10.</li>
+            <li>Red in 3 or more runs in a row weighs 1.5 times as much.</li></ul></div>
+          <div class="ds-card ds-card--flat"><h3>Overall</h3><ul>
+            <li>Pillar weights: configuration 40%, data 35%, integration 25%. An empty pillar drops out.</li>
+            <li>Score = 300 + 550 × overall health; each pillar gets its own sub-score.</li>
+            <li>Coverage below 60% means "Not scored".</li></ul></div>
+          <div class="ds-card ds-card--flat"><h3>Caps</h3><ul>
+            <li>Any open severity-5 red caps the score at 669.</li>
+            <li>Three or more cap it at 579.</li></ul></div>
+          <div class="ds-card ds-card--flat"><h3>Bands</h3><ul class="hc-bands">
+            <li><b>Exceptional</b> 800 to 850</li><li><b>Very good</b> 740 to 799</li><li><b>Good</b> 670 to 739</li>
+            <li><b>Fair</b> 580 to 669</li><li><b>Poor</b> 300 to 579</li></ul></div>
         </div>
-        <div class="status" id="hcount"></div>
-        <div class="tablewrap" id="hctable" style="max-height:calc(100vh - 220px)"></div>
       </div>
-      <div class="detail" id="hdetail"><p class="desc">Pick a check on the left.</p></div>
-    </div>
+    </section>
   </section>
 
   <section class="view" id="v-blueprint">

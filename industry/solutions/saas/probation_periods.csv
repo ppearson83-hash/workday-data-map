@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+SAAS_PR_US,US,None (at-will employment),
+SAAS_PR_UK,GB,6 months,One week notice either side during probation
+SAAS_PR_AU,AU,6 months,Matches the minimum employment period for unfair dismissal

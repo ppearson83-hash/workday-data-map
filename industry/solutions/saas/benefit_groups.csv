@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+SAAS_BG_US,US employees,Regular and fixed-term employees in Example Cloud Inc,"Medical, dental and vision through the broker; 401(k) with 4% match; life and disability cover"
+SAAS_BG_UK,UK employees,Employees in Example Cloud UK Ltd,Workplace pension auto-enrolment at 5% employer; private medical; life cover at 4x salary
+SAAS_BG_AU,Australian employees,Employees in Example Cloud Pty Ltd,Superannuation at the guarantee rate paid by payroll; income protection
+SAAS_BG_NONE,Not eligible,Interns and contingent workers,Statutory cover only

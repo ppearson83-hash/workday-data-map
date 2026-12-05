@@ -1,0 +1,25 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+EXC_SC_DEFENCE,Defence counsel,Loss adjustment,5100,no,no
+EXC_SC_EXPERTS,Experts and engineers on claims,Loss adjustment,5100,no,no
+EXC_SC_IA_FEES,Independent adjuster fees,Loss adjustment,5110,no,no
+EXC_SC_CAT_IA,Catastrophe independent adjuster firms,Loss adjustment,5110,no,no
+EXC_SC_CLAIM_VENDORS,Claims vendors - appraisal and investigation,Loss adjustment,5110,no,no
+EXC_SC_MVR,Motor vehicle records and insurance scores,Underwriting,5280,no,no
+EXC_SC_INSPECT,Property inspections,Underwriting,5280,no,no
+EXC_SC_BUREAU,Rating and statistical bureau fees,Underwriting,5270,no,yes
+EXC_SC_FILING,Regulator filing and appointment fees,Underwriting,5250,no,no
+EXC_SC_CATMODEL,Catastrophe modelling licences,Reinsurance,6130,no,yes
+EXC_SC_REBROKER,Reinsurance broker fees,Reinsurance,6130,no,no
+EXC_SC_PRINT,Policy printing and mailing,Operations,6110,no,no
+EXC_SC_MARKETING,Advertising and agency marketing,Operations,6100,no,no
+EXC_SC_SOFTWARE,Software subscriptions,Technology,6120,no,yes
+EXC_SC_HARDWARE,Computer equipment,Technology,1500,yes,no
+EXC_SC_RENT,Rent and occupancy,Facilities,6140,no,yes
+EXC_SC_TRAVEL,Travel and accommodation,People,6150,no,no
+EXC_SC_TRAINING,Licensing courses and continuing education,People,6080,no,no
+EXC_SC_RECRUIT,Recruiting,People,6070,no,no
+EXC_SC_AGENCY_STAFF,Staffing agency workers,People,6060,no,no
+EXC_SC_LEGAL_CORP,Corporate legal services,Professional fees,6160,no,no
+EXC_SC_AUDIT,Audit and actuarial review,Professional fees,6170,no,no
+EXC_SC_INSURANCE,Corporate insurance and bonds,Professional fees,6180,no,yes
+EXC_SC_SUPPLIES,Office supplies,Facilities,6210,no,no

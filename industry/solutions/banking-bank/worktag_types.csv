@@ -1,0 +1,20 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Head of management reporting,cost_centers.csv,"Operating expenses, funds transfer pricing and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Head of commercial banking,regions.csv,Invoiced fee income and business customers
+Branch,Custom organization (Branch),,Custom,Head of branch network,branches.csv,"Customer loans and deposits booked through a branch, branch cash and branch premises"
+Product,Custom worktag (Product),,Custom,Product finance lead,products.csv,"Every loan, deposit, interest, fee, credit loss and funds transfer pricing line"
+Portfolio,Custom worktag (Portfolio),,Custom,Treasurer,portfolios.csv,"Loans, treasury assets, derivatives, wholesale funding and interest"
+Customer segment,Custom worktag (Customer segment),,Custom,Head of management reporting,segments.csv,"Loans, deposits, interest, fees and credit losses"
+Credit stage,Custom worktag (Credit stage),,Custom,Chief risk officer,credit_stages.csv,"Loans, the credit loss allowance and the credit impairment charge"
+Channel,Custom worktag (Channel),,Custom,Head of digital banking,channels.csv,Loans and deposits by how they were opened; payment scheme suspense
+Counterparty,Customer (treasury counterparties are customers in the Treasury counterparty category),CUSTOMER,Delivered,Treasury middle office,customers.csv,"Nostro accounts, deposits from banks, derivatives, repos and commercial loans"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Fee income accountant,revenue_categories.csv,Fee and commission income and deferred fee income
+Sales item,Sales item,SALES_ITEM,Delivered,Commercial banking finance lead,sales_items.csv,Invoiced corporate service fees
+Customer,Customer,CUSTOMER,Delivered,Corporate billing manager,customers.csv,Invoiced fee receivables and fee income (business customers and treasury counterparties)
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Fee income accountant,customer_contracts.csv,Invoiced fees and deferred fee income
+Project,Project,PROJECT,Delivered,Change finance lead,projects.csv,Change programmes and capitalised software
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

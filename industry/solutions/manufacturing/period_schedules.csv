@@ -1,0 +1,5 @@
+Period schedule ID,Pay group,Period,Time cut-off,Pay date
+MFG_PS_US_WEEKLY,MFG_PG_US_WEEKLY,Sunday to Saturday,Monday 10:00 after the week (supervisor approval deadline),Friday after the week
+MFG_PS_US_SEMI,MFG_PG_US_SEMI,1st to 15th and 16th to month end,Three working days before the pay date,15th and last working day
+MFG_PS_UK_WEEKLY,MFG_PG_UK_WEEKLY,Monday to Sunday,Monday 12:00 after the week,Friday after the week
+MFG_PS_UK_MONTHLY,MFG_PG_UK_MONTHLY,Calendar month,15th of the month,Last working day of the month

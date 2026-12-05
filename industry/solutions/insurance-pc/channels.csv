@@ -1,0 +1,5 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_CHN_AGENT,Independent agents,Distribution channel,Appointed agencies paid commission on written premium
+EXC_CHN_DIRECT,Direct contact centre,Distribution channel,Licensed employee agents selling by phone and online
+EXC_CHN_MGA,Managing general agents,Distribution channel,Delegated underwriting and claims authority under binding authority agreements
+EXC_CHN_WHOLESALE,Wholesale brokers,Distribution channel,Surplus lines brokers placing E&S risks

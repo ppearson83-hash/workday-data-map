@@ -1,0 +1,13 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+LS_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,Background check and debarment check clear; offer conditional on both,People team
+LS_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign confidentiality agreement and code of conduct; complete right-to-work check,New hire
+LS_OB_ALL,Everyone: first 30 days,All new employees,Week 1,Data integrity (ALCOA+) and code of conduct courses complete,New hire
+LS_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager; training matrix status reviewed,Manager
+LS_OB_GMP,Plant: GMP qualification,Manufacturing and quality,Week 1,GMP induction complete before entering production areas,New hire
+LS_OB_GMP,Plant: GMP qualification,Manufacturing and quality,Week 2,Gowning qualification passed before entering grade A/B areas,QA manager
+LS_OB_GMP,Plant: GMP qualification,Manufacturing and quality,Weeks 2 to 8,Read and understand the SOPs for the role; trainer signs on-the-job qualification before any unsupervised batch record step,Training coordinator
+LS_OB_CLIN,Clinical: study access,Clinical development and biostatistics,Week 1,GCP certificate current before access to study systems or site visits,New hire
+LS_OB_CLIN,Clinical: study access,Clinical development and biostatistics,Week 2,Protocol and study-specific training signed before first monitoring visit,Clinical trial manager
+LS_OB_LAB,Labs: GLP and safety,Discovery and preclinical,Week 1,"GLP principles, chemical and biological safety and dangerous goods shipping training",New hire
+LS_OB_FIELD,Field: healthcare compliance,Field sales and medical science liaisons,Week 1,Code of practice and anti-bribery training complete before the first prescriber meeting; pharmacovigilance reporting training,New hire
+LS_OB_REG,Regulated role holders,Qualified persons and the QPPV,Before day 1,Regulator notified and the person named on the manufacturing licence or marketing authorisation before they act in the role,Quality assurance

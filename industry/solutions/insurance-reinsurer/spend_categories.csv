@@ -1,0 +1,23 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+XRE_SC_CATMODEL,Catastrophe model licences,Models and data,6100,no,yes
+XRE_SC_ACT_SW,Actuarial and underwriting software,Models and data,6110,no,yes
+XRE_SC_DATA,Market data and rating agency fees,Models and data,6120,no,yes
+XRE_SC_SW_INTERNAL,Software - internal subscriptions,Technology,6200,no,yes
+XRE_SC_HOSTING,Hosting and data platform,Technology,6210,no,no
+XRE_SC_LAPTOPS,Laptops and computer equipment,Technology,1400,yes,no
+XRE_SC_IT_SMALL,Peripherals and small equipment,Technology,6230,no,no
+XRE_SC_TELECOM,Telephone and internet,Technology,6240,no,no
+XRE_SC_CONTRACTORS,Contractors,People,6070,no,no
+XRE_SC_RECRUIT,Recruiting fees and work permit applications,People,6080,no,no
+XRE_SC_EXAMS,Professional exams study support and CPD,People,6090,no,no
+XRE_SC_RENT,Rent and service charges,Facilities,6220,no,yes
+XRE_SC_FURNITURE,Furniture and fit-out,Facilities,1420,yes,no
+XRE_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+XRE_SC_MEALS,Meals and entertainment,Travel,6310,no,no
+XRE_SC_LEGAL,Legal services,Professional fees,6320,no,no
+XRE_SC_AUDIT,Audit and actuarial review,Professional fees,6330,no,no
+XRE_SC_CLAIMS_AUDIT,Claims audits and loss adjusters,Professional fees,5030,no,no
+XRE_SC_INSURANCE,Corporate insurance premiums,Professional fees,6340,no,yes
+XRE_SC_REGFEES,Regulatory fees and levies,Professional fees,6380,no,no
+XRE_SC_LOC_FEES,Letter of credit and trust fees,Professional fees,5210,no,no
+XRE_SC_OFFICE,Office supplies,General,6370,no,no

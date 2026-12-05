@@ -1,0 +1,16 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+LIFE_CERT_LICENCE,Life and annuity producer licence (resident state),LIFE_CI_STATE,24,LIFE_JP_AGENT;LIFE_JP_AGENCY_MGR;LIFE_JP_REG_REP,Selling or advising on life and annuity policies needs a licence in each state where business is written; a lapse stops commission at once
+LIFE_CERT_CE,Producer continuing education (24 hours with 3 hours of ethics),LIFE_CI_STATE,24,LIFE_JP_AGENT;LIFE_JP_AGENCY_MGR;LIFE_JP_REG_REP,The licence is not renewed without it
+LIFE_CERT_ANNUITY_BI,Annuity best-interest training,LIFE_CI_STATE,,LIFE_JP_AGENT;LIFE_JP_AGENCY_MGR;LIFE_JP_REG_REP,One-off; needed before the first annuity sale
+LIFE_CERT_REG_REP,Registered representative (variable products),LIFE_CI_SECURITIES,12,LIFE_JP_REG_REP;LIFE_JP_AGENT,Variable annuities are securities; registration needs regulatory continuing education every year
+LIFE_CERT_AML,Anti-money laundering for life insurance,LIFE_CI_INTERNAL,12,All job profiles,Cash value products can be used to launder money; everyone trains on hire and yearly
+LIFE_CERT_DATAPROT,Data protection and medical data handling,LIFE_CI_INTERNAL,12,All job profiles,Applications and claims carry health data
+LIFE_CERT_FELLOW_US,Fellow of an actuarial professional body (US) with continuing education,LIFE_CI_ACT_US,12,LIFE_JP_CHIEF_ACT;LIFE_JP_VAL_ACT;LIFE_JP_PRICING_ACT,Signing the actuarial opinion and the reserve report needs a qualified actuary who meets continuing education each year
+LIFE_CERT_FELLOW_UK,Fellow of an actuarial professional body (UK) with practising certificate,LIFE_CI_ACT_UK,12,LIFE_JP_UK_ACT_FN,The actuarial function holder needs a practising certificate renewed every year
+LIFE_CERT_SMF,Senior manager approval and annual fit and proper assessment,LIFE_CI_UK_REG,12,LIFE_JP_CEO;LIFE_JP_CFO;LIFE_JP_CRO;LIFE_JP_UK_ACT_FN;LIFE_JP_COMPLIANCE,Senior manager functions need regulator approval before start and a yearly fit and proper assessment
+LIFE_CERT_CERTIFIED,Certified person: annual fit and proper certificate,LIFE_CI_INTERNAL,12,LIFE_JP_ADVISER,The UK company certifies customer-facing advisers (and any UK material risk taker) itself before they act and every year after; an expired certificate means the person must stop the role
+LIFE_CERT_CONDUCT,Conduct rules training,LIFE_CI_INTERNAL,12,All UK job profiles,Everyone in the UK company is bound by the conduct rules
+LIFE_CERT_ADVICE_SPS,Adviser qualification and statement of professional standing,LIFE_CI_ADVICE,12,LIFE_JP_ADVISER,Retail investment advice needs the qualification and a statement renewed every year
+LIFE_CERT_UW_QUAL,Life underwriting qualification,LIFE_CI_UW,36,LIFE_JP_UW;LIFE_JP_UW_MGR,Approval limits rise with the qualification
+LIFE_CERT_CLAIMS_FRAUD,Claims fraud awareness,LIFE_CI_INTERNAL,12,LIFE_JP_CLAIMS,Contestable claims and beneficiary checks
+LIFE_CERT_CPA,Professional accountant qualification,LIFE_CI_ACCOUNTING,12,LIFE_JP_CONTROLLER;LIFE_JP_CFO,Statutory accounts sign-off; renewal confirms continuing professional development

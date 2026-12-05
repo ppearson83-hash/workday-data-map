@@ -1,0 +1,14 @@
+Field name,Business object,Kind,What it works out,Used by
+HLT CF Member Months,Journal line,Lookup related value,Member months on statistical account 9010 for the same company and worktags,HLT PMPM medical cost by service category
+HLT CF PMPM,Journal line,Arithmetic,Amount divided by HLT CF Member Months,HLT PMPM medical cost by service category
+HLT CF Loss Ratio Numerator,Journal line,True or false,"True for medical cost and quality improvement summaries (claims, capitation, reserve movement, incentives, quality improvement)",HLT Loss ratio by state and segment
+HLT CF Loss Ratio,Journal line,Arithmetic,Loss ratio numerator divided by earned premium less premium taxes for the same state and segment,HLT Loss ratio by state and segment
+HLT CF Lag Months,Accounting Center line,Date difference,Months from the incurred (service) month carried on each claims line to the month it was paid,HLT IBNR roll-forward and claims development
+HLT CF Admin Line,Journal line,Lookup related value,"Expense line from the cost center hierarchy (claims adjustment, quality improvement, selling, general administrative)",HLT Statutory expense allocation
+HLT CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,HLT Employer receivables ageing
+HLT CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from HLT CF Days Overdue,HLT Employer receivables ageing
+HLT CF Compa-ratio,Worker,Arithmetic,Base pay (annualised for hourly) divided by the midpoint of the worker's grade profile,HLT Pay position in range
+HLT CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,HLT Licences and certifications due or lapsed
+HLT CF Lapse action,Worker certification,Evaluate expression,"Remove from clinical review queue (nursing, physician or pharmacist licence); stop selling (producer licence or plan certification); remove member data access (HIPAA); none",HLT Licences and certifications due or lapsed
+HLT CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",HLT Headcount and attrition
+HLT CF Enrolment season,Time off entry,True or false,True for dates from 15 October to 7 December,HLT Time off and leave balances

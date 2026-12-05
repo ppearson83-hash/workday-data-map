@@ -104,7 +104,8 @@ export class TenantConnections extends DurableObject {
   async setCreds(id, binding, creds, status, by, action, expect) { return this.core.setCreds(id, binding, creds, status, by, action, expect); }
   async claimState(h, exp) { return this.core.claimState(h, exp); }
   async isClaimed(h) { return this.core.isClaimed(h); }
-  async markPerson(id, by) { return this.core.markPerson(id, by); }
+  async markPerson(id, by, hashes, action) { return this.core.markPerson(id, by, hashes, action); }
+  async isPersonToken(hashes) { return this.core.isPersonToken(hashes); }
   async recordTest(id, status, note, by, person, expect) { return this.core.recordTest(id, status, note, by, person, expect); }
   async setDefault(id, by) { return this.core.setDefault(id, by); }
   async remove(id, by) { return this.core.remove(id, by); }
@@ -233,9 +234,11 @@ export default {
       // CONN-003: the live tenant tools for a connection offered on /connections (connections/live.mjs).
       const split = splitConnectionPath(p);
       if (split) {
-        const route = liveRoute(split.rest);
-        const cenv = route && route !== 'callback' ? await connectionEnv(cfgEnv, split.conn, ip) : null;
+        const hroute = HEALTH[split.rest];
+        const route = hroute ? '' : liveRoute(split.rest);
+        const cenv = hroute || (route && route !== 'callback') ? await connectionEnv(cfgEnv, split.conn, ip) : null;
         if (!cenv) return send(notFound, request.method);
+        if (hroute) return send(await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cenv), request.method);
         const out = await handleLive({ method: request.method, route, path: split.rest, query: Object.fromEntries(url.searchParams), body: await readBody(request), headers: Object.fromEntries(request.headers), ip }, cenv);
         return send(out, request.method);
       }
@@ -248,7 +251,9 @@ export default {
         const sc = route === 'callback' ? stateConnection(query.state) : null;
         const scEnv = sc ? await connectionEnv(cfgEnv, sc.conn, ip) : null;
         if (sc && !scEnv) return send(notFound, request.method);
-        const out = sc
+        const out = sc && isHealthState(config(scEnv), sc.state)
+          ? await healthCallback({ query: { ...query, state: sc.state }, headers, ip }, config(scEnv))
+          : sc
           ? await handleLive({ method: request.method, route, path: p, query: { ...query, state: sc.state }, body: undefined, headers, ip }, scEnv)
           : route === 'callback' && isConnectionsState(ccfg, query.state)
           ? await connectionsCallback({ query, headers, ip }, ccfg)

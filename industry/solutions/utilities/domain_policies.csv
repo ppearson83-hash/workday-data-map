@@ -1,0 +1,198 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,UTIL Finance Setup Admin,View and modify,None
+Set Up: Accounts,UTIL Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,UTIL Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,UTIL Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,UTIL Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,UTIL Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,UTIL Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,UTIL Tenant Build Team,View and modify,None
+Set Up: Currencies,UTIL Finance Setup Admin,View and modify,None
+Set Up: Currencies,UTIL Tenant Build Team,View and modify,None
+Set Up: Company Accounting,UTIL Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,UTIL Tenant Build Team,View and modify,None
+Set Up: Maintain Custom Worktags,UTIL Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,UTIL Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,UTIL Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,UTIL Tenant Build Team,View and modify,None
+Set Up: Sale Item,UTIL Finance Setup Admin,View and modify,None
+Set Up: Sale Item,UTIL Tenant Build Team,View and modify,None
+Set Up: Customer Contracts - Templates and Types,UTIL Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,UTIL Tenant Build Team,View and modify,None
+Set Up: Tax,UTIL Finance Setup Admin,View and modify,None
+Set Up: Tax,UTIL Tenant Build Team,View and modify,None
+Manage: Company,UTIL Finance Setup Admin,View and modify,None
+Manage: Company,UTIL Tenant Build Team,View and modify,None
+Manage: Cost Center,UTIL Finance Setup Admin,View and modify,None
+Manage: Cost Center,UTIL Tenant Build Team,View and modify,None
+Maintain: Org Designs,UTIL Finance Setup Admin,View and modify,None
+Maintain: Org Designs,UTIL Tenant Build Team,View and modify,None
+Manage: Region,UTIL Finance Setup Admin,View and modify,None
+Manage: Region,UTIL Tenant Build Team,View and modify,None
+Manage: Custom Organization,UTIL Finance Setup Admin,View and modify,None
+Manage: Custom Organization,UTIL Tenant Build Team,View and modify,None
+Set Up: Spend Categories,UTIL Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,UTIL Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,UTIL Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,UTIL Tenant Build Team,View and modify,None
+Set Up: Customer Categories,UTIL Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,UTIL Tenant Build Team,View and modify,None
+Set Up: Project Hierarchy,UTIL Finance Setup Admin,View and modify,None
+Set Up: Project Hierarchy,UTIL Tenant Build Team,View and modify,None
+Set Up: Capital Projects,UTIL Finance Setup Admin,View and modify,None
+Set Up: Capital Projects,UTIL Tenant Build Team,View and modify,None
+Set Up: Business Asset Accounting,UTIL Finance Setup Admin,View and modify,None
+Set Up: Business Asset Accounting,UTIL Tenant Build Team,View and modify,None
+Set Up: Accounts,UTIL Controller,View only,None
+Set Up: Currency Rates,UTIL Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,UTIL Utility Integrations,None,Get and put
+Set Up: Sale Item,UTIL Utility Integrations,None,Get only
+Set Up: Account Certifications,UTIL Controller,View and modify,None
+Set Up: Bank Reconciliation,UTIL Controller,View and modify,None
+Set Up: Consolidation,UTIL Controller,View and modify,None
+Process: Customer Contract - View,UTIL Billing Specialist,View only,None
+Process: Customer Contract - View,UTIL Utility Integrations,None,Get and put
+Process: Customer Invoice - View,UTIL Billing Specialist,View only,None
+Process: Customer Invoice Payment,UTIL Billing Specialist,View and modify,None
+Process: Customer Invoice Payment,UTIL Utility Integrations,None,Get and put
+Process: Billing Schedule - View,UTIL Billing Specialist,View only,None
+Process: Supplier Invoice,UTIL AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,UTIL AP Specialist,View and modify,None
+Process: Bank Reconciliation,UTIL Accountant,View and modify,None
+Process: Bank Statement - View,UTIL Accountant,View only,None
+Process: Accounting Center,UTIL Utility Integrations,None,Get and put
+Process: Accounting Center,UTIL Accountant,View only,None
+Process: Accounting Center,UTIL Plant Accountant,View only,None
+Process: Intercompany,UTIL Accountant,View and modify,None
+Process: Accounting Adjustment - View,UTIL Accountant,View only,None
+Process: Accounting Adjustment - View,UTIL Regulatory Accountant,View only,None
+Process: Business Asset Accounting,UTIL Plant Accountant,View and modify,None
+Process: Business Assets,UTIL Plant Accountant,View and modify,None
+Process: Business Assets,UTIL Tenant Build Team,View and modify,None
+Manage: Project,UTIL Tenant Build Team,View and modify,None
+Manage: Project,UTIL Plant Accountant,View and modify,None
+Manage: Project,UTIL Cost Center Manager,View only,None
+Manage: Project,UTIL Utility Integrations,None,Get and put
+Manage: Capital Projects,UTIL Plant Accountant,View and modify,None
+Manage: Capital Projects,UTIL Controller,View only,None
+Reports: Financial Accounting,UTIL Accountant,View only,None
+Reports: Financial Accounting,UTIL Plant Accountant,View only,None
+Reports: Financial Accounting,UTIL Regulatory Accountant,View only,None
+Reports: Financial Accounting,UTIL Controller,View only,None
+Reports: Financial Accounting,UTIL CFO,View only,None
+Reports: Financial Accounting,UTIL Regulatory Affairs,View only,None
+Reports: Financial Accounting,UTIL Finance Auditor,View only,None
+Reports: Projects,UTIL Plant Accountant,View only,None
+Reports: Projects,UTIL Regulatory Affairs,View only,None
+Reports: Business Assets,UTIL Plant Accountant,View only,None
+Reports: Business Assets,UTIL Regulatory Affairs,View only,None
+Reports: Billing,UTIL Billing Specialist,View only,None
+Reports: Customer,UTIL Billing Specialist,View only,None
+Reports: Banking,UTIL Controller,View only,None
+Reports: Currency Rates,UTIL Accountant,View only,None
+Customer Central Webservice,UTIL Utility Integrations,None,Get and put
+Customer Central Webservice,UTIL Tenant Build Team,None,Get and put
+Manage: Location,UTIL HR Administrator,View and modify,None
+Manage: Location,UTIL Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,UTIL HR Administrator,View and modify,None
+Manage: Supervisory Organization,UTIL Tenant Build Team,View and modify,None
+Job Information,UTIL HR Administrator,View and modify,None
+Job Information,UTIL Tenant Build Team,View and modify,None
+Set Up: Job,UTIL HR Administrator,View and modify,None
+Set Up: Job,UTIL Tenant Build Team,View and modify,None
+Set Up: Compensation General,UTIL HR Administrator,View and modify,None
+Set Up: Compensation General,UTIL Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,UTIL HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,UTIL Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,UTIL HR Administrator,View and modify,None
+Set Up: Compensation Packages,UTIL Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,UTIL HR Administrator,View and modify,None
+Set Up: Merit and Bonus,UTIL Tenant Build Team,View and modify,None
+Set Up: Time Tracking,UTIL HR Administrator,View and modify,None
+Set Up: Time Tracking,UTIL Tenant Build Team,View and modify,None
+Set Up: Calendar,UTIL HR Administrator,View and modify,None
+Set Up: Calendar,UTIL Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),UTIL HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),UTIL Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,UTIL HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,UTIL Tenant Build Team,View and modify,None
+Set Up: Onboarding,UTIL HR Administrator,View and modify,None
+Set Up: Onboarding,UTIL Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,UTIL HR Administrator,View and modify,None
+Set Up: Skills and Experience,UTIL Tenant Build Team,View and modify,None
+Set Up: Goals,UTIL HR Administrator,View and modify,None
+Set Up: Goals,UTIL Tenant Build Team,View and modify,None
+Set Up: Learning,UTIL HR Administrator,View and modify,None
+Set Up: Learning,UTIL Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,UTIL HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,UTIL Tenant Build Team,View and modify,None
+Worker Data: Work Shifts,UTIL HR Administrator,View and modify,None
+Worker Data: Work Shifts,UTIL Tenant Build Team,View and modify,None
+Security Configuration,UTIL Tenant Build Team,View and modify,None
+Security Configuration,UTIL Security Administrator,View and modify,None
+Set Up: Assignable Roles,UTIL Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,UTIL Security Administrator,View and modify,None
+Business Process Administration,UTIL Tenant Build Team,View and modify,None
+Business Process Administration,UTIL Security Administrator,View and modify,None
+Integration Configuration,UTIL Tenant Build Team,View and modify,None
+Integration Configuration,UTIL Security Administrator,View and modify,None
+Custom Report Creation,UTIL Tenant Build Team,View and modify,None
+Custom Report Creation,UTIL Report Writer,View and modify,None
+Custom Field Management,UTIL Tenant Build Team,View and modify,None
+Custom Field Management,UTIL Report Writer,View and modify,None
+Set Up: Compensation General,UTIL Compensation Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),UTIL Absence Partner,View only,None
+Set Up: Skills and Experience,UTIL Safety and Training,View and modify,None
+Set Up: Learning,UTIL Safety and Training,View and modify,None
+Worker Data: Unions,UTIL Labour Relations,View and modify,None
+Worker Data: Unions,UTIL Tenant Build Team,View and modify,None
+Worker Data: Unions,UTIL HR Partner,View only,None
+Worker Data: Unions,UTIL People Integrations,None,Get only
+Worker Data: Collective Agreements,UTIL Labour Relations,View and modify,None
+Worker Data: Collective Agreements,UTIL Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,UTIL HR Partner,View only,None
+Worker Data: Work Shifts,UTIL Manager,View only,None
+Worker Data: Work Shifts,UTIL People Integrations,None,Get only
+Worker Data: Time Tracking High Volume Enter Time,UTIL People Integrations,None,Get and put
+Worker Data: Time Tracking High Volume Enter Time,UTIL Manager,View and modify,None
+Worker Data: Terminations,UTIL HR Partner,View and modify,None
+Worker Data: Terminations,UTIL HR Administrator,View and modify,None
+Worker Data: Terminations,UTIL Tenant Build Team,View and modify,None
+Worker Data: Terminations,UTIL Labour Relations,View only,None
+Worker Data: Probation Periods,UTIL HR Partner,View and modify,None
+Worker Data: Probation Periods,UTIL HR Administrator,View and modify,None
+Worker Data: Leave of Absence,UTIL Absence Partner,View and modify,None
+Worker Data: Leave of Absence,UTIL HR Administrator,View and modify,None
+Worker Data: Leave of Absence,UTIL Tenant Build Team,View and modify,None
+Worker Data: All Positions,UTIL HR Partner,View and modify,None
+Worker Data: All Positions,UTIL Manager,View only,None
+Worker Data: All Positions,UTIL Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,UTIL HR Partner,View and modify,None
+Worker Data: Current Staffing Information,UTIL Manager,View only,None
+Worker Data: Current Staffing Information,UTIL Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,UTIL People Integrations,None,Get only
+Worker Data: Compensation Pay Range,UTIL Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,UTIL Manager,View only,None
+Worker Data: Compensation Management,UTIL Compensation Partner,View and modify,None
+Worker Data: Compensation Management,UTIL People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),UTIL Manager,View only,None
+Worker Data: Time Off (Time Off Balances),UTIL Absence Partner,View only,None
+Worker Data: Skills and Experience,UTIL Manager,View only,None
+Worker Data: Skills and Experience,UTIL Safety and Training,View and modify,None
+Person Data: Certifications,UTIL Safety and Training,View and modify,None
+Person Data: Certifications,UTIL Manager,View only,None
+Person Data: Certifications,UTIL Tenant Build Team,View and modify,None
+Person Data: Certifications,UTIL People Integrations,None,Get only
+Person Data: Learning,UTIL Safety and Training,View and modify,None
+Person Data: Learning,UTIL Manager,View only,None
+Worker Data: Performance Reviews,UTIL Manager,View and modify,None
+Worker Data: Performance Reviews,UTIL HR Partner,View only,None
+Worker Data: Employee Goals,UTIL Manager,View and modify,None
+Worker Data: Onboarding,UTIL HR Partner,View only,None
+Worker Data: Onboarding,UTIL Safety and Training,View only,None
+Worker Data: Background Check Status,UTIL HR Partner,View only,None
+Worker Data: Background Check Status,UTIL People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),UTIL People Integrations,None,Get only
+Reports: Time Tracking,UTIL Manager,View only,None
+Reports: Time Tracking,UTIL HR Partner,View only,None
+Worker Data: Benefit Eligibility,UTIL HR Partner,View only,None

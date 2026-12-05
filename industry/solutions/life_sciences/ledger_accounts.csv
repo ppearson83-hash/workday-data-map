@@ -1,0 +1,123 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,LS_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - wholesaler collections account,Asset,LS_S_CASH,,D6,Wholesaler remittances land here net of chargeback deductions
+1020,Cash - payroll account,Asset,LS_S_CASH,,D6,
+1050,Cash in transit,Asset,LS_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Trade receivables,Asset,LS_S_AR,Customer,D6,"Control account for wholesaler, distributor and contract manufacturing invoices"
+1110,Allowance for doubtful accounts,Asset,LS_S_AR,Customer,D5,Contra asset; expected credit loss estimate
+1120,Licensing receivables and contract assets,Asset,LS_S_AR,Customer;Customer contract,D5,Milestones earned and royalties estimated before the partner is invoiced
+1130,Unapplied customer cash,Asset,LS_S_AR,Customer,D6,Contra asset until payments are matched to invoices
+1150,R&D tax credit receivable,Asset,LS_S_AR,,D3,UK R&D expenditure credit and Irish R&D tax credit claimed but not yet received
+1160,VAT recoverable,Asset,LS_S_PREPAID,,D8,
+1200,Prepaid expenses,Asset,LS_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1210,Prepaid clinical trial costs (CRO advances),Asset,LS_S_PREPAID,Project (study or capital project);Compound,D5,"Advance payments to CROs, released as the CRO reports work done"
+1300,Inventory - raw materials and packaging,Asset,LS_S_INV,Location;Sales item,D1,Excipients and packaging components at the plant; quantities live in the manufacturing ERP
+1310,Inventory - active pharmaceutical ingredient,Asset,LS_S_INV,Location;Sales item,D1,Bought-in and own-made active ingredient at standard cost
+1320,Inventory - work in process,Asset,LS_S_INV,Location;Sales item,D1,Bulk product between manufacture and packing
+1330,Inventory - finished packs (released),Asset,LS_S_INV,Location;Sales item,D1,Packs certified by the qualified person and free to sell
+1340,Inventory - quarantine (awaiting release),Asset,LS_S_INV,Location;Sales item,D5,Batches made and packed but not yet certified by the qualified person; cannot be sold
+1350,Inventory reserve - expiry and obsolescence,Asset,LS_S_INV,Location;Sales item,D5,Contra asset for short-dated and rejected stock
+1400,Laboratory equipment,Asset,LS_S_NCA,Cost center;Location,D5,Business assets register
+1410,Accumulated depreciation - laboratory equipment,Asset,LS_S_NCA,Cost center;Location,D5,
+1420,Manufacturing plant and equipment,Asset,LS_S_NCA,Cost center;Location;Project (study or capital project),D5,Validated production lines; capital projects settle here when qualified
+1430,Accumulated depreciation - plant and equipment,Asset,LS_S_NCA,Cost center;Location,D5,
+1440,Buildings and leasehold improvements,Asset,LS_S_NCA,Cost center;Location,D5,
+1450,Accumulated depreciation - buildings and leasehold,Asset,LS_S_NCA,Cost center;Location,D5,
+1460,Right-of-use assets,Asset,LS_S_NCA,Cost center;Location,D3,Office and laboratory leases
+1470,Accumulated depreciation - right-of-use assets,Asset,LS_S_NCA,Cost center;Location,D3,
+1480,Acquired in-process R&D,Asset,LS_S_INTANG,Compound,D5,"Compounds bought in a business combination; not amortised until approval, tested for impairment every year"
+1485,Acquired product rights,Asset,LS_S_INTANG,Compound;Sales item,D5,Amortised over the patent life once the product is approved
+1486,Accumulated amortisation - product rights,Asset,LS_S_INTANG,Compound;Sales item,D5,
+1490,Capitalised development costs,Asset,LS_S_INTANG,Project (study or capital project);Compound,D3,"IFRS book only: development spend once approval is probable (the filing package after the pivotal study); US GAAP expenses it"
+1500,Intercompany receivable,Asset,LS_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1510,Intercompany loan receivable,Asset,LS_S_IC_A,Intercompany affiliate,D8,
+1520,Investment in subsidiaries,Asset,LS_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,LS_S_AP,,D6,Control account for supplier invoices
+2010,Goods received not invoiced,Liability,LS_S_AP,Cost center;Spend category,D5,Receipt accruals
+2020,Accrued expenses,Liability,LS_S_AP,Cost center;Spend category,D5,
+2030,Clinical trial accruals (CRO and investigator sites),Liability,LS_S_CLINACC,Project (study or capital project);Compound;Development phase,D5,"Work done by CROs and sites but not yet invoiced, from the monthly CRO activity file and patient visit counts"
+2040,Rebates and chargebacks accrual,Liability,LS_S_CLINACC,Customer;Sales item,D5,Government and commercial rebates and wholesaler chargebacks owed on product already sold
+2050,Product returns provision,Liability,LS_S_CLINACC,Customer;Sales item,D5,Expected returns of short-dated packs under the returns policy
+2060,Accrued bonus,Liability,LS_S_AP,Cost center,D5,
+2070,Expense reports payable,Liability,LS_S_AP,,D6,
+2080,Corporate card payable,Liability,LS_S_AP,,D6,
+2100,Deferred revenue - licence and collaboration,Liability,LS_S_DEFREV,Customer;Customer contract;Revenue category,D5,Upfront licence fees released as the technology transfer obligation is met
+2110,Deferred revenue - contract manufacturing,Liability,LS_S_DEFREV,Customer;Customer contract;Revenue category,D5,Batch reservation fees released when the batch is accepted
+2200,VAT and sales tax payable,Liability,LS_S_TAXL,,D8,
+2210,Payroll taxes payable,Liability,LS_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,LS_S_TAXL,,D6,
+2230,Net wages payable,Liability,LS_S_TAXL,,D6,
+2240,Income tax payable,Liability,LS_S_TAXL,,D8,
+2300,Lease liabilities - current,Liability,LS_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,LS_S_NCL,,D3,
+2320,Deferred tax liability,Liability,LS_S_NCL,,D3,
+2330,Contingent consideration (acquired compounds),Liability,LS_S_NCL,Compound,D5,"Development milestones owed to the sellers of acquired compounds, at fair value"
+2400,Intercompany payable,Liability,LS_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,LS_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,LS_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,LS_S_EQUITY,,D8,
+3020,Share-based payment reserve,Equity,LS_S_EQUITY,,D5,Credit side of stock-based compensation
+3100,Retained earnings,Equity,LS_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,LS_S_EQUITY,,D8,Translation of the UK and Irish companies
+4000,Gross product sales revenue,Revenue,LS_S_REV,Customer;Revenue category;Sales item;Region;Therapeutic area;Compound,D1,Recognised when the wholesaler takes delivery
+4010,Gross-to-net: rebates and chargebacks,Revenue,LS_S_GTN,Customer;Revenue category;Sales item;Region,D5,"Contra revenue booked with every sale from the gross-to-net estimate, trued up on claims"
+4020,Gross-to-net: returns and prompt-pay discounts,Revenue,LS_S_GTN,Customer;Revenue category;Sales item;Region,D5,Contra revenue
+4100,Milestone and licence revenue,Revenue,LS_S_REV,Customer;Customer contract;Revenue category;Compound;Therapeutic area,D5,Upfront fees over the transfer period; development and sales milestones when they are reached
+4110,Royalty income,Revenue,LS_S_REV,Customer;Customer contract;Revenue category;Compound;Sales item,D5,From the partner's quarterly royalty report; the last quarter is estimated
+4120,Contract manufacturing revenue,Revenue,LS_S_REV,Customer;Customer contract;Revenue category;Sales item,D1,"Batches made for other companies, recognised on batch acceptance"
+4300,Intercompany product supply revenue,Revenue,LS_S_REV,Intercompany affiliate,D8,Irish plant sales to the US company at the transfer price; eliminated on consolidation
+4310,Intercompany research services revenue,Revenue,LS_S_REV,Intercompany affiliate,D8,UK lab charge to the parent at cost plus; eliminated on consolidation
+5000,Cost of goods sold - products,Expense,LS_S_COGS,Sales item;Location,D1,"Standard cost of packs shipped, from the manufacturing ERP"
+5010,Manufacturing variances,Expense,LS_S_COGS,Location;Sales item,D5,"Price, usage and yield variances against standard"
+5020,Batch rejection and write-off,Expense,LS_S_COGS,Location;Sales item,D5,"Batches the qualified person refuses to certify, and failed stability lots"
+5030,Inventory expiry and obsolescence,Expense,LS_S_COGS,Location;Sales item,D5,Movement in the inventory reserve
+5040,Royalties payable to licensors,Expense,LS_S_COGS,Sales item;Compound,D5,Royalties owed on in-licensed compounds
+5050,Amortisation of product rights,Expense,LS_S_COGS,Sales item;Compound,D5,
+5060,Intercompany product purchases (transfer price),Expense,LS_S_COGS,Intercompany affiliate,D8,US company purchases from the Irish plant; eliminated on consolidation
+5100,Manufacturing and quality labour,Expense,LS_S_COGS,Cost center;Location,D1,"Plant and quality salaries, shift premiums and overtime moved from payroll into product cost"
+6000,Salaries and wages,Expense,LS_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,LS_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,LS_S_PEOPLE,Cost center,D1,
+6030,Bonus,Expense,LS_S_PEOPLE,Cost center,D5,
+6040,Sales incentive compensation,Expense,LS_S_PEOPLE,Cost center,D5,Quarterly field sales incentives
+6050,Stock-based compensation,Expense,LS_S_PEOPLE,Cost center,D5,Grant-date fair value spread over vesting
+6060,Contractors and agency staff,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,
+6080,Training and GxP qualification,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,"External GxP courses, aseptic qualification and trainer time"
+6100,Clinical trial costs - CRO services,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,CRO fees and pass-through costs by study
+6110,Clinical trial costs - investigator sites and patients,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,"Investigator grants, site start-up fees and patient travel"
+6120,Clinical trial supplies and comparator drugs,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,"Investigational product, comparators and their distribution"
+6130,Preclinical and contract research,Expense,LS_S_RD,Cost center;Spend category;Compound;Development phase,D1,GLP toxicology and outsourced pharmacology
+6140,Laboratory consumables and reagents,Expense,LS_S_RD,Cost center;Spend category;Compound,D1,
+6150,Regulatory filing and agency fees,Expense,LS_S_RD,Cost center;Spend category;Compound,D1,
+6160,Pharmacovigilance services,Expense,LS_S_RD,Cost center;Spend category;Compound,D1,Safety database hosting and case processing
+6170,Acquired IPR&D expense,Expense,LS_S_RD,Compound,D5,Compounds bought outside a business combination with no alternative future use are expensed (US GAAP)
+6200,Marketing and promotion,Expense,LS_S_SM,Cost center;Spend category;Sales item;Region,D1,
+6210,Medical education and congresses,Expense,LS_S_SM,Cost center;Spend category;Therapeutic area,D1,Reported under transparency rules where a healthcare professional is paid
+6220,Market access and pricing studies,Expense,LS_S_SM,Cost center;Spend category;Sales item,D1,
+6300,Rent and occupancy,Expense,LS_S_FAC,Cost center;Spend category;Location,D1,
+6310,Plant utilities and maintenance,Expense,LS_S_FAC,Cost center;Spend category;Location,D1,"Clean utilities, calibration and planned maintenance"
+6320,Software and computer system validation,Expense,LS_S_FAC,Cost center;Spend category,D1,GxP systems are validated before use and after each change
+6400,Travel and accommodation,Expense,LS_S_GA,Cost center;Spend category,D1,
+6410,Meals and hospitality,Expense,LS_S_GA,Cost center;Spend category,D1,Hospitality for healthcare professionals within the code of practice limits
+6420,Legal and patent fees,Expense,LS_S_GA,Cost center;Spend category;Compound,D1,
+6430,Audit and accounting fees,Expense,LS_S_GA,Cost center;Spend category,D1,
+6440,Insurance (clinical trial and product liability),Expense,LS_S_GA,Cost center;Spend category,D1,
+6450,Bank charges,Expense,LS_S_GA,Cost center,D6,
+6460,Bad debt expense,Expense,LS_S_GA,Customer,D5,
+6470,Office supplies and sundry,Expense,LS_S_GA,Cost center;Spend category,D1,
+6500,Depreciation - laboratory equipment,Expense,LS_S_DA,Cost center;Location,D5,
+6510,Depreciation - plant and buildings,Expense,LS_S_DA,Cost center;Location,D5,Plant depreciation is moved into product cost through the standard cost
+6520,Depreciation - right-of-use assets,Expense,LS_S_DA,Cost center;Location,D3,
+7000,Interest income,Revenue,LS_S_OTHER,,D6,
+7010,Interest expense,Expense,LS_S_OTHER,,D6,Includes lease interest
+7020,Realised foreign exchange gain or loss,Expense,LS_S_OTHER,,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,LS_S_OTHER,,D8,Revaluation of open foreign-currency balances
+7040,R&D expenditure credit,Revenue,LS_S_OTHER,Compound,D3,"UK expenditure credit and Irish R&D tax credit, shown above the tax line"
+7050,Change in fair value of contingent consideration,Expense,LS_S_OTHER,Compound,D5,
+8000,Current income tax expense,Expense,LS_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,LS_S_TAX,,D3,
+8020,US research tax credit,Expense,LS_S_TAX,,D3,"Primary book: the federal credit on qualified research and clinical testing lowers income tax expense, net of the uncertain tax position reserve; the claim calculation sits in the tax book"
+9000,Headcount (statistical),Statistical,LS_S_STAT,Cost center,D4,Drives allocations and per-head metrics
+9010,Patients enrolled (statistical),Statistical,LS_S_STAT,Project (study or capital project);Compound,D7,From the CRO file; drives per-patient accruals
+9020,Batches released (statistical),Statistical,LS_S_STAT,Location;Sales item,D7,Batches certified by the qualified person in the period

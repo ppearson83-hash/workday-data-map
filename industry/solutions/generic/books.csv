@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+GEN_BK_PRIMARY,Primary (US GAAP),Primary,GEN_CO_US;GEN_CO_UK;GEN_CO_ELIM,Every operational transaction; group reporting basis
+GEN_BK_IFRS,IFRS adjustments,Adjustment,GEN_CO_UK,Differences for IFRS reporting (leases mainly)
+GEN_BK_LOCAL,Local GAAP adjustments,Adjustment,GEN_CO_UK,FRS 102 differences for the UK statutory accounts
+GEN_BK_TAX,Tax adjustments,Adjustment,GEN_CO_US;GEN_CO_UK,"Book-to-tax differences for returns (tax depreciation, disallowed items)"
+GEN_BK_MGMT,Management adjustments,Adjustment,GEN_CO_US;GEN_CO_UK;GEN_CO_ELIM,Reclassifications for the management P&L that never reach statutory accounts

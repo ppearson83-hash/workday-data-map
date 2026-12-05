@@ -1,0 +1,6 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+RTL_RC_MERCH,Merchandise sales,Merchandise,4000,2130
+RTL_RC_WHOLESALE,Wholesale and corporate sales,Merchandise,4030,
+RTL_RC_GIFTCARD,Gift cards,Customer liabilities,4100,2100
+RTL_RC_LOYALTY,Loyalty points,Customer liabilities,4080,2110
+RTL_RC_SERVICES,Delivery and services,Services,4110,

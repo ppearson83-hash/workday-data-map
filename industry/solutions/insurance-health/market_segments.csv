@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+HLT_MS_LARGE,Large group,Member segment,Loss ratio floor 85 percent
+HLT_MS_SMALL,Small group,Member segment,Loss ratio floor 80 percent
+HLT_MS_INDIV,Individual,Member segment,Loss ratio floor 80 percent
+HLT_MS_SENIOR,Senior plans,Member segment,Loss ratio floor 85 percent under the federal programme rule
+HLT_MS_STATE,State managed care,Member segment,Loss ratio floor set by each state contract
+HLT_MS_SELFFUNDED,Self-funded,Member segment,No loss ratio rule: the employer carries the risk

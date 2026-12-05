@@ -1,0 +1,8 @@
+Organization ID,Name,Custom organization type,Superior,Plant
+MFG_PL_ALL,All production lines,Production line,,
+MFG_PL_P1_MACH_A,Plant 1 machining line A (pump casings),Production line,MFG_PL_ALL,MFG_LOC_P1
+MFG_PL_P1_MACH_B,Plant 1 machining line B (valve bodies),Production line,MFG_PL_ALL,MFG_LOC_P1
+MFG_PL_P1_ASSY,Plant 1 pump and valve assembly,Production line,MFG_PL_ALL,MFG_LOC_P1
+MFG_PL_P2_FAB,Plant 2 fabrication cell,Production line,MFG_PL_ALL,MFG_LOC_P2
+MFG_PL_P2_PAINT,Plant 2 paint line,Production line,MFG_PL_ALL,MFG_LOC_P2
+MFG_PL_UK_ASSY,UK assembly line,Production line,MFG_PL_ALL,MFG_LOC_UK

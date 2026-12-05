@@ -1,0 +1,12 @@
+Field name,Business object,Kind,What it works out,Used by
+MFG CF Standard Margin,Journal line,Arithmetic,Net sales less standard cost of goods sold (accounts 4000-4400 less 5000-5050) on the same plant and product family,MFG Plant margin by product family
+MFG CF Variance Type,Journal line,Evaluate expression,Purchase price / material usage / labour / overhead absorption / scrap / count / obsolescence from the ledger account 5100-5190,MFG Manufacturing variance analysis
+MFG CF Plant PL Line,Journal line,Lookup related value,Plant P&L line from the cost center hierarchy (direct production / plant overhead / distribution / engineering / selling / G&A),MFG Plant margin by product family
+MFG CF Inventory Ageing Band,Journal line,Evaluate expression,"0-90 / 91-180 / 181-365 / over 365 days since last movement, from the MRP batch line's last movement date",MFG Inventory reserve roll-forward
+MFG CF Days On Hand,Ledger account balance,Arithmetic,Inventory balance divided by average daily standard cost of goods sold over the last three periods,MFG Inventory subledger reconciliation
+MFG CF GRNI Age Days,Receipt line,Date difference,Days since a receipt that has no matched supplier invoice,MFG Goods received not invoiced
+MFG CF Compa-ratio,Worker,Arithmetic,Base pay divided by the midpoint of the worker's grade profile (hourly or annual),MFG Pay position in range and step
+MFG CF Next Step Date,Worker,Date difference,Date the hourly worker reaches the next step: hire or last step date plus the months in pay_steps.csv,MFG Pay position in range and step
+MFG CF Certification Days To Expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,MFG Safety certifications due or lapsed
+MFG CF Overtime Share,Worker time block,Arithmetic,"Overtime hours (OT150, OT200, OT125) as a share of all hours worked in the period",MFG Overtime and shift premium hours
+MFG CF Seniority Band,Worker,Evaluate expression,"Under 1 year, 1 to 4, 5 to 9, 10 or more years from the seniority date (the vacation bands of the agreement)",MFG Headcount by plant and shift

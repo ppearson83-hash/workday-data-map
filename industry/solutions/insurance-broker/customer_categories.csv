@@ -1,0 +1,5 @@
+Customer category ID,Name,What it drives
+IB_CUC_COMMERCIAL,Commercial client,Fee invoices; credit control from 15 days overdue
+IB_CUC_CORPORATE,Corporate risk client,Annual fee agreement; named client service director owns collections
+IB_CUC_CELLOWNER,Captive cell owner,Captive management fees and cell premium; cell agreement governs payment
+IB_CUC_CARRIER,Carrier (fee payer),Claims handling fees and contingent commission billed to carriers

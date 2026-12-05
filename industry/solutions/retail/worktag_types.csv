@@ -1,0 +1,14 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payroll, operating expenses and support costs"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location (each store is a location),LOCATION,Delivered,Property and store development,locations.csv,"Store sales, store inventory, tender clearing, store labour and occupancy: the store worktag behind store and region security"
+Region,Region (districts and trading regions),REGION,Delivered,Store operations finance,regions.csv,Derived from the store; drives district and regional P&Ls
+Brand,Custom organization (Brand),,Custom,Merchandising director,brands.csv,Sales and cost of goods sold
+Channel,Custom worktag (Channel),,Custom,Head of e-commerce,channels.csv,"Sales, returns, markdowns, tender, gift cards and loyalty"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Retail accounting manager,revenue_categories.csv,Sales and customer liabilities
+Sales item,Sales item (merchandise category),SALES_ITEM,Delivered,Merchandise planning,sales_items.csv,"Sales, inventory, cost of goods sold, shrink and markdowns"
+Customer,Customer,CUSTOMER,Delivered,Credit and collections lead,customers.csv,"Receivables, marketplace and wholesale sales"
+Project,Project,PROJECT,Delivered,Property and store development,projects.csv,Store openings and refits
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Non-merchandise spend
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

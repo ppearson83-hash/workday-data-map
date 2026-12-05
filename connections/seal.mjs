@@ -18,7 +18,8 @@ function derive(root) {
     const key = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'tenant-credentials', 32));
     const kid = createHash('sha256').update(key).update('kid').digest('hex').slice(0, 8);
     const log = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'log-pseudonym', 32));
-    d = { key, kid, log };
+    const person = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'person-token', 32));
+    d = { key, kid, log, person };
     if (derived.size > 8) derived.clear();
     derived.set(root, d);
   }
@@ -29,6 +30,12 @@ const aadOf = (b) => Buffer.from([b.id, b.method, b.tenant, b.ui_host, b.service
 /** The key id a root secret seals under (shown nowhere secret; used to tell keys apart during rotation). */
 export const keyId = (root) => derive(root).kid;
 /** Keyed pseudonym for log lines (HMAC, so a guessed email cannot be confirmed from the logs alone). */
+/**
+ * L1 (CONN-001 review): the keyed hash a token is remembered by once a test found it belongs to a person. Keyed by the
+ * sealing key, so the registry alone cannot test a guessed token; the token itself is never stored in clear. The tenant
+ * and host are part of it, so one tenant's finding never touches another's.
+ */
+export const personTokenHash = (root, tenant, host, token) => 'pt_' + createHmac('sha256', derive(root).person).update(`${host}\n${tenant}\n${token}`).digest('base64url');
 export const logPseudonym = (root, value) => 'own_' + createHmac('sha256', derive(root).log).update(String(value)).digest('hex').slice(0, 16);
 
 /** Seal `secrets` (a plain object) for the connection described by `binding` ({id, method, tenant, ui_host, services_host}). */

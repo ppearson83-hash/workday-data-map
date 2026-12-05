@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+AM_LH_GLOBAL,Example Asset Management Global,Location hierarchy,Global region,,,,,
+AM_LH_UK,Example Asset Management UK,Location hierarchy,Region,AM_LH_GLOBAL,,,,
+AM_LH_EU,Example Asset Management Continental Europe,Location hierarchy,Region,AM_LH_GLOBAL,,,,
+AM_LH_AMER,Example Asset Management Americas,Location hierarchy,Region,AM_LH_GLOBAL,,,,

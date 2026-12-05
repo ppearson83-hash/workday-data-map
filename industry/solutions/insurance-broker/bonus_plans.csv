@@ -1,0 +1,3 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+IB_BNS_CORP,Group bonus,"8% of salary (IC), 15% (M1-M2), 40% (E1)",Annually in March,Employees not on a producer commission plan,"Funded on organic revenue growth and EBITDA margin; any conduct rule breach in the year reduces the award to zero (malus), decided by the remuneration committee"
+IB_BNS_UW_PROFIT,Underwriting profit share,"Up to 30% of salary, from the binder profit commission actually received","60% in March, 40% deferred one year",MGA underwriters and the Chief Underwriting Officer,Deferred part is forfeited if the binder's loss ratio deteriorates above the profit commission threshold before it vests (clawback on reserve development)

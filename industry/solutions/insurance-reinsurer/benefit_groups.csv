@@ -1,0 +1,6 @@
+Benefit group ID,Name,Who,What they get
+XRE_BG_BM,Bermuda employees,Regular and fixed-term employees in Example Re Ltd,"Major medical through the broker (meets the Bermuda health insurance rules), occupational pension with 10% employer contribution, life cover at 4x salary, social insurance paid by payroll"
+XRE_BG_UK,UK employees,Employees in Example Re UK Ltd,Workplace pension with 10% employer contribution; private medical; life cover at 4x salary; income protection
+XRE_BG_CH,Swiss employees,Employees in Example Re Switzerland AG,"Occupational pension fund above the legal minimum, accident insurance, daily sickness benefit insurance"
+XRE_BG_US,US employees,Employees in Example Re America Inc,"Medical, dental and vision through the broker; 401(k) with 6% match; life and disability cover"
+XRE_BG_NONE,Not eligible,Summer students and contingent workers,Statutory cover only

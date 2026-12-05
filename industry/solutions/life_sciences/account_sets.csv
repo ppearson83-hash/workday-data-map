@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+LS_AS_CHART,Example Therapeutics chart of accounts,LS_CO_US;LS_CO_UK;LS_CO_IE;LS_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+LS_AS_BOARD,Board reporting view,LS_CO_US;LS_CO_UK;LS_CO_IE;LS_CO_ELIM,"Alternate summaries for the pharma P&L: net product sales, cost of goods, R&D by phase, selling and medical, G&A"

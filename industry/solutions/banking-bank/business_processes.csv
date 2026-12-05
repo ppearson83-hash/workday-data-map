@@ -1,0 +1,94 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,BANK Finance Integrations,,The commercial banking CRM submits the agreement once credit and KYC approve it there
+customer_contract_event,2,Approve,BANK Fee Income Accountant,,
+customer_contract_event,3,Approve,BANK Financial Controller,Total contract value above 250000 GBP or a non-standard fee basis,
+customer_contract_amendment_event,1,Initiate,BANK Commercial Banking Operations,,
+customer_contract_amendment_event,2,Approve,BANK Fee Income Accountant,,
+billing_schedule_event,1,Initiate,BANK Billing Specialist,,
+billing_schedule_event,2,Approve,BANK Fee Income Accountant,,
+revenue_recognition_schedule_event,1,Initiate,BANK Fee Income Accountant,,
+revenue_recognition_schedule_event,2,Approve,BANK Financial Controller,Schedule differs from the contract line's default treatment,
+recognize_revenue,1,Initiate,BANK Fee Income Accountant,,
+customer_invoice_event,1,Initiate,BANK Billing Specialist,,
+customer_invoice_event,2,Approve,BANK Fee Income Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,BANK Financial Controller,Credit note above 10000 GBP,
+customer_payment_event,1,Initiate,BANK Billing Specialist,,
+customer_payment_application_event,1,Initiate,BANK Billing Specialist,,
+bad_debt_write_off_event,1,Initiate,BANK Billing Specialist,,
+bad_debt_write_off_event,2,Approve,BANK Financial Controller,,
+supplier_invoice_event,1,Initiate,BANK AP Specialist,,
+supplier_invoice_event,2,Approve,BANK Cost Center Manager,,
+supplier_invoice_event,3,Approve,BANK Financial Controller,Invoice above 100000 GBP or an outsourcing supplier on the material outsourcing register,
+settlement_run_event,1,Initiate,BANK AP Specialist,,
+settlement_run_event,2,Approve,BANK Financial Controller,,
+accounting_journal_event,1,Initiate,BANK Accountant,,
+accounting_journal_event,2,Approve,BANK Financial Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_event,3,Approve,BANK CFO,Manual journal above 5000000 GBP or on the regulatory adjustments book code,
+accounting_journal_intercompany_event,1,Initiate,BANK Accountant,,
+accounting_journal_intercompany_event,2,Approve,BANK Financial Controller,,
+recurring_journal_generation,1,Initiate,BANK Accountant,,
+accounting_center_batch_initiation_event,1,Initiate,BANK Finance Integrations,,"Core banking, loans, cards, treasury, credit loss and transfer pricing batches"
+accounting_center_detailed_journal_approval_event,1,Approve,BANK Accountant,Batch fails its control total against the source system,
+accounting_center_detailed_journal_approval_event,2,Approve,BANK Treasury Middle Office,Batch is from BANK_JS_TREASURY or BANK_JS_FTP,
+accounting_center_detailed_journal_approval_event,3,Approve,BANK Credit Risk Model Owner,Batch is from BANK_JS_ECL,
+accounting_center_detailed_journal_approval_event,4,Approve,BANK Financial Controller,Any batch above the materiality limit for its source,
+revaluation_run_event,1,Initiate,BANK Accountant,,
+cta_run_event,1,Initiate,BANK Accountant,,
+consolidation,1,Initiate,BANK Financial Controller,,
+account_certification_event,1,Initiate,BANK Accountant,,
+account_certification_event,2,Approve,BANK Financial Controller,,
+period_close_event,1,Initiate,BANK Financial Controller,,
+asset_registration_event,1,Initiate,BANK Accountant,,
+depreciate_assets,1,Initiate,BANK Accountant,,
+prepaid_spend_amortization_event,1,Initiate,BANK Accountant,,
+bank_statement_load,1,Initiate,BANK Finance Integrations,,
+bank_reconciliation,1,Initiate,BANK Accountant,,
+ledger_account_event,1,Initiate,BANK Finance Setup Admin,,
+ledger_account_event,2,Approve,BANK Financial Controller,,
+customer_event,1,Initiate,BANK Finance Integrations,,New business customer or counterparty arrives from the CRM after KYC
+customer_event,2,Approve,BANK Commercial Banking Operations,Category is Treasury counterparty or payment terms are longer than Net 14,
+create_project,1,Initiate,BANK Accountant,,
+create_project,2,Approve,BANK Financial Controller,Project is capital (its costs go to the balance sheet),
+create_position,1,Initiate,BANK Manager,,
+create_position,2,Approve,BANK HR Partner,,
+create_position,3,Approve,BANK Accountability Regime Team,Job profile is classified as a senior manager or certification function,
+create_position,4,Approve,BANK CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,BANK HR Partner,,"Starts from an accepted offer, or by hand for a conversion"
+hire,2,To do,BANK People Integrations,,Screening checks ordered from the vendor; results come back on the worker
+hire,3,To do,BANK Accountability Regime Team,"Job profile is classified as a senior manager, certification or controlled function",Request and record regulatory references for the last six years
+hire,4,Approve,BANK Compliance Approver,Job profile is classified as a senior manager or pre-approval controlled function,Hire completes only once the regulator's approval is recorded
+hire,5,Approve,BANK Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,6,Approve,BANK Remuneration Committee,Job profile is classified Material risk taker and a buy-out award replaces deferred pay forfeited at the last employer,
+propose_compensation_hire,1,Approve,BANK Compensation Partner,Pay outside the grade range or a sign-on award,
+onboarding,1,To do,BANK Manager,,Onboarding plans assigned by audience; mandatory regulatory courses assigned as learning
+change_job,1,Initiate,BANK Manager,,
+change_job,2,Approve,BANK HR Partner,,
+change_job,3,To do,BANK Accountability Regime Team,New job profile carries a regime classification the old one did not,"Regulatory references, fitness and propriety assessment and certificate before the person acts in the new function"
+change_job,4,Approve,BANK Compliance Approver,New job profile is classified as a senior manager function,A new function needs regulator approval before the move
+change_job,5,Approve,BANK Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,BANK Manager,,
+propose_compensation_change,2,Approve,BANK Compensation Partner,,
+propose_compensation_change,3,Approve,BANK Remuneration Committee,Worker is a material risk taker or a senior manager,
+compensation_review,1,Initiate,BANK Compensation Partner,,Pay review and bonus cycle: deferral rules split material risk taker awards
+compensation_review,2,Review,BANK Manager,,
+compensation_review,3,Approve,BANK Remuneration Committee,"Any material risk taker award, any malus adjustment, or the total pool",
+request_one_time_payment,1,Initiate,BANK Manager,,"Spot awards, shift and on-call payments"
+request_one_time_payment,2,Approve,BANK Compensation Partner,,
+request_one_time_payment,3,Approve,BANK Remuneration Committee,Worker is a material risk taker (all variable pay counts towards their award),
+request_time_off,1,Initiate,BANK Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,BANK Absence Partner,A manager requested it for a team member,
+request_time_off,3,Approve,BANK Manager,The employee requested more than 5 consecutive days,
+place_worker_on_leave,1,Initiate,BANK Absence Partner,,"Includes precautionary suspension during a conduct investigation, started by the HR partner"
+place_worker_on_leave,2,Approve,BANK HR Partner,,
+return_from_leave,1,Initiate,BANK Absence Partner,,
+performance_review,1,Initiate,BANK HR Partner,,"Launched for the annual, fitness and propriety, statement of responsibilities and probation templates"
+performance_review,2,Review,BANK Manager,,
+performance_review,3,Review,BANK Accountability Regime Team,Template is the fitness and propriety assessment or the statement of responsibilities review,Issues or withholds the firm certificate; changed responsibilities go to the regulator
+manage_goals,1,Initiate,BANK Manager,,
+contract_contingent_worker,1,Initiate,BANK Manager,,
+contract_contingent_worker,2,Approve,BANK HR Partner,,"Agency or supplier, end date and screening results are required"
+termination,1,Initiate,BANK HR Partner,,Managers ask through the HR partner; dismissals follow the procedures agreement
+termination,2,To do,BANK Accountability Regime Team,Job profile carries a regime classification,Notify the regulator within its deadline for senior managers; prepare the regulatory reference; record conduct rule breaches
+termination,3,Approve,BANK Compliance Approver,Reason is a conduct rule breach or no longer fit and proper,Decides the breach notification to the regulator
+termination,4,Approve,BANK Remuneration Committee,Worker holds unvested deferred awards,Good or bad leaver treatment of deferred awards
+offboarding,1,To do,BANK People Integrations,,"System, payments and dealing access removed, equipment returned, final pay sent to the payroll provider"

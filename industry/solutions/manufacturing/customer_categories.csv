@@ -1,0 +1,5 @@
+Customer category ID,Name,What it drives
+MFG_CUC_OEM,OEM,Annual pricing agreement; shipments invoiced daily; collections from 10 days overdue
+MFG_CUC_DIST,Distributor,Volume rebates accrued to 2160; early payment discount
+MFG_CUC_END,End user,Project deposits on engineered orders; field service and warranty sold with the pump
+MFG_CUC_IC,Intercompany,UK plant buying pump modules; settled monthly by netting

@@ -1,0 +1,6 @@
+Job category ID,Name,Description
+UTIL_JC_CRAFT,Represented craft,Hourly craft jobs paid on the wage scale of a collective agreement; time is charged to work orders and part of it is capitalised
+UTIL_JC_CONTROL,Control room operations,Certified operators on 24/7 rotating shifts; shift differentials and the certification premium apply
+UTIL_JC_TECH,Technical and professional,"Salaried engineers, planners and specialists who are not represented"
+UTIL_JC_CUST,Customer operations,Customer service and billing jobs; their cost is customer accounts expense
+UTIL_JC_AG,Administrative and general,"Finance, regulatory, people and executive jobs; charged to affiliates through the service company"

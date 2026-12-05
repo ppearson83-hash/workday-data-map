@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+LS_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US employees
+LS_WS_UK375,UK standard 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",UK employees
+LS_WS_IE39,Ireland standard 39 hours,39,"Monday to Friday, 7.8 hours a day",Irish salaried employees
+LS_WS_IE_12H,Plant 12-hour continental shifts,42,"Four crews; two days, two nights, four off; 07:00 and 19:00 changeovers with a 15-minute handover",Production operators and supervisors
+LS_WS_IE_QC2,QC lab two-shift pattern,39,"Early 06:00-14:00 and late 14:00-22:00, alternating weekly",QC analysts
+LS_WS_RELEASE,Batch release on-call rota,39,Standard week plus one on-call weekend in four,Qualified persons and QA managers

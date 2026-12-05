@@ -1,0 +1,10 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_PRD_COMBINED,Commercial combined,Product,Retail package policy
+IB_PRD_CAR,Contractors all risks,Product,
+IB_PRD_PI,Professional indemnity,Product,
+IB_PRD_DO,Directors and officers,Product,
+IB_PRD_CYBER,Standalone cyber,Product,
+IB_PRD_ESPROP,Excess and surplus property (MGA),Product,Bound under IB_BA_ESPROP_2027
+IB_PRD_MPL,Miscellaneous professional liability (MGA),Product,Bound under IB_BA_MPL_2027
+IB_PRD_CELL_PROP,Cell programme - property deductible buy-down,Product,Written by the cell company for cell owners
+IB_PRD_CELL_EB,Cell programme - employee benefits,Product,Written by the cell company for cell owners

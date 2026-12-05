@@ -1,0 +1,8 @@
+Sales item ID,Name,Sales item group,Revenue category,Product,Line of business,Unit,List price (USD),How revenue is earned
+LIFE_SI_GTL,Group term life cover,Group risk premiums,LIFE_RC_PREM_GRP,LIFE_PR_GTL,LIFE_LOB_GROUP,Member per month,4.50,Earned evenly over each month of cover; billed monthly in advance through 2050
+LIFE_SI_GIP,Group income protection cover,Group risk premiums,LIFE_RC_PREM_GRP,LIFE_PR_GIP,LIFE_LOB_GROUP,Member per month,9.00,Earned evenly over each month of cover
+LIFE_SI_GCI,Group critical illness cover,Group risk premiums,LIFE_RC_PREM_GRP,LIFE_PR_GCI,LIFE_LOB_GROUP,Member per month,3.00,Earned evenly over each month of cover
+LIFE_SI_ADMIN_SCHEME,Scheme administration fee,Administration,LIFE_RC_ADMIN,LIFE_PR_NONE,LIFE_LOB_GROUP,Scheme per year,12000,Billed annually in advance to 2170 and released ratably
+LIFE_SI_ADMIN_MEMBER,Member administration fee,Administration,LIFE_RC_ADMIN,LIFE_PR_NONE,LIFE_LOB_GROUP,Member per year,18,Ratably over the scheme year
+LIFE_SI_FUND_CHG,Separate account and fund management charge,Fund charges,LIFE_RC_FUND_CHG,LIFE_PR_VA,LIFE_LOB_ANNUITY,Basis point per year,1,"Daily on fund assets; posted from the unit pricing feed, not invoiced"
+LIFE_SI_IC_FEE,Intercompany administration and distribution fee (cost plus),Intercompany,LIFE_RC_IC_FEE,LIFE_PR_NONE,LIFE_LOB_CORP,Monthly charge,0,Monthly: the services company's costs plus a 5 percent mark-up; eliminated at consolidation

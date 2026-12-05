@@ -6,7 +6,7 @@ import { generateKeyPairSync, createSign } from 'node:crypto';
 import { sealCreds, openCreds, keyId } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
 import { ConnectionsCore } from '../store.mjs';
-import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility } from '../server.mjs';
+import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility, personHashes, isPersonToken } from '../server.mjs';
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 import { splitConnectionPath, stateConnection, connectionEnv, liveOffered, _resetLiveCache, CACHE_MS } from '../live.mjs';
@@ -72,7 +72,8 @@ class MemoryStore {
     this.log(id, action, by);
     return true;
   }
-  markPerson(id, by) { const r = this.rows.get(id); if (!r) return false; r.person_check = 'person'; this.log(id, 'person_detected', by); return true; }
+  markPerson(id, by, hashes = [], action = 'person_detected') { this.pt ??= new Set(); for (const h of hashes) if (/^pt_[A-Za-z0-9_-]{43}$/.test(h)) this.pt.add(h); const r = this.rows.get(id); if (!r) return false; r.person_check = 'person'; this.log(id, action, by); return true; }
+  isPersonToken(hashes = []) { return hashes.some((h) => this.pt?.has(h)); }
   recordTest(id, status, note, by, person = null, expect = undefined) {
     const r = this.rows.get(id);
     if (!r || (expect !== undefined && r.creds !== expect)) return false;
@@ -537,7 +538,8 @@ test('job eligibility: only attested service accounts whose test passed and that
   await post(t, '/connections/save', { id, ...DEMO, ...OWNED, label: 'Renamed', service_account: 'on', method: 'refresh_token', client_id: 'cid-1' });
   assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
   // a new token that is not a worker's, attested as a service account, is eligible
-  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  // (Workday hands back the same new token, not the person's one: L1 remembers that one wherever it appears.)
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: 'fake-new-isu-token-8' }) : new Response('{}', { status: 404 }));
   await post(t, '/connections/save', { id, ...DEMO, ...OWNED, service_account: 'on', method: 'refresh_token', client_id: 'cid-1', refresh_token: 'fake-new-isu-token-8' });
   c = t.store.list()[0];
   assert.equal(jobEligibility(c).eligible, true, jobEligibility(c).reason);
@@ -610,8 +612,14 @@ test('the person mark is sticky: a later "no worker" answer does not clear it; n
   // an edit that keeps the secrets keeps the mark
   await post(t, '/connections/save', RT({ id, label: 'Renamed', client_secret: '', refresh_token: '' }));
   assert.equal(t.store.list()[0].person_check, 'person');
-  // another API client, even with the same secret strings typed again, clears it (clientSame)
+  // L1: the mark follows the token. Another API client with the same token typed again keeps it, though this test's
+  // workers/me now answers 404 (which can also mean a missing scope)
   await post(t, '/connections/save', RT({ id, client_id: 'cid-2', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  assert.equal(t.store.list()[0].person_check, 'person');
+  assert.equal(jobEligibility(t.store.list()[0]).eligible, false);
+  // a different token clears it
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: 'fake-other-token-9' }) : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ id, client_id: 'cid-2', client_secret: SECRETS.client_secret, refresh_token: 'fake-other-token-9' }));
   assert.equal(t.store.list()[0].person_check, 'not_worker');
   assert.equal(jobEligibility(t.store.list()[0]).eligible, true);
 });
@@ -960,4 +968,66 @@ test('CONN-003: a worker-client connection is served only while it still matches
   assert.equal(env.WORKDAY_CLIENT_ID, 'worker-cid');
   _resetLiveCache();
   assert.equal(await connectionEnv({ ...t.env, WORKDAY_SERVICES_HOST: 'other-services1.wd119.myworkday.com' }, c.id, 'ip4'), null);
+});
+
+test('CONN-003: a tenant name offered on two different hosts is refused, since sessions and ledgers key by name', async () => {
+  const wc = { WORKDAY_TENANT_URL: `https://base.wd1.myworkday.com/${DEMO.tenant}`, WORKDAY_SERVICES_HOST: 'base-services1.wd1.myworkday.com', WORKDAY_CLIENT_ID: 'worker-cid', WORKDAY_CLIENT_SECRET: 'fake-worker-secret-7' };
+  const t = setup({ envExtra: wc }); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [c] = await t.store.list();
+  assert.equal(await connectionEnv(t.env, c.id, 'ip5'), null, 'same name as the Worker\'s own tenant on other hosts');
+  const t2 = setup(); _resetLiveCache();
+  await post(t2, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [a] = await t2.store.list();
+  assert.ok(await connectionEnv(t2.env, a.id, 'ip5'));
+  await post(t2, '/connections/save', { ...DEMO, label: 'Twin', ui_host: 'twin.wd5.myworkday.com', services_host: 'twin-services1.wd5.myworkday.com', method: 'oauth_code', client_id: 'cid-2', client_secret: SECRETS.client_secret, live: 'on' });
+  _resetLiveCache();
+  const twin = (await t2.store.list()).find((r) => r.label === 'Twin');
+  assert.equal(await connectionEnv(t2.env, a.id, 'ip5'), null);
+  assert.equal(await connectionEnv(t2.env, twin.id, 'ip5'), null);
+});
+
+// ---------------------------------------------------------------- L1: the person mark follows the token
+test('L1: a token found to be a person\'s is marked again wherever it is pasted, and is never stored in clear', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{"id":"w1"}', { status: 200 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const [a] = t.store.list();
+  assert.equal(a.person_check, 'person');
+  const hashes = personHashes(t.cfg, a, SECRETS.refresh_token);
+  assert.equal(hashes.length, 1);
+  assert.equal(await t.store.isPersonToken(hashes), true);
+  assert.ok(!hashes[0].includes(SECRETS.refresh_token));
+  // the same token in a NEW connection, whose test can no longer see the worker (403: e.g. a client without the scope)
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 403 }));
+  await post(t, '/connections/save', RT({ label: 'Second', client_id: 'cid-2', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const b = t.store.list().find((r) => r.label === 'Second');
+  assert.equal(b.person_check, 'person');
+  assert.equal(jobEligibility(b).eligible, false);
+  assert.ok(t.store.history().some((h) => h.conn === b.id && h.action === 'person_token_reused'));
+  assert.equal(await isPersonToken(t.cfg, t.store, b, SECRETS.refresh_token), true, 'a broker can ask the same question (CONN-002)');
+  // the same token string on ANOTHER tenant is not touched
+  const other = { ...a, tenant: 'other_t' };
+  assert.equal(await isPersonToken(t.cfg, t.store, other, SECRETS.refresh_token), false);
+  // the mark survives a sealing key rotation (the old key's hash still matches) and moves to the new key on the next find
+  const rotated = connectionsConfig({ ...t.env, CONNECTIONS_SEALING_KEY: 'n'.repeat(40), CONNECTIONS_SEALING_KEY_OLD: SEAL });
+  assert.equal(await isPersonToken(rotated, t.store, a, SECRETS.refresh_token), true);
+  assert.equal(await isPersonToken(connectionsConfig({ ...t.env, CONNECTIONS_SEALING_KEY: 'n'.repeat(40) }), t.store, a, SECRETS.refresh_token), false, 'keyed: another key cannot test a token');
+});
+
+test('L1: a token already marked on another connection is marked by a plain test, and a rotation keeps the mark', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 404 }));
+  await post(t, '/connections/save', RT({ client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  await post(t, '/connections/save', RT({ label: 'Twin', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token }));
+  const twin = t.store.list().find((r) => r.label === 'Twin'), first = t.store.list().find((r) => r.label !== 'Twin');
+  assert.equal(first.person_check, 'not_worker');
+  // the twin's test finds the person; the first connection's next test is marked from the denylist although Workday says 404
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: SECRETS.rotated }) : new Response('{"id":"w1"}', { status: 200 }));
+  await post(t, '/connections/test', { id: twin.id });
+  assert.equal(await t.store.isPersonToken(personHashes(t.cfg, twin, SECRETS.rotated)), true, 'the rotated token is remembered too');
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk({ refresh: 'fake-after-rotation-10' }) : new Response('{}', { status: 404 }));
+  await post(t, '/connections/test', { id: first.id });
+  assert.equal(t.store.get(first.id).person_check, 'person');
+  assert.equal(await t.store.isPersonToken(personHashes(t.cfg, first, 'fake-after-rotation-10')), true, 'a marked connection\'s rotated token stays marked');
 });

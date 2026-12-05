@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+UTIL_PR_REP,US,6 months (represented),"Probationary employees have no access to the grievance procedure for discharge, per the agreements"
+UTIL_PR_NONREP,US,None (at-will employment),
+UTIL_PR_CA,CA,3 months,Matches the provincial period before notice is owed

@@ -23,7 +23,7 @@ Every industry answers the same eight decisions:
 
 Then: signature accounts, a worktag spine, books and ledgers, other signals (journal sources, categories, posting rules, sales items), a recipe card starter library and six accelerators (four to configure and build, two to operate and assure). Sub-sectors add their own accounts, worktags and recipes; insurance has P&C carrier, life insurer, health insurer, broker and MGA, and reinsurer.
 
-Models: generic commercial (baseline), insurance, banking and capital markets, healthcare providers, higher education, public sector, not-for-profit, professional services, software and SaaS, manufacturing and distribution, retail and consumer, energy and utilities, real estate.
+Models: generic commercial (baseline), insurance, banking and capital markets, healthcare providers, higher education, public sector, not-for-profit, professional services, software and SaaS, manufacturing and distribution, retail and consumer, energy and utilities, real estate, life sciences and pharma.
 
 The content is our own wording of common industry accounting practice. It names Workday features (worktag types, book codes, Accounting Center) only to say where a design lands.
 
@@ -93,9 +93,37 @@ fails on any gap; the page shows the counts, the prerequisites and the notes.
 - Dry run: files Tenant Build loads with its own templates (locations, organisations, jobs, security groups, domain
   policies, workers) go through its template reader row by row with no rejected row.
 
+### What every solution covers (IND-005)
+
+`checklist.json` lists the areas every solution must cover: seven finance areas (entities and calendar, chart of
+accounts and books, worktags, revenue, spend, posting rules, projects) and eighteen HR areas. Each component names the
+areas it covers in `covers`; an area a solution leaves out goes under `not_applicable` with the reason. The check fails
+on an area nobody covers. The page shows which component builds each area.
+
+| HR area | What to build | Industry examples |
+|---|---|---|
+| HR-ORG organisation and headcount | supervisory organisations, staffing model, matrix organisations | hospital wards and service lines; plant and shift teams |
+| HR-JOB job catalogue | families and groups, profiles, management levels, job levels, categories, classifications, exempt status | pharma: GxP-regulated job flag on profiles; banking: certified and senior manager functions |
+| HR-WT worker types | employee and contingent worker types and their rules | agency nurses; seasonal retail staff; contract engineers |
+| HR-POS positions | positions where headcount is budgeted | public sector establishment; hospitals' funded posts |
+| HR-TIME schedules | work schedule calendars, shifts and rotas, holiday calendars | 24/7 shift patterns in utilities, healthcare and manufacturing |
+| HR-ABS time off and leave | plans, accruals, carryover, leave types by country | statutory leave in each country; academic sabbaticals |
+| HR-COMP compensation | grades and ranges, salary/hourly, bonus, commission, allowance, merit, stock, packages, eligibility | insurance: sales commission; banking: deferred bonus and clawback; healthcare: shift and on-call allowances |
+| HR-BEN benefits | benefit groups and plans, or the broker and the data they need | public sector defined-benefit pensions |
+| HR-PAY payroll | pay groups and period schedules; Workday payroll or the provider interface | weekly hourly payroll in retail and manufacturing |
+| HR-REG regulated roles | certifications, licences and registrations a job needs, mandatory training, background and right-to-work checks, what happens when one lapses | pharma: GCP and GMP training, qualified person, inspection-ready training records; insurance: licensing and CPD, fit and proper; healthcare: professional registration and credentialing; construction and energy: safety certificates; financial services: regulatory references |
+| HR-ONB joiners and leavers | onboarding plans, probation and notice, hire and termination reasons, offboarding | clinical staff cannot start until credentialing completes |
+| HR-TAL performance and talent | review templates, goals, calibration, succession | conduct ratings for regulated staff in financial services |
+| HR-SKL skills and learning | skills, competencies, the learning that keeps people qualified | GxP curricula; continuing education credits |
+| HR-ER employee relations | unions, collective agreements, works councils, grievance and discipline | manufacturing, utilities, public sector and healthcare unions |
+| HR-BP HR processes | hire, onboarding, job and pay change, time off, leave, review, contingent worker, termination, offboarding, with approvals | |
+| HR-SEC HR security | HR, compensation, absence and manager roles and their domains | |
+| HR-RPT HR reports | headcount and attrition, pay in range, compliance due or lapsed, time off, onboarding | |
+| HR-PROOF proof workers | invented positions and workers hired through the template | |
+
 ### Checks every solution must pass (`tests/test_industry_solutions.py`)
 
-The folder name matches `industry` and `sub_sector`; the solution holds together; it is buildable; every table,
+The folder name matches `industry` and `sub_sector`; the solution holds together; it is buildable and covers the checklist; every table,
 business process and domain is real; it scores as its own industry (and sub-sector) with nothing missing from its
 model or the generic baseline; it builds every recipe card of its model; it holds no tenant names. The e2e suite opens
 every published solution and checks it says Buildable.

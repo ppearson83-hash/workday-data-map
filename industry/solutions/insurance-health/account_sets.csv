@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+HLT_AS_CHART,Example Health chart of accounts,HLT_CO_INS;HLT_CO_GOV;HLT_CO_SVC;HLT_CO_PH;HLT_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+HLT_AS_STAT,Statutory statement lines,HLT_CO_INS;HLT_CO_GOV,"Alternate summaries in the order of the health statutory statement: premiums, hospital and medical, claims adjustment, general administrative"
