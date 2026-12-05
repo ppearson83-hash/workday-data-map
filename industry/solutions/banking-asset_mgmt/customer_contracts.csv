@@ -1,0 +1,17 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,1,AM_SI_MGMT_A,420,15000,USD,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,2,AM_SI_MGMT_I,610,7500,USD,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,3,AM_SI_MGMT_C,180,8500,USD,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,4,AM_SI_MGMT_P,95,5000,USD,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,5,AM_SI_PERF,1,0,USD,2027-01-01,2029-12-31,Yearly on crystallisation at 31 December
+AM_CT_GEQ,AM_CU_GEQ,AM_CO_LU,Fund management agreement,6,AM_SI_ADMIN,1305,500,USD,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_EUBOND,AM_CU_EUBOND,AM_CO_LU,Fund management agreement,1,AM_SI_MGMT_I,540,7500,EUR,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_EUBOND,AM_CU_EUBOND,AM_CO_LU,Fund management agreement,2,AM_SI_MGMT_C,260,8500,EUR,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_UKEQ,AM_CU_UKEQ,AM_CO_UK,Fund management agreement,1,AM_SI_MGMT_A,310,15000,GBP,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_UKEQ,AM_CU_UKEQ,AM_CO_UK,Fund management agreement,2,AM_SI_MGMT_C,450,8500,GBP,2027-01-01,2029-12-31,Monthly in arrears on daily accruals
+AM_CT_PC1,AM_CU_PC1,AM_CO_LU,Limited partnership agreement,1,AM_SI_PC_MGMT,400,12500,EUR,2027-01-01,2031-12-31,Quarterly in advance with each capital call
+AM_CT_PC1_CARRY,AM_CU_PC1,AM_CO_GP,Limited partnership agreement,1,AM_SI_CARRY,1,0,EUR,2027-01-01,2036-12-31,On distributions above the hurdle
+AM_CT_PENSION,AM_CU_PENSION,AM_CO_UK,Investment management agreement,1,AM_SI_MANDATE,750,4500,GBP,2027-01-01,2029-12-31,Quarterly in advance
+AM_CT_ENDOW,AM_CU_ENDOW,AM_CO_US,Investment management agreement,1,AM_SI_SUBADV,300,3000,USD,2027-01-01,2028-12-31,Quarterly in arrears
+AM_CT_IC_LU,AM_CU_IC_LU,AM_CO_UK,Intercompany delegation agreement,1,AM_SI_IC_FEE,1,0,EUR,2027-01-01,2027-12-31,Monthly at 70 percent of the Luxembourg management fees
+AM_CT_IC_US,AM_CU_IC_US,AM_CO_UK,Intercompany delegation agreement,1,AM_SI_IC_FEE,1,0,USD,2027-01-01,2027-12-31,Monthly at 70 percent of the US mandate fees
