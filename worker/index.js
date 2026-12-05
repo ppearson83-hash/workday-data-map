@@ -7,6 +7,7 @@
 //   /atlas/ingest                         signed daily history points from the timeline job (mcp/atlas.js, AI-040)
 //   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
 //   /api/ledger-head                      the write ledger's latest hash, for the audit-anchor workflow on main (SEC-007)
+//   /api/tb-ledger                        POST: a Tenant Build run's write records, from the tenant-build workflow on main (TB-014)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
 //   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
@@ -20,7 +21,7 @@ import { handleNl2Sql } from '../nl2sql/server.mjs';
 import { handleEvalModel, verifyGithubOidc, BODY_MAX as EVAL_BODY_MAX } from '../evals/proxy/eval_model.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
-import { LedgerCore, handleLedgerHead, ANCHOR_AUDIENCE, ANCHOR_WORKFLOW } from '../mcp/ledger.js';
+import { LedgerCore, handleLedgerHead, ANCHOR_AUDIENCE, ANCHOR_WORKFLOW, handleTbLedger, tbClaimsOk, TB_LEDGER_AUDIENCE, TB_LEDGER_WORKFLOW } from '../mcp/ledger.js';
 import { SessionCore } from '../mcp/sessions.js';
 import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
@@ -29,7 +30,7 @@ import { handleConnections, connectionsConfig, isConnectionsState, connectionsCa
 import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
-// Its only methods are append, find, verify and head (mcp/ledger.js); nothing here can change or delete a record, and the
+// Its only methods are append, appendMany (TB-014), find, verify and head (mcp/ledger.js); nothing here can change or delete a record, and the
 // SQLite triggers refuse UPDATE and DELETE too. One object per tenant (idFromName('tenant:<name>')). It lives in this
 // file because the publish boundary allows one file in worker/.
 export class WriteLedger extends DurableObject {
@@ -39,6 +40,7 @@ export class WriteLedger extends DurableObject {
     this.core = new LedgerCore((q, ...args) => sql.exec(q, ...args).toArray());
   }
   async append(record) { return this.core.append(record); }
+  async appendMany(records, opts) { return this.core.appendMany(records, opts); }
   async find(filter) { return this.core.find(filter); }
   async verify() { return this.core.verify(); }
   async head() { return this.core.head(); }
@@ -114,7 +116,7 @@ export class TenantConnections extends DurableObject {
 loadMapFromGzip(new Uint8Array(mapGz));
 for (const q of ['worker', 'er', 'hire']) callTool('find_object', { query: q });
 
-const BODY_MAX = 64_000, HEALTH_BODY_MAX = 200_000;
+const BODY_MAX = 64_000, HEALTH_BODY_MAX = 200_000, TB_BODY_MAX = 200_000;
 const HEALTH = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
 const LIVE = { '/live/mcp': 'mcp', '/atlas/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token', '/oauth/revoke': 'revoke' };
 function liveRoute(p) {
@@ -213,6 +215,14 @@ export default {
           { ledger: env.WRITE_LEDGER || null, tenant: config(cfgEnv).tenant },
           (t) => verifyGithubOidc(t, { workflow: ANCHOR_WORKFLOW, audience: ANCHOR_AUDIENCE }));
         console.log(JSON.stringify(out.log)); // outcome only; no token or hash
+        return send(out, request.method);
+      }
+      if (p === '/api/tb-ledger') {
+        // TB-014: a Tenant Build run's write records, from the tenant-build workflow on main only (GitHub OIDC, no secret).
+        const out = await handleTbLedger({ method: request.method, headers: Object.fromEntries(request.headers), body: await readBody(request, TB_BODY_MAX) },
+          { ledger: env.WRITE_LEDGER || null, tenant: config(cfgEnv).tenant, owner: String(env.TB_SERVICE_OWNER || 'Integration owner').slice(0, 60) },
+          async (t) => tbClaimsOk(await verifyGithubOidc(t, { workflow: TB_LEDGER_WORKFLOW, audience: TB_LEDGER_AUDIENCE })));
+        console.log(JSON.stringify(out.log)); // outcome only; no token, key or record
         return send(out, request.method);
       }
       const hroute = HEALTH[p];

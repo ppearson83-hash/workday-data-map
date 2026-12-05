@@ -411,3 +411,29 @@ def test_dispatch_picks_only_a_request_the_branch_adds(branch_repo):
 
 def test_a_dispatch_on_main_finds_nothing(branch_repo):
     assert _pick().pick('tenantbuild/requests', 'main', 'tenantbuild/requests/0002-new.json', cwd=branch_repo) == ''
+
+
+def test_tenant_build_ledger_post_is_main_only_and_reads_its_own_run():
+    """TB-014: the credential job may mint an OIDC token (id-token: write) for the write ledger, and nothing wider.
+    The post reads the ledger this job's Run step wrote (../out), never the handoff: stage 1 runs a branch's code, so a
+    file it hands over could be a forged ledger. A fork's workflow_run never reaches the job (head_repository guard)."""
+    t = text('tenant-build.yml')
+    code = re.sub(r'(?m)^\s*#.*\n', '', t)
+    perms = re.findall(r'^    permissions:\n((?:      .*\n)+)', t, re.M)
+    assert len(perms) == 1
+    granted = {m.group(1): m.group(2) for m in re.finditer(r'^      ([a-z-]+): (\w+)', perms[0], re.M)}
+    assert granted == {'contents': 'read', 'actions': 'read', 'id-token': 'write'}
+    assert re.findall(r':\s*write\b', re.sub(r'(?m)#.*$', '', t)) == [': write']
+    steps = re.split(r'^      - ', code.split('    steps:\n', 1)[1], flags=re.M)[1:]
+    post = [s for s in steps if 'tb.ledger_post' in s]
+    assert len(post) == 1
+    p = post[0]
+    assert 'run: python3 -m tb.ledger_post "../$REQ" ../out\n' in p and 'continue-on-error: true' in p
+    assert 'secrets.' not in p and 'handoff' not in p.replace('steps.req.outputs.file', '')
+    names = [re.match(r'name: (.*)', s).group(1) if s.startswith('name:') else s.split('\n', 1)[0] for s in steps]
+    run_at = next(i for i, s in enumerate(steps) if 'python3 -m tb "../$REQ" ../out' in s)
+    assert steps.index(p) > run_at, names
+    assert 'head_repository.full_name == github.repository' in t.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
+    # the poster prints status and counts only, and never takes a ledger from anywhere but the out dir it is given
+    src = (ROOT / 'tenantbuild' / 'tb' / 'ledger_post.py').read_text()
+    assert 'handoff' not in src.split('"""', 2)[2] and 'ledger.jsonl' in src
