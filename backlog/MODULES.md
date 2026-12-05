@@ -208,6 +208,7 @@ Owns: `opmodel/`.
 |---|---|---|---|---|
 | 1 | OPM-007 Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains | P2 | in_progress | yes |
 | 2 | OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step | P2 | in_progress | waits on OPM-007 |
+| 3 | OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes | P2 | in_progress | waits on OPM-008 |
 
 ## Industry solutions
 

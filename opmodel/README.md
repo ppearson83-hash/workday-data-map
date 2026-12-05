@@ -110,3 +110,7 @@ Each entry in a task's `workday` list is `{name, kind, domain}`: `kind` is `task
 ### Lenses and drill-down (OPM-008)
 
 The calendar is the macro timeline; the same tasks can be looked at through four lenses on the page: by month (the agenda), by team, by security group and by business role. The last three open as a year-at-a-glance grid (tasks per month for each team, group or role). `calendar.lenses` in the built file indexes tasks by group (`#opmodel/group:<slug>`) and by role (`#opmodel/role:<slug>`), with the business process steps whose lane is that group. Each task's processes carry their value chain (L1), process group (L2) and steps (L5) from `data/process_model.json`, so a task drills down from L1 to L5 and every level links to `#flows`.
+
+### Personas (OPM-009)
+
+`opmodel/personas.json` names jobs as people hold them, each a bundle of catalogued security groups (a payroll manager holds payroll partner, administrator and settlement groups; a finance lead in a small company holds ledger, payables, receivables and cash groups). The build gives each persona its tasks (every task done through one of its groups), teams, roles and cycles, and two clash checks: it holds a group of the team that approves one of its own tasks, or its teams carry both duties of a toxic pair from `teams.json`. The page adds a persona lens and `#opmodel/persona:<id>`, and lists personas on task, group and role pages.

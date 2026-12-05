@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-413 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+414 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8787,6 +8787,22 @@ P1 · value 5 · effort M · build · status done
 - [ ] The architecture view lists the operating model module in the Build section
 
 Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
+
+### OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes
+
+P2 · value 4 · effort S · build · status in_progress
+
+**Problem.** Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.
+
+**Outcome.** Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Persona groups are in the catalogue and held by a team; the build fails otherwise
+- [ ] A persona that both proposes and releases payments shows the clash
+- [ ] Invented and role level: no person or company
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-008. Evidence: Asked for by the owner on 2026-12-05 (persona views)
 
 ### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
 
