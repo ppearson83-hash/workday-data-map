@@ -1229,6 +1229,31 @@
     "INT-026"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "INT-044",
+   "title": "Seal migrate-sync results and stop exact counts reaching the public log",
+   "type": "build",
+   "problem": "The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).",
+   "outcome": "migrate-sync seals its results like migrate-run, and no exact tenant-derived count is printed to a public log.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "migrate-sync writes its results sealed, with only a pass or fail and coarse bands in the log.",
+    "run.js prints no exact per-period line counts to stdout or stderr in CI.",
+    "A test fails if an exact count appears in workflow output.",
+    "The playbook entry MIG-13 no longer lists this as a known gap."
+   ],
+   "depends_on": [
+    "INT-033"
+   ],
+   "status": "picked"
   }
  ]
 }
