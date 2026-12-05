@@ -247,6 +247,11 @@ def test_a_value_without_a_true_citation_refuses_the_draft(w):
             'lines.0.quantity = 24 does not follow by rule periods')
     refused(call('sow_4_subscription.pdf', 'X10', lambda d, s, c: cite(c, 'lines.0.amount').update(rule='trust me')),
             'does not follow by rule trust me')
+    # A product of two cited numbers that are not the line's own unit price and quantity refuses.
+    def wrong_pair(d, s, c):
+        s['lines'][0]['amount'] = 8500 * 60
+        cite(c, 'lines.0.amount').update(value=8500 * 60, derived_from=['lines.0.unit_price', 'payment_terms_days'])
+    refused(call('sow_4_subscription.pdf', 'X12', wrong_pair), 'does not follow by rule product')
     # Writing a draft needs the file's hash.
     refused(call(name, 'X11', lambda d, s, c: d.pop('sha256'), apply=True), 'give the file\'s sha256')
     # A customer the document names that no customer party matches.

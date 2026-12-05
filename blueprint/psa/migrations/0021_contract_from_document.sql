@@ -127,7 +127,7 @@ END $$;
 -- A worked-out value, recomputed from the cited values it names. Three rules, nothing else:
 --   rates    'time_and_materials' from one or more cited hourly rates (rate_card.rates.N.rate)
 --   periods  whole monthly, quarterly or annual periods from effective_date to end_date (as the reader counts them)
---   product  the product of two cited values (amount = unit_price x quantity)
+--   product  a line's amount = that line's unit_price x quantity
 CREATE FUNCTION contract_derived_holds(p_cite jsonb, p_ok jsonb) RETURNS boolean
   LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE src text[] := ARRAY(SELECT jsonb_array_elements_text(p_cite -> 'derived_from')); a date; b date; m int; per int;
@@ -148,7 +148,9 @@ BEGIN
     per := CASE p_cite ->> 'period' WHEN 'monthly' THEN 1 WHEN 'quarterly' THEN 3 ELSE 12 END;
     RETURN jsonb_typeof(p_cite -> 'value') = 'number' AND (p_cite ->> 'value')::numeric = ceil(m::numeric / per);
   WHEN 'product' THEN
-    IF cardinality(src) <> 2 OR jsonb_typeof(p_cite -> 'value') <> 'number' THEN
+    -- Only a line's amount, from that same line's unit price and quantity.
+    IF p_cite ->> 'path' !~ '^lines\.\d+\.amount$' OR jsonb_typeof(p_cite -> 'value') <> 'number'
+       OR src <> ARRAY[regexp_replace(p_cite ->> 'path', 'amount$', 'unit_price'), regexp_replace(p_cite ->> 'path', 'amount$', 'quantity')] THEN
       RETURN false;
     END IF;
     v := (p_ok #>> ARRAY[src[1], 'value'])::numeric * (p_ok #>> ARRAY[src[2], 'value'])::numeric;
