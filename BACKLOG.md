@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-392 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+394 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8761,6 +8761,22 @@ P2 · value 4 · effort M · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
+### IND-004 Buildability check for industry solutions
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** A solution can look complete and still not be loadable in order.
+
+**Outcome.** industry/validate.py checks each solution can be built in order and reports the gaps; each solution page shows the report.
+
+**Acceptance criteria**
+
+- [ ] The SaaS solution passes with 0 gaps.
+- [ ] A solution with a missing dependency is reported with the file and the reason.
+- [ ] Each solution page shows its report.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
 ### IND-016 Dry run an industry solution on the demo tenant with Tenant Build
 
 P2 · value 4 · effort M · build · status in_progress
@@ -8793,9 +8809,25 @@ P2 · value 4 · effort L · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: IND-001. Evidence: 
 
-### IND-004 Full Workday solution for professional services
+### IND-005 HR half of the SaaS solution and a 25-area coverage checklist
 
 P2 · value 4 · effort L · build · status in_progress
+
+**Problem.** The first solution covers finance far more than HR, and nothing shows which areas of Workday a solution covers.
+
+**Outcome.** The SaaS solution gains its HR load files, and each solution shows a checklist of 25 areas with what is covered and what is not.
+
+**Acceptance criteria**
+
+- [ ] The HR load files pass the buildability check.
+- [ ] The checklist lists all 25 areas and marks each covered, partly covered or missing with the reason.
+- [ ] Invented names and IDs only (SEC-003).
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-017 Full Workday solution for professional services
+
+P2 · value 4 · effort L · build · status proposed
 
 **Problem.** Professional services firms have no ready build to start from.
 
@@ -8809,7 +8841,7 @@ P2 · value 4 · effort L · build · status in_progress
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
-### IND-005 Generic baseline Workday solution
+### IND-018 Generic baseline Workday solution
 
 P2 · value 4 · effort L · build · status proposed
 

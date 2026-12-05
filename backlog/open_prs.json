@@ -38,7 +38,7 @@
  {
   "number": 475,
   "title": "TH-026: Tenant Health Score per daily snapshot, with the ledger rows behind each move",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/475"
  },
  {
@@ -50,7 +50,7 @@
  {
   "number": 477,
   "title": "IND-005: HR half of industry solutions and coverage checklist",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/477"
  }
 ]
