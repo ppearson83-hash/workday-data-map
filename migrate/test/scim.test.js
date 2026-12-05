@@ -190,6 +190,8 @@ test('a changed work email keeps every other address the user has in the app', a
   assert.deepEqual((await a.apply(employee, p)).failed, []);
   assert.deepEqual(fake.db[0].emails, [{ value: 'ada.lin@example.test', type: 'work', primary: true }, { ...personal, primary: false }]);
   assert.deepEqual(mergeEmails(undefined, 'x@y.test'), [{ value: 'x@y.test', type: 'work', primary: true }]);
+  assert.deepEqual(mergeEmails([{ value: 'a@y.test', primary: true }, { value: 'X@y.test', type: 'other' }, { value: 'b@y.test', type: 'home', $ref: 'r', display: 'B' }], 'x@y.test'),
+    [{ value: 'x@y.test', type: 'work', primary: true }, { value: 'b@y.test', type: 'home', display: 'B', primary: false }]);
 });
 
 test('a user id from the app that is not a plain id is never put in a URL', async () => {

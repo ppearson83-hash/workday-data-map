@@ -147,7 +147,10 @@ export function mergeEmails(current, value) {
   const list = Array.isArray(current) ? current.filter(e => e && typeof e === 'object') : [];
   const i = list.findIndex(e => e.primary);
   const drop = i >= 0 ? i : 0;
-  const others = list.filter((_, j) => j !== drop).map(e => ({ ...e, primary: false }));
+  // Only the plain sub-attributes go back (an app may refuse read-only extras), and never the new address twice.
+  const same = e => String(e.value ?? '').toLowerCase() === String(value).toLowerCase();
+  const others = list.filter((e, j) => j !== drop && !same(e))
+    .map(e => ({ ...Object.fromEntries(['value', 'type', 'display'].filter(k => k in e).map(k => [k, e[k]])), primary: false }));
   return [...emails(value), ...others];
 }
 
