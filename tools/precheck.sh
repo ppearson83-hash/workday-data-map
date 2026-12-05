@@ -38,7 +38,7 @@ step() {  # step "name" command...
 }
 
 git fetch -q origin main 2>/dev/null || echo "(could not fetch origin/main; planning against the local copy)"
-BASE=$(git merge-base origin/main HEAD)
+BASE=$(git merge-base origin/main HEAD) || { echo "no merge-base with origin/main (shallow clone? git fetch --unshallow origin)" >&2; exit 2; }
 if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   echo "note: shallow clone; tests/test_architecture.py reads commit trailers from history: git fetch --unshallow origin"
 fi
@@ -46,7 +46,8 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "note: uncommitted changes are not in the plan; commit them for a true pre-push check"
 fi
 if [ "$ALL" = 1 ]; then PLAN=$("$PY" .github/scripts/ci_plan.py plan --all 2>/dev/null)
-else PLAN=$("$PY" .github/scripts/ci_plan.py plan "$BASE" HEAD 2>/dev/null); fi
+else PLAN=$("$PY" .github/scripts/ci_plan.py plan "$BASE" HEAD 2>/dev/null); fi \
+  || { echo "ci_plan.py could not plan this branch" >&2; exit 2; }
 planned() { grep -qx "$1=true" <<<"$PLAN"; }
 echo "Suites CI will run for this branch:"; grep '=true' <<<"$PLAN" | sed 's/=true//; s/^/  /' || echo "  (none beyond the cheap checks)"
 
@@ -105,9 +106,11 @@ if [ "$QUICK" = 0 ]; then
       DB="precheck_$$"
       core_smoke() {
         psql -X -q -d postgres -c "create database $DB" || return 1
+        trap 'psql -X -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null 2>&1; exit 130' INT TERM
         local ok=0
-        { blueprint/core/migrate.sh -d "$DB" >/dev/null && blueprint/core/migrate.sh -d "$DB" | grep -q 'core migrations: 0 applied' \
-          && blueprint/core/seed.sh -d "$DB" >/dev/null; } 2>/dev/null || ok=1
+        local rerun
+        { blueprint/core/migrate.sh -d "$DB" >/dev/null && rerun=$(blueprint/core/migrate.sh -d "$DB") \
+          && grep -q 'core migrations: 0 applied' <<<"$rerun" && blueprint/core/seed.sh -d "$DB" >/dev/null; } 2>/dev/null || ok=1
         psql -X -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null
         return $ok
       }
