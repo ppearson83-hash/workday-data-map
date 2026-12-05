@@ -179,6 +179,38 @@ in its Authorise section and save. The card then shows its connector URL, `<site
 - Unticking stops new and existing sessions within a minute (the Worker keeps a 60 second cache per isolate). Lookups
   of uncached ids are rate limited per address.
 
+## Read broker for Actions jobs (CONN-002)
+
+Jobs on main read a tenant through `POST /broker/v1/read` instead of holding Workday secrets. The job sends one read
+call; the Worker checks it and makes that single Workday read itself, so no job ever holds a Workday token
+(connections/broker.mjs; design agreed with the Security thread 2026-12-05).
+
+- **Who may call.** A GitHub Actions OIDC token (audience `workday-data-map-broker`) from this repository, on `main`,
+  from one of `capture.yml`, `migrate-run.yml`, `migrate-sync.yml`, `tenant-daily.yml`, `assessment-pull.yml` (both
+  `workflow_ref` and `job_workflow_ref`), in environment `tenant-read`, for a `workflow_dispatch`, `schedule`,
+  `workflow_run` or `push` event. Everything else gets 401.
+- **Which connection.** Only a `refresh_token` connection that is job-eligible, whose `workers/me` check found no
+  worker (`not_worker`; `person`, `inconclusive` and never-checked are refused), whose token is not on the person list,
+  and for which the owner ticked that workflow under "Jobs on main that may read through the broker". An Authorise
+  connection is refused by design. ISU (direct login) connections are not served yet.
+- **One run, one connection, one tenant.** The call names its tenant, which must be the connection's. A run (any
+  attempt) is bound to the first connection it used, and is capped at 3,000 calls.
+- **Read-only, enforced.** Only `wql`, `rest`, `report` and `soap_get` exist. Arguments pass the shared rules
+  (`tenant_access/rules.mjs`), every URL is built from the connection's own services host, SOAP is a catalogue `Get_`
+  whose envelope the Worker builds (inner XML: `wd:` elements only, no declarations), and nothing sends PUT, PATCH,
+  DELETE or any other POST.
+- **Logged.** Every call writes one log line (run, attempt, workflow, commit, actor pseudonym, connection, tool,
+  source name, outcome, row count; no query text, data or token), and the registry keeps one row per run attempt with
+  its calls, rows and refusals.
+- **Replies hold tenant data.** A job's logs are public: the client must never print rows. Replies are `no-store`.
+- Refusals are fixed codes: `unauthorized`, `bad_request`, `not_eligible`, `method_not_served`,
+  `not_allowed_for_workflow`, `tenant_mismatch`, `run_bound_to_other_connection`, `run_call_cap`, `rule`,
+  `workday_error`, `workday_sign_in_failed`.
+
+Owner setup, once: create the GitHub environment `tenant-read` limited to `main` (it holds no secret), add a
+service-account connection here and tick the jobs it serves. Moving each job to the broker, and the list of GitHub
+secrets that can then be deleted, follow in later changes.
+
 ## What a connection does not do
 
 - It does not switch writes on. Writes still need the tenant on `WRITE_TENANTS` and every guard in mcp/LIVE.md and
@@ -189,9 +221,7 @@ in its Authorise section and save. The card then shows its connector URL, `<site
 
 ## Follow-ups
 
-- **CONN-002 broker for GitHub Actions.** Stage 2 jobs (capture, tenant build, migrate, daily) ask the Worker for a
-  short-lived access token for a named connection. They prove who they are with GitHub's OIDC token (this repository,
-  main, environment `tenant-write`). Only API Client for Integrations and ISU connections are served, never an
-  Authorise one. The refresh token never leaves the Worker, and `MIGRATE_SETTINGS` and `WORKDAY_REFRESH_TOKEN` can
-  then go. The design is agreed with the Security thread first.
+- **CONN-002 next steps.** A client for jobs, then capture, migrate, migrate-sync and tenant-daily move to
+  `tenant-read` and the broker; ISU connections (SOAP and reports) after that. The owner then gets the list of GitHub
+  secrets that can go.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.

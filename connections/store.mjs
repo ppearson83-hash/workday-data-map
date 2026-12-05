@@ -33,6 +33,10 @@ export class ConnectionsCore {
     // L1: keyed hashes of refresh tokens a test found to be a person's (connections/seal.mjs personTokenHash). The mark
     // follows the token, not the row: pasting the same token again, into any connection, marks it again at once.
     sql('CREATE TABLE IF NOT EXISTS person_tokens (h TEXT PRIMARY KEY, at TEXT NOT NULL, conn TEXT NOT NULL)');
+    // CONN-002: one row per Actions run attempt that used (or was refused by) the read broker, shown on the page.
+    sql(`CREATE TABLE IF NOT EXISTS broker_runs (run TEXT NOT NULL, attempt INTEGER NOT NULL, conn TEXT NOT NULL, workflow TEXT NOT NULL,
+      sha TEXT, tenant TEXT, first_at TEXT NOT NULL, last_at TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0,
+      refusals INTEGER NOT NULL DEFAULT 0, last_refusal TEXT, PRIMARY KEY (run, attempt))`);
     // One-time use of an Authorise sign-in state (hash only), kept until the state would have expired anyway.
     sql('CREATE TABLE IF NOT EXISTS used_states (h TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
     sql(`CREATE TABLE IF NOT EXISTS history (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, conn TEXT NOT NULL,
@@ -131,6 +135,38 @@ export class ConnectionsCore {
   }
   /** True while a hash is claimed and not yet expired (used for signed-out GitHub sessions). Does not claim. */
   isClaimed(h) { return this.sql('SELECT h FROM used_states WHERE h = ? AND exp >= ?', h, Math.floor(Date.now() / 1000)).length > 0; }
+  /**
+   * CONN-002: count one broker call for a run attempt, binding the run to one connection. A run (any attempt) stays
+   * bound to the first connection it used; a call for another connection, or past the run's call cap, is refused and
+   * counted as a refusal. Returns {ok: true} or {ok: false, code}.
+   */
+  brokerBegin(r, cap) {
+    const t = this.now();
+    const bound = this.sql('SELECT conn FROM broker_runs WHERE run = ? LIMIT 1', r.run)[0];
+    const row = this.sql('SELECT calls FROM broker_runs WHERE run = ? AND attempt = ?', r.run, r.attempt)[0];
+    if (!row) this.sql('INSERT INTO broker_runs (run, attempt, conn, workflow, sha, tenant, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      r.run, r.attempt, bound ? bound.conn : r.conn, r.workflow, r.sha ?? null, r.tenant ?? null, t, t);
+    const code = bound && bound.conn !== r.conn ? 'run_bound_to_other_connection' : (row?.calls || 0) >= cap ? 'run_call_cap' : null;
+    if (code) { this.brokerRefuse(r, code); return { ok: false, code }; }
+    this.sql('UPDATE broker_runs SET calls = calls + 1, last_at = ? WHERE run = ? AND attempt = ?', t, r.run, r.attempt);
+    return { ok: true };
+  }
+  brokerEnd(run, attempt, rows) {
+    this.sql('UPDATE broker_runs SET rows = rows + ?, last_at = ? WHERE run = ? AND attempt = ?', Math.max(0, Number(rows) || 0), this.now(), run, attempt);
+  }
+  /** A refused call: counted on the run's row (created if needed, under the connection it named). */
+  brokerRefuse(r, code) {
+    const t = this.now();
+    this.sql(`INSERT INTO broker_runs (run, attempt, conn, workflow, sha, tenant, first_at, last_at, refusals, last_refusal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+      ON CONFLICT (run, attempt) DO UPDATE SET refusals = refusals + 1, last_refusal = excluded.last_refusal, last_at = excluded.last_at`,
+      r.run, r.attempt, r.conn || '-', r.workflow || '-', r.sha ?? null, r.tenant ?? null, t, t, String(code).slice(0, 60));
+    this.sql('DELETE FROM broker_runs WHERE rowid NOT IN (SELECT rowid FROM broker_runs ORDER BY last_at DESC LIMIT 2000)');
+  }
+  /** The latest broker runs of one connection (or all), newest first. */
+  brokerRuns(conn = null, limit = 50) {
+    const n = Math.min(Math.max(1, limit), 200);
+    return conn ? this.sql('SELECT * FROM broker_runs WHERE conn = ? ORDER BY last_at DESC LIMIT ?', conn, n) : this.sql('SELECT * FROM broker_runs ORDER BY last_at DESC LIMIT ?', n);
+  }
   history(limit = 30) { return this.sql('SELECT at, conn, action, by, note FROM history ORDER BY seq DESC LIMIT ?', Math.min(Math.max(1, limit), HISTORY_KEEP)); }
 }
 

@@ -169,6 +169,7 @@ function clientFor(cfg, c, settings, secrets) {
 }
 
 export { jobEligibility } from './eligibility.mjs';
+import { BROKER_WORKFLOWS } from './eligibility.mjs';
 
 function statusAfterSave(c, settings, secrets, cfg) {
   if (c.method === 'isu_password') return settings.username && secrets.password ? 'untested' : 'needs_credentials';
@@ -265,6 +266,8 @@ async function save(cfg, store, f, email) {
     if (grant.length < 3 || grant.length > GRANT_MAX || /[<>]/.test(grant)) return back('needs_grant', f.id);
     settings.owner_of_record = owner; settings.grant = grant;
     settings.service_account = f.service_account === 'on';
+    // CONN-002: which main-branch workflows may read through the broker with this connection (none by default).
+    settings.jobs = BROKER_WORKFLOWS.filter((w) => f['job_' + w] === 'on');
   }
   const secrets = { ...prev };
   if (method === 'isu_password') {
@@ -303,6 +306,7 @@ async function save(cfg, store, f, email) {
   if (old && !same) notes.push('binding changed: secrets cleared');
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
   if (!!settings.live !== !!prevSettings.live) notes.push(settings.live ? 'offered to the live tenant tools' : 'no longer offered to the live tenant tools');
+  if (METHODS[method].use === 'unattended' && (settings.jobs || []).join(',') !== (prevSettings.jobs || []).join(',')) notes.push(`jobs that may read through the broker: ${(settings.jobs || []).join(', ') || 'none'}`);
   if (METHODS[method].use === 'unattended' && !!settings.service_account !== !!prevSettings.service_account) notes.push(settings.service_account ? 'attested: an Integration System User, not a person' : 'attestation removed');
   // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
   const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
