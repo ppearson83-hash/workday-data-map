@@ -29,8 +29,15 @@ it): a connection is eligible for unattended jobs only if all of these hold. Any
   change. A network error, 5xx, 429 or any other answer is `inconclusive`, which is also "no". The person mark is
   written before the rest of the result, and a test whose secrets were replaced meanwhile is dropped, so a save and a
   test racing cannot lose or forge it.
-  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe); pasting
-  the same token again keeps the mark, and only a different token or API client clears it.
+  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe).
+- The mark follows the token, not the connection (L1). A token found to be a person's is remembered by a keyed hash
+  (HMAC under a key derived from `CONNECTIONS_SEALING_KEY`, over host, tenant and token; the token is never stored in
+  clear). Pasting it again, into this or any other connection on the same tenant, marks that connection at once,
+  before its test, because a later 403 from `workers/me` may only mean the API client lacks the scope. A token Workday
+  rotates on a marked connection is remembered too. Only a different token clears the mark. During a sealing key
+  rotation the old key's hashes still match; once the old key is removed, findings made before the rotation are
+  forgotten, so test refresh-token connections again after a rotation. The CONN-002 broker asks the same question
+  (`isPersonToken()` in connections/server.mjs) before it hands out a token.
 - An ISU has no technical person check: Workday ISUs are not workers, so eligibility rests on the owner's attestation,
   the owner of record and the grant.
 
