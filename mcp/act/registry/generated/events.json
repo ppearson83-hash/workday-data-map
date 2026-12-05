@@ -277,6 +277,34 @@
       }
     },
     {
+      "type": "candidate.erased",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "bp_instance",
+      "description": "A rejected candidate's denied or cancelled hire process was erased (SEC-011): its input, task text and the personal columns of its events went. Counts per store only.",
+      "example": {
+        "counts": {
+          "person": 1,
+          "person_details": 3,
+          "bank_change_requests": 0,
+          "pay_rows": 4,
+          "event_details": 6,
+          "employments": 1,
+          "processes": 2,
+          "tasks": 3,
+          "events": 41,
+          "sod_audit": 0,
+          "outbox": 2,
+          "read_log": 5
+        }
+      },
+      "system": "core 0067 core_erase (a privacy officer, after core_erase_plan)",
+      "dataschema": "urn:tenant-atlas:events:candidate.erased:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "capacity.alert",
       "version": 1,
       "emitted_by": "system",
@@ -1555,6 +1583,34 @@
       },
       "system": "core 0022 personal detail triggers",
       "dataschema": "urn:tenant-atlas:events:person.detail.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.erased",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person was erased (SEC-011): their details, history and pay rows went, the personal columns of every event and audit row about them were emptied and their salts destroyed, and the chain still verifies. Counts per store only, never a value.",
+      "example": {
+        "counts": {
+          "person": 1,
+          "person_details": 3,
+          "bank_change_requests": 0,
+          "pay_rows": 4,
+          "event_details": 6,
+          "employments": 1,
+          "processes": 2,
+          "tasks": 3,
+          "events": 41,
+          "sod_audit": 0,
+          "outbox": 2,
+          "read_log": 5
+        }
+      },
+      "system": "core 0067 core_erase (a privacy officer, after core_erase_plan)",
+      "dataschema": "urn:tenant-atlas:events:person.erased:v1",
       "data_schema": {
         "type": "object"
       }

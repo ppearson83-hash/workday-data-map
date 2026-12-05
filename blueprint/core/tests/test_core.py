@@ -321,10 +321,12 @@ def test_person_tables_force_row_level_security(db):
     assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
     # Every policy is for core_app (SEC-005 added the rest), except FIN-023's loader policies, which sit only on the
     # tables a load writes, SEC-029's core_service_access, which checks the service account's tables list, and
-    # SEC-007's read-only auditor and export policies (select only, checked below and in test_tamper_evident_log.py).
+    # SEC-007's read-only auditor and export policies (select only, checked below and in test_tamper_evident_log.py),
+    # and SEC-011's read of the chain salts by the verifier role (select only, test_person_erasure.py).
     # Reference tables stay select-only.
     assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ' order by array_to_string(roles, ',')) from pg_policies where schemaname = current_schema()") \
-        == 'core_app core_audit_export,core_auditor core_auditor core_loader core_service'
+        == 'core_app core_audit_export,core_auditor core_audit_verifier core_auditor core_loader core_service'
+    assert db.val("select string_agg(distinct cmd, ',') from pg_policies where schemaname = current_schema() and 'core_audit_verifier' = any(roles)") == 'SELECT'
     assert db.val("select string_agg(distinct cmd, ',') from pg_policies where schemaname = current_schema() and 'core_auditor' = any(roles)") == 'SELECT'
     assert db.val("""select string_agg(distinct polname, ',') from pg_policy p join pg_roles r on r.oid = any(p.polroles)
       where r.rolname = 'core_service'""") == 'core_service_access'

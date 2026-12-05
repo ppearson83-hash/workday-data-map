@@ -14,7 +14,9 @@ stop the owner, or a Postgres superuser, who can switch a trigger off. This fold
    link. It builds the text itself with `pg_catalog` built-ins under a pinned `search_path`, never with the core's
    `core_audit_text_*` functions, because the owner could replace those to return a row's old text. It also checks
    that the two logs and the chain are plain tables with no rewrite rules.
-   - Live: `python3 security/audit/verify_chain.py --db <name or URL>`, as a login granted `core_auditor`.
+   - Live: `python3 security/audit/verify_chain.py --db <name or URL>`, as a login granted `core_auditor` and
+     `core_audit_verifier` (core 0067, SEC-011: the verifier reads the salts that bind each version 2 link's personal
+     digest to the row's values; nothing else reads them).
    - Offline: `python3 security/audit/verify_chain.py --export <folder>` on an unsealed export. No database is needed.
    - `--anchor <hash>` also requires a published head hash to be in the chain.
    It exits 0 when the chain is intact, 1 when it is broken and 2 when it cannot run. It prints counts and hashes,

@@ -48,3 +48,4 @@ migration,table,reason
 0060_employment_business_title.sql,sensitivity_register,INT-042 registers employment.business_title (employment)
 0061_production_gate.sql,sensitivity_register,SEC-014 registers environment_gate, gate_evidence and gate_writing (internal)
 0061_production_gate.sql,environment_gate,SEC-014 adds the one gate row (development)
+0067_person_erasure.sql,sensitivity_register,SEC-011 registers audit_salt, erasure_register, audit_erasure and audit_chain.personal_digest (internal)

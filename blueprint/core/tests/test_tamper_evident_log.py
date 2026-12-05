@@ -79,7 +79,7 @@ def base():
         db.sql(f"""update person set auth_user_id = gen_random_uuid();
           create role {APP} nologin; grant core_app to {APP};
           create role {SVC} nologin; grant core_service to {SVC};
-          create role {AUD} nologin; grant core_auditor to {AUD};
+          create role {AUD} nologin; grant core_auditor, core_audit_verifier to {AUD};
           create role {EXP} nologin; grant core_audit_export to {EXP};""")
         yield db
     finally:
@@ -154,7 +154,10 @@ def test_an_edited_row_is_named_by_the_verifier(db):
       alter table event_log enable trigger event_log_no_update_delete;""")
     r = db.verify()
     assert r.returncode == 1
-    assert f'first broken link: seq {seq} (event_log row {victim}): the row does not match its hash' in r.stdout, r.stdout
+    # Since core 0067 (SEC-011) a payload is covered by the link's salted digest, so the verifier names that.
+    assert (f'first broken link: seq {seq} (event_log row {victim}): the row does not match its hash' in r.stdout
+            or f"first broken link: seq {seq} (event_log row {victim}): the row's values do not match its personal digest"
+            in r.stdout), r.stdout
 
 
 def test_an_edited_link_a_deleted_row_and_a_missing_link_are_named(db):
@@ -201,9 +204,12 @@ def test_a_whole_rewrite_by_the_owner_is_caught_by_the_anchored_head(db):
       alter table audit_chain disable trigger audit_chain_append_only;
       delete from audit_chain;
       alter table audit_chain enable trigger audit_chain_append_only;
+      alter table audit_salt disable trigger audit_salt_delete_only_erasing;
+      delete from audit_salt;
+      alter table audit_salt enable trigger audit_salt_delete_only_erasing;
       do $$ declare e event_log; s sod_audit; begin
-        for e in select * from event_log order by id loop perform core_audit_chain_link('event_log', e.id, core_audit_text_event(e)); end loop;
-        for s in select * from sod_audit order by id loop perform core_audit_chain_link('sod_audit', s.id, core_audit_text_sod(s)); end loop;
+        for e in select * from event_log order by id loop perform core_audit_chain_link_v2('event_log', e.id, core_audit_personal_event(e)); end loop;
+        for s in select * from sod_audit order by id loop perform core_audit_chain_link_v2('sod_audit', s.id, core_audit_personal_sod(s)); end loop;
       end $$;""")
     assert db.verify().returncode == 0
     # ...but the head published before the rewrite is no longer in it.
@@ -313,12 +319,12 @@ def test_every_new_function_is_pinned_owned_and_closed_to_the_app(base):
           or has_function_privilege('core_service', p.oid, 'execute'),
         has_function_privilege('core_auditor', p.oid, 'execute')), E'\\n' order by p.proname)
       from pg_proc p where p.proname like 'core_audit%'""").splitlines()
-    assert len(rows) == 7, rows
+    assert len(rows) == 14, rows                  # 0046's seven, and 0067's (SEC-011) chain version 2
     for r in rows:
         name, config, owned, app, auditor = r.split('|')
         assert config == '{"search_path=public, pg_temp"}', r     # pinned, pg_temp last
         assert owned == 't' and app == 'f', r
-        assert auditor == ('t' if name.startswith('core_audit_text') else 'f'), r
+        assert auditor == ('t' if name.startswith(('core_audit_text', 'core_audit_personal')) else 'f'), r
 
 
 def test_a_replaced_text_function_cannot_hide_an_edit(db):
@@ -340,11 +346,13 @@ def test_a_replaced_text_function_cannot_hide_an_edit(db):
     assert db.val(f'select core_audit_text_event(e) = {lit} from event_log e where id = {victim}') == 't'
     r = db.verify(anchored)
     assert r.returncode == 1, r.stdout
-    assert f'first broken link: seq {seq} (event_log row {victim}): the row does not match its hash' in r.stdout, r.stdout
+    assert (f'first broken link: seq {seq} (event_log row {victim}): the row does not match its hash' in r.stdout
+            or f"first broken link: seq {seq} (event_log row {victim}): the row's values do not match its personal digest"
+            in r.stdout), r.stdout
     # A function that changes every text makes every new link fail as soon as it is written.
     try:
         assert d2.verify().returncode == 0
-        d2.sql("""create or replace function core_audit_text_event(e event_log) returns text language sql stable as $f$ select 'forged' $f$;
+        d2.sql("""create or replace function core_audit_text_event_v2(e event_log, d bytea) returns text language sql stable as $f$ select 'forged' $f$;
           insert into event_log (event_type, subject_type, actor_service) values ('test.sec007', 'none', 'seed');""")
         n = d2.val('select max(seq) from audit_chain')
         r = d2.verify()
