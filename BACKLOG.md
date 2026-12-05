@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-391 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+392 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8674,6 +8674,23 @@ P2 · value 4 · effort M · build · status done
 - [ ] Role level and invented: no tenant data, no people
 
 Personas: cfo, chro, cio. From wishes: . Depends on: OPM-001, FIN-009. Evidence: Asked for by the owner on 2026-12-05 after the close checklist merged (FIN-009, pull request 455)
+
+### OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map
+
+P2 · value 4 · effort M · build · status in_progress
+
+**Problem.** The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.
+
+**Outcome.** Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.
+
+**Acceptance criteria**
+
+- [ ] Security groups are in the map's catalogue and held by the task's team; the build fails otherwise
+- [ ] Cycles name a value chain from the process map and only known tasks; the process map links back to them
+- [ ] BPMN export has one lane per team and a flow per hand-off, with node tests
+- [ ] Role level and invented: no tenant data
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-005. Evidence: Asked for by the owner on 2026-12-05 after OPM-005 went live
 
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 

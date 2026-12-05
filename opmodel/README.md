@@ -87,3 +87,18 @@ each team's card).
   a private copy of the assumptions, never committed.
 
 After editing `tasks.json`, run `python3 opmodel/build.py` and commit `operating_model.json`.
+
+### Roles, security groups and cycles (OPM-006)
+
+- Each task names the **business role** (`role`) and the **Workday security groups** assumed to do it (`groups`).
+  `build.py` refuses a group that is not in the map's catalogue (`data/security_groups.parquet`) or not held by the
+  task's team (or its approving team) in `teams.json`. The page marks a group "(assumed)" when the map does not link
+  it to the task's business processes.
+- `manual` lists the activities outside Workday (calls, meetings, portals, sign-offs), so a task reads as its agent
+  step, its Workday steps (business processes, tasks and reports) and its manual steps in one list.
+- `cycles` join tasks into end-to-end cycles (month-end close, payroll, procure to pay, order to cash, project
+  delivery, reward, benefits year, leave year, year end and planning, access governance). Each names its value chain
+  in the process map (`data/process_model.json` L1, validated), its APQC PCF category, trigger, outcome and SIPOC.
+  The page draws each as a swimlane by team (`#opmodel/cycle:<id>`), with SIPOC, a RACI built from the task owners,
+  approvers and the map's consulted and informed teams, and a BPMN 2.0 download. The process map links back: a
+  business process (`#flows/bp:<id>`) lists the tasks and cycles that use it, and a value chain lists its cycles.
