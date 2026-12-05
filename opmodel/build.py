@@ -228,7 +228,7 @@ def build(with_links=False):
         'overlaps': overlaps,
         'sod': {'same_team': same_team, 'toxic_pairs': toxic},
         'unmapped': sorted(unmapped),
-        'calendar': calendar(teams, {k: v['name'] for k, v in bp.items()}, autonomy, cfg['sod_pairs']['rules']),
+        'calendar': calendar(teams, {k: v['name'] for k, v in bp.items()}, autonomy, cfg['sod_pairs']['rules'], links),
     }
     if with_links:  # for opmodel/overlay.py only; never written to the published file
         out['processes'] = [{'bp_id': k, 'name': v['name'], 'area': v['area']} for k, v in sorted(bp.items())]
@@ -241,7 +241,23 @@ MODES = ('automate', 'agent_assist', 'human_only')
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri')
 
 
-def calendar(teams, bp_names, autonomy, sod_rules):
+def map_groups():
+    """Security group names per business process from the map: who starts, approves or acts on a step."""
+    con = duckdb.connect()
+    d = lambda t: os.path.join(ROOT, 'data', t + '.parquet')
+    out = defaultdict(set)
+    for b, ini, app in con.sql(f"select bp_id, initiators, approvers from '{d('processes')}'").fetchall():
+        for raw in (ini or '').split(';') + (app or '').split(';'):
+            for g in norm(raw) if raw.strip() else []:
+                out[b].add(g.lower())
+    for b, g in con.sql(f"""select bp_id, "group" from '{d('process_steps')}'""").fetchall():
+        for x in norm(g or '') if (g or '').strip() else []:
+            out[b].add(x.lower())
+    names = {r[0] for r in con.sql(f"select group_name from '{d('security_groups')}'").fetchall()}
+    return out, names
+
+
+def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     """OPM-005: the role task calendar from opmodel/tasks.json, every link checked against the map, the backlog, the
     close checklist and the autonomy policy. Dates are not computed here: the page does it from the assumptions."""
     cfg = json.load(open(os.path.join(ROOT, 'opmodel/tasks.json'), encoding='utf-8'))
@@ -262,6 +278,11 @@ def calendar(teams, bp_names, autonomy, sod_rules):
     doms = defaultdict(set)
     for b, ds in con.sql(f"select bp_id, domain_ids from '{os.path.join(ROOT, 'data/chain.parquet')}'").fetchall():
         doms[b].update(ds or [])
+    bp_groups, catalogue = map_groups()
+    pm = json.load(open(os.path.join(ROOT, 'data/process_model.json'), encoding='utf-8'))
+    pm_bp = {b['id']: (b['l1'], b['l2']) for b in pm['bps']}
+    l1_ids = {x['id']: x['name'] for x in pm['l1']}
+    l2_names = {x['id']: x['name'] for x in pm['l2']}
     errors, out, ids = [], [], set()
     for t in cfg['tasks']:
         e = lambda msg: errors.append(f"{t['id']}: {msg}")
@@ -302,18 +323,52 @@ def calendar(teams, bp_names, autonomy, sod_rules):
             e(f'automate on a process one group can start and approve ({clash}) needs a sod_note saying who approves instead')
         if t['mode'] == 'automate' and not t['bps'] and not t['mode_why']:
             e('automate with no business process must say why nothing needs a decision')
+        if not t.get('role'):
+            e('needs a business role')
+        own = {g for tm in (t['team'], t.get('approver')) if tm in teams for g in teams[tm]['groups']}
+        for g in t.get('groups', []):
+            if g not in catalogue:
+                e(f'security group {g!r} is not in the map (data/security_groups.parquet)')
+            if g not in own:
+                e(f'security group {g!r} does not belong to team {t["team"]} in teams.json')
+        if not t.get('groups'):
+            e('needs at least one security group')
         d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
-        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict} for b in t['bps']],
+        mapped = set().union(*[bp_groups[b] for b in t['bps']]) if t['bps'] else set()
+        t = {**t, 'groups': [{'name': g, 'in_map': g.lower() in mapped} for g in t.get('groups', [])]}
+        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict,
+                                        **({'l1': pm_bp[b][0], 'l2': pm_bp[b][1], 'l2_name': l2_names.get(pm_bp[b][1], '')} if b in pm_bp else {})} for b in t['bps']],
+                    'consulted': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'consulted'} - {t['team']}),
+                    'informed': sorted({tm for (b, tm, r) in (links or {}) if b in t['bps'] and r == 'informed'} - {t['team']}),
                     'domains': d[:8], 'domains_more': max(0, len(d) - 8),
                     'blueprint': [backlog[i] for i in t['blueprint'] if i in backlog],
                     **({'close_check': {'code': t['close_check'], 'title': close_kinds.get(t['close_check'], '')}} if t.get('close_check') else {}),
                     **({'sod': {'rule': t['sod'], 'label': sod.get(t['sod'], '')}} if t.get('sod') else {})})
+    task_by = {t['id']: t for t in out}
+    cycles = []
+    for c in cfg.get('cycles', []):
+        e = lambda msg: errors.append(f"cycle {c['id']}: {msg}")
+        if c.get('value_chain') and c['value_chain'] not in l1_ids:
+            e(f"unknown value chain {c['value_chain']}")
+        missing = [i for i in c['tasks'] if i not in task_by]
+        if missing:
+            e(f'unknown tasks {missing}')
+            continue
+        ts = [task_by[i] for i in c['tasks']]
+        lanes = list(dict.fromkeys(t['team'] for t in ts))
+        cycles.append({**c, 'value_chain_name': l1_ids.get(c.get('value_chain'), ''), 'lanes': lanes,
+                       'handoffs': sum(a['team'] != b['team'] for a, b in zip(ts, ts[1:])),
+                       'workday_steps': sum(len(t['processes']) + len(t['workday']) for t in ts),
+                       'manual_steps': sum(len(t['manual']) for t in ts),
+                       'by_mode': {m: sum(t['mode'] == m for t in ts) for m in MODES}})
+    for t in out:
+        t['cycles'] = [c['id'] for c in cycles if t['id'] in c['tasks']]
     if errors:
         sys.exit('opmodel/tasks.json:\n  ' + '\n  '.join(errors))
     by_team = defaultdict(Counter)
     for t in out:
         by_team[t['team']][t['mode']] += 1
-    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out,
+    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles,
             'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
                         'by_team': {k: dict(v) for k, v in sorted(by_team.items())}},
             'note': 'A designed, role-level calendar: timings come from the assumptions, Workday links from the map. '

@@ -80,3 +80,29 @@ def test_task_calendar_timings_are_assumptions_not_dates():
         assert 'key' not in t['at'] or t['at']['key'] in keys, t['id']
         assert not re.search(r'\d{4}-\d{2}-\d{2}', json.dumps(t['at'])), t['id']
     assert C['assumptions']['holidays']['value'] == []
+
+
+def test_tasks_name_a_role_and_catalogued_security_groups():
+    """OPM-006: every task names the business role and the Workday security groups assumed to do it; each group is in
+    the map's catalogue and belongs to the task's team, and the page says whether the map links it to the processes."""
+    import duckdb
+    names = {r[0] for r in duckdb.sql(f"select group_name from '{os.path.join(ROOT, 'data/security_groups.parquet')}'").fetchall()}
+    for t in M['calendar']['tasks']:
+        assert t['role'] and t['groups'], t['id']
+        for g in t['groups']:
+            assert g['name'] in names, (t['id'], g['name'])
+        assert isinstance(t['manual'], list)
+
+
+def test_cycles_join_known_tasks_to_the_process_map():
+    pm = json.load(open(os.path.join(ROOT, 'data/process_model.json')))
+    l1 = {x['id'] for x in pm['l1']}
+    ids = {t['id'] for t in M['calendar']['tasks']}
+    cycles = M['calendar']['cycles']
+    assert cycles
+    for c in cycles:
+        assert set(c['tasks']) <= ids, c['id']
+        assert c['value_chain'] is None or c['value_chain'] in l1, c['id']
+        assert set(c['sipoc']) == {'suppliers', 'inputs', 'outputs', 'customers'}, c['id']
+    in_a_cycle = {i for c in cycles for i in c['tasks']}
+    assert len(in_a_cycle) >= len(ids) // 2, 'most recurring tasks should sit in an end-to-end cycle'

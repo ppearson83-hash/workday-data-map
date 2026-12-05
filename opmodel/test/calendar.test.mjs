@@ -85,3 +85,20 @@ test('a late close day still lands every close task', () => {
   for (let m = 1; m <= 12; m++) got.push(...occurrences(pc, { ...A, close_days: 15 }, 2027, m).map(o => o.period));
   for (let m = 1; m <= 11; m++) assert.ok(got.includes(`2027-${String(m).padStart(2, '0')}`), m);
 });
+
+test('a cycle lays out one lane per team and exports as BPMN 2.0', async () => {
+  const M = JSON.parse(readFileSync(new URL('../operating_model.json', import.meta.url))).calendar;
+  const { cycleLayout, cycleBpmn, wrap } = await import('../../explorer/view-opmodel-calendar.js');
+  const byId = Object.fromEntries(M.tasks.map(t => [t.id, t]));
+  for (const c of M.cycles) {
+    const L = cycleLayout(c, byId);
+    assert.deepEqual(L.lanes, c.lanes, c.id);
+    assert.equal(L.edges.filter(e => e.handoff).length, c.handoffs, c.id);
+    const x = cycleBpmn(c, byId, id => id);
+    assert.equal((x.match(/<sequenceFlow /g) || []).length, c.tasks.length + 1, c.id);
+    assert.equal((x.match(/<lane /g) || []).length, c.lanes.length, c.id);
+    for (const id of c.tasks) assert.ok(x.includes(`id="t_${id}"`), id);
+    assert.ok(!/[<>]/.test(x.replace(/<[^>]*>/g, '')), `${c.id}: unescaped text`);
+  }
+  assert.deepEqual(wrap('one two three four five', 9, 2), ['one two', 'three…']);
+});

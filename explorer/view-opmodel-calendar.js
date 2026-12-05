@@ -123,3 +123,60 @@ export function when(t, a) {
     default: return `When ${at.event}`;
   }
 }
+
+// ---- OPM-006: end-to-end cycles ----
+const xe = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+
+/** Lines of at most n characters, at most max lines (the last one cut with an ellipsis). */
+export function wrap(text, n, max) {
+  const out = [];
+  let line = '';
+  for (const w of String(text).split(/\s+/)) {
+    if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim();
+  }
+  if (line) out.push(line);
+  if (out.length > max) { out.length = max; out[max - 1] += '…'; }
+  return out;
+}
+
+/** Layout of a cycle as a swimlane: one lane per team in order of first appearance, one column per task. */
+export function cycleLayout(cycle, tasksById, { LW = 190, CW = 156, LH = 96, BW = 140, BH = 74 } = {}) {
+  const ts = cycle.tasks.map(id => tasksById[id]);
+  const lanes = [...new Set(ts.map(t => t.team))];
+  const boxes = ts.map((t, i) => ({ t, x: LW + i * CW + (CW - BW) / 2, y: lanes.indexOf(t.team) * LH + (LH - BH) / 2, w: BW, h: BH }));
+  const edges = boxes.slice(1).map((b, i) => ({ a: boxes[i], b, handoff: boxes[i].t.team !== b.t.team }));
+  return { lanes, boxes, edges, W: LW + ts.length * CW + 20, H: lanes.length * LH, LW, LH };
+}
+
+/** The cycle as a BPMN 2.0 collaboration (one pool, a lane per team), for Camunda, Signavio, bpmn.io and the like. */
+export function cycleBpmn(cycle, tasksById, teamName) {
+  const L = cycleLayout(cycle, tasksById);
+  const tag = t => (t.mode === 'automate' ? 'serviceTask' : (!t.processes.length && !t.workday.length) ? 'manualTask' : 'userTask');
+  const ids = L.boxes.map(b => `t_${b.t.id}`);
+  const doc = t => [t.why, `Role: ${t.role}.`, `Security groups: ${t.groups.map(g => g.name).join(', ')}.`,
+    t.processes.length ? `Workday business processes: ${t.processes.map(p => p.name).join(', ')}.` : '',
+    t.manual.length ? `Outside Workday: ${t.manual.join('; ')}.` : '', `Agent fit: ${t.mode.replace('_', ' ')}.`].filter(Boolean).join(' ');
+  const first = L.boxes[0], last = L.boxes[L.boxes.length - 1];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs_${xe(cycle.id)}" targetNamespace="https://workday-data-map/opmodel" exporter="Tenant Atlas operating model" exporterVersion="1">
+  <collaboration id="collab"><participant id="pool" name="${xe(cycle.name)}" processRef="proc"/></collaboration>
+  <process id="proc" name="${xe(cycle.name)}" isExecutable="false">
+    <documentation>${xe(cycle.trigger)} to ${xe(cycle.outcome)}. ${xe(cycle.apqc)}. Invented, role-level design.</documentation>
+    <laneSet id="ls">${L.lanes.map((tm, i) => `
+      <lane id="lane${i}" name="${xe(teamName(tm))}">${[...(i === L.lanes.indexOf(first.t.team) ? ['start'] : []), ...L.boxes.filter(b => b.t.team === tm).map(b => `t_${b.t.id}`), ...(i === L.lanes.indexOf(last.t.team) ? ['end'] : [])].map(id => `<flowNodeRef>${id}</flowNodeRef>`).join('')}</lane>`).join('')}
+    </laneSet>
+    <startEvent id="start" name="${xe(cycle.trigger)}"/>
+    ${L.boxes.map(b => `<${tag(b.t)} id="t_${b.t.id}" name="${xe(b.t.title)}"><documentation>${xe(doc(b.t))}</documentation></${tag(b.t)}>`).join('\n    ')}
+    <endEvent id="end" name="${xe(cycle.outcome)}"/>
+    ${['start', ...ids, 'end'].slice(1).map((t, i, a) => `<sequenceFlow id="f${i}" sourceRef="${i ? a[i - 1] : 'start'}" targetRef="${t}"/>`).join('\n    ')}
+  </process>
+  <bpmndi:BPMNDiagram id="dia"><bpmndi:BPMNPlane id="plane" bpmnElement="collab">
+    <bpmndi:BPMNShape id="pool_di" bpmnElement="pool" isHorizontal="true"><dc:Bounds x="0" y="0" width="${L.W + 80}" height="${L.H}"/></bpmndi:BPMNShape>
+    ${L.lanes.map((_, i) => `<bpmndi:BPMNShape id="lane${i}_di" bpmnElement="lane${i}" isHorizontal="true"><dc:Bounds x="30" y="${i * L.LH}" width="${L.W + 50}" height="${L.LH}"/></bpmndi:BPMNShape>`).join('\n    ')}
+    <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="${L.LW - 50}" y="${first.y + first.h / 2 - 18}" width="36" height="36"/></bpmndi:BPMNShape>
+    ${L.boxes.map(b => `<bpmndi:BPMNShape id="t_${b.t.id}_di" bpmnElement="t_${b.t.id}"><dc:Bounds x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/></bpmndi:BPMNShape>`).join('\n    ')}
+    <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="${last.x + last.w + 30}" y="${last.y + last.h / 2 - 18}" width="36" height="36"/></bpmndi:BPMNShape>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</definitions>
+`;
+}
