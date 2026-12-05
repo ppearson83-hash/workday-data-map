@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-411 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+413 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8840,6 +8840,22 @@ P2 · value 4 · effort M · build · status done
 
 Personas: cfo, chro, cio. From wishes: . Depends on: OPM-005. Evidence: Asked for by the owner on 2026-12-05 after OPM-005 went live
 
+### OPM-007 Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains
+
+P2 · value 4 · effort M · build · status in_progress
+
+**Problem.** Workday is run through tasks as well as business processes: pay group pay periods, period status, currency rates and organisation upkeep are recurring work with no business process, and the calendar did not show them or say which domain secures each task.
+
+**Outcome.** Every Workday item on a task is typed as a task, set-up task or report, names the catalogued security domain that secures it, and says whether the task's groups usually hold that domain. Recurring set-up work such as next year's pay periods, completing the pay period and opening the next accounting period is on the calendar and in its cycles.
+
+**Acceptance criteria**
+
+- [ ] A named domain must be in the map's catalogue; the build fails otherwise
+- [ ] Pay periods, complete pay period, open next period and currency rates are calendar tasks in their cycles
+- [ ] Task names are marked as delivered names, not read from a tenant
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-006. Evidence: Asked for by the owner on 2026-12-05 after OPM-006
+
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 
 P2 · value 4 · effort L · build · status done
@@ -8857,6 +8873,22 @@ P2 · value 4 · effort L · build · status done
 - [ ] Separation-of-duties breaches found in history use the same rule ids as the security module
 
 Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM-004. Evidence: Asked for by the coordinator on the owner's operating model thread, 2026-12-02
+
+### OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step
+
+P2 · value 4 · effort L · build · status in_progress
+
+**Problem.** The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.
+
+**Outcome.** One underlying graph of value chain (L1), process group (L2), business process (L3), task in the calendar (L4) and Workday step or activity with its actor and security group (L5). Switchable lenses (month, team, security group, persona) all link to each other and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Every lens is a view over the same data, not a copy
+- [ ] Each task, process, role and group links to every other lens and to #flows
+- [ ] Role level and invented: no tenant data
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-007. Evidence: Asked for by the owner on 2026-12-05
 
 ### OPM-003 Read the roles each process step was waiting on in a gated pull, as role codes only
 
