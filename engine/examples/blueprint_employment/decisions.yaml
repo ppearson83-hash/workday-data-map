@@ -27,6 +27,8 @@ fields:
   hire_date:
     send_reason: "The employment's start date; the new system dates the employment record from it"
     transform: [{op: date, to: YYYY-MM-DD}]
+  business_title:
+    send_reason: "The title the worker shows on their profile; targets such as Salesforce Contact.Title read it (INT-042)"
   is_primary: {source: {kind: constant, value: "true"}, note: "One employment per worker in this slice, so it is the primary one"}
 security:
   group: {type: unconstrained, reason: "The whole company leaves Workday, so every worker record is in the migration scope"}
