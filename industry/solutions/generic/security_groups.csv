@@ -1,0 +1,22 @@
+Group name,Type,Role,Comment
+GEN Accountant,Role-based constrained,GEN Accountant,"Posts journals, runs assets, prepaids and bank reconciliation for the companies they are assigned to"
+GEN Controller,Role-based constrained,GEN Controller,Approves journals and closes periods for their companies
+GEN Billing Specialist,Role-based constrained,GEN Billing Specialist,Creates customer invoices and credit notes for their companies
+GEN Collections Specialist,Role-based constrained,GEN Collections Specialist,Applies customer payments and works overdue accounts
+GEN AP Specialist,Role-based constrained,GEN AP Specialist,"Enters supplier invoices, audits expense reports and runs payments for their companies"
+GEN Cost Center Manager,Role-based constrained,GEN Cost Center Manager,Approves spend and expense reports for their cost centers
+GEN CFO,User-based,,Final approver above the thresholds on the business processes
+GEN Finance Auditor,User-based,,Read-only access to accounting for auditors
+GEN Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules, books, banks and expense items"
+GEN Supplier Data Steward,User-based,,"Creates and changes suppliers and their bank details; cannot enter or pay invoices"
+GEN Finance Integrations,Integration system,,"Integration accounts for the bank, card, rate, invoice scanning and payroll results feeds"
+GEN Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+GEN Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+GEN Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+GEN HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, pay and absence set-up after go-live"
+GEN HR Partner,Role-based constrained,GEN HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+GEN Compensation Partner,Role-based constrained,GEN Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+GEN Absence Partner,Role-based constrained,GEN Absence Partner,Approves leave of absence and corrects time off for their organisations
+GEN Safety Lead,Role-based constrained,GEN Safety Lead,Signs off safety training and driving checks before field staff work on customer sites
+GEN Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+GEN People Integrations,Integration system,,"Integration accounts for payroll providers, the benefits broker, identity provisioning and the background check vendor"
