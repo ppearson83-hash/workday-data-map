@@ -157,7 +157,7 @@
  },
  {
   "number": 504,
-  "title": "CI: core DB job gets 35 minutes; AI-046 eval pack slices",
+  "title": "AI-046: each eval pack gets its own slice of the eval share",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/504"
  },
@@ -176,13 +176,13 @@
  {
   "number": 508,
   "title": "INT-033: migration playbook of rules and lessons, checked against the code",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/508"
  },
  {
   "number": 509,
   "title": "CI-007: tools/precheck.sh before you push; pipeline runs pytest once",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/509"
  }
 ]

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-408 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+410 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1779,6 +1779,37 @@ P1 · value 4 · effort M · build · status picked
 - [ ] Still free: Workers AI only.
 
 Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
+
+### CI-006 Merge the module and sensitivity registers row by row
+
+P1 · value 4 · effort M · build · status done
+
+**Problem.** Two pull requests that each add a row to the module register or the sensitivity register conflict, which drops them from the release queue.
+
+**Outcome.** A merge script joins both registers row by row and the refresh bot uses it, so only the same row changed on both sides needs a person.
+
+**Acceptance criteria**
+
+- [ ] Two branches adding different rows merge with no conflict.
+- [ ] The same row changed on both sides stops with a clear message.
+
+Personas: cio. From wishes: . Depends on: nothing. Evidence: 
+
+### CI-007 Cut slow CI runs with parallel database tests and a pre-push check
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.
+
+**Outcome.** Database tests run in four parallel shards, a local pre-push check catches the common failures before CI, and the pipeline runs its tests once.
+
+**Acceptance criteria**
+
+- [ ] The schema upgrade job finishes in under 10 minutes and the core job in under 7.
+- [ ] tools/precheck.sh runs the fast checks locally in under two minutes.
+- [ ] No test is skipped or removed to save time.
+
+Personas: cio. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
