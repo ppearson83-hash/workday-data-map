@@ -8660,7 +8660,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: OPM-003, SEC-043. Evidence:
 
 ### OPM-005 Role task calendar: each team's recurring tasks dated from adjustable assumptions, linked to Workday and the blueprint
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The operating model says which teams run each process but not what each role does every day, week, month, quarter and year, when in the period, or why. Without that there is no SOP view tied to Workday and no list of where agents or a redesign would help.
 
