@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+GEN_CCH_ALL,All cost centers,,,
+GEN_CCH_COS,Cost of sales,GEN_CCH_ALL,GEN_CC_SVC;GEN_CC_LOGI,Cost of sales
+GEN_CCH_SELL,Selling and distribution,GEN_CCH_ALL,GEN_CC_SALES;GEN_CC_MKT;GEN_CC_CUST,Selling and distribution
+GEN_CCH_ADMIN,Administrative expenses,GEN_CCH_ALL,GEN_CC_EXEC;GEN_CC_FIN;GEN_CC_PEOPLE;GEN_CC_IT;GEN_CC_FAC,Administrative expenses
