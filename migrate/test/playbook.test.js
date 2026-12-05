@@ -9,7 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLAYBOOK = readFileSync(join(ROOT, 'migrate/PLAYBOOK.md'), 'utf8');
-const SCANNED = ['migrate/src', 'migrate/cli.mjs', 'staging', 'cutover', '.github/scripts', '.github/workflows'];
+// Keep in step with the migrate suite's paths in .github/ci/suites.json, so a changed marker always runs this test.
+const SCANNED = ['migrate/src', 'migrate/cli.mjs', 'staging', 'cutover', '.github/scripts', '.github/workflows/migrate-sync.yml', '.github/workflows/migrate-run.yml', '.github/workflows/migrate.yml'];
+// The rules held by code today: a row cannot be dropped, or turned into a process rule, without changing this list too.
+const CODE_RULES = ['MIG-01', 'MIG-02', 'MIG-03', 'MIG-04', 'MIG-05', 'MIG-06', 'MIG-07', 'MIG-08', 'MIG-09', 'MIG-10', 'MIG-11', 'MIG-12', 'MIG-13', 'MIG-14', 'MIG-15', 'MIG-16', 'MIG-21'];
 const MARK = /MIGRATION RULE (MIG-\d{2})\b/g;
 
 function files(p) {
@@ -43,8 +46,9 @@ test('every rule is listed once, with a kind, and every code rule names a file t
   for (const r of list) {
     assert.ok(['code', 'process'].includes(r.kind), `${r.id}: kind is code or process`);
     assert.ok(r.rule.length > 20, `${r.id}: says what the rule is`);
-    if (r.kind === 'code') assert.ok((found.get(r.id) || []).includes(r.where), `${r.id}: ${r.where} does not carry "MIGRATION RULE ${r.id}"`);
+    if (r.kind === 'code') for (const f of r.where.split(', ')) assert.ok((found.get(r.id) || []).includes(f), `${r.id}: ${f} does not carry "MIGRATION RULE ${r.id}"`);
   }
+  assert.deepEqual(list.filter(r => r.kind === 'code').map(r => r.id).sort(), [...CODE_RULES].sort(), 'the code rules changed: update CODE_RULES with the playbook');
 });
 
 test('every rule marked in the code is in the playbook', () => {
@@ -65,5 +69,5 @@ test('the playbook covers what INT-033 asks and names roles, not people or accou
 test('the rules held by configuration hold: a migration is never scheduled and applies only when asked', () => {
   const wf = readFileSync(join(ROOT, '.github/workflows/migrate-sync.yml'), 'utf8');
   assert.doesNotMatch(wf, /^\s*schedule\s*:/m, 'MIG-15: no schedule');
-  assert.match(wf, /apply:[\s\S]*?default: false/, 'MIG-02: the apply box starts unticked');
+  assert.match(wf, /\n\s+apply:\n(\s+(description|type):.*\n)*\s+default: false\n/, 'MIG-02: the apply box starts unticked');
 });

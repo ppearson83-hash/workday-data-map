@@ -196,6 +196,7 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   // The target is an adapter of five calls; Business Central is the default. Another target reads the same staged rows.
   const custom = !!target; target = custom ? checkAdapter(target) : businessCentral(bc, cfg);
   // Another target reads staged rows only: it never sees source-shaped rows, and never skips the staging rules.
+  // MIGRATION RULE MIG-21 (migrate/PLAYBOOK.md)
   if (custom && via !== 'staging') { const err = new Error('a target other than Business Central runs through staging only'); err.code = 'target_needs_staging'; throw err; }
   const targetName = custom ? String(target.capabilities()?.target || '') : 'business_central';
   await target.open?.();

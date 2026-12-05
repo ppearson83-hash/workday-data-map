@@ -30,20 +30,21 @@ rule is held by people and review.
 |---|---|---|---|
 | MIG-01 | code | Load in order: setup (chart, dimensions, periods), then master data in the config's load order, then ledger history one period at a time from oldest to newest, then open items; a step that is not clean stops the run before the next | migrate/src/run.js |
 | MIG-02 | code | Dry run is the default: nothing is written without `--apply`, and the manual workflow's apply box starts unticked | migrate/cli.mjs |
-| MIG-03 | code | The target client writes only when writes are switched on and the target environment is on the allow list | migrate/src/bc.js |
-| MIG-04 | code | The source client is read-only: a token request, GETs and SOAP `Get_` requests it builds itself, nothing else | migrate/src/workday.js |
+| MIG-03 | code | A target client writes only when writes are switched on and the target environment or org is on the allow list | migrate/src/bc.js, migrate/src/targets/salesforce.js |
+| MIG-04 | code | The source client is read-only: a token request, GETs and SOAP requests whose body is a `Get_` request, nothing else | migrate/src/workday.js |
 | MIG-05 | code | A rejected row stops the apply: nothing is silently left out of a load | migrate/src/run.js |
 | MIG-06 | code | Read back after every write: each source key must be found in the target after an apply, and a staged ledger batch is read back and must match the plan before it is posted, because posting cannot be undone | migrate/src/journals.js |
-| MIG-07 | code | A write is never retried after a gateway timeout, since it may have been committed; only reads retry | migrate/src/bc.js |
+| MIG-07 | code | A write is never retried after a gateway timeout (503 or 504), since it may have been committed; only a throttled request (429) is resent | migrate/src/bc.js |
 | MIG-08 | code | A period that does not balance, or names an account the target lacks, stops the run; posted entries are never changed | migrate/src/journals.js |
-| MIG-09 | code | Person data loads only under a people scope signed off for that target | migrate/src/run.js |
-| MIG-10 | code | Cannot map: what the target cannot hold becomes a plan for a person or a cannot-map report, never an improvised load | migrate/src/approvals.js |
+| MIG-09 | code | Person data loads only under a people scope signed off for that target; another target is not shown worker rows even on a dry run | migrate/src/run.js |
+| MIG-10 | code | Cannot map: approval processes, which the target cannot create by API, become a plan for a person and a cannot-map report; the command refuses to apply them | migrate/src/approvals.js |
 | MIG-11 | code | Every reader checks a staging run against the one written contract before it loads | staging/validate.py |
 | MIG-12 | code | A run from tenant data is kept and read only in the private store, never inside the repository or the public site | staging/location.py |
-| MIG-13 | code | Public outputs hold statuses, codes and size bands only; full results are sealed and opened with a private key | migrate/cli.mjs |
-| MIG-14 | code | Every tenant detail in the settings is masked before a job prints anything, and settings live in a protected environment as secrets, never as variables | .github/scripts/mask_settings.py |
+| MIG-13 | code | A request run's public output holds statuses, codes and size bands only; the full result is sealed and opened with a private key. Known gap: the manual whole-run workflow does not seal yet, so its log shows exact counts (follow-up) | migrate/cli.mjs |
+| MIG-14 | code | Every setting string of four characters or more, and each part of every URL in the settings, is masked before a job's later steps print; settings live in a protected environment as secrets, never as variables (security/tests/test_public_logs.py checks the workflows) | .github/scripts/mask_settings.py |
 | MIG-15 | code | A migration is started by a person, never on a schedule | .github/workflows/migrate-sync.yml |
 | MIG-16 | code | Approvals and delegations open at cutover go on one manager's list each as carried, re-raise or closed; an item decided before cutover is never re-raised, and only what the target's own process can hold is carried | cutover/inflight.py |
+| MIG-21 | code | A target other than Business Central runs through staging only, so its plan reads staged columns and never Workday | migrate/src/run.js |
 | MIG-17 | process | API only. A step with no API (a browser, a person clicking) is raised with the owner before it is done | review |
 | MIG-18 | process | The owner sees the plan and approves before the first write to a new target, a new company or a new environment | review |
 | MIG-19 | process | New credentials, new API client scopes and any change to the source tenant's configuration need the owner's approval each time, even under a standing approval | review |
@@ -53,7 +54,7 @@ rule is held by people and review.
 
 1. **Setup**: chart of accounts, dimensions and their values, accounting periods. Where the target's API cannot
    write them, build a configuration package in code, load it through the target's automation API and read it back.
-2. **Master data** in load order: currencies, suppliers, customers, then people. Each entity is planned as create,
+2. **Master data** in the config's load order: currencies, customers, suppliers and their ledger, then people. Each entity is planned as create,
    update or skip against what the target holds, so a second run of the same data writes nothing.
 3. **Ledger history**, one period at a time from oldest to newest, each reconciled by account before the next.
 4. **Open items**, posted against their party with the control account as the balancing account, so the ledger nets
@@ -66,7 +67,7 @@ rule is held by people and review.
 
 - Run every command dry first. A dry run with rejected rows is not a green light: the apply would stop there.
 - Apply only what the dry run showed. After the apply, the pipeline reads back what it wrote and stops if anything is
-  missing or different. The target's own success counts are not evidence (one reported zero records on success).
+  missing or different. Trust the read-back, not the target's own success response.
 - A rerun is safe: already-posted periods and documents come back as `already_posted`, and plans skip what matches.
 
 ## Sign-off
@@ -94,28 +95,25 @@ Each says what happened and what to do instead.
 
 1. **A doc-inferred approval chain was wrong.** Chains read from documentation did not match the tenant. *Instead:*
    read the tenant's own definitions and step history before mapping a process.
-2. **The target reported zero records after a successful package import.** *Instead:* read back by key after every
-   write and trust only the read-back (MIG-06).
-3. **A write timed out at the gateway but had been committed.** Retrying would have posted twice. *Instead:* never
-   retry a write; the next run rebuilds what is still unposted (MIG-07).
-4. **A settings value was a repository variable**, which Actions prints in clear in every job log. *Instead:* keep
+2. **Review found that a write retried after a gateway timeout could post twice**, because the target may already
+   have committed it. *Instead:* never retry a write after a timeout; the next run rebuilds what is still unposted
+   (MIG-07).
+3. **A settings value was a repository variable**, which Actions prints in clear in every job log. *Instead:* keep
    settings as secrets in a protected environment and mask every part of them first (MIG-14).
-5. **A scheduled daily sync was built** although the goal was a one-time move off Workday. *Instead:* start
+4. **A scheduled daily sync was built** although the goal was a one-time move off Workday. *Instead:* start
    migrations by hand with a dry run by default (MIG-15), and confirm what the route is for before building.
-6. **Each loader had its own extract**, so the same chart of accounts could be read two ways. *Instead:* extract
+5. **Each loader had its own extract**, so the same chart of accounts could be read two ways. *Instead:* extract
    once into the private store and have every loader read that copy and write the same reconciliation report
    (MIG-11, MIG-12).
-7. **The source had no list for some master data** (customers). *Instead:* derive the list from the ledger's own
+6. **The source had no list for some master data** (customers). *Instead:* derive the list from the ledger's own
    lines, and say in the report that only parties with activity are covered.
-8. **A data source needed a filter or prompt values** and failed without them. *Instead:* list a source's filters
+7. **A data source needed a filter or prompt values** and failed without them. *Instead:* list a source's filters
    before writing the query, and keep tenant-specific prompt values in the protected settings, not the repository.
-9. **A target application registration showed enabled on its card but disabled in the list**, and every call failed.
-   *Instead:* check the list view after enabling, and have the connection check print non-secret token claims.
-10. **A carried approval was loaded in its own shape, not the live process's**, so review found it could be loaded
-    but never decided. *Instead:* load an in-flight process in exactly the shape the live process writes, and test
-    it through to completion (MIG-16).
-11. **A browser step crept into setup.** *Instead:* raise any step without an API with the owner first (MIG-17).
-12. **Big payloads from broad schema searches.** *Instead:* search source schemas with narrow terms.
+8. **A connection failed with a valid-looking token** and the error alone did not say why. *Instead:* have the
+   connection check print the token's non-secret claims, so a missing permission or a disabled app shows at once.
+9. **A carried approval was loaded in its own shape, not the live process's**, so review found it could be loaded
+   but never decided. *Instead:* load an in-flight process in exactly the shape the live process writes, and test
+   it through to completion (MIG-16).
 
 ## Adding a target adapter
 
