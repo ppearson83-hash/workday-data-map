@@ -164,7 +164,8 @@ def test_carried_items_load_once_with_every_check(env):
                              from bp_instance i join bp_task t on t.bp_instance_id = i.id
                              join external_ref r on r.internal_id = i.id and r.object = 'bp_instance' and r.external_id = 'JOB-OK'""")
     assert row == 'change_job|in_progress|manager_approval|open|true|100000|review|["manager_approval"]'
-    assert psql(env['db'], "select count(*) from task_delegation") == '0'
+    assert psql(env['db'], "select count(*) from task_delegation d join event_log e on e.id = d.event_id "
+                           "where e.load_batch_id is not null") == '0'     # the seed's own delegation is not a load's
     batch = psql(env['db'], "select id from load_batch where source like 'cutover:%' and finished_at is not null")
     assert psql(env['db'], f"select op || ':' || table_name || ':' || count(*) from load_batch_row where load_batch_id = {batch} "
                            "group by op, table_name order by 1").splitlines() == \
@@ -232,4 +233,5 @@ def test_a_delegation_sent_to_the_core_function_is_never_loaded(env):
         "valid_during": "[2026-07-01,2026-08-01)", "bp_types": null}]}');""", env['loader'])
     res = json.loads(out.splitlines()[-1])['results']
     assert res == [{'workday_id': 'DX', 'outcome': 're_raise', 'reason': 'the delegator re-creates the delegation in the new system'}]
-    assert psql(env['db'], "select count(*) from task_delegation") == '0'
+    assert psql(env['db'], "select count(*) from task_delegation d join event_log e on e.id = d.event_id "
+                           "where e.load_batch_id is not null") == '0'     # the seed's own delegation is not a load's

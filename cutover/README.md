@@ -61,8 +61,8 @@ python3 -m cutover.load --run <store>/cutover/go-live --run-by "name" --apply [-
 - `cutover.load` writes the carried rows through `core_load_inflight()` (core migration 0062) inside one load batch.
   A dry run makes the same calls and rolls them back. Each item comes back loaded, already_loaded (a rerun) or
   re_raise with the reason. For example, the approver was not loaded, the approver is the person the change is about
-  or who raised it, a position the change names was not loaded, or the delegate has a request waiting for the
-  delegator. `<run>/load_report.json` holds the outcome per item; the screen shows counts only.
+  or who raised it, a position the change names was not loaded, the requester holds no role that could raise it, or
+  the Workday approver is not the manager the blueprint routes it to. Every delegation is re-raised. `<run>/load_report.json` holds the outcome per item; the screen shows counts only.
 - The login for a tenant run is granted `core_loader` and `core_cutover_loader` and nothing above them. It has no table
   rights:
 

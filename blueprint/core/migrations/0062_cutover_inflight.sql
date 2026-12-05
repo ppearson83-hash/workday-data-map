@@ -92,8 +92,8 @@ set search_path = pg_catalog, pg_temp as $f$
 declare
   b bigint := @s.cutover_load_batch();
   r jsonb; t jsonb; q jsonb; out jsonb := '[]'; why text; wid text;
-  emp uuid; subj uuid; init uuid; approver uuid; inp jsonb; k text; obj text; ref uuid; ev bigint;
-  dl uuid; de uuid; rng daterange; did bigint; plan jsonb; diff jsonb; ctx jsonb; st jsonb; tid uuid; mgr uuid; routed uuid; norm uuid; dest uuid;
+  emp uuid; subj uuid; init uuid; approver uuid; inp jsonb; k text; obj text; ref uuid;
+  plan jsonb; diff jsonb; ctx jsonb; st jsonb; tid uuid; mgr uuid; routed uuid; norm uuid; dest uuid;
 begin
   if jsonb_typeof(p) is distinct from 'object' then
     raise exception 'core_load_inflight: the plan is not an object' using errcode = 'invalid_parameter_value';
@@ -255,7 +255,7 @@ begin
   execute replace(replace(body, '@s', quote_ident(current_schema())), '@n', quote_literal(current_schema()));
 end $migration$;
 
-comment on function core_load_inflight(jsonb) is 'INT-026: carry the job changes and delegations still open in Workday at cutover into the approvals inbox, under an open load batch, by a cutover loader login.';
+comment on function core_load_inflight(jsonb) is 'INT-026: carry the job changes still open in Workday at cutover into the approvals inbox (delegations are re-raised, never loaded), under an open load batch, by a cutover loader login.';
 revoke execute on function cutover_load_batch(), cutover_ref(text, text), cutover_can_initiate(uuid, text, uuid[]),
   core_load_inflight(jsonb) from public;
 grant execute on function core_load_inflight(jsonb) to core_cutover_loader;
