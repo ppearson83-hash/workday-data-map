@@ -13,10 +13,12 @@
     "integrations/families.json",
     "appmap/sample_apps.json",
     "underground/routes.json",
-    "industry/frameworks.json",
-    "industry/solutions/index.json"
+    "industry/frameworks.json"
   ],
   "dirs": {
+    "industry/published": [
+      "*.json"
+    ],
     "data": [
       "*.parquet",
       "*.arrow",
