@@ -36,17 +36,24 @@ def item(wid, kind, **kw):
     return {'workday_id': wid, 'kind': kind, 'status': 'in_progress', **kw}
 
 
-# W00002..W00006 are seed workers, keyed below as the migration would key them. W00009 is never keyed.
+# W00001..W00006 are seed workers, keyed below as the migration would key them. W00009 is never keyed. Person 1 is the
+# manager the blueprint routes a change for W00003 or W00004 to; person 5 holds a manager role over everyone (so may raise
+# a change for them); person 6 holds no role.
 ITEMS = [
-    item('JOB-OK', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-3', request={'pay': {'amount': 100000}, 'reason': 'review'}),  # inside grade G4
-    item('JOB-PAYOUT', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 990000}}),  # outside its grade
-    item('JOB-FILLED', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-12'}),   # a filled position
-    item('JOB-NOREQ', 'job_change', awaiting='WD-2', subject='EMP-4', request={}),                         # nobody named as requester
+    item('JOB-OK', 'job_change', awaiting='WD-1', requester='WD-5', subject='EMP-3', request={'pay': {'amount': 100000}, 'reason': 'review'}),  # inside grade G4
+    item('JOB-PAYOUT', 'job_change', awaiting='WD-1', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 990000}}),  # outside its grade
+    item('JOB-FILLED', 'job_change', awaiting='WD-1', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-12'}),   # a filled position
+    item('JOB-NOREQ', 'job_change', awaiting='WD-1', subject='EMP-4', request={}),                         # nobody named as requester
     item('JOB-SELF', 'job_change', awaiting='WD-3', requester='WD-2', subject='EMP-3', request={}),         # approver is the subject
-    item('JOB-NOPOS', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-999'}),
+    item('JOB-NOPOS', 'job_change', awaiting='WD-1', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-999'}),
     item('JOB-NOAPP', 'job_change', awaiting='WD-9', requester='WD-5', subject='EMP-4', request={}),        # approver not loaded
+    item('JOB-RAISEDSELF', 'job_change', awaiting='WD-1', requester='WD-3', subject='EMP-3', request={'pay': {'amount': 100000}}),  # own raise
+    item('JOB-PEER', 'job_change', awaiting='WD-1', requester='WD-6', subject='EMP-4', request={'pay': {'amount': 100000}}),  # no role
+    item('JOB-PEERAPP', 'job_change', awaiting='WD-6', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 100000}}),  # not routed
+    item('JOB-DELEG', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'reason': 'carried'}),  # 1 delegated to 2
     item('DEL-OK', 'delegation', delegator='WD-5', delegate='WD-6', **{'from': '2026-06-01', 'to': '2026-08-01'}),
-    item('DEL-CLASH', 'delegation', delegator='WD-2', delegate='WD-3', **{'from': '2026-06-01', 'to': '2026-08-01'}),  # JOB-OK is about WD-3
+    item('DEL-MGR', 'delegation', delegator='WD-1', delegate='WD-2', **{'from': '2026-06-01', 'to': '2026-08-01'}),
+    item('DEL-CLASH', 'delegation', delegator='WD-1', delegate='WD-3', **{'from': '2026-06-01', 'to': '2026-08-01'}),  # JOB-OK is about WD-3
     item('DEL-LONG', 'delegation', delegator='WD-4', delegate='WD-6', **{'from': '2026-06-01', 'to': '2028-08-01'}),
     item('DEL-SCOPED', 'delegation', delegator='WD-4', delegate='WD-6', scope='Expense Report', **{'from': '2026-06-01', 'to': '2026-08-01'}),
     item('EXP-1', 'expense_report', awaiting='WD-2', requester='WD-4', subject='DOC-1'),
@@ -68,12 +75,15 @@ def env(tmp_path_factory):
                   grant connect on database {db} to {loader}, {app}, {both};
                   insert into external_ref (system, object, external_id, internal_id)
                     select 'workday', 'worker', 'WD-' || ltrim(substr(e.worker_number, 2), '0'), e.person_id from employment e
-                    where e.worker_number in ('W00002', 'W00003', 'W00004', 'W00005', 'W00006')
+                    where e.worker_number in ('W00001', 'W00002', 'W00003', 'W00004', 'W00005', 'W00006')
                     union all
                     select 'workday', 'employment', 'EMP-' || ltrim(substr(e.worker_number, 2), '0'), e.id from employment e
                     where e.worker_number in ('W00003', 'W00004')
                     union all
-                    select 'workday', 'position', 'WD-POS-12', p.id from position p where p.public_id = 'POS-000012';""")
+                    select 'workday', 'position', 'WD-POS-12', p.id from position p where p.public_id = 'POS-000012';
+                  insert into role_assignment (position_id, role_code, scope)
+                    select a.position_id, 'manager', 'all' from assignment a join employment e on e.id = a.employment_id
+                    where e.worker_number = 'W00005' and upper_inf(a.recorded_during);""")
         out = {}
         for source in ('synthetic:int026', 'workday:open_items'):
             d = tmp / source.split(':')[0]
@@ -138,13 +148,18 @@ def test_carried_items_load_once_with_every_check(env):
     assert got['JOB-PAYOUT'][0] == 'loaded'
     assert got['JOB-NOREQ'][0] == 're_raise'
     assert got['JOB-FILLED'] == ('re_raise', "the blueprint's checks refuse the change as it stands")
+    # The loader never chooses who raised or who approves a change (Platform review R2-1).
+    assert got['JOB-RAISEDSELF'] == ('re_raise', 'the change was raised by the person it is about')
+    assert got['JOB-PEER'] == ('re_raise', 'whoever raised it holds no role that could start this change')
+    assert got['JOB-PEERAPP'] == ('re_raise', 'the Workday approver is not who the blueprint routes the change to')
+    assert got['JOB-DELEG'][0] == 'loaded' and got['DEL-MGR'][0] == 'loaded'
     assert got['DEL-OK'][0] == 'loaded'
     assert got['DEL-CLASH'] == ('re_raise', 'the delegate has a request waiting for the delegator')
     assert 'DEL-LONG' not in got and 'DEL-SCOPED' not in got
     assert got['EXP-1'][0] == 're_raise'
     # What landed: the instance, its open task for the approver, the request with blueprint ids, the dated delegation.
     row = psql(env['db'], """select i.bp_type || '|' || i.status || '|' || t.step_key || '|' || t.status || '|' ||
-                                    (t.assignee_person_id = (select internal_id from external_ref where external_id = 'WD-2'))::text || '|' ||
+                                    (t.assignee_person_id = (select internal_id from external_ref where external_id = 'WD-1'))::text || '|' ||
                                     (i.input->'request'->'pay'->>'amount') || '|' || (i.input->'request'->>'reason') || '|' ||
                                     (i.input->>'route')
                              from bp_instance i join bp_task t on t.bp_instance_id = i.id
@@ -154,8 +169,11 @@ def test_carried_items_load_once_with_every_check(env):
     batch = psql(env['db'], "select id from load_batch where source like 'cutover:%' and finished_at is not null")
     assert psql(env['db'], f"select op || ':' || table_name || ':' || count(*) from load_batch_row where load_batch_id = {batch} "
                            "group by op, table_name order by 1").splitlines() == \
-        ['insert:bp_instance:2', 'insert:bp_task:3', 'insert:task_delegation:1', 'ref:bp_instance:2']
-    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '3'
+        ['insert:bp_instance:3', 'insert:bp_task:4', 'insert:task_delegation:2', 'ref:bp_instance:3']
+    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '5'
+    # A change Workday's approver holds by delegation stays with the routed manager; the carried delegation shows it to them.
+    assert psql(env['db'], """select t.assignee_person_id = (select internal_id from external_ref where external_id = 'WD-1')
+                             from bp_task t join external_ref r on r.internal_id = t.bp_instance_id and r.external_id = 'JOB-DELEG'""") == 't'
     # A rerun loads nothing twice.
     r = load(env, env['workday'], env['loader'])
     assert r.returncode == 0, r.stderr

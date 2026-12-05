@@ -15,7 +15,10 @@
 --   targets were not loaded is not written: it comes back as re_raise with the reason, and the cutover list says so.
 -- * A job change goes through hr_event_plan as on submit (0026): blocked changes are re-raised; the input is stored as
 --   {request, route} so hr_event_apply and its route guard hold on approval; the approver sees the same diff and checks;
---   every route step is posted (the manager step to the Workday approver, a grade review as the plan assigns it).
+--   every route step is posted as the plan assigns it. The requester must hold a role that could start the change for
+--   the subject (and at any new team or position), and must not be the subject; the Workday approver must be the plan's
+--   manager-step assignee, or someone they delegated to in Workday with that delegation carried in the same call.
+--   Anything else is re-raised: the loader never chooses who raised or who approves a change.
 -- * Segregation of duties as the inbox applies it (0020): a carried approval is never assigned to the person it is
 --   about or to whoever raised it, nor to someone who has left, and a delegation meets inbox_delegate's limits (a current
 --   employee, at most a year, starting within a year, and not handing the delegate a decision on their own request that
@@ -59,6 +62,27 @@ set search_path = pg_catalog, pg_temp as $f$
   select r.internal_id from @s.external_ref r where r.system = 'workday' and r.object = p_object and r.external_id = p_workday_id
 $f$;
 
+-- Could this person start p_bp_type for someone in these orgs? hr_can_initiate (0026) for a named person instead of
+-- the signed-in one: a role in bp_action_policy, held through a position they hold today, whose scope reaches the orgs.
+create function @s.cutover_can_initiate(p_person uuid, p_bp_type text, p_orgs uuid[]) returns boolean language sql stable
+security definer set search_path = pg_catalog, pg_temp as $f$
+  select exists (
+    select 1 from @s.employment e
+    join @s.assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+    join @s.position h on h.id = a.position_id
+    join @s.role_assignment ra on ra.position_id = a.position_id and ra.valid_during @> current_date and ra.scope <> 'segment'
+    join @s.bp_action_policy pol on pol.role_code = ra.role_code and pol.bp_type = p_bp_type and pol.action = 'initiate'
+    join @s.role_definition d on d.code = ra.role_code and d.implicit_scope is null
+    where e.person_id = p_person and e.status in ('active', 'on_leave')
+      and case ra.scope
+            when 'all' then true
+            when 'org' then coalesce(ra.org_unit_id, h.supervisory_org_id) = any(p_orgs)
+            when 'org_subtree' then exists (select 1 from @s.org_closure c
+                                            where c.ancestor_id = coalesce(ra.org_unit_id, h.supervisory_org_id)
+                                              and c.descendant_id = any(p_orgs))
+            else false end)
+$f$;
+
 -- Carry job changes and delegations. p: {"instances": [{id, bp_type, bp_version, workday_id, subject_workday_id,
 -- initiator_workday_id, effective_date, request, task: {id, step_key, assignee_role, owning_role, assignee_workday_id}}],
 -- "delegations": [{id_key, delegator_workday_id, delegate_workday_id, valid_during, bp_types}]}.
@@ -69,7 +93,7 @@ declare
   b bigint := @s.cutover_load_batch();
   r jsonb; t jsonb; q jsonb; out jsonb := '[]'; why text; wid text;
   emp uuid; subj uuid; init uuid; approver uuid; inp jsonb; k text; obj text; ref uuid; ev bigint;
-  dl uuid; de uuid; rng daterange; did bigint; plan jsonb; diff jsonb; ctx jsonb; st jsonb; tid uuid; mgr uuid;
+  dl uuid; de uuid; rng daterange; did bigint; plan jsonb; diff jsonb; ctx jsonb; st jsonb; tid uuid; mgr uuid; routed uuid; norm uuid; dest uuid;
 begin
   if jsonb_typeof(p) is distinct from 'object' then
     raise exception 'core_load_inflight: the plan is not an object' using errcode = 'invalid_parameter_value';
@@ -99,6 +123,10 @@ begin
     elsif r->>'initiator_workday_id' is null then why := 'the extract does not name who raised it';
     elsif init is null then why := 'the requester was not loaded';
     elsif approver = subj or approver = init then why := 'the approver is the person it is about or who raised it';
+    elsif init = subj then why := 'the change was raised by the person it is about';
+    -- The requester must be someone who could raise this change in the blueprint (hr_event's access check, 0026).
+    elsif not @s.cutover_can_initiate(init, 'change_job', array(select @s.core_person_orgs(subj))) then
+      why := 'whoever raised it holds no role that could start this change';
     end if;
     -- The request, with every Workday id it names turned into the blueprint row the migration loaded. Org units, locations
     -- included, are keyed as 'organization' (the HR loader, 0047), so the org type is checked here.
@@ -116,12 +144,19 @@ begin
         why := format('the %s it names was not loaded', replace(k, '_', ' '));
       else
         inp := inp || jsonb_build_object(k || '_id', ref);
+        -- Moving someone into another team or position needs initiate rights there too, as hr_event checks it.
+        dest := case k when 'supervisory_org' then ref
+                       when 'position' then (select x.supervisory_org_id from @s.position x where x.id = ref) end;
+        if dest is not null and not @s.cutover_can_initiate(init, 'change_job', array[dest]) then
+          why := 'whoever raised it holds no role that could move the person there';
+        end if;
       end if;
     end loop;
     inp := inp || jsonb_strip_nulls(jsonb_build_object('fte', q->'fte', 'time_type', q->'time_type', 'pay', q->'pay', 'reason', q->'reason'));
     -- The blueprint's own checks and route, as hr_event runs them on submit (core 0026): a change they block is
-    -- re-raised. The route is stored as hr_event stores it, so the apply-time guard holds; the manager step goes to the
-    -- Workday approver, and every other step (an HR partner's grade review for pay outside the grade) as the plan says.
+    -- re-raised. The route is stored as hr_event stores it, so the apply-time guard holds, and every step (the manager
+    -- step, an HR partner's grade review for pay outside the grade) goes to whoever the plan assigns it to. The access
+    -- check runs above for the requester (cutover_can_initiate), since there is no signed-in session here.
     if why is null then
       begin
         plan := @s.hr_event_plan('change_job', inp, init, false);
@@ -132,6 +167,23 @@ begin
         why := 'the blueprint''s checks refuse the change as it stands';
       elsif not exists (select 1 from jsonb_array_elements(plan->'route') x where x->>'step_key' = 'manager_approval') then
         why := 'the blueprint routes the change without a manager step';
+      else
+        -- The Workday approver must be who the blueprint routes the manager step to, or someone that person delegated
+        -- to in Workday with the delegation carried in this same call. Any other approver is a routing difference.
+        select (x->>'assignee_person_id')::uuid, (x->>'normal_assignee_person_id')::uuid into routed, norm
+          from jsonb_array_elements(plan->'route') x where x->>'step_key' = 'manager_approval' limit 1;
+        if routed is null then
+          why := 'the blueprint finds nobody to route the manager step to';
+        elsif approver is distinct from routed and approver is distinct from norm
+              and not exists (select 1 from jsonb_array_elements(coalesce(p->'delegations', '[]')) g
+                              where @s.cutover_ref('worker', g->>'delegator_workday_id') in (routed, norm)
+                                and @s.cutover_ref('worker', g->>'delegate_workday_id') = approver
+                                and (jsonb_typeof(g->'bp_types') is distinct from 'array'
+                                     or g->'bp_types' ? 'change_job')) then
+          why := 'the Workday approver is not who the blueprint routes the change to';
+        elsif routed = subj or routed = init then
+          why := 'the approver is the person it is about or who raised it';
+        end if;
       end if;
     end if;
     if why is not null then
@@ -156,7 +208,7 @@ begin
             jsonb_build_object('workday_id', wid, 'workday_kind', 'job_change'), 'load', (r->>'id')::uuid);
     for st in select x from jsonb_array_elements(plan->'route') x loop
       if st->>'step_key' = 'manager_approval' then
-        tid := (t->>'id')::uuid; mgr := approver;
+        tid := (t->>'id')::uuid; mgr := routed;
       else
         tid := gen_random_uuid(); mgr := (st->>'assignee_person_id')::uuid;
       end if;
@@ -240,5 +292,6 @@ begin
 end $migration$;
 
 comment on function core_load_inflight(jsonb) is 'INT-026: carry the job changes and delegations still open in Workday at cutover into the approvals inbox, under an open load batch, by a cutover loader login.';
-revoke execute on function cutover_load_batch(), cutover_ref(text, text), core_load_inflight(jsonb) from public;
+revoke execute on function cutover_load_batch(), cutover_ref(text, text), cutover_can_initiate(uuid, text, uuid[]),
+  core_load_inflight(jsonb) from public;
 grant execute on function core_load_inflight(jsonb) to core_cutover_loader;
