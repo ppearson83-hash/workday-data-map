@@ -1,4 +1,4 @@
-Membership ID,Employee ID,Union,Agreement,Joined,Dues deduction
+Union record ID,Employee ID,Union,Agreement,Joined,Dues deduction
 MFG_UM_0004,MFG_EMP_0004,MFG_UN_MACH,MFG_CA_P1,2027-04-12,1.5% of straight-time earnings weekly
 MFG_UM_0005,MFG_EMP_0005,MFG_UN_MACH,MFG_CA_P1,2027-04-12,1.5% of straight-time earnings weekly
 MFG_UM_0006,MFG_EMP_0006,MFG_UN_MACH,MFG_CA_P1,2027-03-31,"1.5% of straight-time earnings weekly (seasonal, joins after 30 days)"
