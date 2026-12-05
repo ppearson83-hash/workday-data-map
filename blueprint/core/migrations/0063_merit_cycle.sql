@@ -138,10 +138,10 @@ grant select (id, org_unit_id, effective_date, currency, opened_by, opened_at, s
               override_by) on merit_cycle to core_app;
 create policy merit_cycle_read on merit_cycle for select to core_app using (merit_cycle_visible(id));
 create policy merit_line_read on merit_line for select to core_app
-  using (case when (select e.person_id from employment e where e.id = employment_id) = core_person_id() and event_id is null
-              then false
-              when ((employment_id is not null and (select core_reads_all('compensation')))
-                    or employment_id in (select core_readable_employments('compensation')))
+  -- One WHEN, as SEC-008 and the SEC-014 gate require; the first condition hides a worker's own draft line.
+  using (case when (not ((select e.person_id from employment e where e.id = employment_id) = core_person_id() and event_id is null))
+                   and ((employment_id is not null and (select core_reads_all('compensation')))
+                        or employment_id in (select core_readable_employments('compensation')))
               then core_log.core_note_read_employment(employment_id, 'compensation'::text) else false end);
 
 -- ---------------------------------------------------------------------------------------------------------------
