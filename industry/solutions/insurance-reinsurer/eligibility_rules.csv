@@ -3,6 +3,10 @@ XRE_ER_BM,Bermuda employees,Company is Example Re Ltd and worker type is not Tem
 XRE_ER_UK,UK employees,Company is Example Re UK Ltd and worker type is not Temporary
 XRE_ER_CH,Swiss employees,Company is Example Re Switzerland AG and worker type is not Temporary
 XRE_ER_US,US employees,Company is Example Re America Inc and worker type is not Temporary
-XRE_ER_UWYEAR,Underwriting year profit share,"Job family is Underwriting, or the job profile is Pricing Actuary"
-XRE_ER_MRT,Material risk takers,"Worker is on the current material risk taker list (job category Key function holder, or an underwriting authority above USD 25m per treaty), or the management level is Executive vice president or above"
+XRE_ER_UWYEAR,Underwriting year profit share (plan rule),"Job profile is Treaty Underwriter, Life and Health Treaty Underwriter, Head of Treaty Underwriting or Pricing Actuary"
+XRE_ER_MRT,Material risk takers (plan rule for the deferred incentive and deferred shares),XRE CF Is Material Risk Taker is true
 XRE_ER_STUDENT,Summer students,Worker type is Temporary
+XRE_ER_ANNUAL,Annual incentive (plan rule),Regular or fixed-term employee and XRE CF Is Material Risk Taker is false
+XRE_ER_HOUSING,Bermuda housing allowance (plan rule),Company is Example Re Ltd and the worker holds a current Bermuda work permit
+XRE_ER_EVENT,Catastrophe event response allowance (plan rule),Job profile is Catastrophe Risk Modeller or Reinsurance Claims Manager
+XRE_ER_PSU,Performance share units (plan rule),Management level is Director or above

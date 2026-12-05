@@ -8,9 +8,10 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1110,Investments - short-term and money market,Asset,XRE_S_INVEST,,D6,
 1120,Investments - other invested assets,Asset,XRE_S_INVEST,,D6,Insurance-linked securities and fund interests
 1150,Accrued investment income,Asset,XRE_S_INVEST,,D6,
-1200,Reinsurance balances receivable - assumed,Asset,XRE_S_REBAL,Customer;Treaty;Underwriting year;Cedant group,D6,"Net technical account balance due from each cedant, cleared when the quarterly statement settles"
+1200,Reinsurance balances receivable - assumed,Asset,XRE_S_REBAL,Customer;Treaty;Underwriting year;Cedant group,D6,Net technical account balance due from each cedant; cleared when the settlement is matched on bank reconciliation
 1205,Premiums receivable - estimated not yet reported,Asset,XRE_S_REBAL,Treaty;Underwriting year;Line of business,D5,Written premium estimated from the estimated premium income before the cedant reports it
-1210,Funds withheld by cedants,Asset,XRE_S_REBAL,Customer;Treaty;Underwriting year;Intercompany affiliate,D6,Premium the cedant keeps as security; earns interest at the treaty rate; intragroup balances carry the intercompany affiliate
+1210,Funds withheld by cedants,Asset,XRE_S_REBAL,Customer;Treaty;Underwriting year,D6,Premium an outside cedant keeps as security under the treaty; earns interest at the treaty rate
+1211,Funds withheld by group companies (intragroup),Asset,XRE_S_REBAL,Treaty;Underwriting year;Intercompany affiliate,D8,The parent's side of the intragroup quota shares: premium the UK and US companies keep; eliminated against 2171
 1215,Allowance for expected credit losses on reinsurance balances,Asset,XRE_S_REBAL,Customer;Cedant group,D5,Contra asset; credit loss estimate on cedant and fee balances
 1220,Trade receivables - third-party capital fees,Asset,XRE_S_OTHER_A,Customer;Customer contract,D6,Control account for management and performance fee invoices to the sidecar fund
 1230,Reinsurance recoverable on retrocession - paid losses,Asset,XRE_S_RETRO_A,Treaty;Underwriting year;Line of business,D6,Due from retrocessionaires once a recovery is billed
@@ -41,15 +42,16 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2060,Expense reports payable,Liability,XRE_S_AP,,D6,
 2070,Corporate card payable,Liability,XRE_S_AP,,D6,
 2100,Unearned premium reserve - assumed,Liability,XRE_S_RESERVES,Treaty;Underwriting year;Line of business,D5,Written premium not yet earned; released over the risk period of each treaty
-2110,Outstanding claims reserve - case reserves assumed,Liability,XRE_S_RESERVES,Treaty;Underwriting year;Line of business;Peril;Cedant group,D5,Claims reported by cedants on their statements and claims advices
-2120,Incurred but not reported reserve (IBNR),Liability,XRE_S_RESERVES,Underwriting year;Line of business,D5,Set by the reserving actuaries each quarter and signed off by the chief actuary
+2110,Outstanding claims reserve - case reserves assumed,Liability,XRE_S_RESERVES,Treaty;Underwriting year;Line of business;Peril;Cedant group,D5,"Case reserves reported by cedants on statements and claims advices, through the treaty feed"
+2120,Incurred but not reported reserve (IBNR),Liability,XRE_S_RESERVES,Underwriting year;Line of business,D5,Set by the reserving actuaries each quarter and posted only after the chief actuary signs the run
 2130,Claims handling expense reserve (ULAE),Liability,XRE_S_RESERVES,Underwriting year;Line of business,D5,Cost of settling claims already incurred
 2140,Life and health reinsurance claims and mortality reserves,Liability,XRE_S_RESERVES,Treaty;Underwriting year,D5,Claims in course of payment and reserves under the YRT treaties
 2150,Reinsurance balances payable - assumed,Liability,XRE_S_REPAY,Customer;Treaty;Underwriting year;Cedant group,D6,Claims and commissions owed to cedants on the technical account
 2155,Ceding commission payable,Liability,XRE_S_REPAY,Customer;Treaty;Underwriting year,D6,Commission owed to cedants on proportional treaties
 2157,Brokerage payable to reinsurance brokers,Liability,XRE_S_REPAY,Treaty;Distribution channel,D6,
 2160,Ceded premium payable - retrocession,Liability,XRE_S_REPAY,Treaty;Underwriting year,D6,Retrocession premium owed to retrocessionaires
-2170,Funds withheld on retrocession ceded,Liability,XRE_S_REPAY,Treaty;Underwriting year;Intercompany affiliate,D6,Premium kept back from the retrocessionaire (the parent for the intragroup quota share); interest credited quarterly
+2170,Funds withheld on retrocession ceded - external,Liability,XRE_S_REPAY,Treaty;Underwriting year,D6,Premium kept back from outside retrocessionaires as security
+2171,Funds withheld on intragroup retrocession,Liability,XRE_S_REPAY,Treaty;Underwriting year;Intercompany affiliate,D8,The UK and US companies' side of the intragroup quota shares; interest credited quarterly; eliminated against 1211
 2180,Deferred revenue - third-party capital fees,Liability,XRE_S_AP,Customer;Customer contract;Revenue category,D5,Management fees billed in advance
 2200,VAT and premium tax payable,Liability,XRE_S_TAXL,,D8,
 2210,Payroll taxes payable,Liability,XRE_S_TAXL,,D6,"Bermuda payroll tax, UK PAYE, Swiss withholding and US payroll taxes"
@@ -74,6 +76,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 3300,Unrealised investment gains and losses (OCI),Equity,XRE_S_EQUITY,,D6,
 3310,Insurance finance reserve (IFRS 17 OCI),Equity,XRE_S_EQUITY,IFRS 17 cohort,D3,IFRS 17 book code only
 4000,Gross assumed premium written - proportional,Revenue,XRE_S_PREMIUM,Customer;Treaty;Underwriting year;Line of business;Reinsurance product;Cedant group;Region;Distribution channel;Revenue category,D1,"One line per treaty, underwriting year and quarter from the treaty statements"
+4005,Gross assumed premium written - intragroup,Revenue,XRE_S_PREMIUM,Treaty;Underwriting year;Line of business;Intercompany affiliate;Revenue category,D8,The parent's side of the intragroup quota shares; eliminated against 4110
 4010,Gross assumed premium written - non-proportional,Revenue,XRE_S_PREMIUM,Customer;Treaty;Underwriting year;Line of business;Reinsurance product;Layer;Peril;Cedant group;Region;Distribution channel;Revenue category,D1,Deposit and adjustment premiums on excess of loss treaties
 4020,Reinstatement premium assumed,Revenue,XRE_S_PREMIUM,Customer;Treaty;Underwriting year;Layer;Peril;Revenue category,D1,Due when a loss uses up cover that the treaty reinstates
 4030,Change in unearned premium reserve - assumed,Revenue,XRE_S_PREMIUM,Treaty;Underwriting year;Line of business,D5,Moves written premium into earned premium over the risk period
@@ -85,19 +88,22 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 4300,Intercompany revenue - underwriting services,Revenue,XRE_S_FEES,Intercompany affiliate,D8,Charged by the parent for underwriting and modelling support; eliminated on consolidation
 4400,Investment income - fixed maturities and cash,Revenue,XRE_S_INVRES,,D6,
 4410,Realised investment gains and losses,Revenue,XRE_S_INVRES,,D6,
-4420,Interest income on funds withheld,Revenue,XRE_S_INVRES,Customer;Treaty;Intercompany affiliate,D6,Interest the cedant credits on funds it holds back
+4420,Interest income on funds withheld,Revenue,XRE_S_INVRES,Customer;Treaty,D6,Interest outside cedants credit on funds they hold back
+4425,Interest income on intragroup funds withheld,Revenue,XRE_S_INVRES,Treaty;Intercompany affiliate,D8,Eliminated against 5205
 5000,Claims incurred - paid assumed,Expense,XRE_S_CLAIMS,Customer;Treaty;Underwriting year;Line of business;Layer;Peril;Cedant group,D1,Paid claims from treaty statements and cash calls
+5005,Claims incurred - intragroup assumed,Expense,XRE_S_CLAIMS,Treaty;Underwriting year;Line of business;Intercompany affiliate,D8,The parent's share of the UK and US companies' claims; eliminated against intragroup recoveries on 5050
 5010,Claims incurred - change in case reserves,Expense,XRE_S_CLAIMS,Treaty;Underwriting year;Line of business;Peril,D5,
 5020,Claims incurred - change in IBNR,Expense,XRE_S_CLAIMS,Underwriting year;Line of business,D5,Posted from the signed reserving run
 5030,Claims handling expense - allocated,Expense,XRE_S_CLAIMS,Treaty;Underwriting year,D5,Claims audits and legal costs on specific claims
 5040,Claims handling expense - unallocated,Expense,XRE_S_CLAIMS,Underwriting year;Line of business,D5,
-5050,Retrocession recoveries - paid,Expense,XRE_S_CLAIMS,Treaty;Underwriting year;Line of business;Peril,D6,Contra expense: recoveries billed to retrocessionaires
+5050,Retrocession recoveries - paid,Expense,XRE_S_CLAIMS,Treaty;Underwriting year;Line of business;Peril;Intercompany affiliate,D6,Contra expense: recoveries billed to retrocessionaires; intragroup recoveries carry the affiliate
 5060,Retrocession recoveries - change in unpaid,Expense,XRE_S_CLAIMS,Treaty;Underwriting year;Line of business,D5,
 5100,Acquisition cost - ceding commission,Expense,XRE_S_ACQ,Treaty;Underwriting year;Line of business,D5,Amortisation of deferred acquisition costs
 5110,Acquisition cost - brokerage,Expense,XRE_S_ACQ,Treaty;Underwriting year;Distribution channel,D5,
 5120,Profit commission,Expense,XRE_S_ACQ,Treaty;Underwriting year,D5,Accrued on the projected treaty result and trued up on commutation
 5130,Overriding commission received on retrocession,Expense,XRE_S_ACQ,Treaty;Underwriting year,D6,Contra expense
-5200,Interest credited on funds withheld,Expense,XRE_S_INVRES,Treaty;Intercompany affiliate,D6,Interest the ceding company pays on funds it holds back
+5200,Interest credited on funds withheld - external,Expense,XRE_S_INVRES,Treaty,D6,Interest the ceding company pays on funds it holds back
+5205,Interest credited on intragroup funds withheld,Expense,XRE_S_INVRES,Treaty;Intercompany affiliate,D8,Eliminated against 4425
 5210,Letter of credit and trust fees,Expense,XRE_S_INVRES,,D6,
 5300,Cost of revenue - third-party capital administration,Expense,XRE_S_FEES,Cost center;Customer contract,D1,Fund administration and the team that runs the sidecar
 5400,Insurance service expense - directly attributable costs (IFRS 17),Expense,XRE_S_UW,Cost center;Line of business,D3,IFRS 17 book code only; operating costs moved into the insurance service result

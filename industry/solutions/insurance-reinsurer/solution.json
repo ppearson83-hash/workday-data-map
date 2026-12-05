@@ -3,13 +3,13 @@
  "industry": "insurance",
  "sub_sector": "reinsurer",
  "name": "Example Re: reinsurer solution",
- "summary": "A Bermuda-led reinsurance group (Bermuda parent, UK, Swiss and US companies, plus an eliminations company) writing property catastrophe, specialty, casualty and life and health treaties. Treaty statements, retrocession, signed reserves and IFRS 17 output come in through Accounting Center, tagged by treaty, underwriting year, line, layer, peril and cedant group; funds withheld run both ways, including the intragroup quota shares to the parent; the books hold US GAAP, IFRS 17, statutory and solvency, local GAAP, tax and management bases side by side. The people side is just as specific: regulated roles and their approvals, underwriting and claims authority letters, material risk takers with deferred pay, Bermuda work permits, and the Swiss employee council.",
+ "summary": "A Bermuda-led reinsurance group (Bermuda parent, UK, Swiss and US companies, plus an eliminations company) writing property catastrophe, specialty, casualty and life and health treaties. Treaty statements, retrocession, signed reserves and IFRS 17 output come in through Accounting Center, tagged by treaty, underwriting year, line, layer, peril and cedant group; funds withheld run both ways, including the intragroup quota shares to the parent; the books hold US GAAP, IFRS 17 (UK), statutory and solvency, local GAAP, tax and management bases side by side. The people side is just as specific: regulated roles and their approvals, underwriting and claims authority letters, material risk takers with deferred pay, Bermuda work permits, and the Swiss employee council.",
  "scenario": [
   "Treaties are priced and bound in the underwriting system; the treaty administration system books each cedant's quarterly statement and sends the technical account lines (premium, commission, brokerage, claims, reinstatements and funds withheld) to Workday through Accounting Center, with control totals by treaty and underwriting year.",
-  "Premium is estimated at inception from the estimated premium income and trued up as statements arrive a quarter late; unearned premium releases over each treaty's risk period; reserving actuaries set case reserve and IBNR movements each quarter and the batch posts only after the chief actuary signs it.",
+  "Premium is estimated at inception from the estimated premium income and trued up as statements arrive a quarter late; unearned premium releases over each treaty's risk period; case reserves come with the statements and claims advices, while the reserving actuaries set IBNR each quarter and that batch posts only after the chief actuary signs it.",
   "The UK and US companies cede 50 percent of their business to the Bermuda parent on a funds-withheld basis: the ceding company keeps the premium, credits interest quarterly, and the eliminations company removes it all at consolidation. Some cedants also withhold funds on their treaties with Example Re.",
   "The group buys outward property catastrophe retrocession; ceded premium, recoverables and recoveries come from the same treaty feed and show gross to net by line and underwriting year.",
-  "The IFRS 17 engine takes Workday's actuals and posts the liability for remaining coverage, incurred claims, contractual service margin and risk adjustment by cohort to the IFRS 17 book code; the cost center hierarchy splits directly attributable expenses into the insurance service result.",
+  "For the UK company, which reports under IFRS, the IFRS 17 engine takes Workday's actuals and posts the liability for remaining coverage, incurred claims, contractual service margin and risk adjustment by cohort to the IFRS 17 book code; the cost center hierarchy splits directly attributable expenses into the insurance service result.",
   "A sidecar fund backed by outside investors pays management and performance fees, billed from customer contracts in Workday.",
   "About 350 people in Hamilton, London, Zurich and New York under position management; underwriting, actuarial, catastrophe modelling and claims carry the most head count.",
   "Each regulator shapes the people side: senior managers and key function holders need approval before they start and a fitness and propriety review every year; underwriters bind only under a current authority letter; material risk takers have 40 percent of their incentive deferred with malus and clawback; staff without Bermudian status need a work permit before they start; the Swiss company consults its employee council.",
@@ -569,7 +569,7 @@
    "file": "ledger_accounts.csv",
    "method": "guided",
    "tb": "finance_core.ledger_accounts",
-   "what": "147 accounts. Assumed premium (proportional, non-proportional and reinstatements), retrocession ceded external and intragroup, funds withheld both ways with interest, reinsurance balances receivable and payable, unearned premium, case reserves, IBNR, claims handling, retrocession recoverables, deferred acquisition costs, IFRS 17 balances, third-party capital fees, deferred bonus for material risk takers and statistical accounts for estimated premium income and probable maximum loss.",
+   "what": "153 accounts. Assumed premium (proportional, non-proportional and reinstatements), retrocession ceded external and intragroup, funds withheld both ways with interest (outside cedants and retrocessionaires on their own accounts, the intragroup quota shares on separate accounts that eliminate), reinsurance balances receivable and payable, unearned premium, case reserves, IBNR, claims handling, retrocession recoverables, deferred acquisition costs, IFRS 17 balances, third-party capital fees, deferred bonus for material risk takers and statistical accounts for estimated premium income and probable maximum loss.",
    "tables": [
     "ledger_account",
     "ledger_account_type",
@@ -643,7 +643,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for every transaction; book codes for IFRS 17 (UK and Swiss companies), statutory and solvency, local GAAP, tax and management adjustments. The IFRS 17 engine posts only to its book code, from the same premium and claims actuals.",
+   "what": "Primary US GAAP book for every transaction; book codes for IFRS 17 (the UK company, which reports under IFRS), statutory and solvency, Swiss local GAAP, tax and management adjustments. The IFRS 17 engine posts only to its book code, from the same premium and claims actuals.",
    "tables": [
     "book"
    ],
@@ -887,7 +887,7 @@
    "method": "api",
    "tb": "jobs.job_families",
    "template": "job_family",
-   "what": "Twelve job families in four groups: underwriting and risk selection, actuarial and claims, control functions, and finance and operations.",
+   "what": "Thirteen job families in four groups: underwriting and risk selection, actuarial and claims, leadership and control functions, and finance and operations.",
    "tables": [
     "job_family"
    ],
@@ -1157,7 +1157,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "One package per company, one for underwriters and pricing actuaries (profit share and event allowance), one for material risk takers and executives (deferred incentive and shares), and one for summer students, each with its eligibility rule.",
+   "what": "One package per company and one for summer students. Each company package lists every plan a worker there could get; each plan then has its own eligibility rule, so only material risk takers get the deferred incentive (and not the annual one), only underwriters and pricing actuaries get the profit share, only work-permit holders get the Bermuda housing allowance and only modellers and claims managers get the event allowance.",
    "tables": [
     "compensation_package"
    ],
@@ -1429,7 +1429,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "Underwriting and claims authority letters that renew every year and switch binding and payment rights; UK senior manager approvals and certification function certificates; Bermuda approved persons and the approved loss reserve specialist; the Swiss responsible actuary; actuarial fellowship, insurance qualification and catastrophe model accreditation; and conduct, sanctions, fitness and propriety and data protection for everyone.",
+   "what": "Underwriting authority letters in two bands (band B, above USD 25m per treaty, makes the holder a material risk taker) and claims authority letters that renew every year and switch binding and payment rights; UK senior manager approvals and certification function certificates; the Bermuda fitness confirmation for directors and officers and the approved loss reserve specialist; the Swiss responsible actuary; actuarial fellowship, insurance qualification and catastrophe model accreditation; and conduct, sanctions, fitness and propriety and data protection for everyone.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -1661,7 +1661,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Approvals for every process the solution runs. Treaty batches need the technical accountant, reserve and IFRS 17 batches need the chief actuary, hires and job changes into regulated roles need regulatory compliance, and pay and one-off payments for material risk takers need the remuneration committee. Separation of duties is set on the processes, not as a step condition.",
+   "what": "Approvals for every process the solution runs. Treaty batches need the technical accountant, reserve and IFRS 17 batches need the chief actuary, hires and job changes into regulated roles need regulatory compliance, and pay and one-off payments for material risk takers need the remuneration committee. Separation of duties (no approving your own journal or payment) comes from the business process security policy, not a step condition. Hires in Bermuda wait for a work permit on the worker's visa record.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1886,7 +1886,7 @@
      "Category": "customer.customer_category",
      "Cedant group": {
       "via": "integrations",
-      "why": "The treaty feed tags each line with the cedant group alongside the customer"
+      "why": "The cedant group comes onto each line from the treaty's related worktags; the customer record does not hold it"
      }
     }
    },
@@ -2088,7 +2088,7 @@
    ]
   },
   "RC-03": {
-   "how": "Claims advices and statements post case reserve movements to 5010 and 2110 by treaty, underwriting year and peril; a reopened claim posts as a new movement on the same treaty, and the reserve movements report ties to the reserving system.",
+   "how": "Claims advices and statements on the treaty feed (XRE_JS_TREATY) post case reserve movements to 5010 and 2110 by treaty, underwriting year and peril; a reopened claim posts as a new movement on the same treaty, and the reserve movements report ties to the reserving system.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -2108,18 +2108,18 @@
    ]
   },
   "RC-05": {
-   "how": "Paid claims and cash calls post to 5000 against 2150 or 1200; the balance is paid to the cedant or broker in a settlement run, or netted against premium on the next statement; claims audits post to 5030.",
+   "how": "Paid claims and cash calls post to 5000 against 2150; the technical accountant pays the cedant or broker by ad hoc payment from the settlement account (1010), or nets the claim against premium on the next statement; receipts are matched to the treaty on bank reconciliation; claims audits post to 5030.",
    "bps": [
-    "settlement_run_event",
-    "customer_payment_application_event"
+    "ad_hoc_payment_event",
+    "bank_reconciliation"
    ],
    "tables": [
-    "settlement_run",
-    "customer_payment_application"
+    "ad_hoc_payment",
+    "bank_statement"
    ]
   },
   "RC-06": {
-   "how": "Retrocession premium from XRE_JS_RETRO posts to 4100 (4110 for the intragroup quota shares) against 2160; recoveries post to 5050 and 1230, unpaid recoverables to 1235; on the intragroup quota shares the ceding company keeps the premium on 2170 and credits interest on 5200 each quarter.",
+   "how": "Retrocession premium from XRE_JS_RETRO posts to 4100 (4110 for the intragroup quota shares) against 2160; recoveries post to 5050 and 1230, unpaid recoverables to 1235; on the intragroup quota shares the UK or US company books 4110 against 2171 and credits interest on 5205, the parent mirrors it on 4005, 1211 and 4425, and consolidation eliminates each pair.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_intercompany_event"
@@ -2130,7 +2130,7 @@
    ]
   },
   "RC-07": {
-   "how": "Investment managers' income and market values post monthly through XRE_JS_INVEST to 4400 and 4410; interest credited on funds withheld by cedants posts to 4420; bank statements reconcile the operating and settlement accounts, and collateral trust balances (1060) are confirmed with the trustees.",
+   "how": "Investment managers' income and realised gains post monthly through XRE_JS_INVEST to 4400 and 4410, and unrealised changes in market value to 3300 (OCI); interest credited on funds withheld by cedants posts to 4420; bank statements reconcile the operating and settlement accounts, and collateral trust balances (1060) are confirmed with the trustees.",
    "bps": [
     "bank_statement_load",
     "bank_reconciliation",
@@ -2156,11 +2156,11 @@
    ]
   },
   "RC-09": {
-   "how": "Each cedant's quarterly statement arrives in the treaty system and posts as one technical account: premium, commission, brokerage, claims, reinstatements and funds withheld lines tagged with the treaty and its related worktags. The net balance sits on 1200 or 2150 until it settles, and the technical account by treaty report shows it line by line.",
+   "how": "Each cedant's quarterly statement arrives in the treaty system and posts as one technical account: premium, commission, brokerage, claims, reinstatements and funds withheld lines tagged with the treaty and its related worktags. The net balance sits on 1200 or 2150 until the settlement is matched on bank reconciliation, and the technical account by treaty report shows it line by line.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
-    "customer_payment_application_event"
+    "bank_reconciliation"
    ],
    "tables": [
     "accounting_center_event",

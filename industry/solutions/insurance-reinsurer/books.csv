@@ -1,7 +1,7 @@
 Book code ID,Name,Basis,Companies,What goes in it
 XRE_BK_PRIMARY,Primary (US GAAP),Primary,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US;XRE_CO_ELIM,Every transaction; group reporting basis (short-duration contracts with unearned premium and loss reserves)
-XRE_BK_IFRS17,IFRS 17 adjustments,Adjustment,XRE_CO_UK;XRE_CO_CH,"Liability for remaining coverage and incurred claims, contractual service margin and risk adjustment from the IFRS 17 engine, by cohort"
+XRE_BK_IFRS17,IFRS 17 adjustments,Adjustment,XRE_CO_UK,"Liability for remaining coverage and incurred claims, contractual service margin and risk adjustment from the IFRS 17 engine, by cohort (the UK company reports under IFRS)"
 XRE_BK_STAT,Statutory and solvency adjustments,Adjustment,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US,"Bermuda statutory, Solvency II, Swiss statutory and US statutory differences (equalisation reserves, non-admitted assets, discounting)"
-XRE_BK_LOCAL,Local GAAP adjustments,Adjustment,XRE_CO_UK;XRE_CO_CH,FRS 102 and Swiss code of obligations differences for the local accounts
+XRE_BK_LOCAL,Local GAAP adjustments,Adjustment,XRE_CO_CH,Swiss code of obligations differences for the local accounts
 XRE_BK_TAX,Tax adjustments,Adjustment,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US,Book-to-tax differences (loss reserve discounting for tax and Bermuda corporate income tax)
 XRE_BK_MGMT,Management adjustments,Adjustment,XRE_CO_BM;XRE_CO_UK;XRE_CO_CH;XRE_CO_US;XRE_CO_ELIM,Underwriting-year views and reclassifications for the board that never reach statutory accounts

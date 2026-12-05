@@ -3,5 +3,5 @@ XRE_CU_001,Sample Mutual Insurance Co (example),XRE_CO_US,XRE_RG_NA,USD,Quarterl
 XRE_CU_002,Placeholder Assurance plc (example),XRE_CO_UK,XRE_RG_UKI,GBP,Quarterly account - 45 days,Strategic cedant,XRE_CG_PLACEHOLDER
 XRE_CU_003,Fictional Versicherung AG (example),XRE_CO_CH,XRE_RG_EUR,EUR,Quarterly account - 45 days,Standard cedant,XRE_CG_FICTIONAL
 XRE_CU_004,Invented Life Assurance Ltd (example),XRE_CO_CH,XRE_RG_EUR,CHF,Cash call - 14 days,Strategic cedant,XRE_CG_INVENTED_LIFE
-XRE_CU_005,Demo Fire and Marine KK (example),XRE_CO_BM,XRE_RG_JP,USD,Quarterly account - 45 days,Standard cedant,XRE_CG_DEMO_MARINE
-XRE_CU_006,Example Re Capital Partners Fund (example),XRE_CO_BM,XRE_RG_WORLD,USD,Net 30,Third-party capital vehicle,XRE_CG_ALL
+XRE_CU_005,Illustrative Fire and Marine KK (example),XRE_CO_BM,XRE_RG_JP,USD,Quarterly account - 45 days,Standard cedant,XRE_CG_ILLUS_MARINE
+XRE_CU_006,Example Re Capital Partners Fund (example),XRE_CO_BM,XRE_RG_WORLD,USD,Net 30,Third-party capital vehicle,

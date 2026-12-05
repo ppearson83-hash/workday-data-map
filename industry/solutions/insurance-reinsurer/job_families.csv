@@ -1,4 +1,5 @@
 Job family ID,Name,Summary,Effective date,Inactive
+XRE_JF_EXEC,Executive leadership,Leads the group and its companies; senior managers approved by each regulator.,2000-01-01,no
 XRE_JF_UW,Underwriting,Prices and writes treaties within written authority.,2000-01-01,no
 XRE_JF_CAT,Catastrophe and exposure management,Models natural catastrophe risk and keeps the group inside its risk appetite.,2000-01-01,no
 XRE_JF_CLIENT,Client management,Looks after cedant and broker relationships across renewals.,2000-01-01,no

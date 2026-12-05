@@ -5,13 +5,13 @@
  "industry": "insurance",
  "sub_sector": "reinsurer",
  "name": "Example Re: reinsurer solution",
- "summary": "A Bermuda-led reinsurance group (Bermuda parent, UK, Swiss and US companies, plus an eliminations company) writing property catastrophe, specialty, casualty and life and health treaties. Treaty statements, retrocession, signed reserves and IFRS 17 output come in through Accounting Center, tagged by treaty, underwriting year, line, layer, peril and cedant group; funds withheld run both ways, including the intragroup quota shares to the parent; the books hold US GAAP, IFRS 17, statutory and solvency, local GAAP, tax and management bases side by side. The people side is just as specific: regulated roles and their approvals, underwriting and claims authority letters, material risk takers with deferred pay, Bermuda work permits, and the Swiss employee council.",
+ "summary": "A Bermuda-led reinsurance group (Bermuda parent, UK, Swiss and US companies, plus an eliminations company) writing property catastrophe, specialty, casualty and life and health treaties. Treaty statements, retrocession, signed reserves and IFRS 17 output come in through Accounting Center, tagged by treaty, underwriting year, line, layer, peril and cedant group; funds withheld run both ways, including the intragroup quota shares to the parent; the books hold US GAAP, IFRS 17 (UK), statutory and solvency, local GAAP, tax and management bases side by side. The people side is just as specific: regulated roles and their approvals, underwriting and claims authority letters, material risk takers with deferred pay, Bermuda work permits, and the Swiss employee council.",
  "scenario": [
   "Treaties are priced and bound in the underwriting system; the treaty administration system books each cedant's quarterly statement and sends the technical account lines (premium, commission, brokerage, claims, reinstatements and funds withheld) to Workday through Accounting Center, with control totals by treaty and underwriting year.",
-  "Premium is estimated at inception from the estimated premium income and trued up as statements arrive a quarter late; unearned premium releases over each treaty's risk period; reserving actuaries set case reserve and IBNR movements each quarter and the batch posts only after the chief actuary signs it.",
+  "Premium is estimated at inception from the estimated premium income and trued up as statements arrive a quarter late; unearned premium releases over each treaty's risk period; case reserves come with the statements and claims advices, while the reserving actuaries set IBNR each quarter and that batch posts only after the chief actuary signs it.",
   "The UK and US companies cede 50 percent of their business to the Bermuda parent on a funds-withheld basis: the ceding company keeps the premium, credits interest quarterly, and the eliminations company removes it all at consolidation. Some cedants also withhold funds on their treaties with Example Re.",
   "The group buys outward property catastrophe retrocession; ceded premium, recoverables and recoveries come from the same treaty feed and show gross to net by line and underwriting year.",
-  "The IFRS 17 engine takes Workday's actuals and posts the liability for remaining coverage, incurred claims, contractual service margin and risk adjustment by cohort to the IFRS 17 book code; the cost center hierarchy splits directly attributable expenses into the insurance service result.",
+  "For the UK company, which reports under IFRS, the IFRS 17 engine takes Workday's actuals and posts the liability for remaining coverage, incurred claims, contractual service margin and risk adjustment by cohort to the IFRS 17 book code; the cost center hierarchy splits directly attributable expenses into the insurance service result.",
   "A sidecar fund backed by outside investors pays management and performance fees, billed from customer contracts in Workday.",
   "About 350 people in Hamilton, London, Zurich and New York under position management; underwriting, actuarial, catastrophe modelling and claims carry the most head count.",
   "Each regulator shapes the people side: senior managers and key function holders need approval before they start and a fitness and propriety review every year; underwriters bind only under a current authority letter; material risk takers have 40 percent of their incentive deferred with malus and clawback; staff without Bermudian status need a work permit before they start; the Swiss company consults its employee council.",
@@ -1616,8 +1616,8 @@
        "XRE_CG_ALL"
       ],
       [
-       "XRE_CG_DEMO_MARINE",
-       "Demo Fire and Marine Group (example)",
+       "XRE_CG_ILLUS_MARINE",
+       "Illustrative Fire and Marine Group (example)",
        "Cedant group",
        "XRE_CG_ALL"
       ],
@@ -1852,8 +1852,8 @@
        "50 percent of mortality risk above retention; reserves deposited back with the cedant"
       ],
       [
-       "XRE_TR_27_DFM_MARINE_SURP",
-       "Demo Fire and Marine marine surplus (UY 2027)",
+       "XRE_TR_27_IFM_MARINE_SURP",
+       "Illustrative Fire and Marine marine surplus (UY 2027)",
        "Treaty",
        "Assumed",
        "XRE_UY_2027",
@@ -1861,7 +1861,7 @@
        "XRE_PRD_SURPLUS",
        "XRE_LYR_PRORATA",
        "XRE_PRL_ALL",
-       "XRE_CG_DEMO_MARINE",
+       "XRE_CG_ILLUS_MARINE",
        "XRE_CO_BM",
        "no",
        "USD",
@@ -1889,7 +1889,7 @@
        "Treaty",
        "Intragroup retrocession",
        "XRE_UY_2027",
-       "XRE_LOB_CASUALTY",
+       "",
        "XRE_PRD_QS",
        "XRE_LYR_PRORATA",
        "XRE_PRL_NA",
@@ -1897,7 +1897,7 @@
        "XRE_CO_UK",
        "yes",
        "GBP",
-       "50 percent of the UK company's book ceded to Example Re Ltd; premium kept as funds withheld, interest credited quarterly; eliminated at consolidation"
+       "50 percent of the UK company's book ceded to Example Re Ltd; premium kept as funds withheld, interest credited quarterly; eliminated at consolidation; covers every line, so the feed tags each cession with the underlying line of business"
       ],
       [
        "XRE_TR_27_IG_US_QS",
@@ -1905,7 +1905,7 @@
        "Treaty",
        "Intragroup retrocession",
        "XRE_UY_2027",
-       "XRE_LOB_CASUALTY",
+       "",
        "XRE_PRD_QS",
        "XRE_LYR_PRORATA",
        "XRE_PRL_NA",
@@ -1913,7 +1913,7 @@
        "XRE_CO_US",
        "yes",
        "USD",
-       "50 percent of the US company's book ceded to Example Re Ltd; funds withheld; eliminated at consolidation"
+       "50 percent of the US company's book ceded to Example Re Ltd; funds withheld; eliminated at consolidation; covers every line, so the feed tags each cession with the underlying line of business"
       ],
       [
        "XRE_TR_27_RETRO_CAT",
@@ -2734,7 +2734,7 @@
    "file": "ledger_accounts.csv",
    "method": "guided",
    "tb": "finance_core.ledger_accounts",
-   "what": "147 accounts. Assumed premium (proportional, non-proportional and reinstatements), retrocession ceded external and intragroup, funds withheld both ways with interest, reinsurance balances receivable and payable, unearned premium, case reserves, IBNR, claims handling, retrocession recoverables, deferred acquisition costs, IFRS 17 balances, third-party capital fees, deferred bonus for material risk takers and statistical accounts for estimated premium income and probable maximum loss.",
+   "what": "153 accounts. Assumed premium (proportional, non-proportional and reinstatements), retrocession ceded external and intragroup, funds withheld both ways with interest (outside cedants and retrocessionaires on their own accounts, the intragroup quota shares on separate accounts that eliminate), reinsurance balances receivable and payable, unearned premium, case reserves, IBNR, claims handling, retrocession recoverables, deferred acquisition costs, IFRS 17 balances, third-party capital fees, deferred bonus for material risk takers and statistical accounts for estimated premium income and probable maximum loss.",
    "tables": [
     "ledger_account",
     "ledger_account_type",
@@ -2871,7 +2871,7 @@
        "XRE_S_REBAL",
        "Customer;Treaty;Underwriting year;Cedant group",
        "D6",
-       "Net technical account balance due from each cedant, cleared when the quarterly statement settles"
+       "Net technical account balance due from each cedant; cleared when the settlement is matched on bank reconciliation"
       ],
       [
        "1205",
@@ -2887,9 +2887,18 @@
        "Funds withheld by cedants",
        "Asset",
        "XRE_S_REBAL",
-       "Customer;Treaty;Underwriting year;Intercompany affiliate",
+       "Customer;Treaty;Underwriting year",
        "D6",
-       "Premium the cedant keeps as security; earns interest at the treaty rate; intragroup balances carry the intercompany affiliate"
+       "Premium an outside cedant keeps as security under the treaty; earns interest at the treaty rate"
+      ],
+      [
+       "1211",
+       "Funds withheld by group companies (intragroup)",
+       "Asset",
+       "XRE_S_REBAL",
+       "Treaty;Underwriting year;Intercompany affiliate",
+       "D8",
+       "The parent's side of the intragroup quota shares: premium the UK and US companies keep; eliminated against 2171"
       ],
       [
        "1215",
@@ -3168,7 +3177,7 @@
        "XRE_S_RESERVES",
        "Treaty;Underwriting year;Line of business;Peril;Cedant group",
        "D5",
-       "Claims reported by cedants on their statements and claims advices"
+       "Case reserves reported by cedants on statements and claims advices, through the treaty feed"
       ],
       [
        "2120",
@@ -3177,7 +3186,7 @@
        "XRE_S_RESERVES",
        "Underwriting year;Line of business",
        "D5",
-       "Set by the reserving actuaries each quarter and signed off by the chief actuary"
+       "Set by the reserving actuaries each quarter and posted only after the chief actuary signs the run"
       ],
       [
        "2130",
@@ -3235,12 +3244,21 @@
       ],
       [
        "2170",
-       "Funds withheld on retrocession ceded",
+       "Funds withheld on retrocession ceded - external",
+       "Liability",
+       "XRE_S_REPAY",
+       "Treaty;Underwriting year",
+       "D6",
+       "Premium kept back from outside retrocessionaires as security"
+      ],
+      [
+       "2171",
+       "Funds withheld on intragroup retrocession",
        "Liability",
        "XRE_S_REPAY",
        "Treaty;Underwriting year;Intercompany affiliate",
-       "D6",
-       "Premium kept back from the retrocessionaire (the parent for the intragroup quota share); interest credited quarterly"
+       "D8",
+       "The UK and US companies' side of the intragroup quota shares; interest credited quarterly; eliminated against 1211"
       ],
       [
        "2180",
@@ -3459,6 +3477,15 @@
        "One line per treaty, underwriting year and quarter from the treaty statements"
       ],
       [
+       "4005",
+       "Gross assumed premium written - intragroup",
+       "Revenue",
+       "XRE_S_PREMIUM",
+       "Treaty;Underwriting year;Line of business;Intercompany affiliate;Revenue category",
+       "D8",
+       "The parent's side of the intragroup quota shares; eliminated against 4110"
+      ],
+      [
        "4010",
        "Gross assumed premium written - non-proportional",
        "Revenue",
@@ -3562,9 +3589,18 @@
        "Interest income on funds withheld",
        "Revenue",
        "XRE_S_INVRES",
-       "Customer;Treaty;Intercompany affiliate",
+       "Customer;Treaty",
        "D6",
-       "Interest the cedant credits on funds it holds back"
+       "Interest outside cedants credit on funds they hold back"
+      ],
+      [
+       "4425",
+       "Interest income on intragroup funds withheld",
+       "Revenue",
+       "XRE_S_INVRES",
+       "Treaty;Intercompany affiliate",
+       "D8",
+       "Eliminated against 5205"
       ],
       [
        "5000",
@@ -3574,6 +3610,15 @@
        "Customer;Treaty;Underwriting year;Line of business;Layer;Peril;Cedant group",
        "D1",
        "Paid claims from treaty statements and cash calls"
+      ],
+      [
+       "5005",
+       "Claims incurred - intragroup assumed",
+       "Expense",
+       "XRE_S_CLAIMS",
+       "Treaty;Underwriting year;Line of business;Intercompany affiliate",
+       "D8",
+       "The parent's share of the UK and US companies' claims; eliminated against intragroup recoveries on 5050"
       ],
       [
        "5010",
@@ -3616,9 +3661,9 @@
        "Retrocession recoveries - paid",
        "Expense",
        "XRE_S_CLAIMS",
-       "Treaty;Underwriting year;Line of business;Peril",
+       "Treaty;Underwriting year;Line of business;Peril;Intercompany affiliate",
        "D6",
-       "Contra expense: recoveries billed to retrocessionaires"
+       "Contra expense: recoveries billed to retrocessionaires; intragroup recoveries carry the affiliate"
       ],
       [
        "5060",
@@ -3667,12 +3712,21 @@
       ],
       [
        "5200",
-       "Interest credited on funds withheld",
+       "Interest credited on funds withheld - external",
+       "Expense",
+       "XRE_S_INVRES",
+       "Treaty",
+       "D6",
+       "Interest the ceding company pays on funds it holds back"
+      ],
+      [
+       "5205",
+       "Interest credited on intragroup funds withheld",
        "Expense",
        "XRE_S_INVRES",
        "Treaty;Intercompany affiliate",
-       "D6",
-       "Interest the ceding company pays on funds it holds back"
+       "D8",
+       "Eliminated against 4425"
       ],
       [
        "5210",
@@ -4174,7 +4228,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "Primary US GAAP book for every transaction; book codes for IFRS 17 (UK and Swiss companies), statutory and solvency, local GAAP, tax and management adjustments. The IFRS 17 engine posts only to its book code, from the same premium and claims actuals.",
+   "what": "Primary US GAAP book for every transaction; book codes for IFRS 17 (the UK company, which reports under IFRS), statutory and solvency, Swiss local GAAP, tax and management adjustments. The IFRS 17 engine posts only to its book code, from the same premium and claims actuals.",
    "tables": [
     "book"
    ],
@@ -4224,8 +4278,8 @@
        "XRE_BK_IFRS17",
        "IFRS 17 adjustments",
        "Adjustment",
-       "XRE_CO_UK;XRE_CO_CH",
-       "Liability for remaining coverage and incurred claims, contractual service margin and risk adjustment from the IFRS 17 engine, by cohort"
+       "XRE_CO_UK",
+       "Liability for remaining coverage and incurred claims, contractual service margin and risk adjustment from the IFRS 17 engine, by cohort (the UK company reports under IFRS)"
       ],
       [
        "XRE_BK_STAT",
@@ -4238,8 +4292,8 @@
        "XRE_BK_LOCAL",
        "Local GAAP adjustments",
        "Adjustment",
-       "XRE_CO_UK;XRE_CO_CH",
-       "FRS 102 and Swiss code of obligations differences for the local accounts"
+       "XRE_CO_CH",
+       "Swiss code of obligations differences for the local accounts"
       ],
       [
        "XRE_BK_TAX",
@@ -4784,11 +4838,6 @@
        "XRE_CUC_TPC",
        "Third-party capital vehicle",
        "Fee invoices only; no treaty balances"
-      ],
-      [
-       "XRE_CUC_INTRAGROUP",
-       "Group company",
-       "Intragroup retrocession settled through intercompany; eliminated at consolidation"
       ]
      ]
     },
@@ -4884,7 +4933,7 @@
       [
        "XRE_PR_STANDARD",
        "Unapplied cash",
-       "Cedant or fund payment not yet matched",
+       "Fee payment from the sidecar fund not yet matched",
        "1010"
       ],
       [
@@ -4993,31 +5042,37 @@
        "XRE_PR_TECH",
        "Accounting Center: paid claims",
        "Paid claim lines and cash calls",
-       "5000 against 2150 or 1200"
+       "5000 against 2150 (5005 in the parent for intragroup claims)"
       ],
       [
        "XRE_PR_TECH",
        "Accounting Center: funds withheld",
-       "Premium the cedant keeps back",
+       "Premium an outside cedant keeps back",
        "1210 instead of 1200; interest to 4420"
       ],
       [
        "XRE_PR_TECH",
        "Accounting Center: retrocession",
        "Ceded premium and recoveries from the retrocession feed",
-       "4100 or 4110 against 2160; recoveries 5050 against 1230; funds withheld kept by the ceding company on 2170 with interest on 5200"
+       "4100 against 2160 (outside retrocessionaires keep funds on 2170, interest 5200); intragroup cessions 4110 against 2171 with interest on 5205, mirrored in the parent on 4005, 1211 and 4425; recoveries 5050 against 1230"
       ],
       [
        "XRE_PR_TECH",
        "Accounting Center: reserves",
-       "Signed case reserve and IBNR movements",
-       "5010 and 5020 against 2110 and 2120"
+       "Case reserves from treaty statements and claims advices; IBNR and ULAE from the signed reserving run",
+       "5010 and 2110 (treaty feed); 5020 and 2120 and 5040 and 2130 (reserving feed)"
       ],
       [
        "XRE_PR_TECH",
        "Accounting Center: IFRS 17 measurement",
        "IFRS 17 engine output by cohort (IFRS 17 book code only)",
        "2500, 2510, 2520, 2530, 1600 and 7100"
+      ],
+      [
+       "XRE_PR_TECH",
+       "Bank reconciliation: cedant settlement",
+       "Cedant and broker receipts and payments on the settlement account, matched by treaty on bank reconciliation",
+       "1010 against 1200 or 2150"
       ]
      ]
     }
@@ -5033,7 +5088,7 @@
    "method": "api",
    "tb": "jobs.job_families",
    "template": "job_family",
-   "what": "Twelve job families in four groups: underwriting and risk selection, actuarial and claims, control functions, and finance and operations.",
+   "what": "Thirteen job families in four groups: underwriting and risk selection, actuarial and claims, leadership and control functions, and finance and operations.",
    "tables": [
     "job_family"
    ],
@@ -5084,6 +5139,13 @@
       "Inactive"
      ],
      "lines": [
+      [
+       "XRE_JF_EXEC",
+       "Executive leadership",
+       "Leads the group and its companies; senior managers approved by each regulator.",
+       "2000-01-01",
+       "no"
+      ],
       [
        "XRE_JF_UW",
        "Underwriting",
@@ -5199,9 +5261,9 @@
       ],
       [
        "XRE_JFG_CONTROL",
-       "Control functions",
-       "Second-line and legal jobs.",
-       "XRE_JF_RISK;XRE_JF_LEGAL",
+       "Leadership and control functions",
+       "Executive, second-line and legal jobs.",
+       "XRE_JF_EXEC;XRE_JF_RISK;XRE_JF_LEGAL",
        "2000-01-01",
        "no"
       ],
@@ -5917,7 +5979,7 @@
        "XRE_JP_CEO",
        "Group Chief Executive Officer",
        "Leads the group; senior manager approved by each regulator.",
-       "XRE_JF_UW",
+       "XRE_JF_EXEC",
        "Chief executive",
        "XRE_JC_KEYFN",
        "no",
@@ -6003,7 +6065,7 @@
        "Owns cedant and broker relationships through the renewal season.",
        "XRE_JF_CLIENT",
        "Individual contributor",
-       "XRE_JC_RISKTAKER",
+       "XRE_JC_TECHNICAL",
        "yes",
        "2000-01-01",
        "no"
@@ -6596,7 +6658,7 @@
     "eligibility_rules.csv"
    ],
    "method": "guided",
-   "what": "One package per company, one for underwriters and pricing actuaries (profit share and event allowance), one for material risk takers and executives (deferred incentive and shares), and one for summer students, each with its eligibility rule.",
+   "what": "One package per company and one for summer students. Each company package lists every plan a worker there could get; each plan then has its own eligibility rule, so only material risk takers get the deferred incentive (and not the annual one), only underwriters and pricing actuaries get the profit share, only work-permit holders get the Bermuda housing allowance and only modellers and claims managers get the event allowance.",
    "tables": [
     "compensation_package"
    ],
@@ -6647,44 +6709,30 @@
       [
        "XRE_PKG_BM",
        "Bermuda employees",
-       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2",
-       "XRE_SAL_BM;XRE_BP_ANNUAL;XRE_MP_ANNUAL;XRE_ALW_HOUSING;XRE_ALW_STUDY",
+       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2;XRE_GR_E1",
+       "XRE_SAL_BM;XRE_ALW_HOUSING;XRE_BP_ANNUAL;XRE_BP_MRT;XRE_BP_UWYEAR;XRE_MP_ANNUAL;XRE_ALW_STUDY;XRE_ALW_EVENT;XRE_SP_PSU;XRE_SP_DEFERRED",
        "XRE_ER_BM"
       ],
       [
        "XRE_PKG_UK",
        "UK employees",
-       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2",
-       "XRE_SAL_UK;XRE_BP_ANNUAL;XRE_MP_ANNUAL;XRE_ALW_STUDY",
+       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2;XRE_GR_E1",
+       "XRE_SAL_UK;XRE_BP_ANNUAL;XRE_BP_MRT;XRE_BP_UWYEAR;XRE_MP_ANNUAL;XRE_ALW_STUDY;XRE_ALW_EVENT;XRE_SP_PSU;XRE_SP_DEFERRED",
        "XRE_ER_UK"
       ],
       [
        "XRE_PKG_CH",
        "Swiss employees",
-       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2",
-       "XRE_SAL_CH;XRE_BP_ANNUAL;XRE_MP_ANNUAL;XRE_ALW_STUDY",
+       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2;XRE_GR_E1",
+       "XRE_SAL_CH;XRE_BP_ANNUAL;XRE_BP_MRT;XRE_BP_UWYEAR;XRE_MP_ANNUAL;XRE_ALW_STUDY;XRE_ALW_EVENT;XRE_SP_PSU;XRE_SP_DEFERRED",
        "XRE_ER_CH"
       ],
       [
        "XRE_PKG_US",
        "US employees",
-       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2",
-       "XRE_SAL_US;XRE_BP_ANNUAL;XRE_MP_ANNUAL;XRE_ALW_STUDY",
+       "XRE_GR_IC1;XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2;XRE_GR_E1",
+       "XRE_SAL_US;XRE_BP_ANNUAL;XRE_BP_MRT;XRE_BP_UWYEAR;XRE_MP_ANNUAL;XRE_ALW_STUDY;XRE_ALW_EVENT;XRE_SP_PSU;XRE_SP_DEFERRED",
        "XRE_ER_US"
-      ],
-      [
-       "XRE_PKG_UW",
-       "Underwriters and pricing actuaries",
-       "XRE_GR_IC2;XRE_GR_IC3;XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M2",
-       "XRE_BP_UWYEAR;XRE_ALW_EVENT",
-       "XRE_ER_UWYEAR"
-      ],
-      [
-       "XRE_PKG_MRT",
-       "Material risk takers and executives",
-       "XRE_GR_IC4;XRE_GR_IC5;XRE_GR_M1;XRE_GR_M2;XRE_GR_E1",
-       "XRE_BP_MRT;XRE_SP_DEFERRED;XRE_SP_PSU;XRE_MP_ANNUAL",
-       "XRE_ER_MRT"
       ],
       [
        "XRE_PKG_STUDENT",
@@ -6725,18 +6773,38 @@
       ],
       [
        "XRE_ER_UWYEAR",
-       "Underwriting year profit share",
-       "Job family is Underwriting, or the job profile is Pricing Actuary"
+       "Underwriting year profit share (plan rule)",
+       "Job profile is Treaty Underwriter, Life and Health Treaty Underwriter, Head of Treaty Underwriting or Pricing Actuary"
       ],
       [
        "XRE_ER_MRT",
-       "Material risk takers",
-       "Worker is on the current material risk taker list (job category Key function holder, or an underwriting authority above USD 25m per treaty), or the management level is Executive vice president or above"
+       "Material risk takers (plan rule for the deferred incentive and deferred shares)",
+       "XRE CF Is Material Risk Taker is true"
       ],
       [
        "XRE_ER_STUDENT",
        "Summer students",
        "Worker type is Temporary"
+      ],
+      [
+       "XRE_ER_ANNUAL",
+       "Annual incentive (plan rule)",
+       "Regular or fixed-term employee and XRE CF Is Material Risk Taker is false"
+      ],
+      [
+       "XRE_ER_HOUSING",
+       "Bermuda housing allowance (plan rule)",
+       "Company is Example Re Ltd and the worker holds a current Bermuda work permit"
+      ],
+      [
+       "XRE_ER_EVENT",
+       "Catastrophe event response allowance (plan rule)",
+       "Job profile is Catastrophe Risk Modeller or Reinsurance Claims Manager"
+      ],
+      [
+       "XRE_ER_PSU",
+       "Performance share units (plan rule)",
+       "Management level is Director or above"
       ]
      ]
     }
@@ -7587,7 +7655,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "Underwriting and claims authority letters that renew every year and switch binding and payment rights; UK senior manager approvals and certification function certificates; Bermuda approved persons and the approved loss reserve specialist; the Swiss responsible actuary; actuarial fellowship, insurance qualification and catastrophe model accreditation; and conduct, sanctions, fitness and propriety and data protection for everyone.",
+   "what": "Underwriting authority letters in two bands (band B, above USD 25m per treaty, makes the holder a material risk taker) and claims authority letters that renew every year and switch binding and payment rights; UK senior manager approvals and certification function certificates; the Bermuda fitness confirmation for directors and officers and the approved loss reserve specialist; the Swiss responsible actuary; actuarial fellowship, insurance qualification and catastrophe model accreditation; and conduct, sanctions, fitness and propriety and data protection for everyone.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -7674,11 +7742,19 @@
      "lines": [
       [
        "XRE_CERT_UW_AUTH",
-       "Underwriting authority letter",
+       "Underwriting authority letter - band A (up to USD 25m per treaty)",
        "XRE_CI_INTERNAL",
        "12",
-       "XRE_JP_CUO;XRE_JP_UW_HEAD;XRE_JP_UW_TREATY;XRE_JP_UW_LH",
+       "XRE_JP_UW_TREATY;XRE_JP_UW_LH",
        "Written authority by line, limit and territory; the underwriting system blocks binding without a current letter, and a lapsed letter takes binding rights away the same day"
+      ],
+      [
+       "XRE_CERT_UW_AUTH_B",
+       "Underwriting authority letter - band B (above USD 25m per treaty)",
+       "XRE_CI_INTERNAL",
+       "12",
+       "XRE_JP_CUO;XRE_JP_UW_HEAD",
+       "Larger lines need band B; holding it makes the worker a material risk taker, so the deferred incentive applies"
       ],
       [
        "XRE_CERT_CLAIMS_AUTH",
@@ -7706,11 +7782,11 @@
       ],
       [
        "XRE_CERT_BM_APPROVED",
-       "Bermuda approved person",
+       "Bermuda officer and director fitness confirmation",
        "XRE_CI_BM_REG",
        "12",
        "XRE_JP_CEO;XRE_JP_CFO;XRE_JP_CRO;XRE_JP_CUO;XRE_JP_COMPLIANCE",
-       "Directors and officers of a Bermuda insurer are notified to the supervisor and confirmed fit and proper each year"
+       "Directors and senior officers of a Bermuda insurer are notified to the supervisor; the firm confirms each year that they remain fit and proper"
       ],
       [
        "XRE_CERT_LRS",
@@ -8458,7 +8534,7 @@
        "Set Up: Currency Rates",
        "XRE Finance Setup Admin",
        "View and modify",
-       "Get and put"
+       "None"
       ],
       [
        "Set Up: Company Accounting",
@@ -8525,12 +8601,6 @@
        "XRE Technical Accountant",
        "View only",
        "None"
-      ],
-      [
-       "Process: Customer Contract - View",
-       "XRE Treaty Integrations",
-       "None",
-       "Get and put"
       ],
       [
        "Process: Revenue Schedule - View",
@@ -9413,6 +9483,30 @@
        "XRE Regulatory Compliance",
        "View and modify",
        "None"
+      ],
+      [
+       "Set Up: Currency Rates",
+       "XRE Treaty Integrations",
+       "None",
+       "Get and put"
+      ],
+      [
+       "Worker Data: Performance Reviews",
+       "XRE Regulatory Compliance",
+       "View only",
+       "None"
+      ],
+      [
+       "Process: Ad Hoc Payment Settlement",
+       "XRE Technical Accountant",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Process: Ad Hoc Payment - View",
+       "XRE Controller",
+       "View only",
+       "None"
       ]
      ]
     }
@@ -9424,7 +9518,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Approvals for every process the solution runs. Treaty batches need the technical accountant, reserve and IFRS 17 batches need the chief actuary, hires and job changes into regulated roles need regulatory compliance, and pay and one-off payments for material risk takers need the remuneration committee. Separation of duties is set on the processes, not as a step condition.",
+   "what": "Approvals for every process the solution runs. Treaty batches need the technical accountant, reserve and IFRS 17 batches need the chief actuary, hires and job changes into regulated roles need regulatory compliance, and pay and one-off payments for material risk takers need the remuneration committee. Separation of duties (no approving your own journal or payment) comes from the business process security policy, not a step condition. Hires in Bermuda wait for a work permit on the worker's visa record.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -9602,7 +9696,7 @@
        "Initiate",
        "XRE Credit Controller",
        "",
-       "Cedant settlements are matched to the treaty balance on account 1200"
+       "Fee payments from the sidecar fund; cedant settlements are matched by treaty on bank reconciliation"
       ],
       [
        "bad_debt_write_off_event",
@@ -9658,7 +9752,7 @@
        "Initiate",
        "XRE AP Specialist",
        "",
-       "Supplier payments; claims payments to cedants come from the technical accounting team"
+       "Supplier payments; claims payments to cedants go out as ad hoc payments"
       ],
       [
        "settlement_run_event",
@@ -9682,7 +9776,7 @@
        "Approve",
        "XRE Controller",
        "",
-       "Separation of duties: set on the process so the initiator cannot approve their own journal"
+       "Separation of duties comes from the business process security policy: the initiator cannot approve their own journal (not a step condition)"
       ],
       [
        "accounting_journal_event",
@@ -9797,6 +9891,30 @@
        ""
       ],
       [
+       "ad_hoc_payment_event",
+       "1",
+       "Initiate",
+       "XRE Technical Accountant",
+       "",
+       "Claims and balance payments to cedants and brokers from the settlement account"
+      ],
+      [
+       "ad_hoc_payment_event",
+       "2",
+       "Approve",
+       "XRE Controller",
+       "",
+       "The payer cannot approve their own payment (business process security policy)"
+      ],
+      [
+       "ad_hoc_payment_event",
+       "3",
+       "Approve",
+       "XRE CFO",
+       "Payment above 10000000 USD",
+       ""
+      ],
+      [
        "ledger_account_event",
        "1",
        "Initiate",
@@ -9895,6 +10013,14 @@
       [
        "hire",
        "4",
+       "Approve",
+       "XRE HR Partner",
+       "Location is Example Re Hamilton and the worker has no Bermudian status",
+       "A current Bermuda work permit must be on the worker's visa record before the hire completes"
+      ],
+      [
+       "hire",
+       "5",
        "To do",
        "XRE People Integrations",
        "",
@@ -9969,7 +10095,7 @@
        "3",
        "Approve",
        "XRE Remuneration Committee Secretary",
-       "Worker is a material risk taker",
+       "XRE CF Is Material Risk Taker is true",
        ""
       ],
       [
@@ -10001,7 +10127,7 @@
        "3",
        "Approve",
        "XRE Remuneration Committee Secretary",
-       "Worker is a material risk taker",
+       "XRE CF Is Material Risk Taker is true",
        ""
       ],
       [
@@ -10198,14 +10324,14 @@
       ],
       [
        "XRE CF Days Past Settlement",
-       "Customer",
+       "Journal line",
        "Date difference",
-       "Days from the treaty balance's settlement date to today for unsettled balances",
+       "Days from the statement accounting date plus the 45-day settlement term to today, for open items on accounts 1200 and 2150",
        "XRE Reinsurance balances ageing"
       ],
       [
        "XRE CF Settlement Ageing Band",
-       "Customer",
+       "Journal line",
        "Evaluate expression",
        "Not due / 1-30 / 31-90 / 91-180 / Over 180 from XRE CF Days Past Settlement",
        "XRE Reinsurance balances ageing"
@@ -10242,7 +10368,7 @@
        "XRE CF Is Material Risk Taker",
        "Worker",
        "True or false",
-       "True when the job category is Key function holder, the worker holds an underwriting authority letter above USD 25m per treaty, or the management level is Executive vice president or above",
+       "True when the job category is Key function holder, the worker holds a current band B underwriting authority letter (above USD 25m per treaty), or the management level is Executive vice president or above",
        "XRE Material risk takers and deferred awards"
       ],
       [
@@ -10344,7 +10470,7 @@
        "Funds withheld move only by premium withheld, interest and release",
        "Journal line",
        "Company; treaty; period",
-       "Treaty; intercompany affiliate; opening 1210 and 2170; withheld; interest 4420 and 5200; released; closing",
+       "Treaty; intercompany affiliate; opening 1210 1211 2170 2171; withheld; interest 4420 4425 5200 5205; released; closing",
        "XRE Technical Accountant"
       ],
       [
@@ -10373,10 +10499,10 @@
       ],
       [
        "XRE Reinsurance balances ageing",
-       "Cedant balances and payments apply to the right treaty",
-       "Customer",
+       "Cedant balances post to the right treaty and clear when settlement is matched",
+       "Journal line",
        "Company; as-of date",
-       "Cedant; cedant group; treaty; XRE CF Settlement Ageing Band; balance",
+       "Customer; cedant group; treaty; account 1200 or 2150; XRE CF Settlement Ageing Band; open amount",
        "XRE Credit Controller"
       ],
       [
@@ -10392,7 +10518,7 @@
        "Intercompany balances and intragroup retrocession agree between companies",
        "Journal line",
        "Period",
-       "Company; intercompany affiliate; accounts 1500 2400 1210 2170 4110; difference",
+       "Company; intercompany affiliate; accounts 1500 2400 1211 2171 4005 4110 4425 5205; difference",
        "XRE Controller"
       ],
       [
@@ -10522,7 +10648,7 @@
        "XRE_INT_TREATY",
        "Inbound",
        "Treaty administration system",
-       "Technical accounts for assumed and retroceded treaties: premium, commission, brokerage, claims, reinstatements and funds withheld; new treaty worktag values",
+       "Technical accounts for assumed and retroceded treaties: premium, commission, brokerage, paid claims, case reserves, reinstatements and funds withheld; new treaty worktag values",
        "Accounting Center batch (journal sources XRE_JS_TREATY and XRE_JS_RETRO); Treaty worktag",
        "Accounting Center import with control totals by treaty and underwriting year; new treaties through Put_Custom_Worktag",
        "Daily (statements booked as they are processed; quarter-end cut-off)"
@@ -10531,7 +10657,7 @@
        "XRE_INT_RESERVING",
        "Inbound",
        "Actuarial reserving system",
-       "Case reserve and IBNR movements after the chief actuary signs the run",
+       "IBNR and unallocated claims handling movements after the chief actuary signs the run (case reserves come on the treaty feed)",
        "Accounting Center batch (journal source XRE_JS_RESERVES)",
        "Accounting Center import; the batch waits for the chief actuary's approval",
        "Quarterly"
@@ -10549,7 +10675,7 @@
        "XRE_INT_INVEST",
        "Inbound",
        "Investment managers",
-       "Investment income and market values",
+       "Investment income, realised gains and unrealised changes in market value (to OCI)",
        "Journal (journal source XRE_JS_INVEST)",
        "Journal import",
        "Monthly"
@@ -10567,8 +10693,8 @@
        "XRE_INT_BANK_OUT",
        "Outbound",
        "Banks",
-       "Claims and balance payments to cedants and brokers, supplier payments",
-       "Settlement run",
+       "Claims and balance payments to cedants and brokers (ad hoc payments), supplier payments",
+       "Settlement run; ad hoc payment",
        "pain.001 payment file through the integration engine (FIN-012)",
        "Each payment run"
       ],
@@ -10673,7 +10799,7 @@
        "XRE_JS_TREATY",
        "Treaty statements - premium commission and claims",
        "Technical accounts from the treaty administration system",
-       "One line per treaty, underwriting year, quarter and entry type (premium, commission, brokerage, claims, funds withheld)",
+       "One line per treaty, underwriting year, quarter and entry type (premium, commission, brokerage, paid claims, case reserves, funds withheld)",
        "XRE_INT_TREATY"
       ],
       [
@@ -10685,8 +10811,8 @@
       ],
       [
        "XRE_JS_RESERVES",
-       "Actuarial reserves and IBNR",
-       "Signed reserving run from the reserving system",
+       "Actuarial reserves - IBNR and claims handling",
+       "IBNR and unallocated claims handling movements from the signed reserving run",
        "One line per line of business and underwriting year per quarter",
        "XRE_INT_RESERVING"
       ],
@@ -10760,7 +10886,7 @@
      "Category": "customer.customer_category",
      "Cedant group": {
       "via": "integrations",
-      "why": "The treaty feed tags each line with the cedant group alongside the customer"
+      "why": "The cedant group comes onto each line from the treaty's related worktags; the customer record does not hold it"
      }
     }
    },
@@ -10825,13 +10951,13 @@
       ],
       [
        "XRE_CU_005",
-       "Demo Fire and Marine KK (example)",
+       "Illustrative Fire and Marine KK (example)",
        "XRE_CO_BM",
        "XRE_RG_JP",
        "USD",
        "Quarterly account - 45 days",
        "Standard cedant",
-       "XRE_CG_DEMO_MARINE"
+       "XRE_CG_ILLUS_MARINE"
       ],
       [
        "XRE_CU_006",
@@ -10841,7 +10967,7 @@
        "USD",
        "Net 30",
        "Third-party capital vehicle",
-       "XRE_CG_ALL"
+       ""
       ]
      ]
     }
@@ -11033,7 +11159,7 @@
       [
        "XRE_PJ_IFRS17",
        "Upgrade the IFRS 17 measurement engine",
-       "XRE_CO_CH",
+       "XRE_CO_UK",
        "XRE_CC_FIN",
        "Capital",
        "1440"
@@ -11592,7 +11718,7 @@
    ]
   },
   "RC-03": {
-   "how": "Claims advices and statements post case reserve movements to 5010 and 2110 by treaty, underwriting year and peril; a reopened claim posts as a new movement on the same treaty, and the reserve movements report ties to the reserving system.",
+   "how": "Claims advices and statements on the treaty feed (XRE_JS_TREATY) post case reserve movements to 5010 and 2110 by treaty, underwriting year and peril; a reopened claim posts as a new movement on the same treaty, and the reserve movements report ties to the reserving system.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -11612,18 +11738,18 @@
    ]
   },
   "RC-05": {
-   "how": "Paid claims and cash calls post to 5000 against 2150 or 1200; the balance is paid to the cedant or broker in a settlement run, or netted against premium on the next statement; claims audits post to 5030.",
+   "how": "Paid claims and cash calls post to 5000 against 2150; the technical accountant pays the cedant or broker by ad hoc payment from the settlement account (1010), or nets the claim against premium on the next statement; receipts are matched to the treaty on bank reconciliation; claims audits post to 5030.",
    "bps": [
-    "settlement_run_event",
-    "customer_payment_application_event"
+    "ad_hoc_payment_event",
+    "bank_reconciliation"
    ],
    "tables": [
-    "settlement_run",
-    "customer_payment_application"
+    "ad_hoc_payment",
+    "bank_statement"
    ]
   },
   "RC-06": {
-   "how": "Retrocession premium from XRE_JS_RETRO posts to 4100 (4110 for the intragroup quota shares) against 2160; recoveries post to 5050 and 1230, unpaid recoverables to 1235; on the intragroup quota shares the ceding company keeps the premium on 2170 and credits interest on 5200 each quarter.",
+   "how": "Retrocession premium from XRE_JS_RETRO posts to 4100 (4110 for the intragroup quota shares) against 2160; recoveries post to 5050 and 1230, unpaid recoverables to 1235; on the intragroup quota shares the UK or US company books 4110 against 2171 and credits interest on 5205, the parent mirrors it on 4005, 1211 and 4425, and consolidation eliminates each pair.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_intercompany_event"
@@ -11634,7 +11760,7 @@
    ]
   },
   "RC-07": {
-   "how": "Investment managers' income and market values post monthly through XRE_JS_INVEST to 4400 and 4410; interest credited on funds withheld by cedants posts to 4420; bank statements reconcile the operating and settlement accounts, and collateral trust balances (1060) are confirmed with the trustees.",
+   "how": "Investment managers' income and realised gains post monthly through XRE_JS_INVEST to 4400 and 4410, and unrealised changes in market value to 3300 (OCI); interest credited on funds withheld by cedants posts to 4420; bank statements reconcile the operating and settlement accounts, and collateral trust balances (1060) are confirmed with the trustees.",
    "bps": [
     "bank_statement_load",
     "bank_reconciliation",
@@ -11660,11 +11786,11 @@
    ]
   },
   "RC-09": {
-   "how": "Each cedant's quarterly statement arrives in the treaty system and posts as one technical account: premium, commission, brokerage, claims, reinstatements and funds withheld lines tagged with the treaty and its related worktags. The net balance sits on 1200 or 2150 until it settles, and the technical account by treaty report shows it line by line.",
+   "how": "Each cedant's quarterly statement arrives in the treaty system and posts as one technical account: premium, commission, brokerage, claims, reinstatements and funds withheld lines tagged with the treaty and its related worktags. The net balance sits on 1200 or 2150 until the settlement is matched on bank reconciliation, and the technical account by treaty report shows it line by line.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
-    "customer_payment_application_event"
+    "bank_reconciliation"
    ],
    "tables": [
     "accounting_center_event",
@@ -11711,7 +11837,7 @@
    "operations": 41,
    "domains": 80,
    "business_processes": 12,
-   "dry_run_rows": 295,
+   "dry_run_rows": 299,
    "checklist_items": 25
   },
   "gaps": [],
@@ -11992,6 +12118,6 @@
  "counts": {
   "components": 51,
   "files": 73,
-  "lines": 1073
+  "lines": 1090
  }
 }

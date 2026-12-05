@@ -5,7 +5,7 @@ Set Up: Accounting Rules,XRE Finance Setup Admin,View and modify,None
 Set Up: Ledger and Book,XRE Finance Setup Admin,View and modify,None
 Set Up: Fiscal Schedule,XRE Finance Setup Admin,View and modify,None
 Set Up: Currencies,XRE Finance Setup Admin,View and modify,None
-Set Up: Currency Rates,XRE Finance Setup Admin,View and modify,Get and put
+Set Up: Currency Rates,XRE Finance Setup Admin,View and modify,None
 Set Up: Company Accounting,XRE Finance Setup Admin,View and modify,None
 Set Up: Maintain Custom Worktags,XRE Finance Setup Admin,View and modify,None
 Set Up: Revenue Categories,XRE Finance Setup Admin,View and modify,None
@@ -17,7 +17,6 @@ Set Up: Bank Reconciliation,XRE Controller,View and modify,None
 Set Up: Consolidation,XRE Controller,View and modify,None
 Set Up: Tax,XRE Finance Setup Admin,View and modify,None
 Process: Customer Contract - View,XRE Technical Accountant,View only,None
-Process: Customer Contract - View,XRE Treaty Integrations,None,Get and put
 Process: Revenue Schedule - View,XRE Technical Accountant,View only,None
 Process: Revenue Schedule - View,XRE Finance Auditor,View only,None
 Process: Billing Schedule - View,XRE Billing Specialist,View only,None
@@ -165,3 +164,7 @@ Person Data: Passports and Visas,XRE Regulatory Compliance,View only,None
 Worker Data: Compensation Management,XRE Remuneration Committee Secretary,View only,None
 Worker Data: Compensation Pay Range,XRE Remuneration Committee Secretary,View only,None
 Set Up: Skills and Experience,XRE Regulatory Compliance,View and modify,None
+Set Up: Currency Rates,XRE Treaty Integrations,None,Get and put
+Worker Data: Performance Reviews,XRE Regulatory Compliance,View only,None
+Process: Ad Hoc Payment Settlement,XRE Technical Accountant,View and modify,None
+Process: Ad Hoc Payment - View,XRE Controller,View only,None

@@ -1,12 +1,12 @@
 Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
-XRE_JP_CEO,XRE_JP_CEO,Group Chief Executive Officer,Leads the group; senior manager approved by each regulator.,XRE_JF_UW,Chief executive,XRE_JC_KEYFN,no,2000-01-01,no
+XRE_JP_CEO,XRE_JP_CEO,Group Chief Executive Officer,Leads the group; senior manager approved by each regulator.,XRE_JF_EXEC,Chief executive,XRE_JC_KEYFN,no,2000-01-01,no
 XRE_JP_CUO,XRE_JP_CUO,Chief Underwriting Officer,Sets underwriting appetite and signs the authority letters.,XRE_JF_UW,Executive vice president,XRE_JC_KEYFN,no,2000-01-01,no
 XRE_JP_UW_HEAD,XRE_JP_UW_HEAD,Head of Treaty Underwriting,Leads a line of business and its renewal plan.,XRE_JF_UW,Director,XRE_JC_RISKTAKER,yes,2000-01-01,no
 XRE_JP_UW_TREATY,XRE_JP_UW_TREATY,Treaty Underwriter,Prices and writes treaties within a written authority.,XRE_JF_UW,Individual contributor,XRE_JC_RISKTAKER,yes,2000-01-01,no
 XRE_JP_UW_LH,XRE_JP_UW_LH,Life and Health Treaty Underwriter,Prices and writes mortality and morbidity treaties.,XRE_JF_UW,Individual contributor,XRE_JC_RISKTAKER,yes,2000-01-01,no
 XRE_JP_UW_ASSIST,XRE_JP_UW_ASSIST,Underwriting Assistant,Prepares submissions and records bound treaties; no authority to bind.,XRE_JF_UW,Individual contributor,XRE_JC_TECHNICAL,yes,2000-01-01,no
 XRE_JP_CATMOD,XRE_JP_CATMOD,Catastrophe Risk Modeller,Runs the catastrophe models for pricing and accumulation.,XRE_JF_CAT,Individual contributor,XRE_JC_TECHNICAL,yes,2000-01-01,no
-XRE_JP_CLIENT,XRE_JP_CLIENT,Client Manager,Owns cedant and broker relationships through the renewal season.,XRE_JF_CLIENT,Individual contributor,XRE_JC_RISKTAKER,yes,2000-01-01,no
+XRE_JP_CLIENT,XRE_JP_CLIENT,Client Manager,Owns cedant and broker relationships through the renewal season.,XRE_JF_CLIENT,Individual contributor,XRE_JC_TECHNICAL,yes,2000-01-01,no
 XRE_JP_ACT_PRICE,XRE_JP_ACT_PRICE,Pricing Actuary,Builds the pricing models underwriters use.,XRE_JF_ACT,Individual contributor,XRE_JC_TECHNICAL,yes,2000-01-01,no
 XRE_JP_ACT_RES,XRE_JP_ACT_RES,Reserving Actuary,Runs the quarterly reserving and IBNR.,XRE_JF_ACT,Individual contributor,XRE_JC_TECHNICAL,yes,2000-01-01,no
 XRE_JP_CHIEF_ACT,XRE_JP_CHIEF_ACT,Chief Actuary,Signs the reserves; holds the actuarial function and the loss reserve specialist and responsible actuary roles.,XRE_JF_ACT,Director,XRE_JC_KEYFN,no,2000-01-01,no

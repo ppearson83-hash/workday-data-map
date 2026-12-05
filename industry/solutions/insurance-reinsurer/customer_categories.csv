@@ -2,4 +2,3 @@ Customer category ID,Name,What it drives
 XRE_CUC_STRATEGIC,Strategic cedant,Named client manager; quarterly balance review; credit limit approved by the chief risk officer
 XRE_CUC_STANDARD,Standard cedant,Statements settled through brokers; ageing follow-up from 30 days past the settlement date
 XRE_CUC_TPC,Third-party capital vehicle,Fee invoices only; no treaty balances
-XRE_CUC_INTRAGROUP,Group company,Intragroup retrocession settled through intercompany; eliminated at consolidation
