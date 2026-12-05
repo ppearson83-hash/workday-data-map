@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-374 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+375 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8657,6 +8657,23 @@ P2 · value 4 · effort M · build · status done
 - [ ] Security reviews any widening of the role code list before merge
 
 Personas: cio, chro, cfo. From wishes: . Depends on: OPM-003, SEC-043. Evidence: Asked for by the coordinator after pull request 287, 2026-12-02
+
+### OPM-005 Role task calendar: each team's recurring tasks dated from adjustable assumptions, linked to Workday and the blueprint
+
+P2 · value 4 · effort M · build · status done
+
+**Problem.** The operating model says which teams run each process but not what each role does every day, week, month, quarter and year, when in the period, or why. Without that there is no SOP view tied to Workday and no list of where agents or a redesign would help.
+
+**Outcome.** A role task calendar on the Operating model page: every recurring task with its team, timing, reason, Workday business processes, tasks, reports and security domains, the blueprint items that rebuild it, and whether it can be automated, agent-assisted or stays human only, with the controls. Dates come from assumptions a reader can change (close day, payday, cut-off, cycle months, holidays).
+
+**Acceptance criteria**
+
+- [ ] Every task names a team in teams.json, business processes in the map, backlog items that exist and close checklist tasks the finance schema defines; the build fails otherwise
+- [ ] A task marked automate links only processes the autonomy policy marks rule completed, and never one under a separation of duties rule
+- [ ] Timings are anchors and offsets, never fixed dates; changing an assumption moves the dates, with node tests
+- [ ] Role level and invented: no tenant data, no people
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-001, FIN-009. Evidence: Asked for by the owner on 2026-12-05 after the close checklist merged (FIN-009, pull request 455)
 
 ### OPM-002 Private tenant overlay: show who really does each step, from business process step history
 
