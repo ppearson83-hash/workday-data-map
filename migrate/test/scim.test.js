@@ -1,7 +1,7 @@
 // INT-041: the generic SCIM 2.0 connector against a fake SCIM server. No network, no secrets.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ScimClient, scim, scimConfig, loadScimPack, scimRunConfig, toScim, patchOps, fromScim } from '../src/targets/scim.js';
+import { ScimClient, scim, scimConfig, loadScimPack, scimRunConfig, toScim, patchOps, fromScim, mergeEmails } from '../src/targets/scim.js';
 import { checkAdapter } from '../src/adapter.js';
 import { scopeHash, scopeProblems, loadRegister, signedOff } from '../src/peoplescope.js';
 
@@ -35,6 +35,10 @@ export function fakeScim({ users = [], patch = true, ignoreCount = false, fail =
       const rec = { ...b, id: `u${++n}` }; db.push(rec); return res(201, rec);
     }
     let m;
+    if ((m = /^\/Users\/([^/]+)$/.exec(path)) && method === 'GET') {
+      const cur = db.find(x => x.id === decodeURIComponent(m[1]));
+      return cur ? res(200, cur) : err(404);
+    }
     if ((m = /^\/Users\/([^/]+)$/.exec(path)) && method === 'PATCH') {
       if (!patch) return err(501);
       const cur = db.find(x => x.id === decodeURIComponent(m[1]));
@@ -81,6 +85,10 @@ test('the SCIM people scope passes the sensitivity register and ships unsigned',
   const emp = cfg.entities.find(e => e.id === 'employee');
   const v = { entities: [{ ...emp, fields: [], staging_fields: pack.entities[0].staging_fields }] };
   assert.deepEqual(scopeProblems(v, pack.people_scope, loadRegister(), STAGER_READS), []);
+  // A staged field mapped to an excluded column is caught by the register check, not only the allow list.
+  const wider = { ...pack.people_scope, entities: { employee: { ...pack.people_scope.entities.employee, fields: { ...pack.people_scope.entities.employee.fields, title: 'core.compensation.amount' } } } };
+  const reg = new Map([...loadRegister(), ['core.compensation.amount', 'compensation']]);
+  assert.deepEqual(scopeProblems(v, wider, reg, STAGER_READS), ['entity employee: staged field title maps to core.compensation.amount, class compensation, which is excluded']);
   // Each customer's HR owner signs it for the app they name; until then no real load runs.
   assert.equal(pack.people_scope.sign_off, null);
   assert.equal(signedOff(pack.people_scope), false);
@@ -169,4 +177,28 @@ test('User shapes: create body, PATCH operations and the flat read-back agree', 
   assert.deepEqual(fromScim({ ...u, id: 'z' }), { ...p, id: 'z' });
   assert.deepEqual(patchOps({ givenName: 'C', email: 'c@x.test' }), [{ op: 'replace', path: 'name.givenName', value: 'C' }, { op: 'replace', path: 'emails', value: [{ value: 'c@x.test', type: 'work', primary: true }] }]);
   assert.throws(() => patchOps({ password: 'x' }), e => e.code === 'bad_pack');
+});
+
+test('a changed work email keeps every other address the user has in the app', async () => {
+  const personal = { value: 'ada.home@example.test', type: 'home' };
+  const fake = fakeScim({ users: [{ externalId: '21001', userName: 'ada@example.test', name: { givenName: 'Ada', familyName: 'Lin' }, title: 'Payroll Lead', active: true,
+    emails: [personal, { value: 'ada@example.test', type: 'work', primary: true }] }] });
+  const a = scim(client(fake));
+  const rows = [{ ...staged[0], work_email: 'ada.lin@example.test' }];
+  const p = await a.plan(employee, rows);
+  assert.deepEqual(Object.keys(p.actions[0].payload).sort(), ['email', 'userName']);
+  assert.deepEqual((await a.apply(employee, p)).failed, []);
+  assert.deepEqual(fake.db[0].emails, [{ value: 'ada.lin@example.test', type: 'work', primary: true }, { ...personal, primary: false }]);
+  assert.deepEqual(mergeEmails(undefined, 'x@y.test'), [{ value: 'x@y.test', type: 'work', primary: true }]);
+});
+
+test('a user id from the app that is not a plain id is never put in a URL', async () => {
+  const fake = fakeScim({ users: [{ externalId: '21001', userName: 'ada@example.test', name: { familyName: 'Lin' }, active: true }] });
+  fake.db[0].id = '..';
+  const a = scim(client(fake));
+  const p = await a.plan(employee, [staged[0]]);
+  assert.equal(p.counts.update, 1);
+  const d = await a.apply(employee, p);
+  assert.deepEqual(d.failed, [{ key: '21001', action: 'update', status: undefined, code: 'bad_target_id' }]);
+  assert.equal(fake.writes().length, 0);
 });

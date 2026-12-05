@@ -49,6 +49,14 @@ export function scimConfig(env = process.env, pack = loadScimPack()) {
   return c;
 }
 
+// A user id comes from the app. It goes into a URL path only when it is a plain id, so an id such as ".." can never
+// move a write to another path on the same host.
+export const plainId = id => typeof id === 'string' && /^[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,127}$/.test(id) && id !== '.' && id !== '..';
+function userPath(id) {
+  if (!plainId(id)) throw Object.assign(new Error('the app returned a user id that is not a plain id'), { code: 'bad_target_id', bcCode: 'bad_target_id' });
+  return encodeURIComponent(id);
+}
+
 export class ScimClient {
   constructor(cfg, { fetch: f = globalThis.fetch, readOnly = true, sleep: s = sleep, maxRetries = 4, maxPages = 10_000 } = {}) {
     this.cfg = cfg; this.fetch = f; this.readOnly = readOnly; this.sleep = s; this.maxRetries = maxRetries; this.maxPages = maxPages;
@@ -105,10 +113,10 @@ export class ScimClient {
     }
     throw fail('scim_too_many_pages', `SCIM user list did not end within ${this.maxPages} pages`);
   }
-  async totalUsers() { return Number((await this.request('GET', '/Users', { query: { startIndex: 1, count: 0 } })).body?.totalResults ?? NaN); }
   serviceProviderConfig() { return this.request('GET', '/ServiceProviderConfig').then(r => r.body); }
+  getUser(id) { return this.request('GET', `/Users/${userPath(id)}`).then(r => r.body); }
   createUser(user) { return this.request('POST', '/Users', { body: user }); }
-  patchUser(id, operations) { return this.request('PATCH', `/Users/${encodeURIComponent(id)}`, { body: { schemas: [PATCH_OP], Operations: operations } }); }
+  patchUser(id, operations) { return this.request('PATCH', `/Users/${userPath(id)}`, { body: { schemas: [PATCH_OP], Operations: operations } }); }
 }
 
 // A SCIM User reduced to the flat names the pack uses. Every name is present (undefined when the app has none), so
@@ -125,13 +133,22 @@ export function toScim(p) {
   if ('email' in p) u.emails = emails(p.email);
   return u;
 }
-// The changed attributes as PATCH operations. The email list is replaced whole, the one shape every server takes.
-export function patchOps(changes) {
+// The changed attributes as PATCH operations. The email list goes as a whole list (the one shape every server takes),
+// built from the user's current list: the address the pack reads (the primary one, else the first) is replaced and
+// every other address the user has in the app is kept.
+export function patchOps(changes, current = []) {
   return Object.entries(changes).map(([k, v]) => {
     const a = USER_ATTRS[k];
     if (!a) throw fail('bad_pack', `not a mapped SCIM attribute: ${k}`);
-    return { op: 'replace', path: a.path, value: k === 'email' ? emails(v) : v };
+    return { op: 'replace', path: a.path, value: k === 'email' ? mergeEmails(current, v) : v };
   });
+}
+export function mergeEmails(current, value) {
+  const list = Array.isArray(current) ? current.filter(e => e && typeof e === 'object') : [];
+  const i = list.findIndex(e => e.primary);
+  const drop = i >= 0 ? i : 0;
+  const others = list.filter((_, j) => j !== drop).map(e => ({ ...e, primary: false }));
+  return [...emails(value), ...others];
 }
 
 function packEntity(pack, id) {
@@ -151,7 +168,12 @@ function view(scim, e, cache) {
       return cache.users;
     },
     create: (_resource, payload) => scim.createUser(toScim(payload)),
-    update: (_resource, id, _etag, payload) => scim.patchUser(id, patchOps(payload)),
+    async update(_resource, id, _etag, payload) {
+      userPath(id);
+      // A changed work email needs the user's current list, read just before the write, so no other address is lost.
+      const current = 'email' in payload ? (await scim.getUser(id))?.emails : [];
+      return scim.patchUser(id, patchOps(payload, current));
+    },
   };
 }
 
