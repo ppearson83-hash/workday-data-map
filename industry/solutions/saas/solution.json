@@ -30,7 +30,18 @@
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_period.monetary_year",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   }
   },
   {
    "id": "currencies",
@@ -76,7 +87,26 @@
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": "company.id",
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "operation": "Financial_Management.Put_Company_Organization"
   },
   {
    "id": "locations",
@@ -92,12 +122,32 @@
    ],
    "bps": [],
    "domains": [
-    "Location: View"
+    "Manage: Location"
    ],
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "operation": "Human_Resources.Put_Location"
   },
   {
    "id": "location_hierarchy",
@@ -115,7 +165,21 @@
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization"
   },
   {
    "id": "cost_centers",
@@ -135,7 +199,21 @@
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization"
   },
   {
    "id": "cost_center_hierarchy",
@@ -155,7 +233,16 @@
     "D4",
     "D7"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": null,
+     "Cost centers": "cost_center.organization_and_superiors",
+     "P&L line": null
+    }
+   }
   },
   {
    "id": "supervisory_orgs",
@@ -170,92 +257,26 @@
    ],
    "bps": [],
    "domains": [
-    "View: Supervisory Organization"
+    "Manage: Supervisory Organization"
    ],
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
-  },
-  {
-   "id": "account_summaries",
-   "title": "Ledger account summaries",
-   "file": "account_summaries.csv",
-   "method": "eib",
-   "tb": "finance_core.ledger_accounts",
-   "what": "Balance sheet and income statement trees that every report groups by.",
-   "tables": [
-    "ledger_account_summary"
-   ],
-   "bps": [],
-   "domains": [
-    "Set Up: Accounts"
-   ],
-   "decisions": [
-    "D4"
-   ],
-   "kind": "setup"
-  },
-  {
-   "id": "ledger_accounts",
-   "title": "Chart of accounts",
-   "file": "ledger_accounts.csv",
-   "method": "eib",
-   "tb": "finance_core.ledger_accounts",
-   "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
-   "tables": [
-    "ledger_account",
-    "ledger_account_type",
-    "ledger_account_summary"
-   ],
-   "bps": [
-    "ledger_account_event"
-   ],
-   "domains": [
-    "Set Up: Accounts"
-   ],
-   "decisions": [
-    "D1",
-    "D4",
-    "D5"
-   ],
-   "kind": "setup"
-  },
-  {
-   "id": "account_sets",
-   "title": "Account sets",
-   "file": "account_sets.csv",
-   "method": "guided",
-   "what": "One shared chart for all four companies, and an alternate board-reporting view.",
-   "tables": [
-    "account_set"
-   ],
-   "bps": [],
-   "domains": [
-    "Set Up: Accounts"
-   ],
-   "decisions": [
-    "D4"
-   ],
-   "kind": "setup"
-  },
-  {
-   "id": "books",
-   "title": "Books and book codes",
-   "file": "books.csv",
-   "method": "guided",
-   "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
-   "tables": [
-    "book"
-   ],
-   "bps": [],
-   "domains": [
-    "Set Up: Ledger and Book"
-   ],
-   "decisions": [
-    "D3"
-   ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization"
   },
   {
    "id": "worktag_types",
@@ -274,7 +295,136 @@
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   }
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "Balance sheet and income statement trees that every report groups by.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "operation": "Financial_Management.Put_Ledger_Account_Summary"
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The full numbered chart: cash, receivables and contract assets, deferred contract costs, capitalised software, deferred revenue by stream, revenue by stream, cost of revenue, operating expenses by nature, intercompany and statistical ARR and headcount accounts. Each account says which worktags it requires.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": null,
+     "Decision": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "what": "One shared chart for all four companies, and an alternate board-reporting view.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": null,
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Set"
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "Primary US GAAP book for everything operational, with IFRS, local GAAP, tax and management adjustment book codes.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "books.csv": {
+     "Book code ID": "book.id",
+     "Name": null,
+     "Basis": null,
+     "Companies": null,
+     "What goes in it": null
+    }
+   }
   },
   {
    "id": "regions",
@@ -293,7 +443,15 @@
     "D4",
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "regions.csv": {
+     "Region ID": "region.id",
+     "Name": null,
+     "Parent": "region.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization"
   },
   {
    "id": "divisions",
@@ -311,7 +469,16 @@
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "divisions.csv": {
+     "Organization ID": "custom_organization.id",
+     "Name": null,
+     "Custom organization type": "custom_organization.organization_types_primary",
+     "Superior": "custom_organization.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization"
   },
   {
    "id": "plan_tiers",
@@ -329,7 +496,16 @@
    "decisions": [
     "D4"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "plan_tiers.csv": {
+     "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Custom_Worktag"
   },
   {
    "id": "revenue_categories",
@@ -349,7 +525,20 @@
     "D1",
     "D5"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": null,
+     "Deferred revenue account": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ]
   },
   {
    "id": "spend_categories",
@@ -369,7 +558,21 @@
    "decisions": [
     "D1"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": null,
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ]
   },
   {
    "id": "sales_items",
@@ -390,13 +593,70 @@
     "D1",
     "D5"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Plan tier": null,
+     "Division": null,
+     "Unit": "sales_item.unit_of_measure",
+     "List price (USD)": "sales_item.unit_price",
+     "How revenue is earned": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ]
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms and customer categories",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category"
+   ],
+   "what": "The three payment terms and three customer categories the customers use: card on file for self-serve, Net 30 and Net 45 for invoiced customers, and categories that set how billing and collections treat each customer.",
+   "tables": [
+    "payment_terms",
+    "customer_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": "payment_terms.grace_days",
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": "customer_category.customer_category_name_der",
+     "What it drives": null
+    }
+   }
   },
   {
    "id": "posting_rules",
    "title": "Account posting rules",
    "file": "posting_rules.csv",
-   "method": "guided",
+   "method": "api",
    "what": "One rule set for every company: categories to accounts, control accounts, intercompany, exchange differences, retained earnings and the commission deferred cost.",
    "tables": [
     "account_posting_rule",
@@ -411,28 +671,16 @@
    "decisions": [
     "D2"
    ],
-   "kind": "setup"
-  },
-  {
-   "id": "journal_sources",
-   "title": "Journal sources",
-   "file": "journal_sources.csv",
-   "method": "guided",
-   "what": "One source per external feed so each one can be proved and reversed on its own.",
-   "tables": [
-    "accounting_center_event"
-   ],
-   "bps": [
-    "accounting_center_batch_initiation_event"
-   ],
-   "domains": [
-    "Process: Accounting Center"
-   ],
-   "decisions": [
-    "D2",
-    "D7"
-   ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set"
   },
   {
    "id": "job_families",
@@ -455,7 +703,28 @@
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ]
   },
   {
    "id": "job_profiles",
@@ -475,7 +744,48 @@
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    }
+   },
+   "operation": "Human_Resources.Submit_Job_Profile"
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "The finance roles that feed the role-based security groups: each is assigned on a company or a cost center, so a person sees only the companies or cost centers they hold the role on.",
+   "tables": [
+    "assignable_role"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null
+    }
+   }
   },
   {
    "id": "security_groups",
@@ -489,11 +799,21 @@
     "security_group"
    ],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Security Configuration"
+   ],
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   }
   },
   {
    "id": "domain_policies",
@@ -504,14 +824,26 @@
    "template": "domain_security_policy",
    "what": "Who can set up, run, see and integrate each part of the finance model. Activate the pending changes once the batch is in.",
    "tables": [
-    "security_group"
+    "domain",
+    "security_group",
+    "security_policy_permission"
    ],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Security Configuration"
+   ],
    "decisions": [
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   }
   },
   {
    "id": "business_processes",
@@ -526,12 +858,23 @@
     "condition_rule"
    ],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Business Process Administration"
+   ],
    "decisions": [
     "D7",
     "D8"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": "workflow_step.entry_condition_rules"
+    }
+   }
   },
   {
    "id": "calculated_fields",
@@ -541,11 +884,22 @@
    "what": "ARR, months remaining, release buckets, ageing bands and the functional P&L line that the reports below rely on.",
    "tables": [],
    "bps": [],
-   "domains": [],
+   "domains": [
+    "Custom Field Management"
+   ],
    "decisions": [
     "D7"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   }
   },
   {
    "id": "reports",
@@ -556,13 +910,24 @@
    "tables": [],
    "bps": [],
    "domains": [
+    "Custom Report Creation",
     "Reports: Financial Accounting",
     "Reports: Revenue"
    ],
    "decisions": [
     "D7"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": null
+    }
+   }
   },
   {
    "id": "integrations",
@@ -584,6 +949,7 @@
    ],
    "domains": [
     "Customer Central Webservice",
+    "Integration Configuration",
     "Process: Accounting Center",
     "Process: Customer Invoice Payment"
    ],
@@ -591,7 +957,49 @@
     "D2",
     "D6"
    ],
-   "kind": "setup"
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   }
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "what": "One source per external feed so each one can be proved and reversed on its own.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": null
+    }
+   },
+   "operation": "Financial_Management.Put_Journal_Source"
   },
   {
    "id": "customers",
@@ -612,7 +1020,19 @@
    ],
    "decisions": [
     "D6"
-   ]
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": null,
+     "Region": "customer.region",
+     "Currency": "customer.customer_default_currency_der",
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category"
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer"
   },
   {
    "id": "customer_contracts",
@@ -635,7 +1055,24 @@
    "decisions": [
     "D1",
     "D5"
-   ]
+   ],
+   "fields": {
+    "customer_contracts.csv": {
+     "Contract ID": "customer_contract.id",
+     "Customer": "customer_contract.bill_to_customer",
+     "Company": "customer_contract.company",
+     "Contract type": "customer_contract.contract_type",
+     "Line": null,
+     "Sales item": null,
+     "Quantity": "customer_contract_line.quantity",
+     "Unit price": "customer_contract_line.list_unit_price",
+     "Currency": null,
+     "Start": "customer_contract.effective_date",
+     "End": null,
+     "Billing": null
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer_Contract"
   },
   {
    "id": "projects",
@@ -657,7 +1094,21 @@
    ],
    "decisions": [
     "D5"
-   ]
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": null,
+     "Cost center": null,
+     "Kind": null,
+     "Capitalise to": null,
+     "Sales item": null,
+     "Start": null,
+     "End": null
+    }
+   },
+   "operation": "Resource_Management.Submit_Project"
   }
  ],
  "recipes": {
@@ -760,5 +1211,19 @@
     "revenue_recognition_schedule"
    ]
   }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD, GBP and AUD are active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
+  "management_level": "Workday delivers the management levels the job profiles name (Executive vice president, Director, Manager, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Seat, User per month, User per year, GB per month, Thousand calls and the rest in sales_items.csv).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
  }
 }

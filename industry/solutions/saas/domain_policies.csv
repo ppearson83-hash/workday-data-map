@@ -51,3 +51,23 @@ Reports: Organization Customer Contract,SAAS Revenue Accountant,View only,None
 Reports: Banking,SAAS Controller,View only,None
 Reports: Currency Rates,SAAS Accountant,View only,None
 Customer Central Webservice,SAAS Revenue Integrations,None,Get and put
+Manage: Company,SAAS Tenant Build Team,View and modify,None
+Manage: Location,SAAS Tenant Build Team,View and modify,None
+Manage: Cost Center,SAAS Tenant Build Team,View and modify,None
+Maintain: Org Designs,SAAS Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,SAAS Tenant Build Team,View and modify,None
+Manage: Region,SAAS Tenant Build Team,View and modify,None
+Manage: Custom Organization,SAAS Tenant Build Team,View and modify,None
+Set Up: Spend Categories,SAAS Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,SAAS Tenant Build Team,View and modify,None
+Set Up: Customer Categories,SAAS Tenant Build Team,View and modify,None
+Job Information,SAAS Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,SAAS Tenant Build Team,View and modify,None
+Security Configuration,SAAS Tenant Build Team,View and modify,None
+Business Process Administration,SAAS Tenant Build Team,View and modify,None
+Custom Field Management,SAAS Tenant Build Team,View and modify,None
+Custom Report Creation,SAAS Tenant Build Team,View and modify,None
+Integration Configuration,SAAS Tenant Build Team,View and modify,None
+Manage: Project,SAAS Tenant Build Team,View and modify,None
+Manage: Project,SAAS Accountant,View and modify,None
+Manage: Project,SAAS Controller,View only,None

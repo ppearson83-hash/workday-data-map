@@ -42,3 +42,7 @@ bank_statement_load,1,Initiate,SAAS Revenue Integrations,
 bank_reconciliation,1,Initiate,SAAS Accountant,
 ledger_account_event,1,Initiate,SAAS Finance Setup Admin,
 ledger_account_event,2,Approve,SAAS Controller,
+customer_event,1,Initiate,SAAS Revenue Integrations,New customer arrives from the CRM after deal desk approval
+customer_event,2,Approve,SAAS Revenue Accountant,Customer category is Enterprise or payment terms are longer than Net 30
+create_project,1,Initiate,SAAS Accountant,
+create_project,2,Approve,SAAS Controller,Project is capital (its costs go to the balance sheet)
