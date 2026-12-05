@@ -2115,7 +2115,7 @@
    ],
    "tables": [
     "settlement_run",
-    "customer_payment"
+    "customer_payment_application"
    ]
   },
   "RC-06": {
@@ -3162,18 +3162,6 @@
     ]
    ],
    "what": "company"
-  },
-  {
-   "file": "certifications.csv",
-   "column": "Required for",
-   "to": [
-    [
-     "job_profiles.csv",
-     "Job profile ID"
-    ]
-   ],
-   "what": "job profile",
-   "many": true
   }
  ],
  "account_text": [
