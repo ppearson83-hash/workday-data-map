@@ -152,6 +152,8 @@ The Workday API client must be registered in the tenant itself (task Register AP
 
 Asking for write: a client gets `tenant.write` only by sending `scope=tenant.read tenant.write` at sign-in (Claude does this when a write tool call is refused with `insufficient_scope`, or when the connector is set up to ask for that scope) and the person agreeing on the consent page.
 
+**Another tenant:** each connection offered on /connections has its own URL, `<site>/t/<connection id>/live/mcp`, with its own issuer and sign-in through that connection's API client (connections/README.md, CONN-003). Tokens from one URL do not open on another.
+
 To end one session, see "Sessions and scope". To sign everyone out, rotate `LIVE_SEALING_KEY`.
 
 ### Moving to the separate sealing key (one time)

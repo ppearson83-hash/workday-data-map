@@ -85,6 +85,38 @@ def test_solution_is_buildable(ind):
     assert pub['validation'] == rep
 
 
+def _checklist_gaps(mutate):
+    sol = solutions.load('saas')
+    solutions.problems(sol)
+    mutate(sol['meta'])
+    return validate.validate(sol, 'saas', sol['edges'])['gaps']
+
+
+def test_checklist_coverage_is_enforced():
+    """IND-005: an uncovered area, an unknown id, a double claim or a malformed entry each fail the check."""
+    def drop(m):
+        for c in m['components']:
+            if 'HR-REG' in c.get('covers', []):
+                c['covers'] = [k for k in c['covers'] if k != 'HR-REG'] or ['HR-ORG']
+    assert any(g.startswith('HR-REG') and 'not covered' in g for g in _checklist_gaps(drop))
+
+    def unknown(m):
+        m['components'][0]['covers'] = ['HR-NOPE']
+    assert any('HR-NOPE' in g for g in _checklist_gaps(unknown))
+
+    def double(m):
+        m['not_applicable'] = {'HR-JOB': 'claimed and covered'}
+    assert any(g.startswith('HR-JOB') and 'also marked not applicable' in g for g in _checklist_gaps(double))
+
+    def empty(m):
+        m['components'][0]['covers'] = []
+    assert any('non-empty list' in g for g in _checklist_gaps(empty))
+
+    def notdict(m):
+        m['not_applicable'] = ['HR-ER']
+    assert any('must map a checklist id' in g for g in _checklist_gaps(notdict))
+
+
 @pytest.mark.parametrize('ind', IDS)
 def test_solution_scores_as_its_own_industry(ind):
     meta = solutions.load(ind)['meta']

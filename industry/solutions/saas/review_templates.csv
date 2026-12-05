@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+SAAS_RT_ANNUAL,Annual performance review,November to December; ratings feed the merit and bonus cycle,Goals; values; manager rating; calibration,1 to 5
+SAAS_RT_PROBATION,End of probation review,"Two weeks before probation ends (UK, AU)","Goals; outcome: confirm, extend or end",Confirm / extend / end
+SAAS_RT_30DAY,30-day check-in,30 days after hire,Ramp progress; support needed,None

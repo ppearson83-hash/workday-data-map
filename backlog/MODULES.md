@@ -203,6 +203,7 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+| 1 | OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map | P2 | in_progress | yes |
 
 ## Industry solutions
 
