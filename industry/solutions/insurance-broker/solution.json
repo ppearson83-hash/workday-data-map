@@ -1471,7 +1471,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "Issuers and thirteen certifications: conduct rules and financial crime training, the yearly fit and proper certificate, senior manager approval, the entry qualification and diploma, the 15-hour CPD declaration, client money rules, and US state producer, excess line and adjuster licences restricted to their states, with licence continuing education.",
+   "what": "Issuers and fourteen certifications: conduct rules and financial crime training, the yearly fit and proper certificate, senior manager approval, the entry qualification and diploma, the 15-hour CPD declaration, client money rules, and US state producer, excess line and adjuster licences restricted to their states, with licence continuing education.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -2231,7 +2231,7 @@
    ]
   },
   "RC-02": {
-   "how": "In the cell company the monthly earning rule moves 2500 to 4100 by cohort and underwriting year, and releases deferred acquisition cost 1320 to 5050 in step; on the broker side producer commission on multi-year fee agreements is deferred to 1220 and released to 6040 over the agreement.",
+   "how": "In the cell company the monthly earning rule moves 2500 to 4100 by cohort and underwriting year, and releases deferred acquisition cost (5050 against 1320) in step; on the broker side producer commission on multi-year fee agreements is deferred to 1220 and released to 6040 over the agreement.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_event"
@@ -2264,7 +2264,7 @@
    ]
   },
   "RC-05": {
-   "how": "For clients, claims monies received from insurers go to the client money account and are owed to the client (1050 against 2070) until paid out through a settlement run approved by the client money controller. For the cells, paid claims reduce 2510, and reinsurance, salvage and subrogation recoveries post against 1310 and 5060.",
+   "how": "For clients, a claim agreed by an insurer is owed to the client (1160 against 2070); the insurer's payment lands in client money (1050 or 1051 against 1160) and is paid on to the client through a settlement run the client money controller approves (2070 against 1050 or 1051). For the cells, paid claims reduce 2510, and reinsurance, salvage and subrogation recoveries post against 1310 and 5060.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "settlement_run_event",
@@ -2317,7 +2317,7 @@
    ]
   },
   "RC-09": {
-   "how": "The MGA policy administration system sends each binding authority's monthly bordereau through IB_JS_MGA: bound premium to 1190, the carrier payable to 2120 and MGA commission to 4020. The IB Bordereau control report proves every bound risk posted and that the remittance from the premium trust account (2120 against 1060) equals the bordereau total sent to the carrier.",
+   "how": "The MGA policy administration system sends each binding authority's monthly bordereau through IB_JS_MGA: premium due from retail brokers to 1195, the carrier payable to 2120 and MGA commission to 4020. The IB Bordereau control report proves every bound risk posted and that the remittance from the premium trust account (2120 against 1060 or 1061) equals the bordereau total sent to the carrier.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",

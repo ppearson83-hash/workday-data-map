@@ -5,7 +5,7 @@ IB_HR_APPRENTICE,Hourly,Apprentice hourly rate,GBP,At least the national minimum
 IB_HR_CLAIMS_US,Hourly,Claims handler hourly rate,USD,Pay range of the grade divided by 2080,Non-exempt claims handlers and underwriting assistants
 IB_COM_PRODUCER,Commission,Producer new business commission,GBP,"25% of first-year brokerage and fees on new clients, 10% on the first two renewals; split between producers by the split agreement on the placement; clawed back if the client cancels in the first year",Producers and the Head of New Business
 IB_COM_PRODUCER_US,Commission,MGA producer commission,USD,"20% of MGA commission on business from new retail brokers for two years, split by the split agreement",MGA producers
-IB_COM_RETENTION,Commission,Account executive retention commission,GBP,"2% of brokerage retained at renewal above 92% retention, paid quarterly",Senior account executives
+IB_COM_RETENTION,Commission,Account executive retention commission,GBP,"2% of brokerage retained at renewal above 92% retention, paid quarterly",Senior account executives (in the UK staff package; the plan itself limits it to them)
 IB_ALW_LICENCE,Allowance,Licence and qualification allowance,USD,Licence and appointment fees paid in full; 250 per year towards continuing education,Licensed MGA producers and claims handlers
 IB_ALW_QUAL,Allowance,Qualification award,GBP,1000 on passing the diploma; 2500 on chartered status,UK employees in client-facing regulated jobs
-IB_ALW_ONCALL,Allowance,Out-of-hours claims line allowance,GBP,150 per on-call week,Claims advocates on the out-of-hours rota
+IB_ALW_ONCALL,Allowance,Out-of-hours claims line allowance,GBP,150 per on-call week,Claims advocates on the out-of-hours rota (in the UK staff package)

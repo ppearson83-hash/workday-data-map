@@ -1,6 +1,6 @@
 Customer ID,Name,Company,Region,Currency,Payment terms,Category
 IB_CU_001,Sample Freight Holdings (example),IB_CO_UK,IB_RG_UKI,GBP,Net 30,Commercial client
 IB_CU_002,Placeholder Construction Group (example),IB_CO_UK,IB_RG_UKI,GBP,Net 60,Corporate risk client
-IB_CU_003,Fictional Hotels Ltd (example),IB_CO_CELL,IB_RG_UKI,USD,Due at inception,Captive cell owner
+IB_CU_003,Fictional Hotels Ltd (example),IB_CO_UK,IB_RG_UKI,GBP,Net 30,Captive cell owner
 IB_CU_004,Fictional Specialty Insurance Co (example),IB_CO_US,IB_RG_USE,USD,Net 30,Carrier (fee payer)
-IB_CU_005,Sample Logistics Inc (example),IB_CO_UK,IB_RG_USS,USD,Net 30,Corporate risk client
+IB_CU_005,Sample Logistics Inc (example),IB_CO_UK,IB_RG_USS,GBP,Net 30,Corporate risk client

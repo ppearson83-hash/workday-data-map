@@ -32,7 +32,7 @@ bank_account_event,2,Approve,IB Client Money Controller,Bank account kind is cli
 bank_account_event,3,Approve,IB CFO,,
 accounting_journal_event,1,Initiate,IB Accountant,,
 accounting_journal_event,2,Approve,IB Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
-accounting_journal_event,3,Approve,IB Client Money Controller,Journal touches a fiduciary account (1050-1090 or 2060-2120),
+accounting_journal_event,3,Approve,IB Client Money Controller,"Journal touches a fiduciary account: 1050, 1051, 1055, 1060, 1061, 1090, 1150, 1160, 1195, 2060, 2070, 2080, 2110 or 2120",
 accounting_journal_intercompany_event,1,Initiate,IB Accountant,,
 accounting_journal_intercompany_event,2,Approve,IB Controller,,
 accounting_center_batch_initiation_event,1,Initiate,IB Broking Integrations,,"Broking, MGA, claims, actuarial, IFRS 17 and custodian feeds"
@@ -61,7 +61,7 @@ create_position,2,Approve,IB HR Partner,,
 create_position,3,Approve,IB CFO,Position is outside the approved headcount plan,
 hire,1,Initiate,IB HR Partner,,Starts from an accepted offer
 hire,2,Approve,IB Compensation Partner,Proposed pay is above the midpoint of the grade or a producer commission split is proposed,
-hire,3,To do,IB People Integrations,,Background screening and regulatory references ordered; licence lookup for US licensed jobs
+hire,3,Integration,IB People Integrations,,Background screening and regulatory references ordered; licence lookup for US licensed jobs
 hire,4,Approve,IB Compliance Officer,Job category is Certified function or Senior manager function,"Fit and proper signed, or regulator approval received, before the hire completes"
 propose_compensation_hire,1,Approve,IB Compensation Partner,Pay outside the grade range or a sign-on or guaranteed commission,
 onboarding,1,To do,IB Manager,,"Onboarding plan assigned by audience; conduct, financial crime and client money training assigned as certifications"
@@ -88,4 +88,5 @@ contract_contingent_worker,2,Approve,IB HR Partner,,Contract end date and suppli
 termination,1,Initiate,IB HR Partner,,Managers ask through the HR partner; a conduct dismissal needs the compliance officer's review and a regulator notification
 termination,2,Approve,IB Compensation Partner,Severance above notice pay or unvested commission paid out,
 termination,3,Approve,IB Compliance Officer,Worker holds a certified or senior manager function,"Certificate withdrawn, register file updated, licence appointments terminated with carriers"
-offboarding,1,To do,IB People Integrations,,"Binding, broking and client money system access removed on the last day or at the start of garden leave; final pay and commission sent to payroll"
+offboarding,1,Integration,IB People Integrations,,"Binding, broking and client money system access removed on the last day or at the start of garden leave; final pay and commission sent to payroll"
+offboarding,2,To do,IB HR Partner,,Confirms access removal and carrier appointment terminations are complete

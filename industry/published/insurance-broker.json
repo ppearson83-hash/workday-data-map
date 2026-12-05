@@ -2145,7 +2145,16 @@
        "IB_S_INSDEBT",
        "Company; Binding authority; Carrier or market",
        "D5",
-       "Commission on bound risks not yet declared on the monthly bordereau"
+       "Commission on risks bound after the bordereau cut-off, reversed when the next bordereau declares them"
+      ],
+      [
+       "1195",
+       "Premiums receivable - MGA bound business",
+       "Asset",
+       "IB_S_INSDEBT",
+       "Company; Binding authority; Carrier or market",
+       "D6",
+       "Gross premium due from retail brokers on risks the MGA has bound; collected into the premium trust accounts"
       ],
       [
        "1200",
@@ -4709,19 +4718,19 @@
        "IB_PR_STANDARD",
        "Bank and cash",
        "Settlement from an office bank account",
-       "1000"
+       "The office account's own cash account: 1000 (UK GBP), 1010 (USD) or 1070 (cell company)"
       ],
       [
        "IB_PR_STANDARD",
        "Client money bank",
-       "Settlement from a client money bank account (insurer settlements and return premiums only)",
-       "1050"
+       "Settlement from a client money bank account (insurer settlements, return premiums and claims paid to clients only)",
+       "1050 (GBP) or 1051 (USD) by the account used; 1055 for the notice account"
       ],
       [
        "IB_PR_STANDARD",
        "Premium trust bank",
        "Settlement from a premium trust account (carrier remittances only)",
-       "1060"
+       "1060 (New York) or 1061 (Texas) by the account used"
       ],
       [
        "IB_PR_STANDARD",
@@ -4817,31 +4826,61 @@
        "IB_PR_BROKING",
        "Insurer settlement",
        "Insurer statement paid from client money",
-       "2060 against 1050"
+       "2060 against 1050 or 1051 by currency"
       ],
       [
        "IB_PR_BROKING",
        "Commission transfer",
        "Earned commission moved from client money to the office account",
-       "1000 against 1050"
+       "1000 or 1010 against 1050 or 1051 by currency"
       ],
       [
        "IB_PR_BROKING",
        "Claims monies",
-       "Claim received from an insurer and paid to the client",
-       "1050 against 2070"
+       "Claim settlement agreed by an insurer and owed to the client",
+       "1160 against 2070"
+      ],
+      [
+       "IB_PR_BROKING",
+       "Client premium receipt",
+       "Client pays premium into client money",
+       "1050 or 1051 by currency against 1150"
+      ],
+      [
+       "IB_PR_BROKING",
+       "Claim received from insurer",
+       "Insurer pays a claim into client money",
+       "1050 or 1051 against 1160"
+      ],
+      [
+       "IB_PR_BROKING",
+       "Claim paid to client",
+       "Claim monies paid on to the client",
+       "2070 against 1050 or 1051"
       ],
       [
        "IB_PR_MGA",
        "Bound premium",
-       "Bordereau line: premium bound under a binding authority",
-       "1190 against 2120 and 4020"
+       "Bordereau line: premium bound under a binding authority, due from the retail broker",
+       "1195 against 2120 and 4020"
+      ],
+      [
+       "IB_PR_MGA",
+       "MGA premium receipt",
+       "Retail broker pays bound premium into the premium trust account",
+       "1060 or 1061 by state against 1195"
+      ],
+      [
+       "IB_PR_MGA",
+       "Commission accrual",
+       "Risks bound after the bordereau cut-off, reversed when declared on the next bordereau",
+       "1190 against 4020"
       ],
       [
        "IB_PR_MGA",
        "Carrier remittance",
        "Monthly bordereau settlement from the premium trust account",
-       "2120 against 1060"
+       "2120 against 1060 or 1061 by state"
       ],
       [
        "IB_PR_MGA",
@@ -4888,8 +4927,14 @@
       [
        "IB_PR_CELL",
        "Acquisition cost deferral",
-       "Fronting and brokerage costs deferred and released with premium",
-       "1320 against 5050"
+       "Fronting and brokerage costs paid by the cell company, deferred with the premium",
+       "1320 against 2000"
+      ],
+      [
+       "IB_PR_CELL",
+       "Acquisition cost release",
+       "Monthly release in step with earned premium",
+       "5050 against 1320"
       ]
      ]
     }
@@ -6069,7 +6114,7 @@
        "Account executive retention commission",
        "GBP",
        "2% of brokerage retained at renewal above 92% retention, paid quarterly",
-       "Senior account executives"
+       "Senior account executives (in the UK staff package; the plan itself limits it to them)"
       ],
       [
        "IB_ALW_LICENCE",
@@ -6093,7 +6138,7 @@
        "Out-of-hours claims line allowance",
        "GBP",
        "150 per on-call week",
-       "Claims advocates on the out-of-hours rota"
+       "Claims advocates on the out-of-hours rota (in the UK staff package)"
       ]
      ]
     },
@@ -6222,7 +6267,7 @@
        "IB_PKG_UK_STAFF",
        "UK staff",
        "IB_GR_IC1;IB_GR_IC2;IB_GR_IC3;IB_GR_IC4;IB_GR_IC5;IB_GR_M1;IB_GR_M2;IB_GR_E1",
-       "IB_SAL_UK;IB_BNS_CORP;IB_MP_ANNUAL;IB_ALW_QUAL",
+       "IB_SAL_UK;IB_BNS_CORP;IB_MP_ANNUAL;IB_ALW_QUAL;IB_COM_RETENTION;IB_ALW_ONCALL",
        "IB_ER_UK_STAFF"
       ],
       [
@@ -6231,6 +6276,13 @@
        "IB_GR_IC3;IB_GR_IC4;IB_GR_IC5;IB_GR_M2",
        "IB_SAL_UK;IB_COM_PRODUCER;IB_MP_ANNUAL;IB_ALW_QUAL;IB_SP_GROWTH",
        "IB_ER_UK_PRODUCERS"
+      ],
+      [
+       "IB_PKG_UK_APPRENTICE",
+       "UK apprentices",
+       "IB_GR_IC1",
+       "IB_HR_APPRENTICE;IB_ALW_QUAL",
+       "IB_ER_UK_APPRENTICE"
       ],
       [
        "IB_PKG_US_STAFF",
@@ -6252,6 +6304,13 @@
        "IB_GR_IC3;IB_GR_IC4;IB_GR_IC5;IB_GR_M2",
        "IB_SAL_US;IB_BNS_UW_PROFIT;IB_MP_ANNUAL;IB_ALW_LICENCE",
        "IB_ER_US_UW"
+      ],
+      [
+       "IB_PKG_US_HOURLY",
+       "US non-exempt staff",
+       "IB_GR_IC1;IB_GR_IC2;IB_GR_IC3",
+       "IB_HR_CLAIMS_US;IB_BNS_CORP;IB_MP_ANNUAL;IB_ALW_LICENCE",
+       "IB_ER_US_HOURLY"
       ]
      ]
     },
@@ -6265,8 +6324,8 @@
      "lines": [
       [
        "IB_ER_UK_STAFF",
-       "UK employees not on producer commission",
-       "Company is Example Risk Partners Ltd and the job family is not Producers"
+       "UK salaried employees not on producer commission",
+       "Company is Example Risk Partners Ltd, the job family is not Producers and the worker type is not Apprentice"
       ],
       [
        "IB_ER_UK_PRODUCERS",
@@ -6274,9 +6333,19 @@
        "Company is Example Risk Partners Ltd and the job family is Producers"
       ],
       [
+       "IB_ER_UK_APPRENTICE",
+       "UK apprentices",
+       "Company is Example Risk Partners Ltd and the worker type is Apprentice"
+      ],
+      [
        "IB_ER_US_STAFF",
-       "US employees not on producer commission",
-       "Company is Example Specialty Underwriting LLC and the job family is not Producers"
+       "US exempt employees outside producers and underwriting",
+       "Company is Example Specialty Underwriting LLC, the job family is not Producers or Underwriting (MGA), and the job profile is exempt"
+      ],
+      [
+       "IB_ER_US_HOURLY",
+       "US non-exempt employees",
+       "Company is Example Specialty Underwriting LLC and the job profile is non-exempt"
       ],
       [
        "IB_ER_US_PRODUCERS",
@@ -6286,7 +6355,7 @@
       [
        "IB_ER_US_UW",
        "MGA underwriters",
-       "Company is Example Specialty Underwriting LLC and the job family is Underwriting (MGA)"
+       "Company is Example Specialty Underwriting LLC, the job family is Underwriting (MGA) and the job profile is exempt"
       ]
      ]
     }
@@ -7013,7 +7082,7 @@
     "Talent.Put_Certification_Issuer",
     "Talent.Put_Certification"
    ],
-   "what": "Issuers and thirteen certifications: conduct rules and financial crime training, the yearly fit and proper certificate, senior manager approval, the entry qualification and diploma, the 15-hour CPD declaration, client money rules, and US state producer, excess line and adjuster licences restricted to their states, with licence continuing education.",
+   "what": "Issuers and fourteen certifications: conduct rules and financial crime training, the yearly fit and proper certificate, senior manager approval, the entry qualification and diploma, the 15-hour CPD declaration, client money rules, and US state producer, excess line and adjuster licences restricted to their states, with licence continuing education.",
    "tables": [
     "certification_issuer",
     "certification"
@@ -7207,14 +7276,24 @@
        "Needed to settle claims under the delegated claims authority"
       ],
       [
-       "IB_CERT_US_CE",
-       "Licence continuing education (24 hours including 3 ethics)",
+       "IB_CERT_US_CE_NY",
+       "Licence continuing education (New York)",
        "IB_CI_STATE_NY",
        "24",
        "US",
-       "",
-       "IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO;IB_JP_CLAIMS_HANDLER",
-       "Licences do not renew until the continuing education is complete"
+       "USA-NY",
+       "IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO",
+       "New York licences do not renew until 24 hours, including 3 of ethics, are complete"
+      ],
+      [
+       "IB_CERT_US_CE_TX",
+       "Licence continuing education (Texas)",
+       "IB_CI_STATE_TX",
+       "24",
+       "US",
+       "USA-TX",
+       "IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CLAIMS_HANDLER",
+       "Texas licences, including adjuster licences, do not renew until the continuing education hours are complete"
       ]
      ]
     }
@@ -7358,19 +7437,19 @@
       [
        "IB_LT_REGULATION",
        "Insurance law and regulation",
-       "IB_CERT_CPD;IB_CERT_US_CE",
+       "IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX",
        "3"
       ],
       [
        "IB_LT_ETHICS",
        "Ethics and conduct",
-       "IB_CERT_CPD;IB_CERT_US_CE",
+       "IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX",
        "2"
       ],
       [
        "IB_LT_TECHNICAL",
        "Technical cover and wordings",
-       "IB_CERT_CPD;IB_CERT_US_CE",
+       "IB_CERT_CPD;IB_CERT_US_CE_NY;IB_CERT_US_CE_TX",
        "6"
       ],
       [
@@ -9406,7 +9485,7 @@
        "3",
        "Approve",
        "IB Client Money Controller",
-       "Journal touches a fiduciary account (1050-1090 or 2060-2120)",
+       "Journal touches a fiduciary account: 1050, 1051, 1055, 1060, 1061, 1090, 1150, 1160, 1195, 2060, 2070, 2080, 2110 or 2120",
        ""
       ],
       [
@@ -9636,7 +9715,7 @@
       [
        "hire",
        "3",
-       "To do",
+       "Integration",
        "IB People Integrations",
        "",
        "Background screening and regulatory references ordered; licence lookup for US licensed jobs"
@@ -9852,10 +9931,18 @@
       [
        "offboarding",
        "1",
-       "To do",
+       "Integration",
        "IB People Integrations",
        "",
        "Binding, broking and client money system access removed on the last day or at the start of garden leave; final pay and commission sent to payroll"
+      ],
+      [
+       "offboarding",
+       "2",
+       "To do",
+       "IB HR Partner",
+       "",
+       "Confirms access removal and carrier appointment terminations are complete"
       ]
      ]
     }
@@ -10063,7 +10150,7 @@
        "Every bound risk on the MGA bordereau reached the ledger and matches the carrier remittance",
        "Accounting Center batch",
        "Binding authority; month",
-       "Journal source IB_JS_MGA; risks received; risks posted; premium; commission; remitted from 1060; difference",
+       "Journal source IB_JS_MGA; risks received; risks posted; premium; commission; remitted from 1060 or 1061; difference",
        "IB Revenue Accountant"
       ],
       [
@@ -10750,10 +10837,10 @@
       [
        "IB_CU_003",
        "Fictional Hotels Ltd (example)",
-       "IB_CO_CELL",
+       "IB_CO_UK",
        "IB_RG_UKI",
-       "USD",
-       "Due at inception",
+       "GBP",
+       "Net 30",
        "Captive cell owner"
       ],
       [
@@ -10770,7 +10857,7 @@
        "Sample Logistics Inc (example)",
        "IB_CO_UK",
        "IB_RG_USS",
-       "USD",
+       "GBP",
        "Net 30",
        "Corporate risk client"
       ]
@@ -11564,7 +11651,7 @@
    ]
   },
   "RC-02": {
-   "how": "In the cell company the monthly earning rule moves 2500 to 4100 by cohort and underwriting year, and releases deferred acquisition cost 1320 to 5050 in step; on the broker side producer commission on multi-year fee agreements is deferred to 1220 and released to 6040 over the agreement.",
+   "how": "In the cell company the monthly earning rule moves 2500 to 4100 by cohort and underwriting year, and releases deferred acquisition cost (5050 against 1320) in step; on the broker side producer commission on multi-year fee agreements is deferred to 1220 and released to 6040 over the agreement.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_journal_event"
@@ -11597,7 +11684,7 @@
    ]
   },
   "RC-05": {
-   "how": "For clients, claims monies received from insurers go to the client money account and are owed to the client (1050 against 2070) until paid out through a settlement run approved by the client money controller. For the cells, paid claims reduce 2510, and reinsurance, salvage and subrogation recoveries post against 1310 and 5060.",
+   "how": "For clients, a claim agreed by an insurer is owed to the client (1160 against 2070); the insurer's payment lands in client money (1050 or 1051 against 1160) and is paid on to the client through a settlement run the client money controller approves (2070 against 1050 or 1051). For the cells, paid claims reduce 2510, and reinsurance, salvage and subrogation recoveries post against 1310 and 5060.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "settlement_run_event",
@@ -11650,7 +11737,7 @@
    ]
   },
   "RC-09": {
-   "how": "The MGA policy administration system sends each binding authority's monthly bordereau through IB_JS_MGA: bound premium to 1190, the carrier payable to 2120 and MGA commission to 4020. The IB Bordereau control report proves every bound risk posted and that the remittance from the premium trust account (2120 against 1060) equals the bordereau total sent to the carrier.",
+   "how": "The MGA policy administration system sends each binding authority's monthly bordereau through IB_JS_MGA: premium due from retail brokers to 1195, the carrier payable to 2120 and MGA commission to 4020. The IB Bordereau control report proves every bound risk posted and that the remittance from the premium trust account (2120 against 1060 or 1061) equals the bordereau total sent to the carrier.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -12008,6 +12095,6 @@
  "counts": {
   "components": 56,
   "files": 79,
-  "lines": 1057
+  "lines": 1070
  }
 }

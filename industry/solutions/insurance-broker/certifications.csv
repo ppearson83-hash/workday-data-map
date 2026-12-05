@@ -11,4 +11,5 @@ IB_CERT_LIC_NY_PC,Resident producer licence: property and casualty (New York),IB
 IB_CERT_LIC_NY_EXCESS,Excess line broker licence (New York),IB_CI_STATE_NY,24,US,USA-NY,IB_JP_UW;IB_JP_CUO,Needed to place excess and surplus lines business in the state
 IB_CERT_LIC_TX_AGENT,General lines agent licence (Texas),IB_CI_STATE_TX,24,US,USA-TX,IB_JP_PRODUCER_US;IB_JP_UW,Non-resident licence for Texas business
 IB_CERT_LIC_TX_ADJ,Adjuster licence (Texas),IB_CI_STATE_TX,24,US,USA-TX,IB_JP_CLAIMS_HANDLER,Needed to settle claims under the delegated claims authority
-IB_CERT_US_CE,Licence continuing education (24 hours including 3 ethics),IB_CI_STATE_NY,24,US,,IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO;IB_JP_CLAIMS_HANDLER,Licences do not renew until the continuing education is complete
+IB_CERT_US_CE_NY,Licence continuing education (New York),IB_CI_STATE_NY,24,US,USA-NY,IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CUO,"New York licences do not renew until 24 hours, including 3 of ethics, are complete"
+IB_CERT_US_CE_TX,Licence continuing education (Texas),IB_CI_STATE_TX,24,US,USA-TX,IB_JP_PRODUCER_US;IB_JP_UW;IB_JP_CLAIMS_HANDLER,"Texas licences, including adjuster licences, do not renew until the continuing education hours are complete"

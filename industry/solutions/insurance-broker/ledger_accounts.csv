@@ -18,7 +18,8 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1160,Claims receivable from insurers,Asset,IB_S_INSDEBT,Company; Carrier or market; Line of business,D6,"Claim settlements agreed by insurers and not yet received, held for clients"
 1170,Commission receivable from insurers (direct-billed),Asset,IB_S_INSDEBT,Company; Carrier or market; Producer,D6,Where the insurer bills the client directly and pays the broker its commission
 1180,Contingent and profit commission receivable,Asset,IB_S_AR,Company; Carrier or market; Binding authority,D5,Accrued from carrier agreements and binder loss ratios; trued up when the carrier statement arrives
-1190,Commission accrual - MGA binding authorities,Asset,IB_S_INSDEBT,Company; Binding authority; Carrier or market,D5,Commission on bound risks not yet declared on the monthly bordereau
+1190,Commission accrual - MGA binding authorities,Asset,IB_S_INSDEBT,Company; Binding authority; Carrier or market,D5,"Commission on risks bound after the bordereau cut-off, reversed when the next bordereau declares them"
+1195,Premiums receivable - MGA bound business,Asset,IB_S_INSDEBT,Company; Binding authority; Carrier or market,D6,Gross premium due from retail brokers on risks the MGA has bound; collected into the premium trust accounts
 1200,Prepaid expenses,Asset,IB_S_PREPAID,Company; Cost center,D5,
 1210,Prepaid professional indemnity insurance (own cover),Asset,IB_S_PREPAID,Company,D5,"The broker's own errors and omissions cover, released monthly"
 1220,Deferred contract costs - producer commission,Asset,IB_S_PREPAID,Company; Producer,D5,"Commission paid to producers on multi-year fee agreements, released over the agreement"
