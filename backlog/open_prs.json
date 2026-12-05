@@ -178,5 +178,11 @@
   "title": "INT-042: keep the Salesforce titles load request (0054)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/505"
+ },
+ {
+  "number": 507,
+  "title": "CONN-002 step 1: read-only broker for Actions jobs",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/507"
  }
 ]

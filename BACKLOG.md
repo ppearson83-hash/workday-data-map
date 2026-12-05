@@ -8649,18 +8649,18 @@ P1 · value 5 · effort M · build · status done
 
 Personas: cio, ciso. From wishes: . Depends on: nothing. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
 
-### CONN-002 Token broker so Actions jobs get short-lived tokens
+### CONN-002 Read-only broker so Actions jobs read a tenant without holding a token
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.
 
-**Outcome.** Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.
+**Outcome.** Jobs running main's code present their GitHub identity token to a broker on the Worker and make each read through it: the broker checks the call and makes the read itself, so no job holds a Workday token and the long-lived tenant secrets can be removed from GitHub.
 
 **Acceptance criteria**
 
-- [ ] The broker accepts only this repository's identity tokens from main and the tenant-write environment
-- [ ] Tokens are short-lived and scoped to one connection
+- [ ] The broker accepts only this repository's identity tokens from main and the tenant-read environment
+- [ ] Each brokered read is scoped to one connection and no Workday token leaves the Worker
 - [ ] capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret
 - [ ] The owner gets the list of GitHub secrets that can then be deleted
 - [ ] The broker refuses a connection that holds a person's token; it serves service-account connections only

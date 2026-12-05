@@ -196,7 +196,7 @@ Owns: `connections/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | picked | yes |
+| 1 | CONN-002 Read-only broker so Actions jobs read a tenant without holding a token | P1 | in_progress | yes |
 | 2 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
 
 ## Operating model
