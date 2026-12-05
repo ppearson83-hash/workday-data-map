@@ -1,0 +1,15 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+HC_RC_IP,Inpatient patient service revenue,Net patient service revenue,4000,
+HC_RC_OP,Outpatient patient service revenue,Net patient service revenue,4010,
+HC_RC_PRO,Professional fee patient service revenue,Net patient service revenue,4020,
+HC_RC_CONTRACTUAL,Contractual allowances,Net patient service revenue,4100,
+HC_RC_CHARITY,Charity care,Net patient service revenue,4110,
+HC_RC_CONCESSION,Implicit price concessions,Net patient service revenue,4120,
+HC_RC_SETTLEMENT,Third-party settlement adjustments,Net patient service revenue,4130,
+HC_RC_CAPITATION,Capitation,Other operating revenue,4200,2130
+HC_RC_REFLAB,Reference laboratory,Other operating revenue,4210,
+HC_RC_RETAILRX,Retail pharmacy,Other operating revenue,4220,
+HC_RC_GRANT,Grants,Other operating revenue,4230,2130
+HC_RC_CAFE,Cafeteria and parking,Other operating revenue,4240,
+HC_RC_IC_SUPPORT,Intercompany physician practice support,Intercompany,4300,
+HC_RC_IC_PREMIUM,Intercompany captive premium,Intercompany,4310,

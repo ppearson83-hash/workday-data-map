@@ -1,0 +1,6 @@
+Rule ID,Name,Condition
+HC_ER_RN_UNION,Registered nurses in the bargaining unit,Company is the medical center and the job profile is a staff or charge registered nurse
+HC_ER_HOSP_HOURLY,Hospital hourly staff,Company is the medical center; non-exempt; not in the bargaining unit
+HC_ER_HOSP_SALARIED,Hospital salaried staff,Company is the medical center; exempt; management level is below vice president
+HC_ER_PHYSICIAN,Employed physicians and nurse practitioners,Company is the physician group and the job category is physicians and advanced practice
+HC_ER_EXEC,Executives,Management level is vice president or chief executive

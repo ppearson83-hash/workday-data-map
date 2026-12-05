@@ -1,0 +1,126 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,HC_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - patient collections lockbox,Asset,HC_S_CASH,Facility,D6,Payer remittances and patient payments land here; patient accounting posts the detail and Finance ties the deposit out daily
+1020,Cash - payroll account,Asset,HC_S_CASH,,D6,
+1050,Cash in transit,Asset,HC_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Patient accounts receivable,Asset,HC_S_AR,Facility;Payer financial class,D6,Control total from patient accounting; encounter detail stays there and ties out daily by facility
+1110,Estimated contractual allowance on receivables,Asset,HC_S_AR,Facility;Payer financial class,D5,Contra asset: expected contractual write-downs on open patient accounts
+1120,Allowance for doubtful accounts - patient,Asset,HC_S_AR,Facility;Payer financial class,D5,Contra asset: implicit price concessions expected on self-pay and patient balances
+1130,Unbilled patient receivables,Asset,HC_S_AR,Facility;Payer financial class,D5,In-house patients and discharged-not-final-billed accounts at month end
+1140,Unapplied patient and payer cash,Asset,HC_S_AR,Facility,D6,Contra asset until patient accounting matches the remittance
+1150,Trade receivables - other,Asset,HC_S_AR,Customer,D6,Control account for non-patient customer invoices
+1160,Third-party settlements receivable,Asset,HC_S_AR,Payer financial class;Customer,D5,Cost report years where the programmes owe the hospital
+1170,Grants and other receivables,Asset,HC_S_AR,Customer,D6,
+1200,Medical supplies inventory,Asset,HC_S_INV,Facility;Spend category,D1,Par-level stock in the storerooms; consumption charged to departments
+1210,Pharmacy inventory,Asset,HC_S_INV,Facility;Spend category,D1,Inpatient and retail pharmacy stock
+1220,Prepaid expenses,Asset,HC_S_PREPAID,Department;Spend category,D5,Amortised through prepaid spend schedules
+1230,Prepaid service contracts,Asset,HC_S_PREPAID,Department,D5,Biomedical equipment and software maintenance paid in advance
+1300,Land,Asset,HC_S_PPE,Facility,D5,
+1310,Buildings and improvements,Asset,HC_S_PPE,Facility,D5,Business assets register
+1320,Accumulated depreciation - buildings,Asset,HC_S_PPE,Facility,D5,
+1330,Medical equipment,Asset,HC_S_PPE,Facility;Department,D5,"Imaging, surgical and monitoring equipment"
+1340,Accumulated depreciation - medical equipment,Asset,HC_S_PPE,Facility;Department,D5,
+1350,Computer equipment and software,Asset,HC_S_PPE,Department,D5,
+1360,Accumulated depreciation - computer equipment,Asset,HC_S_PPE,Department,D5,
+1370,Construction in progress,Asset,HC_S_PPE,Project,D5,Capital projects until placed in service
+1380,Right-of-use assets,Asset,HC_S_PPE,Facility,D3,Leased clinics and imaging equipment
+1390,Accumulated depreciation - right-of-use assets,Asset,HC_S_PPE,Facility,D3,
+1400,Assets limited as to use - board designated,Asset,HC_S_ALU,,D6,Funded depreciation set aside by the board
+1410,Captive insurance investments,Asset,HC_S_ALU,,D6,Held by the captive to fund the malpractice reserve
+1500,Intercompany receivable,Asset,HC_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1510,Investment in subsidiaries,Asset,HC_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,HC_S_AP,,D6,Control account for supplier invoices
+2010,Goods received not invoiced,Liability,HC_S_AP,Department;Spend category,D5,Receipt accruals for supplies and implants
+2020,Accrued expenses,Liability,HC_S_AP,Department;Spend category,D5,
+2030,Accrued physician compensation,Liability,HC_S_AP,Department;Provider group,D5,Productivity and quality incentives earned but not yet paid
+2040,Accrued agency staffing,Liability,HC_S_AP,Department,D5,Agency and travel nurse hours worked but not yet invoiced
+2050,Accrued salaries and wages,Liability,HC_S_PAYROLL,Department,D5,Days worked since the last biweekly pay date
+2060,Accrued paid time off,Liability,HC_S_PAYROLL,Department,D5,Earned and unused paid time off
+2070,Expense reports payable,Liability,HC_S_AP,,D6,
+2100,Estimated third-party settlements - Medicare,Liability,HC_S_SETTLE,Payer financial class,D5,Cost report settlement estimate for each open year; reimbursement certifies it each quarter
+2110,Estimated third-party settlements - Medicaid,Liability,HC_S_SETTLE,Payer financial class,D5,State cost report and supplemental payment estimates
+2120,Payer refunds and credit balances payable,Liability,HC_S_SETTLE,Payer financial class,D6,Overpayments owed back to payers and patients
+2130,Deferred revenue - grants and capitation,Liability,HC_S_SETTLE,Customer;Customer contract;Revenue category,D5,Capitation and grant money received ahead of the month it covers
+2200,Payroll taxes payable,Liability,HC_S_PAYROLL,,D6,
+2210,Net wages payable,Liability,HC_S_PAYROLL,,D6,
+2220,Retirement plan and benefit contributions payable,Liability,HC_S_PAYROLL,,D6,
+2230,Self-insured employee health claims payable,Liability,HC_S_RESERVE,,D5,Claims incurred but not reported on the employee health plan
+2240,Sales and use tax payable,Liability,HC_S_AP,,D8,
+2300,Malpractice self-insurance reserve,Liability,HC_S_RESERVE,,D5,The captive's reserve for reported and incurred-but-not-reported professional liability claims; the actuary certifies it each year
+2310,Workers' compensation reserve,Liability,HC_S_RESERVE,,D5,
+2400,Lease liabilities - current,Liability,HC_S_AP,,D3,
+2410,Lease liabilities - non-current,Liability,HC_S_NCL,,D3,
+2420,Long-term debt - revenue bonds,Liability,HC_S_NCL,,D6,Tax-exempt bonds issued for the patient tower
+2500,Intercompany payable,Liability,HC_S_IC_L,Intercompany affiliate,D8,
+3000,Net assets without donor restrictions,Equity,HC_S_EQUITY,,D8,Not-for-profit parent
+3010,Net assets with donor restrictions,Equity,HC_S_EQUITY,,D3,Gifts restricted by donors to a purpose or a time
+3020,Share capital - captive,Equity,HC_S_EQUITY,,D8,Capital the parent put into the captive
+3100,Retained earnings,Equity,HC_S_EQUITY,,D8,Workday closes the statement of operations into this account; shown as net assets in the not-for-profit statements
+3200,Cumulative translation adjustment,Equity,HC_S_EQUITY,,D8,Not used today: every company reports in USD; kept so a non-US affiliate translates without a chart change
+4000,Inpatient patient service revenue,Revenue,HC_S_NPSR,Facility;Department;Service line;Payer financial class,D1,Gross charges posted daily from patient accounting
+4010,Outpatient patient service revenue,Revenue,HC_S_NPSR,Facility;Department;Service line;Payer financial class,D1,Gross charges posted daily from patient accounting
+4020,Professional fee patient service revenue,Revenue,HC_S_NPSR,Department;Service line;Payer financial class;Provider group,D1,Physician group charges from the professional billing system
+4100,Contractual allowances,Revenue,HC_S_NPSR,Facility;Service line;Payer financial class,D5,Contra revenue: charges less the contracted payment; revenue cycle trues it up each month
+4110,Charity care,Revenue,HC_S_NPSR,Facility;Payer financial class,D5,Contra revenue at charges for patients who qualify under the financial assistance policy
+4120,Implicit price concessions,Revenue,HC_S_NPSR,Facility;Payer financial class,D5,Contra revenue: amounts patients are not expected to pay
+4130,Third-party settlement adjustments,Revenue,HC_S_NPSR,Payer financial class,D5,Current and prior year cost report settlement changes
+4200,Capitation revenue,Revenue,HC_S_OTHREV,Customer;Customer contract;Revenue category;Service line,D1,Per member per month payments from a managed care plan
+4210,Reference laboratory revenue,Revenue,HC_S_OTHREV,Customer;Customer contract;Revenue category;Sales item,D1,Tests run for outside physicians and nursing homes
+4220,Retail pharmacy revenue,Revenue,HC_S_OTHREV,Facility;Revenue category;Sales item,D1,Outpatient prescriptions filled at the medical center pharmacy
+4230,Grant revenue,Revenue,HC_S_OTHREV,Customer;Revenue category,D1,Public health and community grants as conditions are met
+4240,Cafeteria and parking revenue,Revenue,HC_S_OTHREV,Facility;Revenue category;Sales item,D1,
+4300,Intercompany revenue - physician practice support,Revenue,HC_S_OTHREV,Intercompany affiliate,D8,Support payment from the hospital to the physician group; eliminated on consolidation
+4310,Intercompany premium revenue - captive,Revenue,HC_S_OTHREV,Intercompany affiliate,D8,Professional liability premiums the captive charges; eliminated on consolidation
+5000,Cost of goods sold - retail pharmacy,Expense,HC_S_SUPPLY,Facility;Spend category,D1,
+5010,Medical and surgical supplies,Expense,HC_S_SUPPLY,Department;Spend category;Service line,D1,Charged to the department when issued from par stock
+5020,Pharmaceuticals,Expense,HC_S_SUPPLY,Department;Spend category;Service line,D1,
+5030,Implants and prosthetics,Expense,HC_S_SUPPLY,Department;Spend category;Service line,D1,Bill-only consignment items expensed at use
+5040,Food and dietary supplies,Expense,HC_S_SUPPLY,Department;Spend category,D1,
+5050,Non-medical supplies,Expense,HC_S_SUPPLY,Department;Spend category,D1,
+6000,Salaries and wages - nursing,Expense,HC_S_LABOR,Department,D1,
+6010,Salaries and wages - other staff,Expense,HC_S_LABOR,Department,D1,
+6020,Physician salaries and incentive compensation,Expense,HC_S_LABOR,Department;Provider group,D5,Base pay plus the productivity and quality accrual
+6030,Shift differentials and on-call pay,Expense,HC_S_LABOR,Department,D1,"Evening, night, weekend, charge and on-call premiums"
+6040,Overtime premium,Expense,HC_S_LABOR,Department,D1,
+6050,Payroll taxes,Expense,HC_S_LABOR,Department,D1,
+6060,Employee benefits,Expense,HC_S_LABOR,Department,D1,
+6070,Self-insured employee health claims,Expense,HC_S_LABOR,Department,D5,
+6080,Agency and travel nurse staffing,Expense,HC_S_PURCH,Department;Spend category,D1,Contract labour from staffing agencies; tracked against vacancy and overtime
+6090,Locum tenens physicians,Expense,HC_S_PURCH,Department;Spend category;Provider group,D1,
+6100,Contracted physician services,Expense,HC_S_PURCH,Department;Spend category;Provider group,D1,"Emergency, anesthesia and radiology coverage stipends"
+6110,Purchased services - clinical,Expense,HC_S_PURCH,Department;Spend category,D1,"Reference lab send-outs, dialysis and blood products"
+6120,Purchased services - non-clinical,Expense,HC_S_PURCH,Department;Spend category,D1,"Laundry, biomedical engineering and waste disposal"
+6130,Professional liability insurance premium,Expense,HC_S_PURCH,Department,D5,Premium charged by the captive and excess insurers
+6140,Malpractice claims expense,Expense,HC_S_PURCH,,D5,Change in the captive's reserve and claims paid
+6200,Equipment maintenance and repairs,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6210,Rent and occupancy,Expense,HC_S_OTHEXP,Facility;Spend category,D1,
+6220,Utilities,Expense,HC_S_OTHEXP,Facility;Spend category,D1,
+6230,Software and IT services,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6240,Telephone and internet,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6300,Travel and continuing education,Expense,HC_S_OTHEXP,Department;Spend category,D1,Continuing education keeps licences and certifications current
+6310,Legal fees,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6320,Audit and accounting fees,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6330,Property and general liability insurance,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6340,Bank and lockbox charges,Expense,HC_S_OTHEXP,Department,D6,
+6350,Bad debt expense - non-patient,Expense,HC_S_OTHEXP,Customer,D5,Non-patient customer invoices only; patient bad debt is an implicit price concession
+6360,Recruiting and credentialing fees,Expense,HC_S_OTHEXP,Department;Spend category,D1,"Sign-on bonuses, recruiter fees, licence verification and background checks"
+6370,Office supplies and sundry,Expense,HC_S_OTHEXP,Department;Spend category,D1,
+6380,Intercompany physician practice support,Expense,HC_S_PURCH,Intercompany affiliate,D8,The hospital's support payment to the physician group; eliminated on consolidation
+6390,Intercompany captive premium expense,Expense,HC_S_PURCH,Intercompany affiliate,D8,Eliminated on consolidation
+6400,Depreciation - buildings,Expense,HC_S_DA,Facility,D5,
+6410,Depreciation - medical equipment,Expense,HC_S_DA,Facility;Department,D5,
+6420,Depreciation - computer equipment,Expense,HC_S_DA,Department,D5,
+6430,Depreciation - right-of-use assets,Expense,HC_S_DA,Facility,D3,
+7000,Investment income,Revenue,HC_S_NONOP,,D6,Assets limited as to use and captive investments
+7010,Interest expense,Expense,HC_S_NONOP,,D6,Bond and lease interest
+7020,Realised foreign exchange gain or loss,Expense,HC_S_NONOP,,D8,Supplier invoices for imaging equipment priced in euros
+7030,Unrealised foreign exchange gain or loss,Expense,HC_S_NONOP,,D8,Revaluation of open foreign-currency payables
+7040,Contributions and donations,Revenue,HC_S_NONOP,,D3,Unrestricted gifts from the foundation and the community
+7050,Gain or loss on disposal of assets,Expense,HC_S_NONOP,Facility,D5,
+8000,Unrelated business income tax,Expense,HC_S_TAX,,D8,Retail pharmacy and parking income outside the exempt purpose
+9000,Headcount (statistical),Statistical,HC_S_STAT,Department,D4,Drives per-head metrics
+9010,Paid FTEs (statistical),Statistical,HC_S_STAT,Department,D7,Labour cost per unit of service
+9020,Adjusted patient days (statistical),Statistical,HC_S_STAT,Facility;Service line,D7,Inpatient days grossed up for outpatient activity
+9030,Discharges (statistical),Statistical,HC_S_STAT,Facility;Service line;Payer financial class,D7,Net revenue per adjusted discharge
+9040,Work RVUs (statistical),Statistical,HC_S_STAT,Department;Provider group,D7,Drives physician productivity pay
+9050,Square feet (statistical),Statistical,HC_S_STAT,Department,D3,Cost report allocation basis for buildings and housekeeping

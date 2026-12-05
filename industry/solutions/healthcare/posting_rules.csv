@@ -1,0 +1,27 @@
+Rule set,Posting rule type,When,Ledger account
+HC_PR_STANDARD,Revenue category to revenue,Revenue category is any HC_RC_ value,Revenue account on revenue_categories.csv
+HC_PR_STANDARD,Revenue category to deferred revenue,Revenue category is HC_RC_CAPITATION or HC_RC_GRANT,2130
+HC_PR_STANDARD,Spend category to expense,Spend category is any HC_SC_ value,Expense account on spend_categories.csv
+HC_PR_STANDARD,Receivables,Every customer invoice,1150
+HC_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1140
+HC_PR_STANDARD,Payables,Every supplier invoice,2000
+HC_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+HC_PR_STANDARD,Expense report payable,Every expense report,2070
+HC_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+HC_PR_STANDARD,Lockbox deposit clearing,Payer and patient deposits before patient accounting posts the detail,1010
+HC_PR_STANDARD,Sales tax payable,Tax on retail pharmacy and cafeteria sales,2240
+HC_PR_STANDARD,Inventory issue,Supplies issued from par stock to a department,1200 credited and the spend category's expense account debited
+HC_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+HC_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2500
+HC_PR_STANDARD,Realised currency gain or loss,Settlement of a euro supplier invoice,7020
+HC_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation of open euro payables,7030
+HC_PR_STANDARD,Translation adjustment,Translation of any non-USD affiliate (none today),3200
+HC_PR_STANDARD,Retained earnings,Year-end close,3100
+HC_PR_STANDARD,Bad debt write-off,Non-patient customer write-off,6350
+HC_PR_STANDARD,Payroll salaries,Pay results earnings,6000 for nursing departments and 6010 for the rest; 6020 for physicians
+HC_PR_STANDARD,Payroll shift premiums,"Shift differential, charge and on-call earnings",6030
+HC_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6050
+HC_PR_STANDARD,Patient revenue from patient accounting,Daily charge batch from HC_JS_PATIENT_REV,4000 and 4010 by patient type; 4020 for professional charges
+HC_PR_STANDARD,Contractual allowance true-up,Month-end estimate from HC_JS_ALLOWANCE,4100 against 1110
+HC_PR_STANDARD,Settlement estimate,Quarterly cost report estimate,4130 against 2100 or 2110 (1160 when the programme owes the hospital)
+HC_PR_STANDARD,Physician compensation accrual,Monthly productivity accrual from HC_JS_PHYSCOMP,6020 against 2030

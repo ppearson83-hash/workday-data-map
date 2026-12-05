@@ -1,0 +1,7 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+HC_WS_D12,12-hour days (3 x 12),36,"07:00-19:30 with a 30-minute unpaid meal, three shifts a week including every third weekend",Inpatient and emergency nurses on days
+HC_WS_N12,12-hour nights (3 x 12),36,"19:00-07:30 with a 30-minute unpaid meal, three shifts a week including every third weekend",Inpatient and emergency nurses on nights
+HC_WS_ROT8,8-hour rotating,40,"Five 8-hour shifts a week rotating days, evenings and nights over four weeks",Allied health and support services covering 24/7 departments
+HC_WS_DAY40,Standard day 40 hours,40,"Monday to Friday, 08:00-16:30",Clinics and corporate staff
+HC_WS_HOSPITALIST,Hospitalist 7 on 7 off,84,"Seven 12-hour days on, seven off (42 hours a week averaged over two weeks)",Hospitalist physicians
+HC_WS_ONCALL,On-call rota,0,"Standby from home on weeknights and weekends in rotation; call-back hours recorded as worked",Surgical services and imaging

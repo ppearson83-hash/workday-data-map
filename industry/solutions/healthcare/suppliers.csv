@@ -1,0 +1,6 @@
+Supplier ID,Name,Supplier category,Payment terms,Worker types supplied
+HC_SUP_AGENCY1,Sample Nurse Staffing Co (example),HC_SUC_STAFFING,Net 30,Agency nurse
+HC_SUP_TRAVEL1,Placeholder Travel Nursing (example),HC_SUC_STAFFING,Net 30,Travel nurse
+HC_SUP_LOCUM1,Example Locum Partners (example),HC_SUC_STAFFING,Net 30,Locum tenens physician
+HC_SUP_MEDSURG1,Fictional Medical Distribution (example),HC_SUC_MEDSURG,Net 30,
+HC_SUP_PHARMA1,Sample Drug Wholesale (example),HC_SUC_PHARMA,Net 30,

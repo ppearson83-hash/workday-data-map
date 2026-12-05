@@ -1,0 +1,7 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+HC_LV_FMLA,Family and medical leave,US,Unpaid; paid time off and the extended illness bank run alongside,12 weeks,12 months and 1250 hours
+HC_LV_PARENTAL,Parental leave (system),US,6 weeks full pay after the birth or placement,12 weeks,6 months
+HC_LV_STATE_FMLA,State family leave,US,Unpaid; runs alongside federal leave where both apply,12 weeks,12 months
+HC_LV_MILITARY,Military leave,US,Unpaid; job protected under federal law,5 years,None
+HC_LV_WC,Workers' compensation leave,US,Wage replacement from the workers' compensation reserve,Until released to work,None
+HC_LV_PERSONAL,Personal leave,US,Unpaid,30 days,12 months

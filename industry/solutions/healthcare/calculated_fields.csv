@@ -1,0 +1,12 @@
+Field name,Business object,Kind,What it works out,Used by
+HC CF Days to Licence Expiry,Worker,Date difference,Days from today to the earliest expiry date among the worker's licences and required certifications,HC Licences and certifications due or lapsed
+HC CF Credential Status,Worker,Evaluate expression,"Lapsed when any required certification has expired; Due when one expires within 60 days; else Current",HC Licences and certifications due or lapsed
+HC CF Clinical Worker,Worker,True or false,"True when the job category is nursing, physicians and advanced practice, or allied health",HC Licences and certifications due or lapsed; HC Agency and overtime use
+HC CF Contingent Labour Share,Cost center,Arithmetic,Agency and travel hours divided by all productive hours for the department in the period,HC Agency and overtime use
+HC CF Compa Ratio,Worker,Arithmetic,Base pay divided by the midpoint of the worker's grade (hourly rate for hourly grades),HC Pay position in range
+HC CF Tenure Band,Worker,Evaluate expression,"Under 1 year, 1-2, 2-5, 5-10, 10 years and over",HC Headcount and turnover
+HC CF First Year Turnover,Worker,True or false,True when a terminated worker left within 12 months of hire,HC Headcount and turnover
+HC CF Net Patient Revenue,Ledger account,Arithmetic,Patient service revenue accounts 4000-4020 less contractual allowances and charity care (4100-4130),HC Net patient revenue by facility and payer
+HC CF Days in AR,Company,Arithmetic,Net patient accounts receivable (1100-1130) divided by average daily net patient revenue over the last 90 days,HC Net patient revenue by facility and payer
+HC CF Labour Cost per Adjusted Patient Day,Cost center,Arithmetic,Salaries and benefits plus agency staffing divided by adjusted patient days (statistical account 9020),HC Department operating statement
+HC CF Settlement Open Years,Ledger account,Evaluate expression,Groups the settlement accounts 2100 and 2110 by cost report year still open,HC Third-party settlement reserve

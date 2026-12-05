@@ -1,0 +1,9 @@
+Issuer ID,Name
+HC_CI_STATE_NURSING,State board of nursing (example)
+HC_CI_STATE_MEDICAL,State medical board (example)
+HC_CI_DRUG_AGENCY,Federal controlled substance registration agency (example)
+HC_CI_RESUS,Resuscitation training body (example)
+HC_CI_SPECIALTY,Nursing specialty certification board (example)
+HC_CI_PHYS_BOARD,Physician specialty board (example)
+HC_CI_ALLIED,Allied health certification board (example)
+HC_CI_INTERNAL,Example Health learning and medical staff office

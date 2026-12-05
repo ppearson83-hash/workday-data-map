@@ -1,0 +1,7 @@
+Work shift ID,Name,Description,Days worked,Country
+HC_SH_DAY12,Day 12,07:00 to 19:30,Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday,US
+HC_SH_NIGHT12,Night 12,19:00 to 07:30; night differential applies to every hour,Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday,US
+HC_SH_DAY8,Day 8,07:00 to 15:30,Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday,US
+HC_SH_EVE8,Evening 8,15:00 to 23:30; evening differential applies,Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday,US
+HC_SH_NIGHT8,Night 8,23:00 to 07:30; night differential applies,Sunday;Monday;Tuesday;Wednesday;Thursday;Friday;Saturday,US
+HC_SH_CLINIC,Clinic day,08:00 to 16:30,Monday;Tuesday;Wednesday;Thursday;Friday,US
