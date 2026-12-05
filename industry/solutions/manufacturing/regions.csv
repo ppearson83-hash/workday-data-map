@@ -1,0 +1,10 @@
+Region ID,Name,Parent
+MFG_RG_GLOBAL,Global,
+MFG_RG_AMER,Americas,MFG_RG_GLOBAL
+MFG_RG_NA,North America,MFG_RG_AMER
+MFG_RG_LATAM,Latin America,MFG_RG_AMER
+MFG_RG_EMEA,Europe Middle East and Africa,MFG_RG_GLOBAL
+MFG_RG_UKI,UK and Ireland,MFG_RG_EMEA
+MFG_RG_EUR,Continental Europe,MFG_RG_EMEA
+MFG_RG_MEA,Middle East and Africa,MFG_RG_EMEA
+MFG_RG_APAC,Asia Pacific,MFG_RG_GLOBAL

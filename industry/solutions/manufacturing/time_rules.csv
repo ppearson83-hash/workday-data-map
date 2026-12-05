@@ -1,0 +1,11 @@
+Rule ID,Name,Applies to,Rule,Time code sent to payroll
+MFG_TR_ROUND,Punch rounding,All hourly workers,Punches round to the nearest 6 minutes; early punches more than 7 minutes before shift start count from shift start unless overtime was approved,None (affects hours)
+MFG_TR_MEAL,Automatic meal deduction,US hourly on 8-hour shifts,"30 minutes unpaid deducted after 6 hours unless the worker records a missed meal, which the supervisor approves",None (affects hours)
+MFG_TR_OT_DAY,Daily overtime (Plant 1),Plant 1 bargaining unit,Hours over 8 in a shift at time and a half,OT150
+MFG_TR_OT_WEEK,Weekly overtime,All US non-exempt,"Hours over 40 in the week at time and a half, without double counting daily overtime",OT150
+MFG_TR_SUNDAY,Sunday and holiday work,US bargaining units,All hours on Sunday or a plant holiday at double time,OT200
+MFG_TR_UK_OT,UK overtime,UK hourly,Hours over 37.5 at time and a quarter Monday to Friday and time and a half at weekends,OT125; OT150
+MFG_TR_DIFF,Shift differential,"Back, night, continental night and UK late shifts",Premium per hour for every hour worked on the shift (amounts from the agreement),SHIFT_B; SHIFT_N; SHIFT_UK
+MFG_TR_CALLIN,Call-in pay,Plant 1 maintenance,At least 4 hours pay at the overtime rate when called back after leaving the plant,CALLIN
+MFG_TR_APPROVE,Weekly time approval,All hourly workers,Supervisors approve time by Monday 10:00 for the previous week; the time administrator closes the week and payroll takes approved hours only,None
+MFG_TR_LIMIT,Hours and rest limits,All hourly workers,"Warns on more than 16 hours in a day, less than 8 hours between shifts or a seventh consecutive day; UK also checks the 48-hour average week unless the worker opted out",None

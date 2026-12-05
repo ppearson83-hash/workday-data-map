@@ -1,0 +1,27 @@
+Group name,Type,Role,Comment
+MFG Accountant,Role-based constrained,MFG Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+MFG Controller,Role-based constrained,MFG Controller,Approves journals and closes periods for their companies
+MFG Plant Controller,Role-based constrained,MFG Plant Controller,Approves plant journals and certifies plant accounts for their cost centers
+MFG Cost Accountant,Role-based constrained,MFG Cost Accountant,"Standard costs, variances, inventory reserve and the inventory reconciliation for their companies"
+MFG Buyer,Role-based constrained,MFG Buyer,Creates and changes purchase orders for their company
+MFG Receiver,Role-based constrained,MFG Receiver,"Records receipts, returns and MRO issues for their plant cost centers"
+MFG AP Specialist,Role-based constrained,MFG AP Specialist,Enters and matches supplier invoices and runs payments for their companies
+MFG Billing Specialist,Role-based constrained,MFG Billing Specialist,Checks customer invoices created from shipments and raises credit notes
+MFG Collections Specialist,Role-based constrained,MFG Collections Specialist,Applies customer payments and works overdue accounts
+MFG Cost Center Manager,Role-based constrained,MFG Cost Center Manager,Approves requisitions and spend for their cost centers
+MFG CFO,User-based,,Final approver above the thresholds on the business processes
+MFG Finance Auditor,User-based,,Read-only access to accounting for auditors
+MFG Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules, books, items and inventory set-up"
+MFG Plant Integrations,Integration system,,"Integration accounts for the MRP system, order management, freight audit, warranty claims and banks"
+MFG Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+MFG Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+MFG Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+MFG HR Administrator,User-based,,"Keeps locations, organisations, the job catalogue, pay scales, shifts and time rules after go-live"
+MFG Labour Relations,User-based,,"Keeps unions, collective agreements and union membership and tracks grievances and discipline"
+MFG HR Partner,Role-based constrained,MFG HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+MFG Compensation Partner,Role-based constrained,MFG Compensation Partner,Approves pay outside the range or step and runs the merit and general increase cycles
+MFG Absence Partner,Role-based constrained,MFG Absence Partner,"Approves leave of absence, including injury leave, and corrects time off"
+MFG Time Administrator,Role-based constrained,MFG Time Administrator,Fixes missed punches and closes weekly time for their plant
+MFG EHS Coordinator,Role-based constrained,MFG EHS Coordinator,Records safety training and certifications and sees who is due or lapsed
+MFG Manager,Role-based constrained,Manager,"Supervisors and managers act for their own teams: approve time and overtime, request changes, write reviews"
+MFG People Integrations,Integration system,,"Integration accounts for payroll providers, time clocks, unions, identity and badges, background and drug testing, safety and learning"

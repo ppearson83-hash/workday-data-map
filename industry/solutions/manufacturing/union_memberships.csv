@@ -1,0 +1,10 @@
+Membership ID,Employee ID,Union,Agreement,Joined,Dues deduction
+MFG_UM_0004,MFG_EMP_0004,MFG_UN_MACH,MFG_CA_P1,2027-04-12,1.5% of straight-time earnings weekly
+MFG_UM_0005,MFG_EMP_0005,MFG_UN_MACH,MFG_CA_P1,2027-04-12,1.5% of straight-time earnings weekly
+MFG_UM_0006,MFG_EMP_0006,MFG_UN_MACH,MFG_CA_P1,2027-03-31,"1.5% of straight-time earnings weekly (seasonal, joins after 30 days)"
+MFG_UM_0007,MFG_EMP_0007,MFG_UN_MACH,MFG_CA_P1,2027-04-19,1.5% of straight-time earnings weekly
+MFG_UM_0008,MFG_EMP_0008,MFG_UN_MACH,MFG_CA_P1,2027-04-19,1.5% of straight-time earnings weekly
+MFG_UM_0009,MFG_EMP_0009,MFG_UN_MACH,MFG_CA_P2,2027-04-26,1.5% of straight-time earnings weekly
+MFG_UM_0010,MFG_EMP_0010,MFG_UN_MACH,MFG_CA_P2,2027-04-26,1.5% of straight-time earnings weekly
+MFG_UM_0012,MFG_EMP_0012,MFG_UN_UK,MFG_CA_UK,2027-02-01,3.20 GBP weekly
+MFG_UM_0016,MFG_EMP_0016,MFG_UN_MACH,MFG_CA_P1,2027-11-29,1.5% of straight-time earnings weekly (apprentice rate)

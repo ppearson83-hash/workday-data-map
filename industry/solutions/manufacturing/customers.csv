@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+MFG_CU_001,Sample Water Utility (example),MFG_CO_US,MFG_RG_NA,USD,Net 60,End user
+MFG_CU_002,Placeholder Chemicals Co (example),MFG_CO_US,MFG_RG_NA,USD,Net 30,OEM
+MFG_CU_003,Example Pump Distributors (example),MFG_CO_US,MFG_RG_LATAM,USD,2% 10 Net 30,Distributor
+MFG_CU_004,Sample Process Engineering Ltd (example),MFG_CO_UK,MFG_RG_UKI,GBP,Net 30,OEM
+MFG_CU_005,Placeholder Mining GmbH (example),MFG_CO_UK,MFG_RG_EUR,EUR,Net 60,End user

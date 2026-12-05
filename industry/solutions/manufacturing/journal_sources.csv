@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+MFG_JS_INV,Inventory movements from MRP,"Receipts to stock, issues to work orders, completions and shipments at standard cost","Summarised per day by plant, product family and movement type",MFG_INT_MRP
+MFG_JS_PROD,Production variances from MRP work orders,"Material usage, labour, overhead absorption, scrap and rework at work order close",One line per closed work order variance type,MFG_INT_MRP
+MFG_JS_STD,Standard cost roll from MRP,Revaluation of on-hand stock when new standards take effect,One line per plant and product family,MFG_INT_MRP
+MFG_JS_SHIP,Shipments to cost of goods sold,Standard cost of every shipment and the warranty accrual,"Summarised per day by plant, sales item and customer",MFG_INT_ORDERS
+MFG_JS_FREIGHT,Freight audit and landed cost,Approved carrier and broker charges with their receipt and supplier,One line per shipment leg,MFG_INT_FREIGHT
+MFG_JS_WARRANTY,Warranty claims,Approved warranty claim cost by product family,One line per claim,MFG_INT_WARRANTY
+MFG_JS_MANUAL,Manual journals,"Accruals, reserve changes and reclassifications keyed by accountants",Line level,
+MFG_JS_CONSOL,Consolidation adjustments,"Manual entries in the eliminations company, including profit in inventory",Line level,

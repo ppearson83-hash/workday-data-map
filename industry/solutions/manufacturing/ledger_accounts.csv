@@ -1,0 +1,142 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,MFG_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - lockbox collections,Asset,MFG_S_CASH,,D6,Customer remittances land here before the daily sweep
+1020,Cash - payroll account,Asset,MFG_S_CASH,,D6,Funds the weekly hourly and the salaried payrolls
+1050,Cash in transit,Asset,MFG_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Trade receivables,Asset,MFG_S_AR,Customer,D6,Control account for customer invoices raised from shipments
+1110,Allowance for doubtful accounts,Asset,MFG_S_AR,Customer,D5,Contra asset; expected credit loss estimate
+1150,Other receivables,Asset,MFG_S_AR,,D6,Supplier rebates and insurance claims
+1160,Supplier debit notes receivable,Asset,MFG_S_AR,Supplier,D6,Returns to supplier and price disputes awaiting credit
+1200,Prepaid expenses,Asset,MFG_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1250,VAT and sales tax recoverable,Asset,MFG_S_PREPAID,,D8,
+1300,Raw materials inventory,Asset,MFG_S_INV,Location;Product family,D1,"Bar stock, castings and purchased components at standard cost; receipts post here through the purchase price variance"
+1310,Work in process inventory,Asset,MFG_S_INV,Location;Production line;Product family,D1,Issues to open work orders less completions; balance proved against the MRP open work order report each period
+1320,Finished goods inventory,Asset,MFG_S_INV,Location;Product family,D1,Completed pumps valves and kits at standard cost
+1330,Finished goods in transit,Asset,MFG_S_INV,Location;Intercompany affiliate,D1,Pump modules shipped to the UK plant and not yet received
+1340,MRO spares and consumables inventory,Asset,MFG_S_INV,Location;Spend category,D1,Maintenance spares held in the plant stores in Workday Inventory at average cost
+1350,Inventory reserve - excess and obsolescence,Asset,MFG_S_INV,Location;Product family,D5,Contra asset; set each quarter by the cost accountant from ageing and usage
+1360,Inventory standard cost revaluation,Asset,MFG_S_INV,Location;Product family,D5,Revaluation of on-hand stock when standards are rolled at year start
+1370,Landed cost clearing,Asset,MFG_S_INV,Supplier,D1,Freight and duty invoices waiting to be allocated to receipts; cleared each period
+1380,Intercompany profit in inventory,Asset,MFG_S_INV,Intercompany affiliate,D8,Contra asset in the eliminations company: parent margin in UK-held stock
+1400,Land,Asset,MFG_S_PPE,Location,D5,
+1410,Buildings,Asset,MFG_S_PPE,Location;Cost center,D5,
+1420,Plant and machinery,Asset,MFG_S_PPE,Location;Cost center;Production line,D5,Machine tools presses robots and paint line
+1430,Tooling dies and fixtures,Asset,MFG_S_PPE,Location;Cost center;Production line,D5,Capitalised above 5000 USD; smaller tooling is expensed to 6130
+1440,Computer equipment,Asset,MFG_S_PPE,Cost center,D5,
+1450,Assets under construction,Asset,MFG_S_PPE,Project,D5,Capital projects collect cost here until the asset is placed in service
+1460,Accumulated depreciation - buildings,Asset,MFG_S_PPE,Location;Cost center,D5,
+1470,Accumulated depreciation - plant and machinery,Asset,MFG_S_PPE,Location;Cost center;Production line,D5,
+1480,Accumulated depreciation - tooling,Asset,MFG_S_PPE,Location;Cost center;Production line,D5,
+1490,Accumulated depreciation - computer equipment,Asset,MFG_S_PPE,Cost center,D5,
+1500,Right-of-use assets,Asset,MFG_S_PPE,Location,D3,Distribution centre lease and forklift fleet lease
+1510,Accumulated depreciation - right-of-use assets,Asset,MFG_S_PPE,Location,D3,
+1600,Intercompany receivable,Asset,MFG_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1610,Intercompany loan receivable,Asset,MFG_S_IC_A,Intercompany affiliate,D8,
+1620,Investment in subsidiaries,Asset,MFG_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,MFG_S_AP,Supplier,D6,Control account for supplier invoices
+2010,Goods received not invoiced,Liability,MFG_S_AP,Supplier;Spend category,D6,Receipt accruals; cleared by the three-way match
+2020,Accrued expenses,Liability,MFG_S_AP,Cost center;Spend category,D5,
+2030,Accrued freight and duty,Liability,MFG_S_AP,Supplier,D1,Inbound freight and customs duty owed before the carrier invoices
+2040,Accrued utilities,Liability,MFG_S_AP,Location,D5,Electricity and gas used in the period before the bill arrives
+2050,Accrued bonus and gainsharing,Liability,MFG_S_AP,Cost center,D5,Plant performance bonus for hourly staff and management bonus
+2060,Expense reports payable,Liability,MFG_S_AP,,D6,
+2070,Corporate card payable,Liability,MFG_S_AP,,D6,
+2080,Accrued wages and overtime,Liability,MFG_S_AP,Cost center,D6,Hourly wages and overtime worked but not yet paid at period end
+2090,Accrued vacation,Liability,MFG_S_AP,Cost center,D5,Vacation earned under the collective agreements and not yet taken
+2100,Deferred revenue - extended warranties,Liability,MFG_S_PROV,Customer;Sales item,D5,Extended warranty sold with a pump; released straight-line over the cover period
+2110,Customer deposits,Liability,MFG_S_PROV,Customer,D6,Deposits on engineered-to-order pumps
+2150,Warranty reserve,Liability,MFG_S_PROV,Product family,D5,Standard warranty cost accrued on every shipment and used by claims
+2160,Returns and rebates reserve,Liability,MFG_S_PROV,Customer,D5,Distributor rebates and expected returns
+2200,Sales tax and VAT payable,Liability,MFG_S_TAXL,,D8,
+2210,Payroll taxes payable,Liability,MFG_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,MFG_S_TAXL,,D6,Includes union health and welfare and pension fund contributions
+2225,Union dues payable,Liability,MFG_S_TAXL,,D6,Dues deducted from members' pay and remitted to each union monthly
+2230,Net wages payable,Liability,MFG_S_TAXL,,D6,
+2240,Income tax payable,Liability,MFG_S_TAXL,,D8,
+2250,Workers compensation reserve,Liability,MFG_S_TAXL,Location,D5,Self-insured retention on open workplace injury claims
+2300,Lease liabilities - current,Liability,MFG_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,MFG_S_NCL,,D3,
+2320,Deferred tax liability,Liability,MFG_S_NCL,,D3,Accelerated tax depreciation on plant and machinery
+2330,Environmental restoration provision,Liability,MFG_S_NCL,Location,D5,Paint line site restoration at Plant 2
+2400,Intercompany payable,Liability,MFG_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,MFG_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,MFG_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,MFG_S_EQUITY,,D8,
+3100,Retained earnings,Equity,MFG_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,MFG_S_EQUITY,,D8,Translation of the UK company
+4000,Sales - pumps,Revenue,MFG_S_REV,Customer;Revenue category;Sales item;Product family;Region;Location,D1,Recognised when the pump ships under the agreed delivery terms
+4010,Sales - valves,Revenue,MFG_S_REV,Customer;Revenue category;Sales item;Product family;Region;Location,D1,Recognised on shipment
+4020,Sales - spare parts and kits,Revenue,MFG_S_REV,Customer;Revenue category;Sales item;Product family;Region;Location,D1,Recognised on shipment from the distribution centre
+4100,Field service revenue,Revenue,MFG_S_REV,Customer;Revenue category;Sales item;Region,D1,Recognised as the visit is completed
+4110,Extended warranty revenue,Revenue,MFG_S_REV,Customer;Revenue category;Sales item;Region,D1,Released from 2100 over the cover period
+4150,Freight recovered from customers,Revenue,MFG_S_REV,Customer;Revenue category;Region,D1,
+4200,Sales returns and allowances,Revenue,MFG_S_REV,Customer;Revenue category;Product family,D5,Contra revenue
+4210,Customer rebates,Revenue,MFG_S_REV,Customer;Revenue category,D5,Contra revenue; distributor volume rebates accrued to 2160
+4300,Intercompany sales,Revenue,MFG_S_REV,Intercompany affiliate;Product family,D8,Pump modules sold to the UK plant at the transfer price; eliminated on consolidation
+4400,Scrap metal sales,Revenue,MFG_S_REV,Location,D1,Swarf and offcuts sold to the scrap merchant
+5000,Cost of goods sold - standard material,Expense,MFG_S_COGS,Location;Product family;Sales item,D1,Relieved from finished goods at standard on every shipment
+5010,Cost of goods sold - standard labour,Expense,MFG_S_COGS,Location;Product family;Sales item,D1,
+5020,Cost of goods sold - standard overhead,Expense,MFG_S_COGS,Location;Product family;Sales item,D1,
+5030,Intercompany cost of goods sold,Expense,MFG_S_COGS,Intercompany affiliate;Product family,D8,Eliminated on consolidation
+5040,Field service cost,Expense,MFG_S_COGS,Cost center;Sales item,D1,Technician time and travel on service visits
+5050,Warranty expense,Expense,MFG_S_COGS,Product family,D5,Accrual on shipments to 2150 plus claims above the reserve
+5100,Purchase price variance,Expense,MFG_S_VAR,Location;Supplier;Product family,D5,Difference between purchase order price and standard cost on receipt
+5110,Material usage variance,Expense,MFG_S_VAR,Location;Production line;Product family,D5,From work order close in the MRP system
+5120,Labour rate and efficiency variance,Expense,MFG_S_VAR,Location;Production line;Cost center,D5,Actual hours and rates against the routing standard
+5130,Overhead absorption variance,Expense,MFG_S_VAR,Location;Cost center,D5,Overhead absorbed at standard rates less actual plant overhead spending
+5140,Scrap and rework,Expense,MFG_S_VAR,Location;Production line;Product family,D5,
+5150,Inventory count adjustments,Expense,MFG_S_VAR,Location,D7,Cycle count and year-end physical count differences
+5160,Inventory obsolescence expense,Expense,MFG_S_VAR,Location;Product family,D5,Charge or release of the reserve on 1350
+5170,Freight in,Expense,MFG_S_VAR,Location;Supplier,D1,Inbound freight not absorbed into landed cost
+5180,Customs duties,Expense,MFG_S_VAR,Location;Supplier,D1,
+5190,Overhead absorbed (credit),Expense,MFG_S_VAR,Location;Cost center,D5,Contra expense: overhead moved into inventory at standard rates
+5200,Hourly wages - direct labour,Expense,MFG_S_PLANT,Cost center;Location,D1,
+5210,Hourly wages - indirect labour,Expense,MFG_S_PLANT,Cost center;Location,D1,
+5220,Overtime premium,Expense,MFG_S_PLANT,Cost center;Location,D1,The half-time and double-time premium on top of straight time
+5230,Shift differential,Expense,MFG_S_PLANT,Cost center;Location,D1,Back and night shift premiums from the collective agreements
+5240,Agency labour,Expense,MFG_S_PLANT,Cost center;Spend category;Supplier,D1,Temporary workers from staffing agencies
+5250,Repairs and maintenance,Expense,MFG_S_PLANT,Cost center;Spend category;Location,D1,
+5260,MRO consumables issued,Expense,MFG_S_PLANT,Cost center;Spend category;Location,D1,Issued from the plant stores at average cost
+5270,Utilities - electricity and gas,Expense,MFG_S_PLANT,Cost center;Location,D1,
+5280,Personal protective equipment and safety supplies,Expense,MFG_S_PLANT,Cost center;Spend category;Location,D1,
+5290,Waste disposal and environmental,Expense,MFG_S_PLANT,Cost center;Spend category;Location,D1,
+6000,Salaries,Expense,MFG_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,MFG_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,MFG_S_PEOPLE,Cost center,D1,
+6025,Union health welfare and pension fund contributions,Expense,MFG_S_PEOPLE,Cost center;Location,D1,Per-hour contributions set by each collective agreement
+6030,Bonus,Expense,MFG_S_PEOPLE,Cost center,D5,
+6040,Workers compensation insurance,Expense,MFG_S_PEOPLE,Cost center;Location,D5,Premium by workers compensation class code plus reserve movement
+6050,Sales commissions,Expense,MFG_S_PEOPLE,Cost center,D5,
+6060,Recruiting,Expense,MFG_S_PEOPLE,Cost center;Spend category,D1,
+6070,Training and safety certification,Expense,MFG_S_PEOPLE,Cost center;Spend category,D1,External safety courses and certification renewals
+6100,Outbound freight,Expense,MFG_S_SELL,Cost center;Spend category;Region,D1,
+6110,Distribution centre costs,Expense,MFG_S_SELL,Cost center;Spend category,D1,
+6120,Advertising and trade shows,Expense,MFG_S_SELL,Cost center;Spend category;Region,D1,
+6130,Tooling (expensed),Expense,MFG_S_PLANT,Cost center;Spend category;Production line,D1,Tooling below the 5000 USD capitalisation threshold
+6200,Software and IT services,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6210,Telephone and internet,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6220,Rent and occupancy,Expense,MFG_S_GA,Cost center;Spend category;Location,D1,Short-term and low-value leases only
+6300,Travel and accommodation,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6310,Meals and entertainment,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6320,Legal fees,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6330,Audit and accounting fees,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6340,Property and product liability insurance,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6350,Bank charges,Expense,MFG_S_GA,Cost center,D6,
+6360,Bad debt expense,Expense,MFG_S_GA,Customer,D5,
+6370,Office supplies and sundry,Expense,MFG_S_GA,Cost center;Spend category,D1,
+6400,Depreciation - buildings,Expense,MFG_S_DA,Location;Cost center,D5,
+6410,Depreciation - plant and machinery,Expense,MFG_S_DA,Location;Cost center;Production line,D5,Absorbed into product cost through the overhead rate
+6420,Depreciation - tooling,Expense,MFG_S_DA,Location;Cost center;Production line,D5,
+6430,Depreciation - computer equipment,Expense,MFG_S_DA,Cost center,D5,
+6440,Depreciation - right-of-use assets,Expense,MFG_S_DA,Location,D3,
+7000,Interest income,Revenue,MFG_S_OTHER,,D6,
+7010,Interest expense,Expense,MFG_S_OTHER,,D6,Includes lease interest
+7020,Realised foreign exchange gain or loss,Expense,MFG_S_OTHER,,D8,Euro and sterling supplier payments and intercompany settlement
+7030,Unrealised foreign exchange gain or loss,Expense,MFG_S_OTHER,,D8,Revaluation of open foreign-currency balances
+8000,Current income tax expense,Expense,MFG_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,MFG_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,MFG_S_STAT,Cost center;Location,D4,Drives per-head allocations
+9010,Direct labour hours (statistical),Statistical,MFG_S_STAT,Location;Production line,D7,Reported hours from time tracking; the overhead rate base
+9020,Machine hours (statistical),Statistical,MFG_S_STAT,Location;Production line,D7,From the MRP system
+9030,Units produced (statistical),Statistical,MFG_S_STAT,Location;Product family,D7,Completions from the MRP system
+9040,Recordable safety incidents (statistical),Statistical,MFG_S_STAT,Location,D7,Count per period from the safety incident log; feeds the incident rate

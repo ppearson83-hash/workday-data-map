@@ -1,0 +1,7 @@
+Supplier category ID,Name,What it drives
+MFG_SUC_RAW,Raw materials,Purchase orders with receipts; three-way match; purchase price variance on receipt
+MFG_SUC_COMP,Components,Purchase orders with receipts; supplier quality rating on each receipt
+MFG_SUC_LOGISTICS,Freight and customs,Freight audit file; landed cost allocated to receipts
+MFG_SUC_MRO,MRO and plant services,Catalogue buying for spares; service entry for repairs
+MFG_SUC_AGENCY,Staffing agencies,Contingent worker contracts and timesheets; agency rates by job
+MFG_SUC_UTILITY,Utilities,Recurring supplier invoices; consumption accrued at period end

@@ -1,0 +1,26 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+MFG_SC_RAW_STEEL,Raw materials - steel bar and plate,Direct materials,1300,no,no
+MFG_SC_RAW_CAST,Raw materials - castings,Direct materials,1300,no,no
+MFG_SC_COMPONENTS,"Purchased components (motors, seals, bearings)",Direct materials,1300,no,no
+MFG_SC_PACKAGING,Packaging and crates,Direct materials,1300,no,no
+MFG_SC_MRO_SPARES,MRO spares held in stores,Indirect materials,1340,no,no
+MFG_SC_MRO_CONSUM,"Shop consumables (cutting tools, oils, abrasives)",Indirect materials,5260,no,no
+MFG_SC_PPE,Personal protective equipment,Indirect materials,5280,no,no
+MFG_SC_TOOLING_CAP,Tooling dies and fixtures (capitalised),Capital,1430,yes,no
+MFG_SC_TOOLING_EXP,Tooling below threshold,Indirect materials,6130,no,no
+MFG_SC_MACHINERY,Plant and machinery,Capital,1420,yes,no
+MFG_SC_FREIGHT_IN,Inbound freight,Logistics,1370,no,no
+MFG_SC_DUTY,Customs duty,Logistics,1370,no,no
+MFG_SC_FREIGHT_OUT,Outbound freight,Logistics,6100,no,no
+MFG_SC_UTILITIES,Electricity and gas,Facilities,5270,no,no
+MFG_SC_REPAIRS,Repairs and maintenance services,Facilities,5250,no,no
+MFG_SC_WASTE,Waste disposal and environmental services,Facilities,5290,no,no
+MFG_SC_AGENCY,Agency labour,Labour,5240,no,no
+MFG_SC_TRAINING,Safety training and certification,Labour,6070,no,no
+MFG_SC_SOFTWARE,Software and IT services,General,6200,no,yes
+MFG_SC_TRAVEL,Travel and accommodation,General,6300,no,no
+MFG_SC_LEGAL,Legal services,General,6320,no,no
+MFG_SC_AUDIT,Audit and accounting,General,6330,no,no
+MFG_SC_INSURANCE,Insurance premiums,General,6340,no,yes
+MFG_SC_OFFICE,Office supplies,General,6370,no,no
+MFG_SC_TRADESHOW,Trade shows and advertising,General,6120,no,no

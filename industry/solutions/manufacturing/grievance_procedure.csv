@@ -1,0 +1,15 @@
+Agreement,Stage,What happens,Time limit,Who hears it
+MFG_CA_P1,1,Employee and steward raise it with the supervisor,5 working days from the event,Production supervisor
+MFG_CA_P1,2,Written grievance to the plant manager,10 working days from the stage 1 answer,Plant manager and labour relations manager
+MFG_CA_P1,3,Meeting with the union business agent,15 working days from the stage 2 answer,Labour relations manager
+MFG_CA_P1,4,Binding arbitration,30 days from the stage 3 answer,Independent arbitrator
+MFG_CA_P2,1,Verbal grievance with the steward,5 working days,Production supervisor
+MFG_CA_P2,2,Written grievance and meeting,10 working days,Plant manager
+MFG_CA_P2,3,Arbitration,30 days,Independent arbitrator
+MFG_CA_UK,1,Informal discussion with the team leader,5 working days,Team leader
+MFG_CA_UK,2,Formal written grievance hearing with a companion,10 working days,Plant manager with HR
+MFG_CA_UK,3,Appeal hearing,10 working days from the outcome,Operations director
+MFG_CA_ALL,D1,Discipline: verbal warning on record for 6 months,Within 10 days of finding the facts,Supervisor with steward present
+MFG_CA_ALL,D2,Discipline: written warning on record for 12 months,Within 10 days,Shift manager with steward present
+MFG_CA_ALL,D3,Discipline: final written warning on record for 12 months,Within 10 days,Plant manager with steward present
+MFG_CA_ALL,D4,Dismissal; gross misconduct such as a lockout breach can go straight here after investigation,After a suspension with pay pending investigation,Plant manager and labour relations manager
