@@ -1,0 +1,12 @@
+Job classification ID,Group,Description
+PS_EEO4_OFFICIALS,PS_JCG_EEO4,Officials and administrators
+PS_EEO4_PROF,PS_JCG_EEO4,Professionals
+PS_EEO4_TECH,PS_JCG_EEO4,Technicians
+PS_EEO4_PROTECT,PS_JCG_EEO4,Protective service workers
+PS_EEO4_PARAPRO,PS_JCG_EEO4,Paraprofessionals
+PS_EEO4_ADMIN,PS_JCG_EEO4,Administrative support
+PS_EEO4_CRAFT,PS_JCG_EEO4,Skilled craft workers
+PS_EEO4_SERVICE,PS_JCG_EEO4,Service and maintenance
+PS_CS_CLASSIFIED,PS_JCG_CIVIL,"Classified: hired from a ranked eligible list, probation, just-cause protection"
+PS_CS_UNCLASSIFIED,PS_JCG_CIVIL,"Unclassified: appointed, serves at will"
+PS_CS_EXEMPTSEASONAL,PS_JCG_CIVIL,Exempt from civil service: seasonal and temporary

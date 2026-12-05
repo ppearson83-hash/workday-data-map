@@ -1,0 +1,5 @@
+Case type ID,Name,Steps,Time limits,Owner
+PS_CT_GRIEVANCE,Grievance,Step 1 supervisor; step 2 department head; step 3 human resources director; then arbitration on union request,Filed within 15 working days; each step answers within 10,Labor relations
+PS_CT_DISCIPLINE,Disciplinary action,Investigation; pre-disciplinary hearing with union representative; written decision; appeal to the civil service commission,Decision within 30 days of the hearing,Labor relations
+PS_CT_IA,Internal affairs investigation,Complaint intake; investigation; finding; referral to discipline if sustained,"Within 120 days, per the deputies contract",Sheriff
+PS_CT_ACCOMMODATION,Reasonable accommodation,Request; interactive meeting; decision,Decision within 15 working days,Human resources

@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+PS_CUC_GOV,Other government,Invoice billing; no late fees by state law; disputes go to the interlocal agreement contacts
+PS_CUC_AGENCY,State or federal agency,Invoice or portal billing; payment by electronic transfer
+PS_CUC_PUBLIC,Business or resident,Counter and online payments; late fees on licences

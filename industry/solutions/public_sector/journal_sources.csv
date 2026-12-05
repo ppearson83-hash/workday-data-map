@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+PS_JS_PROPTAX,Property tax system levy and collections,"Levy, abatements and daily collections by taxing district",One line per fund and tax year per day,PS_INT_PROPTAX
+PS_JS_PERMITS,Permit and licensing system,Permits and licences issued and paid,One line per permit type per day,PS_INT_PERMITS
+PS_JS_COURT,Court case system fines,County share of fines and fees collected by the court,One line per fine type per month,PS_INT_COURT
+PS_JS_UTILITY,Utility billing system,"Water and sewer billing, payments and adjustments",One line per rate class per billing cycle,PS_INT_UTILITY
+PS_JS_INVEST,Treasury investment system,Interest earned and market value changes on the pool,One line per investment per month,PS_INT_INVEST
+PS_JS_PAYROLL,Payroll provider journal,"Gross pay, employer costs and withholdings by position funding","One line per fund, appropriation and account per pay period",PS_INT_PAYROLL
+PS_JS_CONVERSION,Full accrual conversion entries,Year-end modified-to-full accrual entries from the comptroller,One line per conversion item per fund,PS_INT_ACTUARY
+PS_JS_MANUAL,Manual journal entries,Journals entered by accountants,As entered,PS_INT_NONE

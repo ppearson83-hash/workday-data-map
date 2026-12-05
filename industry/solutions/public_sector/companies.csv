@@ -1,0 +1,3 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+PS_CO_COUNTY,Larkspur Vale County,100,USD,US,PS_FY_JUL,PS_CH_REPORTING,"Primary government: every governmental, proprietary and custodial fund of the county is a fund worktag inside this one company"
+PS_CO_LIBRARY,Larkspur Vale Library District,200,USD,US,PS_FY_JUL,PS_CH_REPORTING,Discretely presented component unit: its own board and levy; reported in a separate column of the county annual report

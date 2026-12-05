@@ -1,0 +1,11 @@
+Hierarchy ID,Name,Parent,Appropriations
+PS_AH_ALL,FY2028 adopted budget,,
+PS_AH_100,General fund appropriations,PS_AH_ALL,PS_AP_100_SHERIFF_PERS;PS_AP_100_SHERIFF_OPS;PS_AP_100_JAIL_PERS;PS_AP_100_JAIL_OPS;PS_AP_100_911;PS_AP_100_ADMIN;PS_AP_100_TREAS;PS_AP_100_PARKS;PS_AP_100_NONDEPT
+PS_AH_200,Road and bridge fund appropriations,PS_AH_ALL,PS_AP_200_ROADS;PS_AP_200_SNOW
+PS_AH_210,Grants fund appropriations,PS_AH_ALL,PS_AP_210_GRANTS
+PS_AH_220,Hotel occupancy tax fund appropriations,PS_AH_ALL,PS_AP_220_TOURISM
+PS_AH_300,Debt service fund appropriations,PS_AH_ALL,PS_AP_300_DEBT
+PS_AH_400,Capital projects fund appropriations,PS_AH_ALL,PS_AP_400_CAPITAL
+PS_AH_500,Water and sewer fund appropriations,PS_AH_ALL,PS_AP_500_WATER
+PS_AH_600,Fleet services fund appropriations,PS_AH_ALL,PS_AP_600_FLEET
+PS_AH_800,Library district general fund appropriations,PS_AH_ALL,PS_AP_800_LIBRARY

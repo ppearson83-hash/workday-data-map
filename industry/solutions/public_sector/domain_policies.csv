@@ -1,0 +1,202 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Fiscal Schedule,PS Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,PS Finance Setup Admin,View and modify,None
+Set Up: Currencies,PS Tenant Build Team,View and modify,None
+Set Up: Currencies,PS Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,PS Tenant Build Team,View and modify,None
+Set Up: Company Accounting,PS Finance Setup Admin,View and modify,None
+Manage: Company,PS Tenant Build Team,View and modify,None
+Manage: Company,PS Finance Setup Admin,View and modify,None
+Set Up: Accounts,PS Tenant Build Team,View and modify,None
+Set Up: Accounts,PS Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,PS Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,PS Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,PS Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,PS Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,PS Tenant Build Team,View and modify,None
+Set Up: Maintain Custom Worktags,PS Finance Setup Admin,View and modify,None
+Set Up: Fund,PS Tenant Build Team,View and modify,None
+Set Up: Fund,PS Finance Setup Admin,View and modify,None
+Set Up: Appropriation,PS Tenant Build Team,View and modify,None
+Set Up: Appropriation,PS Finance Setup Admin,View and modify,None
+Set Up: Program,PS Tenant Build Team,View and modify,None
+Set Up: Program,PS Finance Setup Admin,View and modify,None
+Set Up: Basic Grant Worktag,PS Tenant Build Team,View and modify,None
+Set Up: Basic Grant Worktag,PS Finance Setup Admin,View and modify,None
+Set Up: Grants Management,PS Tenant Build Team,View and modify,None
+Set Up: Grants Management,PS Finance Setup Admin,View and modify,None
+Set Up: Budget General,PS Tenant Build Team,View and modify,None
+Set Up: Budget General,PS Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,PS Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,PS Finance Setup Admin,View and modify,None
+Set Up: Sale Item,PS Tenant Build Team,View and modify,None
+Set Up: Sale Item,PS Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,PS Tenant Build Team,View and modify,None
+Set Up: Spend Categories,PS Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,PS Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,PS Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,PS Tenant Build Team,View and modify,None
+Set Up: Customer Categories,PS Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,PS Tenant Build Team,View and modify,None
+Set Up: Customer Contracts - Templates and Types,PS Finance Setup Admin,View and modify,None
+Manage: Cost Center,PS Tenant Build Team,View and modify,None
+Manage: Cost Center,PS HR Administrator,View and modify,None
+Manage: Location,PS Tenant Build Team,View and modify,None
+Manage: Location,PS HR Administrator,View and modify,None
+Manage: Supervisory Organization,PS Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,PS HR Administrator,View and modify,None
+Manage: Custom Organization,PS Tenant Build Team,View and modify,None
+Manage: Custom Organization,PS Finance Setup Admin,View and modify,None
+Maintain: Org Designs,PS Tenant Build Team,View and modify,None
+Maintain: Org Designs,PS HR Administrator,View and modify,None
+Job Information,PS Tenant Build Team,View and modify,None
+Job Information,PS HR Administrator,View and modify,None
+Set Up: Job,PS Tenant Build Team,View and modify,None
+Set Up: Job,PS HR Administrator,View and modify,None
+Set Up: Compensation General,PS Tenant Build Team,View and modify,None
+Set Up: Compensation General,PS HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,PS Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,PS HR Administrator,View and modify,None
+Set Up: Compensation Steps,PS Tenant Build Team,View and modify,None
+Set Up: Compensation Steps,PS HR Administrator,View and modify,None
+Set Up: Merit and Bonus,PS Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,PS HR Administrator,View and modify,None
+Set Up: Compensation Packages,PS Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,PS HR Administrator,View and modify,None
+Set Up: Time Tracking,PS Tenant Build Team,View and modify,None
+Set Up: Time Tracking,PS HR Administrator,View and modify,None
+Set Up: Calendar,PS Tenant Build Team,View and modify,None
+Set Up: Calendar,PS HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),PS Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),PS HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,PS Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,PS Pension Administrator,View and modify,None
+Worker Data: Benefit Eligibility,PS Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,PS Pension Administrator,View and modify,None
+Set Up: Onboarding,PS Tenant Build Team,View and modify,None
+Set Up: Onboarding,PS Training Coordinator,View and modify,None
+Set Up: Skills and Experience,PS Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,PS Training Coordinator,View and modify,None
+Set Up: Goals,PS Tenant Build Team,View and modify,None
+Set Up: Goals,PS HR Administrator,View and modify,None
+Worker Data: Probation Periods,PS Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,PS HR Administrator,View and modify,None
+Worker Data: Terminations,PS Tenant Build Team,View and modify,None
+Worker Data: Terminations,PS HR Administrator,View and modify,None
+Worker Data: Unions,PS Tenant Build Team,View and modify,None
+Worker Data: Unions,PS Labor Relations,View and modify,None
+Worker Data: Collective Agreements,PS Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,PS Labor Relations,View and modify,None
+Set Up: Help Case Management,PS Tenant Build Team,View and modify,None
+Set Up: Help Case Management,PS Labor Relations,View and modify,None
+Set Up: Assignable Roles,PS Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,PS Security Administrator,View and modify,None
+Security Configuration,PS Tenant Build Team,View and modify,None
+Security Configuration,PS Security Administrator,View and modify,None
+Business Process Administration,PS Tenant Build Team,View and modify,None
+Business Process Administration,PS Security Administrator,View and modify,None
+Integration Configuration,PS Tenant Build Team,View and modify,None
+Integration Configuration,PS Security Administrator,View and modify,None
+Custom Field Management,PS Tenant Build Team,View and modify,None
+Custom Field Management,PS Report Writer,View and modify,None
+Custom Report Creation,PS Tenant Build Team,View and modify,None
+Custom Report Creation,PS Report Writer,View and modify,None
+Process: Accounting Center,PS Tenant Build Team,View and modify,None
+Process: Accounting Center,PS Finance Setup Admin,View and modify,None
+Manage: Project,PS Tenant Build Team,View and modify,None
+Manage: Project,PS Comptroller,View and modify,None
+Set Up: Currency Rates,PS Finance Setup Admin,View and modify,Get and put
+Set Up: Accounts,PS Comptroller,View only,None
+Set Up: Accounts,PS Finance Auditor,View only,None
+Set Up: Appropriation,PS Budget Director,View only,None
+Set Up: Appropriation,PS Budget Analyst,View only,None
+Set Up: Budget General,PS Budget Director,View and modify,None
+Process: Budget,PS Budget Analyst,View and modify,None
+Process: Budget,PS Budget Director,View and modify,None
+Process: Budget,PS Department Head,View only,None
+Process: Budget,PS Finance Auditor,View only,None
+Process: Manager Budget Amendments,PS Department Head,View and modify,None
+Process: Position Budget,PS Budget Analyst,View and modify,None
+Process: Position Budget,PS Budget Director,View only,None
+Reports: Appropriation,PS Budget Analyst,View only,None
+Reports: Appropriation,PS Budget Director,View only,None
+Reports: Appropriation,PS Department Head,View only,None
+Reports: Appropriation,PS County Administrator,View only,None
+Reports: Appropriation,PS Finance Auditor,View only,None
+Reports: Company Financial Budgets,PS Comptroller,View only,None
+Reports: Company Financial Budgets,PS Budget Director,View only,None
+Reports: Manager Position Budgets,PS Department Head,View only,None
+Reports: Manager Position Budgets,PS Budget Analyst,View only,None
+Manage: Grant / Grant Hierarchies - Edit,PS Grants Accountant,View and modify,None
+Manage: Grants - View,PS Grants Accountant,View only,None
+Manage: Grants - View,PS Finance Auditor,View only,None
+Reports: Grant Draw,PS Grants Accountant,View only,None
+Reports: Grant Draw,PS Treasurer,View only,None
+Process: Award - View,PS Grants Accountant,View only,None
+Process: Award Billing,PS Grants Accountant,View and modify,None
+Self-Service: Requisition,PS Department Head,View and modify,None
+Process: Requisition - View,PS Department Head,View only,None
+Process: Requisition - View,PS Purchasing Agent,View only,None
+Process: Purchase Order - View,PS Purchasing Agent,View only,None
+Process: Purchase Order - View,PS AP Specialist,View only,None
+Process: Purchase Order - Issue,PS Purchasing Agent,View and modify,None
+Process: Supplier Invoice,PS AP Specialist,View and modify,None
+Process: Supplier Invoice - View,PS AP Specialist,View only,None
+Process: Supplier Invoice - View,PS Finance Auditor,View only,None
+Process: Supplier Invoice Payment/Settlement,PS Treasurer,View and modify,None
+Process: Accounting Center,PS Finance Integrations,None,Get and put
+Process: Accounting Center,PS Accountant,View only,None
+Process: Customer Invoice - View,PS Revenue Specialist,View only,None
+Process: Customer Invoice - Collections,PS Revenue Specialist,View and modify,None
+Process: Bank Reconciliation,PS Accountant,View and modify,None
+Process: Bank Reconciliation,PS Comptroller,View only,None
+Set Up: Bank Reconciliation,PS Tenant Build Team,View and modify,None
+Set Up: Bank Reconciliation,PS Comptroller,View and modify,None
+Process: Customer Invoice Payment,PS Revenue Specialist,View and modify,None
+Process: Customer Contract - View,PS Revenue Specialist,View only,None
+Customer Central Webservice,PS Revenue Specialist,View and modify,None
+Process: Alternate Customer Contract,PS Revenue Specialist,View and modify,None
+Reports: Customer,PS Revenue Specialist,View only,None
+Reports: Financial Accounting,PS Accountant,View only,None
+Reports: Financial Accounting,PS Comptroller,View only,None
+Reports: Financial Accounting,PS Finance Auditor,View only,None
+Reports: Financial Accounting,PS County Administrator,View only,None
+Set Up: Account Certifications,PS Comptroller,View and modify,None
+Manage: Project,PS Accountant,View and modify,None
+Worker Data: All Positions,PS Tenant Build Team,View and modify,None
+Worker Data: All Positions,PS HR Partner,View and modify,None
+Worker Data: All Positions,PS Budget Analyst,View only,None
+Worker Data: All Positions,PS Department Head,View only,None
+Worker Data: Current Staffing Information,PS Tenant Build Team,View and modify,None
+Worker Data: Current Staffing Information,PS HR Partner,View and modify,None
+Worker Data: Current Staffing Information,PS Manager,View only,None
+Worker Data: Current Staffing Information,PS People Integrations,None,Get only
+Worker Data: Compensation Pay Range,PS Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,PS HR Partner,View only,None
+Worker Data: Compensation Management,PS Compensation Partner,View and modify,None
+Worker Data: Compensation Management,PS People Integrations,None,Get only
+Worker Data: Compensation Grade,PS Compensation Partner,View only,None
+Worker Data: Time Off (Time Off Balances),PS Absence Partner,View only,None
+Worker Data: Time Off (Time Off Balances),PS Manager,View only,None
+Worker Data: Terminations,PS HR Partner,View and modify,None
+Worker Data: Terminations,PS Labor Relations,View only,None
+Worker Data: Leave of Absence,PS Absence Partner,View and modify,None
+Worker Data: Onboarding,PS HR Partner,View only,None
+Worker Data: Onboarding,PS Training Coordinator,View only,None
+Worker Data: Unions,PS HR Partner,View only,None
+Worker Data: Unions,PS Pension Administrator,View only,None
+Worker Data: Unions,PS People Integrations,None,Get and put
+Worker Data: Collective Agreements,PS HR Partner,View only,None
+Worker Data: Retirees,PS Pension Administrator,View and modify,None
+Worker Data: Benefit Elections,PS Pension Administrator,View and modify,None
+Worker Data: Benefit Elections,PS People Integrations,None,Get only
+Worker Data: Payroll Interface (Pay Group Specific),PS People Integrations,None,Get only
+Worker Data: Payroll Interface (Pay Group Specific),PS Pension Administrator,View only,None
+Worker Data: Background Check Status,PS HR Partner,View and modify,None
+Worker Data: Background Check Status,PS People Integrations,None,Get and put
+Person Data: Certifications,PS Training Coordinator,View and modify,None
+Person Data: Certifications,PS People Integrations,None,Get and put
+Person Data: Certifications,PS Manager,View only,None
+Person Data: Licenses,PS Training Coordinator,View and modify,None
+Process: Help Cases,PS Labor Relations,View and modify,None
+Reports: Help Case Management,PS Labor Relations,View only,None

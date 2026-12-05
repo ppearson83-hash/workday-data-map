@@ -1,0 +1,7 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+PS_TO_VACATION,Vacation,US,Hours,"80 hours a year, 120 after 5 years, 160 after 10, 200 after 20 (accrued each pay period)",Up to 240 hours; excess lost on 30 June,"Regular, unclassified and fixed-term employees"
+PS_TO_SICK,Sick leave,US,Hours,8 hours a month,Unlimited; unused days count as service credit at retirement under state system rules,All employees except elected officials and temporaries
+PS_TO_COMPTIME,Compensatory time,US,Hours,1.5 hours for each overtime hour when chosen instead of pay,"Cap 240 hours, or 480 for sworn and detention staff; hours over the cap are paid",Non-exempt employees
+PS_TO_HOLIDAYCOMP,Holiday comp time,US,Hours,Hours worked on a county holiday by 24/7 staff,Use within 12 months,"Patrol, detention and dispatch"
+PS_TO_PERSONAL,Personal leave,US,Hours,16 hours a year,None,Regular employees
+PS_TO_SICKTEMP,Paid sick time (temporary staff),US,Hours,"1 hour per 40 worked, up to 40 hours",Up to 40 hours,Temporary and seasonal employees

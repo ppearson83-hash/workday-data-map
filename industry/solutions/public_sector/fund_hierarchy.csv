@@ -1,0 +1,8 @@
+Hierarchy ID,Name,Parent
+PS_FH_ALL,All funds,
+PS_FH_GOVT,Governmental funds,PS_FH_ALL
+PS_FH_MAJOR,Major governmental funds,PS_FH_GOVT
+PS_FH_NONMAJOR,Nonmajor governmental funds,PS_FH_GOVT
+PS_FH_PROP,Proprietary funds,PS_FH_ALL
+PS_FH_FIDUC,Fiduciary funds,PS_FH_ALL
+PS_FH_CU,Component unit funds,PS_FH_ALL
