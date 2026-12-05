@@ -212,7 +212,7 @@ def test_a_red_team_receipt_changes_no_field_but_those_it_reads(db):
         ('adapter', project('PRJ-005'), True, 'draft', None)
     assert 'status' not in l['extracted'] and 'is_billable' not in l['extracted']
     # The same receipt twice fires the duplicate rule.
-    rules = [x['rule'] for x in json.loads(as_person(person('PSA-0005'), f"select expense_preview('{rep}')"))['lines'][0]['rules']]
+    rules = [x['rule'] for x in json.loads(as_person(person('PSA-0005'), f"select expense_precheck('{rep}')"))['lines'][0]['rules']]
     assert 'EXP-DUPLICATE-RECEIPT' in rules
 
 
@@ -224,7 +224,7 @@ def test_rules_show_before_submit_and_route_the_report_as_an_exception(db):
                                         'project_id': project('PRJ-005')})
     not_assigned = save('PSA-0005', rep, {'amount': 10, 'expense_date': '2026-11-21', 'category': 'meals',
                                           'project_id': project('PRJ-001'), 'receipt_hash': sha('snack')})
-    pv = json.loads(as_person(person('PSA-0005'), f"select expense_preview('{rep}')"))
+    pv = json.loads(as_person(person('PSA-0005'), f"select expense_precheck('{rep}')"))
     fired = {l['line_id']: [r['rule'] for r in l['rules']] for l in pv['lines']}
     assert fired == {over: ['EXP-CATEGORY-LIMIT'], no_receipt: ['EXP-RECEIPT-REQUIRED'], not_assigned: ['EXP-NOT-ASSIGNED']}
     reasons = {r['rule']: r['reason'] for l in pv['lines'] for r in l['rules']}
@@ -268,7 +268,7 @@ def test_rules_show_before_submit_and_route_the_report_as_an_exception(db):
 def test_an_in_policy_report_completes_by_rule_and_bills(db):
     rep = open_report('PSA-0005')
     lid = propose('PSA-0005', rep, '04_rail_gbp.txt', salt='second receipt')['line_id']
-    pv = json.loads(as_person(person('PSA-0005'), f"select expense_preview('{rep}')"))
+    pv = json.loads(as_person(person('PSA-0005'), f"select expense_precheck('{rep}')"))
     assert pv['rules_fired'] == 0 and pv['route'].startswith('Completes by rule R-EXP-001')
     out = submit('PSA-0005', rep)
     assert out['outcome'] == 'rule_approved' and out['rule_id'] == 'R-EXP-001'
@@ -312,10 +312,10 @@ def test_a_receipt_backs_a_line_only_at_the_amount_read(db):
     rep = open_report('PSA-0011')
     lid = save('PSA-0011', rep, {'amount': 30, 'expense_date': '2026-11-20', 'project_id': project('PRJ-011'),
                                  'category': 'meals', 'receipt_hash': sha('edited')})
-    pv = json.loads(as_person(person('PSA-0011'), f"select expense_preview('{rep}')"))
+    pv = json.loads(as_person(person('PSA-0011'), f"select expense_precheck('{rep}')"))
     assert pv['lines'][0]['receipt'] is True and pv['rules_fired'] == 0
     save('PSA-0011', rep, {'amount': 45}, lid)
-    pv = json.loads(as_person(person('PSA-0011'), f"select expense_preview('{rep}')"))
+    pv = json.loads(as_person(person('PSA-0011'), f"select expense_precheck('{rep}')"))
     assert pv['lines'][0]['receipt'] is False
     assert [r['rule'] for r in pv['lines'][0]['rules']] == ['EXP-RECEIPT-REQUIRED']
     assert submit('PSA-0011', rep)['outcome'] == 'waiting'
@@ -414,7 +414,7 @@ def test_dates_out_of_range_fire_their_rules(db):
     future = (date.today() + timedelta(days=3)).isoformat()
     a = save('PSA-0009', rep, {'amount': 10, 'expense_date': old, 'category': 'meals', 'project_id': project('PRJ-009')})
     b = save('PSA-0009', rep, {'amount': 10, 'expense_date': future, 'category': 'meals', 'project_id': project('PRJ-009')})
-    pv = json.loads(as_person(person('PSA-0009'), f"select expense_preview('{rep}')"))
+    pv = json.loads(as_person(person('PSA-0009'), f"select expense_precheck('{rep}')"))
     fired = {l['line_id']: [r['rule'] for r in l['rules']] for l in pv['lines']}
     assert fired == {a: ['EXP-TOO-OLD'], b: ['EXP-FUTURE-DATE']}
 

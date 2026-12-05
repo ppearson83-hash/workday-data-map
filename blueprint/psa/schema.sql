@@ -6613,7 +6613,7 @@ COMMENT ON FUNCTION get_revenue_rollforward(uuid, date, date) IS 'PSA-008: per c
 --     one. Every proposed value is a draft the worker can edit before submit; the proposal and its sources stay on
 --     the line (extracted, extracted_by).
 --   * The policy rules are rows in expense_rule (category limits, receipt required over an amount, assigned project,
---     age, future date, duplicate receipt). expense_preview shows the rules that fired, in plain words, before submit.
+--     age, future date, duplicate receipt). expense_precheck shows the rules that fired, in plain words, before submit.
 --   * expense_submit (the worker, never an agent: SEC-002) checks every line and routes the report once. Whether a
 --     report that passes every rule completes without a person is read from expense_approval_policy, which mirrors
 --     the SEC-002 row psa/expense_report_event in security/autonomy/commands.csv (rule_completed) and rule R-EXP-001
@@ -7238,7 +7238,7 @@ BEGIN
 END $$;
 
 -- Before submit: every line with the rules that would fire, and whether the report would complete by rule.
-CREATE FUNCTION expense_preview(p_report uuid) RETURNS jsonb
+CREATE FUNCTION expense_precheck(p_report uuid) RETURNS jsonb
   LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE r expense_report; pol expense_approval_policy := expense_policy_in_force(); lines jsonb; total numeric;
         n_fired int; rep_rules jsonb;
@@ -7827,13 +7827,13 @@ REVOKE ALL ON FUNCTION expense_parse_amount(text), expense_read_receipt(text, te
   expense_my_report(uuid, boolean), expense_line_checks(uuid), expense_approver(uuid), expense_approve_report(uuid),
   expense_apply_decision(uuid), bill_expense_line(uuid), expense_guard(), expense_approval_append_only(),
   expense_open_report(text, date), expense_save_line(uuid, uuid, jsonb), expense_propose_line(uuid, text, text, jsonb),
-  expense_preview(uuid), expense_submit(uuid)
+  expense_precheck(uuid), expense_submit(uuid)
   FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION expense_open_report(text, date), expense_save_line(uuid, uuid, jsonb),
-  expense_propose_line(uuid, text, text, jsonb), expense_preview(uuid), expense_submit(uuid),
+  expense_propose_line(uuid, text, text, jsonb), expense_precheck(uuid), expense_submit(uuid),
   expense_read_receipt(text, text) TO core_app;
 COMMENT ON FUNCTION expense_open_report(text, date) IS 'PSA-012: open a draft expense report for yourself in a currency; an agent may draft one.';
 COMMENT ON FUNCTION expense_save_line(uuid, uuid, jsonb) IS 'PSA-012: add or edit a draft line by hand; only the listed line values can be set.';
 COMMENT ON FUNCTION expense_propose_line(uuid, text, text, jsonb) IS 'PSA-012: a draft line proposed from receipt text, or from an OCR or model adapter''s proposal (amount, currency, date, merchant, category only).';
-COMMENT ON FUNCTION expense_preview(uuid) IS 'PSA-012: before submit, each line with the expense rules that would fire and where the report would go.';
+COMMENT ON FUNCTION expense_precheck(uuid) IS 'PSA-012: before submit, each line with the expense rules that would fire and where the report would go.';
 COMMENT ON FUNCTION expense_submit(uuid) IS 'PSA-012: submit your report: rule R-EXP-001 completes it when every rule passes and the total is within the limit, else your manager approves it. Never an agent.';
