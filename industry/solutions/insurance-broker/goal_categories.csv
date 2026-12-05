@@ -1,5 +1,5 @@
 Goal category ID,Name,Used for
-IB_GC_BUSINESS,Business results,"""New business, retention, binder growth and loss ratio targets"""
-IB_GC_CUSTOMER,Customer outcomes,"""File quality audit results, complaints and product value reviews"""
-IB_GC_CONDUCT,Conduct and compliance,"""Conduct rules, CPD hours, licence renewals and breaches"""
+IB_GC_BUSINESS,Business results,"New business, retention, binder growth and loss ratio targets"
+IB_GC_CUSTOMER,Customer outcomes,"File quality audit results, complaints and product value reviews"
+IB_GC_CONDUCT,Conduct and compliance,"Conduct rules, CPD hours, licence renewals and breaches"
 IB_GC_GROWTH,Personal growth,Qualifications and development agreed with the manager

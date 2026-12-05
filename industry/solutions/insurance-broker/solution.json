@@ -2220,102 +2220,141 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "Contract line with a subscription sales item; billing schedule bills in advance to 1100 and 2100; the revenue recognition schedule releases 2100 to 4000 each month.",
-   "bps": [
-    "customer_contract_event",
-    "billing_schedule_event",
-    "customer_invoice_event",
-    "revenue_recognition_schedule_event",
-    "recognize_revenue"
-   ],
-   "tables": [
-    "customer_contract",
-    "customer_contract_line",
-    "revenue_recognition_schedule",
-    "revenue_recognition_installment",
-    "billing_installment"
-   ]
-  },
-  "RC-02": {
-   "how": "List prices on sales_items.csv act as standalone selling prices; the contract allocates the total across lines in proportion, and the revenue accountant certifies the price list each quarter.",
-   "bps": [
-    "customer_contract_event",
-    "customer_contract_amendment_event"
-   ],
-   "tables": [
-    "customer_contract_line",
-    "sales_item_price_list"
-   ]
-  },
-  "RC-03": {
-   "how": "The metering platform sends daily usage per contract and sales item to journal source IB_JS_USAGE; the usage feed control report proves every record posted; usage bills monthly in arrears.",
+   "how": "The broking system posts each premium debit through journal source IB_JS_BROKING: client debited on 1150, net premium owed to the insurer on 2060, commission on 4000-4010, with carrier, line of business and producer; batch control totals by carrier and currency must agree before the batch posts, and the IB Premium due to insurers report ties 2060 back to the broking system. In the cell company the same event writes premium to 1350 and unearned premium to 2500.",
    "bps": [
     "accounting_center_batch_initiation_event",
-    "accounting_center_detailed_journal_approval_event",
-    "customer_invoice_event"
+    "accounting_center_detailed_journal_approval_event"
    ],
    "tables": [
     "accounting_center_event",
-    "customer_invoice_line"
-   ]
-  },
-  "RC-04": {
-   "how": "Commission paid on a new contract posts through the deferred cost rule to 1220 and 1230 and amortises to 6040 over the contract term; the commission asset roll-forward proves it.",
-   "bps": [
-    "accounting_journal_event",
-    "recurring_journal_generation"
-   ],
-   "tables": [
     "account_posting_rule"
    ]
   },
-  "RC-05": {
-   "how": "Engineers book time to capital projects; project time cost moves to 1400 with the credit on 6090; amortisation runs to 5040 once the feature is released.",
+  "RC-02": {
+   "how": "In the cell company the monthly earning rule moves 2500 to 4100 by cohort and underwriting year, and releases deferred acquisition cost 1320 to 5050 in step; on the broker side producer commission on multi-year fee agreements is deferred to 1220 and released to 6040 over the agreement.",
    "bps": [
-    "create_project",
-    "enter_time",
+    "accounting_center_batch_initiation_event",
     "accounting_journal_event"
    ],
    "tables": [
-    "project",
-    "project_task"
+    "accounting_center_event",
+    "account_posting_rule"
+   ]
+  },
+  "RC-03": {
+   "how": "The third-party administrator's daily claims file posts paid claims and case reserve changes for the cells through IB_JS_CLAIMS (5020 against 2510); a reopened claim posts a new reserve with the original underwriting year and cohort.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event"
+   ]
+  },
+  "RC-04": {
+   "how": "Each quarter the appointed actuary's IBNR by cell, line and underwriting year comes in through IB_JS_ACTUARIAL (5040 against 2520); IB Cell Company Actuary approves the batch with the signed certificate attached, and claims handling costs from adjusters post to 5030 through supplier invoices.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "supplier_invoice_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "supplier_invoice_line"
+   ]
+  },
+  "RC-05": {
+   "how": "For clients, claims monies received from insurers go to the client money account and are owed to the client (1050 against 2070) until paid out through a settlement run approved by the client money controller. For the cells, paid claims reduce 2510, and reinsurance, salvage and subrogation recoveries post against 1310 and 5060.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "settlement_run_event",
+    "bank_reconciliation"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "settlement_run",
+    "bank_statement"
    ]
   },
   "RC-06": {
-   "how": "Cloud provider cost file splits by account tag into cost center and sales item; production hosting goes to 5000 and development hosting to 6210; month-end usage not yet invoiced accrues to 2030.",
+   "how": "The cell company cedes 50% of property cell premium under the quota share (4110 against 2550, tagged with the treaty) and books the reinsurers' share of reserves to 1310; quarterly treaty statements settle 2550 net of recoveries through a settlement run.",
    "bps": [
-    "supplier_invoice_event",
-    "receipt_accrual_event"
+    "accounting_center_batch_initiation_event",
+    "settlement_run_event",
+    "accounting_journal_event"
    ],
    "tables": [
-    "supplier_invoice_line",
-    "spend_category"
+    "accounting_center_event",
+    "settlement_run"
    ]
   },
   "RC-07": {
-   "how": "The parent charges the UK and Australian companies a cost-plus fee each month on revenue category IB_RC_IC_FEE (4300 and 6380, through 1500 and 2400); the eliminations company removes it at consolidation.",
+   "how": "The custodian file posts the cell company's investment income (4200) by cohort; bank statements for office, client money and premium trust accounts load daily and reconcile against 1000-1090, and interest on client money posts to 4210.",
    "bps": [
-    "customer_invoice_intercompany_event",
-    "accounting_journal_intercompany_event",
-    "consolidation"
+    "bank_statement_load",
+    "bank_reconciliation",
+    "accounting_center_batch_initiation_event"
    ],
    "tables": [
-    "intercompany_transaction",
-    "intercompany_profile"
+    "bank_statement",
+    "bank_account",
+    "accounting_center_event"
    ]
   },
   "RC-08": {
-   "how": "Month-end: recognise revenue, reclassify non-current deferred revenue to 2130, revalue and translate, certify accounts, close the period; ARR and the deferred revenue roll-forward go to the board.",
+   "how": "At close the IFRS 17 engine posts liability for remaining coverage and contractual service margin into IB_BK_IFRS17, the statutory solvency book takes its adjustments, US dollar client money and insurer balances are revalued, the US companies are translated, the captive management fee is eliminated, fiduciary accounts are certified by the client money controller, and periods close per company.",
    "bps": [
-    "recognize_revenue",
+    "accounting_center_batch_initiation_event",
     "revaluation_run_event",
     "cta_run_event",
+    "consolidation",
     "account_certification_event",
     "period_close_event"
    ],
    "tables": [
     "ledger_period_status",
-    "revenue_recognition_schedule"
+    "accounting_center_event"
+   ]
+  },
+  "RC-09": {
+   "how": "The MGA policy administration system sends each binding authority's monthly bordereau through IB_JS_MGA: bound premium to 1190, the carrier payable to 2120 and MGA commission to 4020. The IB Bordereau control report proves every bound risk posted and that the remittance from the premium trust account (2120 against 1060) equals the bordereau total sent to the carrier.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event",
+    "settlement_run_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "settlement_run",
+    "bank_account"
+   ]
+  },
+  "RC-10": {
+   "how": "Every business day the broking system sends the client money requirement (statistical account 9020); bank statements for the trust accounts load and reconcile; IB Client money reconciliation compares held with required by currency, and the client money controller signs it and tops up any shortfall from office money the same day. Fiduciary accounts are certified each month.",
+   "bps": [
+    "bank_statement_load",
+    "bank_reconciliation",
+    "account_certification_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "bank_statement",
+    "bank_account",
+    "ledger_account"
+   ]
+  },
+  "RC-11": {
+   "how": "Each placement carries a split agreement: the introducer's share posts to 5000 and 2090 and is paid as a supplier invoice; producers' shares go from the commission engine to payroll as commission earnings (6030 by producer code), with clawback on first-year cancellations. Split changes are approved by the compensation partner through propose compensation change.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "supplier_invoice_event",
+    "propose_compensation_change",
+    "request_one_time_payment"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "supplier_invoice_line",
+    "worker"
    ]
   }
  },
@@ -2399,10 +2438,6 @@
   [
    "integrations.csv",
    "Integration ID"
-  ],
-  [
-   "plan_tiers.csv",
-   "Worktag value ID"
   ],
   [
    "job_families.csv",
@@ -2547,6 +2582,74 @@
   [
    "notice_periods.csv",
    "Notice period ID"
+  ],
+  [
+   "lines_of_business.csv",
+   "Worktag value ID"
+  ],
+  [
+   "products.csv",
+   "Worktag value ID"
+  ],
+  [
+   "underwriting_years.csv",
+   "Worktag value ID"
+  ],
+  [
+   "ifrs17_cohorts.csv",
+   "Worktag value ID"
+  ],
+  [
+   "reinsurance_treaties.csv",
+   "Worktag value ID"
+  ],
+  [
+   "distribution_channels.csv",
+   "Worktag value ID"
+  ],
+  [
+   "carriers.csv",
+   "Worktag value ID"
+  ],
+  [
+   "binding_authorities.csv",
+   "Worktag value ID"
+  ],
+  [
+   "producers.csv",
+   "Worktag value ID"
+  ],
+  [
+   "banks.csv",
+   "Financial institution ID"
+  ],
+  [
+   "bank_accounts.csv",
+   "Bank account ID"
+  ],
+  [
+   "supplier_categories.csv",
+   "Supplier category ID"
+  ],
+  [
+   "supplier_categories.csv",
+   "Name"
+  ],
+  [
+   "suppliers.csv",
+   "Supplier ID"
+  ],
+  [
+   "learning_topics.csv",
+   "Learning topic ID"
+  ],
+  [
+   "case_types.csv",
+   "Case type ID"
+  ],
+  [
+   "job_family_groups.csv",
+   "Job family group ID"
   ]
  ],
  "refs": [
@@ -2710,14 +2813,14 @@
   },
   {
    "file": "sales_items.csv",
-   "column": "Plan tier",
+   "column": "Line of business",
    "to": [
     [
-     "plan_tiers.csv",
+     "lines_of_business.csv",
      "Worktag value ID"
     ]
    ],
-   "what": "plan tier"
+   "what": "line of business"
   },
   {
    "file": "sales_items.csv",
@@ -3201,6 +3304,73 @@
     ]
    ],
    "what": "job profile"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Bank",
+   "to": [
+    [
+     "banks.csv",
+     "Financial institution ID"
+    ]
+   ],
+   "what": "bank"
+  },
+  {
+   "file": "bank_accounts.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "supplier_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "supplier category"
+  },
+  {
+   "file": "suppliers.csv",
+   "column": "Default payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "learning_topics.csv",
+   "column": "Counts toward",
+   "to": [
+    [
+     "certifications.csv",
+     "Certification ID"
+    ]
+   ],
+   "what": "certification",
+   "many": true
   }
  ],
  "account_text": [

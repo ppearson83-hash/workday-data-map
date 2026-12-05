@@ -1,4 +1,4 @@
 Benefit group ID,Name,Who,What they get
-IB_BG_UK,UK employees,Employees of Example Risk Partners Ltd,"""Group personal pension at 8% employer; private medical; life cover at 4x salary; income protection"""
-IB_BG_US,US employees,Employees of Example Specialty Underwriting LLC,"""Medical, dental and vision through the group's own employee benefits practice; 401(k) with 5% match; life and disability cover"""
+IB_BG_UK,UK employees,Employees of Example Risk Partners Ltd,Group personal pension at 8% employer; private medical; life cover at 4x salary; income protection
+IB_BG_US,US employees,Employees of Example Specialty Underwriting LLC,"Medical, dental and vision through the group's own employee benefits practice; 401(k) with 5% match; life and disability cover"
 IB_BG_NONE,No benefits,Contingent workers and the cell company's independent directors,Nothing through Workday; directors are paid a fee by the cell company
