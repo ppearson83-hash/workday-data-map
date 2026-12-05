@@ -23,9 +23,9 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
-| 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 3 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
+| 1 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | picked | yes |
+| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
+| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 
 ## Data map and knowledge bases
@@ -61,8 +61,8 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 2 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
+| 3 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
 | 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
 | 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
@@ -111,10 +111,9 @@ Owns: `health/`, `backlog/health/`.
 | 13 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
 | 14 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
 | 15 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
-| 16 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
-| 17 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 18 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 19 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
+| 16 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
+| 17 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
+| 18 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
 
@@ -179,6 +178,7 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 |---|---|---|---|---|
 | 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 | 2 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
+| 3 | TB-015 Show tenant writes that failed their read-back check | P2 | proposed | waits on TB-014 |
 
 ## Module usage and API forecast
 
@@ -203,7 +203,6 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | OPM-006 Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map | P2 | in_progress | yes |
 
 ## Industry solutions
 
@@ -211,16 +210,24 @@ Owns: `industry/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | IND-004 Full Workday solution for professional services | P2 | in_progress | yes |
-| 2 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
-| 3 | IND-005 Generic baseline Workday solution | P2 | proposed | yes |
-| 4 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
-| 5 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
-| 6 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
-| 7 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
-| 8 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
-| 9 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
-| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
-| 11 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
-| 12 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
-| 13 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |
+| 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 2 | IND-017 Full Workday solution for professional services | P2 | in_progress | yes |
+| 3 | IND-018 Generic baseline Workday solution | P2 | in_progress | yes |
+| 4 | IND-008 Full Workday solution for healthcare providers | P3 | in_progress | yes |
+| 5 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
+| 6 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
+| 7 | IND-011 Full Workday solution for not-for-profit | P3 | in_progress | yes |
+| 8 | IND-012 Full Workday solution for manufacturing and distribution | P3 | in_progress | yes |
+| 9 | IND-013 Full Workday solution for retail and consumer | P3 | in_progress | yes |
+| 10 | IND-014 Full Workday solution for energy and utilities | P3 | in_progress | yes |
+| 11 | IND-015 Full Workday solution for real estate | P3 | in_progress | yes |
+| 12 | IND-019 Full Workday solution for life sciences (pharma) | P3 | in_progress | yes |
+| 13 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
+| 14 | IND-021 Full Workday solution for health insurers | P3 | in_progress | yes |
+| 15 | IND-022 Full Workday solution for insurance brokers and MGAs | P3 | in_progress | yes |
+| 16 | IND-023 Full Workday solution for reinsurers | P3 | in_progress | yes |
+| 17 | IND-024 Full Workday solution for asset managers | P3 | in_progress | yes |
+| 18 | IND-025 Full Workday solution for P&C insurance carriers | P3 | in_progress | yes |
+| 19 | IND-026 Full Workday solution for retail banks | P3 | in_progress | yes |
+| 20 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020, IND-021, IND-022, IND-023, IND-025 |
+| 21 | IND-007 Full Workday solution for banking and capital markets (parent of the sub-sector solutions) | P3 | proposed | waits on IND-024, IND-026 |

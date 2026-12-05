@@ -87,7 +87,7 @@
     {
       "id": "connections", "layer": "surfaces", "section": "platform", "open": [{"label": "Manage connections", "href": "/connections"}], "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
       "summary": "The owner-only page for choosing which Workday systems this deployment can reach, and how each one signs in.",
-      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by a GitHub sign-in (or Cloudflare Access) plus an owner list, and has a Test connection check for each system", "Offers a chosen Authorise connection to the live tenant tools at its own URL, /t/<connection>/live/mcp"],
+      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by a GitHub sign-in (or Cloudflare Access) plus an owner list, and has a Test connection check for each system", "Offers a chosen Authorise connection to the live tenant tools and Tenant health at its own URLs, /t/<connection>/live/mcp and /t/<connection>/health"],
       "paths": ["connections"], "ai": [], "docs": "connections/README.md"
     },
     {
@@ -215,7 +215,7 @@
     {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
-      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA", "One extract for every loader (INT-023): the chart of accounts is extracted once by the one migration client, kept in the private store and read by the Business Central setup and the blueprint finance loader, each writing the same reconciliation report; a tenant run is refused inside the repository or public/ (staging/ENTITIES.md)", "A tenant chart is applied only by the least-privilege finance loader login (FIN-034): no table rights, two SECURITY DEFINER functions under a load batch, accounts the application created stay its own"],
+      "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA", "One extract for every loader (INT-023): the chart of accounts is extracted once by the one migration client, kept in the private store and read by the Business Central setup and the blueprint finance loader, each writing the same reconciliation report; a tenant run is refused inside the repository or public/ (staging/ENTITIES.md)", "A tenant chart is applied only by the least-privilege finance loader login (FIN-034): no table rights, two SECURITY DEFINER functions under a load batch, accounts the application created stay its own", "One written check of the contract (INT-029): python3 -m staging.validate checks the manifest, hashes, row counts, columns and sensitivity classes; the migration exporter, the Fabric build and the HR and finance loaders all call it, and CI runs it on the synthetic run"],
       "paths": ["staging", "blueprint/finance/load"],
       "ai": [],
       "docs": "staging"

@@ -961,3 +961,20 @@ test('CONN-003: a worker-client connection is served only while it still matches
   _resetLiveCache();
   assert.equal(await connectionEnv({ ...t.env, WORKDAY_SERVICES_HOST: 'other-services1.wd119.myworkday.com' }, c.id, 'ip4'), null);
 });
+
+test('CONN-003: a tenant name offered on two different hosts is refused, since sessions and ledgers key by name', async () => {
+  const wc = { WORKDAY_TENANT_URL: `https://base.wd1.myworkday.com/${DEMO.tenant}`, WORKDAY_SERVICES_HOST: 'base-services1.wd1.myworkday.com', WORKDAY_CLIENT_ID: 'worker-cid', WORKDAY_CLIENT_SECRET: 'fake-worker-secret-7' };
+  const t = setup({ envExtra: wc }); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [c] = await t.store.list();
+  assert.equal(await connectionEnv(t.env, c.id, 'ip5'), null, 'same name as the Worker\'s own tenant on other hosts');
+  const t2 = setup(); _resetLiveCache();
+  await post(t2, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [a] = await t2.store.list();
+  assert.ok(await connectionEnv(t2.env, a.id, 'ip5'));
+  await post(t2, '/connections/save', { ...DEMO, label: 'Twin', ui_host: 'twin.wd5.myworkday.com', services_host: 'twin-services1.wd5.myworkday.com', method: 'oauth_code', client_id: 'cid-2', client_secret: SECRETS.client_secret, live: 'on' });
+  _resetLiveCache();
+  const twin = (await t2.store.list()).find((r) => r.label === 'Twin');
+  assert.equal(await connectionEnv(t2.env, a.id, 'ip5'), null);
+  assert.equal(await connectionEnv(t2.env, twin.id, 'ip5'), null);
+});
