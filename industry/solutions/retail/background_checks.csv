@@ -1,0 +1,6 @@
+Package ID,Name,Who,What is checked,When,If it fails or lapses
+RTL_BC_ALL_US,US right to work,Every US hire,Form I-9 and E-Verify,By the end of the third day of work,Employment ends; the worker cannot be scheduled after day three
+RTL_BC_ALL_UK,UK right to work,Every UK hire,Right-to-work document or share code,Before the first shift,No shift until done; follow-up check before any time-limited permission ends
+RTL_BC_CASH,Cash and keys,"Keyholders, assistant store managers and store managers",Criminal record check (US consumer report with consent; UK basic disclosure),Before promotion or hire into the job,Not given keys or cash office access; offer withdrawn after the adverse action steps
+RTL_BC_LP,Loss prevention,Loss prevention investigators and managers,Criminal record and previous employment,Before hire,Offer withdrawn
+RTL_BC_DRIVER,Distribution drivers and MHE,Forklift and MHE operators,Previous licence and training records,Before the first truck task,Assessed again by the training provider

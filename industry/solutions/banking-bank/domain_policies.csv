@@ -1,0 +1,188 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,BANK Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,BANK Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,BANK Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,BANK Finance Setup Admin,View and modify,None
+Set Up: Currencies,BANK Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,BANK Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,BANK Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,BANK Finance Setup Admin,View and modify,None
+Set Up: Sale Item,BANK Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,BANK Finance Setup Admin,View and modify,None
+Set Up: Tax,BANK Finance Setup Admin,View and modify,None
+Manage: Company,BANK Finance Setup Admin,View and modify,None
+Manage: Cost Center,BANK Finance Setup Admin,View and modify,None
+Maintain: Org Designs,BANK Finance Setup Admin,View and modify,None
+Manage: Region,BANK Finance Setup Admin,View and modify,None
+Manage: Custom Organization,BANK Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,BANK Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,BANK Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,BANK Finance Setup Admin,View and modify,None
+Set Up: Accounts,BANK Financial Controller,View only,None
+Set Up: Currency Rates,BANK Finance Setup Admin,View and modify,Get and put
+Set Up: Currency Rates,BANK Finance Integrations,None,Get and put
+Set Up: Sale Item,BANK Finance Integrations,None,Get only
+Set Up: Customer Contracts - Price Lists,BANK Commercial Banking Operations,View and modify,None
+Set Up: Advanced Revenue Allocations,BANK Fee Income Accountant,View and modify,None
+Set Up: Account Certifications,BANK Financial Controller,View and modify,None
+Set Up: Bank Reconciliation,BANK Financial Controller,View and modify,None
+Set Up: Consolidation,BANK Financial Controller,View and modify,None
+Process: Customer Contract - View,BANK Fee Income Accountant,View only,None
+Process: Customer Contract - View,BANK Commercial Banking Operations,View only,None
+Process: Customer Contract - View,BANK Finance Integrations,None,Get and put
+Process: Revenue Schedule - View,BANK Fee Income Accountant,View only,None
+Process: Revenue Schedule - View,BANK Finance Auditor,View only,None
+Process: Billing Schedule - View,BANK Billing Specialist,View only,None
+Process: Customer Invoice - View,BANK Billing Specialist,View only,None
+Process: Customer Invoice - Collections,BANK Billing Specialist,View and modify,None
+Process: Customer Invoice Payment,BANK Billing Specialist,View and modify,None
+Process: Customer Invoice Payment,BANK Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,BANK Billing Specialist,View and modify,None
+Process: Supplier Invoice,BANK AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,BANK AP Specialist,View and modify,None
+Process: Bank Reconciliation,BANK Accountant,View and modify,None
+Process: Bank Statement - View,BANK Accountant,View only,None
+Process: Accounting Center,BANK Finance Integrations,None,Get and put
+Process: Accounting Center,BANK Accountant,View only,None
+Process: Accounting Center,BANK Treasury Middle Office,View only,None
+Process: Accounting Center,BANK Credit Risk Model Owner,View only,None
+Process: Intercompany,BANK Accountant,View and modify,None
+Process: Accounting Adjustment - View,BANK Accountant,View only,None
+Process: Business Asset Accounting,BANK Accountant,View and modify,None
+Reports: Financial Accounting,BANK Accountant,View only,None
+Reports: Financial Accounting,BANK Financial Controller,View only,None
+Reports: Financial Accounting,BANK CFO,View only,None
+Reports: Financial Accounting,BANK Finance Auditor,View only,None
+Reports: Financial Accounting,BANK Treasury Middle Office,View only,None
+Reports: Financial Accounting,BANK Credit Risk Model Owner,View only,None
+Reports: Financial Accounting,BANK Finance Integrations,None,Get only
+Reports: Revenue,BANK Fee Income Accountant,View only,None
+Reports: Revenue,BANK CFO,View only,None
+Reports: Billing,BANK Billing Specialist,View only,None
+Reports: Customer,BANK Billing Specialist,View only,None
+Reports: Organization Customer Contract,BANK Fee Income Accountant,View only,None
+Reports: Banking,BANK Financial Controller,View only,None
+Reports: Currency Rates,BANK Accountant,View only,None
+Customer Central Webservice,BANK Finance Integrations,None,Get and put
+Manage: Project,BANK Accountant,View and modify,None
+Manage: Project,BANK Financial Controller,View only,None
+Manage: Company,BANK Tenant Build Team,View and modify,None
+Manage: Location,BANK Tenant Build Team,View and modify,None
+Manage: Cost Center,BANK Tenant Build Team,View and modify,None
+Maintain: Org Designs,BANK Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,BANK Tenant Build Team,View and modify,None
+Manage: Region,BANK Tenant Build Team,View and modify,None
+Manage: Custom Organization,BANK Tenant Build Team,View and modify,None
+Set Up: Spend Categories,BANK Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,BANK Tenant Build Team,View and modify,None
+Set Up: Customer Categories,BANK Tenant Build Team,View and modify,None
+Set Up: Customer Contracts - Templates and Types,BANK Tenant Build Team,View and modify,None
+Job Information,BANK Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,BANK Tenant Build Team,View and modify,None
+Security Configuration,BANK Tenant Build Team,View and modify,None
+Business Process Administration,BANK Tenant Build Team,View and modify,None
+Custom Field Management,BANK Tenant Build Team,View and modify,None
+Custom Report Creation,BANK Tenant Build Team,View and modify,None
+Integration Configuration,BANK Tenant Build Team,View and modify,None
+Manage: Project,BANK Tenant Build Team,View and modify,None
+Set Up: Job,BANK Tenant Build Team,View and modify,None
+Set Up: Compensation General,BANK Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,BANK Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,BANK Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,BANK Tenant Build Team,View and modify,None
+Set Up: Stock,BANK Tenant Build Team,View and modify,None
+Set Up: Time Tracking,BANK Tenant Build Team,View and modify,None
+Set Up: Calendar,BANK Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),BANK Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,BANK Tenant Build Team,View and modify,None
+Set Up: Onboarding,BANK Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,BANK Tenant Build Team,View and modify,None
+Set Up: Goals,BANK Tenant Build Team,View and modify,None
+Set Up: Recruiting,BANK Tenant Build Team,View and modify,None
+Set Up: Learning,BANK Tenant Build Team,View and modify,None
+Manage: Learning Content,BANK Tenant Build Team,View and modify,None
+Worker Data: Unions,BANK Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,BANK Tenant Build Team,View and modify,None
+Worker Data: Terminations,BANK Tenant Build Team,View and modify,None
+Worker Data: Leave of Absence,BANK Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,BANK Tenant Build Team,View and modify,None
+Worker Data: All Positions,BANK Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,BANK Tenant Build Team,View and modify,Get and put
+Security Configuration,BANK Security Administrator,View and modify,None
+Set Up: Assignable Roles,BANK Security Administrator,View and modify,None
+Business Process Administration,BANK Security Administrator,View and modify,None
+Integration Configuration,BANK Security Administrator,View and modify,None
+Custom Report Creation,BANK Report Writer,View and modify,None
+Custom Field Management,BANK Report Writer,View and modify,None
+Manage: Location,BANK HR Administrator,View and modify,None
+Manage: Supervisory Organization,BANK HR Administrator,View and modify,None
+Job Information,BANK HR Administrator,View and modify,None
+Set Up: Job,BANK HR Administrator,View and modify,None
+Set Up: Compensation General,BANK HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,BANK HR Administrator,View and modify,None
+Set Up: Compensation Packages,BANK HR Administrator,View and modify,None
+Set Up: Merit and Bonus,BANK HR Administrator,View and modify,None
+Set Up: Stock,BANK HR Administrator,View and modify,None
+Set Up: Time Tracking,BANK HR Administrator,View and modify,None
+Set Up: Calendar,BANK HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),BANK HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,BANK HR Administrator,View and modify,None
+Set Up: Onboarding,BANK HR Administrator,View and modify,None
+Set Up: Skills and Experience,BANK HR Administrator,View and modify,None
+Set Up: Goals,BANK HR Administrator,View and modify,None
+Set Up: Recruiting,BANK HR Administrator,View and modify,None
+Worker Data: Unions,BANK HR Administrator,View and modify,None
+Worker Data: Collective Agreements,BANK HR Administrator,View and modify,None
+Worker Data: Terminations,BANK HR Administrator,View and modify,None
+Worker Data: Probation Periods,BANK HR Administrator,View and modify,None
+Worker Data: Leave of Absence,BANK HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,BANK HR Administrator,View and modify,None
+Set Up: Learning,BANK Learning Administrator,View and modify,None
+Manage: Learning Content,BANK Learning Administrator,View and modify,None
+Manage: Learning Certifications,BANK Learning Administrator,View and modify,None
+Manage: Learning Course Enrollments,BANK Learning Administrator,View and modify,None
+Reports: Learning Record,BANK Learning Administrator,View only,None
+Reports: Learning Record,BANK Accountability Regime Team,View only,None
+Person Data: Learning,BANK People Integrations,None,Get and put
+Set Up: Skills and Experience,BANK Accountability Regime Team,View only,None
+Person Data: Certifications,BANK Accountability Regime Team,View and modify,None
+Person Data: Certifications,BANK HR Partner,View only,None
+Person Data: Certifications,BANK People Integrations,None,Get only
+Staffing Actions: Additional Job Classifications,BANK Accountability Regime Team,View and modify,None
+Staffing Actions: Additional Job Classifications,BANK Compliance Approver,View only,None
+Candidate Data: Reference Check Results,BANK Accountability Regime Team,View and modify,None
+Pre-Hire Data: Background Check Status,BANK Accountability Regime Team,View only,None
+Pre-Hire Data: Background Check Status,BANK People Integrations,None,Get and put
+Worker Data: Background Check Status,BANK HR Partner,View only,None
+Worker Data: Background Check Status,BANK Accountability Regime Team,View only,None
+Worker Data: Background Check Status,BANK People Integrations,None,Get and put
+Worker Data: Compensation Pay Range,BANK Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,BANK Manager,View only,None
+Worker Data: Compensation Management,BANK Compensation Partner,View and modify,None
+Worker Data: Compensation Management,BANK Remuneration Committee,View only,None
+Worker Data: Compensation Management,BANK People Integrations,None,Get only
+Set Up: Compensation General,BANK Compensation Partner,View only,None
+Set Up: Merit and Bonus,BANK Remuneration Committee,View only,None
+Set Up: Time Off (Calculations - Absence Specific),BANK Absence Partner,View only,None
+Worker Data: Terminations,BANK HR Partner,View and modify,None
+Worker Data: Probation Periods,BANK HR Partner,View and modify,None
+Worker Data: Leave of Absence,BANK Absence Partner,View and modify,None
+Worker Data: All Positions,BANK HR Partner,View and modify,None
+Worker Data: All Positions,BANK Manager,View only,None
+Worker Data: Current Staffing Information,BANK HR Partner,View and modify,None
+Worker Data: Current Staffing Information,BANK Manager,View only,None
+Worker Data: Current Staffing Information,BANK Accountability Regime Team,View only,None
+Worker Data: Current Staffing Information,BANK People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),BANK Manager,View only,None
+Worker Data: Time Off (Time Off Balances),BANK Absence Partner,View only,None
+Worker Data: Skills and Experience,BANK Manager,View only,None
+Worker Data: Skills and Experience,BANK HR Partner,View and modify,None
+Worker Data: Performance Reviews,BANK Manager,View and modify,None
+Worker Data: Performance Reviews,BANK HR Partner,View only,None
+Worker Data: Performance Reviews,BANK Accountability Regime Team,View only,None
+Worker Data: Employee Goals,BANK Manager,View and modify,None
+Worker Data: Onboarding,BANK HR Partner,View only,None
+Worker Data: Unions,BANK HR Partner,View only,None
+Worker Data: Collective Agreements,BANK HR Partner,View only,None
+Worker Data: Payroll Interface (Pay Group Specific),BANK People Integrations,None,Get only
+Worker Data: Benefit Eligibility,BANK HR Partner,View only,None

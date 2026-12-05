@@ -1,0 +1,11 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+BANK Accountant,BANK Accountant,Company,Accountants for the companies they keep the books for,no
+BANK Financial Controller,BANK Financial Controller,Company,"One controller per company; approves journals, signs tie-outs and closes periods",no
+BANK Fee Income Accountant,BANK Fee Income Accountant,Company,Sets up corporate fee contracts and recognises fee income,no
+BANK Billing Specialist,BANK Billing Specialist,Company,Invoices corporate service and agency fees and applies payments,no
+BANK AP Specialist,BANK AP Specialist,Company,Payables team for each company,no
+BANK Cost Center Manager,BANK Cost Center Manager,Cost center,Budget owner for each cost center,no
+BANK HR Partner,BANK HR Partner,Supervisory organization,People partner for each part of the organisation,no
+BANK Compensation Partner,BANK Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+BANK Absence Partner,BANK Absence Partner,Supervisory organization,Leave and time off specialists,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+RTL_PR_US,US,90-day introductory period,At-will employment; the 90-day review decides rehire eligibility for seasonal workers
+RTL_PR_UK_STORE,GB,3 months,Hourly store and distribution staff
+RTL_PR_UK_MGR,GB,6 months,Managers and store support staff

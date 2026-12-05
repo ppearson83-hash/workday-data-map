@@ -1,0 +1,5 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+RTL_BP_STORE,Store manager quarterly bonus,15% of quarterly base pay,"Quarterly, after the period 3, 6, 9 and 12 close",Store and assistant store managers,"Sales against plan 50%, shrink against budget 25%, labour-to-sales ratio 25%; shrink is measured from the count, so Q4 pays after the January count"
+RTL_BP_DIST,District and regional bonus,20% of base pay,Quarterly,District managers and regional directors,Same measures as the stores in the district
+RTL_BP_DC,Distribution centre performance bonus,10% of base pay,Half-yearly,Distribution centre managers (salaried); hourly shift supervisors get the hourly package,"Units per hour, accuracy and safety incidents"
+RTL_BP_CORP,Store support annual bonus,10% to 40% of base pay by grade,Annually in April,Salaried store support staff,Group operating profit against plan; individual rating moderates it
