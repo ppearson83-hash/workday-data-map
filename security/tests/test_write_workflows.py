@@ -91,7 +91,10 @@ def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(s
     on = triggers(t2)
     assert 'workflow_run:' in on and f'workflows: [{name}]' in on
     assert not re.search(r'\b(push|pull_request|pull_request_target|workflow_dispatch|schedule|workflow_call)\b', on)
-    assert len(re.findall(r'^\s+ref: main\b', t2, re.M)) == len(re.findall(r'actions/checkout@', t2)) == 1
+    # At most one checkout per job, and every one is main's (capture.yml has a route job and a broker job, CONN-002).
+    for job, jt in jobs(t2).items():
+        assert len(re.findall(r'^\s+ref: main\b', jt, re.M)) == len(re.findall(r'actions/checkout@', jt)) <= 1, (stage2, job)
+    assert len(re.findall(r'^\s+ref: main\b', t2, re.M)) == len(re.findall(r'actions/checkout@', t2)) >= 1
     steps = ''.join(jt.split('steps:', 1)[1] for jt in jobs(t2).values())
     for bad in ('head_sha', 'github.event.workflow_run.head', 'pull_requests[', 'toJSON(github', 'git fetch',
                 'git checkout', 'git switch', 'git pull'):

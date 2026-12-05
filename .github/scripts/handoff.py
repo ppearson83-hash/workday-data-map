@@ -26,6 +26,10 @@ def _tenantbuild(req):
 
 def _capture(req):
     _items(req, required=True)
+    # CONN-002 step 2: a request that reads through the broker names a connection and its tenant pin, never the tenant.
+    if 'connection' in req or 'pin' in req:
+        if not re.fullmatch(r'c_[a-f0-9]{12}', str(req.get('connection', ''))) or not re.fullmatch(r'tp_[A-Za-z0-9_-]{22}', str(req.get('pin', ''))):
+            raise ValueError('a broker request needs both connection (c_ and 12 hex) and pin (tp_ and 22 characters)')
     for it in req['items']:
         # bulk.py builds customreport2/<tenant>/<owner>/<report> from this, so it must stay one owner and one report.
         # The owner may be the placeholder {{tenant:report_owner}} (TB-009), which bulk.py fills from a secret so the
@@ -102,7 +106,12 @@ def main(argv):
         print(f'usage: handoff.py {{{",".join(KINDS)}}} <handoff dir>', file=sys.stderr)
         return 2
     try:
-        print(f'file={check(argv[2], argv[1])}')
+        f = check(argv[2], argv[1])
+        print(f'file={f}')
+        if argv[1] == 'capture':  # which job may run it: the broker (tenant-read, no secrets) or the legacy secrets job
+            req = json.loads((Path(argv[2]).parent / f).read_text())
+            print(f"mode={'broker' if 'connection' in req else 'legacy'}")
+            print(f'name={Path(f).name}')  # the checked name (NAME pattern), never the handed-over file's raw text
     except (ValueError, UnicodeDecodeError, OSError) as e:
         print(f'refused: {e if isinstance(e, ValueError) else type(e).__name__}', file=sys.stderr)
         return 1
