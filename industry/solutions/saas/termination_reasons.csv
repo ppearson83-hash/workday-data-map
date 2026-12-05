@@ -1,0 +1,7 @@
+Reason ID,Name,Voluntary,Regretted by default
+SAAS_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+SAAS_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+SAAS_TR_REDUNDANCY,Redundancy,No,No
+SAAS_TR_PERFORMANCE,Performance,No,No
+SAAS_TR_CONDUCT,Misconduct,No,No
+SAAS_TR_END_TERM,End of fixed term,No,No

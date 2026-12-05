@@ -1,0 +1,6 @@
+Type ID,Worker type,Name,Who,Notes
+SAAS_ET_REGULAR,Employee,Regular,Permanent staff in every company,
+SAAS_ET_FIXED,Employee,Fixed term,Cover for parental leave and one-off projects; end date required,UK and Australian fixed-term rules apply
+SAAS_ET_INTERN,Employee,Intern,"Engineering and go-to-market interns, 10 to 12 weeks",Paid hourly
+SAAS_CWT_CONTRACTOR,Contingent worker,Contractor,Individual contractors through a supplier or their own company,Contract end date and supplier required; no equity
+SAAS_CWT_CONSULTANT,Contingent worker,Implementation partner consultant,Partner staff on customer implementations,Billed to projects; access ends with the contract

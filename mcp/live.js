@@ -57,6 +57,10 @@ export function config(env = process.env) {
   const sealSecret = String(env.LIVE_SEALING_KEY || '');
   const sealOk = sealSecret.length >= SEALING_KEY_MIN && sealSecret !== env.WORKDAY_CLIENT_SECRET;
   const ok = wdOk && sealOk;
+  // CONN-003: a connection from /connections (connections/live.mjs) runs this same server under /t/<id>/: its own
+  // issuer, so its tokens are sealed under a key of their own and never open for another tenant.
+  const conn = /^c_[a-f0-9]{12}$/.test(String(env.LIVE_CONNECTION || '')) ? env.LIVE_CONNECTION : null;
+  const base = (env.PUBLIC_BASE_URL || 'https://workday-data-map.wdmap.workers.dev').replace(/\/+$/, '');
   return {
     ok,
     problem: !wdOk ? 'workday_settings_missing' : !sealSecret ? 'sealing_key_missing' : !sealOk ? 'sealing_key_unusable' : null,
@@ -65,7 +69,10 @@ export function config(env = process.env) {
     sessions: env.LIVE_SESSIONS || null,
     // Shared per-session limiter (a Workers rate limiting binding, counted across isolates) in front of the registry.
     rateClient: env.MCP_RATE_CLIENT || null,
-    base: (env.PUBLIC_BASE_URL || 'https://workday-data-map.wdmap.workers.dev').replace(/\/+$/, ''),
+    base,
+    conn,
+    prefix: conn ? `/t/${conn}` : '',
+    issuer: conn ? `${base}/t/${conn}` : base,
     tenant: m ? m[2] : null,
     authorizeUrl: m ? `${tenantUrl}/authorize` : null,
     tokenUrl: ok ? `https://${host}/ccx/oauth2/${m[2]}/token` : null,
@@ -101,11 +108,11 @@ export function writeState(env, tenant) {
 // ---------------------------------------------------------------- sealed tokens (stateless)
 // The key comes from LIVE_SEALING_KEY alone: rotating it ends every session and client registration, and rotating the
 // Workday client secret does not touch what is sealed here. No key, no sealing (seal throws, unseal returns null).
-// The issuing host (cfg.base) is part of the derivation, so a token sealed on one host does not open on another even
+// The issuer (cfg.issuer: the host, plus /t/<connection> for a CONN-003 connection) is part of the derivation, so a token sealed on one host does not open on another even
 // if both were given the same secret (e.g. the Worker and a Vercel copy, which has no session registry).
 function key(cfg, purpose) {
   if (!cfg.sealKey) throw new Error('LIVE_SEALING_KEY is not set');
-  return Buffer.from(hkdfSync('sha256', cfg.sealKey, 'workday-data-map/live/v2', `${purpose}\n${cfg.base}`, 32));
+  return Buffer.from(hkdfSync('sha256', cfg.sealKey, 'workday-data-map/live/v2', `${purpose}\n${cfg.issuer || cfg.base}`, 32));
 }
 // Sealed into every code, access and refresh token: whether the issuing server had a session registry. A server
 // refuses tokens whose flag differs from its own, so a token can't move to a server that would not check revocation.
@@ -882,12 +889,13 @@ const oauthErr = (status, error, description) => json(status, { error, error_des
 export const MCP_PATHS = Object.freeze(['/live/mcp', '/atlas/mcp']);
 const mcpPath = (p) => (MCP_PATHS.includes(p) ? p : '/live/mcp');
 export function metadata(cfg, path = '/live/mcp') {
+  const iss = cfg.issuer || cfg.base;
   return {
-    as: { issuer: cfg.base, authorization_endpoint: `${cfg.base}/oauth/authorize`, token_endpoint: `${cfg.base}/oauth/token`, registration_endpoint: `${cfg.base}/oauth/register`,
+    as: { issuer: iss, authorization_endpoint: `${iss}/oauth/authorize`, token_endpoint: `${iss}/oauth/token`, registration_endpoint: `${iss}/oauth/register`,
       response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'],
-      revocation_endpoint: `${cfg.base}/oauth/revoke`, revocation_endpoint_auth_methods_supported: ['none'],
+      revocation_endpoint: `${iss}/oauth/revoke`, revocation_endpoint_auth_methods_supported: ['none'],
       token_endpoint_auth_methods_supported: ['none'], scopes_supported: [SCOPE_READ, SCOPE_WRITE] },
-    pr: { resource: `${cfg.base}${mcpPath(path)}`, authorization_servers: [cfg.base], scopes_supported: [SCOPE_READ, SCOPE_WRITE], bearer_methods_supported: ['header'], resource_name: mcpPath(path) === '/atlas/mcp' ? 'Tenant Atlas (Workday data map, history and live tenant)' : 'Workday data map + live demo tenant (read and write)' },
+    pr: { resource: `${iss}${mcpPath(path)}`, authorization_servers: [iss], scopes_supported: [SCOPE_READ, SCOPE_WRITE], bearer_methods_supported: ['header'], resource_name: mcpPath(path) === '/atlas/mcp' ? 'Tenant Atlas (Workday data map, history and live tenant)' : 'Workday data map + live demo tenant (read and write)' },
   };
 }
 // scope parameter -> { write } or null when it names a scope this server doesn't have. No scope means tenant.read.
@@ -913,7 +921,7 @@ function consentPage(cfg, client, allowUrl, readUrl, nonce) {
 <p><a href="${escHtml(readUrl)}" style="${btn}">Read only</a><a href="${escHtml(allowUrl)}" style="${btn}">Allow read and changes</a></p>
 <p>Either choice continues to your Workday sign-in.</p></body>`;
   return { status: 200, headers: { ...NOSTORE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-    'Set-Cookie': `${CONSENT_COOKIE}=${nonce}; Path=/oauth; Max-Age=${CONSENT_TTL}; HttpOnly; Secure; SameSite=Lax` }, body };
+    'Set-Cookie': `${CONSENT_COOKIE}=${nonce}; Path=${cfg.prefix || ''}/oauth; Max-Age=${CONSENT_TTL}; HttpOnly; Secure; SameSite=Lax` }, body };
 }
 const s256 = v => createHash('sha256').update(v).digest('base64url');
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
@@ -956,7 +964,7 @@ export async function handleLive(req, env = process.env) {
     const back = (error, d) => redirect(`${q.redirect_uri}${q.redirect_uri.includes('?') ? '&' : '?'}${new URLSearchParams({ error, error_description: d, ...(q.state ? { state: q.state } : {}) })}`);
     if (q.response_type !== 'code') return back('unsupported_response_type', 'Only response_type=code.');
     if (!q.code_challenge || q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(q.code_challenge)) return back('invalid_request', 'PKCE with S256 is required.');
-    if (q.resource && !MCP_PATHS.some(x => q.resource === `${cfg.base}${x}`)) return back('invalid_target', `resource must be ${cfg.base}/atlas/mcp or ${cfg.base}/live/mcp.`);
+    if (q.resource && !MCP_PATHS.some(x => q.resource === `${cfg.issuer}${x}`)) return back('invalid_target', `resource must be ${cfg.issuer}/atlas/mcp or ${cfg.issuer}/live/mcp.`);
     // Scope: read only unless the client asks for tenant.write, this server can issue it, and the person agrees.
     const asked = parseScope(q.scope);
     if (!asked) return back('invalid_scope', `scope may hold ${SCOPE_READ} and ${SCOPE_WRITE} only.`);
@@ -967,7 +975,7 @@ export async function handleLive(req, env = process.env) {
       if (q.consent === undefined) {
         const cn = randomBytes(18).toString('base64url');
         const grant = seal(cfg, 'consent', { h: rh, b: s256(cn) }, CONSENT_TTL);
-        return consentPage(cfg, client, `/oauth/authorize?${new URLSearchParams({ ...params, scope: `${SCOPE_READ} ${SCOPE_WRITE}`, consent: grant })}`, `/oauth/authorize?${new URLSearchParams({ ...params, scope: SCOPE_READ })}`, cn);
+        return consentPage(cfg, client, `${cfg.prefix}/oauth/authorize?${new URLSearchParams({ ...params, scope: `${SCOPE_READ} ${SCOPE_WRITE}`, consent: grant })}`, `${cfg.prefix}/oauth/authorize?${new URLSearchParams({ ...params, scope: SCOPE_READ })}`, cn);
       }
       const ct = unseal(cfg, 'consent', q.consent), cn = cookie(req.headers, CONSENT_COOKIE);
       if (!ct || ct.h !== rh || !cn || !eq(s256(cn), ct.b)) return html(400, 'Start from Claude', 'The page that asks whether changes are allowed expired or was not opened in this browser. Start the connection again from Claude.');
@@ -976,7 +984,9 @@ export async function handleLive(req, env = process.env) {
     // Bind the Workday round trip to this browser: a sign-in link forwarded to someone else fails at the callback.
     const nonce = randomBytes(18).toString('base64url');
     const st = seal(cfg, 'wdstate', { c: q.client_id, r: q.redirect_uri, s: q.state ?? null, cc: q.code_challenge, b: s256(nonce), w: write ? 1 : 0 }, STATE_TTL);
-    const out = redirect(`${cfg.authorizeUrl}?${new URLSearchParams({ response_type: 'code', client_id: cfg.clientId, redirect_uri: `${cfg.base}/oauth/workday/callback`, state: st })}`);
+    // A connection's state carries its id in clear in front, so the shared callback can find the connection (and its
+    // key) first; a changed id makes the state fail to open under that connection's key.
+    const out = redirect(`${cfg.authorizeUrl}?${new URLSearchParams({ response_type: 'code', client_id: cfg.clientId, redirect_uri: `${cfg.base}/oauth/workday/callback`, state: cfg.conn ? `${cfg.conn}.${st}` : st })}`);
     out.headers['Set-Cookie'] = `${BIND_COOKIE}=${nonce}; Path=/oauth; Max-Age=${STATE_TTL}; HttpOnly; Secure; SameSite=Lax`;
     return out;
   }
@@ -1075,7 +1085,7 @@ export async function handleLive(req, env = process.env) {
 
   if (route === 'mcp') {
     const challenge = (error) => json(401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in required: add this server in Claude and sign in to Workday.' } },
-      { 'WWW-Authenticate': `Bearer ${error ? `error="${error}", ` : ''}resource_metadata="${cfg.base}/.well-known/oauth-protected-resource${mcpPath(req.path)}", scope="${SCOPE_READ}"` });
+      { 'WWW-Authenticate': `Bearer ${error ? `error="${error}", ` : ''}resource_metadata="${cfg.base}/.well-known/oauth-protected-resource${cfg.prefix || ''}${mcpPath(req.path)}", scope="${SCOPE_READ}"` });
     const auth = String(req.headers?.authorization || '');
     const m = auth.match(/^Bearer\s+([A-Za-z0-9_-]+)$/);
     if (!m) return challenge();
@@ -1105,7 +1115,7 @@ export async function handleLive(req, env = process.env) {
       return out ? json(200, out) : { status: 202, headers: CORS, body: '' };
     } catch (e) {
       if (e?.insufficientScope) return json(403, { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32003, message: e.message } },
-        { 'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${SCOPE_READ} ${SCOPE_WRITE}", resource_metadata="${cfg.base}/.well-known/oauth-protected-resource${mcpPath(req.path)}", error_description="This sign-in is read only; sign in again and allow changes to use the write tools."` });
+        { 'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${SCOPE_READ} ${SCOPE_WRITE}", resource_metadata="${cfg.base}/.well-known/oauth-protected-resource${cfg.prefix || ''}${mcpPath(req.path)}", error_description="This sign-in is read only; sign in again and allow changes to use the write tools."` });
       if (e instanceof TenantError && e.status === 401) return challenge('invalid_token');
       throw e;
     }

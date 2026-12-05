@@ -124,6 +124,7 @@ function checkView(s) {
     <div class="ind-stats">${stat('components', 'components')}${stat('tables', 'tables')}${stat('fields', 'fields mapped')}${stat('relationships', 'relationships followed')}${stat('operations', 'write operations')}${stat('domains', 'domains granted')}${stat('business_processes', 'business processes')}${stat('dry_run_rows', 'rows dry-run in Tenant Build')}</div>
     ${v.gaps.length ? `<h3>Gaps</h3><ul>${v.gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
     ${pre.length ? `<h3>Before you start</h3><p class="desc">What the tenant must already have: Workday delivers most of it; the rest is created first.</p>${table(['Object', 'Who provides it'], pre.map(([t, w]) => `<tr><td>${tableLink(t)}</td><td>${esc(w)}</td></tr>`))}` : ''}
+    ${(v.coverage || []).length ? `<h3>What it covers</h3><p class="desc">Every solution covers the same finance and HR areas, or says why one does not apply.</p>${table(['Area', 'Built by'], v.coverage.map(c => `<tr><td><span class="mono">${esc(c.id)}</span> ${esc(c.name)}</td><td>${c.by.length ? c.by.map(id => `<span class="mono">${esc(id)}</span>`).join(' ') : `<em>Not applicable:</em> ${esc(c.not_applicable || '')}`}</td></tr>`))}` : ''}
     ${v.notes.length ? `<details><summary>${v.notes.length} notes for the builder</summary><ul>${v.notes.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>` : ''}
   </article>`;
 }
@@ -144,7 +145,7 @@ function solutionView(ind, sub) {
     <h2>How each piece goes in</h2><div class="ind-methods">${Object.entries(s.methods).map(([k, v]) => `<p><span class="pill ind-m ind-m--${esc(k)}">${esc(METHOD_LABEL[k] || k)}</span> ${esc(v)}</p>`).join('')}</div>
     ${checkView(s)}
     <h2>Build plan</h2><div class="ind-comps">${setup.map(c => component(c, s.methods)).join('')}</div>
-    <h2>Proof data</h2><p class="desc">A few invented customers, contracts and projects so every proof report has something to show. In production the integrations create these.</p>
+    <h2>Proof data</h2><p class="desc">A few invented customers, contracts, projects, positions and workers so every proof report has something to show. In production the integrations and hiring create these.</p>
     <div class="ind-comps">${proof.map(c => component(c, s.methods)).join('')}</div>
     <h2>Recipe cards, built</h2><p class="desc">How each recipe card in the ${esc(ind.name.toLowerCase())} model runs in this build.</p>
     <div class="ind-comps">${Object.entries(s.recipes).map(([id, r]) => `<article class="ds-card ind-comp"><span class="ind-rc">${esc(id)}</span><div>

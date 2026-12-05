@@ -278,9 +278,11 @@ function renderL1(body, c) {
     ${groups.map(g => `<h4 style="margin-top:18px"><span class="pm-lv">L2</span>${esc(g.name)} <a class="pm-chip" style="margin-left:6px;text-transform:none;letter-spacing:0;font-weight:500" data-l2="${g.id}">Open flow ›</a></h4><div class="pm-list">${g.bps.map(id => bpCard(byBp[id])).join('')}</div>`).join('')}
     ${deptLegend(Object.keys(m.depts))}
   </div><aside><div class="pm-card"><h4 style="margin-top:0">Insights</h4>${insights(c.insights)}</div>
+    <div class="pm-card" id="pm-opm" style="margin-top:12px" hidden></div>
     <div class="pm-card" style="margin-top:12px"><h4 style="margin-top:0">How to read the cards</h4><p class="pm-note" style="margin-top:0">The coloured strip is the process's steps in order, one block per step, coloured by the department that does it. Faded blocks are automated; striped blocks are manual to-dos done outside the system. The dot is a friction score from hand-offs, to-dos, approval layers and missing write APIs.</p></div></aside></div>`;
   wireCards(body);
   body.querySelectorAll('[data-l2]').forEach(g => g.onclick = () => go('l2:' + g.dataset.l2));
+  opmLinks($('#pm-opm'), C => ({tasks: [], cycles: C.cycles.filter(x => x.value_chain === c.id)}));
 }
 
 /* ------------------------------------------------------------------ L2: process group flow */
@@ -426,12 +428,34 @@ function renderBP(body, b, sel) {
       <h4>Personas (security groups)</h4><div class="pm-chips">${lanes.map(l => `<span class="pm-chip" style="cursor:default"><i class="pm-flag" style="background:${dcol(l.dept)}"></i>${esc(l.name)}</span>`).join('')}</div>
       <p class="pm-note">Source: ${esc(b.source)}${b.confidence ? ` (${esc(b.confidence)} confidence)` : ''}.</p>`}</div>
     ${st ? `<div class="pm-card" style="margin-top:12px"><h4 style="margin-top:0">Insights for this process</h4>${insights(b.insights)}</div>` : ''}
+    <div class="pm-card" id="pm-opm" style="margin-top:12px" hidden></div>
   </aside></div>`;
+  opmLinks($('#pm-opm'), C => {
+    const tasks = C.tasks.filter(t => t.bps.includes(b.id));
+    return {tasks, cycles: C.cycles.filter(c => c.tasks.some(id => tasks.some(t => t.id === id)))};
+  });
   if (st) $('#pm-side').scrollIntoView({block: 'nearest', behavior: 'smooth'});
   body.querySelectorAll('#pm-lane .task').forEach(n => n.onclick = () => go(`bp:${b.id}${n.dataset.step === sel ? '' : ':' + n.dataset.step}`));
   body.querySelectorAll('.pm-chip[data-bp]').forEach(a => a.onclick = () => go('bp:' + a.dataset.bp));
   $('#pm-bpmn').onclick = () => download(`${b.id}.bpmn`, bpmnXml(b, lanes), 'application/xml');
   $('#pm-svg').onclick = () => download(`${b.id}.svg`, inlineSvg($('#pm-lane')), 'image/svg+xml');
+}
+
+/* ------------------------------------------------------------------ links to the operating model (OPM-006) */
+// The role task calendar (opmodel/operating_model.json) names the recurring tasks that use each business process and
+// the end-to-end cycles that run through each value chain. Loaded only when a page wants it.
+let opm = null;
+const loadOpm = () => opm ||= fetch('opmodel/operating_model.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(m => m.calendar || null).catch(() => { opm = null; return null; }); // a failed fetch is tried again on the next page
+async function opmLinks(el, pick) {
+  const C = await loadOpm();
+  if (!C || !el.isConnected) return;
+  const {tasks, cycles} = pick(C);
+  if (!tasks.length && !cycles.length) return;
+  el.innerHTML = `<h4 style="margin-top:0">In the operating model</h4>
+    ${cycles.length ? `<p class="pm-note" style="margin-top:0">End-to-end cycles</p><div class="pm-chips">${cycles.map(c => `<a class="pm-chip" href="#opmodel/cycle:${esc(c.id)}">${esc(c.name)}<small>${c.tasks.length} tasks</small></a>`).join('')}</div>` : ''}
+    ${tasks.length ? `<p class="pm-note">Recurring tasks that use it</p><div class="pm-chips">${tasks.map(t => `<a class="pm-chip" href="#opmodel/task:${esc(t.id)}">${esc(t.title)}<small>${esc(t.role)}</small></a>`).join('')}</div>` : ''}`;
+  el.hidden = false;
 }
 
 /* ------------------------------------------------------------------ exports */

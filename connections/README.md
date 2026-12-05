@@ -150,6 +150,23 @@ public site. If both locks are set up, both are required.
 
 `LIVE_SEALING_KEY` is not used here.
 
+## Live tenant tools per connection (CONN-003)
+
+An Authorise connection can be offered to the live tenant tools (mcp/LIVE.md). Tick **Offer to the live tenant tools**
+in its Authorise section and save. The card then shows its connector URL, `<site>/t/<connection id>/live/mcp`
+(`/atlas/mcp` works the same), and the redirect URI to add to that connection's API client in Workday
+(`<site>/oauth/workday/callback`, shared by every connection).
+
+- Each person signs in to Workday as themselves through that connection's API client (SEC-001). The connection's own
+  stored refresh token is never used for this.
+- Only an Authorise connection can be offered. Any other id, an unticked one or one whose secrets cannot be opened
+  answers exactly like an unknown path, so ids reveal nothing.
+- The connection has its own issuer (`<site>/t/<id>`), so its tokens are sealed under a key of their own and never
+  open for another connection or for the default `/live/mcp`.
+- Writes keep every guard of mcp/LIVE.md. They are on only for a tenant named on `WRITE_TENANTS`.
+- Unticking stops new and existing sessions within a minute (the Worker keeps a 60 second cache per isolate). Lookups
+  of uncached ids are rate limited per address.
+
 ## What a connection does not do
 
 - It does not switch writes on. Writes still need the tenant on `WRITE_TENANTS` and every guard in mcp/LIVE.md and
@@ -165,6 +182,6 @@ public site. If both locks are set up, both are required.
   main, environment `tenant-write`). Only API Client for Integrations and ISU connections are served, never an
   Authorise one. The refresh token never leaves the Worker, and `MIGRATE_SETTINGS` and `WORKDAY_REFRESH_TOKEN` can
   then go. The design is agreed with the Security thread first.
-- **CONN-003 tenant picker** for the live MCP (`/live/<connection>/mcp`, signing each person in through that
-  connection's API client, SEC-001) and for Tenant health.
+- **CONN-003 health checks per connection.** Tenant health (/health) reading the chosen connection follows the live
+  tools below.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.

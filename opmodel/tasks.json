@@ -135,7 +135,16 @@
     "Approver is not the person who entered the invoice",
     "Approval routed to the budget holder's dated role"
    ],
-   "approver": "people_managers"
+   "approver": "people_managers",
+   "role": "Accounts payable specialist",
+   "groups": [
+    "Accounts Payable Specialist",
+    "Accounts Payable Data Entry Specialist"
+   ],
+   "manual": [
+    "Chase suppliers and budget holders for missing invoices and receipts",
+    "Agree the cut-off date with suppliers who bill late"
+   ]
   },
   {
    "id": "receipt_accruals",
@@ -164,7 +173,15 @@
     "Run reviewed by an accountant before posting",
     "Reverses automatically next period"
    ],
-   "close_check": "accruals"
+   "close_check": "accruals",
+   "role": "Buyer",
+   "groups": [
+    "Buyer",
+    "Receiver"
+   ],
+   "manual": [
+    "Ask requesters to confirm goods and services received but not yet receipted"
+   ]
   },
   {
    "id": "manual_accruals",
@@ -200,7 +217,15 @@
    ],
    "approver": "controllership",
    "close_check": "accruals",
-   "redesign": "Most recurring accruals follow a schedule: generate them as drafts on WD+1 so the accountant only reviews."
+   "redesign": "Most recurring accruals follow a schedule: generate them as drafts on WD+1 so the accountant only reviews.",
+   "role": "Accountant",
+   "groups": [
+    "Accountant"
+   ],
+   "manual": [
+    "Gather support for each accrual (contracts, emails, estimates)",
+    "Agree estimates with budget holders"
+   ]
   },
   {
    "id": "depreciation",
@@ -228,6 +253,14 @@
    "controls": [
     "Preview reviewed before the run",
     "Asset register agrees to the ledger"
+   ],
+   "role": "Asset accountant",
+   "groups": [
+    "Asset Accountant",
+    "Asset Specialist"
+   ],
+   "manual": [
+    "Confirm disposals and transfers with facilities and IT"
    ]
   },
   {
@@ -258,6 +291,13 @@
    "controls": [
     "Control totals agree before posting",
     "Pay detail read only with a compensation grant, and logged"
+   ],
+   "role": "Accountant",
+   "groups": [
+    "Accountant"
+   ],
+   "manual": [
+    "Receive the payroll provider's results and control totals"
    ]
   },
   {
@@ -290,7 +330,16 @@
     "Matcher cannot confirm its own matches",
     "Signed off by a named person on the checklist"
    ],
-   "close_check": "bank_reconciled"
+   "close_check": "bank_reconciled",
+   "role": "Cash manager",
+   "groups": [
+    "Cash Manager",
+    "Settlement Specialist"
+   ],
+   "manual": [
+    "Ask the bank about items that will not match",
+    "Sign the reconciliation on the close checklist"
+   ]
   },
   {
    "id": "subledger_tieout",
@@ -320,7 +369,16 @@
     "Signer is named on the checklist"
    ],
    "close_check": "subledgers_agreed",
-   "redesign": "With the self-checking close task this becomes an exception review, not a reconciliation exercise."
+   "redesign": "With the self-checking close task this becomes an exception review, not a reconciliation exercise.",
+   "role": "Accounting manager",
+   "groups": [
+    "Accounting Manager",
+    "Accountant"
+   ],
+   "manual": [
+    "Investigate differences with the sub-ledger owners",
+    "Sign the tie-out on the close checklist"
+   ]
   },
   {
    "id": "intercompany",
@@ -349,7 +407,14 @@
    "controls": [
     "Both companies' accountants agree the balance"
    ],
-   "close_check": "intercompany_agreed"
+   "close_check": "intercompany_agreed",
+   "role": "Accountant",
+   "groups": [
+    "Accountant"
+   ],
+   "manual": [
+    "Agree balances by email or call with each partner company's accountant"
+   ]
   },
   {
    "id": "fx_reval",
@@ -375,6 +440,13 @@
    "agent": "Loads the rates from the agreed source, compares them with last month and previews the revaluation.",
    "controls": [
     "Rate source is fixed and recorded"
+   ],
+   "role": "Accountant",
+   "groups": [
+    "Accountant"
+   ],
+   "manual": [
+    "Take month-end rates from the agreed source"
    ]
   },
   {
@@ -402,6 +474,13 @@
    "agent": "Checks the allocation drivers are current (headcount, floor space) and previews the run.",
    "controls": [
     "Driver data dated and signed off"
+   ],
+   "role": "Accounting manager",
+   "groups": [
+    "Accounting Manager"
+   ],
+   "manual": [
+    "Collect driver data (headcount, floor space) from its owners"
    ]
   },
   {
@@ -432,7 +511,15 @@
    "controls": [
     "Run approved by a person outside billing"
    ],
-   "close_check": "revenue_confirmed"
+   "close_check": "revenue_confirmed",
+   "role": "Revenue accountant",
+   "groups": [
+    "Revenue Accountant",
+    "Revenue Specialist"
+   ],
+   "manual": [
+    "Confirm delivery and milestones with project and contract owners"
+   ]
   },
   {
    "id": "close_pack",
@@ -463,7 +550,14 @@
     "Every figure re-runs to the same value at approval"
    ],
    "approver": "controllership",
-   "close_check": "close_pack"
+   "close_check": "close_pack",
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Review the pack with the finance director before approval"
+   ]
   },
   {
    "id": "period_close",
@@ -492,6 +586,13 @@
    "controls": [
     "Cannot close while a required task is open or a signed check fails",
     "Closed periods are sealed and hash chained"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Tell budget holders and the business the period is closed"
    ]
   },
   {
@@ -520,6 +621,13 @@
    "agent": "Previews translation and eliminations, explains movement by company.",
    "controls": [
     "Run after every company's period is closed"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Agree late adjustments with each company's controller"
    ]
   },
   {
@@ -549,7 +657,15 @@
     "Small cost centers suppressed",
     "Budget versions are append-only"
    ],
-   "redesign": "Send each budget holder a drafted explanation to correct rather than a blank template."
+   "redesign": "Send each budget holder a drafted explanation to correct rather than a blank template.",
+   "role": "Budget analyst",
+   "groups": [
+    "Budget Analyst",
+    "Budget Manager"
+   ],
+   "manual": [
+    "Meet budget holders to agree variance explanations"
+   ]
   },
   {
    "id": "reforecast",
@@ -576,6 +692,14 @@
    "agent": "Rolls the forecast forward from actuals and the hiring pipeline and lists the assumptions it changed.",
    "controls": [
     "Forecast version recorded with its author"
+   ],
+   "role": "Budget manager",
+   "groups": [
+    "Budget Manager",
+    "Budget Analyst"
+   ],
+   "manual": [
+    "Collect forecast changes from budget holders"
    ]
   },
   {
@@ -602,6 +726,13 @@
    "agent": "Prepares each reconciliation with its support and ageing, and lists unexplained items.",
    "controls": [
     "Preparer and certifier are different people"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Each account owner signs their reconciliation"
    ]
   },
   {
@@ -630,6 +761,14 @@
    "controls": [
     "Return reconciles to the control accounts",
     "Filed by a named person"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Submit the return on the tax authority's portal",
+    "Pay or reclaim the balance"
    ]
   },
   {
@@ -658,6 +797,14 @@
    "agent": "Lists every open item that blocks year end and assembles the audit request list with evidence links.",
    "controls": [
     "Auditor gets read-only access, logged"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller",
+    "Auditor"
+   ],
+   "manual": [
+    "Work through the auditor's request list and meetings"
    ]
   },
   {
@@ -685,6 +832,15 @@
    "agent": "Seeds next year's budget from the forecast and open positions, collects inputs, tracks who has not submitted.",
    "controls": [
     "Each budget version kept and attributed"
+   ],
+   "role": "Budget manager",
+   "groups": [
+    "Budget Manager",
+    "Budget Analyst"
+   ],
+   "manual": [
+    "Run budget workshops with leaders",
+    "Board approves the budget"
    ]
   },
   {
@@ -713,7 +869,14 @@
     "Bank-change hold on recently changed suppliers",
     "Duplicate invoice check"
    ],
-   "approver": "treasury"
+   "approver": "treasury",
+   "role": "Accounts payable settlement specialist",
+   "groups": [
+    "Accounts Payable Settlement Specialist"
+   ],
+   "manual": [
+    "Agree urgent payments and holds with AP and buyers"
+   ]
   },
   {
    "id": "payment_release",
@@ -741,7 +904,15 @@
     "Releaser is not the person who prepared the run",
     "Payee bank details snapshotted at release"
    ],
-   "sod": "bank_and_payroll"
+   "sod": "bank_and_payroll",
+   "role": "Treasurer",
+   "groups": [
+    "Treasurer",
+    "Cash Manager"
+   ],
+   "manual": [
+    "Approve the payment file in the bank's portal (second signatory)"
+   ]
   },
   {
    "id": "supplier_bank_change",
@@ -770,7 +941,15 @@
     "Call-back on a known number",
     "Next payment held until confirmed"
    ],
-   "sod": "bank_and_payroll"
+   "sod": "bank_and_payroll",
+   "role": "Supplier administrator",
+   "groups": [
+    "Supplier Administrator"
+   ],
+   "manual": [
+    "Call the supplier back on a known number to confirm the change",
+    "Keep the call record as evidence"
+   ]
   },
   {
    "id": "cash_position",
@@ -794,6 +973,13 @@
    "agent": "Reports cash by account from statement lines and flags unexpected movements.",
    "controls": [
     "Statement file hash recorded"
+   ],
+   "role": "Cash manager",
+   "groups": [
+    "Cash Manager"
+   ],
+   "manual": [
+    "Move cash between accounts in the bank's portal when needed"
    ]
   },
   {
@@ -817,7 +1003,15 @@
    "mode": "agent_assist",
    "mode_why": "Cash forecasts are draft only.",
    "agent": "Builds the forecast from payables due, receivables expected and payroll.",
-   "controls": []
+   "controls": [],
+   "role": "Cash manager",
+   "groups": [
+    "Cash Manager",
+    "Treasurer"
+   ],
+   "manual": [
+    "Ask the business about large receipts and payments due"
+   ]
   },
   {
    "id": "cash_application",
@@ -843,6 +1037,14 @@
    "agent": "Matches receipts to invoices by remittance and amount, proposes the rest with a reason.",
    "controls": [
     "Matcher cannot confirm its own matches"
+   ],
+   "role": "Customer payment specialist",
+   "groups": [
+    "Customer Payment Specialist",
+    "Accounts Receivable Specialist"
+   ],
+   "manual": [
+    "Ask customers for remittance advice for unidentified receipts"
    ]
   },
   {
@@ -869,6 +1071,14 @@
    "agent": "Prioritises overdue accounts, drafts reminders in the agreed tone, logs promises to pay.",
    "controls": [
     "Letters go out only after a person sends them"
+   ],
+   "role": "Collector",
+   "groups": [
+    "Collector",
+    "Accounts Receivable Specialist"
+   ],
+   "manual": [
+    "Call or email overdue customers and log promises to pay"
    ]
   },
   {
@@ -896,7 +1106,14 @@
    "controls": [
     "Write-off approved above the AR team"
    ],
-   "approver": "controllership"
+   "approver": "controllership",
+   "role": "Accounts receivable analyst",
+   "groups": [
+    "Accounts Receivable Analyst"
+   ],
+   "manual": [
+    "Agree provisions with sales and the controller"
+   ]
   },
   {
    "id": "customer_invoicing",
@@ -927,7 +1144,14 @@
     "Rates come from the signed rate card",
     "Approver is not the rate card owner"
    ],
-   "sod": "rate_card_and_invoice"
+   "sod": "rate_card_and_invoice",
+   "role": "Customer billing specialist",
+   "groups": [
+    "Customer Billing Specialist"
+   ],
+   "manual": [
+    "Send invoices to customer portals that need manual upload"
+   ]
   },
   {
    "id": "expense_audit",
@@ -954,7 +1178,15 @@
     "A rule may only approve; a no goes to a named person",
     "Sample of rule-approved reports audited monthly"
    ],
-   "sod_note": "In the map the employee group can start and approve an expense report. Here the rule approves, never the person who submitted it, and every rejection goes to a named person."
+   "sod_note": "In the map the employee group can start and approve an expense report. Here the rule approves, never the person who submitted it, and every rejection goes to a named person.",
+   "role": "Expense analyst",
+   "groups": [
+    "Expense Analyst",
+    "Expense Partner"
+   ],
+   "manual": [
+    "Ask employees for missing receipts"
+   ]
   },
   {
    "id": "po_cleanup",
@@ -979,6 +1211,13 @@
    "agent": "Lists orders with no receipts for 90 days and drafts closures for the requester to confirm.",
    "controls": [
     "Requester confirms before an order is closed"
+   ],
+   "role": "Buyer",
+   "groups": [
+    "Buyer"
+   ],
+   "manual": [
+    "Ask requesters whether open orders are still needed"
    ]
   },
   {
@@ -1003,6 +1242,13 @@
    "agent": "Finds likely duplicates and suppliers unused for a year and drafts the clean-up list.",
    "controls": [
     "Changes approved outside AP"
+   ],
+   "role": "Supplier administrator",
+   "groups": [
+    "Supplier Administrator"
+   ],
+   "manual": [
+    "Confirm with buyers before inactivating a supplier"
    ]
   },
   {
@@ -1027,6 +1273,14 @@
    "agent": "Lists suppliers missing tax ids and payments needing adjustment.",
    "controls": [
     "Filed by a named person"
+   ],
+   "role": "1099 specialist",
+   "groups": [
+    "1099 Specialist"
+   ],
+   "manual": [
+    "Request missing tax forms from suppliers",
+    "Send forms to suppliers"
    ]
   },
   {
@@ -1058,6 +1312,13 @@
    "agent": "Lists every in-flight change with its effective date this period and who it is waiting on, and nudges them.",
    "controls": [
     "Changes effective after cut-off flagged as arrears"
+   ],
+   "role": "HR administrator",
+   "groups": [
+    "HR Administrator"
+   ],
+   "manual": [
+    "Chase managers by email or chat for decisions not yet entered"
    ]
   },
   {
@@ -1085,6 +1346,14 @@
    "agent": "Checks inputs against last month and lists missing or unusual ones.",
    "controls": [
     "Inputs over a threshold need a second approver"
+   ],
+   "role": "Payroll administrator",
+   "groups": [
+    "Payroll Administrator",
+    "Payroll Partner"
+   ],
+   "manual": [
+    "Collect inputs from outside the system (overtime sheets, bonus letters)"
    ]
   },
   {
@@ -1113,6 +1382,13 @@
    "agent": "Explains each person's variance by the event behind it (pay change, leaver, overtime) and lists what is left unexplained.",
    "controls": [
     "Every variance over the threshold has a reason"
+   ],
+   "role": "Payroll partner",
+   "groups": [
+    "Payroll Partner"
+   ],
+   "manual": [
+    "Exchange queries with the payroll provider"
    ]
   },
   {
@@ -1141,7 +1417,15 @@
     "Approver did not change any bank details this period",
     "Bank changes notified to payroll"
    ],
-   "sod": "bank_and_payroll"
+   "sod": "bank_and_payroll",
+   "role": "Payroll partner",
+   "groups": [
+    "Payroll Partner",
+    "Payroll Settlement Specialist"
+   ],
+   "manual": [
+    "Approve the payroll with the provider and fund the payroll account"
+   ]
   },
   {
    "id": "absence_review",
@@ -1169,6 +1453,15 @@
    "agent": "Lists absences over policy length, returns due next month and negative balances.",
    "controls": [
     "Health detail never shown to the agent"
+   ],
+   "role": "Absence partner",
+   "groups": [
+    "Absence Partner",
+    "Absence Administrator"
+   ],
+   "manual": [
+    "Keep in touch with people on long absence",
+    "Arrange return-to-work meetings"
    ]
   },
   {
@@ -1195,7 +1488,14 @@
    "controls": [
     "A rule may only approve; a no goes to a named person"
    ],
-   "sod_note": "In the map the same group can start and approve time off. Here the rule approves, never the requester, and everything else goes to the manager."
+   "sod_note": "In the map the same group can start and approve time off. Here the rule approves, never the requester, and everything else goes to the manager.",
+   "role": "Line manager",
+   "groups": [
+    "Manager"
+   ],
+   "manual": [
+    "Agree cover in the team"
+   ]
   },
   {
    "id": "headcount_pack",
@@ -1222,6 +1522,13 @@
    "controls": [
     "Groups below the minimum size suppressed",
     "Reads logged"
+   ],
+   "role": "HR business partner",
+   "groups": [
+    "HR Partner"
+   ],
+   "manual": [
+    "Talk leaders through the numbers in their monthly review"
    ]
   },
   {
@@ -1249,6 +1556,13 @@
    "agent": "Lists who is affected and asks each manager for a decision by a date.",
    "controls": [
     "Decision recorded with the manager's name"
+   ],
+   "role": "HR business partner",
+   "groups": [
+    "HR Partner"
+   ],
+   "manual": [
+    "Hold probation and contract review meetings with managers"
    ]
   },
   {
@@ -1277,6 +1591,15 @@
    "agent": "Drafts requisitions from approved positions, screens pipeline status, flags offers outside the pay range.",
    "controls": [
     "Requisition only against an approved position budget"
+   ],
+   "role": "Recruiter",
+   "groups": [
+    "Recruiter",
+    "Recruiting Administrator"
+   ],
+   "manual": [
+    "Interview candidates and gather feedback",
+    "Make the verbal offer"
    ]
   },
   {
@@ -1307,6 +1630,15 @@
    "controls": [
     "Hire submitted by a person",
     "Accounts follow the HR event"
+   ],
+   "role": "HR administrator",
+   "groups": [
+    "HR Administrator",
+    "Onboarding Partner"
+   ],
+   "manual": [
+    "Check right-to-work documents in person",
+    "Prepare the first day with the manager"
    ]
   },
   {
@@ -1335,6 +1667,14 @@
    "agent": "Drafts the termination, schedules access removal and the offboarding checklist.",
    "controls": [
     "Access removed by the identity lifecycle, not by hand"
+   ],
+   "role": "HR administrator",
+   "groups": [
+    "HR Administrator"
+   ],
+   "manual": [
+    "Hold the exit interview",
+    "Collect equipment"
    ]
   },
   {
@@ -1362,6 +1702,15 @@
    "controls": [
     "Budget checked at approval",
     "Calibration before submission"
+   ],
+   "role": "Compensation partner",
+   "groups": [
+    "Compensation Partner",
+    "Compensation Administrator"
+   ],
+   "manual": [
+    "Run calibration meetings with leaders",
+    "Send pay letters"
    ]
   },
   {
@@ -1387,6 +1736,13 @@
    "agent": "Runs the sealed analysis and drafts the summary of gaps by job level.",
    "controls": [
     "Pseudonymous rows in, suppressed aggregates out"
+   ],
+   "role": "Compensation partner",
+   "groups": [
+    "Compensation Partner"
+   ],
+   "manual": [
+    "Review the findings with legal and leadership"
    ]
   },
   {
@@ -1411,6 +1767,14 @@
    "agent": "Answers employees' plan questions and reminds those who have not elected.",
    "controls": [
     "Each person submits their own election"
+   ],
+   "role": "Benefits partner",
+   "groups": [
+    "Benefits Partner",
+    "Benefits Administrator"
+   ],
+   "manual": [
+    "Hold benefit briefings for employees"
    ]
   },
   {
@@ -1437,6 +1801,14 @@
    "agent": "Gathers goals and check-ins into a draft for the manager and tracks completion.",
    "controls": [
     "Manager owns every rating"
+   ],
+   "role": "Talent administrator",
+   "groups": [
+    "Talent Administrator"
+   ],
+   "manual": [
+    "Managers hold review conversations",
+    "Run calibration sessions"
    ]
   },
   {
@@ -1464,6 +1836,13 @@
    "agent": "Lists positions open over six months and drafts closures for the budget holder to confirm.",
    "controls": [
     "Budget holder confirms"
+   ],
+   "role": "Position administrator",
+   "groups": [
+    "Organization / Position Administrator"
+   ],
+   "manual": [
+    "Ask budget holders whether open positions are still needed"
    ]
   },
   {
@@ -1490,7 +1869,12 @@
    "agent": "Pre-fills the timesheet from assignments and the calendar for the person to confirm.",
    "controls": [
     "The person confirms their own time"
-   ]
+   ],
+   "role": "Employee",
+   "groups": [
+    "Employee As Self"
+   ],
+   "manual": []
   },
   {
    "id": "time_approval",
@@ -1518,7 +1902,14 @@
     "Weekly digest with pull-back",
     "Kill switch on the rule"
    ],
-   "sod_note": "In the map the same group can enter and approve time. Here the rule approves, never the person who entered it, and exceptions go to the project manager."
+   "sod_note": "In the map the same group can enter and approve time. Here the rule approves, never the person who entered it, and exceptions go to the project manager.",
+   "role": "Project manager",
+   "groups": [
+    "Project Manager"
+   ],
+   "manual": [
+    "Ask team members about entries outside the rule"
+   ]
   },
   {
    "id": "missing_time",
@@ -1539,7 +1930,14 @@
    "mode": "automate",
    "mode_why": "A reminder only; no transaction.",
    "agent": "Lists who has not submitted and sends reminders, escalating to the manager after two days.",
-   "controls": []
+   "controls": [],
+   "role": "Resource manager",
+   "groups": [
+    "Resource Manager"
+   ],
+   "manual": [
+    "Escalate repeat late submitters to their managers"
+   ]
   },
   {
    "id": "unbilled_review",
@@ -1566,6 +1964,13 @@
    "agent": "Lists unbilled items by age and reason and drafts the billing or write-off decision.",
    "controls": [
     "Write-offs approved by the project owner"
+   ],
+   "role": "Project accountant",
+   "groups": [
+    "Project Accountant"
+   ],
+   "manual": [
+    "Ask project managers why items are not billed"
    ]
   },
   {
@@ -1594,6 +1999,14 @@
    "agent": "Updates the estimate at completion and flags projects whose margin or burn has drifted.",
    "controls": [
     "Budget change approved by the project owner"
+   ],
+   "role": "Project manager",
+   "groups": [
+    "Project Manager",
+    "Project Owner"
+   ],
+   "manual": [
+    "Hold the monthly project review with the client and the team"
    ]
   },
   {
@@ -1621,6 +2034,14 @@
    "agent": "Ranks available people for each open request by skills and availability; proposes soft bookings.",
    "controls": [
     "Project leader confirms each booking"
+   ],
+   "role": "Resource manager",
+   "groups": [
+    "Resource Manager",
+    "Project Resource Manager"
+   ],
+   "manual": [
+    "Agree bookings with project leaders and people managers"
    ]
   },
   {
@@ -1645,6 +2066,14 @@
    "agent": "Checks spend against award terms and drafts the sponsor bill.",
    "controls": [
     "Allowable cost checked before billing"
+   ],
+   "role": "Grant billing specialist",
+   "groups": [
+    "Grant Billing Specialist",
+    "Grants Accountant"
+   ],
+   "manual": [
+    "Submit the bill on the sponsor's portal"
    ]
   },
   {
@@ -1670,6 +2099,14 @@
    "agent": "Checks there is no unbilled time or open purchase order and drafts the close.",
    "controls": [
     "No unbilled items at close"
+   ],
+   "role": "Project owner",
+   "groups": [
+    "Project Owner",
+    "Project Manager"
+   ],
+   "manual": [
+    "Get the client's sign-off on the final deliverable"
    ]
   },
   {
@@ -1699,7 +2136,16 @@
     "Owner certifies their own groups",
     "Assigner of roles cannot hold HR data rights"
    ],
-   "sod": "roles_and_hr_data"
+   "sod": "roles_and_hr_data",
+   "role": "Security administrator",
+   "groups": [
+    "Security Administrator",
+    "Security Auditor"
+   ],
+   "manual": [
+    "Owners certify access by sign-off",
+    "Keep the certification as audit evidence"
+   ]
   },
   {
    "id": "service_accounts",
@@ -1724,6 +2170,14 @@
    "controls": [
     "Every account has a named owner",
     "Every use logged"
+   ],
+   "role": "Security administrator",
+   "groups": [
+    "Security Administrator",
+    "Integration System User (ISSG)"
+   ],
+   "manual": [
+    "Confirm each account's owner is still in role"
    ]
   },
   {
@@ -1745,7 +2199,14 @@
    "mode": "automate",
    "mode_why": "Monitoring only; no transaction.",
    "agent": "Reads the overnight runs and opens a ticket with the error and the records affected.",
-   "controls": []
+   "controls": [],
+   "role": "Integration administrator",
+   "groups": [
+    "Finance Integration Administrator"
+   ],
+   "manual": [
+    "Contact the receiving system's owner when a feed fails"
+   ]
   },
   {
    "id": "release_testing",
@@ -1768,6 +2229,15 @@
    "agent": "Runs the health checks and key reports in preview, compares results and lists what changed.",
    "controls": [
     "Changes go through review before production"
+   ],
+   "role": "Business process administrator",
+   "groups": [
+    "Business Process Administrator",
+    "Security Configurator"
+   ],
+   "manual": [
+    "Business users test their key processes in the preview tenant",
+    "Sign off the release"
    ]
   },
   {
@@ -1794,6 +2264,14 @@
    "controls": [
     "Preview then submit",
     "Recorded against a named person"
+   ],
+   "role": "Security configurator",
+   "groups": [
+    "Security Configurator",
+    "Business Process Administrator"
+   ],
+   "manual": [
+    "The change board approves the request"
    ]
   },
   {
@@ -1822,7 +2300,16 @@
     "Carry-over limit applied by rule, exceptions approved by HR",
     "Plan changes reviewed before the new year starts"
    ],
-   "redesign": "Tell people in the autumn how many days they will lose, so the year end is not a clean-up."
+   "redesign": "Tell people in the autumn how many days they will lose, so the year end is not a clean-up.",
+   "role": "Absence administrator",
+   "groups": [
+    "Absence Administrator",
+    "Absence Partner"
+   ],
+   "manual": [
+    "Tell employees about days they will lose",
+    "Agree exceptions with managers"
+   ]
   },
   {
    "id": "leave_balance_projection",
@@ -1847,7 +2334,12 @@
    "agent": "Projects balances to year end and sends each manager the people likely to forfeit or go negative.",
    "controls": [
     "Small groups suppressed in team views"
-   ]
+   ],
+   "role": "Absence partner",
+   "groups": [
+    "Absence Partner"
+   ],
+   "manual": []
   },
   {
    "id": "holiday_calendar",
@@ -1872,6 +2364,13 @@
    "controls": [
     "Preview then submit",
     "Checked by HR for each country"
+   ],
+   "role": "Business process administrator",
+   "groups": [
+    "Business Process Administrator"
+   ],
+   "manual": [
+    "Confirm next year's public holidays per country"
    ]
   },
   {
@@ -1897,6 +2396,14 @@
    "controls": [
     "Cost agreed with finance before set-up",
     "Health detail never shown to the agent"
+   ],
+   "role": "Benefits partner",
+   "groups": [
+    "Benefits Partner"
+   ],
+   "manual": [
+    "Negotiate renewals with carriers and the broker",
+    "Agree changes with finance and leadership"
    ]
   },
   {
@@ -1924,6 +2431,13 @@
    "controls": [
     "Tested on sample people before launch",
     "Rates checked by a second person"
+   ],
+   "role": "Benefits administrator",
+   "groups": [
+    "Benefits Administrator"
+   ],
+   "manual": [
+    "Write employee communications for the enrolment"
    ]
   },
   {
@@ -1950,6 +2464,14 @@
    "controls": [
     "Pay equity checked before ranges change",
     "Changes dated and approved"
+   ],
+   "role": "Compensation partner",
+   "groups": [
+    "Compensation Partner"
+   ],
+   "manual": [
+    "Buy or collect market survey data",
+    "Agree changes with leadership"
    ]
   },
   {
@@ -1979,7 +2501,15 @@
     "Budget agreed with finance",
     "Guidelines approved before the cycle opens"
    ],
-   "approver": "fpa"
+   "approver": "fpa",
+   "role": "Compensation partner",
+   "groups": [
+    "Compensation Partner",
+    "Compensation Administrator"
+   ],
+   "manual": [
+    "Agree pools with finance and leadership"
+   ]
   },
   {
    "id": "payroll_year_end",
@@ -2007,6 +2537,15 @@
    "controls": [
     "Year-to-date agrees with the ledger",
     "Filed by a named person"
+   ],
+   "role": "Payroll partner",
+   "groups": [
+    "Payroll Partner",
+    "Payroll Administrator"
+   ],
+   "manual": [
+    "File with the tax authority",
+    "Send year-end tax forms to employees"
    ]
   },
   {
@@ -2033,6 +2572,409 @@
    "agent": "Drafts next year's periods and close dates from the assumptions on this page and lists recurring journals that end this year.",
    "controls": [
     "Periods created closed until their month opens"
+   ],
+   "role": "Controller",
+   "groups": [
+    "Controller"
+   ],
+   "manual": [
+    "Agree next year's close calendar with the finance team"
+   ]
+  }
+ ],
+ "cycles": [
+  {
+   "id": "month_end_close",
+   "name": "Month-end close",
+   "value_chain": "r2r",
+   "apqc": "9.0 Manage financial resources",
+   "trigger": "The period ends",
+   "outcome": "A closed, sealed period and an approved close pack",
+   "sipoc": {
+    "suppliers": [
+     "Suppliers",
+     "Banks",
+     "Payroll provider",
+     "Sub-ledger teams"
+    ],
+    "inputs": [
+     "Invoices and receipts",
+     "Bank statements",
+     "Payroll results",
+     "Revenue run"
+    ],
+    "outputs": [
+     "Trial balance",
+     "Close pack",
+     "Sealed period"
+    ],
+    "customers": [
+     "Leadership and board",
+     "Budget holders",
+     "Auditors",
+     "Lenders"
+    ]
+   },
+   "tasks": [
+    "ap_cutoff",
+    "receipt_accruals",
+    "customer_invoicing",
+    "manual_accruals",
+    "depreciation",
+    "payroll_journal",
+    "revenue_rec",
+    "bank_rec",
+    "intercompany",
+    "subledger_tieout",
+    "fx_reval",
+    "allocations",
+    "close_pack",
+    "period_close",
+    "consolidation",
+    "budget_vs_actual",
+    "reforecast"
+   ]
+  },
+  {
+   "id": "payroll_cycle",
+   "name": "Monthly payroll",
+   "value_chain": "h2r",
+   "apqc": "7.0 Develop and manage human capital",
+   "trigger": "Payroll cut-off approaches",
+   "outcome": "Everyone paid right and on time, and the cost in the ledger",
+   "sipoc": {
+    "suppliers": [
+     "Managers",
+     "Employees",
+     "HR",
+     "Time and absence"
+    ],
+    "inputs": [
+     "Hires, changes and leavers",
+     "Time and absence",
+     "One-time payments"
+    ],
+    "outputs": [
+     "Net pay",
+     "Payslips",
+     "Payroll journal"
+    ],
+    "customers": [
+     "Employees",
+     "Finance",
+     "Tax authority"
+    ]
+   },
+   "tasks": [
+    "time_entry",
+    "time_off_approvals",
+    "absence_review",
+    "hr_changes_chase",
+    "payroll_inputs",
+    "payroll_reconcile",
+    "payroll_approve",
+    "payroll_journal"
+   ]
+  },
+  {
+   "id": "procure_to_pay",
+   "name": "Weekly procure to pay",
+   "value_chain": "p2p",
+   "apqc": "9.0 Manage financial resources",
+   "trigger": "Invoices arrive and payments fall due",
+   "outcome": "Suppliers paid on terms, with no duplicate or fraudulent payment",
+   "sipoc": {
+    "suppliers": [
+     "Suppliers",
+     "Requesters",
+     "Receivers"
+    ],
+    "inputs": [
+     "Purchase orders",
+     "Receipts",
+     "Invoices",
+     "Bank details"
+    ],
+    "outputs": [
+     "Approved invoices",
+     "Payment run",
+     "Bank file"
+    ],
+    "customers": [
+     "Suppliers",
+     "Treasury",
+     "Accounting"
+    ]
+   },
+   "tasks": [
+    "supplier_bank_change",
+    "ap_cutoff",
+    "expense_audit",
+    "payment_proposal",
+    "payment_release",
+    "cash_position",
+    "po_cleanup"
+   ]
+  },
+  {
+   "id": "order_to_cash",
+   "name": "Order to cash",
+   "value_chain": "q2c",
+   "apqc": "9.0 Manage financial resources",
+   "trigger": "Work is delivered or a billing date arrives",
+   "outcome": "Customers invoiced promptly and cash collected",
+   "sipoc": {
+    "suppliers": [
+     "Project teams",
+     "Contract owners",
+     "Customers"
+    ],
+    "inputs": [
+     "Approved time and expenses",
+     "Billing schedules",
+     "Remittances"
+    ],
+    "outputs": [
+     "Invoices",
+     "Applied cash",
+     "Aged debt view"
+    ],
+    "customers": [
+     "Customers",
+     "Treasury",
+     "Accounting"
+    ]
+   },
+   "tasks": [
+    "time_approval",
+    "unbilled_review",
+    "customer_invoicing",
+    "cash_application",
+    "collections",
+    "bad_debt_review"
+   ]
+  },
+  {
+   "id": "project_to_profit",
+   "name": "Weekly project delivery",
+   "value_chain": "p2pr",
+   "apqc": "5.0 Deliver services",
+   "trigger": "The working week ends",
+   "outcome": "Time captured, people staffed and project margin on track",
+   "sipoc": {
+    "suppliers": [
+     "Consultants",
+     "Project leaders",
+     "Resource managers"
+    ],
+    "inputs": [
+     "Assignments",
+     "Calendars",
+     "Open staffing requests"
+    ],
+    "outputs": [
+     "Approved time",
+     "Bookings",
+     "Estimate at completion"
+    ],
+    "customers": [
+     "Clients",
+     "Billing",
+     "Finance"
+    ]
+   },
+   "tasks": [
+    "time_entry",
+    "missing_time",
+    "time_approval",
+    "resource_plan",
+    "project_review",
+    "unbilled_review",
+    "project_close"
+   ]
+  },
+  {
+   "id": "reward_cycle",
+   "name": "Annual reward cycle",
+   "value_chain": "h2r",
+   "apqc": "7.0 Develop and manage human capital",
+   "trigger": "The reward calendar opens",
+   "outcome": "Fair, affordable pay decisions paid through payroll",
+   "sipoc": {
+    "suppliers": [
+     "Market data providers",
+     "Finance",
+     "Managers"
+    ],
+    "inputs": [
+     "Market data",
+     "Ratings",
+     "Budget"
+    ],
+    "outputs": [
+     "Ranges",
+     "Merit and bonus decisions",
+     "Pay letters"
+    ],
+    "customers": [
+     "Employees",
+     "Payroll",
+     "Leadership"
+    ]
+   },
+   "tasks": [
+    "pay_range_review",
+    "pay_equity",
+    "merit_planning",
+    "performance_review",
+    "merit_cycle",
+    "payroll_inputs"
+   ]
+  },
+  {
+   "id": "benefits_year",
+   "name": "Benefits plan year",
+   "value_chain": "h2r",
+   "apqc": "7.0 Develop and manage human capital",
+   "trigger": "Carrier renewals arrive",
+   "outcome": "Next year's plans set up and every employee enrolled",
+   "sipoc": {
+    "suppliers": [
+     "Carriers and brokers",
+     "Finance",
+     "Employees"
+    ],
+    "inputs": [
+     "Renewal rates",
+     "Enrolment data",
+     "Budget"
+    ],
+    "outputs": [
+     "Plan set-up",
+     "Elections",
+     "Deductions"
+    ],
+    "customers": [
+     "Employees",
+     "Payroll",
+     "Carriers"
+    ]
+   },
+   "tasks": [
+    "benefit_plan_review",
+    "open_enrollment_setup",
+    "open_enrollment",
+    "payroll_inputs"
+   ]
+  },
+  {
+   "id": "leave_year",
+   "name": "Leave year",
+   "value_chain": "h2r",
+   "apqc": "7.0 Develop and manage human capital",
+   "trigger": "The leave year runs",
+   "outcome": "Balances right, leave taken and the new year set up",
+   "sipoc": {
+    "suppliers": [
+     "Employees",
+     "Managers",
+     "HR"
+    ],
+    "inputs": [
+     "Requests",
+     "Plan rules",
+     "Public holidays"
+    ],
+    "outputs": [
+     "Balances",
+     "Carry-over",
+     "Next year's plans"
+    ],
+    "customers": [
+     "Employees",
+     "Payroll",
+     "Finance (accrual)"
+    ]
+   },
+   "tasks": [
+    "time_off_approvals",
+    "absence_review",
+    "leave_balance_projection",
+    "leave_year_end",
+    "holiday_calendar"
+   ]
+  },
+  {
+   "id": "year_end_plan",
+   "name": "Year end and planning",
+   "value_chain": "p2perf",
+   "apqc": "9.0 Manage financial resources",
+   "trigger": "The fiscal year end approaches",
+   "outcome": "A budget for next year, a new year set up and an audited year end",
+   "sipoc": {
+    "suppliers": [
+     "Leaders",
+     "Budget holders",
+     "Auditors"
+    ],
+    "inputs": [
+     "Forecast",
+     "Hiring plans",
+     "Year-end balances"
+    ],
+    "outputs": [
+     "Budget",
+     "Next year's periods",
+     "Audited accounts"
+    ],
+    "customers": [
+     "Board",
+     "Budget holders",
+     "Lenders"
+    ]
+   },
+   "tasks": [
+    "annual_budget",
+    "next_fiscal_year",
+    "payroll_year_end",
+    "year_end",
+    "account_certification"
+   ]
+  },
+  {
+   "id": "access_governance",
+   "name": "Access and change governance",
+   "value_chain": null,
+   "apqc": "8.0 Manage information technology",
+   "trigger": "Each quarter, and each change request",
+   "outcome": "Only the right people can do each thing, and every change is recorded",
+   "sipoc": {
+    "suppliers": [
+     "Group owners",
+     "Change requesters",
+     "Workday"
+    ],
+    "inputs": [
+     "Group memberships",
+     "Change requests",
+     "Release notes"
+    ],
+    "outputs": [
+     "Certified access",
+     "Approved changes",
+     "Release sign-off"
+    ],
+    "customers": [
+     "Auditors",
+     "Every team"
+    ]
+   },
+   "tasks": [
+    "access_review",
+    "service_accounts",
+    "config_change",
+    "release_testing",
+    "integration_watch"
    ]
   }
  ]

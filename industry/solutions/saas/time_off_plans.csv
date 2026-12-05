@@ -1,0 +1,8 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+SAAS_TO_US_FLEX,US flexible time off,US,Days,No fixed balance; time is recorded and approved by the manager,None,US regular employees
+SAAS_TO_US_SICK,US paid sick time,US,Hours,"1 hour per 30 worked, up to 72 hours a year (the most generous state rule applied everywhere)",Up to 40 hours,All US employees
+SAAS_TO_UK_HOL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+SAAS_TO_UK_SICK,UK company sick pay,GB,Days,"10 days full pay a year, then statutory sick pay",None,UK employees after probation
+SAAS_TO_AU_ANNUAL,AU annual leave,AU,Hours,"4 weeks (152 hours) a year, accrued each pay period","Unlimited, paid out on exit",Australian employees
+SAAS_TO_AU_PERSONAL,AU personal/carer's leave,AU,Hours,10 days (76 hours) a year,"Unlimited, not paid out",Australian employees
+SAAS_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Regular employees in every company

@@ -7,3 +7,6 @@ SAAS CF Days Overdue,Customer invoice,Date difference,Days from the due date to 
 SAAS CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from SAAS CF Days Overdue,SAAS Receivables ageing
 SAAS CF Gross Margin Line,Journal line,True or false,True when the ledger account sits under Revenue or Cost of revenue summaries,SAAS SaaS P&L by function
 SAAS CF Functional Line,Journal line,Lookup related value,P&L line from the cost center hierarchy (Cost of revenue / R&D / Sales and marketing / G&A),SAAS SaaS P&L by function
+SAAS CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,SAAS Pay position in range
+SAAS CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,SAAS Certifications due or lapsed
+SAAS CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",SAAS Headcount and attrition
