@@ -3,6 +3,7 @@
 Copies a Workday company into Dynamics 365 Business Central: setup and master data first, then the
 general ledger history one period at a time in date order, reconciling each period before the next.
 Everything that varies is in `config/pipeline.json`; the runtime under `src/` is generic. No AI at run time.
+The rules every migration follows and the lessons from this one, for whoever adds the next target: `PLAYBOOK.md` (INT-033).
 
 Status: ledger setup and G/L history have run end to end against a sandbox company. Sources in the config
 marked `verified: false` (customers, vendors, currencies) have not yet been run against a tenant.
