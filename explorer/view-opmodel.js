@@ -377,7 +377,7 @@ function calendarSection(a) {
       ${statTile({ label: 'Workday tasks', value: s.workday_items.task + s.workday_items.setup, note: `${s.workday_items.setup} set-up tasks; ${s.outside_bps} recurring tasks run with no business process` })}
     </div>
     ${assumptionForm(a)}
-    <h3>End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
+    <h3 id="opm-cycles">End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
     ${cycleCards()}
     <h3 id="opm-lenses">Look at the work</h3>${lensBar()}
     ${lens === 'month' ? `<h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>${agenda(a)}` : yearGrid(a)}
@@ -401,6 +401,7 @@ function teamDetail(id) {
 function render(arg = '') {
   const el = $('#v-opmodel');
   if (FUNCS.includes(arg)) fn = arg;
+  if (arg === 'lenses' && lens === 'month') lens = 'team';
   const b = M.basis;
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--build"><span class="ds-eyebrow">Build · Operating model</span>
       <h1 class="ds-title">Who runs each process, and how the work is shared</h1>
@@ -437,6 +438,8 @@ function render(arg = '') {
     a.download = `${c.id}.bpmn`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   if (arg === 'calendar') el.querySelector('#opm-calendar')?.scrollIntoView({ block: 'start' });
+  if (arg === 'cycles') el.querySelector('#opm-cycles')?.scrollIntoView({ block: 'start' });
+  if (arg === 'lenses') el.querySelector('#opm-lenses')?.scrollIntoView({ block: 'start' });
 }
 
 function wireCalendar(el) {

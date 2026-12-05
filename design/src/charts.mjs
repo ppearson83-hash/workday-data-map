@@ -469,6 +469,9 @@ export const EXTRAS = [
   { section: 'map', label: 'Apps built on Workday', href: '/#integrations/apps', blurb: 'Extend and integration apps, the operations they call and the tables they reach.', keys: 'extend apps wdcli custom built dependencies impact' },
   { section: 'map', label: 'Underground', href: '/#map/underground', blurb: 'The map layer under the streets: APIs, connectors and services by access level.', keys: 'apis connectors access levels implementer layer' },
   { section: 'check', label: 'Run checks on your tenant', href: '/health', blurb: 'Sign in and check a tenant. Results stay private to you.', keys: 'tenant health sign in private', private: true },
+  { section: 'build', label: 'Role task calendar', href: '/#opmodel/calendar', blurb: 'Every team\'s recurring tasks by day, month and year, dated from your close, payroll and HR calendar.', keys: 'calendar sop month end close payroll cut-off tasks schedule' },
+  { section: 'build', label: 'End-to-end cycles', href: '/#opmodel/cycles', blurb: 'Tasks joined into cycles as swimlanes, with SIPOC, RACI and a BPMN download.', keys: 'cycles swimlane bpmn sipoc raci apqc value chain workflow' },
+  { section: 'build', label: 'Work by team, group or role', href: '/#opmodel/lenses', blurb: 'The same tasks by team, security group or business role, from the year view down to each process step.', keys: 'lens persona security group role department year drill down l1 l5' },
   { section: 'platform', label: 'Tenant connections', href: '/connections', blurb: 'Connect a Workday tenant for the live tools.', keys: 'connect sign in oauth credentials', private: true },
   { section: 'platform', label: 'Design system', href: '/design/dist/example.html', blurb: 'Colours, type, charts and components every page uses.', keys: 'brand style tokens components' },
 ];
