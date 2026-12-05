@@ -6,6 +6,7 @@ name: migrate-sync
 # Runs from main only, so the secrets stay out of reach of pull requests. The log is public: the full result is
 # sealed (timeline/seal.sh) and only a scrubbed copy prints, with each count as its size band (SEC-048, INT-044).
 # Read it with migrate/tools/fetch_run.sh <run id> <dir>.
+# MIGRATION RULE MIG-15 (migrate/PLAYBOOK.md)
 on:
   workflow_dispatch:
     inputs:

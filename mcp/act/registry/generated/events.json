@@ -351,6 +351,26 @@
       }
     },
     {
+      "type": "contract.document_read",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A draft contract was written from a statement of work's page text: every value it bills by was checked against a quote on its page, and the server scanned the pages for non-standard terms the reader left out (PSA-014).",
+      "example": {
+        "file_name": "sow_3_mixed_holdback.pdf",
+        "sha256": "9f2c0d6e4b8a7c1e3f5a9b2d4c6e8f0a1b3d5c7e9f1a2b4c6d8e0f2a4b6c8d0e",
+        "pages": 1,
+        "checked_values": 11,
+        "flagged_terms": 3,
+        "found_by_server_scan": 0
+      },
+      "system": "psa 0021 contract from document (draft_contract_from_document)",
+      "dataschema": "urn:tenant-atlas:events:contract.document_read:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "contract.draft_written",
       "version": 1,
       "emitted_by": "system",
@@ -387,6 +407,22 @@
       },
       "system": "psa 0018 contract drafting (set_contract_margin_floor)",
       "dataschema": "urn:tenant-atlas:events:contract.margin_floor_set:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "contract.terms_acknowledged",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A billing admin who did not draft it acknowledged the flagged terms of a draft read from a statement of work, which it needs before activation (PSA-014).",
+      "example": {
+        "flagged_terms": 3,
+        "note": "Holdback and net 45 agreed with the customer"
+      },
+      "system": "psa 0021 contract from document (acknowledge_contract_terms)",
+      "dataschema": "urn:tenant-atlas:events:contract.terms_acknowledged:v1",
       "data_schema": {
         "type": "object"
       }
@@ -523,6 +559,274 @@
       },
       "system": "psa 0013 invoicing (void_invoice)",
       "dataschema": "urn:tenant-atlas:events:customer_invoice.voided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_approval_policy.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_approval_policy",
+      "description": "A row of psa.expense_approval_policy was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/expense_report_event",
+        "tier": "rule_completed"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_approval_policy.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_approval_policy.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_approval_policy",
+      "description": "A row of psa.expense_approval_policy was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/expense_report_event",
+        "tier": "rule_completed"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_approval_policy.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_approval_policy.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_approval_policy",
+      "description": "A row of psa.expense_approval_policy was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/expense_report_event",
+        "tier": "rule_completed"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_approval_policy.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_approval_policy.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_approval_policy",
+      "description": "A row of psa.expense_approval_policy was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/expense_report_event",
+        "tier": "rule_completed"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_approval_policy.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_category_hint.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_category_hint",
+      "description": "A row of psa.expense_category_hint was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "keyword": "hotel",
+        "category": "lodging"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_category_hint.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_category_hint.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_category_hint",
+      "description": "A row of psa.expense_category_hint was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "keyword": "hotel",
+        "category": "lodging"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_category_hint.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_category_hint.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_category_hint",
+      "description": "A row of psa.expense_category_hint was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "keyword": "hotel",
+        "category": "lodging"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_category_hint.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_category_hint.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_category_hint",
+      "description": "A row of psa.expense_category_hint was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "keyword": "hotel",
+        "category": "lodging"
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_category_hint.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_report.approved",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_report",
+      "description": "A named person other than the worker approved an expense report; its billable lines were billed. Actor: the approver.",
+      "example": {
+        "report_number": "EXP-000001",
+        "report_total": 160,
+        "currency": "GBP",
+        "exceptions": 1
+      },
+      "system": "psa 0020 expense_apply_decision (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_report.approved:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_report.approved_by_rule",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_report",
+      "description": "Rule R-EXP-001 completed the approval of an in-policy expense report under the autonomy policy: every expense rule passed and the total is within the limit. The manager named in the payload owns the exceptions. Actor: the worker whose submit ran the rule, else the built-in service account psa_expense_route.",
+      "example": {
+        "rule_id": "R-EXP-001",
+        "rule_version": 1,
+        "report_total": 21.4,
+        "currency": "GBP",
+        "lines": 1,
+        "amount_limit": 250,
+        "sampled": false,
+        "reason": "Approved by rule R-EXP-001 v1, not by a person"
+      },
+      "system": "psa 0020 expense_submit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_report.approved_by_rule:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_report.rejected",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_report",
+      "description": "The approver denied an expense report with a reason; nothing on it is billed. Actor: the approver.",
+      "example": {
+        "report_number": "EXP-000003",
+        "reason": "Not a project cost"
+      },
+      "system": "psa 0020 expense_apply_decision (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_report.rejected:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_report.returned",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_report",
+      "description": "The approver sent an expense report back to the worker with a reason; it is a draft again. Actor: the approver.",
+      "example": {
+        "report_number": "EXP-000002",
+        "reason": "Split the dinner from the drinks"
+      },
+      "system": "psa 0020 expense_apply_decision (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_report.returned:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_rule.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_rule",
+      "description": "A row of psa.expense_rule was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "EXP-CATEGORY-LIMIT",
+        "version": 1,
+        "active": true
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_rule.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_rule.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_rule",
+      "description": "A row of psa.expense_rule was inserted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "EXP-CATEGORY-LIMIT",
+        "version": 1,
+        "active": true
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_rule.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_rule.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_rule",
+      "description": "A row of psa.expense_rule was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "EXP-CATEGORY-LIMIT",
+        "version": 1,
+        "active": true
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_rule.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "expense_rule.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "expense_rule",
+      "description": "A row of psa.expense_rule was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "EXP-CATEGORY-LIMIT",
+        "version": 1,
+        "active": true
+      },
+      "system": "psa 0020 time_policy_audit (PSA-012)",
+      "dataschema": "urn:tenant-atlas:events:expense_rule.update:v1",
       "data_schema": {
         "type": "object"
       }
@@ -1012,6 +1316,22 @@
       },
       "system": "core 0010 leave_request_submit",
       "dataschema": "urn:tenant-atlas:events:leave.requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "migration.inflight",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A job change still awaiting approval in Workday at cutover was carried into the approvals inbox (INT-026).",
+      "example": {
+        "workday_id": "JOB-1",
+        "workday_kind": "job_change"
+      },
+      "system": "core 0062 core_load_inflight",
+      "dataschema": "urn:tenant-atlas:events:migration.inflight:v1",
       "data_schema": {
         "type": "object"
       }
