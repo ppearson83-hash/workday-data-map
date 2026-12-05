@@ -215,6 +215,25 @@ expense_line,extracted,none,,,,,low,yes,left null,unmatched,no field found in th
 expense_line,extracted_by,none,,,,,low,yes,database default ('manual'),unmatched,no field found in the KB; Workday may still hold it: check before go-live
 expense_line,policy_result,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 expense_line,status,wws,expense_item,Resource_Management.Get_Expense_Items,Status,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_line,receipt_id,wws,expense_item,Resource_Management.Get_Expense_Items,Receipt_Reference,,low,yes,,wws_no_field_list,field named by guess from a KB field name: confirm against a live response
+expense_receipt,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+expense_receipt,expense_report_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,uploaded_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,uploaded_via_agent,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,file_name,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,media_type,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,file,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,byte_size,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,sha256,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,text_read,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+expense_receipt_open,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
+expense_receipt_open,receipt_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt_open,line_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt_open,opened_by,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt_open,opened_as,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt_open,matched,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+expense_receipt_open,opened_at,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
 expense_report,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
 expense_report,employment_id,none,,,,,low,yes,manual step: required link with no Workday field found in the KB; confirm its source before go-live (the loader matches it on the linked row's load key once the source is known),unmatched,no field found in the KB; Workday may still hold it: check before go-live
 expense_report,company_id,wws,expense_report,Resource_Management.Get_Expense_Reports,/Response_Data/Expense_Report/Expense_Report_Data/Company_Reference,,high,no,,exact,
