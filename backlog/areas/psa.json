@@ -517,7 +517,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-016",
@@ -725,7 +725,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
