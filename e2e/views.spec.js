@@ -115,12 +115,13 @@ test('section overviews render without waiting for the data', async ({ page }) =
   await expect(page.locator('#nav button[data-v="flows"]')).toHaveCount(0);
 });
 
-test('MAP-036: the Map menu and row two show nine pages; folded pages are reached from their parent', async ({ page }) => {
+test('MAP-036: the Map rail shows seven pages; folded pages sit under their parent', async ({ page }) => {
   await openExplorer(page);
-  // Seven pages in row two; the drop-down adds two deep links (Underground, Apps built on Workday) for nine entries
+  // NAV-002: seven pages in the rail, each folded page indented under its parent, then the section's extra links
   await expect(page.locator('#nav button[data-v]:visible')).toHaveCount(7);
-  await expect(page.locator('.ds-menu[data-menu="map"] li')).toHaveCount(9);
-  await expect(page.locator('.ds-menu[data-menu="map"] a[data-v="flows"], .ds-menu[data-menu="map"] a[data-v="cards"], .ds-menu[data-menu="map"] a[data-v="mydata"]')).toHaveCount(0);
+  await expect(page.locator('#nav .rail-subs[data-parent="processes"] a')).toHaveText(['Process map', 'Task cards', 'Money trail']);
+  await expect(page.locator('#nav .rail-subs[data-parent="security"] a')).toHaveText(['Data about you']);
+  await expect(page.locator('#railmore a')).toHaveText(['Apps built on Workday', 'Underground', 'All pages']);
   // Each folded page: a link on its parent view opens it, and the parent's tab stays lit
   for (const [child, parent] of [['flows', 'processes'], ['cards', 'processes'], ['mydata', 'security'], ['coverage', 'overview']]) {
     await openExplorer(page, parent);
@@ -207,18 +208,25 @@ test('industry solution: SaaS build plan with tables and load files', async ({ p
   await expect(page.locator('#v-industry')).toContainText('RC-01');
 });
 
-// NAV-001: three ways to find a page. A section's drop-down lists its pages with what each is for, "Find a page"
-// (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
-test('navigation: section menus, find a page and all pages', async ({ page }) => {
+// NAV-001/NAV-002: ways to find a page. The side rail lists the current section's pages, a breadcrumb says where you
+// are, "Find a page" (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
+test('navigation: side rail, breadcrumb, find a page and all pages', async ({ page }) => {
   await openExplorer(page);
-  // Hovering Build shows its pages, including the operating model, without leaving the page
-  await page.locator('#sections button[data-s="build"]').hover();
-  const menu = page.locator('#menu-build');
-  await expect(menu).toBeVisible();
-  await expect(menu.locator('a[data-v="opmodel"]')).toContainText('Operating model');
-  await menu.locator('a[data-v="opmodel"]').click();
+  // Build in the top row opens its overview, and the rail lists Build's pages, including the operating model
+  await page.locator('#sections button[data-s="build"]').click();
+  await expect(page).toHaveURL(/#build$/);
+  await expect(page.locator('#railhead')).toContainText('Build');
+  await page.locator('#nav button[data-v="opmodel"]').click();
   await expect(page).toHaveURL(/#opmodel$/);
+  await expect(page.locator('#nav button[data-v="opmodel"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#sections button[data-s="build"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#pagecrumbs')).toHaveText('Build›Operating model');
+  // A folded page: the breadcrumb goes through its parent, and the rail marks it under the parent
+  await openExplorer(page, 'cards');
+  await expect(page.locator('#pagecrumbs a')).toHaveText(['Map', 'Processes']);
+  await expect(page.locator('#nav .rail-sub[data-v="cards"]')).toHaveAttribute('aria-current', 'page');
+  await page.locator('#pagecrumbs a', { hasText: 'Processes' }).click();
+  await expect(page).toHaveURL(/#processes$/);
   // Find a page: "/" opens it, typing narrows it, Enter opens the first hit
   // Leave the menu link without a click: on the live site the page is scrolled under the sticky header, where a
   // click at main's corner lands on the header or <html> instead.
@@ -246,29 +254,51 @@ test('navigation: section menus, find a page and all pages', async ({ page }) =>
   await expect(page.locator('#v-sitemap a[href="/health"]')).toBeVisible();
 });
 
-test('navigation on a phone: one Menu button lists every section and page', async ({ page }) => {
+test('navigation on a phone: sections stay in view and a pages bar opens the section\'s pages', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page);
-  await expect(page.locator('#sections')).toBeHidden();
+  await expect(page.locator('#sections')).toBeVisible();
+  await expect(page.locator('#nav')).toBeHidden();
+  await page.locator('#sections button[data-s="build"]').click();
+  await expect(page.locator('#railbtn')).toContainText('Build');
+  await page.locator('#railbtn').click();
+  await expect(page.locator('#railbtn')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#nav button[data-v="opmodel"]').click();
+  await expect(page).toHaveURL(/#opmodel$/);
+  await expect(page.locator('#nav')).toBeHidden();                       // picking a page closes the bar
+  await expect(page.locator('#railbtn')).toContainText('Operating model');
+  // Find still lists every section and page
   await page.locator('#findbtn').click();
   await expect(page.locator('#findlist .find-sec')).toHaveCount(5);
-  await page.locator('#findlist a[data-v="opmodel"]').click();
-  await expect(page).toHaveURL(/#opmodel$/);
+  await page.keyboard.press('Escape');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 });
 
-test('navigation by keyboard: a section menu opens on focus, ArrowDown enters it, Escape closes it', async ({ page }) => {
+test('navigation by keyboard: skip link, sections, then the rail in the order it is drawn', async ({ page }) => {
   await openExplorer(page);
-  await page.locator('#sections button[data-s="build"]').click();          // a mouse click leaves no menu open
-  await page.mouse.move(5, 600);
-  await expect(page.locator('#menu-build')).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('a.skip')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
   await page.locator('#sections button[data-s="map"]').focus();
-  await page.keyboard.press('Tab');                                          // Tab goes to the next section, not into the menu
+  await page.keyboard.press('Tab');
   await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#menu-check a').first()).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
-  await expect(page.locator('#menu-check')).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#check$/);
+  // Tab walks the rail in the order it is drawn: a page, then the pages folded under it, then the next page
+  await openExplorer(page, 'processes');
+  await page.locator('#nav button[data-v="processes"]').focus();
+  const order = [];
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await page.evaluate(() => document.activeElement?.dataset.v));
+  }
+  expect(order).toEqual(['flows', 'cards', 'lineage', 'security', 'mydata']);
+  // A view registered late (as arch.js and new modules do) lands in its section's place, not at the end
+  const late = await page.evaluate(() => [...document.querySelectorAll('#nav > *')].map((n) => n.dataset.v || 'subs:' + n.dataset.parent));
+  expect(late.indexOf('arch')).toBe(late.indexOf('platform') + 1);
+  expect(late.indexOf('opmodel')).toBe(late.indexOf('blueprint') + 1);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#mydata$/);
 });

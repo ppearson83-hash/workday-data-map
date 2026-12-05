@@ -68,6 +68,13 @@
           <xsl:variable name="v0" select="'true'"/>
           <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
+      <xsl:value-of select="','"/>
+      <!-- 10 business_title <- Business Title -->
+      <xsl:call-template name="cell"><xsl:with-param name="v">
+          <xsl:variable name="v0" select="string((wd:business_title/@wd:Descriptor | wd:business_title[not(@wd:Descriptor)])[1])"/>
+          <xsl:variable name="v1" select="normalize-space($v0)"/>
+          <xsl:value-of select="$v1"/>
+        </xsl:with-param></xsl:call-template>
       <xsl:value-of select="$NL"/>
     </xsl:for-each>
   </xsl:template>

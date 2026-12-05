@@ -7,6 +7,7 @@
     <wd:status>true</wd:status>
     <wd:hire_date>2010-01-01</wd:hire_date>
     <wd:original_hire_date>2010-01-01</wd:original_hire_date>
+    <wd:business_title>Analyst</wd:business_title>
   </wd:Report_Entry>
   <wd:Report_Entry>
     <wd:id>afb346a1-7e79-bced-e0e0-0b6816d96673</wd:id>
@@ -15,6 +16,7 @@
     <wd:status>1</wd:status>
     <wd:hire_date>2011-02-01</wd:hire_date>
     <wd:original_hire_date>2011-02-01</wd:original_hire_date>
+    <wd:business_title>Payroll Manager</wd:business_title>
   </wd:Report_Entry>
   <wd:Report_Entry>
     <wd:id>1c817e6f-dc58-2a03-1582-521ea3449469</wd:id>
@@ -24,6 +26,7 @@
     <wd:hire_date>2012-03-01</wd:hire_date>
     <wd:original_hire_date>2012-03-01</wd:original_hire_date>
     <wd:termination_date>2026-11-15</wd:termination_date>
+    <wd:business_title>Consultant</wd:business_title>
   </wd:Report_Entry>
   <wd:Report_Entry>
     <wd:id>220ce047-73ce-5e7d-32bc-0fdf745c08af</wd:id>
@@ -33,6 +36,7 @@
     <wd:status>Not Known Value</wd:status>
     <wd:hire_date>2013-04-01</wd:hire_date>
     <wd:original_hire_date>2013-04-01</wd:original_hire_date>
+    <wd:business_title>Analyst</wd:business_title>
   </wd:Report_Entry>
   <wd:Report_Entry>
     <wd:id>4254a4ee-96c2-4900-d077-389872ae2366</wd:id>
@@ -41,6 +45,7 @@
     <wd:status>true</wd:status>
     <wd:hire_date>2014-05-01</wd:hire_date>
     <wd:original_hire_date>2014-05-01</wd:original_hire_date>
+    <wd:business_title>Payroll Manager</wd:business_title>
   </wd:Report_Entry>
   <wd:Report_Entry>
     <wd:id>c3ab096d-9215-e75a-9f7c-fcff77f1ccbe</wd:id>
@@ -49,5 +54,6 @@
     <wd:status>1</wd:status>
     <wd:hire_date>2015-06-01</wd:hire_date>
     <wd:original_hire_date>2015-06-01</wd:original_hire_date>
+    <wd:business_title>Consultant</wd:business_title>
   </wd:Report_Entry>
 </wd:Report_Data>
