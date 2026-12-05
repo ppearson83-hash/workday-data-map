@@ -147,6 +147,15 @@ in exactly one shard. A new test file is picked up by itself (it weighs 15 secon
 single file (`test_access.py`, the leak suite) sets the floor: about 4 minutes. Same tests, same gates, run side by
 side instead of one after another.
 
+### Check before you push (CI-007)
+
+`tools/precheck.sh` plans the suites like `ci.yml` (committed changes against `origin/main`) and runs the ones that
+run locally: the cheap checks, the pipeline rebuild, drift check and pytest, and with `PGHOST` set the
+`blueprint-schemas` schema load, collision checks and the database test files the branch changed (`--db-all`: every
+core test, about 12 minutes). Anything it cannot run (no Postgres, Node, `node_modules`, or a suite with its own
+toolchain) is listed as not run, never as passed. `--quick` runs only the static checks. The pipeline job runs
+pytest once, after the drift check proves the rebuild left every file in the checkout as committed.
+
 ### Superseded runs
 
 Every pull request workflow has a concurrency group per pull request with `cancel-in-progress`, so a new push
