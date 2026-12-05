@@ -17,11 +17,12 @@ EX = os.path.join(ENGINE, 'examples', 'blueprint_employment')
 def test_columns_come_from_the_migrations_in_order():
     cols = tt.table_columns('core', 'employment')
     assert [c['name'] for c in cols] == ['id', 'person_id', 'worker_number', 'worker_type', 'status', 'hire_date',
-                                          'original_hire_date', 'termination_date', 'is_primary']
+                                          'original_hire_date', 'termination_date', 'is_primary', 'business_title']
     by = {c['name']: c for c in cols}
     assert by['id']['pk'] and not by['id']['nullable'] and by['id']['udt'] == 'uuid'
     assert by['status']['allowed'] == ['pre_hire', 'active', 'on_leave', 'terminated']
     assert by['hire_date']['nullable'] and by['is_primary']['udt'] == 'bool'
+    assert by['business_title']['nullable']  # INT-042, added by core 0060 with alter table
 
 
 def test_alter_table_columns_and_ranges_are_followed():

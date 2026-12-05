@@ -1,0 +1,11 @@
+Job family ID,Name,Summary,Effective date,Inactive
+SAAS_JF_ENG,Engineering,Builds and runs the platform.,2000-01-01,no
+SAAS_JF_PRODUCT,Product,Decides what the platform does next.,2000-01-01,no
+SAAS_JF_SALES,Sales,Wins and grows customer contracts.,2000-01-01,no
+SAAS_JF_MKT,Marketing,Creates demand and pipeline.,2000-01-01,no
+SAAS_JF_CUST,Customer services,Implements and supports customers.,2000-01-01,no
+SAAS_JF_ACCT,Accounting,Keeps the books and closes the period.,2000-01-01,no
+SAAS_JF_REV,Revenue and billing,Turns contracts into invoices and revenue.,2000-01-01,no
+SAAS_JF_FPA,Planning and analysis,Plans and explains the numbers.,2000-01-01,no
+SAAS_JF_PEOPLE,People,Hires and looks after staff.,2000-01-01,no
+SAAS_JF_LEGAL,Legal,Agrees contracts and manages risk.,2000-01-01,no

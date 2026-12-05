@@ -228,6 +228,7 @@ def build(with_links=False):
         'overlaps': overlaps,
         'sod': {'same_team': same_team, 'toxic_pairs': toxic},
         'unmapped': sorted(unmapped),
+        'calendar': calendar(teams, {k: v['name'] for k, v in bp.items()}, autonomy, cfg['sod_pairs']['rules']),
     }
     if with_links:  # for opmodel/overlay.py only; never written to the published file
         out['processes'] = [{'bp_id': k, 'name': v['name'], 'area': v['area']} for k, v in sorted(bp.items())]
@@ -235,11 +236,103 @@ def build(with_links=False):
     return out
 
 
+ANCHORS = {'month_end', 'close_day', 'pay_date', 'quarter_end', 'year_end', 'month', 'weekday', 'daily', 'event'}
+MODES = ('automate', 'agent_assist', 'human_only')
+DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri')
+
+
+def calendar(teams, bp_names, autonomy, sod_rules):
+    """OPM-005: the role task calendar from opmodel/tasks.json, every link checked against the map, the backlog, the
+    close checklist and the autonomy policy. Dates are not computed here: the page does it from the assumptions."""
+    cfg = json.load(open(os.path.join(ROOT, 'opmodel/tasks.json'), encoding='utf-8'))
+    A = cfg['assumptions']
+    backlog = {}
+    for f in sorted(os.listdir(os.path.join(ROOT, 'backlog/areas'))):
+        for i in json.load(open(os.path.join(ROOT, 'backlog/areas', f), encoding='utf-8'))['items']:
+            backlog.setdefault(i['id'], {'id': i['id'], 'title': i['title'], 'status': i.get('status', '')})
+    sql = open(os.path.join(ROOT, 'blueprint/finance/schema.sql'), encoding='utf-8').read()
+    block = sql.split('insert into fin_close_task_kind', 1)[1].split(';', 1)[0]
+    close_kinds = dict(re.findall(r"\('([a-z_]+)', '([^']+)'", block))
+    sod = {r[0]: r[3] for r in sod_rules}
+    con = duckdb.connect()
+    conflict = {r[0] for r in con.sql(f"select distinct bp_id from '{os.path.join(ROOT, 'data/sod_matrix.parquet')}' where conflict = 'yes'").fetchall()}
+    for k, lo, hi in (('close_days', 1, 15), ('payroll_input_cutoff', 1, 15), ('payroll_pay_day', 1, 31)):
+        if not lo <= A[k]['value'] <= hi:
+            sys.exit(f'opmodel/tasks.json: assumption {k} must be {lo} to {hi}')
+    doms = defaultdict(set)
+    for b, ds in con.sql(f"select bp_id, domain_ids from '{os.path.join(ROOT, 'data/chain.parquet')}'").fetchall():
+        doms[b].update(ds or [])
+    errors, out, ids = [], [], set()
+    for t in cfg['tasks']:
+        e = lambda msg: errors.append(f"{t['id']}: {msg}")
+        if t['id'] in ids:
+            e('duplicate id')
+        ids.add(t['id'])
+        for k in ('team', 'approver'):
+            if k in t and t[k] not in teams:
+                e(f'unknown team {t[k]}')
+        at = t['at']
+        if at['anchor'] not in ANCHORS:
+            e(f"unknown anchor {at['anchor']}")
+        if 'key' in at and at['key'] not in A:
+            e(f"unknown assumption {at['key']}")
+        if at.get('day') and at['day'] not in DAYS:
+            e(f"unknown day {at['day']}")
+        if at['anchor'] in ('month_end', 'quarter_end', 'year_end') and 0 in (at['from'], at.get('to', at['from'])):
+            e('month_end offsets start at -1 or +1')
+        if t['mode'] not in MODES:
+            e(f"unknown mode {t['mode']}")
+        for b in t['bps']:
+            if b not in bp_names:
+                e(f'unknown business process {b}')
+        tiers = {b: autonomy.get(b, 'no_policy') for b in t['bps']}
+        if t['mode'] == 'automate' and any(v != 'rule_completed' for v in tiers.values()):
+            e(f'automate needs every process rule completed in the autonomy policy: {tiers}')
+        for i in t['blueprint']:
+            if i not in backlog:
+                e(f'unknown backlog item {i}')
+        if t.get('close_check') and t['close_check'] not in close_kinds:
+            e(f"unknown close task {t['close_check']}")
+        if t.get('sod') and t['sod'] not in sod:
+            e(f"unknown separation of duties rule {t['sod']}")
+        if t.get('sod') and t['mode'] == 'automate':
+            e('a task under a separation of duties rule cannot be automated')
+        clash = sorted(b for b in t['bps'] if b in conflict)
+        if t['mode'] == 'automate' and clash and not t.get('sod_note'):
+            e(f'automate on a process one group can start and approve ({clash}) needs a sod_note saying who approves instead')
+        if t['mode'] == 'automate' and not t['bps'] and not t['mode_why']:
+            e('automate with no business process must say why nothing needs a decision')
+        d = sorted(set().union(*[doms[b] for b in t['bps']])) if t['bps'] else []
+        out.append({**t, 'processes': [{'bp_id': b, 'name': bp_names.get(b, b), 'autonomy': tiers[b], 'start_and_approve': b in conflict} for b in t['bps']],
+                    'domains': d[:8], 'domains_more': max(0, len(d) - 8),
+                    'blueprint': [backlog[i] for i in t['blueprint'] if i in backlog],
+                    **({'close_check': {'code': t['close_check'], 'title': close_kinds.get(t['close_check'], '')}} if t.get('close_check') else {}),
+                    **({'sod': {'rule': t['sod'], 'label': sod.get(t['sod'], '')}} if t.get('sod') else {})})
+    if errors:
+        sys.exit('opmodel/tasks.json:\n  ' + '\n  '.join(errors))
+    by_team = defaultdict(Counter)
+    for t in out:
+        by_team[t['team']][t['mode']] += 1
+    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out,
+            'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
+                        'by_team': {k: dict(v) for k, v in sorted(by_team.items())}},
+            'note': 'A designed, role-level calendar: timings come from the assumptions, Workday links from the map. '
+                    'Workday task and report names are the delivered names as generally known, not read from a tenant.'}
+
+
+def stable(m):
+    """The model without the backlog titles and statuses copied onto calendar tasks: those change in other areas' PRs,
+    and a stale copy only shows an older status, so --check does not fail on them."""
+    for t in m.get('calendar', {}).get('tasks', []):
+        t['blueprint'] = [b['id'] for b in t['blueprint']]
+    return m
+
+
 def main():
     text = json.dumps(build(), indent=1, ensure_ascii=False) + '\n'
     if '--check' in sys.argv:
         cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
-        if cur != text:
+        if not cur or stable(json.loads(cur)) != stable(json.loads(text)):
             sys.exit('opmodel/operating_model.json is stale: run python3 opmodel/build.py')
         return
     open(OUT, 'w', encoding='utf-8').write(text)

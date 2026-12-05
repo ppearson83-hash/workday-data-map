@@ -13,7 +13,8 @@
     "integrations/families.json",
     "appmap/sample_apps.json",
     "underground/routes.json",
-    "industry/frameworks.json"
+    "industry/frameworks.json",
+    "industry/solutions/index.json"
   ],
   "dirs": {
     "data": [

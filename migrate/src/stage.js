@@ -30,7 +30,6 @@ export const STAGERS = {
   employee(rows) {
     const tables = { person: [], employment: [], external_ref: [] }, rejects = {}, seen = new Set(), emails = new Set();
     const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
-    let titles = 0;
     for (const r of rows) {
       const number = text(getPath(r, 'employeeID'));
       if (!number) { reject('no_employee_id'); continue; }
@@ -46,15 +45,15 @@ export const STAGERS = {
       if (email && emails.has(email.toLowerCase())) { reject('work_email_already_used'); continue; }
       if (email) emails.add(email.toLowerCase());
       seen.add(number);
-      if (text(getPath(r, 'businessTitle'))) titles++;
       const person = stableId('person', number);
       tables.person.push({ id: person, public_id: `P-${number}`, preferred_name: text(`${given} ${family}`), legal_name: JSON.stringify({ given, family }), work_email: email || null, created_at: '1970-01-01T00:00:00Z' });
       tables.employment.push({ id: stableId('employment', number), person_id: person, worker_number: number, worker_type: 'employee',
-        status: !truthy(active) ? 'terminated' : truthy(getPath(r, 'onLeave')) ? 'on_leave' : 'active', hire_date: hired, termination_date: left });
+        status: !truthy(active) ? 'terminated' : truthy(getPath(r, 'onLeave')) ? 'on_leave' : 'active', hire_date: hired, termination_date: left,
+        // INT-042 (core 0060): the profile title, cut to the column's 255 characters.
+        business_title: [...text(getPath(r, 'businessTitle'))].slice(0, 255).join('') || null });
       tables.external_ref.push({ system: 'workday', object: 'worker', external_id: number, internal_id: person });
     }
-    const cannot_map = titles ? [{ entity: 'employee', source_field: 'businessTitle', rows: titles, reason: 'the blueprint has no column for a worker\'s business title' }] : [];
-    return { tables, rejects, cannot_map };
+    return { tables, rejects, cannot_map: [] };
   },
   // Finance masters. Each entity is staged on its own run.
   currency(rows) {
@@ -138,7 +137,7 @@ export const READERS = {
     return (run['core.employment'] || []).filter(e => e.worker_type === 'employee').map(e => {
       const p = people.get(e.person_id) || {}; let name = {};
       try { name = typeof p.legal_name === 'string' ? JSON.parse(p.legal_name) : p.legal_name || {}; } catch { name = {}; }
-      return { worker_number: e.worker_number, status: e.status, hire_date: e.hire_date || '', termination_date: e.termination_date || '', given: name.given || '', family: name.family || '', work_email: p.work_email || '' };
+      return { worker_number: e.worker_number, status: e.status, hire_date: e.hire_date || '', termination_date: e.termination_date || '', business_title: e.business_title || '', given: name.given || '', family: name.family || '', work_email: p.work_email || '' };
     });
   },
   currency: run => (run['core.currency'] || []).map(c => ({ code: c.code, name: c.name })),
