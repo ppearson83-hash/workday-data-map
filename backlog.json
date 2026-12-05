@@ -2634,7 +2634,7 @@
     "SEC-034"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed",
+   "status": "picked",
    "area": "connections",
    "recommended": false
   },
@@ -6341,7 +6341,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "connections",
    "recommended": false
   },

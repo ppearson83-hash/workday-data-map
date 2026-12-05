@@ -8617,7 +8617,7 @@ Personas: cio, ciso. From wishes: . Depends on: nothing. Evidence: Requested by 
 
 ### CONN-002 Token broker so Actions jobs get short-lived tokens
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status picked
 
 **Problem.** The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.
 
@@ -8638,7 +8638,7 @@ Personas: cio, ciso. From wishes: . Depends on: CONN-001, SEC-034. Evidence: Req
 
 ### CONN-003 Tenant picker for the live tenant tools and tenant health
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The live tenant tools and the health checks are wired to one tenant.
 
