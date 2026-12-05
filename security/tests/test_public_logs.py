@@ -156,12 +156,15 @@ def test_migration_results_are_sealed_wherever_they_run():
     found = 0
     for wf in WF:
         for name, (_, steps) in jobs(wf.read_text()).items():
-            runs = [s for s in steps if 'migrate/cli.mjs' in s and SAFE in s]
+            # Either credential marks a live run, so a step that renames the settings variable is still held.
+            runs = [s for s in steps if 'migrate/cli.mjs' in s and (SAFE in s or 'secrets.WORKDAY_REFRESH_TOKEN' in s)]
             if not runs:
                 continue
             found += 1
             for s in runs:
-                assert 'MIGRATE_SEAL_DIR:' in s, f'{wf.name} {name}: runs the migration without MIGRATE_SEAL_DIR'
+                m = re.search(r'^\s*MIGRATE_SEAL_DIR:\s*(\S.*?)\s*$', s, re.M)
+                assert m and m.group(1).strip('\'"'), f'{wf.name} {name}: runs the migration without a MIGRATE_SEAL_DIR'
+                assert 'out' in m.group(1), f'{wf.name} {name}: MIGRATE_SEAL_DIR must be the out folder the Seal step seals'
             seal = [s for s in steps if 'timeline/seal.sh' in s]
             assert seal and 'always()' in condition(seal[0]), f'{wf.name} {name}: no Seal step that runs always()'
     assert found >= 2   # migrate-run (request runs) and migrate-sync (the manual whole run)
