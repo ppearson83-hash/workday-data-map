@@ -4,13 +4,13 @@ Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payrol
 Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
 Location,Location,LOCATION,Delivered,People team,locations.csv,"Workers, assets, inventory and manufacturing cost (the lab or plant)"
 Region,Region,REGION,Delivered,Commercial finance lead,regions.csv,"Product sales, gross-to-net and promotion spend"
-Therapeutic area,Custom organization (Therapeutic area),,Custom,Chief medical officer,therapeutic_areas.csv,"Product sales, licence revenue and R&D spend"
+Therapeutic area,Custom organization (Therapeutic area),,Custom,Chief medical officer,therapeutic_areas.csv,"Product sales, licence revenue and medical education spend"
 Compound,Custom worktag (Compound),,Custom,Portfolio management lead,compounds.csv,"Every R&D line, licence and royalty revenue, acquired IPR&D"
 Development phase,Custom worktag (Development phase),,Custom,Portfolio management lead,dev_phases.csv,Clinical and preclinical spend and clinical accruals
 Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue and gross-to-net accountant,revenue_categories.csv,"Revenue, gross-to-net and deferred revenue"
 Sales item,Sales item,SALES_ITEM,Delivered,Commercial finance lead,sales_items.csv,"Product sales, gross-to-net, inventory and cost of goods"
 Customer,Customer,CUSTOMER,Delivered,Credit and collections lead,customers.csv,"Receivables, revenue and rebate accruals"
 Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Revenue and gross-to-net accountant,customer_contracts.csv,Licence revenue and deferred revenue
-Project (clinical study),Project,PROJECT,Delivered,Clinical finance lead,projects.csv,"Every clinical study cost, CRO prepayment and clinical accrual; capital projects"
+Project (study or capital project),Project,PROJECT,Delivered,Clinical finance lead,projects.csv,"Every clinical study cost, CRO prepayment and clinical accrual; capital projects"
 Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses and clinical spend
 Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

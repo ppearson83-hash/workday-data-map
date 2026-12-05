@@ -12,7 +12,7 @@
   "The Irish plant makes product in batches; a qualified person certifies every batch before release, and the plant ERP sends batch release, inventory and cost of goods to Workday each day. Rejected batches go to 5020 by plant.",
   "US wholesalers buy at list price; the contract pricing system estimates rebates, chargebacks and returns with every sale and sends validated chargeback claims daily, so net sales and the gross-to-net accruals are right at month end.",
   "LSX-310 is licensed to a partner in Japan: the upfront fee is recognised over the technology transfer, milestones when reached, and royalties from the partner's quarterly report.",
-  "The UK lab charges the parent for research at cost plus 8 percent and the plant supplies the parent at standard cost plus 12 percent; both are eliminated at consolidation. R&D tax relief is claimed in the US, UK and Ireland from the qualifying-cost report, with the US credit in the tax book.",
+  "The UK lab charges the parent for research at cost plus 8 percent and the plant supplies the parent at standard cost plus 12 percent; both are eliminated at consolidation. R&D tax relief is claimed in the US, UK and Ireland from the qualifying-cost report; the claim workings sit in the tax book.",
   "About 900 people under position management. Every job profile carries its GxP classifications; the training matrix assigns the curriculum on hire and job change, nobody signs a batch record or touches study data until trained, and lapsed qualifications block the task in the quality system.",
   "Regulators inspect the training records: for any worker and date the inspection training file shows the job, the courses and their versions, who signed and when. Qualified persons, the QPPV, medical monitors and study directors are kept as a register with their licences.",
   "Production operators at the plant are hourly, work 12-hour continental shifts and are covered by a collective agreement with a union; payroll and benefits are run by outside providers in each country."
@@ -533,7 +533,7 @@
        "GB",
        "LS_FY_CAL",
        "LS_CH_GROUP",
-       "Discovery research lab: charges the parent for research at cost plus and claims the UK R&D expenditure credit"
+       "Discovery research lab: charges the parent for research at cost plus; claims the UK R&D expenditure credit on the research it decides and directs"
       ],
       [
        "LS_CO_IE",
@@ -1547,7 +1547,7 @@
        "Custom",
        "Chief medical officer",
        "therapeutic_areas.csv",
-       "Product sales, licence revenue and R&D spend"
+       "Product sales, licence revenue and medical education spend"
       ],
       [
        "Compound",
@@ -1604,7 +1604,7 @@
        "Licence revenue and deferred revenue"
       ],
       [
-       "Project (clinical study)",
+       "Project (study or capital project)",
        "Project",
        "PROJECT",
        "Delivered",
@@ -1999,7 +1999,7 @@
        "LS_S_AR",
        "",
        "D3",
-       "UK R&D expenditure credit and Irish R&D tax credit claimed but not yet received; the US research credit sits in the tax book"
+       "UK R&D expenditure credit and Irish R&D tax credit claimed but not yet received"
       ],
       [
        "1160",
@@ -2024,7 +2024,7 @@
        "Prepaid clinical trial costs (CRO advances)",
        "Asset",
        "LS_S_PREPAID",
-       "Project (clinical study);Compound",
+       "Project (study or capital project);Compound",
        "D5",
        "Advance payments to CROs, released as the CRO reports work done"
       ],
@@ -2105,7 +2105,7 @@
        "Manufacturing plant and equipment",
        "Asset",
        "LS_S_NCA",
-       "Cost center;Location;Project (clinical study)",
+       "Cost center;Location;Project (study or capital project)",
        "D5",
        "Validated production lines; capital projects settle here when qualified"
       ],
@@ -2186,9 +2186,9 @@
        "Capitalised development costs",
        "Asset",
        "LS_S_INTANG",
-       "Project (clinical study);Compound",
+       "Project (study or capital project);Compound",
        "D3",
-       "IFRS book only: development spend after the approval filing, when approval is probable; US GAAP expenses it"
+       "IFRS book only: development spend once approval is probable (the filing package after the pivotal study); US GAAP expenses it"
       ],
       [
        "1500",
@@ -2249,7 +2249,7 @@
        "Clinical trial accruals (CRO and investigator sites)",
        "Liability",
        "LS_S_CLINACC",
-       "Project (clinical study);Compound;Development phase",
+       "Project (study or capital project);Compound;Development phase",
        "D5",
        "Work done by CROs and sites but not yet invoiced, from the monthly CRO activity file and patient visit counts"
       ],
@@ -2690,7 +2690,7 @@
        "Clinical trial costs - CRO services",
        "Expense",
        "LS_S_RD",
-       "Cost center;Spend category;Project (clinical study);Compound;Development phase",
+       "Cost center;Spend category;Project (study or capital project);Compound;Development phase",
        "D1",
        "CRO fees and pass-through costs by study"
       ],
@@ -2699,7 +2699,7 @@
        "Clinical trial costs - investigator sites and patients",
        "Expense",
        "LS_S_RD",
-       "Cost center;Spend category;Project (clinical study);Compound;Development phase",
+       "Cost center;Spend category;Project (study or capital project);Compound;Development phase",
        "D1",
        "Investigator grants, site start-up fees and patient travel"
       ],
@@ -2708,7 +2708,7 @@
        "Clinical trial supplies and comparator drugs",
        "Expense",
        "LS_S_RD",
-       "Cost center;Spend category;Project (clinical study);Compound;Development phase",
+       "Cost center;Spend category;Project (study or capital project);Compound;Development phase",
        "D1",
        "Investigational product, comparators and their distribution"
       ],
@@ -2989,7 +2989,7 @@
        "LS_S_TAX",
        "",
        "D3",
-       "Tax book only: credit on qualified research and clinical testing spend"
+       "Primary book: the federal credit on qualified research and clinical testing lowers income tax expense, net of the uncertain tax position reserve; the claim calculation sits in the tax book"
       ],
       [
        "9000",
@@ -3005,7 +3005,7 @@
        "Patients enrolled (statistical)",
        "Statistical",
        "LS_S_STAT",
-       "Project (clinical study);Compound",
+       "Project (study or capital project);Compound",
        "D7",
        "From the CRO file; drives per-patient accruals"
       ],
@@ -3086,7 +3086,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "US GAAP primary book, IFRS and local GAAP adjustment books for the UK and Irish companies (development capitalised after filing), a tax book for R&D relief and a management book for the portfolio view.",
+   "what": "US GAAP primary book, IFRS and local GAAP adjustment books for the UK and Irish companies (development capitalised once approval is probable), a tax book for the R&D claim workings and a management book for the portfolio view.",
    "tables": [
     "book"
    ],
@@ -3137,7 +3137,7 @@
        "IFRS adjustments",
        "Adjustment",
        "LS_CO_UK;LS_CO_IE",
-       "IFRS statutory differences: development cost capitalised to 1490 after the approval filing, acquired IPR&D held as an asset"
+       "IFRS statutory differences: development cost capitalised to 1490 once approval is probable (the filing package after the pivotal study), and IPR&D bought in asset acquisitions capitalised (US GAAP expenses it to 6170)"
       ],
       [
        "LS_BK_LOCAL",
@@ -3151,7 +3151,7 @@
        "Tax adjustments",
        "Adjustment",
        "LS_CO_US;LS_CO_UK;LS_CO_IE",
-       "Book-to-tax differences and R&D relief: US research credit (8020), UK and Irish credits checked against the qualifying-cost report"
+       "Book-to-tax differences and the R&D claim workings: US research credit calculation and reserve, UK and Irish credits checked against the qualifying-cost report"
       ],
       [
        "LS_BK_MGMT",
@@ -5730,7 +5730,7 @@
       [
        "LS_JP_AP",
        "US",
-       "yes"
+       "no"
       ],
       [
        "LS_JP_REVACCT",
@@ -5740,12 +5740,12 @@
       [
        "LS_JP_BILLING",
        "US",
-       "yes"
+       "no"
       ],
       [
        "LS_JP_COLLECT",
        "US",
-       "yes"
+       "no"
       ],
       [
        "LS_JP_TAX",
@@ -5981,7 +5981,7 @@
       [
        "LS_JP_TRAINCOORD",
        "LS_JCL_GMP;LS_JCL_GCP",
-       "Executes or approves batch record steps"
+       "Approves GMP and GCP training records and the training matrix"
       ],
       [
        "LS_JP_MSL",
@@ -6978,7 +6978,7 @@
        "LS_PR_IE",
        "IE",
        "6 months",
-       "Can be extended to 11 months; GxP qualification on the job must be signed off before it ends"
+       "Up to 12 months only in exceptional circumstances; GxP on-the-job sign-off must be done before it ends"
       ]
      ]
     },
@@ -7433,7 +7433,7 @@
        "LS_CI_QPBODY",
        "36",
        "LS_JP_QP",
-       "EU and UK law: every batch is certified by a qualified person named on the manufacturing licence; continuing development is confirmed every three years"
+       "EU and UK law: every batch is certified by a qualified person named on the manufacturing licence; company policy confirms continuing development every three years"
       ],
       [
        "LS_CERT_QPPV",
@@ -7473,7 +7473,7 @@
        "LS_CI_INTERNAL",
        "6",
        "LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST",
-       "Entry to grade A/B areas needs a passed gowning assessment and a media fill every six months"
+       "Entry to grade A/B areas needs a passed gowning assessment; company policy requalifies every six months (GMP asks for a media fill at least once a year)"
       ],
       [
        "LS_CERT_GLP",
@@ -7497,7 +7497,7 @@
        "LS_CI_INTERNAL",
        "12",
        "LS_JP_SCIENTIST;LS_JP_LABTECH;LS_JP_STUDYDIR;LS_JP_CRA;LS_JP_CTM;LS_JP_BIOSTAT;LS_JP_PRODOP;LS_JP_PRODSUP;LS_JP_QCANALYST;LS_JP_QAMGR;LS_JP_QP;LS_JP_CSV",
-       "Records must be attributable, legible, contemporaneous, original and accurate; inspectors ask for this training first"
+       "Records must be attributable, legible, contemporaneous, original and accurate, and complete, consistent, enduring and available; inspectors ask for this training first"
       ],
       [
        "LS_CERT_DG",
@@ -7879,7 +7879,7 @@
       [
        "LS_LC_DATAINT",
        "Data integrity (ALCOA+)",
-       "Attributable, legible, contemporaneous, original and accurate records, paper and electronic",
+       "Records must be attributable, legible, contemporaneous, original and accurate, and complete, consistent, enduring and available, on paper and electronically",
        "LS_LT_DATAINT",
        "Course",
        "Online",
@@ -11515,7 +11515,7 @@
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "Clinical studies in phases I, III and post-approval, a discovery programme and a GLP toxicology package (each with its R&D tax treatment), and a capital project for a new fill-finish line.",
+   "what": "Clinical studies in phases I, III and post-approval, a discovery programme and a GLP toxicology package (each with its R&D tax treatment), an EU filing package capitalised in the IFRS book, and a capital project for a new fill-finish line.",
    "tables": [
     "project",
     "project_task"
@@ -11611,8 +11611,8 @@
        "LS_CC_CLINOPS",
        "LS_CMP_204",
        "LS_PH_P3",
-       "Clinical study (expensed in US GAAP; capitalised in the IFRS book after the filing)",
-       "1490",
+       "Clinical study (expensed)",
+       "",
        "Qualifying clinical testing for the US research credit",
        "2027-01-01",
        "2028-12-31"
@@ -11639,7 +11639,7 @@
        "LS_PH_DISC",
        "Research programme (expensed)",
        "",
-       "Qualifying for the UK R&D expenditure credit",
+       "Qualifying for the UK R&D expenditure credit where the UK company decides and directs the research (merged-scheme contracting-out rules); otherwise claimed by the parent",
        "2027-01-01",
        "2027-12-31"
       ],
@@ -11668,6 +11668,19 @@
        "Not qualifying: capital plant (capital allowances instead)",
        "2027-02-01",
        "2027-11-30"
+      ],
+      [
+       "LS_PJ_204_FILE",
+       "LSX-204 EU new-indication filing package",
+       "LS_CO_IE",
+       "LS_CC_REGAFF",
+       "LS_CMP_204",
+       "LS_PH_REG",
+       "Regulatory filing (expensed in US GAAP; capitalised to 1490 in the IFRS book once approval is probable)",
+       "1490",
+       "Not qualifying: regulatory filing work",
+       "2028-07-01",
+       "2029-03-31"
       ]
      ]
     }
@@ -12274,7 +12287,7 @@
    ]
   },
   "RC-04": {
-   "how": "The R&D tax qualifying-cost report sums spend on projects marked Qualifying and R&D job category pay; the UK and Irish credits post 1150 against 7040 in the primary book, and the US research credit posts to 8020 in the tax book only.",
+   "how": "The R&D tax qualifying-cost report sums spend on projects marked Qualifying and R&D job category pay; the UK and Irish credits post 1150 against 7040 and the US research credit lowers tax expense on 8020, all in the primary book; the claim workings and reserve sit in the tax book.",
    "bps": [
     "accounting_journal_event"
    ],
@@ -12655,6 +12668,6 @@
  "counts": {
   "components": 56,
   "files": 74,
-  "lines": 1138
+  "lines": 1139
  }
 }

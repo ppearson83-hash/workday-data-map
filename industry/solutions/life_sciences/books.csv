@@ -1,6 +1,6 @@
 Book code ID,Name,Basis,Companies,What goes in it
 LS_BK_PRIMARY,Primary (US GAAP),Primary,LS_CO_US;LS_CO_UK;LS_CO_IE;LS_CO_ELIM,Every operational transaction; group reporting basis; development spend expensed
-LS_BK_IFRS,IFRS adjustments,Adjustment,LS_CO_UK;LS_CO_IE,"IFRS statutory differences: development cost capitalised to 1490 after the approval filing, acquired IPR&D held as an asset"
+LS_BK_IFRS,IFRS adjustments,Adjustment,LS_CO_UK;LS_CO_IE,"IFRS statutory differences: development cost capitalised to 1490 once approval is probable (the filing package after the pivotal study), and IPR&D bought in asset acquisitions capitalised (US GAAP expenses it to 6170)"
 LS_BK_LOCAL,Local GAAP adjustments,Adjustment,LS_CO_UK;LS_CO_IE,FRS 102 and Irish GAAP differences
-LS_BK_TAX,Tax adjustments,Adjustment,LS_CO_US;LS_CO_UK;LS_CO_IE,"Book-to-tax differences and R&D relief: US research credit (8020), UK and Irish credits checked against the qualifying-cost report"
+LS_BK_TAX,Tax adjustments,Adjustment,LS_CO_US;LS_CO_UK;LS_CO_IE,"Book-to-tax differences and the R&D claim workings: US research credit calculation and reserve, UK and Irish credits checked against the qualifying-cost report"
 LS_BK_MGMT,Management adjustments,Adjustment,LS_CO_US;LS_CO_UK;LS_CO_IE;LS_CO_ELIM,Reclassifications for the portfolio view (R&D by compound and phase) that never reach statutory accounts

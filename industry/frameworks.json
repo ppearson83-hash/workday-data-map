@@ -4051,7 +4051,7 @@
    "decisions": {
     "D1": "Clinical and research cost at study, compound and phase level; batch and lot detail stay in the manufacturing and quality systems, summarised by product and site.",
     "D2": "Native Workday for purchasing, payroll and project cost; CRO accruals, ERP inventory and gross-to-net estimates arrive through Accounting Center with one journal source each.",
-    "D3": "US GAAP or IFRS primary book with tax adjustments (R&D credits and relief), IFRS or local GAAP statutory books, and management adjustments.",
+    "D3": "US GAAP or IFRS primary book (R&D credits reduce cost or tax expense there) with tax adjustments for the claim workings, IFRS or local GAAP statutory books, and management adjustments.",
     "D4": "Compound, therapeutic area, clinical study (project), development phase, product and site are governed; every R&D line needs compound and study.",
     "D5": "Clinical operations certify CRO and site accruals each month; commercial finance certifies rebate and chargeback accruals; the tax team certifies the R&D claim.",
     "D6": "Investigator and site payments run as supplier settlements against study milestones; wholesaler receipts and chargeback credits reconcile in Workday.",
@@ -4105,14 +4105,14 @@
      "name": "Rebate and chargeback accrual",
      "d": "D5",
      "match": [
-      "rebate|chargeback|gross.to.net"
+      "(customer|government|medicaid|commercial) rebate|rebates and chargebacks|wholesaler chargeback|gross.to.net"
      ]
     },
     {
      "name": "Milestone and licence revenue",
      "d": "D5",
      "match": [
-      "milestone|out.licen[cs]"
+      "(development|regulatory|licen[cs]e) milestone|milestone and licen[cs]e|out.licen[cs]"
      ]
     }
    ],
@@ -4156,15 +4156,6 @@
      ]
     },
     {
-     "name": "Product or brand",
-     "d": "D1",
-     "examples": "Branded pack, licensed product",
-     "types": [
-      "SALES_ITEM"
-     ],
-     "match": []
-    },
-    {
      "name": "Site (lab or plant)",
      "d": "D8",
      "examples": "Research lab, GMP plant",
@@ -4172,7 +4163,7 @@
       "LOCATION"
      ],
      "match": [
-      "plant|lab|site"
+      "\\blab(oratory)?\\b|\\bplant\\b"
      ]
     }
    ],
@@ -4224,7 +4215,7 @@
      "d": "D2",
      "kind": "journal_source",
      "match": [
-      "\\bcro\\b|clinical"
+      "\\bcro\\b|clinical (trial|study|accrual)"
      ]
     },
     {
@@ -4232,7 +4223,7 @@
      "d": "D1",
      "kind": "spend_category",
      "match": [
-      "clinical|investigator|\\bcro\\b"
+      "clinical research|clinical trial|investigator site"
      ]
     },
     {
@@ -4248,7 +4239,7 @@
      "d": "D5",
      "kind": "revenue_category",
      "match": [
-      "milestone|royalt"
+      "milestones?$|royalties received|royalty income"
      ]
     },
     {
@@ -4256,7 +4247,7 @@
      "d": "D2",
      "kind": "journal_source",
      "match": [
-      "\\berp\\b|inventory|batch"
+      "\\berp\\b|batch (release|record)"
      ]
     }
    ],
@@ -4333,7 +4324,7 @@
      "n": 4,
      "kind": "build",
      "title": "Multi-book and basis pack",
-     "text": "Primary book with tax (R&D relief), IFRS, local GAAP and management adjustments."
+     "text": "Primary book with tax (R&D claim workings), IFRS, local GAAP and management adjustments."
     },
     {
      "n": 5,

@@ -14,7 +14,7 @@ LS_JP_PRODSUP,LS_JCL_GMP,Executes or approves batch record steps
 LS_JP_QCANALYST,LS_JCL_GMP,Executes or approves batch record steps
 LS_JP_QAMGR,LS_JCL_GMP;LS_JCL_GDP;LS_JCL_CSV,Executes or approves batch record steps
 LS_JP_QP,LS_JCL_GMP;LS_JCL_GDP,Executes or approves batch record steps
-LS_JP_TRAINCOORD,LS_JCL_GMP;LS_JCL_GCP,Executes or approves batch record steps
+LS_JP_TRAINCOORD,LS_JCL_GMP;LS_JCL_GCP,Approves GMP and GCP training records and the training matrix
 LS_JP_MSL,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals
 LS_JP_SALESREP,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals
 LS_JP_SALESDIR,LS_JCL_HCP;LS_JCL_GVP,Meets or pays healthcare professionals

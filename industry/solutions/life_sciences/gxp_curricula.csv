@@ -8,7 +8,7 @@ LS_LC_GCP,Good clinical practice (ICH E6),"Investigator and sponsor responsibili
 LS_LC_PROTOCOL,Study protocol training,"Protocol, monitoring plan and study systems for each new study or amendment",LS_LT_GCP,Course,Online,60,1.0,LS_SK_EDC,,LS_LCR_SOP,0,14
 LS_LC_GLP,GLP principles,"Study director role, raw data, archives and the quality assurance unit",LS_LT_GLP,Course,Online,120,2.1,LS_SK_ASSAY,LS_CERT_GLP,LS_LCR_2Y,24,90
 LS_LC_PV,Adverse event reporting,How to recognise and report an adverse event within one working day,LS_LT_GVP,Course,Online,45,6.0,LS_SK_SIGNAL,LS_CERT_GVP,LS_LCR_ANNUAL,12,60
-LS_LC_DATAINT,Data integrity (ALCOA+),"Attributable, legible, contemporaneous, original and accurate records, paper and electronic",LS_LT_DATAINT,Course,Online,60,3.2,,LS_CERT_DATAINT,LS_LCR_ANNUAL,12,60
+LS_LC_DATAINT,Data integrity (ALCOA+),"Records must be attributable, legible, contemporaneous, original and accurate, and complete, consistent, enduring and available, on paper and electronically",LS_LT_DATAINT,Course,Online,60,3.2,,LS_CERT_DATAINT,LS_LCR_ANNUAL,12,60
 LS_LC_DG,Dangerous goods shipping,Packing and labelling biological samples for transport,LS_LT_SAFETY,Course,Classroom,240,1.4,,LS_CERT_DG,LS_LCR_2Y,24,90
 LS_LC_HCP,Code of practice and anti-bribery,"Promotion within the label, hospitality limits and transparency reporting",LS_LT_HCP,Course,Online,90,2027.1,,LS_CERT_HCP,LS_LCR_ANNUAL,12,60
 LS_LC_CSV,Computer system validation,"Validation life cycle, electronic records and signatures, change control",LS_LT_DATAINT,Course,Online,120,2.0,LS_SK_CSV,LS_CERT_CSV,LS_LCR_2Y,24,90

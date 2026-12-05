@@ -9,7 +9,7 @@
   "The Irish plant makes product in batches; a qualified person certifies every batch before release, and the plant ERP sends batch release, inventory and cost of goods to Workday each day. Rejected batches go to 5020 by plant.",
   "US wholesalers buy at list price; the contract pricing system estimates rebates, chargebacks and returns with every sale and sends validated chargeback claims daily, so net sales and the gross-to-net accruals are right at month end.",
   "LSX-310 is licensed to a partner in Japan: the upfront fee is recognised over the technology transfer, milestones when reached, and royalties from the partner's quarterly report.",
-  "The UK lab charges the parent for research at cost plus 8 percent and the plant supplies the parent at standard cost plus 12 percent; both are eliminated at consolidation. R&D tax relief is claimed in the US, UK and Ireland from the qualifying-cost report, with the US credit in the tax book.",
+  "The UK lab charges the parent for research at cost plus 8 percent and the plant supplies the parent at standard cost plus 12 percent; both are eliminated at consolidation. R&D tax relief is claimed in the US, UK and Ireland from the qualifying-cost report; the claim workings sit in the tax book.",
   "About 900 people under position management. Every job profile carries its GxP classifications; the training matrix assigns the curriculum on hire and job change, nobody signs a batch record or touches study data until trained, and lapsed qualifications block the task in the quality system.",
   "Regulators inspect the training records: for any worker and date the inspection training file shows the job, the courses and their versions, who signed and when. Qualified persons, the QPPV, medical monitors and study directors are kept as a register with their licences.",
   "Production operators at the plant are hourly, work 12-hour continental shifts and are covered by a collective agreement with a union; payroll and benefits are run by outside providers in each country."
@@ -459,7 +459,7 @@
    "title": "Books and book codes",
    "file": "books.csv",
    "method": "guided",
-   "what": "US GAAP primary book, IFRS and local GAAP adjustment books for the UK and Irish companies (development capitalised after filing), a tax book for R&D relief and a management book for the portfolio view.",
+   "what": "US GAAP primary book, IFRS and local GAAP adjustment books for the UK and Irish companies (development capitalised once approval is probable), a tax book for the R&D claim workings and a management book for the portfolio view.",
    "tables": [
     "book"
    ],
@@ -2068,7 +2068,7 @@
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "Clinical studies in phases I, III and post-approval, a discovery programme and a GLP toxicology package (each with its R&D tax treatment), and a capital project for a new fill-finish line.",
+   "what": "Clinical studies in phases I, III and post-approval, a discovery programme and a GLP toxicology package (each with its R&D tax treatment), an EU filing package capitalised in the IFRS book, and a capital project for a new fill-finish line.",
    "tables": [
     "project",
     "project_task"
@@ -2237,7 +2237,7 @@
    ]
   },
   "RC-04": {
-   "how": "The R&D tax qualifying-cost report sums spend on projects marked Qualifying and R&D job category pay; the UK and Irish credits post 1150 against 7040 in the primary book, and the US research credit posts to 8020 in the tax book only.",
+   "how": "The R&D tax qualifying-cost report sums spend on projects marked Qualifying and R&D job category pay; the UK and Irish credits post 1150 against 7040 and the US research credit lowers tax expense on 8020, all in the primary book; the claim workings and reserve sit in the tax book.",
    "bps": [
     "accounting_journal_event"
    ],

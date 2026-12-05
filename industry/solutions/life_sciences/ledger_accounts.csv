@@ -7,10 +7,10 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1110,Allowance for doubtful accounts,Asset,LS_S_AR,Customer,D5,Contra asset; expected credit loss estimate
 1120,Licensing receivables and contract assets,Asset,LS_S_AR,Customer;Customer contract,D5,Milestones earned and royalties estimated before the partner is invoiced
 1130,Unapplied customer cash,Asset,LS_S_AR,Customer,D6,Contra asset until payments are matched to invoices
-1150,R&D tax credit receivable,Asset,LS_S_AR,,D3,UK R&D expenditure credit and Irish R&D tax credit claimed but not yet received; the US research credit sits in the tax book
+1150,R&D tax credit receivable,Asset,LS_S_AR,,D3,UK R&D expenditure credit and Irish R&D tax credit claimed but not yet received
 1160,VAT recoverable,Asset,LS_S_PREPAID,,D8,
 1200,Prepaid expenses,Asset,LS_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
-1210,Prepaid clinical trial costs (CRO advances),Asset,LS_S_PREPAID,Project (clinical study);Compound,D5,"Advance payments to CROs, released as the CRO reports work done"
+1210,Prepaid clinical trial costs (CRO advances),Asset,LS_S_PREPAID,Project (study or capital project);Compound,D5,"Advance payments to CROs, released as the CRO reports work done"
 1300,Inventory - raw materials and packaging,Asset,LS_S_INV,Location;Sales item,D1,Excipients and packaging components at the plant; quantities live in the manufacturing ERP
 1310,Inventory - active pharmaceutical ingredient,Asset,LS_S_INV,Location;Sales item,D1,Bought-in and own-made active ingredient at standard cost
 1320,Inventory - work in process,Asset,LS_S_INV,Location;Sales item,D1,Bulk product between manufacture and packing
@@ -19,7 +19,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1350,Inventory reserve - expiry and obsolescence,Asset,LS_S_INV,Location;Sales item,D5,Contra asset for short-dated and rejected stock
 1400,Laboratory equipment,Asset,LS_S_NCA,Cost center;Location,D5,Business assets register
 1410,Accumulated depreciation - laboratory equipment,Asset,LS_S_NCA,Cost center;Location,D5,
-1420,Manufacturing plant and equipment,Asset,LS_S_NCA,Cost center;Location;Project (clinical study),D5,Validated production lines; capital projects settle here when qualified
+1420,Manufacturing plant and equipment,Asset,LS_S_NCA,Cost center;Location;Project (study or capital project),D5,Validated production lines; capital projects settle here when qualified
 1430,Accumulated depreciation - plant and equipment,Asset,LS_S_NCA,Cost center;Location,D5,
 1440,Buildings and leasehold improvements,Asset,LS_S_NCA,Cost center;Location,D5,
 1450,Accumulated depreciation - buildings and leasehold,Asset,LS_S_NCA,Cost center;Location,D5,
@@ -28,14 +28,14 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1480,Acquired in-process R&D,Asset,LS_S_INTANG,Compound,D5,"Compounds bought in a business combination; not amortised until approval, tested for impairment every year"
 1485,Acquired product rights,Asset,LS_S_INTANG,Compound;Sales item,D5,Amortised over the patent life once the product is approved
 1486,Accumulated amortisation - product rights,Asset,LS_S_INTANG,Compound;Sales item,D5,
-1490,Capitalised development costs,Asset,LS_S_INTANG,Project (clinical study);Compound,D3,"IFRS book only: development spend after the approval filing, when approval is probable; US GAAP expenses it"
+1490,Capitalised development costs,Asset,LS_S_INTANG,Project (study or capital project);Compound,D3,"IFRS book only: development spend once approval is probable (the filing package after the pivotal study); US GAAP expenses it"
 1500,Intercompany receivable,Asset,LS_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
 1510,Intercompany loan receivable,Asset,LS_S_IC_A,Intercompany affiliate,D8,
 1520,Investment in subsidiaries,Asset,LS_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
 2000,Accounts payable,Liability,LS_S_AP,,D6,Control account for supplier invoices
 2010,Goods received not invoiced,Liability,LS_S_AP,Cost center;Spend category,D5,Receipt accruals
 2020,Accrued expenses,Liability,LS_S_AP,Cost center;Spend category,D5,
-2030,Clinical trial accruals (CRO and investigator sites),Liability,LS_S_CLINACC,Project (clinical study);Compound;Development phase,D5,"Work done by CROs and sites but not yet invoiced, from the monthly CRO activity file and patient visit counts"
+2030,Clinical trial accruals (CRO and investigator sites),Liability,LS_S_CLINACC,Project (study or capital project);Compound;Development phase,D5,"Work done by CROs and sites but not yet invoiced, from the monthly CRO activity file and patient visit counts"
 2040,Rebates and chargebacks accrual,Liability,LS_S_CLINACC,Customer;Sales item,D5,Government and commercial rebates and wholesaler chargebacks owed on product already sold
 2050,Product returns provision,Liability,LS_S_CLINACC,Customer;Sales item,D5,Expected returns of short-dated packs under the returns policy
 2060,Accrued bonus,Liability,LS_S_AP,Cost center,D5,
@@ -84,9 +84,9 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6060,Contractors and agency staff,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,
 6070,Recruiting,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,
 6080,Training and GxP qualification,Expense,LS_S_PEOPLE,Cost center;Spend category,D1,"External GxP courses, aseptic qualification and trainer time"
-6100,Clinical trial costs - CRO services,Expense,LS_S_RD,Cost center;Spend category;Project (clinical study);Compound;Development phase,D1,CRO fees and pass-through costs by study
-6110,Clinical trial costs - investigator sites and patients,Expense,LS_S_RD,Cost center;Spend category;Project (clinical study);Compound;Development phase,D1,"Investigator grants, site start-up fees and patient travel"
-6120,Clinical trial supplies and comparator drugs,Expense,LS_S_RD,Cost center;Spend category;Project (clinical study);Compound;Development phase,D1,"Investigational product, comparators and their distribution"
+6100,Clinical trial costs - CRO services,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,CRO fees and pass-through costs by study
+6110,Clinical trial costs - investigator sites and patients,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,"Investigator grants, site start-up fees and patient travel"
+6120,Clinical trial supplies and comparator drugs,Expense,LS_S_RD,Cost center;Spend category;Project (study or capital project);Compound;Development phase,D1,"Investigational product, comparators and their distribution"
 6130,Preclinical and contract research,Expense,LS_S_RD,Cost center;Spend category;Compound;Development phase,D1,GLP toxicology and outsourced pharmacology
 6140,Laboratory consumables and reagents,Expense,LS_S_RD,Cost center;Spend category;Compound,D1,
 6150,Regulatory filing and agency fees,Expense,LS_S_RD,Cost center;Spend category;Compound,D1,
@@ -117,7 +117,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 7050,Change in fair value of contingent consideration,Expense,LS_S_OTHER,Compound,D5,
 8000,Current income tax expense,Expense,LS_S_TAX,,D8,
 8010,Deferred income tax expense,Expense,LS_S_TAX,,D3,
-8020,US research tax credit,Expense,LS_S_TAX,,D3,Tax book only: credit on qualified research and clinical testing spend
+8020,US research tax credit,Expense,LS_S_TAX,,D3,"Primary book: the federal credit on qualified research and clinical testing lowers income tax expense, net of the uncertain tax position reserve; the claim calculation sits in the tax book"
 9000,Headcount (statistical),Statistical,LS_S_STAT,Cost center,D4,Drives allocations and per-head metrics
-9010,Patients enrolled (statistical),Statistical,LS_S_STAT,Project (clinical study);Compound,D7,From the CRO file; drives per-patient accruals
+9010,Patients enrolled (statistical),Statistical,LS_S_STAT,Project (study or capital project);Compound,D7,From the CRO file; drives per-patient accruals
 9020,Batches released (statistical),Statistical,LS_S_STAT,Location;Sales item,D7,Batches certified by the qualified person in the period
