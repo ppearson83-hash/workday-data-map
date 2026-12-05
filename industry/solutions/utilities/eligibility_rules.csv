@@ -1,0 +1,6 @@
+Rule ID,Name,Condition
+UTIL_ER_L101,Local 101 members,Job classification is UTIL_JCL_LOCAL101
+UTIL_ER_L202,Local 202 members,Job classification is UTIL_JCL_LOCAL202
+UTIL_ER_HYDRO,Hydro plant (Canada),Company is Example Grid Hydro Canada Ltd
+UTIL_ER_NONREP,Non-represented US,Job classification is UTIL_JCL_NONREP and the country is the US
+UTIL_ER_SHIFT,On a 24/7 rotation,Work schedule is UTIL_WS_CTRL_ROT or UTIL_WS_PLANT_3X8

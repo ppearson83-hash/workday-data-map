@@ -1,0 +1,13 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+UTIL_INT_CIS,Inbound,Customer billing system,"Billing register, payments, deposits and write-offs in summary",Accounting Center batch (journal source UTIL_JS_CIS),Accounting Center import with control totals by rate class,Daily
+UTIL_INT_MDM,Inbound,Meter data management,Unbilled usage at month end and delivered volumes,Accounting Center batch (journal source UTIL_JS_MDM); statistical accounts 9010-9030,Accounting Center import; auto-reverses on day one,Monthly
+UTIL_INT_WAM,Both,Work and asset management system,"Work orders out to Workday; stores issues, fleet charges and overheads back",Project; journal source UTIL_JS_WAM,Web service (Submit_Project) for new work orders; Accounting Center import for charges,Hourly and nightly
+UTIL_INT_MARKET,Inbound,Wholesale market and fuel suppliers,Settlement statements and fuel nominations,Accounting Center batch (journal source UTIL_JS_MARKET); supplier invoices,Accounting Center import,Daily
+UTIL_INT_AFUDC,Inbound,AFUDC calculation,Monthly AFUDC by work order at the approved rate,Accounting Center batch (journal source UTIL_JS_AFUDC),"Calculation from the CWIP report each month, then import",Monthly
+UTIL_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,Statement file through the integration engine,Daily
+UTIL_INT_BANK_OUT,Outbound,Banks,Supplier payments,Settlement run,Payment file through the integration engine,Each payment run
+UTIL_INT_FXRATES,Inbound,Rate provider,USD and CAD rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+UTIL_INT_TIME,Inbound,Field time system,"Crew hours by work order, shift and earning type (regular, overtime, differential, standby, call-out)",Time blocks; project time,Web service time import,Daily
+UTIL_INT_PAYROLL,Outbound,"Payroll providers (US weekly and biweekly, Canada)","Worker, pay, union dues, time and leave changes each pay period",Worker; Pay group,Payroll interface (effective-dated changes),Each pay period
+UTIL_INT_ACCESS,Outbound,Identity and physical access systems,"Joiners, movers, leavers and leave starts; control centre access only while critical infrastructure training is current",Worker; certifications,Web service (Get_Workers changes since last run),Every 15 minutes
+UTIL_INT_SCREENING,Both,Background and drug testing vendor,"Pre-employment checks, personal risk assessments and the random testing pool",Background check,Vendor connector,On hire and monthly for the random pool

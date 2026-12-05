@@ -1,0 +1,135 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,UTIL_S_CASH,,D6,One per bank account; statements reconcile against it
+1010,Cash - customer collections lockbox,Asset,UTIL_S_CASH,,D6,Retail customer payments collected by the billing system land here
+1020,Cash - payroll account,Asset,UTIL_S_CASH,,D6,
+1050,Cash in transit,Asset,UTIL_S_CASH,,D6,
+1100,Trade receivables - non-tariff customers,Asset,UTIL_S_AR,Customer,D6,"Workday customer invoices: power purchase agreement, pole attachments, transmission service and damage claims"
+1105,Accounts receivable - utility billing,Asset,UTIL_S_AR,Revenue category;Rate class;Jurisdiction,D6,"Retail customer balances from the billing system, posted in summary by rate class; the billing system keeps the customer detail"
+1110,Allowance for doubtful accounts,Asset,UTIL_S_AR,Rate class;Jurisdiction,D5,Contra asset; ageing-based estimate from the billing system each month
+1120,Unbilled revenue receivable,Asset,UTIL_S_AR,Revenue category;Rate class;Jurisdiction,D5,"Energy, gas and water delivered after the last meter read; estimated from meter data and reversed next month"
+1130,Unapplied customer cash,Asset,UTIL_S_AR,Customer,D6,
+1150,Other receivables,Asset,UTIL_S_AR,,D6,
+1200,Prepaid expenses,Asset,UTIL_S_PREPAID,Cost center;Spend category,D5,
+1210,Prepaid insurance,Asset,UTIL_S_PREPAID,Cost center,D5,
+1250,Fuel inventory - gas and fuel oil for generation,Asset,UTIL_S_INV,Location;Regulatory account,D1,"Fuel stock at the generating station, valued at average cost"
+1255,Gas stored underground - current,Asset,UTIL_S_INV,Regulatory account;Jurisdiction,D1,Gas injected in summer and withdrawn in winter for sales customers
+1260,Materials and supplies (stores),Asset,UTIL_S_INV,Location;Regulatory account,D1,"Poles, conductor, transformers, meters and pipe held at the service centres until issued to a work order"
+1300,Utility plant in service - electric,Asset,UTIL_S_PLANT,Cost center;Regulatory account;Jurisdiction,D1,Closed from construction work in progress when a work order goes in service
+1301,Utility plant in service - gas,Asset,UTIL_S_PLANT,Cost center;Regulatory account;Jurisdiction,D1,
+1302,Utility plant in service - water,Asset,UTIL_S_PLANT,Cost center;Regulatory account;Jurisdiction,D1,
+1305,Hydro generating property,Asset,UTIL_S_PLANT,Cost center,D1,The Canadian hydro plant; not regulated
+1306,Completed construction not classified,Asset,UTIL_S_PLANT,Project;Regulatory account;Jurisdiction,D1,In service but not yet unitised into retirement units
+1310,Accumulated depreciation - utility plant,Asset,UTIL_S_PLANT,Cost center;Regulatory account;Jurisdiction,D5,Group depreciation: retirements are charged here at original cost with no gain or loss
+1315,Accumulated depreciation - hydro property,Asset,UTIL_S_PLANT,Cost center,D5,
+1320,Construction work in progress,Asset,UTIL_S_PLANT,Project;Regulatory account;Jurisdiction,D1,"Every capital work order charges here: labour, materials, contractors, overheads and AFUDC"
+1325,Retirement work in progress (cost of removal),Asset,UTIL_S_PLANT,Project;Regulatory account;Jurisdiction,D1,"Removal cost and salvage on retirement work orders, cleared to accumulated depreciation"
+1330,Asset retirement costs,Asset,UTIL_S_PLANT,Cost center;Regulatory account,D5,Capitalised with the retirement obligation and depreciated over the asset life
+1340,General plant - vehicles and equipment,Asset,UTIL_S_PLANT,Cost center;Regulatory account,D1,"Bucket trucks, digger derricks, tools and computer equipment"
+1345,Accumulated depreciation - general plant,Asset,UTIL_S_PLANT,Cost center;Regulatory account,D5,
+1400,Regulatory assets - current,Asset,UTIL_S_REGA,Regulatory account;Jurisdiction,D3,Amounts the commission has allowed to be recovered within twelve months
+1410,Regulatory assets - non-current,Asset,UTIL_S_REGA,Regulatory account;Jurisdiction,D3,"Deferred storm costs, pension costs and rate case expenses under a commission order"
+1420,Regulatory asset - under-recovered fuel and purchased gas,Asset,UTIL_S_REGA,Regulatory account;Jurisdiction,D3,Fuel and gas cost incurred above what the fuel clause and purchased gas adjustment billed
+1450,Right-of-use assets,Asset,UTIL_S_OTHA,Cost center,D3,Office and land leases
+1460,Accumulated depreciation - right-of-use assets,Asset,UTIL_S_OTHA,Cost center,D3,
+1500,Intercompany receivable,Asset,UTIL_S_IC_A,Intercompany affiliate,D8,Service company charges and money pool balances; cleared each month
+1510,Intercompany loan receivable (money pool),Asset,UTIL_S_IC_A,Intercompany affiliate,D8,
+1520,Investment in subsidiaries,Asset,UTIL_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,UTIL_S_AP,,D6,Control account for supplier invoices
+2010,Goods and services received not invoiced,Liability,UTIL_S_AP,Cost center;Spend category,D5,
+2020,Accrued expenses,Liability,UTIL_S_AP,Cost center;Spend category,D5,
+2030,Accrued fuel and purchased power,Liability,UTIL_S_AP,Regulatory account;Jurisdiction,D5,Month-end estimate from the market settlement statements
+2040,Accrued payroll and overtime,Liability,UTIL_S_AP,Cost center,D5,Hours worked by weekly-paid crews after the last pay date
+2050,Accrued incentive pay,Liability,UTIL_S_AP,Cost center,D5,
+2060,Expense reports payable,Liability,UTIL_S_AP,,D6,
+2100,Customer deposits,Liability,UTIL_S_CUSTL,Rate class;Jurisdiction,D6,Security deposits held under the tariff and refunded with interest; the billing system keeps the detail
+2110,Customer advances for construction,Liability,UTIL_S_CUSTL,Project,D6,"Developer payments for line extensions, refundable as customers connect"
+2120,Deferred revenue - contracts,Liability,UTIL_S_CUSTL,Customer;Revenue category,D5,Pole attachment rent billed annually in advance
+2150,Regulatory liabilities - current,Liability,UTIL_S_REGL,Regulatory account;Jurisdiction,D3,Over-recovered fuel and purchased gas to be refunded through the clause
+2160,Regulatory liabilities - non-current,Liability,UTIL_S_REGL,Regulatory account;Jurisdiction,D3,"Cost of removal collected in depreciation rates, excess deferred taxes and refunds owed under rate orders"
+2200,Sales tax and gross receipts tax payable,Liability,UTIL_S_TAXL,Jurisdiction,D8,Taxes billed to customers on utility bills
+2210,Payroll taxes payable,Liability,UTIL_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,UTIL_S_TAXL,,D6,
+2230,Net wages payable,Liability,UTIL_S_TAXL,,D6,
+2240,Income tax payable,Liability,UTIL_S_TAXL,,D8,
+2250,Property taxes accrued,Liability,UTIL_S_TAXL,Jurisdiction,D8,
+2260,Union dues and payroll deductions payable,Liability,UTIL_S_TAXL,,D6,Dues deducted under the collective agreements and paid to each local monthly
+2300,Lease liabilities - current,Liability,UTIL_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,UTIL_S_NCL,,D3,
+2320,Accumulated deferred income taxes,Liability,UTIL_S_NCL,Jurisdiction,D3,
+2330,Asset retirement obligations,Liability,UTIL_S_NCL,Cost center;Regulatory account,D5,"Present value of legal obligations to retire plant (ash ponds, hydro dam, gas wells); engineering certifies the estimates"
+2340,Pension and post-retirement benefit obligations,Liability,UTIL_S_NCL,,D5,"Defined benefit pension and retiree medical, from the actuary each year"
+2350,Long-term debt - first mortgage bonds,Liability,UTIL_S_NCL,,D6,
+2360,Environmental remediation liability,Liability,UTIL_S_NCL,Regulatory account,D5,Former manufactured gas plant sites
+2400,Intercompany payable,Liability,UTIL_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable (money pool),Liability,UTIL_S_IC_L,Intercompany affiliate,D8,
+3000,Common stock,Equity,UTIL_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,UTIL_S_EQUITY,,D8,
+3100,Retained earnings,Equity,UTIL_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,UTIL_S_EQUITY,,D8,Translation of the Canadian hydro company
+4000,Electric retail revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,Billed by the billing system and posted in summary by rate class and jurisdiction
+4010,Electric wholesale and transmission revenue,Revenue,UTIL_S_REV,Customer;Revenue category;Rate class;Regulatory account;Jurisdiction,D1,Federal jurisdiction
+4020,Gas distribution revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
+4030,Gas transportation revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
+4040,Water service revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Regulatory account;Jurisdiction;Region,D1,
+4050,Unbilled revenue,Revenue,UTIL_S_REV,Revenue category;Rate class;Jurisdiction,D5,Monthly estimate of delivered but unbilled service; reverses on the first day of the next period
+4060,Alternative revenue programme revenue,Revenue,UTIL_S_REV,Rate class;Jurisdiction,D3,Decoupling true-ups the commission has approved; shown apart from customer revenue
+4070,Other operating revenue,Revenue,UTIL_S_REV,Customer;Revenue category;Rate class;Regulatory account;Jurisdiction,D1,"Pole attachments, connection fees, late payment charges and damage claims"
+4080,Hydro energy sales revenue,Revenue,UTIL_S_REV,Customer;Revenue category,D1,"Energy delivered under the power purchase agreement, billed monthly in arrears"
+4200,Provision for rate refunds,Revenue,UTIL_S_REV,Rate class;Jurisdiction,D3,Revenue billed under interim rates that may have to be refunded
+4300,Intercompany service company revenue,Revenue,UTIL_S_REV,Intercompany affiliate,D8,Service company charges at cost; eliminated on consolidation
+5000,Fuel used in generation (cost of sales),Expense,UTIL_S_FUEL,Location;Regulatory account;Jurisdiction,D1,"Fuel burned, issued from fuel inventory at average cost"
+5010,Purchased power,Expense,UTIL_S_FUEL,Regulatory account;Jurisdiction,D1,
+5020,Purchased gas for resale,Expense,UTIL_S_FUEL,Regulatory account;Jurisdiction,D1,
+5030,Transmission by others,Expense,UTIL_S_FUEL,Regulatory account;Jurisdiction,D1,
+5040,Deferred fuel and purchased gas cost,Expense,UTIL_S_FUEL,Regulatory account;Jurisdiction,D3,Moves the gap between clause revenue and actual fuel and gas cost to 1420 or 2150
+5100,Generation operations and maintenance,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,
+5110,Transmission operations and maintenance,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,
+5120,Distribution operations and maintenance,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,
+5130,Gas distribution operations and maintenance,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,
+5140,Water treatment and distribution,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,Includes treatment chemicals and lab testing
+5150,Vegetation management,Expense,UTIL_S_OM,Cost center;Spend category;Regulatory account;Jurisdiction,D1,
+5160,Storm restoration,Expense,UTIL_S_OM,Cost center;Project;Regulatory account;Jurisdiction,D3,Major storm costs above the threshold in the rate order are deferred to 1410
+6000,Salaries and wages,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D1,
+6005,Overtime and shift premiums,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D1,Shift differentials and overtime under the collective agreements
+6006,Standby and call-out pay,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D1,Weekly standby allowance and minimum call-out pay for crews on the rota
+6010,Payroll taxes,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D1,
+6020,Pension and benefits,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D5,"Defined benefit pension cost from the actuary, union health and welfare contributions and 401(k) match"
+6030,Incentive pay,Expense,UTIL_S_PEOPLE,Cost center;Regulatory account,D5,
+6040,Capitalised labour and overheads (credit),Expense,UTIL_S_PEOPLE,Cost center;Project,D5,Contra expense: crew time and loaded overheads charged to capital work orders move to 1320
+6060,Contractors,Expense,UTIL_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,UTIL_S_PEOPLE,Cost center;Spend category,D1,
+6080,"Safety, training and certification",Expense,UTIL_S_PEOPLE,Cost center;Spend category,D1,"Line school, operator qualification, licence renewals and personal protective equipment"
+6100,Customer accounts expense,Expense,UTIL_S_AG,Cost center;Spend category;Regulatory account,D1,"Meter reading, billing, collections"
+6110,Customer service and energy efficiency programmes,Expense,UTIL_S_AG,Cost center;Spend category;Regulatory account,D3,Programme costs recovered through a rider
+6200,Software and IT services,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6210,Fleet fuel and maintenance,Expense,UTIL_S_AG,Cost center;Spend category,D1,Cleared to work orders and O&M through the fleet rate
+6220,Rent and occupancy,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6230,Telephone and radio,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6300,Travel and storm crew lodging,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6320,Legal and regulatory proceedings,Expense,UTIL_S_AG,Cost center;Spend category;Jurisdiction,D3,Rate case costs; deferred to 1410 where the order allows
+6330,Audit and accounting fees,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6340,Insurance,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6350,Bank charges,Expense,UTIL_S_AG,Cost center,D6,
+6360,Uncollectible accounts expense,Expense,UTIL_S_AG,Rate class;Jurisdiction,D5,
+6370,Office supplies and sundry,Expense,UTIL_S_AG,Cost center;Spend category,D1,
+6380,Intercompany service company charges,Expense,UTIL_S_AG,Intercompany affiliate;Regulatory account,D8,Shared services billed at cost by the service company; eliminated on consolidation
+6390,Environmental remediation expense,Expense,UTIL_S_AG,Cost center;Regulatory account,D5,
+6400,Depreciation - utility plant,Expense,UTIL_S_DA,Cost center;Regulatory account;Jurisdiction,D5,"Group rates the commission approved, by plant account"
+6410,Depreciation - general plant and hydro,Expense,UTIL_S_DA,Cost center;Regulatory account,D5,
+6420,Depreciation - right-of-use assets,Expense,UTIL_S_DA,Cost center,D3,
+6430,Accretion of asset retirement obligations,Expense,UTIL_S_DA,Cost center;Regulatory account,D5,Regulated companies defer the difference to the regulatory asset or liability
+6440,Amortisation of regulatory assets and liabilities,Expense,UTIL_S_DA,Regulatory account;Jurisdiction,D3,Over the recovery period in each rate order
+6500,Taxes other than income,Expense,UTIL_S_TOTI,Jurisdiction,D8,"Property, franchise and gross receipts taxes"
+7000,Interest income,Revenue,UTIL_S_OTHER,,D6,
+7010,Interest expense on long-term debt,Expense,UTIL_S_OTHER,,D6,
+7015,Allowance for borrowed funds used during construction (credit),Expense,UTIL_S_OTHER,Project,D5,Debt part of AFUDC: reduces interest expense
+7016,Allowance for equity funds used during construction,Revenue,UTIL_S_OTHER,Project,D5,"Equity part of AFUDC: other income, never cash"
+7020,Realised foreign exchange gain or loss,Expense,UTIL_S_OTHER,,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,UTIL_S_OTHER,,D8,Revaluation of US dollar balances in the Canadian company
+8000,Current income tax expense,Expense,UTIL_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,UTIL_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,UTIL_S_STAT,Cost center,D4,Drives the service company allocation
+9010,Customers served (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,From the billing system each month; drives cost per customer
+9020,Energy delivered in MWh (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,
+9030,Gas delivered in dekatherms (statistical),Statistical,UTIL_S_STAT,Rate class;Jurisdiction,D7,
+9040,Rate base (statistical),Statistical,UTIL_S_STAT,Jurisdiction;Regulatory account,D7,"Period-end rate base by jurisdiction from the rate base report, for the commission filings"

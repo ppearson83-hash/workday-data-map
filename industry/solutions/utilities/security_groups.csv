@@ -1,0 +1,24 @@
+Group name,Type,Role,Comment
+UTIL Accountant,Role-based constrained,UTIL Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+UTIL Plant Accountant,Role-based constrained,UTIL Plant Accountant,"Keeps work orders, AFUDC, unitisation, retirements and depreciation for their companies"
+UTIL Regulatory Accountant,Role-based constrained,UTIL Regulatory Accountant,Books regulatory deferrals and keeps the regulatory book for their companies
+UTIL Controller,Role-based constrained,UTIL Controller,Approves journals and closes periods for their companies
+UTIL Billing Specialist,Role-based constrained,UTIL Billing Specialist,Bills and collects non-tariff customers for their companies
+UTIL AP Specialist,Role-based constrained,UTIL AP Specialist,Enters supplier invoices and runs payments for their companies
+UTIL Cost Center Manager,Role-based constrained,UTIL Cost Center Manager,Approves spend and work order charges for their cost centers
+UTIL CFO,User-based,,Final approver above the thresholds on the business processes
+UTIL Regulatory Affairs,User-based,,"Reads rate base, regulatory account and jurisdiction reports for commission filings"
+UTIL Finance Auditor,User-based,,Read-only access to accounting for external and commission auditors
+UTIL Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules, books and work order set-up"
+UTIL Utility Integrations,Integration system,,"Integration accounts for the billing system, meter data, work management, market settlements, AFUDC and banks"
+UTIL Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+UTIL Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+UTIL Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+UTIL HR Administrator,User-based,,"Keeps locations, organisations, the job catalogue, schedules and pay set-up after go-live"
+UTIL HR Partner,Role-based constrained,UTIL HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+UTIL Compensation Partner,Role-based constrained,UTIL Compensation Partner,Approves pay outside the range or the wage scale and runs the merit cycle
+UTIL Absence Partner,Role-based constrained,UTIL Absence Partner,"Approves leave, including occupational injury and fitness-for-duty leave"
+UTIL Labour Relations,Role-based constrained,UTIL Labour Relations,"Keeps unions, collective agreements and membership; reviews discipline and terminations of represented staff"
+UTIL Safety and Training,Role-based constrained,UTIL Safety and Training,"Keeps certifications, operator qualifications and the safety curricula for their organisations"
+UTIL Manager,Role-based constrained,Manager,Supervisors and managers act for their own crews and teams
+UTIL People Integrations,Integration system,,"Integration accounts for payroll, the time system, identity and access, and the background and drug testing vendor"

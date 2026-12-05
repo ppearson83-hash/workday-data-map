@@ -1,0 +1,29 @@
+Worktag value ID,Name,Custom worktag,Rate case treatment
+UTIL_RA_101,101 Utility plant in service,Regulatory account,Rate base
+UTIL_RA_106,106 Completed construction not classified,Regulatory account,Rate base
+UTIL_RA_107,107 Construction work in progress,Regulatory account,Rate base where the commission allows CWIP; otherwise AFUDC accrues
+UTIL_RA_108,108 Accumulated provision for depreciation,Regulatory account,Rate base (deduction)
+UTIL_RA_151,151 Fuel stock,Regulatory account,Working capital
+UTIL_RA_154,154 Materials and supplies,Regulatory account,Working capital
+UTIL_RA_164,164 Gas stored underground,Regulatory account,Working capital
+UTIL_RA_173,173 Accrued utility revenues,Regulatory account,Not in rate base
+UTIL_RA_1823,182.3 Other regulatory assets,Regulatory account,Rate base where the order allows a return
+UTIL_RA_230,230 Asset retirement obligations,Regulatory account,Excluded from rate base
+UTIL_RA_235,235 Customer deposits,Regulatory account,Rate base (deduction)
+UTIL_RA_254,254 Other regulatory liabilities,Regulatory account,Rate base (deduction)
+UTIL_RA_403,403 Depreciation expense,Regulatory account,Cost of service
+UTIL_RA_4191,419.1 Allowance for other funds used during construction,Regulatory account,Below the line
+UTIL_RA_432,432 Allowance for borrowed funds used during construction,Regulatory account,Below the line
+UTIL_RA_501,501 Fuel,Regulatory account,Cost of service: recovered through the fuel clause
+UTIL_RA_555,555 Purchased power,Regulatory account,Cost of service: recovered through the fuel clause
+UTIL_RA_580,580-598 Distribution operations and maintenance,Regulatory account,Cost of service
+UTIL_RA_560,560-573 Transmission operations and maintenance,Regulatory account,Cost of service
+UTIL_RA_800,800-813 Gas supply expenses,Regulatory account,Cost of service: recovered through the purchased gas adjustment
+UTIL_RA_870,870-894 Gas distribution expenses,Regulatory account,Cost of service
+UTIL_RA_W600,W600-W675 Water operations and maintenance,Regulatory account,Cost of service
+UTIL_RA_901,901-905 Customer accounts expenses,Regulatory account,Cost of service
+UTIL_RA_920,920-935 Administrative and general expenses,Regulatory account,Cost of service
+UTIL_RA_440,440-449 Sales of electricity,Regulatory account,Revenue
+UTIL_RA_480,480-489 Gas operating revenues,Regulatory account,Revenue
+UTIL_RA_W460,W460-W474 Water operating revenues,Regulatory account,Revenue
+UTIL_RA_NONE,Non-utility (not in the regulatory books),Regulatory account,Excluded

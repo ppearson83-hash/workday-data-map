@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+UTIL_PG_US_WEEKLY,US weekly (hourly crafts),UTIL_CO_SERV,Weekly,"External payroll provider (US); overtime, differentials and standby from the time system"
+UTIL_PG_US_BIWEEKLY,US biweekly (salaried),UTIL_CO_SERV,Biweekly,External payroll provider (US)
+UTIL_PG_CA_BIWEEKLY,Canada biweekly,UTIL_CO_HYDRO,Biweekly,External payroll provider (Canada)

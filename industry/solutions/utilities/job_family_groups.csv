@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+UTIL_JFG_FIELD,Field and plant operations,Craft jobs in the field and at the plants; most are covered by a collective agreement.,UTIL_JF_LINE;UTIL_JF_SUBSTN;UTIL_JF_GEN;UTIL_JF_GAS;UTIL_JF_WATER,2000-01-01,no
+UTIL_JFG_CONTROL,Control room,Certified operators on 24/7 rotating shifts.,UTIL_JF_SYSOPS,2000-01-01,no
+UTIL_JFG_TECH,Engineering and customer,"Engineering, customer operations and safety jobs.",UTIL_JF_ENG;UTIL_JF_CUST;UTIL_JF_SAFETY,2000-01-01,no
+UTIL_JFG_CORP,Corporate,"Finance, regulatory, people and executive jobs.",UTIL_JF_ACCT;UTIL_JF_REG;UTIL_JF_PEOPLE;UTIL_JF_EXEC,2000-01-01,no

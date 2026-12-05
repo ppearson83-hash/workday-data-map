@@ -1,0 +1,8 @@
+Type ID,Worker type,Name,Who,Notes
+UTIL_ET_REGULAR,Employee,Regular,"Permanent staff, represented or not","Represented staff follow their collective agreement for pay, hours, seniority and discipline"
+UTIL_ET_APPRENTICE,Employee,Apprentice,"Line, gas and plant apprentices in the joint apprenticeship",Regular employees on a four-year programme; wage step every six months on passing the step test
+UTIL_ET_FIXED,Employee,Fixed term,Cover for long leave and capital projects,End date required
+UTIL_ET_SEASONAL,Employee,Temporary,"Summer meter and vegetation helpers, storm-season temporary staff",Up to six months; not in the bargaining unit unless the agreement says so
+UTIL_CWT_CONTRACT_CREW,Contingent worker,Contract crew member,Line and gas contractor crews on capital work orders,"Supplier, contract end date and current qualifications required before site access"
+UTIL_CWT_MUTUAL_AID,Contingent worker,Mutual assistance crew member,Crews lent by other utilities during major storms,Added in bulk for the storm and ended when they leave; switching qualifications checked by the receiving foreman
+UTIL_CWT_CONSULTANT,Contingent worker,Consultant,Engineering and rate case consultants,Billed to a work order or a regulatory proceeding

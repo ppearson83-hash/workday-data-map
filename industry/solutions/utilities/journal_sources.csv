@@ -1,0 +1,8 @@
+Journal source ID,Name,Feed,Grain,Integration
+UTIL_JS_CIS,Customer information system billing,"Daily billing register, payments and deposits from the customer billing system","Summarised by company, revenue category, rate class, jurisdiction and regulatory account",UTIL_INT_CIS
+UTIL_JS_MDM,Meter data unbilled estimate,"Month-end usage since each customer's last read, priced at tariff rates","By company, rate class and jurisdiction",UTIL_INT_MDM
+UTIL_JS_WAM,Work and asset management charges,"Stores issues, fleet charges and overheads charged to work orders","One line per work order, task and cost type",UTIL_INT_WAM
+UTIL_JS_MARKET,Wholesale market and fuel settlements,Market settlement statements and fuel supplier nominations,By settlement day and charge type,UTIL_INT_MARKET
+UTIL_JS_AFUDC,AFUDC calculation,Monthly AFUDC on eligible work orders at the approved rate,One line per work order,UTIL_INT_AFUDC
+UTIL_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+UTIL_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

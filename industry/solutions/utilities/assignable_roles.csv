@@ -1,0 +1,14 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+UTIL Accountant,UTIL Accountant,Company,Staff accountants for the companies they keep the books for,no
+UTIL Plant Accountant,UTIL Plant Accountant,Company,Plant accounting team for each regulated company,no
+UTIL Regulatory Accountant,UTIL Regulatory Accountant,Company,Regulatory accounting for each regulated company,no
+UTIL Controller,UTIL Controller,Company,One controller per company; approves journals and closes periods,no
+UTIL Billing Specialist,UTIL Billing Specialist,Company,Non-tariff billing for each company,no
+UTIL AP Specialist,UTIL AP Specialist,Company,Payables team for each company,no
+UTIL Cost Center Manager,UTIL Cost Center Manager,Cost center,Budget owner for each cost center and its work orders,no
+UTIL HR Partner,UTIL HR Partner,Supervisory organization,People partner for each part of the organisation,no
+UTIL Compensation Partner,UTIL Compensation Partner,Supervisory organization,Reward team,no
+UTIL Absence Partner,UTIL Absence Partner,Supervisory organization,Leave and occupational injury case managers,no
+UTIL Labour Relations,UTIL Labour Relations,Supervisory organization,Labour relations specialist for the represented crews,no
+UTIL Safety and Training,UTIL Safety and Training,Supervisory organization,Safety and training advisor for each operating department,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes
