@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/479"
  },
  {
-  "number": 480,
-  "title": "INT-029: one written validator for the staging contract",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/480"
- },
- {
   "number": 483,
   "title": "OPM-007/008: Workday tasks with domains on the calendar; lenses by month, team, group and role with L1-L5 drill-down",
   "state": "Ready for review",
@@ -80,19 +74,19 @@
  {
   "number": 488,
   "title": "IND-023: Reinsurer Workday solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/488"
  },
  {
   "number": 489,
   "title": "IND-008: healthcare provider industry solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/489"
  },
  {
   "number": 490,
   "title": "IND-024: asset management industry solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/490"
  },
  {
@@ -110,43 +104,73 @@
  {
   "number": 493,
   "title": "IND-014: energy and utilities Workday solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/493"
  },
  {
   "number": 494,
   "title": "IND-021: full Workday solution for health insurers",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/494"
  },
  {
   "number": 495,
   "title": "IND-019: life sciences (pharma) industry model and full Workday solution",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/495"
  },
  {
   "number": 496,
   "title": "IND-011: full Workday solution for not-for-profit (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/496"
  },
  {
   "number": 497,
   "title": "IND-025: Full Workday solution for P&C insurance carriers (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/497"
  },
  {
   "number": 498,
   "title": "IND-026: retail and commercial bank Workday solution (finance and HR)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/498"
  },
  {
   "number": 499,
   "title": "IND-013: retail and consumer industry solution",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/499"
+ },
+ {
+  "number": 500,
+  "title": "IND-017: professional services industry solution",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/500"
+ },
+ {
+  "number": 501,
+  "title": "IND-012: full manufacturing and distribution Workday solution",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/501"
+ },
+ {
+  "number": 502,
+  "title": "IND-009: higher education industry solution (funds, grants, gifts, academic appointments, sabbaticals)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/502"
+ },
+ {
+  "number": 503,
+  "title": "CONN-001 L1: the person mark follows the token",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/503"
+ },
+ {
+  "number": 504,
+  "title": "CI: give the core DB job 35 minutes",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/504"
  }
 ]

@@ -52,7 +52,9 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
 | 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 10 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 10 | AI-046 Share the nightly eval allowance so every scorecard runs | P1 | proposed | waits on AI-043 |
+| 11 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | proposed | waits on AI-043 |
+| 12 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 
