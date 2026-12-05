@@ -1,0 +1,28 @@
+Rule set,Posting rule type,When,Ledger account
+AM_PR_STANDARD,Revenue category to revenue,Revenue category is any AM_RC_ value,Revenue account on revenue_categories.csv
+AM_PR_STANDARD,Revenue category to deferred revenue,Revenue category is AM_RC_MANDATE billed in advance,Deferred revenue account on revenue_categories.csv
+AM_PR_STANDARD,Spend category to expense,Spend category is any AM_SC_ value,Expense account on spend_categories.csv
+AM_PR_STANDARD,Receivables,Every customer invoice,1100
+AM_PR_STANDARD,Unbilled receivable,Fees accrued from assets under management before the monthly invoice,1120 (1130 for performance fees)
+AM_PR_STANDARD,Unapplied cash,Client or depositary payment not yet matched,1140
+AM_PR_STANDARD,Payables,Every supplier invoice,2000
+AM_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+AM_PR_STANDARD,Expense report payable,Every expense report,2060
+AM_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+AM_PR_STANDARD,Dealing nostro,Subscription and redemption cash on the fund dealing account,1030 (unmatched items to 1040)
+AM_PR_STANDARD,Sales tax payable,VAT on non-exempt fees,2200
+AM_PR_STANDARD,Tax recoverable,Recoverable VAT on supplier invoices,1450
+AM_PR_STANDARD,Intercompany receivable,Intercompany lines in the charging company,1600
+AM_PR_STANDARD,Intercompany payable,Intercompany lines in the paying company,2400
+AM_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7000
+AM_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7010
+AM_PR_STANDARD,Translation adjustment,Translation of AM_CO_LU AM_CO_US and AM_CO_GP,3200
+AM_PR_STANDARD,Retained earnings,Year-end close,3100
+AM_PR_STANDARD,Bad debt write-off,Fee receivable write-off,6370
+AM_PR_STANDARD,Payroll salaries,Pay results earnings,6000
+AM_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+AM_PR_STANDARD,Deferred bonus vesting,Deferred award tranche expensed over its vesting period,6040 against 2110 or 2120 (2330 beyond 12 months)
+AM_PR_STANDARD,Distribution rebate accrual,Rebate and trail accrued from distributor holdings,4100 against 2030
+AM_PR_STANDARD,Seed investment fair value,Monthly revaluation of seed units at net asset value,1200 against 5020
+AM_PR_STANDARD,Expected credit loss movement,Quarterly allowance from risk,5040 against 1110 or 1310
+AM_PR_STANDARD,Treasury funding charge,Monthly internal charge for seed capital in the management book only,5050 against 5060

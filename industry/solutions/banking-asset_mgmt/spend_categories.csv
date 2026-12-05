@@ -1,0 +1,24 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+AM_SC_MARKETDATA,Market data and index licences,Investment data,6100,no,yes
+AM_SC_RESEARCH,Investment research,Investment data,6110,no,no
+AM_SC_PMS,Portfolio management and trading systems,Investment data,6120,no,yes
+AM_SC_FUNDADMIN,Fund administration and transfer agency,Investment data,6130,no,no
+AM_SC_SUBADV,Third-party sub-advisers,Investment data,4120,no,no
+AM_SC_DISTRIB,Distribution and marketing,Distribution,6140,no,no
+AM_SC_SW,Software subscriptions,Technology,6200,no,yes
+AM_SC_HOSTING,Hosting and data services,Technology,6210,no,yes
+AM_SC_LAPTOPS,Laptops and computer equipment,Technology,1500,yes,no
+AM_SC_IT_SMALL,Peripherals and small equipment,Technology,6230,no,no
+AM_SC_CONTRACTORS,Contractors,People,6080,no,no
+AM_SC_RECRUIT,Recruiting fees and job boards,People,6090,no,no
+AM_SC_QUALS,Professional qualifications and training,People,6095,no,no
+AM_SC_RENT,Rent and service charges,Premises,6220,no,yes
+AM_SC_FITOUT,Fit-out and furniture,Premises,1520,yes,no
+AM_SC_TRAVEL,Travel and accommodation,Travel,6300,no,no
+AM_SC_ENTERTAIN,Client entertainment,Travel,6310,no,no
+AM_SC_LEGAL,Legal services,Professional fees,6320,no,no
+AM_SC_AUDIT,Audit and accounting,Professional fees,6330,no,no
+AM_SC_INSURANCE,Professional indemnity and directors insurance,Professional fees,6340,no,yes
+AM_SC_REGFEES,Regulatory fees and levies,Professional fees,6350,no,no
+AM_SC_LAUNCH,Fund launch costs (recoverable),Product,1420,no,no
+AM_SC_OFFICE,Office supplies,General,6390,no,no

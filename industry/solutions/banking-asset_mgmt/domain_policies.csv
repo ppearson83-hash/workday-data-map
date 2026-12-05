@@ -1,0 +1,178 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,AM Finance Setup Admin,View and modify,None
+Set Up: Accounts,AM Controller,View only,None
+Set Up: Accounting Rules,AM Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,AM Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,AM Finance Setup Admin,View and modify,None
+Set Up: Currencies,AM Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,AM Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,AM Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,AM Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,AM Finance Setup Admin,View and modify,None
+Set Up: Sale Item,AM Finance Setup Admin,View and modify,None
+Set Up: Sale Item,AM Fund Data Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,AM Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,AM Client Onboarding,View and modify,None
+Set Up: Advanced Revenue Allocations,AM Fee Accountant,View and modify,None
+Set Up: Account Certifications,AM Controller,View and modify,None
+Set Up: Bank Reconciliation,AM Controller,View and modify,None
+Set Up: Consolidation,AM Controller,View and modify,None
+Set Up: Tax,AM Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,AM Fee Accountant,View only,None
+Process: Customer Contract - View,AM Client Onboarding,View only,None
+Process: Customer Contract - View,AM Fund Data Integrations,None,Get and put
+Process: Revenue Schedule - View,AM Fee Accountant,View only,None
+Process: Revenue Schedule - View,AM Finance Auditor,View only,None
+Process: Billing Schedule - View,AM Fee Billing Specialist,View only,None
+Process: Customer Invoice - View,AM Fee Billing Specialist,View only,None
+Process: Customer Invoice - View,AM Collections Specialist,View only,None
+Process: Customer Invoice - Collections,AM Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,AM Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,AM Fund Data Integrations,None,Get and put
+Process: Customer Payment Auto-Application,AM Collections Specialist,View and modify,None
+Process: Supplier Invoice,AM AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,AM AP Specialist,View and modify,None
+Process: Bank Reconciliation,AM Accountant,View and modify,None
+Process: Bank Statement - View,AM Accountant,View only,None
+Process: Accounting Center,AM Fund Data Integrations,None,Get and put
+Process: Accounting Center,AM Accountant,View only,None
+Process: Intercompany,AM Accountant,View and modify,None
+Process: Accounting Adjustment - View,AM Accountant,View only,None
+Process: Business Asset Accounting,AM Accountant,View and modify,None
+Reports: Financial Accounting,AM Accountant,View only,None
+Reports: Financial Accounting,AM Controller,View only,None
+Reports: Financial Accounting,AM CFO,View only,None
+Reports: Financial Accounting,AM Finance Auditor,View only,None
+Reports: Revenue,AM Fee Accountant,View only,None
+Reports: Revenue,AM CFO,View only,None
+Reports: Billing,AM Fee Billing Specialist,View only,None
+Reports: Customer,AM Collections Specialist,View only,None
+Reports: Organization Customer Contract,AM Fee Accountant,View only,None
+Reports: Banking,AM Controller,View only,None
+Reports: Currency Rates,AM Accountant,View only,None
+Customer Central Webservice,AM Fund Data Integrations,None,Get and put
+Manage: Company,AM Tenant Build Team,View and modify,None
+Manage: Location,AM Tenant Build Team,View and modify,None
+Manage: Cost Center,AM Tenant Build Team,View and modify,None
+Maintain: Org Designs,AM Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,AM Tenant Build Team,View and modify,None
+Manage: Region,AM Tenant Build Team,View and modify,None
+Manage: Custom Organization,AM Tenant Build Team,View and modify,None
+Set Up: Spend Categories,AM Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,AM Tenant Build Team,View and modify,None
+Set Up: Customer Categories,AM Tenant Build Team,View and modify,None
+Job Information,AM Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,AM Tenant Build Team,View and modify,None
+Security Configuration,AM Tenant Build Team,View and modify,None
+Business Process Administration,AM Tenant Build Team,View and modify,None
+Custom Field Management,AM Tenant Build Team,View and modify,None
+Custom Report Creation,AM Tenant Build Team,View and modify,None
+Integration Configuration,AM Tenant Build Team,View and modify,None
+Manage: Project,AM Tenant Build Team,View and modify,None
+Manage: Project,AM Accountant,View and modify,None
+Manage: Project,AM Controller,View only,None
+Manage: Company,AM Finance Setup Admin,View and modify,None
+Manage: Cost Center,AM Finance Setup Admin,View and modify,None
+Maintain: Org Designs,AM Finance Setup Admin,View and modify,None
+Manage: Region,AM Finance Setup Admin,View and modify,None
+Manage: Custom Organization,AM Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,AM Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,AM Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,AM Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,AM Tenant Build Team,View and modify,None
+Security Configuration,AM Security Administrator,View and modify,None
+Set Up: Assignable Roles,AM Security Administrator,View and modify,None
+Business Process Administration,AM Security Administrator,View and modify,None
+Integration Configuration,AM Security Administrator,View and modify,None
+Custom Report Creation,AM Report Writer,View and modify,None
+Custom Field Management,AM Report Writer,View and modify,None
+Manage: Location,AM HR Administrator,View and modify,None
+Manage: Supervisory Organization,AM HR Administrator,View and modify,None
+Job Information,AM HR Administrator,View and modify,None
+Set Up: Job,AM HR Administrator,View and modify,None
+Set Up: Job,AM Tenant Build Team,View and modify,None
+Set Up: Compensation General,AM Compensation Partner,View only,None
+Set Up: Compensation General,AM HR Administrator,View and modify,None
+Set Up: Compensation General,AM Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,AM HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,AM Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,AM HR Administrator,View and modify,None
+Set Up: Compensation Packages,AM Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,AM HR Administrator,View and modify,None
+Set Up: Merit and Bonus,AM Tenant Build Team,View and modify,None
+Set Up: Stock,AM HR Administrator,View and modify,None
+Set Up: Stock,AM Tenant Build Team,View and modify,None
+Set Up: Time Tracking,AM HR Administrator,View and modify,None
+Set Up: Time Tracking,AM Tenant Build Team,View and modify,None
+Set Up: Calendar,AM HR Administrator,View and modify,None
+Set Up: Calendar,AM Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),AM Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),AM HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),AM Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,AM HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,AM Tenant Build Team,View and modify,None
+Set Up: Onboarding,AM HR Administrator,View and modify,None
+Set Up: Onboarding,AM Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,AM HR Administrator,View and modify,None
+Set Up: Skills and Experience,AM Tenant Build Team,View and modify,None
+Set Up: Goals,AM HR Administrator,View and modify,None
+Set Up: Goals,AM Tenant Build Team,View and modify,None
+Worker Data: Terminations,AM HR Partner,View and modify,None
+Worker Data: Terminations,AM HR Administrator,View and modify,None
+Worker Data: Terminations,AM Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,AM HR Partner,View and modify,None
+Worker Data: Probation Periods,AM HR Administrator,View and modify,None
+Worker Data: Leave of Absence,AM Absence Partner,View and modify,None
+Worker Data: Leave of Absence,AM HR Administrator,View and modify,None
+Worker Data: Leave of Absence,AM Tenant Build Team,View and modify,None
+Worker Data: All Positions,AM HR Partner,View and modify,None
+Worker Data: All Positions,AM Manager,View only,None
+Worker Data: All Positions,AM Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,AM HR Partner,View and modify,None
+Worker Data: Current Staffing Information,AM Manager,View only,None
+Worker Data: Current Staffing Information,AM Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,AM People Integrations,None,Get only
+Worker Data: Compensation Pay Range,AM Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,AM Manager,View only,None
+Worker Data: Compensation Management,AM Compensation Partner,View and modify,None
+Worker Data: Compensation Management,AM People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),AM Manager,View only,None
+Worker Data: Time Off (Time Off Balances),AM Absence Partner,View only,None
+Worker Data: Skills and Experience,AM Manager,View only,None
+Worker Data: Skills and Experience,AM HR Partner,View and modify,None
+Worker Data: Performance Reviews,AM Manager,View and modify,None
+Worker Data: Performance Reviews,AM HR Partner,View only,None
+Worker Data: Employee Goals,AM Manager,View and modify,None
+Worker Data: Onboarding,AM HR Partner,View only,None
+Worker Data: Background Check Status,AM HR Partner,View and modify,None
+Worker Data: Background Check Status,AM People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),AM People Integrations,None,Get only
+Worker Data: Benefit Eligibility,AM HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,AM Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,AM HR Partner,View only,None
+Set Up: Fund,AM Finance Setup Admin,View and modify,None
+Set Up: Fund,AM Tenant Build Team,View and modify,None
+Set Up: Fund,AM Fee Accountant,View only,None
+Worker Data: Collective Agreements,AM HR Administrator,View and modify,None
+Worker Data: Collective Agreements,AM Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,AM HR Partner,View only,None
+Worker Data: Unions,AM HR Administrator,View and modify,None
+Worker Data: Unions,AM Tenant Build Team,View and modify,None
+Worker Data: Unions,AM HR Partner,View only,None
+Pre-Hire Data: Background Check Status,AM HR Partner,View and modify,None
+Pre-Hire Data: Background Check Status,AM Compliance Officer,View only,None
+Pre-Hire Data: Background Check Status,AM People Integrations,None,Get and put
+Worker Data: Background Check Status,AM Compliance Officer,View only,None
+Person Data: Certifications,AM Compliance Officer,View and modify,None
+Person Data: Certifications,AM HR Partner,View only,None
+Person Data: Certifications,AM People Integrations,None,Get only
+Worker Data: Stock Grants,AM Compensation Partner,View and modify,None
+Worker Data: Stock Grants,AM Remuneration Committee,View only,None
+Worker Data: Stock Grants,AM People Integrations,None,Get and put
+Worker Data: Compensation Management,AM Remuneration Committee,View only,None
+Worker Data: Performance Reviews,AM Compliance Officer,View only,None
+Worker Data: Performance Reviews,AM Risk Officer,View only,None
+Reports: Financial Accounting,AM Treasury Accountant,View only,None
+Process: Accounting Center,AM Treasury Accountant,View only,None
+Process: Intercompany,AM Treasury Accountant,View and modify,None
+Reports: Financial Accounting,AM Risk Officer,View only,None

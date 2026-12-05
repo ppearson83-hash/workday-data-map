@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Sales item,Start,End
+AM_PJ_MA_LAUNCH,Launch the multi-asset income fund,AM_CO_LU,AM_CC_MKT,Fund launch,1420,AM_SI_MGMT_C,2027-01-01,2027-06-30
+AM_PJ_PC1_SEED,Seed and bridge the private credit fund,AM_CO_GP,AM_CC_PC,Seed commitment,1230,AM_SI_PC_MGMT,2027-01-01,2028-12-31
+AM_PJ_FEEENGINE,Replace the fee calculation engine,AM_CO_UK,AM_CC_TECH,Expense,,,2027-02-01,2027-11-30

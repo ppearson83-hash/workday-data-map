@@ -1,0 +1,8 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+AM_RC_MGMT,Management fees - funds,Recurring fee income,4000,
+AM_RC_MANDATE,Management fees - segregated mandates,Recurring fee income,4040,2170
+AM_RC_ADMIN,Fund administration and registrar fees,Recurring fee income,4030,
+AM_RC_PERF,Performance fees,Variable fee income,4010,
+AM_RC_CARRY,Carried interest,Variable fee income,4020,
+AM_RC_REBATE,Distribution rebates and trail,Contra revenue,4100,
+AM_RC_IC_FEE,Intercompany delegated portfolio management fees,Intercompany,4300,

@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+AM_CUC_FUND,Managed fund,Fees invoiced to the fund and paid by its depositary; no dunning; breaks go to fund administration oversight
+AM_CUC_MANDATE,Institutional client,Invoice billing under the investment management agreement; collections from 15 days overdue; named relationship manager
+AM_CUC_GROUP,Group-related fund,"Private credit fund where a group company is general partner: related-party disclosure, bridge loans allowed"

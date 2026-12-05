@@ -1,0 +1,9 @@
+Rule ID,Name,Condition
+AM_ER_UK_MRT,UK material risk takers,Company is Example Asset Management Ltd and the worker is on the current material risk taker list (front office jobs are reviewed for it every year)
+AM_ER_UK_STAFF,UK staff,Company is Example Asset Management Ltd and none of the other UK rules applies
+AM_ER_DIST,UK distribution,Company is Example Asset Management Ltd and the job category is client-facing distribution
+AM_ER_EXEC,Executive committee and senior managers,Job level is A5 or E1 and the worker holds a senior manager function or sits on the executive committee
+AM_ER_LU,Luxembourg and Frankfurt,Company is Example Fund Management S.A. and the supervisory organisation is not Private credit
+AM_ER_PC,Private credit team,Supervisory organisation is Private credit
+AM_ER_US,US employees,Company is Example Asset Management (US) LLC
+AM_ER_INTERN,Interns,Employee type is Temporary

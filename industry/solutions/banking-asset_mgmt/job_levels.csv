@@ -1,0 +1,7 @@
+Job level ID,Name,Ladder,Grade
+AM_JL_A1,A1 Analyst,Professional,AM_GR_A1
+AM_JL_A2,A2 Associate,Professional,AM_GR_A2
+AM_JL_A3,A3 Vice president,Professional,AM_GR_A3
+AM_JL_A4,A4 Director,Management,AM_GR_A4
+AM_JL_A5,A5 Managing director,Management,AM_GR_A5
+AM_JL_E1,E1 Executive committee,Management,AM_GR_E1
