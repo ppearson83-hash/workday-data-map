@@ -140,10 +140,9 @@
       "blocks": [
         "INT-024",
         "INT-025",
-        "INT-040",
-        "INT-041"
+        "INT-040"
       ],
-      "blocks_count": 4
+      "blocks_count": 3
     },
     {
       "key": "assessment#1",

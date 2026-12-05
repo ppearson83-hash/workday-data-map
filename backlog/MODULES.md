@@ -129,10 +129,9 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | yes |
-| 2 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | in_progress | waits on INT-037, INT-025 |
-| 3 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
-| 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 2 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
+| 3 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 4 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
 
 ## Dynamics migration
 
@@ -209,5 +208,3 @@ Owns: `industry/`.
 | 2 | IND-017 Full Workday solution for professional services | P2 | in_progress | yes |
 | 3 | IND-009 Full Workday solution for higher education | P3 | in_progress | yes |
 | 4 | IND-010 Full Workday solution for public sector | P3 | in_progress | yes |
-| 5 | IND-020 Full Workday solution for life insurance | P3 | in_progress | yes |
-| 6 | IND-006 Full Workday solution for insurance (parent of the sub-sector solutions) | P3 | proposed | waits on IND-020 |
