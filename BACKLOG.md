@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-396 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+397 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -9048,6 +9048,22 @@ P3 · value 3 · effort L · build · status proposed
 - [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
 - [ ] The solution page shows the build order and why each part matters for this industry.
 - [ ] industry/frameworks.json gains a life sciences model answering the same eight decisions.
+
+Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
+
+### IND-020 Full Workday solution for life insurance
+
+P3 · value 3 · effort L · build · status in_progress
+
+**Problem.** Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.
+
+**Outcome.** A complete Workday build for an invented life insurer, kept as load files in industry/solutions/insurance-life/.
+
+**Acceptance criteria**
+
+- [ ] industry/solutions/insurance-life/ holds every load file for an invented company, with invented names and IDs only (SEC-003).
+- [ ] The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.
+- [ ] The solution page shows the build order and why each part matters for this industry.
 
 Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence: 
 
