@@ -9073,7 +9073,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-006 Full Workday solution for insurance (parent of the sub-sector solutions)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in insurance have no ready build to start from.
 
@@ -9250,7 +9250,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-020 Full Workday solution for life insurance
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.
 
