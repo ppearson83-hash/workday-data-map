@@ -1,5 +1,5 @@
 Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
-SAAS_INT_CRM,Inbound,CRM,New customers and signed order forms,Customer; Customer contract,Web service (Put_Customer; Put_Customer_Contract) after deal desk approval,Hourly
+SAAS_INT_CRM,Inbound,CRM,New customers and signed order forms,Customer; Customer contract,Web service (Submit_Customer; Submit_Customer_Contract) after deal desk approval,Hourly
 SAAS_INT_USAGE,Inbound,Metering platform,Daily usage per contract and sales item,Accounting Center batch (journal source SAAS_JS_USAGE); customer contract usage lines,Accounting Center import with control totals,Daily
 SAAS_INT_GATEWAY,Inbound,Card payment processor,Card and direct debit receipts and fees,Customer payment; journal source SAAS_JS_GATEWAY,Payment file matched by invoice number; fees posted to 5030,Daily
 SAAS_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily

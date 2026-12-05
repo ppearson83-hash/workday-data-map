@@ -93,7 +93,7 @@
    "steps": [
     {"id": "spend_categories", "object": "spend_category", "method": "api", "operation": "Resource_Management.Put_Resource_Category", "status": "planned", "implementation_types": ["Spend Categories"]},
     {"id": "ledger_accounts", "object": "ledger_account", "method": "eib", "status": "planned", "implementation_types": ["Account Sets"]},
-    {"id": "customers", "object": "customer", "method": "api", "operation": "Revenue_Management.Put_Customer", "status": "planned", "implementation_types": ["Customers"]},
+    {"id": "customers", "object": "customer", "method": "api", "operation": "Revenue_Management.Submit_Customer", "status": "planned", "implementation_types": ["Customers"]},
     {"id": "suppliers", "object": "supplier", "method": "api", "operation": "Resource_Management.Submit_Supplier", "status": "planned", "implementation_types": ["Suppliers"]}
    ]
   },
@@ -104,7 +104,7 @@
    "depends_on": ["foundation", "finance_core"],
    "report_pack": "psa_reports",
    "steps": [
-    {"id": "projects", "object": "project", "method": "api", "operation": "Resource_Management.Put_Project", "status": "planned", "implementation_types": ["Projects"]},
+    {"id": "projects", "object": "project", "method": "api", "operation": "Resource_Management.Submit_Project", "status": "planned", "implementation_types": ["Projects"]},
     {"id": "project_tasks", "object": "project_task", "method": "api", "operation": "Resource_Management.Put_Project_Task", "status": "planned", "implementation_types": ["Project Tasks"]}
    ]
   },
