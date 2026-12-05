@@ -12,34 +12,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
  },
  {
-  "number": 484,
-  "title": "IND-010: score books.csv Ledger rows as ledger types (commitment, obligation)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/484"
- },
- {
   "number": 500,
   "title": "IND-017: professional services industry solution",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/500"
- },
- {
-  "number": 502,
-  "title": "IND-009: higher education industry solution (funds, grants, gifts, academic appointments, sabbaticals)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/502"
- },
- {
-  "number": 515,
-  "title": "INT-041: generic SCIM 2.0 connector (workers to SCIM Users)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/515"
- },
- {
-  "number": 517,
-  "title": "FIN-022: budget, actuals, commitments and remaining at the moment of approval",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/517"
  },
  {
   "number": 520,
@@ -52,5 +28,11 @@
   "title": "PSA-022: expense receipts in private storage, hashed on the server",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/522"
+ },
+ {
+  "number": 525,
+  "title": "Backlog status: running updates",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/525"
  }
 ]
