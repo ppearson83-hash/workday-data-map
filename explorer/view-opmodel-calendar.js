@@ -166,6 +166,7 @@ export function cycleBpmn(cycle, tasksById, teamName) {
   const ids = L.boxes.map(b => `t_${b.t.id}`);
   const doc = t => [t.why, `Role: ${t.role}.`, `Security groups: ${t.groups.map(g => g.name).join(', ')}.`,
     t.processes.length ? `Workday business processes: ${t.processes.map(p => p.name).join(', ')}.` : '',
+    t.workday.length ? `Workday tasks and reports: ${t.workday.map(w => (typeof w === 'string' ? w : w.name)).join(', ')}.` : '',
     t.manual.length ? `Outside Workday: ${t.manual.join('; ')}.` : '', `Agent fit: ${t.mode.replace('_', ' ')}.`].filter(Boolean).join(' ');
   const first = L.boxes[0], last = L.boxes[L.boxes.length - 1];
   return `<?xml version="1.0" encoding="UTF-8"?>

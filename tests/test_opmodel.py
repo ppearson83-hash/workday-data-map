@@ -147,4 +147,5 @@ def test_lenses_index_every_task_by_group_and_role_and_drill_to_steps():
             task = next(t for t in C['tasks'] if t['id'] == s['task'])
             step = next(x for p in task['processes'] if p['bp_id'] == s['bp_id'] for x in p['steps'] if x['id'] == s['id'])
             assert step['lane'].lower() == g['name'].lower()
-    assert len({g['slug'] for g in C['lenses']['groups']}) == len(C['lenses']['groups'])
+    names = {g['name'] for t in C['tasks'] for g in t['groups']}
+    assert {g['name'] for g in C['lenses']['groups']} == names, 'one lens page per group, none merged by a shared address'

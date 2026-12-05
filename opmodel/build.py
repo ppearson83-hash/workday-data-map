@@ -278,9 +278,18 @@ def lenses(tasks, group_doms):
         r = roles.setdefault(t['role_slug'], {'slug': t['role_slug'], 'name': t['role'], 'teams': [], 'tasks': [], 'groups': []})
         r['tasks'].append(t['id'])
         r['teams'] = sorted(set(r['teams']) | {t['team']})
-        r['groups'] = list(dict.fromkeys(r['groups'] + [g['slug'] for g in t['groups']]))
+        for g in t['groups']:
+            if g['slug'] not in [x['slug'] for x in r['groups']]:
+                r['groups'].append({'slug': g['slug'], 'name': g['name'], 'in_map': g['in_map']})
+            elif g['in_map']:
+                next(x for x in r['groups'] if x['slug'] == g['slug'])['in_map'] = True
     for e in groups.values():
         e['steps'] = list({(x['bp_id'], x['id']): x for x in e['steps']}.values())
+    for kind, names in (('group', {g['name'] for t in tasks for g in t['groups']}), ('role', {t['role'] for t in tasks})):
+        seen = {}
+        for n in sorted(names):
+            if seen.setdefault(slug(n), n) != n:
+                sys.exit(f'opmodel/tasks.json: {kind}s {seen[slug(n)]!r} and {n!r} have the same page address {slug(n)!r}; rename one')
     return {'groups': sorted(groups.values(), key=lambda x: x['name']), 'roles': sorted(roles.values(), key=lambda x: x['name'])}
 
 
@@ -376,6 +385,8 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
         for w in t['workday']:
             if not isinstance(w, dict) or not w.get('name') or w.get('kind') not in WD_KINDS:
                 e(f'Workday item {w!r} needs a name and a kind ({", ".join(WD_KINDS)})')
+            elif 'domain' in w and not isinstance(w['domain'], str):
+                e(f"Workday item {w['name']!r}: domain must be one domain name")
             elif w.get('domain') and w['domain'] not in dom_names:
                 e(f"Workday item {w['name']!r}: security domain {w['domain']!r} is not in the map (data/domains.parquet)")
         if errors and errors[-1].startswith(f"{t['id']}: Workday item"):
@@ -425,7 +436,7 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
                        'by_mode': {m: sum(t['mode'] == m for t in ts) for m in MODES}})
     for t in out:
         t['cycles'] = [c['id'] for c in cycles if t['id'] in c['tasks']]
-        t['role_slug'] = slug(t['role'])
+        t['role_slug'] = slug(t.get('role') or '')
     if errors:
         sys.exit('opmodel/tasks.json:\n  ' + '\n  '.join(errors))
     by_team = defaultdict(Counter)

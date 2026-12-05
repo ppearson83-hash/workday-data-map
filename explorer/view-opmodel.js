@@ -199,7 +199,8 @@ function yearGrid(a) {
 }
 
 function lensBar() {
-  return `<div class="ds-segmented opm-lens" role="group" aria-label="Look at the work">${LENSES.map(([k, l]) => `<button type="button" data-lens="${k}" aria-pressed="${lens === k}">${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="ds-segmented opm-lens" role="group" aria-label="Look at the work">${LENSES.map(([k, l]) => `<button type="button" data-lens="${k}" aria-pressed="${lens === k}">${esc(l)}</button>`).join('')}</div>
+    ${lens === 'month' ? '' : `<div class="opm-cal-head"><label>Year <input id="opm-year" type="number" min="2000" max="2100" value="${cal.y}"></label></div>`}`;
 }
 
 /** A 12-month strip for one task list: the months each task falls in. */
@@ -219,7 +220,7 @@ function groupDetail(slugId, a) {
   const g = grp(slugId);
   if (!g) return '';
   const ts = M.calendar.tasks.filter(t => g.tasks.includes(t.id));
-  const doms = [...new Set(ts.flatMap(t => t.workday.filter(w => w.domain).map(w => w.domain)))];
+  const doms = [...new Set(ts.flatMap(t => t.domains))];
   return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Security group · ${g.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
     <h2>${esc(g.name)}</h2>
     <p><b>Business roles.</b> ${[...new Map(ts.map(t => [t.role_slug, t])).values()].map(roleLink).join(', ')}</p>
@@ -236,7 +237,7 @@ function roleDetail(slugId, a) {
   const steps = ts.flatMap(t => t.processes.flatMap(p => p.steps.filter(x => x.mine).map(x => ({ ...x, bp_id: p.bp_id, bp: p.name }))));
   return `<article class="ds-card opm-detail" id="opm-lensdetail"><span class="ds-eyebrow">Business role · ${r.teams.map(id => `<a href="#opmodel/team:${esc(id)}">${esc(tname(id))}</a>`).join(', ')}</span>
     <h2>${esc(r.name)}</h2>
-    <p><b>Through the security groups.</b> ${r.groups.map(s => groupLink({ ...grp(s) })).join(' ')}</p>
+    <p><b>Through the security groups.</b> ${r.groups.map(groupLink).join(' ')}</p>
     <h3>Through the year</h3>${taskYear(ts, a)}
     <h3>Business process steps this role does (L5)</h3>${stepsList([...new Map(steps.map(x => [x.bp_id + x.id, x])).values()])}
     <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;

@@ -15727,7 +15727,11 @@
       "form_1099"
      ],
      "groups": [
-      "1099-specialist"
+      {
+       "slug": "1099-specialist",
+       "name": "1099 Specialist",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15740,8 +15744,16 @@
       "leave_year_end"
      ],
      "groups": [
-      "absence-administrator",
-      "absence-partner"
+      {
+       "slug": "absence-administrator",
+       "name": "Absence Administrator",
+       "in_map": false
+      },
+      {
+       "slug": "absence-partner",
+       "name": "Absence Partner",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15755,8 +15767,16 @@
       "leave_balance_projection"
      ],
      "groups": [
-      "absence-partner",
-      "absence-administrator"
+      {
+       "slug": "absence-partner",
+       "name": "Absence Partner",
+       "in_map": true
+      },
+      {
+       "slug": "absence-administrator",
+       "name": "Absence Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15772,7 +15792,11 @@
       "fx_reval"
      ],
      "groups": [
-      "accountant"
+      {
+       "slug": "accountant",
+       "name": "Accountant",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15786,8 +15810,16 @@
       "allocations"
      ],
      "groups": [
-      "accounting-manager",
-      "accountant"
+      {
+       "slug": "accounting-manager",
+       "name": "Accounting Manager",
+       "in_map": true
+      },
+      {
+       "slug": "accountant",
+       "name": "Accountant",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15800,7 +15832,11 @@
       "payment_proposal"
      ],
      "groups": [
-      "accounts-payable-settlement-specialist"
+      {
+       "slug": "accounts-payable-settlement-specialist",
+       "name": "Accounts Payable Settlement Specialist",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15813,8 +15849,16 @@
       "ap_cutoff"
      ],
      "groups": [
-      "accounts-payable-specialist",
-      "accounts-payable-data-entry-specialist"
+      {
+       "slug": "accounts-payable-specialist",
+       "name": "Accounts Payable Specialist",
+       "in_map": true
+      },
+      {
+       "slug": "accounts-payable-data-entry-specialist",
+       "name": "Accounts Payable Data Entry Specialist",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15827,7 +15871,11 @@
       "bad_debt_review"
      ],
      "groups": [
-      "accounts-receivable-analyst"
+      {
+       "slug": "accounts-receivable-analyst",
+       "name": "Accounts Receivable Analyst",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15840,8 +15888,16 @@
       "depreciation"
      ],
      "groups": [
-      "asset-accountant",
-      "asset-specialist"
+      {
+       "slug": "asset-accountant",
+       "name": "Asset Accountant",
+       "in_map": true
+      },
+      {
+       "slug": "asset-specialist",
+       "name": "Asset Specialist",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15854,7 +15910,11 @@
       "open_enrollment_setup"
      ],
      "groups": [
-      "benefits-administrator"
+      {
+       "slug": "benefits-administrator",
+       "name": "Benefits Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15868,8 +15928,16 @@
       "benefit_plan_review"
      ],
      "groups": [
-      "benefits-partner",
-      "benefits-administrator"
+      {
+       "slug": "benefits-partner",
+       "name": "Benefits Partner",
+       "in_map": true
+      },
+      {
+       "slug": "benefits-administrator",
+       "name": "Benefits Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15882,8 +15950,16 @@
       "budget_vs_actual"
      ],
      "groups": [
-      "budget-analyst",
-      "budget-manager"
+      {
+       "slug": "budget-analyst",
+       "name": "Budget Analyst",
+       "in_map": false
+      },
+      {
+       "slug": "budget-manager",
+       "name": "Budget Manager",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15897,8 +15973,16 @@
       "annual_budget"
      ],
      "groups": [
-      "budget-manager",
-      "budget-analyst"
+      {
+       "slug": "budget-manager",
+       "name": "Budget Manager",
+       "in_map": true
+      },
+      {
+       "slug": "budget-analyst",
+       "name": "Budget Analyst",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15912,8 +15996,16 @@
       "holiday_calendar"
      ],
      "groups": [
-      "business-process-administrator",
-      "security-configurator"
+      {
+       "slug": "business-process-administrator",
+       "name": "Business Process Administrator",
+       "in_map": false
+      },
+      {
+       "slug": "security-configurator",
+       "name": "Security Configurator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15927,8 +16019,16 @@
       "po_cleanup"
      ],
      "groups": [
-      "buyer",
-      "receiver"
+      {
+       "slug": "buyer",
+       "name": "Buyer",
+       "in_map": true
+      },
+      {
+       "slug": "receiver",
+       "name": "Receiver",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15943,9 +16043,21 @@
       "cash_forecast"
      ],
      "groups": [
-      "cash-manager",
-      "settlement-specialist",
-      "treasurer"
+      {
+       "slug": "cash-manager",
+       "name": "Cash Manager",
+       "in_map": true
+      },
+      {
+       "slug": "settlement-specialist",
+       "name": "Settlement Specialist",
+       "in_map": false
+      },
+      {
+       "slug": "treasurer",
+       "name": "Treasurer",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15958,8 +16070,16 @@
       "collections"
      ],
      "groups": [
-      "collector",
-      "accounts-receivable-specialist"
+      {
+       "slug": "collector",
+       "name": "Collector",
+       "in_map": true
+      },
+      {
+       "slug": "accounts-receivable-specialist",
+       "name": "Accounts Receivable Specialist",
+       "in_map": false
+      }
      ]
     },
     {
@@ -15975,8 +16095,16 @@
       "merit_planning"
      ],
      "groups": [
-      "compensation-partner",
-      "compensation-administrator"
+      {
+       "slug": "compensation-partner",
+       "name": "Compensation Partner",
+       "in_map": true
+      },
+      {
+       "slug": "compensation-administrator",
+       "name": "Compensation Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -15996,8 +16124,16 @@
       "open_next_period"
      ],
      "groups": [
-      "controller",
-      "auditor"
+      {
+       "slug": "controller",
+       "name": "Controller",
+       "in_map": true
+      },
+      {
+       "slug": "auditor",
+       "name": "Auditor",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16010,7 +16146,11 @@
       "customer_invoicing"
      ],
      "groups": [
-      "customer-billing-specialist"
+      {
+       "slug": "customer-billing-specialist",
+       "name": "Customer Billing Specialist",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16023,8 +16163,16 @@
       "cash_application"
      ],
      "groups": [
-      "customer-payment-specialist",
-      "accounts-receivable-specialist"
+      {
+       "slug": "customer-payment-specialist",
+       "name": "Customer Payment Specialist",
+       "in_map": true
+      },
+      {
+       "slug": "accounts-receivable-specialist",
+       "name": "Accounts Receivable Specialist",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16037,7 +16185,11 @@
       "time_entry"
      ],
      "groups": [
-      "employee-as-self"
+      {
+       "slug": "employee-as-self",
+       "name": "Employee As Self",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16050,8 +16202,16 @@
       "expense_audit"
      ],
      "groups": [
-      "expense-analyst",
-      "expense-partner"
+      {
+       "slug": "expense-analyst",
+       "name": "Expense Analyst",
+       "in_map": true
+      },
+      {
+       "slug": "expense-partner",
+       "name": "Expense Partner",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16064,7 +16224,11 @@
       "currency_rates"
      ],
      "groups": [
-      "finance-integration-administrator"
+      {
+       "slug": "finance-integration-administrator",
+       "name": "Finance Integration Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16077,8 +16241,16 @@
       "award_billing"
      ],
      "groups": [
-      "grant-billing-specialist",
-      "grants-accountant"
+      {
+       "slug": "grant-billing-specialist",
+       "name": "Grant Billing Specialist",
+       "in_map": true
+      },
+      {
+       "slug": "grants-accountant",
+       "name": "Grants Accountant",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16093,8 +16265,16 @@
       "leaver"
      ],
      "groups": [
-      "hr-administrator",
-      "onboarding-partner"
+      {
+       "slug": "hr-administrator",
+       "name": "HR Administrator",
+       "in_map": true
+      },
+      {
+       "slug": "onboarding-partner",
+       "name": "Onboarding Partner",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16108,7 +16288,11 @@
       "contract_ends"
      ],
      "groups": [
-      "hr-partner"
+      {
+       "slug": "hr-partner",
+       "name": "HR Partner",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16121,7 +16305,11 @@
       "integration_watch"
      ],
      "groups": [
-      "finance-integration-administrator"
+      {
+       "slug": "finance-integration-administrator",
+       "name": "Finance Integration Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16134,7 +16322,11 @@
       "time_off_approvals"
      ],
      "groups": [
-      "manager"
+      {
+       "slug": "manager",
+       "name": "Manager",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16147,7 +16339,11 @@
       "org_maintenance"
      ],
      "groups": [
-      "organization-position-administrator"
+      {
+       "slug": "organization-position-administrator",
+       "name": "Organization / Position Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16162,8 +16358,16 @@
       "complete_pay_period"
      ],
      "groups": [
-      "payroll-administrator",
-      "payroll-partner"
+      {
+       "slug": "payroll-administrator",
+       "name": "Payroll Administrator",
+       "in_map": true
+      },
+      {
+       "slug": "payroll-partner",
+       "name": "Payroll Partner",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16178,9 +16382,21 @@
       "payroll_year_end"
      ],
      "groups": [
-      "payroll-partner",
-      "payroll-settlement-specialist",
-      "payroll-administrator"
+      {
+       "slug": "payroll-partner",
+       "name": "Payroll Partner",
+       "in_map": true
+      },
+      {
+       "slug": "payroll-settlement-specialist",
+       "name": "Payroll Settlement Specialist",
+       "in_map": false
+      },
+      {
+       "slug": "payroll-administrator",
+       "name": "Payroll Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16193,7 +16409,11 @@
       "position_hygiene"
      ],
      "groups": [
-      "organization-position-administrator"
+      {
+       "slug": "organization-position-administrator",
+       "name": "Organization / Position Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16206,7 +16426,11 @@
       "unbilled_review"
      ],
      "groups": [
-      "project-accountant"
+      {
+       "slug": "project-accountant",
+       "name": "Project Accountant",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16220,8 +16444,16 @@
       "project_review"
      ],
      "groups": [
-      "project-manager",
-      "project-owner"
+      {
+       "slug": "project-manager",
+       "name": "Project Manager",
+       "in_map": true
+      },
+      {
+       "slug": "project-owner",
+       "name": "Project Owner",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16234,8 +16466,16 @@
       "project_close"
      ],
      "groups": [
-      "project-owner",
-      "project-manager"
+      {
+       "slug": "project-owner",
+       "name": "Project Owner",
+       "in_map": false
+      },
+      {
+       "slug": "project-manager",
+       "name": "Project Manager",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16248,8 +16488,16 @@
       "requisitions"
      ],
      "groups": [
-      "recruiter",
-      "recruiting-administrator"
+      {
+       "slug": "recruiter",
+       "name": "Recruiter",
+       "in_map": true
+      },
+      {
+       "slug": "recruiting-administrator",
+       "name": "Recruiting Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16263,8 +16511,16 @@
       "resource_plan"
      ],
      "groups": [
-      "resource-manager",
-      "project-resource-manager"
+      {
+       "slug": "resource-manager",
+       "name": "Resource Manager",
+       "in_map": true
+      },
+      {
+       "slug": "project-resource-manager",
+       "name": "Project Resource Manager",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16277,8 +16533,16 @@
       "revenue_rec"
      ],
      "groups": [
-      "revenue-accountant",
-      "revenue-specialist"
+      {
+       "slug": "revenue-accountant",
+       "name": "Revenue Accountant",
+       "in_map": true
+      },
+      {
+       "slug": "revenue-specialist",
+       "name": "Revenue Specialist",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16292,9 +16556,21 @@
       "service_accounts"
      ],
      "groups": [
-      "security-administrator",
-      "security-auditor",
-      "integration-system-user-issg"
+      {
+       "slug": "security-administrator",
+       "name": "Security Administrator",
+       "in_map": false
+      },
+      {
+       "slug": "security-auditor",
+       "name": "Security Auditor",
+       "in_map": false
+      },
+      {
+       "slug": "integration-system-user-issg",
+       "name": "Integration System User (ISSG)",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16307,8 +16583,16 @@
       "config_change"
      ],
      "groups": [
-      "security-configurator",
-      "business-process-administrator"
+      {
+       "slug": "security-configurator",
+       "name": "Security Configurator",
+       "in_map": false
+      },
+      {
+       "slug": "business-process-administrator",
+       "name": "Business Process Administrator",
+       "in_map": false
+      }
      ]
     },
     {
@@ -16322,7 +16606,11 @@
       "supplier_review"
      ],
      "groups": [
-      "supplier-administrator"
+      {
+       "slug": "supplier-administrator",
+       "name": "Supplier Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16335,7 +16623,11 @@
       "performance_review"
      ],
      "groups": [
-      "talent-administrator"
+      {
+       "slug": "talent-administrator",
+       "name": "Talent Administrator",
+       "in_map": true
+      }
      ]
     },
     {
@@ -16348,8 +16640,16 @@
       "payment_release"
      ],
      "groups": [
-      "treasurer",
-      "cash-manager"
+      {
+       "slug": "treasurer",
+       "name": "Treasurer",
+       "in_map": true
+      },
+      {
+       "slug": "cash-manager",
+       "name": "Cash Manager",
+       "in_map": false
+      }
      ]
     }
    ]
