@@ -1,0 +1,7 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_PRO_UK01,Producer UK01 - London retail,Producer,"Producer code; the person is on the worker record, the code carries the commission split"
+IB_PRO_UK02,Producer UK02 - London retail,Producer,
+IB_PRO_UK03,Producer UK03 - wholesale,Producer,
+IB_PRO_US01,Producer US01 - New York MGA,Producer,
+IB_PRO_US02,Producer US02 - Dallas MGA,Producer,
+IB_PRO_HOUSE,House account,Producer,Business with no producer: no commission split

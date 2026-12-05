@@ -1,0 +1,15 @@
+Organization ID,Name,Custom organization type,Superior,Owning company,Market,Site location,Lettable area (sq ft),Ownership
+RE_PROP_ALL,All properties,Property,,,,,,
+RE_PROP_OFFICE,Office,Property,RE_PROP_ALL,,,,,
+RE_PROP_INDUSTRIAL,Industrial and logistics,Property,RE_PROP_ALL,,,,,
+RE_PROP_RESI,Residential,Property,RE_PROP_ALL,,,,,
+RE_PROP_RETAIL,Retail,Property,RE_PROP_ALL,,,,,
+RE_PROP_HARBOUR,Harbour Point Tower,Property,RE_PROP_OFFICE,RE_CO_REIT,RE_RG_US_NE,RE_LOC_HARBOUR,640000,"Wholly owned; ground lease on the plot to 2090"
+RE_PROP_CANAL,Canal Street Offices,Property,RE_PROP_OFFICE,RE_CO_REIT,RE_RG_US_MW,RE_LOC_CANAL,210000,Wholly owned freehold
+RE_PROP_THAMES,Thameside House,Property,RE_PROP_OFFICE,RE_CO_UK,RE_RG_UK_LON,RE_LOC_THAMES,180000,Wholly owned freehold
+RE_PROP_FLEET,Fleet Yard Offices,Property,RE_PROP_OFFICE,RE_CO_UK,RE_RG_UK_LON,RE_LOC_THAMES,95000,Wholly owned long leasehold; single tenant
+RE_PROP_LAKESIDE,Lakeside Logistics Centre,Property,RE_PROP_INDUSTRIAL,RE_CO_REIT,RE_RG_US_MW,RE_LOC_LAKESIDE,820000,Wholly owned freehold
+RE_PROP_MIDLANDS,Midlands Gateway Logistics Park,Property,RE_PROP_INDUSTRIAL,RE_CO_UK,RE_RG_UK_MID,RE_LOC_LON,1100000,50% joint venture with an outside partner; consolidated
+RE_PROP_NORTHGATE,Northgate development site,Property,RE_PROP_INDUSTRIAL,RE_CO_REIT,RE_RG_US_MW,RE_LOC_LAKESIDE,450000,Wholly owned land; logistics building under construction
+RE_PROP_RIVERSIDE,Riverside Apartments,Property,RE_PROP_RESI,RE_CO_FUND3,RE_RG_US_S,RE_LOC_RIVERSIDE,310000,Owned by Fund III; 320 apartments
+RE_PROP_MARKET,Market Square Shopping Centre,Property,RE_PROP_RETAIL,RE_CO_FUND3,RE_RG_US_S,RE_LOC_MARKET,260000,Owned by Fund III; open-air centre with one anchor

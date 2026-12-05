@@ -1,0 +1,8 @@
+Rule ID,Name,Condition
+IB_ER_UK_STAFF,UK salaried employees not on producer commission,"Company is Example Risk Partners Ltd, the job family is not Producers and the worker type is not Apprentice"
+IB_ER_UK_PRODUCERS,UK producers,Company is Example Risk Partners Ltd and the job family is Producers
+IB_ER_UK_APPRENTICE,UK apprentices,Company is Example Risk Partners Ltd and the worker type is Apprentice
+IB_ER_US_STAFF,US exempt employees outside producers and underwriting,"Company is Example Specialty Underwriting LLC, the job family is not Producers or Underwriting (MGA), and the job profile is exempt"
+IB_ER_US_HOURLY,US non-exempt employees,Company is Example Specialty Underwriting LLC and the job profile is non-exempt
+IB_ER_US_PRODUCERS,US MGA producers,Company is Example Specialty Underwriting LLC and the job family is Producers
+IB_ER_US_UW,MGA underwriters,"Company is Example Specialty Underwriting LLC, the job family is Underwriting (MGA) and the job profile is exempt"

@@ -1,0 +1,189 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,EXC Finance Setup Admin,View and modify,None
+Set Up: Accounts,EXC Controller,View only,None
+Set Up: Accounting Rules,EXC Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,EXC Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,EXC Finance Setup Admin,View and modify,None
+Set Up: Currencies,EXC Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,EXC Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,EXC Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,EXC Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,EXC Finance Setup Admin,View and modify,None
+Set Up: Sale Item,EXC Finance Setup Admin,View and modify,None
+Set Up: Sale Item,EXC Insurance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,EXC Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,EXC Revenue Accountant,View and modify,None
+Set Up: Advanced Revenue Allocations,EXC Revenue Accountant,View and modify,None
+Set Up: Account Certifications,EXC Controller,View and modify,None
+Set Up: Bank Reconciliation,EXC Controller,View and modify,None
+Set Up: Consolidation,EXC Controller,View and modify,None
+Set Up: Tax,EXC Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,EXC Revenue Accountant,View only,None
+Process: Customer Contract - View,EXC Insurance Integrations,None,Get and put
+Process: Revenue Schedule - View,EXC Revenue Accountant,View only,None
+Process: Revenue Schedule - View,EXC Finance Auditor,View only,None
+Process: Billing Schedule - View,EXC Billing Specialist,View only,None
+Process: Customer Invoice - View,EXC Billing Specialist,View only,None
+Process: Customer Invoice - View,EXC Collections Specialist,View only,None
+Process: Customer Invoice - Collections,EXC Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,EXC Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,EXC Insurance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,EXC Collections Specialist,View and modify,None
+Process: Supplier Invoice,EXC AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,EXC AP Specialist,View and modify,None
+Process: Bank Reconciliation,EXC Accountant,View and modify,None
+Process: Bank Statement - View,EXC Accountant,View only,None
+Process: Accounting Center,EXC Insurance Integrations,None,Get and put
+Process: Accounting Center,EXC Accountant,View only,None
+Process: Intercompany,EXC Accountant,View and modify,None
+Process: Accounting Adjustment - View,EXC Accountant,View only,None
+Process: Business Asset Accounting,EXC Accountant,View and modify,None
+Reports: Financial Accounting,EXC Accountant,View only,None
+Reports: Financial Accounting,EXC Controller,View only,None
+Reports: Financial Accounting,EXC CFO,View only,None
+Reports: Financial Accounting,EXC Finance Auditor,View only,None
+Reports: Revenue,EXC Revenue Accountant,View only,None
+Reports: Revenue,EXC CFO,View only,None
+Reports: Billing,EXC Billing Specialist,View only,None
+Reports: Customer,EXC Collections Specialist,View only,None
+Reports: Organization Customer Contract,EXC Revenue Accountant,View only,None
+Reports: Banking,EXC Controller,View only,None
+Reports: Currency Rates,EXC Accountant,View only,None
+Customer Central Webservice,EXC Insurance Integrations,None,Get and put
+Manage: Company,EXC Tenant Build Team,View and modify,None
+Manage: Location,EXC Tenant Build Team,View and modify,None
+Manage: Cost Center,EXC Tenant Build Team,View and modify,None
+Maintain: Org Designs,EXC Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,EXC Tenant Build Team,View and modify,None
+Manage: Region,EXC Tenant Build Team,View and modify,None
+Manage: Custom Organization,EXC Tenant Build Team,View and modify,None
+Set Up: Spend Categories,EXC Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,EXC Tenant Build Team,View and modify,None
+Set Up: Customer Categories,EXC Tenant Build Team,View and modify,None
+Job Information,EXC Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,EXC Tenant Build Team,View and modify,None
+Security Configuration,EXC Tenant Build Team,View and modify,None
+Business Process Administration,EXC Tenant Build Team,View and modify,None
+Custom Field Management,EXC Tenant Build Team,View and modify,None
+Custom Report Creation,EXC Tenant Build Team,View and modify,None
+Integration Configuration,EXC Tenant Build Team,View and modify,None
+Manage: Project,EXC Tenant Build Team,View and modify,None
+Manage: Project,EXC Accountant,View and modify,None
+Manage: Project,EXC Controller,View only,None
+Manage: Company,EXC Finance Setup Admin,View and modify,None
+Manage: Cost Center,EXC Finance Setup Admin,View and modify,None
+Maintain: Org Designs,EXC Finance Setup Admin,View and modify,None
+Manage: Region,EXC Finance Setup Admin,View and modify,None
+Manage: Custom Organization,EXC Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,EXC Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,EXC Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,EXC Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,EXC Tenant Build Team,View and modify,None
+Security Configuration,EXC Security Administrator,View and modify,None
+Set Up: Assignable Roles,EXC Security Administrator,View and modify,None
+Business Process Administration,EXC Security Administrator,View and modify,None
+Integration Configuration,EXC Security Administrator,View and modify,None
+Custom Report Creation,EXC Report Writer,View and modify,None
+Custom Field Management,EXC Report Writer,View and modify,None
+Manage: Location,EXC HR Administrator,View and modify,None
+Manage: Supervisory Organization,EXC HR Administrator,View and modify,None
+Job Information,EXC HR Administrator,View and modify,None
+Set Up: Job,EXC HR Administrator,View and modify,None
+Set Up: Job,EXC Tenant Build Team,View and modify,None
+Set Up: Compensation General,EXC Compensation Partner,View only,None
+Set Up: Compensation General,EXC HR Administrator,View and modify,None
+Set Up: Compensation General,EXC Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,EXC HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,EXC Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,EXC HR Administrator,View and modify,None
+Set Up: Compensation Packages,EXC Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,EXC HR Administrator,View and modify,None
+Set Up: Merit and Bonus,EXC Tenant Build Team,View and modify,None
+Set Up: Stock,EXC HR Administrator,View and modify,None
+Set Up: Stock,EXC Tenant Build Team,View and modify,None
+Set Up: Time Tracking,EXC HR Administrator,View and modify,None
+Set Up: Time Tracking,EXC Tenant Build Team,View and modify,None
+Set Up: Calendar,EXC HR Administrator,View and modify,None
+Set Up: Calendar,EXC Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),EXC Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),EXC HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),EXC Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,EXC HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,EXC Tenant Build Team,View and modify,None
+Set Up: Onboarding,EXC HR Administrator,View and modify,None
+Set Up: Onboarding,EXC Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,EXC HR Administrator,View and modify,None
+Set Up: Skills and Experience,EXC Tenant Build Team,View and modify,None
+Set Up: Goals,EXC HR Administrator,View and modify,None
+Set Up: Goals,EXC Tenant Build Team,View and modify,None
+Worker Data: Terminations,EXC HR Partner,View and modify,None
+Worker Data: Terminations,EXC HR Administrator,View and modify,None
+Worker Data: Terminations,EXC Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,EXC HR Partner,View and modify,None
+Worker Data: Probation Periods,EXC HR Administrator,View and modify,None
+Worker Data: Leave of Absence,EXC Absence Partner,View and modify,None
+Worker Data: Leave of Absence,EXC HR Administrator,View and modify,None
+Worker Data: Leave of Absence,EXC Tenant Build Team,View and modify,None
+Worker Data: All Positions,EXC HR Partner,View and modify,None
+Worker Data: All Positions,EXC Manager,View only,None
+Worker Data: All Positions,EXC Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,EXC HR Partner,View and modify,None
+Worker Data: Current Staffing Information,EXC Manager,View only,None
+Worker Data: Current Staffing Information,EXC Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,EXC People Integrations,None,Get only
+Worker Data: Compensation Pay Range,EXC Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,EXC Manager,View only,None
+Worker Data: Compensation Management,EXC Compensation Partner,View and modify,None
+Worker Data: Compensation Management,EXC People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),EXC Manager,View only,None
+Worker Data: Time Off (Time Off Balances),EXC Absence Partner,View only,None
+Worker Data: Skills and Experience,EXC Manager,View only,None
+Worker Data: Skills and Experience,EXC HR Partner,View and modify,None
+Worker Data: Performance Reviews,EXC Manager,View and modify,None
+Worker Data: Performance Reviews,EXC HR Partner,View only,None
+Worker Data: Employee Goals,EXC Manager,View and modify,None
+Worker Data: Onboarding,EXC HR Partner,View only,None
+Worker Data: Background Check Status,EXC HR Partner,View only,None
+Worker Data: Background Check Status,EXC People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),EXC People Integrations,None,Get only
+Worker Data: Benefit Eligibility,EXC HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,EXC Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,EXC HR Partner,View only,None
+Process: Accounting Center,EXC Reinsurance Accountant,View and modify,None
+Process: Accounting Center,EXC Appointed Actuary,View and modify,None
+Process: Accounting Center,EXC Statutory Accountant,View only,None
+Process: Accounting Adjustment - View,EXC Statutory Accountant,View only,None
+Reports: Financial Accounting,EXC Statutory Accountant,View only,None
+Reports: Financial Accounting,EXC Reinsurance Accountant,View only,None
+Reports: Financial Accounting,EXC Appointed Actuary,View only,None
+Reports: Financial Accounting,EXC Regulatory Examiner,View only,None
+Process: Revenue Schedule - View,EXC Regulatory Examiner,View only,None
+Process: Bank Statement - View,EXC Regulatory Examiner,View only,None
+Process: Intercompany,EXC Reinsurance Accountant,View and modify,None
+Set Up: Ledger and Book,EXC Statutory Accountant,View only,None
+Set Up: Skills and Experience,EXC Licensing Specialist,View only,None
+Worker Data: Skills and Experience,EXC Licensing Specialist,View and modify,None
+Worker Data: Skills and Experience,EXC People Integrations,None,Get and put
+Person Data: Certifications,EXC Licensing Specialist,View and modify,None
+Person Data: Certifications,EXC HR Partner,View only,None
+Person Data: Certifications,EXC Manager,View only,None
+Person Data: Certifications,EXC People Integrations,None,Get and put
+Person Data: Licenses,EXC Licensing Specialist,View and modify,None
+Person Data: Licenses,EXC People Integrations,None,Get and put
+Person Data: Learning,EXC Licensing Specialist,View only,None
+Person Data: Learning,EXC People Integrations,None,Get and put
+Reports: Learning Record,EXC Licensing Specialist,View only,None
+Set Up: Learning,EXC HR Administrator,View and modify,None
+Set Up: Learning,EXC Tenant Build Team,View and modify,None
+Set Up: Recruiting,EXC HR Administrator,View and modify,None
+Set Up: Recruiting,EXC Tenant Build Team,View and modify,None
+Pre-Hire Data: Background Check Status,EXC HR Partner,View only,None
+Pre-Hire Data: Background Check Status,EXC People Integrations,None,Get and put
+Set Up: Succession,EXC HR Administrator,View and modify,None
+Set Up: Succession,EXC Tenant Build Team,View and modify,None
+Worker Data: Succession,EXC HR Partner,View and modify,None
+Worker Data: Contingent Worker Assignment Details,EXC HR Partner,View and modify,None
+Worker Data: Contingent Worker Assignment Details,EXC Manager,View only,None
+Request: One-Time Payment,EXC Manager,View and modify,None
+Request: One-Time Payment,EXC Compensation Partner,View and modify,None
+Process: Supplier Invoice,EXC Cost Center Manager,View only,None

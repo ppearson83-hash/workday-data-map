@@ -1,0 +1,20 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Head of financial planning,cost_centers.csv,"Payroll and operating expense lines, and capital assets"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Head of distribution,regions.csv,Fee revenue and distribution costs (where the client is served from)
+Client segment,Custom organization (Client segment),,Custom,Head of distribution,client_segments.csv,Fee revenue and distribution costs
+Fund,Fund,FUND,Delivered,Head of product governance,funds.csv,"Management and performance fee revenue, fee receivables, rebates, fund expense caps and seed investments"
+Share class,Custom worktag (Share class),,Custom,Head of product governance,share_classes.csv,Management fee revenue and distribution rebates (fee rates differ by class)
+Product strategy,Custom worktag (Product strategy),,Custom,Chief investment officer,product_strategies.csv,Fee revenue and investment team costs
+Portfolio book,Custom worktag (Portfolio book),,Custom,Group treasurer,portfolio_books.csv,"Seed investments, seed loans, derivatives and treasury deposits"
+Branch,Custom worktag (Branch),,Custom,Group financial controller,branches.csv,"Every line in the Luxembourg company, so the Frankfurt branch has its own accounts"
+Credit stage,Custom worktag (Credit stage),,Custom,Head of risk,credit_stages.csv,Seed loans and the expected credit loss allowance
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Head of fee billing,revenue_categories.csv,Revenue and fee receivables
+Sales item,Sales item,SALES_ITEM,Delivered,Head of fee billing,sales_items.csv,Revenue
+Customer,Customer,CUSTOMER,Delivered,Head of fee billing,customers.csv,"Counterparty on receivables, revenue and seed loans: each fund and each institutional client is a customer"
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Head of fee billing,customer_contracts.csv,Revenue and fee receivables (one per management agreement or investment management agreement)
+Project,Project,PROJECT,Delivered,Head of product development,projects.csv,Fund launch costs and seed commitments
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

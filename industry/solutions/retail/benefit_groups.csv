@@ -1,0 +1,6 @@
+Benefit group ID,Name,Who,What they get
+RTL_BG_US_FT,US benefits-eligible,"US employees averaging 30 or more hours a week over the 12-month measurement period, and all salaried","Medical, dental and vision through the broker; 401(k) with 3% match; life cover"
+RTL_BG_US_PT,US part time,US hourly employees averaging under 30 hours,"401(k) after 1,000 hours in a year; employee assistance programme"
+RTL_BG_US_SEASONAL,US seasonal,US seasonal employees,Statutory cover only; hours count towards the next measurement period if rehired
+RTL_BG_UK,UK employees,All UK employees,Workplace pension auto-enrolment at 3% employer once earnings pass the trigger; life cover for salaried
+RTL_BG_DISCOUNT,Colleague discount,Every employee,30% merchandise discount (15% for seasonal workers); not for contingent workers

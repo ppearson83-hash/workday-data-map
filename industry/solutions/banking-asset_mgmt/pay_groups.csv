@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+AM_PG_UK,UK monthly,AM_CO_UK,Monthly,External payroll provider (UK)
+AM_PG_LU,Luxembourg monthly,AM_CO_LU,Monthly,External payroll provider (Luxembourg)
+AM_PG_DE,Frankfurt branch monthly,AM_CO_LU,Monthly,External payroll provider (Germany)
+AM_PG_US,US semi-monthly,AM_CO_US,Semi-monthly,External payroll provider (US)

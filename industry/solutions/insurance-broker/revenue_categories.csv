@@ -1,0 +1,12 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+IB_RC_BROKERAGE,Brokerage commission,Commission income,4000,
+IB_RC_WHOLESALE,Wholesale commission,Commission income,4010,
+IB_RC_MGA,MGA binding authority commission,Commission income,4020,
+IB_RC_FEES,Client fees in lieu of commission,Fee income,4030,2100
+IB_RC_CONTINGENT,Contingent commission,Variable commission,4040,
+IB_RC_PROFIT,Binder profit commission,Variable commission,4050,
+IB_RC_CLAIMSFEE,Claims handling fees,Fee income,4060,
+IB_RC_CAPTIVE,Captive management fees,Fee income,4070,2100
+IB_RC_CONSULT,Risk consulting,Fee income,4080,2100
+IB_RC_PREMIUM,Cell company earned premium,Insurance revenue,4100,2500
+IB_RC_FIDINT,Interest on client money,Investment income,4210,

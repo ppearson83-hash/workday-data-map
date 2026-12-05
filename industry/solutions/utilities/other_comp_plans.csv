@@ -1,0 +1,13 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+UTIL_SAL_US,Salary,US base salary,USD,Pay range of the grade,Non-represented US employees
+UTIL_SAL_CA,Salary,Canada base salary,CAD,Pay range of the grade,Non-represented employees of the hydro company
+UTIL_HR_L101,Hourly,Local 101 wage scale,USD,Step rate in the agreement for the classification and step,Employees covered by local 101
+UTIL_HR_L202,Hourly,Local 202 wage scale,USD,Step rate in the agreement for the classification and step,Employees covered by local 202
+UTIL_HR_HYDRO,Hourly,Hydro plant wage scale (Canada),CAD,Step rate in the hydro agreement,Sample River hydro employees
+UTIL_HR_TEMP,Hourly,Temporary helper rate,USD,22 per hour,Temporary and seasonal employees
+UTIL_ALW_SHIFT_EVE,Allowance,Evening shift differential,USD,2.00 per hour worked on an evening shift,Employees on rotating shift schedules
+UTIL_ALW_SHIFT_NIGHT,Allowance,Night shift differential,USD,3.50 per hour worked on a night shift,Employees on rotating shift schedules
+UTIL_ALW_STANDBY,Allowance,Standby allowance,USD,350 per standby week,Crews on the standby rota
+UTIL_ALW_CERT,Allowance,Operator certification premium,USD,5% of base rate while the certification is current,System operators with the reliability operator certification; water operators with the higher plant class licence
+UTIL_ALW_TOOLS,Allowance,Tool and boot allowance,USD,600 per year,Craft employees
+UTIL_ALW_STORM_MEAL,Allowance,Storm meal and rest allowance,USD,25 per meal period worked on storm duty,Anyone called out on a declared storm

@@ -1,0 +1,6 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+AM_JFG_INV,Investments,"Portfolio management, research and dealing jobs.",AM_JF_PM;AM_JF_RESEARCH;AM_JF_DEAL,2000-01-01,no
+AM_JFG_DIST,Distribution and product,Client-facing and fund governance jobs.,AM_JF_DIST;AM_JF_PRODUCT,2000-01-01,no
+AM_JFG_OPS,Operations and technology,Investment operations and technology jobs.,AM_JF_INVOPS;AM_JF_TECH,2000-01-01,no
+AM_JFG_CTRL,Control functions,Risk and compliance jobs; independent of the business they oversee.,AM_JF_RISK;AM_JF_COMPL,2000-01-01,no
+AM_JFG_CORP,Corporate,"Leadership, finance, people and legal jobs.",AM_JF_EXEC;AM_JF_ACCT;AM_JF_FEES;AM_JF_TREAS;AM_JF_PEOPLE;AM_JF_LEGAL,2000-01-01,no

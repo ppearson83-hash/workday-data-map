@@ -104,7 +104,8 @@ export class TenantConnections extends DurableObject {
   async setCreds(id, binding, creds, status, by, action, expect) { return this.core.setCreds(id, binding, creds, status, by, action, expect); }
   async claimState(h, exp) { return this.core.claimState(h, exp); }
   async isClaimed(h) { return this.core.isClaimed(h); }
-  async markPerson(id, by) { return this.core.markPerson(id, by); }
+  async markPerson(id, by, hashes, action) { return this.core.markPerson(id, by, hashes, action); }
+  async isPersonToken(hashes) { return this.core.isPersonToken(hashes); }
   async recordTest(id, status, note, by, person, expect) { return this.core.recordTest(id, status, note, by, person, expect); }
   async setDefault(id, by) { return this.core.setDefault(id, by); }
   async remove(id, by) { return this.core.remove(id, by); }

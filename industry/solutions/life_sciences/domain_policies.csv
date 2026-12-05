@@ -1,0 +1,189 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,LS Finance Setup Admin,View and modify,None
+Set Up: Accounts,LS Controller,View only,None
+Set Up: Accounting Rules,LS Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,LS Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,LS Tax Manager,View only,None
+Set Up: Fiscal Schedule,LS Finance Setup Admin,View and modify,None
+Set Up: Currencies,LS Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,LS Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,LS Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,LS Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,LS Finance Setup Admin,View and modify,None
+Set Up: Sale Item,LS Finance Setup Admin,View and modify,None
+Set Up: Sale Item,LS Finance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,LS Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,LS Revenue Accountant,View and modify,None
+Set Up: Advanced Revenue Allocations,LS Revenue Accountant,View and modify,None
+Set Up: Account Certifications,LS Controller,View and modify,None
+Set Up: Bank Reconciliation,LS Controller,View and modify,None
+Set Up: Consolidation,LS Controller,View and modify,None
+Set Up: Tax,LS Finance Setup Admin,View and modify,None
+Set Up: Tax,LS Tax Manager,View and modify,None
+Process: Customer Contract - View,LS Revenue Accountant,View only,None
+Process: Customer Contract - View,LS Finance Integrations,None,Get and put
+Process: Revenue Schedule - View,LS Revenue Accountant,View only,None
+Process: Revenue Schedule - View,LS Finance Auditor,View only,None
+Process: Billing Schedule - View,LS Billing Specialist,View only,None
+Process: Customer Invoice - View,LS Billing Specialist,View only,None
+Process: Customer Invoice - View,LS Collections Specialist,View only,None
+Process: Customer Invoice - Collections,LS Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,LS Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,LS Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,LS Collections Specialist,View and modify,None
+Process: Supplier Invoice,LS AP Specialist,View and modify,None
+Process: Supplier Invoice,LS Clinical Finance,View only,None
+Process: Supplier Invoice Payment/Settlement,LS AP Specialist,View and modify,None
+Process: Bank Reconciliation,LS Accountant,View and modify,None
+Process: Bank Statement - View,LS Accountant,View only,None
+Process: Accounting Center,LS Finance Integrations,None,Get and put
+Process: Accounting Center,LS Accountant,View only,None
+Process: Accounting Center,LS Clinical Finance,View only,None
+Process: Intercompany,LS Accountant,View and modify,None
+Process: Accounting Adjustment - View,LS Accountant,View only,None
+Process: Business Asset Accounting,LS Accountant,View and modify,None
+Reports: Financial Accounting,LS Accountant,View only,None
+Reports: Financial Accounting,LS Controller,View only,None
+Reports: Financial Accounting,LS CFO,View only,None
+Reports: Financial Accounting,LS Finance Auditor,View only,None
+Reports: Financial Accounting,LS Tax Manager,View only,None
+Reports: Revenue,LS Revenue Accountant,View only,None
+Reports: Revenue,LS CFO,View only,None
+Reports: Billing,LS Billing Specialist,View only,None
+Reports: Customer,LS Collections Specialist,View only,None
+Reports: Organization Customer Contract,LS Revenue Accountant,View only,None
+Reports: Banking,LS Controller,View only,None
+Reports: Currency Rates,LS Accountant,View only,None
+Reports: Projects,LS Clinical Finance,View only,None
+Reports: Projects,LS Tax Manager,View only,None
+Reports: Projects,LS CFO,View only,None
+Customer Central Webservice,LS Finance Integrations,None,Get and put
+Manage: Company,LS Tenant Build Team,View and modify,None
+Manage: Location,LS Tenant Build Team,View and modify,None
+Manage: Cost Center,LS Tenant Build Team,View and modify,None
+Maintain: Org Designs,LS Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,LS Tenant Build Team,View and modify,None
+Manage: Region,LS Tenant Build Team,View and modify,None
+Manage: Custom Organization,LS Tenant Build Team,View and modify,None
+Set Up: Spend Categories,LS Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,LS Tenant Build Team,View and modify,None
+Set Up: Customer Categories,LS Tenant Build Team,View and modify,None
+Job Information,LS Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,LS Tenant Build Team,View and modify,None
+Security Configuration,LS Tenant Build Team,View and modify,None
+Business Process Administration,LS Tenant Build Team,View and modify,None
+Custom Field Management,LS Tenant Build Team,View and modify,None
+Custom Report Creation,LS Tenant Build Team,View and modify,None
+Integration Configuration,LS Tenant Build Team,View and modify,None
+Manage: Project,LS Tenant Build Team,View and modify,None
+Manage: Project,LS Clinical Finance,View and modify,None
+Manage: Project,LS Accountant,View only,None
+Manage: Project,LS Controller,View only,None
+Manage: Company,LS Finance Setup Admin,View and modify,None
+Manage: Cost Center,LS Finance Setup Admin,View and modify,None
+Maintain: Org Designs,LS Finance Setup Admin,View and modify,None
+Manage: Region,LS Finance Setup Admin,View and modify,None
+Manage: Custom Organization,LS Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,LS Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,LS Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,LS Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,LS Tenant Build Team,View and modify,None
+Security Configuration,LS Security Administrator,View and modify,None
+Set Up: Assignable Roles,LS Security Administrator,View and modify,None
+Business Process Administration,LS Security Administrator,View and modify,None
+Integration Configuration,LS Security Administrator,View and modify,None
+Custom Report Creation,LS Report Writer,View and modify,None
+Custom Field Management,LS Report Writer,View and modify,None
+Manage: Location,LS HR Administrator,View and modify,None
+Manage: Supervisory Organization,LS HR Administrator,View and modify,None
+Job Information,LS HR Administrator,View and modify,None
+Set Up: Job,LS HR Administrator,View and modify,None
+Set Up: Job,LS Tenant Build Team,View and modify,None
+Set Up: Compensation General,LS Compensation Partner,View only,None
+Set Up: Compensation General,LS HR Administrator,View and modify,None
+Set Up: Compensation General,LS Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,LS HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,LS Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,LS HR Administrator,View and modify,None
+Set Up: Compensation Packages,LS Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,LS HR Administrator,View and modify,None
+Set Up: Merit and Bonus,LS Tenant Build Team,View and modify,None
+Set Up: Stock,LS HR Administrator,View and modify,None
+Set Up: Stock,LS Tenant Build Team,View and modify,None
+Set Up: Time Tracking,LS HR Administrator,View and modify,None
+Set Up: Time Tracking,LS Tenant Build Team,View and modify,None
+Set Up: Calendar,LS HR Administrator,View and modify,None
+Set Up: Calendar,LS Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),LS Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),LS HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),LS Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,LS HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,LS Tenant Build Team,View and modify,None
+Set Up: Onboarding,LS HR Administrator,View and modify,None
+Set Up: Onboarding,LS Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,LS HR Administrator,View and modify,None
+Set Up: Skills and Experience,LS Learning Administrator,View and modify,None
+Set Up: Skills and Experience,LS Tenant Build Team,View and modify,None
+Set Up: Goals,LS HR Administrator,View and modify,None
+Set Up: Goals,LS Tenant Build Team,View and modify,None
+Set Up: Learning,LS Learning Administrator,View and modify,None
+Set Up: Learning,LS Tenant Build Team,View and modify,None
+Manage: Learning Content,LS Learning Administrator,View and modify,None
+Manage: Learning Content,LS Tenant Build Team,View and modify,None
+Manage: Learning Content,LS Quality Integrations,None,Get and put
+Manage: Learning Certifications,LS Learning Administrator,View and modify,None
+Manage: Learning Certifications,LS Tenant Build Team,View and modify,None
+Manage: Learning Course Enrollments,LS Learning Administrator,View and modify,None
+Manage: Learning Course Enrollments,LS Tenant Build Team,View and modify,None
+Reports: Learning Record,LS Learning Administrator,View only,None
+Reports: Learning Record,LS Quality Assurance,View only,None
+Reports: Learning Record,LS GxP Inspection Viewer,View only,None
+Reports: Learning Record,LS Quality Integrations,None,Get only
+Person Data: Learning,LS Quality Assurance,View only,None
+Person Data: Learning,LS Manager,View only,None
+Person Data: Learning,LS GxP Inspection Viewer,View only,None
+Person Data: Learning,LS Quality Integrations,None,Get only
+Person Data: Certifications,LS HR Partner,View and modify,None
+Person Data: Certifications,LS Quality Assurance,View only,None
+Person Data: Certifications,LS GxP Inspection Viewer,View only,None
+Worker Data: Unions,LS HR Administrator,View and modify,None
+Worker Data: Unions,LS Tenant Build Team,View and modify,None
+Worker Data: Unions,LS HR Partner,View only,None
+Worker Data: Collective Agreements,LS HR Administrator,View and modify,None
+Worker Data: Collective Agreements,LS Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,LS HR Partner,View only,None
+Worker Data: Terminations,LS HR Partner,View and modify,None
+Worker Data: Terminations,LS HR Administrator,View and modify,None
+Worker Data: Terminations,LS Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,LS HR Partner,View and modify,None
+Worker Data: Probation Periods,LS HR Administrator,View and modify,None
+Worker Data: Leave of Absence,LS Absence Partner,View and modify,None
+Worker Data: Leave of Absence,LS HR Administrator,View and modify,None
+Worker Data: Leave of Absence,LS Tenant Build Team,View and modify,None
+Worker Data: All Positions,LS HR Partner,View and modify,None
+Worker Data: All Positions,LS Manager,View only,None
+Worker Data: All Positions,LS Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,LS HR Partner,View and modify,None
+Worker Data: Current Staffing Information,LS Manager,View only,None
+Worker Data: Current Staffing Information,LS Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,LS People Integrations,None,Get only
+Worker Data: Current Staffing Information,LS Quality Integrations,None,Get only
+Worker Data: Compensation Pay Range,LS Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,LS Manager,View only,None
+Worker Data: Compensation Management,LS Compensation Partner,View and modify,None
+Worker Data: Compensation Management,LS People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),LS Manager,View only,None
+Worker Data: Time Off (Time Off Balances),LS Absence Partner,View only,None
+Worker Data: Skills and Experience,LS Manager,View only,None
+Worker Data: Skills and Experience,LS HR Partner,View and modify,None
+Worker Data: Performance Reviews,LS Manager,View and modify,None
+Worker Data: Performance Reviews,LS HR Partner,View only,None
+Worker Data: Employee Goals,LS Manager,View and modify,None
+Worker Data: Onboarding,LS HR Partner,View only,None
+Worker Data: Onboarding,LS Learning Administrator,View only,None
+Worker Data: Background Check Status,LS HR Partner,View only,None
+Worker Data: Background Check Status,LS People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),LS People Integrations,None,Get only
+Worker Data: Benefit Eligibility,LS HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,LS Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,LS HR Partner,View only,None

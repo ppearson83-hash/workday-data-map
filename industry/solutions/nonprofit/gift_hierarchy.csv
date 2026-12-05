@@ -1,0 +1,6 @@
+Hierarchy ID,Name,Parent
+NFP_GFH_ALL,All gifts,
+NFP_GFH_MAJOR,Major gifts,NFP_GFH_ALL
+NFP_GFH_LEGACY,Legacies,NFP_GFH_ALL
+NFP_GFH_APPEAL,Appeals and regular giving,NFP_GFH_ALL
+NFP_GFH_CORP,Corporate partnerships and in-kind,NFP_GFH_ALL

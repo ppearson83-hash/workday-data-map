@@ -17,7 +17,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { seal, unseal } from '../mcp/live.js';
 import { verifyAccess, TEAM_DOMAIN, AUD_TAG } from './access.mjs';
-import { sealCreds, openCreds, logPseudonym } from './seal.mjs';
+import { sealCreds, openCreds, logPseudonym, personTokenHash } from './seal.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { HOST, TENANT, CALLBACK_PATH, sameDataCentre, authorizeUrl, tokenCall, pkcePair, probe, WorkdayAuthError } from './workday.mjs';
 import { pageHtml, messagePage, signinPage, MESSAGES } from './page.mjs';
@@ -178,10 +178,29 @@ function statusAfterSave(c, settings, secrets, cfg) {
   return secrets.refresh_token ? 'untested' : 'needs_credentials';
 }
 
+/**
+ * L1: the keyed hashes a refresh token is remembered by, under the current sealing key and (during a rotation) the old
+ * one, so a finding made before a key rotation still matches. Empty for no token.
+ */
+export function personHashes(cfg, c, token) {
+  if (!token) return [];
+  return [cfg.keys?.current, cfg.keys?.old].filter(Boolean).map((k) => personTokenHash(k, c.tenant, c.ui_host, String(token)));
+}
+/** Whether this refresh token was found to be a person's, on any connection. A broker must refuse it (CONN-002). */
+export async function isPersonToken(cfg, store, c, token) {
+  const h = personHashes(cfg, c, token);
+  return h.length > 0 && !!(await store.isPersonToken(h));
+}
+
 /** Run the probe and store the result (and a rotated refresh token). */
 async function runTest(cfg, store, c, email) {
   const settings = parseSettings(c), binding = bindingOf(c);
   const secrets = await secretsOf(cfg, store, c, email);
+  // L1: a token found to be a person's on another connection is marked here too, before anything else.
+  if (c.method === 'refresh_token' && c.person_check !== 'person' && (await isPersonToken(cfg, store, c, secrets.refresh_token))) {
+    await store.markPerson(c.id, email, personHashes(cfg, c, secrets.refresh_token).slice(0, 1), 'person_token_reused');
+    c = { ...c, person_check: 'person' };
+  }
   let res;
   if (c.method === 'isu_password') {
     res = settings.username && secrets.password ? await probe(c, { username: settings.username, password: secrets.password }) : { ok: false, note: 'No user name or password stored.' };
@@ -190,7 +209,11 @@ async function runTest(cfg, store, c, email) {
     res = client ? await probe(c, { client_id: client.id, client_secret: client.secret, refresh_token: secrets.refresh_token }) : { ok: false, note: 'No API client is set up for this connection.' };
   }
   // A person behind the token is recorded first and unconditionally: it only ever makes the connection less usable.
-  if (res.person === true && c.method === 'refresh_token') await store.markPerson(c.id, email);
+  // The mark follows the token (L1): the token tested and, if Workday rotated it, the new one are both remembered.
+  if (c.method === 'refresh_token' && (res.person === true || (res.refresh && c.person_check === 'person'))) {
+    await store.markPerson(c.id, email, [...personHashes(cfg, c, secrets.refresh_token), ...personHashes(cfg, c, res.refresh)].slice(0, 4),
+      res.person === true ? 'person_detected' : 'person_token_rotated');
+  }
   let used = c.creds;
   // Compare-and-swap on the blob we read: if another request rotated the token meanwhile, ours is not stored over it.
   if (res.refresh) {
@@ -285,6 +308,12 @@ async function save(cfg, store, f, email) {
   const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
   if (!saved) return back('changed_meanwhile', id);
   audit(cfg, old ? 'updated' : 'added', id, email, old && !same ? { secrets_cleared: true } : {});
+  // L1: a refresh token already found to be a person's is marked again at once, whatever a later test can or cannot
+  // see (a 403 from workers/me may only mean a missing scope). Checked before the test, so it is never eligible.
+  if (method === 'refresh_token' && !secretsSame && secrets.refresh_token && (await isPersonToken(cfg, store, c, secrets.refresh_token))) {
+    await store.markPerson(id, email, personHashes(cfg, c, secrets.refresh_token).slice(0, 1), 'person_token_reused');
+    audit(cfg, 'person_token_reused', id, email);
+  }
   if (status === 'untested') { const ok = await runTest(cfg, store, await store.get(id), email); return back(ok ? 'saved_tested' : 'saved_test_failed', id); }
   return back(status === 'needs_authorise' ? 'saved_authorise' : 'saved', id);
 }

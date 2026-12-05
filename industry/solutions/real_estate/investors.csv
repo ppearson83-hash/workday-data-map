@@ -1,0 +1,6 @@
+Investor ID,Worktag value ID,Name,Fund,Commitment (USD),Share of fund,Payment type,Notes
+RE_INV_001,RE_IW_001,Placeholder Teachers Pension Plan (example),RE_FD_FUND3,150000000,30%,Wire,Limited partner; quarterly distributions; W-9 on file
+RE_INV_002,RE_IW_002,Example University Endowment (example),RE_FD_FUND3,100000000,20%,Wire,Limited partner; tax-exempt; quarterly distributions
+RE_INV_003,RE_IW_003,Sample Sovereign Fund (example),RE_FD_FUND3,150000000,30%,Wire,Limited partner; foreign investor; withholding applies to distributions
+RE_INV_004,RE_IW_004,Example Estates REIT Inc (general partner),RE_FD_FUND3,100000000,20%,Wire,General partner commitment; eliminated on consolidation; earns the promote over an 8% preferred return
+RE_INV_005,RE_IW_005,Placeholder Logistics Partner (example),RE_FD_JVLOGI,60000000,50%,Wire,Joint venture partner; distributions after debt service each quarter

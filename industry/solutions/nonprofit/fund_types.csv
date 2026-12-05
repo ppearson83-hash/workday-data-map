@@ -1,0 +1,6 @@
+Fund type ID,Name,Restriction class,Notes
+NFP_FT_UNRESTRICTED,Unrestricted,NFP_RCL_NONE,
+NFP_FT_DESIGNATED,Board designated,NFP_RCL_NONE,The board can lift the designation; the donor never set it
+NFP_FT_PURPOSE,Purpose restricted,NFP_RCL_PURPOSE,
+NFP_FT_TIME,Time restricted,NFP_RCL_TIME,
+NFP_FT_ENDOWMENT,Perpetual endowment,NFP_RCL_PERPETUAL,

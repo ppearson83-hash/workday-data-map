@@ -1,0 +1,13 @@
+Job level ID,Name,Ladder,Grade
+HLT_JL_H1,H1 Associate (hourly),Hourly operations,HLT_GR_H1
+HLT_JL_H2,H2 Senior associate (hourly),Hourly operations,HLT_GR_H2
+HLT_JL_H3,H3 Lead (hourly),Hourly operations,HLT_GR_H3
+HLT_JL_P1,P1 Professional,Professional and clinical,HLT_GR_P1
+HLT_JL_P2,P2 Experienced professional,Professional and clinical,HLT_GR_P2
+HLT_JL_P3,P3 Senior professional or licensed clinician,Professional and clinical,HLT_GR_P3
+HLT_JL_P4,P4 Lead professional,Professional and clinical,HLT_GR_P4
+HLT_JL_P5,P5 Principal (credentialed actuary or physician),Professional and clinical,HLT_GR_P5
+HLT_JL_M1,M1 Manager,Management,HLT_GR_M1
+HLT_JL_M2,M2 Director,Management,HLT_GR_M2
+HLT_JL_M3,M3 Medical director or senior director,Management,HLT_GR_M3
+HLT_JL_E1,E1 Executive,Management,HLT_GR_E1

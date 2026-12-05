@@ -1,0 +1,6 @@
+Shift ID,Name,Description,Days worked,Country
+HLT_SH_DAY,Day shift,08:00 to 16:30 with a 30-minute meal break,Monday;Tuesday;Wednesday;Thursday;Friday,US
+HLT_SH_EVENING,Evening shift,11:30 to 20:00 with a 30-minute meal break,Monday;Tuesday;Wednesday;Thursday;Friday,US
+HLT_SH_WEEKEND,Weekend shift,08:00 to 20:00 split into two six-hour shifts,Saturday;Sunday,US
+HLT_SH_CLIN_ONCALL,Clinical on-call weekend,On call 08:00 Saturday to 08:00 Monday for urgent reviews,Saturday;Sunday,US
+HLT_SH_MNL_NIGHT,Manila night shift,21:00 to 06:00 with a one-hour meal break,Monday;Tuesday;Wednesday;Thursday;Friday,PH

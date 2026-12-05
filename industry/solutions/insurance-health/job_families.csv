@@ -1,0 +1,14 @@
+Job family ID,Name,Summary,Effective date,Inactive
+HLT_JF_CLINICAL,Clinical review and care,Reviews requests for care and manages members with complex needs.,2000-01-01,no
+HLT_JF_PHARMACY,Pharmacy,Runs the drug list and pharmacy programmes.,2000-01-01,no
+HLT_JF_CLAIMS,Claims and payment integrity,Pays claims correctly and recovers what was paid wrongly.,2000-01-01,no
+HLT_JF_SERVICE,Member and provider services,Answers members and providers.,2000-01-01,no
+HLT_JF_SALES,Sales and account management,Sells and renews group and individual cover.,2000-01-01,no
+HLT_JF_NETWORK,Provider network,Contracts with providers and keeps the network adequate.,2000-01-01,no
+HLT_JF_ACTUARIAL,Actuarial and underwriting,"Prices cover, sets reserves and signs the actuarial opinion.",2000-01-01,no
+HLT_JF_ACCT,Accounting,Keeps the books and closes the period.,2000-01-01,no
+HLT_JF_PREMIUM,Premium billing and receivables,Reconciles premium and bills self-funded employers.,2000-01-01,no
+HLT_JF_FPA,Planning and analysis,Plans and explains medical cost and admin trends.,2000-01-01,no
+HLT_JF_PEOPLE,People,Hires and looks after staff.,2000-01-01,no
+HLT_JF_COMPLIANCE,Legal and compliance,"Keeps the plans compliant with regulators, privacy law and contracts.",2000-01-01,no
+HLT_JF_TECH,Technology,Builds and runs the claims and member platforms.,2000-01-01,no

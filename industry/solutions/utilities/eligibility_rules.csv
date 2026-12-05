@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+UTIL_ER_L101,Local 101 field and plant,Job classification is UTIL_JCL_LOCAL101 and the work schedule is not UTIL_WS_CTRL_ROT
+UTIL_ER_L101_CTRL,Local 101 control room (24/7),Job classification is UTIL_JCL_LOCAL101 and the work schedule is UTIL_WS_CTRL_ROT
+UTIL_ER_L202,Local 202 members,"Job classification is UTIL_JCL_LOCAL202 (gas field, water treatment and water meters)"
+UTIL_ER_HYDRO_REP,Hydro plant represented (Canada),Company is UTIL_CO_HYDRO and job classification is UTIL_JCL_HYDRO_CA
+UTIL_ER_CA_NONREP,Hydro plant non-represented (Canada),Company is UTIL_CO_HYDRO and job classification is UTIL_JCL_NONREP
+UTIL_ER_NONREP,Non-represented US,Job classification is UTIL_JCL_NONREP and the country is the US

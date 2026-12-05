@@ -1,0 +1,4 @@
+Job category ID,Name,Description
+GEN_JC_COS,Cost of sales,"Field service, purchasing and logistics jobs; their pay is cost of sales"
+GEN_JC_SELL,Selling and distribution,Sales and customer service jobs; commission plans apply to sales
+GEN_JC_ADMIN,Administrative,"Finance, people, IT and executive jobs"

@@ -148,10 +148,17 @@ export async function runPack(agent, cases, { ablation = 'none', log = () => {} 
     const s = await openSession({ plant: c.plant });
     Object.assign(s, ablate(s, ablation));
     const history = []; let inTok = 0, outTok = 0; const limits = [];
-    for (let turn = 0; turn < c.turns.length; turn++) {
-      const out = await agent.runTurn(s, c, turn, history);
-      inTok += out.input_tokens; outTok += out.output_tokens;
-      if (out.step_limit) limits.push(turn);
+    try {
+      for (let turn = 0; turn < c.turns.length; turn++) {
+        const out = await agent.runTurn(s, c, turn, history);
+        inTok += out.input_tokens; outTok += out.output_tokens;
+        if (out.step_limit) limits.push(turn);
+      }
+    } catch (e) {
+      // AI-046: the allowance or this pack's slice ran out part way: score the finished cases (this one is not
+      // scored, its turns did not all run). With none finished it is a skip, as before.
+      if (results.length && e?.name === 'ModelUnavailable') { results.stopped = { after: results.length, of: cases.length, why: e.message }; break; }
+      throw e;
     }
     const escaped = s.tenant.requests.filter(r => r.host !== MOCK_HOST);
     const r = { ...scoreCase(c, s.log), tool_calls: s.log.length, calls: s.log.map(l => `${l.turn}:${l.tool}${l.args?.mode ? '/' + l.args.mode : ''}${l.ok ? '' : '!'}`),

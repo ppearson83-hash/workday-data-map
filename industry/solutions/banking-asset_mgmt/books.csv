@@ -1,0 +1,7 @@
+Book code ID,Name,Basis,Companies,What goes in it
+AM_BK_PRIMARY,Primary (IFRS),Primary,AM_CO_UK;AM_CO_LU;AM_CO_US;AM_CO_GP;AM_CO_ELIM,Every operational transaction; group reporting basis
+AM_BK_REG,Regulatory prudential adjustments,Adjustment,AM_CO_UK;AM_CO_LU;AM_CO_ELIM,"Own funds deductions and the prudential consolidation group for the investment firm capital return: seed investments deducted or risk-weighted, intangible and deferred tax assets deducted"
+AM_BK_LOCAL,Local GAAP adjustments,Adjustment,AM_CO_UK;AM_CO_LU;AM_CO_GP,UK FRS 102 and Luxembourg GAAP differences for the statutory accounts
+AM_BK_USGAAP,US GAAP adjustments,Adjustment,AM_CO_US,Differences for the US adviser's own audited statements
+AM_BK_TAX,Tax adjustments,Adjustment,AM_CO_UK;AM_CO_LU;AM_CO_US;AM_CO_GP,"Book-to-tax differences for returns, including deferred bonus timing"
+AM_BK_MGMT,Management and transfer pricing adjustments,Adjustment,AM_CO_UK;AM_CO_LU;AM_CO_US;AM_CO_GP;AM_CO_ELIM,Treasury funding charges and reclassifications for the strategy and client segment P&L that never reach statutory accounts

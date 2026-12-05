@@ -1,0 +1,25 @@
+Group name,Type,Role,Comment
+LIFE Accountant,Role-based constrained,LIFE Accountant,"Posts journals and reconciles accounts, including the policy, reserve and separate account feeds, for their companies"
+LIFE Controller,Role-based constrained,LIFE Controller,Approves journals and closes periods for their companies
+LIFE Revenue Accountant,Role-based constrained,LIFE Revenue Accountant,Sets up group scheme contracts and runs revenue recognition for the insurers
+LIFE Billing Specialist,Role-based constrained,LIFE Billing Specialist,Creates scheme invoices and credit notes
+LIFE Collections Specialist,Role-based constrained,LIFE Collections Specialist,Applies scheme payments and works overdue accounts
+LIFE AP Specialist,Role-based constrained,LIFE AP Specialist,Enters supplier invoices and independent agent commission and runs payments
+LIFE Investment Accountant,Role-based constrained,LIFE Investment Accountant,Maintains funds and reconciles the separate accounts and investment feeds
+LIFE Cost Center Manager,Role-based constrained,LIFE Cost Center Manager,Approves spend for their cost centers
+LIFE Group Scheme Desk,User-based,,"Checks group scheme quotes, census and contract amendments before billing set-up"
+LIFE Actuarial Reviewer,User-based,,"Valuation actuaries who approve reserve, DAC and IFRS 17 batches before they post; cannot post journals"
+LIFE CFO,User-based,,Final approver above the thresholds on the business processes
+LIFE Finance Auditor,User-based,,Read-only access to accounting for auditors and the external actuarial reviewer
+LIFE Finance Setup Admin,User-based,,"Maintains accounts, worktags, funds, posting rules and books"
+LIFE Insurance Integrations,Integration system,,"Integration accounts for the policy administration, valuation, unit pricing, investment, reinsurance, commission and census feeds"
+LIFE Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+LIFE Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+LIFE Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+LIFE HR Administrator,User-based,,"Keeps locations, supervisory organisations, the job catalogue, collective agreements and HR set-up after go-live"
+LIFE HR Partner,Role-based constrained,LIFE HR Partner,"Runs hires, job changes, leave, employee relations cases and terminations for the organisations they support"
+LIFE Compensation Partner,Role-based constrained,LIFE Compensation Partner,"Approves pay outside the range, deferred bonus awards and runs the merit cycle"
+LIFE Absence Partner,Role-based constrained,LIFE Absence Partner,Approves leave of absence and corrects time off for their organisations
+LIFE Licensing and Compliance,User-based,,"Keeps producer licences, appointments, registrations and the senior manager and certification register; clears regulated hires to start"
+LIFE Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+LIFE People Integrations,Integration system,,"Integration accounts for payroll providers, producer licensing, identity provisioning and the background check vendor"

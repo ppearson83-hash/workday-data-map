@@ -1,0 +1,19 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+HLT_INT_PREMIUM,Inbound,Premium billing system,Premium billed and cash applied by policy and coverage month,Accounting Center batch (journal source HLT_JS_PREMIUM),Accounting Center import with record counts and control totals,Daily
+HLT_INT_GOVPAY,Inbound,Federal and state payment files,Monthly government payments and member-level adjustments,Accounting Center batch (journal source HLT_JS_GOVPREM),Payment file reconciled to enrolment before import,Monthly
+HLT_INT_CLAIMS,Inbound,Claims system,Adjudicated claims and payment cycles,Accounting Center batch (journal source HLT_JS_CLAIMS),Accounting Center import; payment cycle totals tie to the bank file,Daily
+HLT_INT_CLAIMPAY,Outbound,Banks,Provider claim payments (electronic and cheque),Bank payment file from the claims system,Positive pay file through the integration engine (FIN-012),Each payment cycle
+HLT_INT_PBM,Inbound,Pharmacy benefit manager,Pharmacy claims and rebate statements,Accounting Center batch (journal source HLT_JS_PHARMACY),Accounting Center import,Weekly
+HLT_INT_ACTUARIAL,Inbound,Actuarial reserving model,"IBNR, premium deficiency, risk adjustment and rebate estimates after sign-off","Accounting Center batches (journal sources HLT_JS_RESERVES, HLT_JS_RISKADJ)",Accounting Center import held for actuarial and controller approval,Monthly and quarterly
+HLT_INT_COMMISSION,Inbound,Broker commission system,Commission earned and paid,Accounting Center batch (journal source HLT_JS_COMMISSION),Accounting Center import,Monthly
+HLT_INT_CUSTODIAN,Inbound,Investment custodian,"Income, realised gains and market values",Accounting Center batch (journal source HLT_JS_INVEST),Accounting Center import reconciled to the custodian statement,Monthly
+HLT_INT_IFRS17,Inbound,IFRS 17 measurement engine,IFRS 17 book adjustments,Accounting Center batch (journal source HLT_JS_IFRS17) into book HLT_BK_IFRS17,Accounting Center import,Quarterly
+HLT_INT_ENROL,Inbound,Enrolment system,"Member months by company, line, product, segment and state",Statistical journal on account 9010,Journal import,Monthly
+HLT_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
+HLT_INT_BANK_OUT,Outbound,Banks,"Supplier, capitation and refund payments",Settlement run,pain.001 payment file through the integration engine (FIN-012),Each payment run
+HLT_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+HLT_INT_INVOICE_OUT,Outbound,Employer portal and email,Administrative fee and stop-loss invoices,Customer invoice,Invoice delivery by email plus a nightly extract for the employer portal,Daily
+HLT_INT_PAYROLL,Outbound,"Payroll providers (US, Philippines)","Worker, pay, time off and leave changes each pay period",Worker; Pay group,Payroll interface (effective-dated changes),Each pay period
+HLT_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers; access to member data only while HIPAA training is current",Worker,Web service (Get_Workers changes since last run),Every 15 minutes
+HLT_INT_SCREENING,Both,Background check and exclusion screening vendor,"Checks on hire, then a monthly check of every worker against the government exclusion and sanctions lists",Background check,Vendor connector; a match opens an HR partner task and stops government programme work,On hire and monthly
+HLT_INT_LICENCE,Inbound,Licence verification service,"Status of nursing, physician, pharmacist and insurance producer licences",Worker certification,Monthly file updates each worker's certification expiry and status,Monthly

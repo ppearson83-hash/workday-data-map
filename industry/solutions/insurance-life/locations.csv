@@ -1,0 +1,5 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+LIFE_LOC_DSM,Example Life Home Office,Business site,Headquarters,Standard_Hours_40,America/Chicago,en_US,USD,1 Example Way,Floor 12,Des Moines,IA,50309,US,no
+LIFE_LOC_OMA,Example Life Service Centre,Business site,Regional office,Standard_Hours_40,America/Chicago,en_US,USD,200 Sample Avenue,,Omaha,NE,68102,US,no
+LIFE_LOC_EDI,Example Life Edinburgh,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,10 Placeholder Street,,Edinburgh,,EH2 1AA,GB,no
+LIFE_LOC_REMOTE_US,Example Life Remote US (field agents),Business site,Remote,Standard_Hours_40,America/New_York,en_US,USD,1 Example Way,Floor 12,Des Moines,IA,50309,US,no

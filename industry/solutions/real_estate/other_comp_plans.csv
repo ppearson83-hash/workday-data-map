@@ -1,0 +1,11 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+RE_SAL_US,Salary,US base salary,USD,Pay range of the grade,Salaried employees in Example Estates REIT Inc and Example Estates Management LLC
+RE_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Salaried employees in Example Estates UK Ltd
+RE_HR_UNION,Hourly,Union scale hourly rate,USD,"Rate for the classification and step in the collective agreement; overtime at 1.5x after 40 hours, 2x on holidays",Union members under RE_CA_BLDG or RE_CA_RESI
+RE_HR_UK_SITE,Hourly,UK site staff hourly rate,GBP,Pay range of the grade; never below the voluntary living wage the group has signed up to,UK site staff
+RE_HR_SEASONAL,Hourly,Seasonal hourly rate,USD,20 per hour,Seasonal employees
+RE_COM_LEASING,Commission,Leasing commission,USD,"2% of first-year base rent on new leases, 1% on renewals, paid half on signing and half on rent start",Leasing agents and the leasing director
+RE_ALW_SHIFT,Allowance,Night and weekend shift differential,USD,2.50 per hour worked between 22:00 and 06:00 or at weekends,Building engineers on the rotating rota
+RE_ALW_ONCALL,Allowance,Engineering on-call allowance,USD,"300 per on-call week, plus call-out hours at overtime rates",Chief and building engineers on the on-call rota
+RE_ALW_HOUSING,Allowance,On-site housing benefit,USD,"Apartment at the community rent-free; taxable value reported to payroll",Community managers required to live on site
+RE_ALW_TOOLS,Allowance,Tools and licence renewal allowance,USD,600 per year,Building engineers and maintenance technicians

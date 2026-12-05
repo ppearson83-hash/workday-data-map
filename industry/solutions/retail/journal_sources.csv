@@ -1,0 +1,11 @@
+Journal source ID,Name,Feed,Grain,Integration
+RTL_JS_POS,Point of sale sales audit,Audited store-day totals from the sales audit system,"One line per store, day, channel, merchandise category and tender",RTL_INT_POS
+RTL_JS_ECOM,E-commerce order management,"Shipped, collected and returned online orders","One line per day, channel, merchandise category and tender",RTL_INT_ECOM
+RTL_JS_CARD,Card processor settlements,Daily settlement file from the card processor,"One line per store, day and card scheme, fees split out",RTL_INT_CARD
+RTL_JS_GIFT,Gift card processor,"Cards activated, redeemed and expired","One line per day, channel and issuing company",RTL_INT_GIFT
+RTL_JS_LOYALTY,Loyalty platform,"Points issued, redeemed and expired",One line per day and channel,RTL_INT_LOYALTY
+RTL_JS_STOCK,Merchandising stock ledger,"Receipts, transfers, cost of goods sold, markdowns and count results","One line per location, merchandise category and movement type per day",RTL_INT_STOCK
+RTL_JS_MARKET,Marketplace settlement reports,"Marketplace sales, refunds, commission and payouts","One line per marketplace, day and movement type",RTL_INT_MARKET
+RTL_JS_PAYROLL,Payroll results,Weekly and monthly pay results from the payroll providers,"Summarised by company, cost center, store and earning type",RTL_INT_PAY_US
+RTL_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+RTL_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

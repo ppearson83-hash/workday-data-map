@@ -1,0 +1,13 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+AM Accountant,AM Accountant,Company,Financial accountants for the companies they keep the books for,no
+AM Controller,AM Controller,Company,One financial controller per company; approves journals and closes periods,no
+AM Fee Accountant,AM Fee Accountant,Company,Fee team for the companies that earn management and performance fees,no
+AM Fee Billing Specialist,AM Fee Billing Specialist,Company,Invoices funds and mandate clients for their companies,no
+AM Collections Specialist,AM Collections Specialist,Company,Applies depositary and client payments and works overdue fees,no
+AM AP Specialist,AM AP Specialist,Company,Payables team for each company,no
+AM Treasury Accountant,AM Treasury Accountant,Company,"Seed investments, bridge loans, deposits and hedges for their companies",no
+AM Cost Center Manager,AM Cost Center Manager,Cost center,Budget owner for each cost center,no
+AM HR Partner,AM HR Partner,Supervisory organization,People partner for each part of the organisation,no
+AM Compensation Partner,AM Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+AM Absence Partner,AM Absence Partner,Supervisory organization,Leave and time off specialists,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

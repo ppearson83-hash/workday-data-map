@@ -1,0 +1,9 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+BANK_CT_001,BANK_CU_001,BANK_CO_PLC,Cash management agreement,1,BANK_SI_CASH_PLATFORM,12,250,GBP,2027-01-01,2027-12-31,Monthly in advance by debit
+BANK_CT_001,BANK_CU_001,BANK_CO_PLC,Cash management agreement,2,BANK_SI_BULK_PAYMENTS,0,40,GBP,2027-01-01,2027-12-31,Monthly in arrears by debit
+BANK_CT_002,BANK_CU_002,BANK_CO_PLC,Cash management agreement,1,BANK_SI_POOLING,1,6000,GBP,2027-02-01,2028-01-31,Annual in advance
+BANK_CT_003,BANK_CU_002,BANK_CO_PLC,Facility agency agreement,1,BANK_SI_AGENCY,3,25000,GBP,2027-03-01,2030-02-28,Annual in advance
+BANK_CT_003,BANK_CU_002,BANK_CO_PLC,Facility agency agreement,2,BANK_SI_COMMITMENT,12,1875,GBP,2027-03-01,2030-02-28,Quarterly in arrears
+BANK_CT_004,BANK_CU_003,BANK_CO_IE,Cash management agreement,1,BANK_SI_IE_CASH_PLATFORM,12,280,EUR,2027-01-01,2027-12-31,Monthly in advance by debit
+BANK_CT_IC_CARDS,BANK_CO_CARDS,BANK_CO_PLC,Intercompany services agreement,1,BANK_SI_IC_SERVICES,1,0,GBP,2027-01-01,2027-12-31,Monthly cost plus 5 percent
+BANK_CT_IC_IE,BANK_CO_IE,BANK_CO_PLC,Intercompany services agreement,1,BANK_SI_IC_SERVICES,1,0,GBP,2027-01-01,2027-12-31,Monthly cost plus 5 percent

@@ -1,0 +1,13 @@
+Field name,Business object,Kind,What it works out,Used by
+XRE CF Underwriting Year Age (months),Journal line,Date difference,Months from the start of the line's underwriting year to the period end,XRE Combined ratio by underwriting year
+XRE CF Technical Account Entry,Journal line,Evaluate expression,Premium / commission and brokerage / claims / reserves / funds withheld from the ledger account summary and account number,XRE Technical account by treaty
+XRE CF Gross or Net,Journal line,Evaluate expression,"Gross for assumed accounts; Ceded for retrocession accounts (4100-4120, 5050-5060, 1230-1240)",XRE Gross to net by line
+XRE CF Days Past Settlement,Journal line,Date difference,"Days from the statement accounting date plus the 45-day settlement term to today, for open items on accounts 1200 and 2150",XRE Reinsurance balances ageing
+XRE CF Settlement Ageing Band,Journal line,Evaluate expression,Not due / 1-30 / 31-90 / 91-180 / Over 180 from XRE CF Days Past Settlement,XRE Reinsurance balances ageing
+XRE CF Is Directly Attributable,Journal line,Lookup related value,True when the cost center sits under an attributable branch of the cost center hierarchy,XRE IFRS 17 attributable expense allocation
+XRE CF Compa-ratio,Worker,Arithmetic,Annual base pay divided by the midpoint of the worker's grade profile,XRE Pay position in range
+XRE CF Certification days to expiry,Worker certification,Date difference,Days from today to the certification's expiry date; negative when lapsed,XRE Regulated roles and authority letters
+XRE CF Holds Regulated Role,Worker,True or false,"True when the worker holds a current senior manager approval, approved person, loss reserve specialist or responsible actuary certification",XRE Regulated roles and authority letters
+XRE CF Is Material Risk Taker,Worker,True or false,"True when the job category is Key function holder, the worker holds a current band B underwriting authority letter (above USD 25m per treaty), or the management level is Executive vice president or above",XRE Material risk takers and deferred awards
+XRE CF Work Permit Days to Expiry,Worker,Date difference,Days from today to the expiry of the worker's Bermuda work permit (visa record),XRE Bermuda work permits expiring
+XRE CF Tenure band,Worker,Evaluate expression,"Under 1 year, 1 to 3 years, over 3 years from the continuous service date",XRE Headcount and attrition

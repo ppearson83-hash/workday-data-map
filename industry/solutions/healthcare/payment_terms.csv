@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+HC_PTERM_NET30,Net 30,30,Reference lab clients and most non-patient customers
+HC_PTERM_NET45,Net 45,45,Managed care plans paying capitation and settlements
+HC_PTERM_RECEIPT,Due on receipt,0,Grant draw-downs and one-off invoices

@@ -1,0 +1,3 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+GEN_PG_US,US biweekly,GEN_CO_US,Biweekly,External payroll provider (US)
+GEN_PG_UK,UK monthly,GEN_CO_UK,Monthly,External payroll provider (UK)

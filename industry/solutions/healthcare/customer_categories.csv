@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+HC_CUC_PAYER,Payer,"Capitation and settlement invoices; reconciled to the remittance, not chased by collections"
+HC_CUC_GOV,Government programme,Cost report settlements and grants; the reimbursement team owns the balance
+HC_CUC_CLIENT,Outreach client,Reference lab clients; collections from 15 days overdue

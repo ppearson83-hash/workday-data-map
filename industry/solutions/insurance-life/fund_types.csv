@@ -1,0 +1,4 @@
+Fund type ID,Name,What it holds
+LIFE_FT_SEPARATE,Separate account (insulated),Variable annuity assets legally insulated from the general account
+LIFE_FT_UNITLINKED,Unit-linked fund,UK pension fund units priced daily
+LIFE_FT_GENERAL,General account,Everything the insurer bears the investment risk on

@@ -219,3 +219,15 @@ test('AI-043: the token\'s event decides the budget tag, so a push run cannot sp
   const t = core.usage(NOW).callers.eval.tags;
   assert.equal(t.schedule.calls, 1); assert.equal(t.push.refused, 1); assert.equal(t.other.refused, 1);
 });
+
+test('AI-046: a pack slice stops the client before a call that could pass it, counting reported usage', async () => {
+  const fetchImpl = async () => new Response(JSON.stringify({ ok: true, response: 'fine', tool_calls: [], usage: { prompt_tokens: 20_000, completion_tokens: 500 } }), { status: 200 });
+  // llama-3.3 rate: 20,000 in + 500 out is about 636 neurons a call; a call's most possible cost here is about 420
+  const c = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl, slice: 1500 });
+  const ask = () => c.messages.create({ model: 'workers-ai', max_tokens: 2048, messages: [{ role: 'user', content: 'q' }] });
+  await ask(); await ask();
+  assert.ok(c.spent.neurons > 1200 && c.spent.neurons < 1300, `spent ${c.spent.neurons}`);
+  await assert.rejects(ask(), (e) => e instanceof ModelUnavailable && e.name === 'ModelUnavailable' && /slice of the eval share is used/.test(e.message));
+  const open = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl, slice: 0 });
+  for (let i = 0; i < 4; i++) await open.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] });
+});

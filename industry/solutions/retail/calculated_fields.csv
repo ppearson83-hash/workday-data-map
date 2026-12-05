@@ -1,0 +1,10 @@
+Field name,Business object,Kind,What it works out,Used by
+RTL CF Fiscal Week,Journal line,Lookup,Retail week number (1 to 53) from the accounting date and the 4-5-4 calendar,RTL Like-for-like sales by store and week
+RTL CF Comparable Store,Location,True or false,True when the store has traded for 13 full fiscal months at the start of the period,RTL Like-for-like sales by store and week
+RTL CF Shrink Percent,Journal line,Arithmetic,Account 5020 for the store and category divided by net sales 4000 to 4070,RTL Shrink by store and category
+RTL CF Labour Percent of Sales,Location,Arithmetic,Store wages 6000 to 6020 divided by net sales for the same store and week,RTL Labour to sales by store
+RTL CF Is Seasonal,Worker,True or false,True when the employee type is Seasonal,RTL Headcount by store and worker type; RTL Seasonal hires and conversions
+RTL CF Age on Shift Date,Schedule shift,Date difference,Whole years between the worker's date of birth and the shift date,RTL Minors' hours check
+RTL CF Days Since Hire,Worker,Date difference,Days from the most recent hire date to today,RTL 90-day attrition by store
+RTL CF Certificate Days Left,Worker certification,Date difference,Days until the certification expires; negative once lapsed,RTL Certifications due or lapsed by store
+RTL CF Position in Pay Zone,Worker,Arithmetic,Hourly rate against the midpoint of the grade for the store's pay zone,RTL Pay in range by pay zone

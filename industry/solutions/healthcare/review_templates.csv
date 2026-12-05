@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+HC_RT_ANNUAL,Annual performance review,On the employee's anniversary; merit eligibility follows,Goals; competencies; values; manager rating,1 to 4
+HC_RT_COMPETENCY,Annual clinical competency validation,"Each year before the competency fair; required to keep working the unit",Unit competencies; skills validated; outcome,Met / not met
+HC_RT_INTRO,End of introductory period,"Two weeks before the 90-day (120-day for nurses) period ends","Competency checklist; outcome: confirm, extend or end",Confirm / extend / end
+HC_RT_OPPE,Ongoing professional practice evaluation,Every six months for physicians and nurse practitioners,"Quality, volume and peer review data; medical staff office reviews",Meets / review / focused evaluation

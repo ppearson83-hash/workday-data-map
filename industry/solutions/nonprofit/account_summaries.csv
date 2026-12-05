@@ -1,0 +1,28 @@
+Summary ID,Name,Parent,Statement
+NFP_S_BS,Statement of financial position,,Balance sheet
+NFP_S_ASSETS,Assets,NFP_S_BS,Balance sheet
+NFP_S_CASH,Cash and investments,NFP_S_ASSETS,Balance sheet
+NFP_S_RECV,Receivables and pledges,NFP_S_ASSETS,Balance sheet
+NFP_S_OTHER_CA,"Prepayments, inventory and advances",NFP_S_ASSETS,Balance sheet
+NFP_S_FIXED,"Property, equipment and leases",NFP_S_ASSETS,Balance sheet
+NFP_S_IC_A,Due from affiliates,NFP_S_ASSETS,Balance sheet
+NFP_S_LIAB,Liabilities,NFP_S_BS,Balance sheet
+NFP_S_PAYABLES,Payables and accruals,NFP_S_LIAB,Balance sheet
+NFP_S_GRANTS_PAY,Grants payable,NFP_S_LIAB,Balance sheet
+NFP_S_DEFERRED,Deferred revenue and refundable advances,NFP_S_LIAB,Balance sheet
+NFP_S_LEASE,Lease liabilities,NFP_S_LIAB,Balance sheet
+NFP_S_IC_L,Due to affiliates,NFP_S_LIAB,Balance sheet
+NFP_S_NETASSETS,Net assets,NFP_S_BS,Balance sheet
+NFP_S_SOA,Statement of activities,,Statement of activities
+NFP_S_SUPPORT,Support and revenue,NFP_S_SOA,Statement of activities
+NFP_S_CONTRIB,Contributions and grants,NFP_S_SUPPORT,Statement of activities
+NFP_S_EARNED,Earned and investment income,NFP_S_SUPPORT,Statement of activities
+NFP_S_RELEASE,Net assets released from restriction,NFP_S_SUPPORT,Statement of activities
+NFP_S_EXPENSE,Expenses,NFP_S_SOA,Statement of activities
+NFP_S_PEOPLE,Staff and volunteer costs,NFP_S_EXPENSE,Statement of activities
+NFP_S_GRANTS_OUT,Grants to partners and individuals,NFP_S_EXPENSE,Statement of activities
+NFP_S_PROGRAM_COSTS,Programme supplies and activities,NFP_S_EXPENSE,Statement of activities
+NFP_S_OCCUPANCY,"Occupancy, IT and depreciation",NFP_S_EXPENSE,Statement of activities
+NFP_S_OTHER_EXP,"Fundraising, governance and other costs",NFP_S_EXPENSE,Statement of activities
+NFP_S_NONOP,Non-operating gains and losses,NFP_S_SOA,Statement of activities
+NFP_S_STAT,Statistical bases,,Statistical

@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+UTIL_BG_UNION,Represented (US),Employees covered by local 101 or 202,Medical through the union health and welfare plan; defined benefit pension under the agreement; 401(k) with 3% match; retiree medical after 20 years
+UTIL_BG_NONREP,Non-represented (US),Non-represented US employees,"Company medical, dental and vision through the broker; 401(k) with 6% match (cash balance pension closed to new hires); life and disability cover"
+UTIL_BG_CA,Canada,Sample River hydro employees,"Provincial health top-up, group RRSP with matching, life and long-term disability"
+UTIL_BG_NONE,Not eligible,Temporary employees and contingent workers,Statutory cover only

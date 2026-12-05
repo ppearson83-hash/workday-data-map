@@ -1,0 +1,16 @@
+Job family ID,Name,Summary,Effective date,Inactive
+AM_JF_PM,Portfolio management,Makes the investment decisions for the funds and mandates.,2000-01-01,no
+AM_JF_RESEARCH,Investment research,Researches companies and issuers and recommends investments.,2000-01-01,no
+AM_JF_DEAL,Dealing,Places orders in the market and proves best execution.,2000-01-01,no
+AM_JF_DIST,Distribution and client service,"Wins and keeps institutional clients and fund distributors, and reports to them.",2000-01-01,no
+AM_JF_PRODUCT,Product and fund governance,"Designs funds and share classes, checks they give fair value and run the fund boards.",2000-01-01,no
+AM_JF_INVOPS,Investment operations,"Settles trades, oversees the fund administrator and transfer agent and reconciles positions and cash.",2000-01-01,no
+AM_JF_TECH,Technology,Builds and runs the investment and corporate systems.,2000-01-01,no
+AM_JF_RISK,Risk,"Measures investment, liquidity and operational risk and certifies credit losses.",2000-01-01,no
+AM_JF_COMPL,Compliance,"Monitors conduct, personal dealing, money laundering and regulatory approvals.",2000-01-01,no
+AM_JF_EXEC,Executive leadership,Runs the group and holds the senior manager functions.,2000-01-01,no
+AM_JF_ACCT,Financial control,Keeps the books and closes the period.,2000-01-01,no
+AM_JF_FEES,Fee billing and revenue,"Turns fund and mandate agreements into fee accruals, invoices and revenue.",2000-01-01,no
+AM_JF_TREAS,Treasury and regulatory reporting,"Manages seed capital, liquidity and hedges, and files the regulatory capital returns.",2000-01-01,no
+AM_JF_PEOPLE,People,"Hires, pays and looks after staff, including remuneration code compliance.",2000-01-01,no
+AM_JF_LEGAL,Legal,Agrees fund documents and client agreements and runs the company secretariat.,2000-01-01,no

@@ -1,0 +1,35 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+MFG_JP_OPERATOR,MFG_JP_OPERATOR,Machine Operator,"Loads, runs and checks CNC machines to the routing and the control plan; hourly, bargaining unit.",MFG_JF_PROD,Individual contributor,MFG_JC_DIRECT,yes,2000-01-01,no
+MFG_JP_MACHINIST,MFG_JP_MACHINIST,CNC Machinist,"Sets up and proves out CNC programs and runs first-off inspection; hourly, bargaining unit.",MFG_JF_PROD,Individual contributor,MFG_JC_DIRECT,yes,2000-01-01,no
+MFG_JP_ASSEMBLER,MFG_JP_ASSEMBLER,Assembler,"Builds pumps and valves to the work instruction and tests them on the stand; hourly, bargaining unit.",MFG_JF_PROD,Individual contributor,MFG_JC_DIRECT,yes,2000-01-01,no
+MFG_JP_WELDER,MFG_JP_WELDER,Welder Fabricator,"Welds frames and baseplates to qualified procedures; hourly, bargaining unit.",MFG_JF_PROD,Individual contributor,MFG_JC_DIRECT,yes,2000-01-01,no
+MFG_JP_PAINTER,MFG_JP_PAINTER,Paint Line Operator,"Prepares, coats and cures parts on the paint line; hourly, bargaining unit.",MFG_JF_PROD,Individual contributor,MFG_JC_DIRECT,yes,2000-01-01,no
+MFG_JP_MATHANDLER,MFG_JP_MATHANDLER,Material Handler,"Moves material with powered industrial trucks between stores, lines and shipping; hourly, bargaining unit.",MFG_JF_SUPPLY,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_MAINT_TECH,MFG_JP_MAINT_TECH,Maintenance Technician (Electrical),"Repairs and maintains machines and electrical systems; performs lockout and tagout; hourly, bargaining unit.",MFG_JF_MAINT,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_TOOLMAKER,MFG_JP_TOOLMAKER,Toolmaker,"Makes and repairs dies, fixtures and gauges; hourly, bargaining unit.",MFG_JF_MAINT,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_INSPECTOR,MFG_JP_INSPECTOR,Quality Inspector,"Inspects parts against drawings and records results in the quality system; hourly, bargaining unit.",MFG_JF_QUAL,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_APPRENTICE,MFG_JP_APPRENTICE,Apprentice Maintenance Technician,Four-year apprenticeship with college release; hourly on the apprentice scale.,MFG_JF_MAINT,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_TEAM_LEAD,MFG_JP_TEAM_LEAD,Production Supervisor,"Leads a shift team: safety, schedule adherence, quality and attendance; salaried, outside the bargaining unit.",MFG_JF_PROD,Supervisor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_SHIFT_MGR,MFG_JP_SHIFT_MGR,Shift Manager,Runs a plant shift across all lines and approves overtime and time cards; salaried.,MFG_JF_PROD,Manager,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_PLANT_MGR,MFG_JP_PLANT_MGR,Plant Manager,"Accountable for safety, output, cost and people at one plant.",MFG_JF_LEAD,Director,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_QUAL_ENG,MFG_JP_QUAL_ENG,Quality Engineer,"Owns control plans, supplier quality and corrective actions.",MFG_JF_QUAL,Individual contributor,MFG_JC_TECH,yes,2000-01-01,no
+MFG_JP_MFG_ENG,MFG_JP_MFG_ENG,Manufacturing Engineer,"Designs routings, fixtures and line layouts and sets labour standards.",MFG_JF_ENG,Individual contributor,MFG_JC_TECH,yes,2000-01-01,no
+MFG_JP_DESIGN_ENG,MFG_JP_DESIGN_ENG,Product Design Engineer,Designs pumps and valves and owns their bills of material.,MFG_JF_ENG,Individual contributor,MFG_JC_TECH,yes,2000-01-01,no
+MFG_JP_EHS_MGR,MFG_JP_EHS_MGR,EHS Manager,"Runs the safety management system, investigates incidents and owns the safety certification matrix.",MFG_JF_EHS,Manager,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_EHS_COORD,MFG_JP_EHS_COORD,EHS Coordinator,"Runs inductions, permits to work and safety training records at a plant.",MFG_JF_EHS,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_BUYER,MFG_JP_BUYER,Buyer,Places and expedites purchase orders and agrees price variances with suppliers.,MFG_JF_SUPPLY,Individual contributor,MFG_JC_TECH,yes,2000-01-01,no
+MFG_JP_PLANNER,MFG_JP_PLANNER,Supply Chain Planner,"Runs MRP, releases work orders and plans capacity.",MFG_JF_SUPPLY,Individual contributor,MFG_JC_TECH,yes,2000-01-01,no
+MFG_JP_WAREHOUSE,MFG_JP_WAREHOUSE,Warehouse Operative,"Picks, packs and ships spares at the distribution centre; hourly, not unionised.",MFG_JF_SUPPLY,Individual contributor,MFG_JC_INDIRECT,yes,2000-01-01,no
+MFG_JP_FIELD_TECH,MFG_JP_FIELD_TECH,Field Service Technician,Commissions and repairs pumps at customer sites; on-call rota.,MFG_JF_COMM,Individual contributor,MFG_JC_SELL,yes,2000-01-01,no
+MFG_JP_SALES_ENG,MFG_JP_SALES_ENG,Sales Engineer,Sizes pumps and valves for customers and wins orders; commission plan.,MFG_JF_COMM,Individual contributor,MFG_JC_SELL,yes,2000-01-01,no
+MFG_JP_COST_ACCT,MFG_JP_COST_ACCT,Cost Accountant,"Owns standard costs, variance analysis, the inventory reserve and the inventory subledger reconciliation.",MFG_JF_FIN,Individual contributor,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_PLANT_CTRL,MFG_JP_PLANT_CTRL,Plant Controller,Closes the plant each period and explains plant margin and variances.,MFG_JF_FIN,Manager,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_ACCOUNTANT,MFG_JP_ACCOUNTANT,Accountant,Posts journals and reconciles accounts.,MFG_JF_FIN,Individual contributor,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_AP_SPEC,MFG_JP_AP_SPEC,Accounts Payable Specialist,Matches supplier invoices to receipts and runs payments.,MFG_JF_FIN,Individual contributor,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_CREDIT,MFG_JP_CREDIT,Credit and Collections Specialist,Sets customer credit and collects overdue invoices.,MFG_JF_FIN,Individual contributor,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_CONTROLLER,MFG_JP_CONTROLLER,Financial Controller,"Owns the ledger, the close and the group accounts.",MFG_JF_FIN,Director,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_CFO,MFG_JP_CFO,Chief Financial Officer,"Leads finance, purchasing and IT.",MFG_JF_LEAD,Executive vice president,MFG_JC_GA,no,2000-01-01,no
+MFG_JP_CEO,MFG_JP_CEO,Chief Executive Officer,Leads the company.,MFG_JF_LEAD,Chief executive,MFG_JC_GA,no,2000-01-01,no
+MFG_JP_HRBP,MFG_JP_HRBP,HR Business Partner,"Supports plant leaders on hiring, attendance, discipline and change.",MFG_JF_PEOPLE,Individual contributor,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_LABOUR_REL,MFG_JP_LABOUR_REL,Labour Relations Manager,Negotiates and administers the collective agreements and handles grievances.,MFG_JF_PEOPLE,Manager,MFG_JC_GA,yes,2000-01-01,no
+MFG_JP_TIME_ADMIN,MFG_JP_TIME_ADMIN,Payroll and Time Administrator,"Closes weekly time, fixes missed punches and sends hours to payroll.",MFG_JF_PEOPLE,Individual contributor,MFG_JC_GA,yes,2000-01-01,no

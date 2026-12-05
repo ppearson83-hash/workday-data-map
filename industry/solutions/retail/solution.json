@@ -1,0 +1,3275 @@
+{
+ "_comment": "IND-013. Retail and consumer industry solution: a complete Workday build for an invented US and UK store group. Every load file is in this folder; build order follows the components list. Our own words; company names, addresses, people and IDs are invented.",
+ "industry": "retail",
+ "name": "Example Outfitters: retail solution",
+ "summary": "A US and UK store group (twelve stores, two distribution centres, an online store and marketplaces) with its own brands and a separate gift card company, on a 4-5-4 retail calendar. Point of sale reaches the ledger as audited store-day summaries by store, channel, merchandise category and tender; card, gift card, loyalty, marketplace and stock ledger feeds come in through Accounting Center; store-day tie-out proves every day. The people side is as retail as the finance: stores as supervisory organisations and locations, hourly pay by zone, weekly payroll on the retail week, seasonal and agency workers, shifts, labour forecasts and predictive scheduling rules in Chicago and Seattle, minors' work permits, age-restricted sales and forklift certificates, and a union agreement at the UK distribution centre.",
+ "scenario": [
+  "Customers buy in twelve stores, online (delivered or click and collect) and on two marketplaces; the store, channel, brand and merchandise category travel on every sales line.",
+  "The sales audit system checks every store-day overnight and sends one summary per store, channel, merchandise category and tender; nothing at basket level reaches the ledger.",
+  "Card, wallet, gift card and marketplace tender sits in clearing accounts until the processor or marketplace pays out; store cash is deposited daily and tied out by store-day.",
+  "US gift cards are issued by a separate gift card company; redemptions in the US company settle weekly through intercompany, and breakage is released in proportion to redemptions.",
+  "Merchandising certifies the shrink, markdown and returns rates each period; the stock ledger posts receipts, cost of goods sold, markdowns and count results by store and category.",
+  "About 1,400 people at peak: most store staff are hourly and part time, paid weekly on the Sunday-to-Saturday retail week; seasonal hires join from September and leave in late January, and the best are converted.",
+  "Store schedules follow a weekly sales forecast and are published 14 days ahead; Chicago and Seattle add predictive scheduling penalties and rest rules, and minors' hours are limited.",
+  "The UK distribution centre has a recognised union and a collective agreement setting premiums, rotas and hearings; payroll and benefits run with outside providers in each country."
+ ],
+ "components": [
+  {
+   "id": "fiscal_schedule",
+   "title": "Fiscal schedule",
+   "file": "fiscal_schedule.csv",
+   "method": "guided",
+   "tb": "foundation.fiscal_schedule",
+   "what": "A 4-5-4 retail calendar for fiscal years 2027 to 2029: each year ends on the Saturday nearest 31 January, the months in each quarter run four, five and four weeks, and the 53rd week of fiscal 2028 goes into period 12. A thirteenth adjustment period closes each year. Add the next year before each year-end.",
+   "tables": [
+    "fiscal_schedule",
+    "fiscal_year",
+    "fiscal_period"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Fiscal Schedule"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "fiscal_schedule.csv": {
+     "Fiscal schedule ID": "fiscal_schedule.id",
+     "Fiscal year": "fiscal_year.id",
+     "Period": "fiscal_period.id",
+     "Name": null,
+     "Start": "fiscal_period.fiscal_period_start_date",
+     "End": "fiscal_period.fiscal_period_end_date",
+     "Kind": null
+    }
+   },
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "currencies",
+   "title": "Currencies and rate types",
+   "file": null,
+   "method": "delivered",
+   "what": "USD and GBP are delivered; add a month-end rate type for revaluation and an average rate type for translating the UK income statement. Rates arrive daily from RTL_INT_FXRATES.",
+   "tables": [
+    "currency",
+    "currency_rate_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Currencies",
+    "Set Up: Currency Rates"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "companies",
+   "title": "Companies and company hierarchy",
+   "file": "companies.csv",
+   "also": [
+    "company_hierarchy.csv"
+   ],
+   "method": "api",
+   "tb": "foundation.companies",
+   "what": "The US operating company, the UK company, a separate gift card company that issues every US card and carries the liability and unclaimed property duty, and an eliminations company, all on one 4-5-4 calendar and one chart.",
+   "tables": [
+    "company",
+    "intercompany_profile"
+   ],
+   "bps": [
+    "company_accounting_details_update"
+   ],
+   "domains": [
+    "Manage: Company",
+    "Set Up: Company Accounting"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "companies.csv": {
+     "Company ID": "company.id",
+     "Name": "company.name",
+     "Code": "company.code",
+     "Currency": "company.currency",
+     "Country": null,
+     "Fiscal schedule": "company.fiscal_schedule",
+     "Company hierarchy": "company.superior_organization",
+     "Role": null
+    },
+    "company_hierarchy.csv": {
+     "Hierarchy ID": null,
+     "Name": null,
+     "Superior": "company.superior_organization",
+     "Companies": "company.subordinate_organizations"
+    }
+   },
+   "operation": "Financial_Management.Put_Company_Organization",
+   "covers": [
+    "FIN-ENT"
+   ]
+  },
+  {
+   "id": "locations",
+   "title": "Locations",
+   "file": "locations.csv",
+   "method": "api",
+   "tb": "foundation.locations",
+   "template": "location",
+   "what": "Every store is a location: eight US stores, four UK stores, the two distribution centres, the store support centre and the UK office. The location is the store worktag on sales, inventory, tender and labour, and it carries the time zone each store's schedule runs in.",
+   "tables": [
+    "location",
+    "location_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "locations.csv": {
+     "Location ID": "location.location_identifier",
+     "Name": "location.location_name",
+     "Usage": "location.location_usage",
+     "Type": "location.location_type",
+     "Hours profile": null,
+     "Time zone": "location.time_zone",
+     "Locale": "location.locale",
+     "Currency": null,
+     "Address line 1": "location.primary_address_line_1",
+     "Address line 2": "location.primary_address_line_2",
+     "City": "location.primary_address_city",
+     "State or region": "location.primary_address_state_province",
+     "Postal code": "location.primary_address_postal_code",
+     "Country": "location.country",
+     "Inactive": "location.inactive"
+    }
+   },
+   "operation": "Human_Resources.Put_Location",
+   "covers": [
+    "FIN-WT",
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "location_hierarchy",
+   "title": "Location hierarchy",
+   "file": "location_hierarchy.csv",
+   "method": "api",
+   "tb": "foundation.location_hierarchy",
+   "template": "organization",
+   "what": "All locations, then the US and the UK, then store areas and support sites. Store and region security for loss prevention and scheduling is assigned on this hierarchy.",
+   "tables": [
+    "location_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "location_hierarchy.csv": {
+     "Organisation ID": "location_hierarchy.id",
+     "Name": null,
+     "Type": "location_hierarchy.organization_types_primary",
+     "Subtype": "location_hierarchy.subtype",
+     "Superior": "location_hierarchy.superior_organization",
+     "Code": null,
+     "Primary location": null,
+     "Staffing model": null,
+     "Available from": "location_hierarchy.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "cost_centers",
+   "title": "Cost centers",
+   "file": "cost_centers.csv",
+   "method": "api",
+   "tb": "foundation.cost_centers",
+   "template": "organization",
+   "what": "Sixteen functional cost centers; stores share one store operations cost center per country, and the store itself is the location worktag, so a store P&L is cost center plus location.",
+   "tables": [
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_centers.csv": {
+     "Organisation ID": "cost_center.id",
+     "Name": null,
+     "Type": "cost_center.organization_types_primary",
+     "Subtype": "cost_center.subtype",
+     "Superior": "cost_center.superior_organization",
+     "Code": "cost_center.code",
+     "Primary location": "cost_center.location",
+     "Staffing model": null,
+     "Available from": "cost_center.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "cost_center_hierarchy",
+   "title": "Cost center hierarchy (functional P&L)",
+   "file": "cost_center_hierarchy.csv",
+   "method": "guided",
+   "what": "Store contribution, supply chain, digital, merchandising and marketing, and central costs: the shape of the weekly flash and the board P&L. A new cost center is not active until it sits in one branch.",
+   "tables": [
+    "custom_organization",
+    "cost_center"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Cost Center",
+    "Maintain: Org Designs"
+   ],
+   "decisions": [
+    "D4",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "cost_center_hierarchy.csv": {
+     "Hierarchy ID": "custom_organization.id",
+     "Name": null,
+     "Superior": "custom_organization.superior_organization",
+     "Cost centers": "cost_center.organization_and_superiors",
+     "P&L line": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "supervisory_orgs",
+   "title": "Supervisory organisations",
+   "file": "supervisory_orgs.csv",
+   "method": "api",
+   "tb": "foundation.supervisory_orgs",
+   "template": "organization",
+   "what": "Leadership, then US store operations by region, district and store, the distribution centres, digital, merchandising, store support functions and the UK. One supervisory organisation per store, so store managers hold their role on their own store.",
+   "tables": [
+    "supervisory_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Supervisory Organization"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "supervisory_orgs.csv": {
+     "Organisation ID": "supervisory_organization.id",
+     "Name": null,
+     "Type": "supervisory_organization.organization_types_primary",
+     "Subtype": "supervisory_organization.subtype",
+     "Superior": "supervisory_organization.superior_organization",
+     "Code": null,
+     "Primary location": {
+      "via": "supervisory_orgs",
+      "why": "Add_Update_Organization sets the primary location; the catalog holds no column for it"
+     },
+     "Staffing model": null,
+     "Available from": "supervisory_organization.availability_date"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "covers": [
+    "HR-ORG"
+   ]
+  },
+  {
+   "id": "worktag_types",
+   "title": "Worktag model and required worktags",
+   "file": "worktag_types.csv",
+   "method": "guided",
+   "what": "The worktags and who owns their values: store (location), district (region), brand, channel and merchandise category (sales item) are governed and required on sales, inventory and tender. The required-worktag rules come from the Required worktags column of the chart.",
+   "tables": [
+    "accounting_worktag_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags",
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "worktag_types.csv": {
+     "Worktag": null,
+     "Workday object": null,
+     "Type ID": "accounting_worktag_type.id",
+     "Delivered or custom": null,
+     "Value owner": null,
+     "Values file": null,
+     "Required on": null
+    }
+   },
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "account_summaries",
+   "title": "Ledger account summaries",
+   "file": "account_summaries.csv",
+   "method": "eib",
+   "tb": "finance_core.ledger_accounts",
+   "what": "Balance sheet and income statement trees: cash and tender clearing, merchandise inventory, customer liabilities, net sales, cost of goods sold, store operating costs, distribution, marketing and central costs.",
+   "tables": [
+    "ledger_account_summary"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_summaries.csv": {
+     "Summary ID": "ledger_account_summary.id",
+     "Name": "ledger_account_summary.summary_name",
+     "Parent": "ledger_account_summary.parent_ledger_account_summaries",
+     "Statement": null
+    }
+   },
+   "operation": "Financial_Management.Put_Ledger_Account_Summary",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "ledger_accounts",
+   "title": "Chart of accounts",
+   "file": "ledger_accounts.csv",
+   "method": "guided",
+   "tb": "finance_core.ledger_accounts",
+   "what": "The full numbered chart: store cash and tender clearing, merchandise inventory with its shrink reserve and returns asset, store fixtures, leasehold improvements and store leases, gift card, loyalty, returns and layaway liabilities, unclaimed property, net sales by channel with returns, markdowns and employee discount as contra revenue, cost of goods sold with shrink and write-downs, store labour and occupancy, and statistical accounts for square feet, transactions, units and labour hours.",
+   "tables": [
+    "ledger_account",
+    "ledger_account_type",
+    "ledger_account_summary"
+   ],
+   "bps": [
+    "ledger_account_event"
+   ],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D1",
+    "D4",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "ledger_accounts.csv": {
+     "Account number": "ledger_account.identifier",
+     "Name": "ledger_account.account_name",
+     "Account type": "ledger_account.ledger_account_type",
+     "Summary": "ledger_account.included_by_ledger_account_summary",
+     "Required worktags": {
+      "via": "worktag_types",
+      "why": "The worktag rules set which worktags each account requires"
+     },
+     "Decision": null,
+     "Notes": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "account_sets",
+   "title": "Account sets",
+   "file": "account_sets.csv",
+   "method": "api",
+   "what": "One shared chart for all four companies, and an alternate weekly flash view.",
+   "tables": [
+    "account_set"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounts"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "account_sets.csv": {
+     "Account set ID": "account_set.id",
+     "Name": null,
+     "Used by": {
+      "via": "account_sets",
+      "why": "Assigned on each company's accounting details once the account set exists"
+     },
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Set",
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "books",
+   "title": "Books and book codes",
+   "file": "books.csv",
+   "method": "guided",
+   "what": "Primary US GAAP book for everything operational, with tax adjustments (inventory capitalisation and gift card timing), IFRS and local GAAP book codes for the UK company, and management adjustments for like-for-like and the 53rd week.",
+   "tables": [
+    "book"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Ledger and Book"
+   ],
+   "decisions": [
+    "D3"
+   ],
+   "kind": "setup",
+   "fields": {
+    "books.csv": {
+     "Book code ID": "book.id",
+     "Name": null,
+     "Basis": null,
+     "Companies": {
+      "via": "books",
+      "why": "Book codes are assigned to their companies in the same task"
+     },
+     "What goes in it": null
+    }
+   },
+   "covers": [
+    "FIN-COA"
+   ]
+  },
+  {
+   "id": "regions",
+   "title": "Regions",
+   "file": "regions.csv",
+   "method": "eib",
+   "what": "Trading regions and districts, and a separate region for online and marketplace sales.",
+   "tables": [
+    "region"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Region"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "regions.csv": {
+     "Region ID": "region.id",
+     "Name": null,
+     "Parent": "region.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "store_districts",
+   "title": "Store to district (related worktags)",
+   "file": "store_regions.csv",
+   "method": "api",
+   "operation": "Financial_Management.Put_Related_Worktags_for_Worktag",
+   "what": "Each store location gets its district region as a related worktag, so a store sale or cost fills in the region by itself and district and regional P&Ls come straight from the store. Selling space and comparable dates feed like-for-like reporting.",
+   "tables": [
+    "location"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Location",
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4",
+    "D8"
+   ],
+   "kind": "setup",
+   "covers": [
+    "FIN-WT"
+   ],
+   "fields": {
+    "store_regions.csv": {
+     "Location ID": "location.id",
+     "District region": {
+      "via": "store_districts",
+      "why": "Put_Related_Worktags_for_Worktag sets the region as a related worktag of the location; the catalog holds no column for related worktags"
+     },
+     "Selling square feet": null,
+     "Opened": null,
+     "Comparable from": null
+    }
+   }
+  },
+  {
+   "id": "brands",
+   "title": "Brand (custom organisation)",
+   "file": "brands.csv",
+   "method": "eib",
+   "what": "Own brands (Example Outfitters, Example Trail, Example Home) and third-party brands, so sales and margin split by brand on every line.",
+   "tables": [
+    "custom_organization"
+   ],
+   "bps": [],
+   "domains": [
+    "Manage: Custom Organization"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "brands.csv": {
+     "Organization ID": "custom_organization.id",
+     "Name": null,
+     "Custom organization type": "custom_organization.organization_types_primary",
+     "Superior": "custom_organization.superior_organization"
+    }
+   },
+   "operation": "Human_Resources.Add_Update_Organization",
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "channels",
+   "title": "Channel (custom worktag)",
+   "file": "channels.csv",
+   "method": "eib",
+   "what": "Store, online delivered, click and collect, marketplace and wholesale: governed and required on sales, returns, markdowns, tender, gift cards and loyalty.",
+   "tables": [
+    "custom_worktag_01"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Maintain Custom Worktags"
+   ],
+   "decisions": [
+    "D4"
+   ],
+   "kind": "setup",
+   "fields": {
+    "channels.csv": {
+     "Worktag value ID": "custom_worktag_01.id",
+     "Name": null,
+     "Custom worktag": null,
+     "Notes": null
+    }
+   },
+   "operation": "Financial_Management.Put_Custom_Worktag",
+   "covers": [
+    "FIN-WT"
+   ]
+  },
+  {
+   "id": "revenue_categories",
+   "title": "Revenue categories",
+   "file": "revenue_categories.csv",
+   "method": "eib",
+   "what": "Merchandise sales (the account follows the channel), wholesale, gift cards, loyalty points and delivery and services, each pointing at its revenue and deferred account.",
+   "tables": [
+    "revenue_category",
+    "revenue_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Revenue Categories"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "revenue_categories.csv": {
+     "Revenue category ID": "revenue_category.id",
+     "Name": "revenue_category.revenue_category_name",
+     "Hierarchy": "revenue_category.included_in_revenue_category_hierarchies",
+     "Revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     },
+     "Deferred revenue account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each revenue category to its accounts"
+     }
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Revenue_Category",
+    "Revenue_Management.Put_Revenue_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "spend_categories",
+   "title": "Spend categories",
+   "file": "spend_categories.csv",
+   "method": "api",
+   "tb": "finance_core.spend_categories",
+   "what": "Twenty-five categories: merchandise for resale goes to inventory, freight in to cost of goods sold, store fixtures and fit-out to assets, and store, distribution, marketing and central spend to their expense accounts.",
+   "tables": [
+    "spend_category",
+    "spend_category_hierarchy"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Spend Categories"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "setup",
+   "fields": {
+    "spend_categories.csv": {
+     "Spend category ID": "spend_category.id",
+     "Name": null,
+     "Hierarchy": null,
+     "Ledger account": {
+      "via": "posting_rules",
+      "why": "The posting rules map each spend category to its expense account"
+     },
+     "Tracked as asset": "spend_category.spend_category_is_tracked",
+     "Prepaid": null
+    }
+   },
+   "operation": [
+    "Resource_Management.Put_Resource_Category",
+    "Financial_Management.Put_Spend_Category_Hierarchy"
+   ],
+   "covers": [
+    "FIN-SPEND"
+   ]
+  },
+  {
+   "id": "sales_items",
+   "title": "Sales items",
+   "file": "sales_items.csv",
+   "method": "eib",
+   "what": "Fifteen sales items. The ten merchandise categories are the merchandise worktag the sales audit and stock ledger post by; gift cards, loyalty vouchers, delivery and alterations carry their own revenue categories.",
+   "tables": [
+    "sales_item",
+    "sales_item_group",
+    "sales_item_price_list"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Sale Item"
+   ],
+   "decisions": [
+    "D1",
+    "D5"
+   ],
+   "kind": "setup",
+   "fields": {
+    "sales_items.csv": {
+     "Sales item ID": "sales_item.item_identifier",
+     "Name": "sales_item.item_name",
+     "Sales item group": "sales_item.sales_item_group",
+     "Revenue category": "sales_item.revenue_category_object",
+     "Brand": {
+      "via": "integrations",
+      "why": "The sales audit and stock ledger feeds put the brand worktag on each line they post for the merchandise category"
+     },
+     "Unit": "sales_item.unit_of_measure",
+     "Average unit retail (USD)": null,
+     "How revenue is earned": null
+    }
+   },
+   "operation": [
+    "Revenue_Management.Put_Sales_Item",
+    "Revenue_Management.Put_Sales_Item_Price_List"
+   ],
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "customer_setup",
+   "title": "Payment terms, customer categories and contract types",
+   "file": "payment_terms.csv",
+   "also": [
+    "customer_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Financial_Management.Put_Payment_Term",
+    "Revenue_Management.Put_Customer_Category"
+   ],
+   "what": "Three payment terms and three customer categories for the customers that are invoiced: marketplace operators, corporate gift card buyers and wholesale customers. Store and online shoppers are not customers in Workday: their sales arrive as Accounting Center summaries.",
+   "tables": [
+    "payment_terms",
+    "customer_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Customer Accounts",
+    "Set Up: Customer Categories"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "payment_terms.csv": {
+     "Payment terms ID": "payment_terms.id",
+     "Name": "payment_terms.payment_terms_name",
+     "Days to pay": null,
+     "Used by": null
+    },
+    "customer_categories.csv": {
+     "Customer category ID": "customer_category.id",
+     "Name": null,
+     "What it drives": null
+    }
+   },
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "posting_rules",
+   "title": "Account posting rules",
+   "file": "posting_rules.csv",
+   "method": "api",
+   "what": "One rule set for every company: merchandise revenue by channel for the Accounting Center lines (tender lines map to the clearing accounts in the same batches), control accounts, sales tax by store, cash over and short, intercompany, exchange differences, retained earnings and payroll by store.",
+   "tables": [
+    "account_posting_rule",
+    "account_posting_rule_set",
+    "account_posting_rule_condition",
+    "account_posting_rule_dimension"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Accounting Rules"
+   ],
+   "decisions": [
+    "D2"
+   ],
+   "kind": "setup",
+   "fields": {
+    "posting_rules.csv": {
+     "Rule set": "account_posting_rule_set.id",
+     "Posting rule type": "account_posting_rule.account_posting_type",
+     "When": null,
+     "Ledger account": null
+    }
+   },
+   "operation": "Financial_Management.Put_Account_Posting_Rule_Set",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "job_families",
+   "title": "Job families",
+   "file": "job_families.csv",
+   "also": [
+    "job_family_groups.csv"
+   ],
+   "method": "api",
+   "tb": "jobs.job_families",
+   "template": "job_family",
+   "what": "Fourteen families in five groups: stores, supply chain, digital, merchandising and store support.",
+   "tables": [
+    "job_family"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_families.csv": {
+     "Job family ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    },
+    "job_family_groups.csv": {
+     "Job family group ID": "job_family.id",
+     "Name": "job_family.job_family_name",
+     "Summary": null,
+     "Job families": {
+      "via": "job_families",
+      "why": "Put_Job_Family_Group carries its member families"
+     },
+     "Effective date": "job_family.created_effective_date",
+     "Inactive": "job_family.inactive"
+    }
+   },
+   "operation": [
+    "Human_Resources.Put_Job_Family",
+    "Human_Resources.Put_Job_Family_Group"
+   ],
+   "covers": [
+    "HR-JOB"
+   ]
+  },
+  {
+   "id": "worker_types",
+   "title": "Worker and employee types",
+   "file": "worker_types.csv",
+   "method": "guided",
+   "what": "Regular full- and part-time employees, seasonal employees hired for peak with an end date in January and a rehire-eligible flag, fixed-term cover, and three contingent types: agency workers at the distribution centres, brand-funded vendor merchandisers and contractors. Each carries its own rules.",
+   "tables": [
+    "worker_type",
+    "position_worker_type"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-WT"
+   ],
+   "fields": {
+    "worker_types.csv": {
+     "Type ID": "position_worker_type.id",
+     "Worker type": "worker_type.id",
+     "Name": null,
+     "Who": null,
+     "Notes": null
+    }
+   }
+  },
+  {
+   "id": "compensation_grades",
+   "title": "Grades and pay ranges",
+   "file": "pay_ranges.csv",
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Grade",
+   "tb": "compensation.grades",
+   "what": "Three hourly grades priced by pay zone (US zone A Seattle, zone B Denver, Chicago and Minneapolis, zone C the Ohio and Pennsylvania stores and the distribution centre; UK national and London), and five salaried grades in each currency with a Washington store manager range above the state exempt salary threshold. Hourly ranges sit above every local minimum wage; the minimum moves on its legal date.",
+   "tables": [
+    "compensation_pay_range"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Compensation Guidelines"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "pay_ranges.csv": {
+     "Grade ID": null,
+     "Grade profile ID": "compensation_pay_range.id",
+     "Name": "compensation_pay_range.compensation_pay_range_name",
+     "Company": {
+      "via": "compensation_packages",
+      "why": "The grade profile applies to the company through the package eligibility rule"
+     },
+     "Currency": "compensation_pay_range.pay_range_currency_id",
+     "Minimum": "compensation_pay_range.pay_range_minimum",
+     "Midpoint": null,
+     "Maximum": "compensation_pay_range.pay_range_maximum",
+     "Frequency": "compensation_pay_range.pay_range_frequency_id"
+    }
+   }
+  },
+  {
+   "id": "job_architecture",
+   "title": "Job levels and job categories",
+   "file": "job_levels.csv",
+   "also": [
+    "job_categories.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Job_Level",
+    "Human_Resources.Put_Job_Category"
+   ],
+   "what": "Two ladders, hourly and salaried, each level tied to a grade; and four job categories so store labour, supply chain, digital and central costs land on the right P&L line and store hours feed the labour-to-sales ratio.",
+   "tables": [
+    "job_level",
+    "job_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Job"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-JOB"
+   ],
+   "fields": {
+    "job_levels.csv": {
+     "Job level ID": "job_level.id",
+     "Name": "job_level.job_level_name",
+     "Ladder": null,
+     "Grade": {
+      "via": "compensation_packages",
+      "why": "The grade sits on each package and the job level only names it"
+     }
+    },
+    "job_categories.csv": {
+     "Job category ID": "job_category.id",
+     "Name": "job_category.job_category_name",
+     "Description": "job_category.job_category_description"
+    }
+   }
+  },
+  {
+   "id": "job_profiles",
+   "title": "Job profiles",
+   "file": "job_profiles.csv",
+   "method": "api",
+   "tb": "jobs.job_profiles",
+   "template": "job_profile",
+   "what": "Thirty-one profiles from sales associate and cashier to district manager, distribution and loss prevention, plus every finance, payroll and scheduling job a process step names, with US exempt status in its own file: every hourly store job and the assistant store manager are non-exempt.",
+   "tables": [
+    "job_profile"
+   ],
+   "bps": [],
+   "domains": [
+    "Job Information"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "job_profiles.csv": {
+     "Job profile ID": "job_profile.id",
+     "Job code": null,
+     "Title": "job_profile.job_profile_name",
+     "Summary": "job_profile.job_profile_summary",
+     "Job family": "job_profile.job_family",
+     "Management level": "job_profile.management_level",
+     "Job category": "job_profile.job_category",
+     "Can be posted": "job_profile.is_job_public",
+     "Effective date": "job_profile.created_effective_date",
+     "Inactive": "job_profile.inactive"
+    },
+    "job_exempt_status.csv": {
+     "Job profile ID": "job_profile.id",
+     "Country": null,
+     "Exempt": {
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile sends exempt status per country with the profile; the catalog keeps the per-country record only as a reference"
+     }
+    }
+   },
+   "operation": "Human_Resources.Submit_Job_Profile",
+   "covers": [
+    "HR-JOB"
+   ],
+   "also": [
+    "job_exempt_status.csv"
+   ]
+  },
+  {
+   "id": "compensation_plans",
+   "title": "Compensation plans",
+   "file": "other_comp_plans.csv",
+   "also": [
+    "bonus_plans.csv",
+    "merit_plans.csv"
+   ],
+   "method": "eib",
+   "operation": "Compensation.Put_Compensation_Plans",
+   "tb": "compensation.plans",
+   "what": "Hourly and salary plans per company, keyholder, night, Sunday and forklift allowances, the district manager car allowance, the peak completion bonus for seasonal workers, a loyalty sign-up incentive, the store manager quarterly bonus on sales, shrink and labour, distribution and support office bonuses, and the April hourly pay review.",
+   "tables": [
+    "bonus_plan",
+    "merit_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation General",
+    "Set Up: Merit and Bonus"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "other_comp_plans.csv": {
+     "Plan ID": {
+      "via": "compensation_plans",
+      "why": "Put_Compensation_Plans loads salary, hourly, commission and allowance plans by ID; the catalog keeps no table for them"
+     },
+     "Plan type": null,
+     "Name": null,
+     "Currency": null,
+     "Amount or target": null,
+     "Eligibility": null
+    },
+    "bonus_plans.csv": {
+     "Bonus plan ID": "bonus_plan.id",
+     "Name": null,
+     "Target": null,
+     "Paid": null,
+     "Eligibility": null,
+     "Notes": null
+    },
+    "merit_plans.csv": {
+     "Merit plan ID": "merit_plan.id",
+     "Name": null,
+     "Guideline": null,
+     "Eligibility": null
+    }
+   }
+  },
+  {
+   "id": "compensation_packages",
+   "title": "Compensation packages and eligibility",
+   "file": "comp_packages.csv",
+   "also": [
+    "eligibility_rules.csv"
+   ],
+   "method": "guided",
+   "what": "Six packages: US hourly, US store management, US store support, UK hourly stores, the UK distribution centre under its collective agreement, and UK salaried; eligibility rules pick the package on hire and job change.",
+   "tables": [
+    "compensation_package"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Compensation Packages"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-COMP"
+   ],
+   "fields": {
+    "comp_packages.csv": {
+     "Package ID": "compensation_package.id",
+     "Name": null,
+     "Grades": {
+      "via": "compensation_packages",
+      "why": "The package lists its grades"
+     },
+     "Plans": {
+      "via": "compensation_packages",
+      "why": "The package lists its plans"
+     },
+     "Eligibility rule": {
+      "via": "compensation_packages",
+      "why": "The eligibility rule is chosen on the package"
+     }
+    },
+    "eligibility_rules.csv": {
+     "Rule ID": null,
+     "Name": null,
+     "Condition": null
+    }
+   }
+  },
+  {
+   "id": "work_shifts",
+   "title": "Work shifts",
+   "file": "work_shifts.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Work_Shift",
+   "what": "Store open, mid and close shifts, distribution day and night shifts and the UK collective agreement early, late and night shifts, which schedules and night premiums are built on.",
+   "tables": [
+    "work_shift"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Worker Data: Work Shifts"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_shifts.csv": {
+     "Shift ID": "work_shift.id",
+     "Name": "work_shift.work_shift_name",
+     "Description": "work_shift.work_shift_description",
+     "Days worked": "work_shift.days_worked",
+     "Country": "work_shift.country_for_global_setup_data",
+     "Start": null,
+     "End": null
+    }
+   }
+  },
+  {
+   "id": "work_schedules",
+   "title": "Work schedules and holiday calendars",
+   "file": "work_schedules.csv",
+   "also": [
+    "holiday_calendars.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Put_Work_Schedule_Calendar",
+    "Human_Resources.Put_Holiday_Calendar"
+   ],
+   "what": "Full-time, variable part-time and guaranteed-hours part-time schedules, the UK distribution four-on four-off rota and the office week; and holiday calendars that keep stores open on most public holidays and closed where the law says (Thanksgiving and Christmas in the US, Christmas Day and Easter Sunday in England).",
+   "tables": [
+    "work_schedule_calendar",
+    "holiday_calendar"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Tracking",
+    "Set Up: Calendar"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "work_schedules.csv": {
+     "Work schedule ID": "work_schedule_calendar.id",
+     "Name": null,
+     "Hours per week": null,
+     "Pattern": null,
+     "Used by": null
+    },
+    "holiday_calendars.csv": {
+     "Holiday calendar ID": "holiday_calendar.id",
+     "Name": "holiday_calendar.name",
+     "Country": "holiday_calendar.country_country_region",
+     "Used by": null
+    }
+   }
+  },
+  {
+   "id": "scheduling_rules",
+   "title": "Scheduling and time rules",
+   "file": "scheduling_rules.csv",
+   "method": "guided",
+   "what": "How store schedules are built and checked: published 14 days ahead with penalty pay for late changes and rest between close and open in the predictive scheduling cities, minors' hour limits, meal and rest breaks, weekly overtime on the retail week, the distribution centre agreement's premiums, labour hours that follow the sales forecast, and the peak time off blackout.",
+   "tables": [
+    "organization_schedule",
+    "predictive_scheduling_penalty"
+   ],
+   "bps": [],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TIME",
+    "HR-REG"
+   ],
+   "domains": [
+    "Set Up: Scheduling: High Level Scheduling Settings",
+    "Scheduling: Predictive Scheduling Penalties",
+    "Set Up: Time Tracking"
+   ],
+   "fields": {
+    "scheduling_rules.csv": {
+     "Rule ID": null,
+     "Applies to": null,
+     "Rule": null,
+     "Source": null,
+     "How it is applied": null
+    }
+   }
+  },
+  {
+   "id": "time_off",
+   "title": "Time off plans and leave types",
+   "file": "time_off_plans.csv",
+   "also": [
+    "leave_types.csv"
+   ],
+   "method": "guided",
+   "tb": "absence.time_off_plans",
+   "what": "Paid time off accrued per hour worked for US hourly staff (meeting the sick time laws in every store city), vacation and sick days for US salaried staff, UK holiday for fixed-hours staff and 12.07% accrued or rolled-up holiday pay for seasonal and irregular-hours workers, UK company sick pay, the peak trading blackout, and the leave types each country needs.",
+   "tables": [
+    "time_off_plan",
+    "leave_type_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Time Off (Calculations - Absence Specific)",
+    "Worker Data: Leave of Absence"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ABS"
+   ],
+   "fields": {
+    "time_off_plans.csv": {
+     "Time off plan ID": "time_off_plan.id",
+     "Name": null,
+     "Country": null,
+     "Unit": null,
+     "Entitlement": null,
+     "Carryover": null,
+     "Eligibility": null
+    },
+    "leave_types.csv": {
+     "Leave type ID": "leave_type_reason.id",
+     "Name": null,
+     "Country": null,
+     "Paid": null,
+     "Longest": null,
+     "Continuous service needed": null
+    }
+   }
+  },
+  {
+   "id": "benefits",
+   "title": "Benefit groups",
+   "file": "benefit_groups.csv",
+   "method": "guided",
+   "what": "Benefits are bought through a broker; Workday holds the benefit groups. US eligibility follows average weekly hours over a 12-month measurement period, so part-time and seasonal staff move between groups; every employee gets the colleague discount.",
+   "tables": [
+    "benefit_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Benefit Eligibility"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-BEN"
+   ],
+   "fields": {
+    "benefit_groups.csv": {
+     "Benefit group ID": "benefit_group.id",
+     "Name": null,
+     "Who": null,
+     "What they get": null
+    }
+   }
+  },
+  {
+   "id": "pay_groups",
+   "title": "Pay groups",
+   "file": "pay_groups.csv",
+   "method": "api",
+   "operation": [
+    "Payroll_Interface.Put_External_Pay_Group",
+    "Payroll_Interface.Put_Period_Schedule"
+   ],
+   "what": "Weekly pay groups for hourly staff in both countries on the Sunday-to-Saturday retail week, biweekly US salaried and monthly UK salaried, each with its period schedule and time entry cut-off, so the weekly payroll interface sends each provider only its own workers and approved hours.",
+   "tables": [
+    "pay_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Payroll - Pay Group Specific",
+    "Set Up: Payroll Interface"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-PAY"
+   ],
+   "fields": {
+    "pay_groups.csv": {
+     "Pay group ID": "pay_group.id",
+     "Name": null,
+     "Company": {
+      "via": "pay_groups",
+      "why": "Each pay group is set up under its company"
+     },
+     "Frequency": null,
+     "Period schedule": {
+      "via": "pay_groups",
+      "why": "Put_Period_Schedule loads the schedule and names its pay group; the catalog keeps no table for period schedules"
+     },
+     "Payroll provider": null
+    },
+    "period_schedules.csv": {
+     "Period schedule ID": {
+      "via": "pay_groups",
+      "why": "Put_Period_Schedule loads it; the catalog keeps no table for period schedules"
+     },
+     "Name": null,
+     "Frequency": null,
+     "Period ends": null,
+     "Pay date": null,
+     "Time entry cut-off": null
+    }
+   },
+   "also": [
+    "period_schedules.csv"
+   ]
+  },
+  {
+   "id": "staffing_rules",
+   "title": "Probation, notice and termination reasons",
+   "file": "probation_periods.csv",
+   "also": [
+    "notice_periods.csv",
+    "termination_reasons.csv"
+   ],
+   "method": "guided",
+   "what": "A 90-day introductory period in the US and three or six months in the UK, notice by country and seniority, and termination reasons that separate the end of a seasonal contract and job abandonment from resignations, so attrition and 90-day turnover can be reported by store. Returning seasonal workers come back with the delivered Rehire reason.",
+   "tables": [
+    "employee_probation_period",
+    "notice_period",
+    "local_termination_reason"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Probation Periods",
+    "Worker Data: Terminations"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB"
+   ],
+   "fields": {
+    "probation_periods.csv": {
+     "Probation period ID": "employee_probation_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "notice_periods.csv": {
+     "Notice period ID": "notice_period.id",
+     "Country": null,
+     "Length": null,
+     "Notes": null
+    },
+    "termination_reasons.csv": {
+     "Reason ID": "local_termination_reason.id",
+     "Name": null,
+     "Voluntary": null,
+     "Regretted by default": null
+    }
+   }
+  },
+  {
+   "id": "onboarding",
+   "title": "Onboarding plans",
+   "file": "onboarding_plans.csv",
+   "method": "api",
+   "operation": "Human_Resources.Put_Onboarding_Plan",
+   "what": "Store associate first week, a two-day seasonal fast track, distribution centre induction and store manager onboarding. Right-to-work (and for under-18s the work permit) is done before the first shift, and nobody uses a till before the age-restricted sales course.",
+   "tables": [
+    "onboarding_plan"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Onboarding"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ONB",
+    "HR-REG"
+   ],
+   "fields": {
+    "onboarding_plans.csv": {
+     "Onboarding plan ID": "onboarding_plan.id",
+     "Name": null,
+     "Audience": null,
+     "When": null,
+     "Task": null,
+     "Owner": null
+    }
+   }
+  },
+  {
+   "id": "certifications",
+   "title": "Required certifications",
+   "file": "certification_issuers.csv",
+   "also": [
+    "certifications.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Talent.Put_Certification_Issuer",
+    "Talent.Put_Certification"
+   ],
+   "what": "What the jobs need and how often it renews: age-restricted sales, cash handling and card data for everyone on a till, fire marshal and first aid cover on every shift, forklift licences at the distribution centres, work permits for minors, lawful detention for loss prevention and hazardous goods for shipping fuel and aerosols. Each says what happens when it lapses.",
+   "tables": [
+    "certification_issuer",
+    "certification"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG"
+   ],
+   "fields": {
+    "certification_issuers.csv": {
+     "Issuer ID": "certification_issuer.id",
+     "Name": null
+    },
+    "certifications.csv": {
+     "Certification ID": "certification.id",
+     "Name": "certification.certification_name",
+     "Issuer": "certification.certification_issuer",
+     "Renew every (months)": "certification.renewable_in_months",
+     "Required for": {
+      "via": "certifications",
+      "why": "Once the certifications exist, each job profile is edited to add them as required certifications"
+     },
+     "Why": null
+    }
+   }
+  },
+  {
+   "id": "background_checks",
+   "title": "Right-to-work and background checks",
+   "file": "background_checks.csv",
+   "method": "guided",
+   "what": "Right-to-work for every hire in both countries, and criminal record checks before anyone gets keys, cash office access or a loss prevention job; what happens if a check fails or lapses. The vendor integration orders them from the hire process.",
+   "tables": [
+    "background_check"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Background Check Status",
+    "Worker Data: I-9 Forms"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-REG",
+    "HR-ONB"
+   ],
+   "fields": {
+    "background_checks.csv": {
+     "Package ID": null,
+     "Name": null,
+     "Who": null,
+     "What is checked": null,
+     "When": null,
+     "If it fails or lapses": null
+    }
+   }
+  },
+  {
+   "id": "learning",
+   "title": "Compliance learning",
+   "file": "learning_topics.csv",
+   "also": [
+    "learning_courses.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Learning.Put_Learning_Topic",
+    "Learning.Manage_Learning_Course"
+   ],
+   "what": "The courses that keep store and distribution staff certified, each with how often it must be retaken and the certification it renews, plus service and scheduling courses for associates and managers.",
+   "tables": [
+    "learning_topic",
+    "learning_content"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Learning",
+    "Manage: Learning Content"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL",
+    "HR-REG"
+   ],
+   "fields": {
+    "learning_topics.csv": {
+     "Topic ID": "learning_topic.id",
+     "Name": null
+    },
+    "learning_courses.csv": {
+     "Course ID": "learning_content.learning_content_number",
+     "Title": null,
+     "Topic": "learning_content.topic",
+     "Minutes": "learning_content.duration_in_minutes",
+     "Retrain every (months)": "learning_content.recurring_expiration_period",
+     "Keeps certification": "learning_content.certification",
+     "Audience": null
+    }
+   }
+  },
+  {
+   "id": "skills",
+   "title": "Skills",
+   "file": "skills.csv",
+   "method": "api",
+   "operation": "Talent.Put_Skill",
+   "what": "Store, distribution, merchandising and loss prevention skills, each suggested for the job families that use it.",
+   "tables": [
+    "skill"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Skills and Experience"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-SKL"
+   ],
+   "fields": {
+    "skills.csv": {
+     "Skill ID": "skill.id",
+     "Name": null,
+     "Category": null,
+     "Job families": {
+      "via": "skills",
+      "why": "Skills are linked to job families as suggested skills"
+     }
+    }
+   }
+  },
+  {
+   "id": "talent",
+   "title": "Goals and review templates",
+   "file": "goal_categories.csv",
+   "also": [
+    "review_templates.csv"
+   ],
+   "method": "guided",
+   "what": "Store KPI, safety and growth goal categories; a 90-day review, a short hourly conversation after peak, a store manager review on store KPIs with district calibration, and an end-of-season review that sets whether a seasonal worker may be rehired.",
+   "tables": [
+    "goal_category"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Goals"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-TAL"
+   ],
+   "fields": {
+    "goal_categories.csv": {
+     "Goal category ID": "goal_category.id",
+     "Name": null,
+     "Used for": null
+    },
+    "review_templates.csv": {
+     "Template ID": null,
+     "Name": null,
+     "When": null,
+     "Sections": null,
+     "Rating scale": null
+    }
+   }
+  },
+  {
+   "id": "employee_relations",
+   "title": "Union and collective agreement",
+   "file": "unions.csv",
+   "also": [
+    "collective_agreements.csv"
+   ],
+   "method": "api",
+   "operation": [
+    "Human_Resources.Add_Update_Organization",
+    "Staffing.Put_Collective_Agreement"
+   ],
+   "operation_why": "Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back; a union is an organisation of type Union",
+   "what": "The union recognised at the UK distribution centre and its collective agreement: pay and premiums, the four-on four-off rota, peak rota consultation, union dues through payroll, and grievance and disciplinary hearings with a union representative. Store staff in both countries are not covered by an agreement.",
+   "tables": [
+    "union",
+    "collective_agreement"
+   ],
+   "bps": [],
+   "domains": [
+    "Worker Data: Unions",
+    "Worker Data: Collective Agreements"
+   ],
+   "decisions": [],
+   "kind": "setup",
+   "covers": [
+    "HR-ER"
+   ],
+   "fields": {
+    "unions.csv": {
+     "Union ID": "union.id",
+     "Name": null,
+     "Country": null,
+     "Represents": null
+    },
+    "collective_agreements.csv": {
+     "Agreement ID": "collective_agreement.id",
+     "Name": null,
+     "Union": {
+      "via": "employee_relations",
+      "why": "Put_Collective_Agreement names the union organisation loaded in the same step"
+     },
+     "Company": {
+      "via": "employee_relations",
+      "why": "Put_Collective_Agreement names the company it applies in"
+     },
+     "Covers": null,
+     "Effective": null,
+     "Expires": null,
+     "Key terms": null
+    }
+   }
+  },
+  {
+   "id": "assignable_roles",
+   "title": "Assignable roles",
+   "file": "assignable_roles.csv",
+   "method": "guided",
+   "what": "Store manager and district manager roles on their supervisory organisations, loss prevention and scheduling on the location hierarchy, payroll on pay groups, and finance roles on companies and cost centers: store and region security.",
+   "tables": [
+    "assignable_role"
+   ],
+   "bps": [],
+   "domains": [
+    "Set Up: Assignable Roles"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "assignable_roles.csv": {
+     "Role ID": "assignable_role.id",
+     "Name": null,
+     "Assigned on": null,
+     "Who holds it": null,
+     "Delivered": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "security_groups",
+   "title": "Security groups",
+   "file": "security_groups.csv",
+   "method": "guided",
+   "tb": "security.security_groups",
+   "template": "security_group",
+   "what": "Twenty-two groups. Store managers see only their store and district managers their district; loss prevention and scheduling are constrained by the location hierarchy; finance roles by company; the build team holds set-up domains only during the build.",
+   "tables": [
+    "security_group"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "security_groups.csv": {
+     "Group name": "security_group.reference_id",
+     "Type": "security_group.context_type",
+     "Role": "security_group.assignable_role",
+     "Comment": "security_group.comment"
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "domain_policies",
+   "title": "Domain security policies",
+   "file": "domain_policies.csv",
+   "method": "guided",
+   "tb": "security.domain_policies",
+   "template": "domain_security_policy",
+   "what": "Which group can do what in each domain. Every set-up domain is kept after go-live by a named group (finance setup admin or HR administrator); the integrations hold only the get and put access their feeds need.",
+   "tables": [
+    "domain",
+    "security_group",
+    "security_policy_permission"
+   ],
+   "bps": [],
+   "domains": [
+    "Security Configuration"
+   ],
+   "decisions": [
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "domain_policies.csv": {
+     "Domain": "domain.id",
+     "Group name": "security_policy_permission.security_group",
+     "Report and task access": null,
+     "Integration access": null
+    }
+   },
+   "covers": [
+    "HR-SEC"
+   ]
+  },
+  {
+   "id": "business_processes",
+   "title": "Business process definitions",
+   "file": "business_processes.csv",
+   "method": "guided",
+   "tb": "business_processes.bp_definitions",
+   "what": "Retail processes with their approvals: store-day variances approved by sales audit and reconciled by an accountant, cash application kept apart from billing, count adjustments, store hiring started by the store manager, seasonal conversion through change job, weekly time approval before payroll, the peak time off blackout, agency workers, and terminations with a loss prevention review and union hearings where they apply.",
+   "tables": [
+    "business_process_definition",
+    "workflow_step",
+    "condition_rule"
+   ],
+   "bps": [],
+   "domains": [
+    "Business Process Administration"
+   ],
+   "decisions": [
+    "D7",
+    "D8"
+   ],
+   "kind": "setup",
+   "fields": {
+    "business_processes.csv": {
+     "Business process": "business_process_definition.business_process_type",
+     "Order": "workflow_step.order_1",
+     "Step": "workflow_step.step_type",
+     "Who": "workflow_step.security_groups",
+     "Condition": {
+      "via": "business_processes",
+      "why": "Each condition becomes a condition rule on its step while the definition is edited"
+     },
+     "Notes": null
+    }
+   },
+   "covers": [
+    "HR-BP"
+   ]
+  },
+  {
+   "id": "calculated_fields",
+   "title": "Calculated fields",
+   "file": "calculated_fields.csv",
+   "method": "guided",
+   "what": "Fiscal week, comparable store, shrink and labour percentages, seasonal flag, age on the shift date, days since hire, certificate days left and position in pay zone.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Field Management"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "calculated_fields.csv": {
+     "Field name": null,
+     "Business object": null,
+     "Kind": null,
+     "What it works out": null,
+     "Used by": null
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "reports",
+   "title": "Proof reports",
+   "file": "reports.csv",
+   "method": "guided",
+   "what": "Seventeen proof reports, from the store-day tie-out and gift card roll-forward to labour-to-sales, seasonal conversions, certifications due by store, minors' hours and predictive scheduling penalties.",
+   "tables": [],
+   "bps": [],
+   "domains": [
+    "Custom Report Creation",
+    "Reports: Financial Accounting",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Compensation Pay Range",
+    "Worker Data: Time Off (Time Off Balances)",
+    "Worker Data: Onboarding",
+    "Reports: Schedule Shift Details",
+    "Reports: Time Tracking"
+   ],
+   "decisions": [
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "reports.csv": {
+     "Report name": null,
+     "Proves": null,
+     "Business object": null,
+     "Prompts": null,
+     "Columns": null,
+     "Who runs it": {
+      "via": "reports",
+      "why": "The report is shared with the group on its definition"
+     }
+    }
+   },
+   "covers": [
+    "HR-RPT"
+   ]
+  },
+  {
+   "id": "integrations",
+   "title": "Integrations",
+   "file": "integrations.csv",
+   "method": "integration",
+   "what": "Point of sale through the sales audit, e-commerce, card, gift card, loyalty, marketplace and the merchandising stock ledger in; time clocks in; weekly payroll to and from the providers in both countries; benefits hours to the broker; background checks to and from the vendor.",
+   "tables": [
+    "bank_statement",
+    "settlement_run",
+    "currency",
+    "worker",
+    "pay_group",
+    "accounting_center_event"
+   ],
+   "bps": [
+    "bank_statement_load",
+    "enter_time",
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Integration Configuration",
+    "Process: Accounting Center",
+    "Worker Data: Payroll Interface (Pay Group Specific)",
+    "Worker Data: Current Staffing Information",
+    "Worker Data: Background Check Status",
+    "Worker Data: Compensation Management",
+    "Worker Data: Time Tracking High Volume Enter Time"
+   ],
+   "decisions": [
+    "D2",
+    "D6"
+   ],
+   "kind": "setup",
+   "fields": {
+    "integrations.csv": {
+     "Integration ID": null,
+     "Direction": null,
+     "Other system": null,
+     "What moves": null,
+     "Workday object": null,
+     "How": null,
+     "Schedule": null
+    }
+   },
+   "covers": [
+    "HR-PAY"
+   ]
+  },
+  {
+   "id": "journal_sources",
+   "title": "Journal sources",
+   "file": "journal_sources.csv",
+   "method": "api",
+   "what": "One journal source per feed: point of sale sales audit, e-commerce, card settlements, gift cards, loyalty, the stock ledger, marketplaces and payroll results, plus manual and consolidation.",
+   "tables": [
+    "accounting_center_event"
+   ],
+   "bps": [
+    "accounting_center_batch_initiation_event"
+   ],
+   "domains": [
+    "Process: Accounting Center"
+   ],
+   "decisions": [
+    "D2",
+    "D7"
+   ],
+   "kind": "setup",
+   "fields": {
+    "journal_sources.csv": {
+     "Journal source ID": "accounting_center_event.id",
+     "Name": null,
+     "Feed": null,
+     "Grain": null,
+     "Integration": {
+      "via": "integrations",
+      "why": "The integration posts its journals under this source"
+     }
+    }
+   },
+   "operation": "Financial_Management.Put_Journal_Source",
+   "covers": [
+    "FIN-RULES"
+   ]
+  },
+  {
+   "id": "customers",
+   "title": "Customers (proof data)",
+   "file": "customers.csv",
+   "method": "api",
+   "tb": "finance_core.customers",
+   "kind": "proof",
+   "what": "A marketplace operator, a corporate gift card buyer and a UK wholesale customer: the customers that are invoiced.",
+   "tables": [
+    "customer"
+   ],
+   "bps": [
+    "customer_event"
+   ],
+   "domains": [
+    "Customer Central Webservice",
+    "Reports: Customer"
+   ],
+   "decisions": [
+    "D6"
+   ],
+   "fields": {
+    "customers.csv": {
+     "Customer ID": "customer.customer_id",
+     "Name": null,
+     "Company": {
+      "via": "customers",
+      "why": "A customer belongs to no company; its invoices carry the company"
+     },
+     "Region": "customer.region",
+     "Currency": {
+      "via": "customers",
+      "why": "Submit_Customer sets the default currency; the catalog holds only a derived field"
+     },
+     "Payment terms": "customer.default_payment_terms",
+     "Category": "customer.customer_category"
+    }
+   },
+   "operation": "Revenue_Management.Submit_Customer",
+   "covers": [
+    "FIN-REV"
+   ]
+  },
+  {
+   "id": "projects",
+   "title": "Store openings and refits (proof data)",
+   "file": "projects.csv",
+   "method": "api",
+   "tb": "psa.projects",
+   "kind": "proof",
+   "what": "A new US store and a new UK store, a store refit (capital, through 1380) and the peak readiness programme (expense).",
+   "tables": [
+    "project",
+    "project_task"
+   ],
+   "bps": [
+    "create_project"
+   ],
+   "domains": [
+    "Manage: Project"
+   ],
+   "decisions": [
+    "D5"
+   ],
+   "fields": {
+    "projects.csv": {
+     "Project ID": "project.id",
+     "Name": null,
+     "Company": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Cost center": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Kind": null,
+     "Capitalise to": null,
+     "Location": {
+      "via": "projects",
+      "why": "Submit_Project carries it; the catalog's project table holds only the project's identity"
+     },
+     "Start": null,
+     "End": null
+    }
+   },
+   "operation": "Resource_Management.Submit_Project",
+   "covers": [
+    "FIN-PROJ"
+   ]
+  },
+  {
+   "id": "positions",
+   "title": "Positions",
+   "file": "positions.csv",
+   "method": "eib",
+   "operation": "Staffing.Create_Position",
+   "tb": "hr_core.positions",
+   "what": "Budgeted positions in the stores, distribution centres and support office, including seasonal positions opened for peak.",
+   "tables": [
+    "position"
+   ],
+   "bps": [
+    "create_position"
+   ],
+   "domains": [
+    "Worker Data: All Positions"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-POS",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "positions.csv": {
+     "Position ID": "position.position_id",
+     "Supervisory organisation": "position.supervisory_organization",
+     "Job profile": "position.job_profile",
+     "Location": "position.location",
+     "Employee type": "position.employee_type",
+     "Time type": "position.time_type"
+    }
+   }
+  },
+  {
+   "id": "workers",
+   "title": "Workers",
+   "file": "workers.csv",
+   "method": "eib",
+   "operation": "Staffing.Hire_Employee",
+   "tb": "hr_core.workers",
+   "what": "Twenty-six invented workers hired into those positions: store managers, keyholders, associates, cashiers and seasonal staff in US and UK stores, distribution, loss prevention, finance, payroll and scheduling.",
+   "tables": [
+    "worker"
+   ],
+   "bps": [
+    "hire",
+    "onboarding"
+   ],
+   "domains": [
+    "Worker Data: Current Staffing Information"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-PROOF"
+   ],
+   "fields": {
+    "workers.csv": {
+     "Employee ID": "worker.employee_id",
+     "First name": "worker.first_name",
+     "Last name": "worker.last_name",
+     "Name country": null,
+     "Hire date": "worker.hire_date",
+     "Hire reason": null,
+     "Supervisory organisation": "worker.supervisory_organization",
+     "Position ID": "worker.position",
+     "Job profile": "worker.job_profile",
+     "Location": {
+      "via": "positions",
+      "why": "The worker takes the position's location"
+     },
+     "Employee type": {
+      "via": "positions",
+      "why": "The worker takes the position's employee type"
+     },
+     "Time type": {
+      "via": "positions",
+      "why": "The worker takes the position's time type"
+     }
+    }
+   }
+  },
+  {
+   "id": "labour_forecast",
+   "title": "Weekly sales forecast and labour budget (proof data)",
+   "file": "scheduling_forecast.csv",
+   "method": "eib",
+   "operation": "Scheduling.Import_Scheduling_Period_Productivity_Data",
+   "what": "Two peak weeks of sales forecast and labour budget for six stores, so schedules are generated against labour demand and the labour-to-sales report has a plan to compare with.",
+   "tables": [
+    "scheduling_productivity_entry"
+   ],
+   "bps": [],
+   "domains": [
+    "Reports: Scheduling Labor Demand and Productivity",
+    "Set Up: Scheduling: High Level Scheduling Settings"
+   ],
+   "decisions": [
+    "D1"
+   ],
+   "kind": "proof",
+   "covers": [
+    "HR-TIME"
+   ],
+   "fields": {
+    "scheduling_forecast.csv": {
+     "Store": "scheduling_productivity_entry.subgroup_organization",
+     "Week start": "scheduling_productivity_entry.start_date",
+     "Sales forecast": "scheduling_productivity_entry.sales_forecast",
+     "Labour budget (hours)": "scheduling_productivity_entry.labor_budget",
+     "Labour cost % of sales": "scheduling_productivity_entry.ratio_pct"
+    }
+   }
+  },
+  {
+   "id": "schedule_shifts",
+   "title": "Store schedules (proof data)",
+   "file": "schedule_shifts.csv",
+   "method": "eib",
+   "operation": "Scheduling.Import_Schedule_Shifts",
+   "what": "A peak weekend of published shifts for proof workers in three stores, including a seasonal shift moved after publishing (penalty pay due) and a keyholder close with the cash office.",
+   "tables": [
+    "schedule_shift"
+   ],
+   "bps": [
+    "enter_time"
+   ],
+   "domains": [
+    "Reports: Schedule Shift Details",
+    "Worker Data: Work Shifts"
+   ],
+   "decisions": [],
+   "kind": "proof",
+   "covers": [
+    "HR-TIME",
+    "HR-PROOF"
+   ],
+   "fields": {
+    "schedule_shifts.csv": {
+     "Shift ID": "schedule_shift.id",
+     "Worker": "schedule_shift.worker_for_schedule_shift",
+     "Store": "schedule_shift.scheduling_subgroup_organization",
+     "Date": "schedule_shift.date",
+     "Start": "schedule_shift.start_time_for_schedule_shift",
+     "End": "schedule_shift.end_time_for_schedule_shift",
+     "Hours": "schedule_shift.shift_duration_hours",
+     "Organization schedule": {
+      "via": "schedule_shifts",
+      "why": "Import_Schedule_Shifts creates the store's weekly schedule the shifts sit in"
+     },
+     "Notes": "schedule_shift.notes"
+    }
+   }
+  }
+ ],
+ "recipes": {
+  "RC-01": {
+   "how": "The sales audit sends audited store-day totals to journal source RTL_JS_POS, the only route store sales take; each line carries store, channel, sales item and brand and posts 4000, 4050, 4060 and 4070 against tender 1040 to 1080, with sales tax to 2200; statistical transactions and units go to 9010 and 9020.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "location",
+    "sales_item"
+   ]
+  },
+  "RC-02": {
+   "how": "Card tender sits in 1050 by store and channel; the processor settlement file (RTL_JS_CARD) clears it to the bank 1000 and splits fees to 5100; wallets and marketplaces clear 1060 and 1070 the same way, and the bank statement match closes each day.",
+   "bps": [
+    "bank_statement_load",
+    "bank_reconciliation",
+    "accounting_center_batch_initiation_event"
+   ],
+   "tables": [
+    "bank_statement",
+    "accounting_center_event"
+   ]
+  },
+  "RC-03": {
+   "how": "Cards sold credit 2100 in the gift card company; redemptions in the US company post tender 1080 and settle weekly through 1500 and 2400; breakage is released to 4100 in proportion to redemptions, and balances due under unclaimed property rules move to 2150.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_journal_intercompany_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "intercompany_transaction"
+   ]
+  },
+  "RC-04": {
+   "how": "Points earned defer their stand-alone value from sales through 4080 to 2110; the loyalty platform feed (RTL_JS_LOYALTY) releases 2110 when vouchers are redeemed or points expire, after the expected forfeiture rate.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_journal_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "account_posting_rule"
+   ]
+  },
+  "RC-05": {
+   "how": "Each period merchandising certifies the returns rate by category and channel; the accountant posts the change in 2120 through 4050 and the goods expected back to 1240 against 5000.",
+   "bps": [
+    "accounting_journal_event",
+    "account_certification_event"
+   ],
+   "tables": [
+    "account_posting_rule",
+    "sales_item"
+   ]
+  },
+  "RC-06": {
+   "how": "The stock ledger posts the shrink reserve 1230 each period at the certified rate; after a physical count the book-to-physical difference posts through RTL_JS_STOCK to 5020 by store and category, needs approval above 10000 USD, and the reserve resets.",
+   "bps": [
+    "accounting_center_batch_initiation_event",
+    "accounting_center_detailed_journal_approval_event"
+   ],
+   "tables": [
+    "accounting_center_event",
+    "location"
+   ]
+  },
+  "RC-07": {
+   "how": "Every morning the sales audit analyst ties each store-day: audited sales, the ledger, the deposit in 1040 and the card settlement in 1050; differences go to cash over and short 6540 after approval. At period end the tender, gift card, loyalty, returns and shrink accounts are certified and the period closes.",
+   "bps": [
+    "bank_reconciliation",
+    "account_certification_event",
+    "period_close_event"
+   ],
+   "tables": [
+    "bank_statement",
+    "ledger_period_status"
+   ]
+  }
+ },
+ "prerequisites": {
+  "country": "Workday delivers countries.",
+  "currency": "Workday delivers currencies; the currencies step only checks USD and GBP are active.",
+  "time_zone": "Workday delivers time zones.",
+  "locale": "Workday delivers locales.",
+  "location_usage": "Workday delivers location usages (Business site is the one used here).",
+  "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
+  "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Region, Area, Department, Cost centre and Global region.",
+  "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Vice president, Director, Manager, Supervisor, Individual contributor).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Each, Pair, Carton, Card, Voucher, Order and Job).",
+  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
+  "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
+  "location_type": "Created in the tenant before locations load: Headquarters, Regional office, Store and Distribution centre.",
+  "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
+  "time_type": "Workday delivers the time types (Full time and Part time).",
+  "country_region": "Workday delivers country regions.",
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "day_of_the_week": "Workday delivers the days of the week the work shifts name."
+ },
+ "keys": [
+  [
+   "companies.csv",
+   "Company ID"
+  ],
+  [
+   "ledger_accounts.csv",
+   "Account number"
+  ],
+  [
+   "account_summaries.csv",
+   "Summary ID"
+  ],
+  [
+   "security_groups.csv",
+   "Group name"
+  ],
+  [
+   "sales_items.csv",
+   "Sales item ID"
+  ],
+  [
+   "spend_categories.csv",
+   "Spend category ID"
+  ],
+  [
+   "revenue_categories.csv",
+   "Revenue category ID"
+  ],
+  [
+   "job_profiles.csv",
+   "Job profile ID"
+  ],
+  [
+   "locations.csv",
+   "Location ID"
+  ],
+  [
+   "cost_centers.csv",
+   "Organisation ID"
+  ],
+  [
+   "supervisory_orgs.csv",
+   "Organisation ID"
+  ],
+  [
+   "regions.csv",
+   "Region ID"
+  ],
+  [
+   "store_regions.csv",
+   "Location ID"
+  ],
+  [
+   "customers.csv",
+   "Customer ID"
+  ],
+  [
+   "brands.csv",
+   "Organization ID"
+  ],
+  [
+   "channels.csv",
+   "Worktag value ID"
+  ],
+  [
+   "integrations.csv",
+   "Integration ID"
+  ],
+  [
+   "job_families.csv",
+   "Job family ID"
+  ],
+  [
+   "journal_sources.csv",
+   "Journal source ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Payment terms ID"
+  ],
+  [
+   "payment_terms.csv",
+   "Name"
+  ],
+  [
+   "customer_categories.csv",
+   "Customer category ID"
+  ],
+  [
+   "customer_categories.csv",
+   "Name"
+  ],
+  [
+   "assignable_roles.csv",
+   "Role ID"
+  ],
+  [
+   "worker_types.csv",
+   "Type ID"
+  ],
+  [
+   "worker_types.csv",
+   "Name"
+  ],
+  [
+   "pay_ranges.csv",
+   "Grade profile ID"
+  ],
+  [
+   "job_levels.csv",
+   "Job level ID"
+  ],
+  [
+   "job_categories.csv",
+   "Job category ID"
+  ],
+  [
+   "other_comp_plans.csv",
+   "Plan ID"
+  ],
+  [
+   "bonus_plans.csv",
+   "Bonus plan ID"
+  ],
+  [
+   "merit_plans.csv",
+   "Merit plan ID"
+  ],
+  [
+   "comp_packages.csv",
+   "Package ID"
+  ],
+  [
+   "eligibility_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "work_shifts.csv",
+   "Shift ID"
+  ],
+  [
+   "work_schedules.csv",
+   "Work schedule ID"
+  ],
+  [
+   "holiday_calendars.csv",
+   "Holiday calendar ID"
+  ],
+  [
+   "scheduling_rules.csv",
+   "Rule ID"
+  ],
+  [
+   "time_off_plans.csv",
+   "Time off plan ID"
+  ],
+  [
+   "leave_types.csv",
+   "Leave type ID"
+  ],
+  [
+   "benefit_groups.csv",
+   "Benefit group ID"
+  ],
+  [
+   "pay_groups.csv",
+   "Pay group ID"
+  ],
+  [
+   "period_schedules.csv",
+   "Period schedule ID"
+  ],
+  [
+   "termination_reasons.csv",
+   "Reason ID"
+  ],
+  [
+   "certification_issuers.csv",
+   "Issuer ID"
+  ],
+  [
+   "certifications.csv",
+   "Certification ID"
+  ],
+  [
+   "background_checks.csv",
+   "Package ID"
+  ],
+  [
+   "learning_topics.csv",
+   "Topic ID"
+  ],
+  [
+   "learning_courses.csv",
+   "Course ID"
+  ],
+  [
+   "skills.csv",
+   "Skill ID"
+  ],
+  [
+   "goal_categories.csv",
+   "Goal category ID"
+  ],
+  [
+   "review_templates.csv",
+   "Template ID"
+  ],
+  [
+   "unions.csv",
+   "Union ID"
+  ],
+  [
+   "collective_agreements.csv",
+   "Agreement ID"
+  ],
+  [
+   "positions.csv",
+   "Position ID"
+  ],
+  [
+   "workers.csv",
+   "Employee ID"
+  ],
+  [
+   "probation_periods.csv",
+   "Probation period ID"
+  ],
+  [
+   "notice_periods.csv",
+   "Notice period ID"
+  ],
+  [
+   "schedule_shifts.csv",
+   "Shift ID"
+  ],
+  [
+   "projects.csv",
+   "Project ID"
+  ]
+ ],
+ "refs": [
+  {
+   "file": "companies.csv",
+   "column": "Fiscal schedule",
+   "to": [
+    [
+     "fiscal_schedule.csv",
+     "Fiscal schedule ID"
+    ]
+   ],
+   "what": "fiscal schedule"
+  },
+  {
+   "file": "companies.csv",
+   "column": "Company hierarchy",
+   "to": [
+    [
+     "company_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "company hierarchy"
+  },
+  {
+   "file": "company_hierarchy.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "account_summaries.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Summary",
+   "to": [
+    [
+     "account_summaries.csv",
+     "Summary ID"
+    ]
+   ],
+   "what": "summary"
+  },
+  {
+   "file": "ledger_accounts.csv",
+   "column": "Required worktags",
+   "to": [
+    [
+     "worktag_types.csv",
+     "Worktag"
+    ]
+   ],
+   "what": "worktag",
+   "many": true
+  },
+  {
+   "file": "account_sets.csv",
+   "column": "Used by",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "books.csv",
+   "column": "Companies",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company",
+   "many": true
+  },
+  {
+   "file": "regions.csv",
+   "column": "Parent",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "store_regions.csv",
+   "column": "Location ID",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "store_regions.csv",
+   "column": "District region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "brands.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "brands.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "brand"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "revenue_categories.csv",
+   "column": "Deferred revenue account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "spend_categories.csv",
+   "column": "Ledger account",
+   "to": [
+    [
+     "ledger_accounts.csv",
+     "Account number"
+    ]
+   ],
+   "what": "account"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Revenue category",
+   "to": [
+    [
+     "revenue_categories.csv",
+     "Revenue category ID"
+    ]
+   ],
+   "what": "revenue category"
+  },
+  {
+   "file": "sales_items.csv",
+   "column": "Brand",
+   "to": [
+    [
+     "brands.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "brand"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "cost_center_hierarchy.csv",
+     "Hierarchy ID"
+    ]
+   ],
+   "what": "cost center hierarchy"
+  },
+  {
+   "file": "cost_center_hierarchy.csv",
+   "column": "Cost centers",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center",
+   "many": true
+  },
+  {
+   "file": "cost_centers.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "supervisory_orgs.csv",
+   "column": "Primary location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "location_hierarchy.csv",
+   "column": "Superior",
+   "to": [
+    [
+     "location_hierarchy.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "location hierarchy"
+  },
+  {
+   "file": "job_family_groups.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job family",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family"
+  },
+  {
+   "file": "job_profiles.csv",
+   "column": "Job category",
+   "to": [
+    [
+     "job_categories.csv",
+     "Job category ID"
+    ]
+   ],
+   "what": "job category"
+  },
+  {
+   "file": "job_exempt_status.csv",
+   "column": "Job profile ID",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "job_levels.csv",
+   "column": "Grade",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade"
+  },
+  {
+   "file": "pay_ranges.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Grades",
+   "to": [
+    [
+     "pay_ranges.csv",
+     "Grade ID"
+    ]
+   ],
+   "what": "grade",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Plans",
+   "to": [
+    [
+     "other_comp_plans.csv",
+     "Plan ID"
+    ],
+    [
+     "bonus_plans.csv",
+     "Bonus plan ID"
+    ],
+    [
+     "merit_plans.csv",
+     "Merit plan ID"
+    ]
+   ],
+   "what": "compensation plan",
+   "many": true
+  },
+  {
+   "file": "comp_packages.csv",
+   "column": "Eligibility rule",
+   "to": [
+    [
+     "eligibility_rules.csv",
+     "Rule ID"
+    ]
+   ],
+   "what": "eligibility rule"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "pay_groups.csv",
+   "column": "Period schedule",
+   "to": [
+    [
+     "period_schedules.csv",
+     "Period schedule ID"
+    ]
+   ],
+   "what": "period schedule"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Issuer",
+   "to": [
+    [
+     "certification_issuers.csv",
+     "Issuer ID"
+    ]
+   ],
+   "what": "certification issuer"
+  },
+  {
+   "file": "certifications.csv",
+   "column": "Required for",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile",
+   "many": true
+  },
+  {
+   "file": "learning_courses.csv",
+   "column": "Topic",
+   "to": [
+    [
+     "learning_topics.csv",
+     "Topic ID"
+    ]
+   ],
+   "what": "learning topic"
+  },
+  {
+   "file": "learning_courses.csv",
+   "column": "Keeps certification",
+   "to": [
+    [
+     "certifications.csv",
+     "Certification ID"
+    ]
+   ],
+   "what": "certification"
+  },
+  {
+   "file": "skills.csv",
+   "column": "Job families",
+   "to": [
+    [
+     "job_families.csv",
+     "Job family ID"
+    ]
+   ],
+   "what": "job family",
+   "many": true
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Union",
+   "to": [
+    [
+     "unions.csv",
+     "Union ID"
+    ]
+   ],
+   "what": "union"
+  },
+  {
+   "file": "collective_agreements.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "domain_policies.csv",
+   "column": "Group name",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "security_groups.csv",
+   "column": "Role",
+   "to": [
+    [
+     "assignable_roles.csv",
+     "Role ID"
+    ]
+   ],
+   "what": "assignable role"
+  },
+  {
+   "file": "business_processes.csv",
+   "column": "Who",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "reports.csv",
+   "column": "Who runs it",
+   "to": [
+    [
+     "security_groups.csv",
+     "Group name"
+    ]
+   ],
+   "what": "security group"
+  },
+  {
+   "file": "journal_sources.csv",
+   "column": "Integration",
+   "to": [
+    [
+     "integrations.csv",
+     "Integration ID"
+    ]
+   ],
+   "what": "integration"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Region",
+   "to": [
+    [
+     "regions.csv",
+     "Region ID"
+    ]
+   ],
+   "what": "region"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Payment terms",
+   "to": [
+    [
+     "payment_terms.csv",
+     "Name"
+    ]
+   ],
+   "what": "payment terms"
+  },
+  {
+   "file": "customers.csv",
+   "column": "Category",
+   "to": [
+    [
+     "customer_categories.csv",
+     "Name"
+    ]
+   ],
+   "what": "customer category"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Company",
+   "to": [
+    [
+     "companies.csv",
+     "Company ID"
+    ]
+   ],
+   "what": "company"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Cost center",
+   "to": [
+    [
+     "cost_centers.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "cost center"
+  },
+  {
+   "file": "projects.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "positions.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Position ID",
+   "to": [
+    [
+     "positions.csv",
+     "Position ID"
+    ]
+   ],
+   "what": "position"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Supervisory organisation",
+   "to": [
+    [
+     "supervisory_orgs.csv",
+     "Organisation ID"
+    ]
+   ],
+   "what": "supervisory organisation"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Job profile",
+   "to": [
+    [
+     "job_profiles.csv",
+     "Job profile ID"
+    ]
+   ],
+   "what": "job profile"
+  },
+  {
+   "file": "workers.csv",
+   "column": "Location",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "scheduling_forecast.csv",
+   "column": "Store",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  },
+  {
+   "file": "schedule_shifts.csv",
+   "column": "Worker",
+   "to": [
+    [
+     "workers.csv",
+     "Employee ID"
+    ]
+   ],
+   "what": "worker"
+  },
+  {
+   "file": "schedule_shifts.csv",
+   "column": "Store",
+   "to": [
+    [
+     "locations.csv",
+     "Location ID"
+    ]
+   ],
+   "what": "location"
+  }
+ ],
+ "account_text": [
+  [
+   "posting_rules.csv",
+   "Ledger account"
+  ],
+  [
+   "projects.csv",
+   "Capitalise to"
+  ]
+ ],
+ "not_applicable": {}
+}

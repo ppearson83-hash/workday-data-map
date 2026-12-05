@@ -1,0 +1,6 @@
+Fund hierarchy ID,Name,Superior
+AM_FH_ALL,All funds and mandates,
+AM_FH_LUX,Luxembourg fund range,AM_FH_ALL
+AM_FH_UK,UK fund range,AM_FH_ALL
+AM_FH_PRIVATE,Private markets,AM_FH_ALL
+AM_FH_MANDATES,Segregated mandates,AM_FH_ALL

@@ -1,0 +1,34 @@
+Rule set,Posting rule type,When,Ledger account
+UTIL_PR_STANDARD,Revenue category to revenue,Revenue category is any UTIL_RC_ value,Revenue account on revenue_categories.csv
+UTIL_PR_STANDARD,Revenue category to deferred revenue,Revenue category is UTIL_RC_OTHER and the line bills in advance,2120
+UTIL_PR_STANDARD,Spend category to expense,Spend category is any UTIL_SC_ value,Ledger account on spend_categories.csv
+UTIL_PR_STANDARD,Receivables,Every customer invoice,1100
+UTIL_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
+UTIL_PR_STANDARD,Payables,Every supplier invoice,2000
+UTIL_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
+UTIL_PR_STANDARD,Expense report payable,Every expense report,2060
+UTIL_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+UTIL_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
+UTIL_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+UTIL_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+UTIL_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+UTIL_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+UTIL_PR_STANDARD,Translation adjustment,Translation of UTIL_CO_HYDRO,3200
+UTIL_PR_STANDARD,Retained earnings,Year-end close,3100
+UTIL_PR_STANDARD,Payroll salaries,Earnings from UTIL_JS_PAYROLL,6000
+UTIL_PR_STANDARD,Payroll premiums,Shift differential and overtime earnings from UTIL_JS_PAYROLL,6005
+UTIL_PR_STANDARD,Payroll standby,Standby allowance and call-out earnings from UTIL_JS_PAYROLL,6006
+UTIL_PR_STANDARD,Payroll employer taxes,Employer taxes from UTIL_JS_PAYROLL,6010
+UTIL_PR_STANDARD,Payroll deductions,Union dues and other deductions,2260
+UTIL_PR_STANDARD,Capital labour and overheads,Time and loaded overheads on a work order whose project is capital,1320 debit and 6040 credit
+UTIL_PR_STANDARD,Stores issue to work order,Materials issued from 1260 to a capital work order,1320 debit and 1260 credit
+UTIL_PR_STANDARD,AFUDC,Monthly AFUDC on eligible work orders from UTIL_JS_AFUDC,1320 debit; 7015 credit (borrowed) and 7016 credit (equity)
+UTIL_PR_STANDARD,Work order in service,Work order closed to plant in service,1300 (or 1301 or 1302) debit and 1320 credit; 1306 until unitised
+UTIL_PR_STANDARD,Retirement,Retirement work order closed,1310 debit and 1300 (or 1301 or 1302) credit at original cost; 1325 cleared to 1310
+UTIL_PR_STANDARD,Capital spend on a work order,Supplier invoice or contractor line whose project is capital,1320 in place of the spend category account (6060 and the stores categories)
+UTIL_PR_STANDARD,Fuel and gas cost deferral,Monthly true-up of clause revenue to actual fuel and gas cost,5040 against 1420 (under-recovered) or 2150 (over-recovered)
+UTIL_PR_STANDARD,Storm cost deferral,Major storm costs above the rate order threshold,1410 debit and 5160 credit
+UTIL_PR_STANDARD,Unbilled revenue,"Monthly estimate from UTIL_JS_MDM, reversed on day one of the next period",1120 debit and 4050 credit
+UTIL_PR_STANDARD,ARO accretion,Monthly accretion of each retirement obligation,6430 debit and 2330 credit; regulated companies defer the difference to 1410 or 2160
+UTIL_PR_STANDARD,Customer deposits,Deposits and refunds from UTIL_JS_CIS,2100
+UTIL_PR_STANDARD,Regulatory amortisation,Monthly amortisation under each rate order,"6440 against 1400, 1410 or 2160"

@@ -1,0 +1,6 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+BANK_WS_HO35,Office 35 hours,35,"Monday to Friday, 7 hours a day","Head office, London and Dublin staff"
+BANK_WS_BRANCH,Branch rota,35,"Monday to Friday branch hours plus one Saturday morning in three, with time off in lieu",UK and Irish branch staff
+BANK_WS_CONTACT,Contact centre rota,35,"Five shifts of 7 hours between 8am and 8pm, seven days a week, published four weeks ahead",Contact centre agents and collections
+BANK_WS_FRAUD,Fraud operations 24/7,42,"Four 12-hour shifts on, four off, rotating days and nights; averages 42 hours",Fraud analysts
+BANK_WS_ONCALL,Technology on-call rota,35,Office week plus one on-call week in six for production incidents,Engineers on the rota

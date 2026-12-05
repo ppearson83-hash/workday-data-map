@@ -1,0 +1,5 @@
+Goal category ID,Name,Used for
+AM_GC_INVEST,Investment outcomes,Fund and mandate performance against benchmark over three years (never one year alone)
+AM_GC_CLIENT,Client outcomes,"Fair value, client service and complaint measures"
+AM_GC_RISK,Risk and conduct,"Limit breaches, control actions closed and conduct rule adherence; set for every material risk taker"
+AM_GC_GROWTH,Personal growth,Development goals agreed with the manager

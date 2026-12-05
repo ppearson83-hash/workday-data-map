@@ -1,0 +1,8 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+NFP_CT_001,NFP_CU_001,NFP_CO_US,Reimbursable grant agreement,1,NFP_SI_GRANT_CLAIM,2400000,1,USD,2027-07-01,2030-06-30,Quarterly claim on eligible spend
+NFP_CT_002,NFP_CU_002,NFP_CO_UK,Reimbursable grant agreement,1,NFP_SI_GRANT_CLAIM_FDN,450000,1,GBP,2027-09-01,2029-08-31,Six-monthly claim on midwives trained
+NFP_CT_003,NFP_CU_003,NFP_CO_KE,Membership agreement,1,NFP_SI_MEMBER_ORG,1,150000,KES,2027-07-01,2028-06-30,Annual in advance
+NFP_CT_004,NFP_CU_004,NFP_CO_KE,Training and consultancy agreement,1,NFP_SI_TRAINING_DAY,10,85000,KES,2027-08-01,2027-12-31,On delivery
+NFP_CT_004,NFP_CU_004,NFP_CO_KE,Training and consultancy agreement,2,NFP_SI_WATER_DESIGN,5,115000,KES,2027-08-01,2027-12-31,On delivery
+NFP_CT_005,NFP_CU_005,NFP_CO_KE,Membership agreement,1,NFP_SI_MEMBER_ORG,1,150000,KES,2027-07-01,2028-06-30,Annual in advance
+NFP_CT_005,NFP_CU_005,NFP_CO_KE,Membership agreement,2,NFP_SI_SCHOOL_FEES,120,5000,KES,2027-07-01,2028-06-30,Each school term

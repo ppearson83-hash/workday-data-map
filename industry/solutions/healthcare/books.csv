@@ -1,0 +1,8 @@
+Book code ID,Name,Basis,Companies,What goes in it
+HC_BK_PRIMARY,Primary (US GAAP),Primary,HC_CO_HOSP;HC_CO_PHYS;HC_CO_CAPTIVE;HC_CO_ELIM,Every operational transaction; the audited financial statements
+HC_BK_COSTRPT,Cost report regulatory adjustments,Adjustment,HC_CO_HOSP,"Non-allowable costs removed, related-party costs at cost, and step-down allocations for the Medicare and Medicaid cost reports"
+HC_BK_TAX,Tax adjustments,Adjustment,HC_CO_HOSP;HC_CO_PHYS;HC_CO_CAPTIVE,Differences for the exempt organisation return and unrelated business income
+HC_BK_STAT,Statutory insurance basis,Adjustment,HC_CO_CAPTIVE,Captive's statutory accounting for its insurance regulator
+HC_BK_MGMT,Management adjustments,Adjustment,HC_CO_HOSP;HC_CO_PHYS,"Service line allocations and physician practice support views, not audited"
+HC_BK_LOCAL,Local GAAP not-for-profit presentation,Adjustment,HC_CO_HOSP,Net asset classes and donor-restricted releases for the not-for-profit statements filed with the state
+HC_BK_IFRS,IFRS adjustments,Adjustment,HC_CO_PHYS,Reserved: empty until a non-US partner joins a physician joint venture; kept so the book set needs no redesign

@@ -1,0 +1,8 @@
+Job level ID,Name,Ladder,Grade
+BANK_JL_B1,B1 Entry,Customer and specialist,BANK_GR_B1
+BANK_JL_B2,B2 Adviser,Customer and specialist,BANK_GR_B2
+BANK_JL_B3,B3 Senior specialist,Customer and specialist,BANK_GR_B3
+BANK_JL_B4,B4 Manager,Management,BANK_GR_B4
+BANK_JL_B5,B5 Senior manager,Management,BANK_GR_B5
+BANK_JL_B6,B6 Director,Management,BANK_GR_B6
+BANK_JL_B7,B7 Executive,Management,BANK_GR_B7
