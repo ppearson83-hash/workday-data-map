@@ -9,6 +9,7 @@
 //   /api/ledger-head                      the write ledger's latest hash, for the audit-anchor workflow on main (SEC-007)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
+//   /t/<connection>/...                    live tenant tools for a connection offered on /connections (connections/live.mjs)
 //   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
 //                                         its Authorise sign-in also returns on /oauth/workday/callback
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
@@ -26,6 +27,7 @@ import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
 import { BudgetCore, budgetFrom } from '../nl2sql/budget.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
+import { splitConnectionPath, stateConnection, connectionEnv } from '../connections/live.mjs';
 import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
@@ -228,13 +230,31 @@ export default {
         const out = await handleConnections({ method: request.method, path: p, query: Object.fromEntries(url.searchParams), body: await readBody(request, 16_000), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
         return send(out, request.method);
       }
+      // CONN-003: the live tenant tools for a connection offered on /connections (connections/live.mjs).
+      const split = splitConnectionPath(p);
+      if (split) {
+        const hroute = HEALTH[split.rest];
+        const route = hroute ? '' : liveRoute(split.rest);
+        const cenv = hroute || (route && route !== 'callback') ? await connectionEnv(cfgEnv, split.conn, ip) : null;
+        if (!cenv) return send(notFound, request.method);
+        if (hroute) return send(await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cenv), request.method);
+        const out = await handleLive({ method: request.method, route, path: split.rest, query: Object.fromEntries(url.searchParams), body: await readBody(request), headers: Object.fromEntries(request.headers), ip }, cenv);
+        return send(out, request.method);
+      }
       const route = liveRoute(p);
       if (route) {
         const query = Object.fromEntries(url.searchParams);
         const headers = Object.fromEntries(request.headers);
         const cfg = config(cfgEnv);
         const ccfg = route === 'callback' ? connectionsConfig(cfgEnv) : null;
-        const out = route === 'callback' && isConnectionsState(ccfg, query.state)
+        const sc = route === 'callback' ? stateConnection(query.state) : null;
+        const scEnv = sc ? await connectionEnv(cfgEnv, sc.conn, ip) : null;
+        if (sc && !scEnv) return send(notFound, request.method);
+        const out = sc && isHealthState(config(scEnv), sc.state)
+          ? await healthCallback({ query: { ...query, state: sc.state }, headers, ip }, config(scEnv))
+          : sc
+          ? await handleLive({ method: request.method, route, path: p, query: { ...query, state: sc.state }, body: undefined, headers, ip }, scEnv)
+          : route === 'callback' && isConnectionsState(ccfg, query.state)
           ? await connectionsCallback({ query, headers, ip }, ccfg)
           : route === 'callback' && isHealthState(cfg, query.state)
           ? await healthCallback({ query, headers, ip }, cfg)

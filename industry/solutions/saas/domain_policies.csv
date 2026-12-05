@@ -89,3 +89,64 @@ Custom Field Management,SAAS Report Writer,View and modify,None
 Manage: Location,SAAS HR Administrator,View and modify,None
 Manage: Supervisory Organization,SAAS HR Administrator,View and modify,None
 Job Information,SAAS HR Administrator,View and modify,None
+Set Up: Job,SAAS HR Administrator,View and modify,None
+Set Up: Job,SAAS Tenant Build Team,View and modify,None
+Set Up: Compensation General,SAAS Compensation Partner,View only,None
+Set Up: Compensation General,SAAS HR Administrator,View and modify,None
+Set Up: Compensation General,SAAS Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,SAAS HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,SAAS Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,SAAS HR Administrator,View and modify,None
+Set Up: Compensation Packages,SAAS Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,SAAS HR Administrator,View and modify,None
+Set Up: Merit and Bonus,SAAS Tenant Build Team,View and modify,None
+Set Up: Stock,SAAS HR Administrator,View and modify,None
+Set Up: Stock,SAAS Tenant Build Team,View and modify,None
+Set Up: Time Tracking,SAAS HR Administrator,View and modify,None
+Set Up: Time Tracking,SAAS Tenant Build Team,View and modify,None
+Set Up: Calendar,SAAS HR Administrator,View and modify,None
+Set Up: Calendar,SAAS Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),SAAS Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),SAAS HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),SAAS Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,SAAS HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,SAAS Tenant Build Team,View and modify,None
+Set Up: Onboarding,SAAS HR Administrator,View and modify,None
+Set Up: Onboarding,SAAS Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,SAAS HR Administrator,View and modify,None
+Set Up: Skills and Experience,SAAS Tenant Build Team,View and modify,None
+Set Up: Goals,SAAS HR Administrator,View and modify,None
+Set Up: Goals,SAAS Tenant Build Team,View and modify,None
+Worker Data: Terminations,SAAS HR Partner,View and modify,None
+Worker Data: Terminations,SAAS HR Administrator,View and modify,None
+Worker Data: Terminations,SAAS Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,SAAS HR Partner,View and modify,None
+Worker Data: Probation Periods,SAAS HR Administrator,View and modify,None
+Worker Data: Leave of Absence,SAAS Absence Partner,View and modify,None
+Worker Data: Leave of Absence,SAAS HR Administrator,View and modify,None
+Worker Data: Leave of Absence,SAAS Tenant Build Team,View and modify,None
+Worker Data: All Positions,SAAS HR Partner,View and modify,None
+Worker Data: All Positions,SAAS Manager,View only,None
+Worker Data: All Positions,SAAS Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,SAAS HR Partner,View and modify,None
+Worker Data: Current Staffing Information,SAAS Manager,View only,None
+Worker Data: Current Staffing Information,SAAS Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,SAAS People Integrations,None,Get only
+Worker Data: Compensation Pay Range,SAAS Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,SAAS Manager,View only,None
+Worker Data: Compensation Management,SAAS Compensation Partner,View and modify,None
+Worker Data: Compensation Management,SAAS People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),SAAS Manager,View only,None
+Worker Data: Time Off (Time Off Balances),SAAS Absence Partner,View only,None
+Worker Data: Skills and Experience,SAAS Manager,View only,None
+Worker Data: Skills and Experience,SAAS HR Partner,View and modify,None
+Worker Data: Performance Reviews,SAAS Manager,View and modify,None
+Worker Data: Performance Reviews,SAAS HR Partner,View only,None
+Worker Data: Employee Goals,SAAS Manager,View and modify,None
+Worker Data: Onboarding,SAAS HR Partner,View only,None
+Worker Data: Background Check Status,SAAS HR Partner,View only,None
+Worker Data: Background Check Status,SAAS People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),SAAS People Integrations,None,Get only
+Worker Data: Benefit Eligibility,SAAS HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,SAAS Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,SAAS HR Partner,View only,None

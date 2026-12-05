@@ -1,0 +1,5 @@
+Rule ID,Name,Condition
+SAAS_ER_US_NON_SALES,US employees not on commission,Company is Example Cloud Inc and the job profile is not an account executive or sales director
+SAAS_ER_SALES,Quota-carrying sales,Company is Example Cloud Inc and the job profile is an account executive or sales director
+SAAS_ER_UK,UK employees,Company is Example Cloud UK Ltd
+SAAS_ER_AU,Australian employees,Company is Example Cloud Pty Ltd

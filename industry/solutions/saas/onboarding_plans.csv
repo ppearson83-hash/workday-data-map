@@ -1,0 +1,9 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+SAAS_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Laptop shipped, accounts created, security training assigned",IT and security
+SAAS_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign handbook and confidentiality agreement; complete right-to-work check,New hire
+SAAS_OB_ALL,Everyone: first 30 days,All new employees,Week 1,Security awareness and data protection training complete,New hire
+SAAS_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with manager,Manager
+SAAS_OB_ENG,Engineering: production access,Engineering and site reliability,Week 2,Secure coding training complete before production access,New hire
+SAAS_OB_ENG,Engineering: production access,Engineering and site reliability,Week 3,Shadow one on-call week,Manager
+SAAS_OB_SALES,Sales: ramp,Account executives,Week 2,Product certification complete before first customer call,New hire
+SAAS_OB_SUPPORT,Support: customer data,Support and implementation,Week 1,Customer data handling and card data training complete before ticket access,New hire

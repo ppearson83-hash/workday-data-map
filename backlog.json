@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 391,
+  "items": 403,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -7659,7 +7659,7 @@
     "HR-022"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -8498,7 +8498,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -8678,6 +8678,34 @@
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
    "status": "done",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "TB-015",
+   "title": "Show tenant writes that failed their read-back check",
+   "type": "build",
+   "problem": "A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.",
+   "outcome": "Failed read-back records from the write ledger appear in the weekly review and as a count on the status page, each with what was written, what came back and why it matters.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every tenant_write.verify_failed record in the SEC-025 ledger is listed with the object, the time, the expected value and what was read back.",
+    "The list is private: no tenant data reaches the public site (SEC-003).",
+    "A fixture ledger with two failed writes shows exactly two entries, and an empty ledger says there are none."
+   ],
+   "depends_on": [
+    "TB-014",
+    "SEC-025"
+   ],
+   "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
+   "status": "proposed",
+   "area": "tenant-build",
    "recommended": false
   },
   {
@@ -9300,6 +9328,32 @@
    "recommended": false
   },
   {
+   "id": "IND-004",
+   "title": "Buildability check for industry solutions",
+   "type": "build",
+   "problem": "A solution can look complete and still not be loadable in order.",
+   "outcome": "industry/validate.py checks each solution can be built in order and reports the gaps; each solution page shows the report.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The SaaS solution passes with 0 gaps.",
+    "A solution with a missing dependency is reported with the file and the reason.",
+    "Each solution page shows its report."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
    "id": "IND-016",
    "title": "Dry run an industry solution on the demo tenant with Tenant Build",
    "type": "build",
@@ -9522,6 +9576,35 @@
     "FIN-009"
    ],
    "evidence": "Asked for by the owner on 2026-12-05 after the close checklist merged (FIN-009, pull request 455)",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
+   "id": "OPM-006",
+   "title": "Role task calendar: roles, security groups, manual steps and end-to-end cycles linked to the process map",
+   "type": "build",
+   "problem": "The task calendar did not say which business role or Workday security group does each task, left out the work done outside Workday, and showed tasks one by one rather than as the cycles they make up.",
+   "outcome": "Every task names its role and the catalogued security groups assumed to do it, lists its Workday and manual activities, and sits in end-to-end cycles drawn as swimlanes by team with SIPOC, RACI and a BPMN 2.0 export, linked both ways with the process map's value chains and business processes.",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Security groups are in the map's catalogue and held by the task's team; the build fails otherwise",
+    "Cycles name a value chain from the process map and only known tasks; the process map links back to them",
+    "BPMN export has one lane per team and a flow per hand-off, with node tests",
+    "Role level and invented: no tenant data"
+   ],
+   "depends_on": [
+    "OPM-005"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 after OPM-005 went live",
    "status": "done",
    "area": "operating-model",
    "recommended": false
@@ -9911,7 +9994,7 @@
     "TH-001"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10269,7 +10352,33 @@
    "recommended": false
   },
   {
-   "id": "IND-004",
+   "id": "IND-005",
+   "title": "HR half of the SaaS solution and a 25-area coverage checklist",
+   "type": "build",
+   "problem": "The first solution covers finance far more than HR, and nothing shows which areas of Workday a solution covers.",
+   "outcome": "The SaaS solution gains its HR load files, and each solution shows a checklist of 25 areas with what is covered and what is not.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The HR load files pass the buildability check.",
+    "The checklist lists all 25 areas and marks each covered, partly covered or missing with the reason.",
+    "Invented names and IDs only (SEC-003)."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "done",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-017",
    "title": "Full Workday solution for professional services",
    "type": "build",
    "problem": "Professional services firms have no ready build to start from.",
@@ -10295,7 +10404,7 @@
    "recommended": false
   },
   {
-   "id": "IND-005",
+   "id": "IND-018",
    "title": "Generic baseline Workday solution",
    "type": "build",
    "problem": "A company that fits no industry model still needs a starting build.",
@@ -10316,7 +10425,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12376,10 +12485,10 @@
   },
   {
    "id": "IND-006",
-   "title": "Full Workday solution for insurance",
+   "title": "Full Workday solution for insurance (parent of the sub-sector solutions)",
    "type": "build",
    "problem": "Companies in insurance have no ready build to start from.",
-   "outcome": "A complete Workday build for an invented insurance organisation, kept as load files.",
+   "outcome": "Every insurance sub-sector has its own solution: P&C (IND-025), life (IND-020), health (IND-021), brokers and MGAs (IND-022) and reinsurers (IND-023).",
    "personas": [
     "cfo",
     "cio"
@@ -12394,7 +12503,11 @@
     "The solution page shows the build order and why each part matters for this industry."
    ],
    "depends_on": [
-    "IND-003"
+    "IND-020",
+    "IND-021",
+    "IND-022",
+    "IND-023",
+    "IND-025"
    ],
    "status": "proposed",
    "area": "industry",
@@ -12402,10 +12515,10 @@
   },
   {
    "id": "IND-007",
-   "title": "Full Workday solution for banking and capital markets",
+   "title": "Full Workday solution for banking and capital markets (parent of the sub-sector solutions)",
    "type": "build",
    "problem": "Companies in banking and capital markets have no ready build to start from.",
-   "outcome": "A complete Workday build for an invented banking and capital markets organisation, kept as load files.",
+   "outcome": "Every banking sub-sector has its own solution: retail bank (IND-026) and asset management (IND-024).",
    "personas": [
     "cfo",
     "cio"
@@ -12420,7 +12533,8 @@
     "The solution page shows the build order and why each part matters for this industry."
    ],
    "depends_on": [
-    "IND-003"
+    "IND-024",
+    "IND-026"
    ],
    "status": "proposed",
    "area": "industry",
@@ -12448,7 +12562,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12474,7 +12588,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12500,7 +12614,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12526,7 +12640,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12552,7 +12666,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12578,7 +12692,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12604,7 +12718,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },
@@ -12630,7 +12744,216 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "proposed",
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-019",
+   "title": "Full Workday solution for life sciences (pharma)",
+   "type": "build",
+   "problem": "Life sciences and pharma companies have no ready build to start from, and there is no industry model for them yet.",
+   "outcome": "An industry model and a complete Workday build for an invented life sciences company, kept as load files.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/life_sciences/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry.",
+    "industry/frameworks.json gains a life sciences model answering the same eight decisions."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-020",
+   "title": "Full Workday solution for life insurance",
+   "type": "build",
+   "problem": "Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.",
+   "outcome": "A complete Workday build for an invented life insurer, kept as load files in industry/solutions/insurance-life/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-life/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-021",
+   "title": "Full Workday solution for health insurers",
+   "type": "build",
+   "problem": "Health insurers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-health/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-health/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-022",
+   "title": "Full Workday solution for insurance brokers and MGAs",
+   "type": "build",
+   "problem": "Insurance brokers and MGAs have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-broker/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-broker/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-023",
+   "title": "Full Workday solution for reinsurers",
+   "type": "build",
+   "problem": "Reinsurers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-reinsurer/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-reinsurer/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-024",
+   "title": "Full Workday solution for asset managers",
+   "type": "build",
+   "problem": "Asset managers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-asset_mgmt/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/banking-asset_mgmt/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-025",
+   "title": "Full Workday solution for P&C insurance carriers",
+   "type": "build",
+   "problem": "P&C insurance carriers have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/insurance-pc/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/insurance-pc/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
+   "area": "industry",
+   "recommended": false
+  },
+  {
+   "id": "IND-026",
+   "title": "Full Workday solution for retail banks",
+   "type": "build",
+   "problem": "Retail banks have no ready build to start from.",
+   "outcome": "A complete Workday build (finance and HR) for an invented organisation, kept as load files in industry/solutions/banking-bank/.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "L",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "industry/solutions/banking-bank/ holds every load file for an invented company, with invented names and IDs only (SEC-003).",
+    "The solution names only real Atlas tables, business processes and security groups, and tests/test_industry_solutions.py passes for it.",
+    "The solution page shows the build order and why each part matters for this industry."
+   ],
+   "depends_on": [
+    "IND-003"
+   ],
+   "status": "in_progress",
    "area": "industry",
    "recommended": false
   },

@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+SAAS_JC_RD,Research and development,"Engineering and product jobs; their cost is research and development, and part of it can be capitalised"
+SAAS_JC_GTM,Go to market,Sales and marketing jobs; commission plans apply
+SAAS_JC_COR,Cost of revenue,"Support, implementation and hosting operations jobs; their cost is cost of revenue"
+SAAS_JC_GA,General and administrative,"Finance, people, legal and IT jobs"

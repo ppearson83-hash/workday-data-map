@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+SAAS_JL_IC1,IC1 Associate,Individual contributor,SAAS_GR_IC1
+SAAS_JL_IC2,IC2 Intermediate,Individual contributor,SAAS_GR_IC2
+SAAS_JL_IC3,IC3 Senior,Individual contributor,SAAS_GR_IC3
+SAAS_JL_IC4,IC4 Staff,Individual contributor,SAAS_GR_IC4
+SAAS_JL_IC5,IC5 Principal,Individual contributor,SAAS_GR_IC5
+SAAS_JL_M1,M1 Manager,Management,SAAS_GR_M1
+SAAS_JL_M2,M2 Senior manager or director,Management,SAAS_GR_M2
+SAAS_JL_E1,E1 Executive,Management,SAAS_GR_E1

@@ -9,6 +9,7 @@ import { ConnectionsCore } from '../store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE, _resetLimits, jobEligibility } from '../server.mjs';
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
+import { splitConnectionPath, stateConnection, connectionEnv, liveOffered, _resetLiveCache, CACHE_MS } from '../live.mjs';
 
 // Tamper with a sealed value for certain: flip one bit inside the GCM tag (the last 16 decoded bytes). Editing the
 // base64url text tail is not enough, since its last characters can carry ignored padding bits.
@@ -893,4 +894,87 @@ test('GitHub lock: a successful token revoke logs nothing', async () => {
   try { assert.equal((await ghSignIn(t)).cb.status, 303); } finally { console.log = orig; }
   assert.ok(!logs.some((l) => /revoke_failed/.test(l)));
   assert.ok(t.calls.some((c) => c.url.includes('/applications/') && c.init.method === 'DELETE'));
+});
+
+// ---------------------------------------------------------------- CONN-003: live tenant tools per connection
+test('CONN-003: connection paths and sign-in states are recognised exactly', () => {
+  const id = 'c_0123456789ab';
+  assert.deepEqual(splitConnectionPath(`/t/${id}/live/mcp`), { conn: id, rest: '/live/mcp' });
+  assert.deepEqual(splitConnectionPath(`/t/${id}/oauth/token`), { conn: id, rest: '/oauth/token' });
+  assert.deepEqual(splitConnectionPath(`/.well-known/oauth-authorization-server/t/${id}`), { conn: id, rest: '/.well-known/oauth-authorization-server' });
+  assert.deepEqual(splitConnectionPath(`/.well-known/oauth-protected-resource/t/${id}/live/mcp`), { conn: id, rest: '/.well-known/oauth-protected-resource/live/mcp' });
+  for (const p of ['/t/c_0123/live/mcp', `/t/${id}`, `/t/${id.toUpperCase()}/live/mcp`, '/live/mcp', `/x/t/${id}/live/mcp`, `/t/${id}x/live/mcp`]) assert.equal(splitConnectionPath(p), null, p);
+  assert.deepEqual(stateConnection(`${id}.abc.def`), { conn: id, state: 'abc.def' });
+  for (const s of ['abc', `${id}.`, `c_01.abc`, undefined, 'x'.repeat(5000)]) assert.equal(stateConnection(s), null, String(s).slice(0, 20));
+});
+
+test('CONN-003: only an Authorise connection the owner offers is served, with its own tenant and client', async () => {
+  const t = setup(); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  await post(t, '/connections/save', { ...DEMO, label: 'Not offered', method: 'oauth_code', client_id: 'cid-2', client_secret: SECRETS.client_secret });
+  await post(t, '/connections/save', { ...DEMO, label: 'Refresh token', method: 'refresh_token', client_id: 'cid-3', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token, live: 'on', ...OWNED });
+  const rows = await t.store.list();
+  const by = (l) => rows.find((r) => r.label === l);
+  const offered = by('Demo tenant'), not = by('Not offered'), rt = by('Refresh token');
+  assert.ok(offered && not && rt);
+  assert.equal(liveOffered(await t.store.get(offered.id)), true);
+  assert.equal(JSON.parse((await t.store.get(rt.id)).settings).live, false, 'live is only ever set for an Authorise connection');
+  const env = await connectionEnv(t.env, offered.id, 'ip1');
+  assert.equal(env.WORKDAY_TENANT_URL, `https://${DEMO.ui_host}/${DEMO.tenant}`);
+  assert.equal(env.WORKDAY_SERVICES_HOST, DEMO.services_host);
+  assert.equal(env.WORKDAY_CLIENT_ID, 'cid-1');
+  assert.equal(env.WORKDAY_CLIENT_SECRET, SECRETS.client_secret);
+  assert.equal(env.LIVE_CONNECTION, offered.id);
+  for (const id of [not.id, rt.id, 'c_ffffffffffff']) assert.equal(await connectionEnv(t.env, id, 'ip1'), null, id);
+  // The page shows the connector URL for an offered connection only.
+  const page = (await t.call('GET', '/connections')).body;
+  assert.ok(page.includes(`${BASE}/t/${offered.id}/live/mcp`));
+  assert.ok(!page.includes(`/t/${not.id}/live/mcp`));
+  noSecrets(page);
+});
+
+test('CONN-003: taking a connection off stops it within the cache time; random ids are rate limited', async () => {
+  const t = setup(); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [c] = await t.store.list();
+  const now = Date.now();
+  assert.ok(await connectionEnv(t.env, c.id, 'ip2', now));
+  await post(t, '/connections/save', { id: c.id, ...DEMO, method: 'oauth_code', client_id: 'cid-1' });
+  assert.equal(liveOffered(await t.store.get(c.id)), false, 'unticked');
+  assert.ok(await connectionEnv(t.env, c.id, 'ip2', now + 1000), 'still cached');
+  assert.equal(await connectionEnv(t.env, c.id, 'ip2', now + CACHE_MS + 1), null, 'gone after the cache time');
+  _resetLimits(); _resetLiveCache();
+  const get = t.store.get.bind(t.store); let reads = 0;
+  t.store.get = (...a) => { reads++; return get(...a); };
+  for (let i = 0; i < 200; i++) assert.equal(await connectionEnv(t.env, `c_${String(i).padStart(12, '0')}`, 'ip3', now), null);
+  assert.ok(reads > 0 && reads < 100, `registry reads from one address are capped (${reads})`);
+  assert.equal(await connectionEnv(t.env, c.id, 'ip3', now), null, 'that address is refused for a while, even for a real id');
+});
+
+test('CONN-003: a worker-client connection is served only while it still matches the Worker\'s own client', async () => {
+  const wc = { WORKDAY_TENANT_URL: `https://${DEMO.ui_host}/${DEMO.tenant}`, WORKDAY_SERVICES_HOST: DEMO.services_host, WORKDAY_CLIENT_ID: 'worker-cid', WORKDAY_CLIENT_SECRET: 'fake-worker-secret-7' };
+  const t = setup({ envExtra: wc }); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', worker_client: 'on', live: 'on' });
+  const [c] = await t.store.list();
+  const env = await connectionEnv(t.env, c.id, 'ip4');
+  assert.equal(env.WORKDAY_CLIENT_ID, 'worker-cid');
+  _resetLiveCache();
+  assert.equal(await connectionEnv({ ...t.env, WORKDAY_SERVICES_HOST: 'other-services1.wd119.myworkday.com' }, c.id, 'ip4'), null);
+});
+
+test('CONN-003: a tenant name offered on two different hosts is refused, since sessions and ledgers key by name', async () => {
+  const wc = { WORKDAY_TENANT_URL: `https://base.wd1.myworkday.com/${DEMO.tenant}`, WORKDAY_SERVICES_HOST: 'base-services1.wd1.myworkday.com', WORKDAY_CLIENT_ID: 'worker-cid', WORKDAY_CLIENT_SECRET: 'fake-worker-secret-7' };
+  const t = setup({ envExtra: wc }); _resetLiveCache();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [c] = await t.store.list();
+  assert.equal(await connectionEnv(t.env, c.id, 'ip5'), null, 'same name as the Worker\'s own tenant on other hosts');
+  const t2 = setup(); _resetLiveCache();
+  await post(t2, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, live: 'on' });
+  const [a] = await t2.store.list();
+  assert.ok(await connectionEnv(t2.env, a.id, 'ip5'));
+  await post(t2, '/connections/save', { ...DEMO, label: 'Twin', ui_host: 'twin.wd5.myworkday.com', services_host: 'twin-services1.wd5.myworkday.com', method: 'oauth_code', client_id: 'cid-2', client_secret: SECRETS.client_secret, live: 'on' });
+  _resetLiveCache();
+  const twin = (await t2.store.list()).find((r) => r.label === 'Twin');
+  assert.equal(await connectionEnv(t2.env, a.id, 'ip5'), null);
+  assert.equal(await connectionEnv(t2.env, twin.id, 'ip5'), null);
 });
