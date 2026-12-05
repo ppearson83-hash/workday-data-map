@@ -1,6 +1,7 @@
 // MAP-013: the explorer's tabs are views on one registry (explorer/core.js). Moving them there kept every tab's row
 // counts (BASELINE was read from the pre-registry app.js on the same data), and every tab and a selected table have
 // a URL that restores the same state on reload.
+import fs from 'node:fs';
 import { test, expect, openExplorer } from './fixtures.js';
 
 // What each list shows on load, and the SQL that gives the same number, so the check follows the data.
@@ -205,8 +206,24 @@ test('industry solution: SaaS build plan with tables and load files', async ({ p
   await expect(page.locator('#v-industry .ind-comp').first()).toContainText('Fiscal schedule');
   await expect(page.locator('#sol-ledger_accounts')).toContainText('ledger_account');
   await expect(page.locator('#sol-ledger_accounts a.ind-dl')).toHaveAttribute('download', 'ledger_accounts.csv');
+  await expect(page.locator('#sol-companies')).toContainText('Financial_Management.Put_Company_Organization');
   await expect(page.locator('#v-industry')).toContainText('RC-01');
 });
+
+// IND-003/IND-004: every published solution (one file per industry or sub-sector, so threads add them in parallel)
+// opens, says it is buildable, and offers its load files.
+const PUBLISHED = new URL('../industry/published/', import.meta.url);
+const SOLUTIONS = fs.readdirSync(PUBLISHED).filter(f => f.endsWith('.json'))
+  .map(f => JSON.parse(fs.readFileSync(new URL(f, PUBLISHED), 'utf8')));
+for (const sol of SOLUTIONS) {
+  test(`industry solution ${sol.key}: opens, is buildable and has load files`, async ({ page }) => {
+    await openExplorer(page, 'industry');
+    await page.goto(`/#industry/${sol.industry}${sol.sub_sector ? '/' + sol.sub_sector : ''}/solution`);
+    await expect(page.locator('#sol-check .ind-ok')).toHaveText('Buildable');
+    await expect(page.locator('#v-industry .ind-comp').first()).toContainText(sol.components[0].title);
+    await expect(page.locator('#v-industry a.ind-dl').first()).toHaveAttribute('download', /\.csv$/);
+  });
+}
 
 // NAV-001/NAV-002: ways to find a page. The side rail lists the current section's pages, a breadcrumb says where you
 // are, "Find a page" (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
@@ -301,4 +318,55 @@ test('navigation by keyboard: skip link, sections, then the rail in the order it
   expect(late.indexOf('opmodel')).toBe(late.indexOf('blueprint') + 1);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#mydata$/);
+});
+
+// NAV-003: a long page lists its parts under "On this page" (a right-hand column on wide screens, a folded list
+// above the page otherwise), a part opens without changing the page's address, and every page ends with
+// previous and next links that walk the sections in order.
+test('on this page and previous/next', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openExplorer(page, 'opmodel');
+  const toc = page.locator('#toc');
+  await expect(toc).toBeVisible();
+  await expect(toc).toHaveAttribute('open', '');
+  await expect(page.locator('#toclist a').first()).toHaveText('Service tiers');
+  // a right-hand column that cannot be folded on a wide screen
+  const [tb, mb] = await Promise.all([toc.boundingBox(), page.locator('#main').boundingBox()]);
+  expect(tb.x).toBeGreaterThanOrEqual(mb.x + mb.width);
+  await toc.locator('summary').focus({ timeout: 1000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await expect(toc).toHaveAttribute('open', '');
+  const target = await page.locator('#toclist a').nth(2).getAttribute('data-to');
+  await page.locator('#toclist a').nth(2).click();
+  await expect(page).toHaveURL(/#opmodel$/);
+  await expect(page.locator('#' + target)).toBeFocused();
+  await expect(page.locator('#toclist a').nth(2)).toHaveAttribute('aria-current', 'true');
+  // Previous and next: Blueprint before, Industry models after, then across into the next section
+  await expect(page.locator('#pager a.prev')).toHaveAttribute('href', '#blueprint');
+  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#industry');
+  await openExplorer(page, 'industry');
+  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#move');
+  await expect(page.locator('#pager a.next')).toContainText('Move overview');
+  // A view that switches its own tabs (Blueprint hides panes) gets a list of what is now showing
+  await openExplorer(page, 'blueprint');
+  const before = await page.locator('#toclist a').allTextContents();
+  await page.locator('#bptabs button').nth(1).click();
+  await expect.poll(() => page.locator('#toclist a').allTextContents()).not.toEqual(before);
+  // The full-height data map ends at the screen's edge: no pager under it
+  await openExplorer(page, 'map');
+  await expect(page.locator('#pager')).toBeHidden();
+  // A short page has no contents list; a phone folds it above the page
+  await openExplorer(page, 'tables');
+  await expect(toc).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'opmodel');
+  await expect(toc).toBeVisible();
+  await expect(toc).not.toHaveAttribute('open', '');
+  const [tp, mp] = await Promise.all([toc.boundingBox(), page.locator('#main').boundingBox()]);
+  expect(tp.y + tp.height).toBeLessThanOrEqual(mp.y + 1);           // folded above the page
+  await toc.locator('summary').click();
+  await page.locator('#toclist a').first().click();
+  await expect(toc).not.toHaveAttribute('open', '');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
 });
