@@ -1,0 +1,4 @@
+Sales item ID,Name,Sales item group,Revenue category,Unit,List price (USD),How revenue is earned
+XRE_SI_MGMT_FEE,Sidecar management fee,Third-party capital,XRE_RC_MGMT_FEE,Percent of committed capital,1.5,Ratably over the fund year
+XRE_SI_PERF_FEE,Sidecar performance fee,Third-party capital,XRE_RC_PERF_FEE,Percent of profit,15,When the underwriting year closes and the profit is certified
+XRE_SI_IC_UW,Intercompany underwriting services,Intercompany,XRE_RC_IC_FEE,Monthly charge,0,Monthly: the parent's underwriting and modelling cost for each company plus a 5 percent mark-up; eliminated at consolidation

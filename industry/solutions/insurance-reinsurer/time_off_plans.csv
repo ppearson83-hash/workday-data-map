@@ -1,0 +1,10 @@
+Time off plan ID,Name,Country,Unit,Entitlement,Carryover,Eligibility
+XRE_TO_BM_VAC,Bermuda vacation,BM,Days,"20 days a year, rising to 25 after five years",Up to 5 days to 31 March,Bermuda employees
+XRE_TO_BM_SICK,Bermuda sick leave,BM,Days,10 days full pay a year,None,Bermuda employees
+XRE_TO_UK_HOL,UK annual leave,GB,Days,"25 days plus bank holidays, pro rata for part time",Up to 5 days to 31 March,UK employees
+XRE_TO_UK_SICK,UK company sick pay,GB,Days,"20 days full pay a year, then statutory sick pay",None,UK employees after probation
+XRE_TO_CH_HOL,Swiss vacation,CH,Days,"25 days (30 from age 50), pro rata for part time",Must be taken by 30 June of the next year,Swiss employees
+XRE_TO_US_PTO,US paid time off,US,Days,20 days a year accrued each pay period,Up to 5 days,US employees
+XRE_TO_US_SICK,New York paid sick leave,US,Hours,56 hours a year,Up to 56 hours,US employees
+XRE_TO_EXAM,Professional exam study leave,All,Days,"Up to 10 days a year for each actuarial or insurance exam sat, more for final exams",None,Staff on a recognised study programme
+XRE_TO_VOLUNTEER,Volunteer days,All,Days,2 days a year,None,Regular employees in every company

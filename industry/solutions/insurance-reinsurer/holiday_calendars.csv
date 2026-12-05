@@ -1,0 +1,5 @@
+Holiday calendar ID,Name,Country,Used by
+XRE_HC_BM,Bermuda public holidays,BM,Hamilton
+XRE_HC_UK,England bank holidays,GB,London
+XRE_HC_CH,Zurich public holidays,CH,Zurich
+XRE_HC_US,US company holidays,US,New York

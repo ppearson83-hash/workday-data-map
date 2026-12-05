@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+XRE_ET_REGULAR,Employee,Regular,Permanent staff in every company,
+XRE_ET_FIXED,Employee,Fixed term,"Cover for leave, renewal-season support and staff seconded to Bermuda from the UK and Swiss companies",End date required; Bermuda secondments end with the work permit
+XRE_ET_TEMP,Employee,Temporary,Actuarial and underwriting summer students,Paid hourly; no bonus or share plans
+XRE_CWT_CONTRACTOR,Contingent worker,Contractor,Individual contractors through a supplier or their own company,Contract end date and supplier required
+XRE_CWT_CATMODEL,Contingent worker,Catastrophe model consultant,Specialists who calibrate and validate the catastrophe models,Access to exposure data ends with the contract
+XRE_CWT_NED,Contingent worker,Non-executive director,Independent directors on the boards of each company,"Held in Workday so their regulatory approvals, fitness and propriety and conflicts are tracked; paid fees, not salary"
