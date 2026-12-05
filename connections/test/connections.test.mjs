@@ -1072,7 +1072,7 @@ function bsetup({ settings = {}, person_check = 'not_worker', method = 'refresh_
     else if (person_check) store.recordTest(row.id, status, 'test', 'test', person_check);
   };
   add(B_C);
-  const env = { CONNECTIONS_SEALING_KEY: SEAL, LIVE_SEALING_KEY: 'l'.repeat(40), TENANT_CONNECTIONS: store, PUBLIC_BASE_URL: 'https://map.test', CONNECTIONS_GITHUB_OWNERS: '1', GITHUB_OAUTH_CLIENT_ID: 'Iv1.abcdefgh', GITHUB_OAUTH_CLIENT_SECRET: 'x'.repeat(40) };
+  const env = { CONNECTIONS_SEALING_KEY: SEAL, LIVE_SEALING_KEY: 'l'.repeat(40), TENANT_CONNECTIONS: store, PUBLIC_BASE_URL: 'https://map.test', CONNECTIONS_GITHUB_OWNERS: '1', GITHUB_OAUTH_CLIENT_ID: 'Iv1.fakeclient01', GITHUB_OAUTH_CLIENT_SECRET: 'x'.repeat(40) };
   const tokenHandler = async (url, init) => {
     bsent.push({ url: String(url), method: init.method || 'GET', body: init.body });
     return new Response(JSON.stringify({ access_token: 'fake-access-3', refresh_token: B_SECRET.refresh_token, expires_in: 3600 }), { status: 200 });
