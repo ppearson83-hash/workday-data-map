@@ -1,0 +1,15 @@
+Job level ID,Name,Ladder,Grade
+HE_JL_FAC1,Faculty - assistant rank,Faculty,HE_GR_FAC_ASST
+HE_JL_FAC2,Faculty - associate rank,Faculty,HE_GR_FAC_ASSOC
+HE_JL_FAC3,Faculty - full rank,Faculty,HE_GR_FAC_PROF
+HE_JL_FACT,Faculty - teaching and clinical,Faculty,HE_GR_FAC_LECT
+HE_JL_TRAIN,Postdoctoral training,Research,HE_GR_POSTDOC
+HE_JL_GRAD,Graduate assistant,Student,HE_GR_GRAD
+HE_JL_STU,Student worker,Student,HE_GR_STUDENT
+HE_JL_S2,Support staff,Staff,HE_GR_S2
+HE_JL_S3,Skilled support staff,Staff,HE_GR_S3
+HE_JL_S4,Professional,Staff,HE_GR_S4
+HE_JL_S5,Senior professional,Staff,HE_GR_S5
+HE_JL_S6,Manager,Staff,HE_GR_S6
+HE_JL_S7,Director,Staff,HE_GR_S7
+HE_JL_EXEC,Executive,Leadership,HE_GR_EXEC

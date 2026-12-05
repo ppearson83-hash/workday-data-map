@@ -1,0 +1,7 @@
+Template ID,Name,When,Sections,Rating scale
+HE_RT_FAR,Faculty annual activity review,Each January for the previous calendar year,Teaching; research and scholarship; service; chair narrative,Exceeds / meets / below expectations in each section
+HE_RT_THIRDYR,Pre-tenure (third-year) review,Spring of the third year on the tenure track,Department vote; chair letter; dean letter; progress toward tenure,Satisfactory progress / concerns / not reappointed
+HE_RT_TENURE,Tenure and promotion review,"Autumn of the sixth year, or early by request",Dossier; external letters; department vote; college committee; dean; provost; board,Recommend / do not recommend at each level
+HE_RT_POSTTEN,Post-tenure review,Every five years after tenure,Five-year activity summary; development plan,Satisfactory / development plan needed
+HE_RT_STAFF,Staff annual review,Each May,Goals; competencies; development,Five-point scale
+HE_RT_PROB,Staff introductory period review,At the end of the six-month introductory period,Fit; skills; confirm or extend,Confirm / extend / end

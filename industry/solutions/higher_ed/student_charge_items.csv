@@ -1,0 +1,10 @@
+Charge item ID,Code,Name,Type,Revenue category,Fund,Academic unit,Deferred revenue,Non-refundable,Currency
+HE_CI_TUITION_UG,TUG,Undergraduate tuition per credit hour,Tuition,HE_RC_TUITION_UG,HE_FD_100,HE_AU_UNIV,yes,no,USD
+HE_CI_TUITION_GR,TGR,Graduate tuition per credit hour,Tuition,HE_RC_TUITION_GR,HE_FD_100,HE_AU_UNIV,yes,no,USD
+HE_CI_TUITION_NURS,TNU,Nursing programme differential tuition,Tuition,HE_RC_TUITION_UG,HE_FD_100,HE_AU_NURS,yes,no,USD
+HE_CI_FEE_TECH,FTE,Technology fee,Fee,HE_RC_FEES,HE_FD_100,HE_AU_UNIV,yes,no,USD
+HE_CI_FEE_LAB,FLB,Laboratory course fee,Fee,HE_RC_FEES,HE_FD_100,HE_AU_CAS,yes,no,USD
+HE_CI_FEE_APPLY,FAP,Application fee,Fee,HE_RC_FEES,HE_FD_100,HE_AU_UNIV,no,yes,USD
+HE_CI_HOUSING,HSG,Residence hall room charge,Housing,HE_RC_HOUSING,HE_FD_110,HE_AU_UNIV,yes,no,USD
+HE_CI_MEALS,MPL,Meal plan,Meal plan,HE_RC_HOUSING,HE_FD_110,HE_AU_UNIV,yes,no,USD
+HE_CI_LONDON,LON,London study centre programme fee,Fee,HE_RC_TUITION_UG,HE_FD_100,HE_AU_LONDON,yes,no,USD
