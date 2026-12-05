@@ -16,6 +16,7 @@ Problems name the schema, table and column only, never a value (safe for public 
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import re
@@ -29,6 +30,8 @@ SCHEMAS = ('core', 'hr', 'finance', 'psa')
 RUN_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,80}')
 DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
 NAME = re.compile(r'[a-z_][a-z0-9_]{0,62}')
+# The classes security/sensitivity/check_register.py allows (SEC-004).
+CLASSES = ('public', 'internal', 'contact', 'employment', 'statutory', 'compensation', 'bank', 'special_category', 'gov_id')
 RANGES = ('daterange', 'tstzrange', 'tsrange', 'int4range', 'int8range', 'numrange')
 
 
@@ -69,7 +72,8 @@ def _table(run: Path, schema: str, t: str, e, files: bool) -> list[str]:
         return p + [f'{where}: columns must list every column']
     names, file_cols = [], []
     for c in cols:
-        if not isinstance(c, dict) or not NAME.fullmatch(str(c.get('name', ''))) or not str(c.get('pg_type', '')).strip():
+        if not isinstance(c, dict) or not isinstance(c.get('name'), str) or not NAME.fullmatch(c['name']) \
+                or not isinstance(c.get('pg_type'), str) or not c['pg_type'].strip():
             p.append(f'{where}: a column needs a plain name and its Postgres type')
             continue
         n = c['name']
@@ -78,8 +82,8 @@ def _table(run: Path, schema: str, t: str, e, files: bool) -> list[str]:
         if c.get('columns') != want:
             p.append(f'{where}.{n}: file columns must be {", ".join(want)}')
         file_cols += want
-        if not isinstance(c.get('sensitivity_class'), str) or not c['sensitivity_class'].strip():
-            p.append(f'{where}.{n}: no sensitivity class (security/sensitivity/register.csv)')
+        if c.get('sensitivity_class') not in CLASSES:
+            p.append(f'{where}.{n}: no sensitivity class from security/sensitivity/register.csv')
     if len(set(names)) != len(names):
         p.append(f'{where}: a column is listed twice')
     pk = e.get('primary_key')
@@ -90,9 +94,14 @@ def _table(run: Path, schema: str, t: str, e, files: bool) -> list[str]:
     path = run / e['file']
     if not path.is_file():
         return p + [f'{where}: {e["file"]} is missing']
+    if not path.resolve().is_relative_to(run.resolve()):
+        return p + [f'{where}: {e["file"]} points outside the run']
     if _sha256(path) != e['sha256']:
         return p + [f'{where}: sha256 does not match the file']
-    meta = pq.read_metadata(path)
+    try:
+        meta = pq.read_metadata(path)
+    except Exception:   # noqa: BLE001 - any unreadable file is a contract problem, never a traceback
+        return p + [f'{where}: {e["file"]} is not a readable Parquet file']
     if meta.num_rows != e['rows']:
         p.append(f'{where}: the file holds {meta.num_rows} rows, the manifest says {e["rows"]}')
     if list(meta.schema.names) != file_cols:
@@ -102,26 +111,41 @@ def _table(run: Path, schema: str, t: str, e, files: bool) -> list[str]:
 
 def problems(run, files: bool = True) -> list[str]:
     """Every way the run at <run> breaks the contract; empty when it meets it. files=False checks the manifest only."""
+    return _check(run, files)[0]
+
+
+def _day(v) -> bool:
+    if not isinstance(v, str) or not DAY.fullmatch(v):
+        return False
+    try:
+        datetime.date.fromisoformat(v)
+        return True
+    except ValueError:
+        return False
+
+
+def _check(run, files: bool):
+    """(problems, the manifest exactly as checked)."""
     run = Path(run)
     mpath = run / 'manifest.json'
     try:
         m = json.loads(mpath.read_text())
     except FileNotFoundError:
-        return ['manifest.json is missing']
+        return ['manifest.json is missing'], None
     except (ValueError, UnicodeDecodeError):
-        return ['manifest.json is not JSON']
+        return ['manifest.json is not JSON'], None
     if not isinstance(m, dict):
-        return ['manifest.json is not an object']
+        return ['manifest.json is not an object'], None
     p = []
     if m.get('contract_version') != CONTRACT_VERSION:
         p.append(f'contract_version must be {CONTRACT_VERSION}')
-    if not RUN_ID.fullmatch(str(m.get('run_id', ''))):
+    if not isinstance(m.get('run_id'), str) or not RUN_ID.fullmatch(m['run_id']):
         p.append('run_id must be letters, digits and . _ -')
-    if not DAY.fullmatch(str(m.get('as_of', ''))):
+    if not _day(m.get('as_of')):
         p.append('as_of must be a date, YYYY-MM-DD')
     schemas = m.get('schemas')
     if not isinstance(schemas, dict) or not schemas:
-        return p + ['schemas must hold at least one schema']
+        return p + ['schemas must hold at least one schema'], m
     for schema, s in sorted(schemas.items()):
         if schema not in SCHEMAS:
             p.append(f'schema {schema[:20]!r} is not one of {", ".join(SCHEMAS)}')
@@ -137,15 +161,15 @@ def problems(run, files: bool = True) -> list[str]:
         p += tp
         if not tp and s.get('schema_hash') != schema_hash(s['tables']):
             p.append(f'{schema}: schema_hash does not match its tables and columns')
-    return p
+    return p, m
 
 
 def validate(run, files: bool = True) -> dict:
     """The manifest, when the run meets the contract; ContractError listing every problem otherwise."""
-    p = problems(run, files)
+    p, m = _check(run, files)
     if p:
         raise ContractError(f'{Path(run).name}: the staging run breaks the contract:\n- ' + '\n- '.join(p))
-    return json.loads((Path(run) / 'manifest.json').read_text())
+    return m
 
 
 def main(argv):

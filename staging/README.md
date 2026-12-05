@@ -27,7 +27,7 @@ Source extractors (Workday today) write it; target adapters (Business Central in
 python3 -m staging.validate <run dir>     # exits 1 and lists every problem, naming tables and columns, never values
 ```
 
-`staging/validate.py` is the one written check of this contract. Every reader calls `validate(run)` before it loads:
+`staging/validate.py` is the one written check of this contract. Every reader that loads a run calls `validate(run)` first:
 the migration framework's exporter (`migrate/stage/export.py`), the Fabric build (`fabric/build.py`), the HR loader
 and the finance accounts loader. It checks the manifest's version, run id, date and schemas; each schema's
 `schema_hash`; each table's path, row count, sha256 and primary key; every column's type, file columns and sensitivity

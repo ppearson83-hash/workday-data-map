@@ -64,7 +64,7 @@ def test_a_column_without_a_sensitivity_class_fails(tmp_path):
     run, m = make_run(tmp_path)
     del m['schemas']['core']['tables']['organization']['columns'][1]['sensitivity_class']
     rewrite(run, m)
-    assert problems(run) == ['core.organization.name: no sensitivity class (security/sensitivity/register.csv)']
+    assert problems(run) == ['core.organization.name: no sensitivity class from security/sensitivity/register.csv']
 
 
 def test_file_columns_must_match_the_manifest(tmp_path):
@@ -117,3 +117,26 @@ def test_the_cli_names_no_values(tmp_path):
 @pytest.mark.skipif(not os.environ.get('STAGING_RUN'), reason='set STAGING_RUN to a staging run (staging/fixture/build.sh)')
 def test_the_fixture_run_meets_the_contract():
     assert problems(os.environ['STAGING_RUN']) == []
+
+
+def test_nulls_unknown_classes_impossible_dates_links_and_bad_files_fail(tmp_path):
+    run, m = make_run(tmp_path)
+    m['run_id'], m['as_of'] = None, '2026-99-99'
+    cols = m['schemas']['core']['tables']['organization']['columns']
+    cols[0]['sensitivity_class'], cols[1]['pg_type'] = 'bogus', None
+    rewrite(run, m)
+    got = problems(run)
+    assert 'run_id must be letters, digits and . _ -' in got and 'as_of must be a date, YYYY-MM-DD' in got
+    assert 'core.organization.id: no sensitivity class from security/sensitivity/register.csv' in got
+    assert 'core.organization: a column needs a plain name and its Postgres type' in got
+    run, m = make_run(tmp_path / 'link')
+    outside = tmp_path / 'outside.parquet'
+    (run / 'core' / 'organization.parquet').rename(outside)
+    (run / 'core' / 'organization.parquet').symlink_to(outside)
+    assert problems(run) == ['core.organization: core/organization.parquet points outside the run']
+    run, m = make_run(tmp_path / 'junk')
+    f = run / 'core' / 'organization.parquet'
+    f.write_bytes(b'not parquet')
+    m['schemas']['core']['tables']['organization']['sha256'] = hashlib.sha256(b'not parquet').hexdigest()
+    rewrite(run, m)
+    assert problems(run) == ['core.organization: core/organization.parquet is not a readable Parquet file']
