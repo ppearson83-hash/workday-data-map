@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+BANK_SK_AFFORD,Affordability and credit assessment,Lending,BANK_JF_LENDING;BANK_JF_COMMERCIAL
+BANK_SK_MORTGAGE,Mortgage advice,Lending,BANK_JF_LENDING
+BANK_SK_VULNERABLE,Supporting customers in vulnerable circumstances,Customer,BANK_JF_BRANCH;BANK_JF_CONTACT;BANK_JF_LENDING
+BANK_SK_FRAUD,Fraud and scam detection,Financial crime,BANK_JF_CONTACT;BANK_JF_COMPLIANCE;BANK_JF_OPS
+BANK_SK_AML,Anti-money laundering investigation,Financial crime,BANK_JF_COMPLIANCE
+BANK_SK_IFRS9,Expected credit loss modelling,Risk,BANK_JF_RISK;BANK_JF_FINANCE
+BANK_SK_ALM,Liquidity and interest rate risk management,Treasury,BANK_JF_TREASURY;BANK_JF_RISK
+BANK_SK_REGREP,Prudential regulatory reporting,Finance,BANK_JF_FINANCE
+BANK_SK_PAYMENTS,Payment schemes and settlement,Operations,BANK_JF_OPS;BANK_JF_TECH
+BANK_SK_CORE,Core banking platform engineering,Technology,BANK_JF_TECH

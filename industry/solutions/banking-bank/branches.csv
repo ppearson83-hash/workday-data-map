@@ -1,0 +1,9 @@
+Organization ID,Name,Custom organization type,Superior
+BANK_BR_ALL,All branches and channels,Branch,
+BANK_BR_UK,UK branch network,Branch,BANK_BR_ALL
+BANK_BR_LDS,Leeds branch,Branch,BANK_BR_UK
+BANK_BR_MAN,Manchester branch,Branch,BANK_BR_UK
+BANK_BR_UK_REMOTE,UK remote banking (no branch),Branch,BANK_BR_UK
+BANK_BR_IE,Ireland branch network,Branch,BANK_BR_ALL
+BANK_BR_CORK,Cork branch,Branch,BANK_BR_IE
+BANK_BR_IE_REMOTE,Ireland remote banking (no branch),Branch,BANK_BR_IE

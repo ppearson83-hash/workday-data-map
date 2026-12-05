@@ -1,0 +1,39 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+BANK_JP_CEO,BANK_JP_CEO,Chief Executive Officer,Leads the bank and holds the chief executive function.,BANK_JF_EXEC,Chief executive,BANK_JC_CENTRAL,no,2000-01-01,no
+BANK_JP_CFO,BANK_JP_CFO,Chief Financial Officer,"Leads finance, treasury and regulatory reporting.",BANK_JF_EXEC,Executive vice president,BANK_JC_CENTRAL,no,2000-01-01,no
+BANK_JP_CRO,BANK_JP_CRO,Chief Risk Officer,Leads the risk function and signs off the credit loss model.,BANK_JF_EXEC,Executive vice president,BANK_JC_CONTROL,no,2000-01-01,no
+BANK_JP_COO,BANK_JP_COO,Chief Operating Officer,"Leads operations, payments and technology.",BANK_JF_EXEC,Executive vice president,BANK_JC_OPSTECH,no,2000-01-01,no
+BANK_JP_HIA,BANK_JP_HIA,Head of Internal Audit,Leads internal audit and reports to the audit committee.,BANK_JF_AUDIT,Director,BANK_JC_CONTROL,no,2000-01-01,no
+BANK_JP_HCOMP,BANK_JP_HCOMP,Head of Compliance,Oversees compliance with conduct and prudential rules.,BANK_JF_COMPLIANCE,Director,BANK_JC_CONTROL,no,2000-01-01,no
+BANK_JP_MLRO,BANK_JP_MLRO,Money Laundering Reporting Officer,Owns anti-money laundering controls and suspicious activity reporting.,BANK_JF_COMPLIANCE,Director,BANK_JC_CONTROL,no,2000-01-01,no
+BANK_JP_IE_CEO,BANK_JP_IE_CEO,"Chief Executive, Ireland",Leads the Irish bank under its own licence.,BANK_JF_EXEC,Executive vice president,BANK_JC_CENTRAL,no,2000-01-01,no
+BANK_JP_IE_HEAD_RETAIL,BANK_JP_IE_HEAD_RETAIL,"Head of Retail, Ireland",Runs branches and mortgages in Ireland.,BANK_JF_BRANCH,Director,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_RETAIL_DIR,BANK_JP_RETAIL_DIR,Retail Banking Director,"Runs the UK branch network, contact centre and personal lending.",BANK_JF_BRANCH,Director,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_BRANCH_MGR,BANK_JP_BRANCH_MGR,Branch Manager,Runs a branch and supervises its advisers.,BANK_JF_BRANCH,Manager,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_CUST_ADVISER,BANK_JP_CUST_ADVISER,Customer Adviser,Serves customers at the counter and opens accounts.,BANK_JF_BRANCH,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_APPRENTICE,BANK_JP_APPRENTICE,Apprentice Customer Adviser,Learns the customer adviser job on an apprenticeship.,BANK_JF_BRANCH,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_IE_CUST_ADVISER,BANK_JP_IE_CUST_ADVISER,"Customer Adviser, Ireland",Serves customers in the Irish branches.,BANK_JF_BRANCH,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_MORT_ADVISER,BANK_JP_MORT_ADVISER,Mortgage Adviser,Advises customers on mortgages and recommends a product.,BANK_JF_LENDING,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_IE_MORT_ADVISER,BANK_JP_IE_MORT_ADVISER,"Mortgage Adviser, Ireland",Advises customers on mortgages in Ireland.,BANK_JF_LENDING,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_UNDERWRITER,BANK_JP_UNDERWRITER,Credit Underwriter,Decides mortgage and loan applications within a credit mandate.,BANK_JF_LENDING,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_RM,BANK_JP_RM,"Relationship Manager, Commercial",Looks after business customers and proposes their lending.,BANK_JF_COMMERCIAL,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_CONTACT_AGENT,BANK_JP_CONTACT_AGENT,Contact Centre Agent,Serves customers by phone and chat.,BANK_JF_CONTACT,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_FRAUD_ANALYST,BANK_JP_FRAUD_ANALYST,Fraud Analyst,Stops fraudulent payments around the clock.,BANK_JF_CONTACT,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_COLLECTIONS,BANK_JP_COLLECTIONS,Collections and Recoveries Officer,Helps customers in arrears and agrees repayment plans.,BANK_JF_CONTACT,Individual contributor,BANK_JC_CUSTOMER,yes,2000-01-01,no
+BANK_JP_CREDIT_RISK,BANK_JP_CREDIT_RISK,Credit Risk Analyst,Runs the expected credit loss model and credit risk reporting.,BANK_JF_RISK,Individual contributor,BANK_JC_CONTROL,yes,2000-01-01,no
+BANK_JP_COMPLIANCE_OFF,BANK_JP_COMPLIANCE_OFF,Compliance Officer,Monitors and tests compliance with conduct rules.,BANK_JF_COMPLIANCE,Individual contributor,BANK_JC_CONTROL,yes,2000-01-01,no
+BANK_JP_FINCRIME,BANK_JP_FINCRIME,Financial Crime Investigator,Investigates suspicious activity and prepares reports.,BANK_JF_COMPLIANCE,Individual contributor,BANK_JC_CONTROL,yes,2000-01-01,no
+BANK_JP_AUDITOR,BANK_JP_AUDITOR,Internal Auditor,Audits processes and controls.,BANK_JF_AUDIT,Individual contributor,BANK_JC_CONTROL,yes,2000-01-01,no
+BANK_JP_ENGINEER,BANK_JP_ENGINEER,Software Engineer,Builds and runs the banking platforms.,BANK_JF_TECH,Individual contributor,BANK_JC_OPSTECH,yes,2000-01-01,no
+BANK_JP_PAY_OPS,BANK_JP_PAY_OPS,Payments Operations Analyst,Releases and repairs payments and clears suspense accounts.,BANK_JF_OPS,Individual contributor,BANK_JC_OPSTECH,yes,2000-01-01,no
+BANK_JP_DEALER,BANK_JP_DEALER,Treasury Dealer,"Deals in money markets, securities and swaps for the bank's own balance sheet.",BANK_JF_TREASURY,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_TREASURER,BANK_JP_TREASURER,Treasurer,"Runs funding, liquidity and interest rate risk, and certifies transfer pricing rates.",BANK_JF_TREASURY,Director,BANK_JC_CENTRAL,no,2000-01-01,no
+BANK_JP_FIN_CTRL,BANK_JP_FIN_CTRL,Financial Controller,"Owns the close, accounting policy and the ledger.",BANK_JF_FINANCE,Director,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_REG_REPORT,BANK_JP_REG_REPORT,Regulatory Reporting Accountant,"Prepares capital, liquidity and statistical returns.",BANK_JF_FINANCE,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_GLACCT,BANK_JP_GLACCT,General Ledger Accountant,"Posts journals and reconciles accounts, including subledger tie-outs.",BANK_JF_FINANCE,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_AP,BANK_JP_AP,Accounts Payable Specialist,Processes supplier invoices and payments.,BANK_JF_FINANCE,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_BILLING,BANK_JP_BILLING,Corporate Billing Specialist,Invoices corporate service and agency fees and chases overdue ones.,BANK_JF_FINANCE,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_HRBP,BANK_JP_HRBP,People Partner,"Advises managers and runs hires, moves and leavers.",BANK_JF_PEOPLE,Individual contributor,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_SMCR_LEAD,BANK_JP_SMCR_LEAD,Accountability Regime Manager,"Keeps the senior manager and certification records, references and certificates.",BANK_JF_PEOPLE,Manager,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_REWARD,BANK_JP_REWARD,Reward Manager,"Runs pay review, bonus and deferral under the remuneration policy.",BANK_JF_PEOPLE,Manager,BANK_JC_CENTRAL,yes,2000-01-01,no
+BANK_JP_COSEC,BANK_JP_COSEC,Company Secretary,Runs the board and its committees and keeps the responsibilities map.,BANK_JF_LEGAL,Director,BANK_JC_CENTRAL,no,2000-01-01,no

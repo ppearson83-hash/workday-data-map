@@ -1,0 +1,23 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+BANK_SC_CORE_HOSTING,Core banking platform hosting,Technology,6120,no,yes
+BANK_SC_IT_SERVICES,IT managed services,Technology,6120,no,no
+BANK_SC_SOFTWARE,Software subscriptions and licences,Technology,6130,no,yes
+BANK_SC_HARDWARE,Computer equipment and ATMs,Technology,1420,yes,no
+BANK_SC_TELECOM,Telecommunications,Technology,6140,no,no
+BANK_SC_CARD_SCHEME,Card scheme and processing fees,Payments,4250,no,no
+BANK_SC_CASH_TRANSPORT,Cash handling and secure transport,Branches,6110,no,no
+BANK_SC_RENT,Branch and office rent and service charges,Branches,6100,no,yes
+BANK_SC_FITOUT,Branch fit-out and furniture,Branches,1400,yes,no
+BANK_SC_CREDIT_DATA,Credit reference agency data,Lending,6220,no,no
+BANK_SC_DEBT_COLLECT,Debt collection agencies,Lending,6220,no,no
+BANK_SC_REG_FEES,Regulator fees and deposit guarantee levy,Regulatory,6210,no,yes
+BANK_SC_LEGAL,Legal services,Professional fees,6220,no,no
+BANK_SC_AUDIT,External audit,Professional fees,6230,no,no
+BANK_SC_MARKETING,Marketing and advertising,Marketing,6200,no,no
+BANK_SC_CONTRACTORS,Change programme contractors,People,6060,no,no
+BANK_SC_AGENCY_STAFF,Contact centre agency staff,People,6060,no,no
+BANK_SC_SCREENING,Pre-employment screening and regulatory references,People,6070,no,no
+BANK_SC_TRAINING,Training and regulatory qualifications,People,6080,no,no
+BANK_SC_STATEMENTS,"Postage, printing and statements",General,6260,no,no
+BANK_SC_TRAVEL,Travel and accommodation,General,6270,no,no
+BANK_SC_INSURANCE,Insurance premiums,General,6280,no,yes
