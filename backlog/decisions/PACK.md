@@ -35,7 +35,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
 ### What the Business Central route is for (integration#3)
-- **Blocks 4** (2 directly: INT-024, INT-025)
+- **Blocks 3** (2 directly: INT-024, INT-025)
 - **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
