@@ -22,6 +22,7 @@ import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { inflightExtract } from './src/inflight.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
 
@@ -66,6 +67,7 @@ export async function run(command, args, env = process.env) {
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write, staged: args['from-run'] ? stagedAccounts(String(args['from-run'])) : undefined });
     case 'stage': return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: String(args['run-id'] || '') });
+    case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
     case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });

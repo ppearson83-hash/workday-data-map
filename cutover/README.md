@@ -41,3 +41,32 @@ another folder; for tenant data it may not be inside this repository, a git work
 
 The extract is JSON: `{"source": ..., "items": [...]}`; the fields are listed in `cutover/inflight.py`. A source
 starting `synthetic:` may be written anywhere. Tests: `tests/test_cutover_inflight.py`.
+
+## Extract and load (slice 2)
+
+```
+node migrate/cli.mjs cutover-extract --run-id go-live        # Workday -> <store>/staging/go-live/open_items.json
+python3 -m cutover.inflight <store>/staging/go-live/open_items.json --cutover 2026-07-01 --target blueprint --run-id go-live
+python3 -m cutover.load --run <store>/cutover/go-live --run-by "name" [-U cutover_login -d db]          # dry run
+python3 -m cutover.load --run <store>/cutover/go-live --run-by "name" --apply [-U cutover_login -d db]
+```
+
+- `cutover-extract` reads each kind from the source named in the pipeline config (`cutover.sources`, any extract
+  kind of the one client, `migrate/src/inflight.js`). It maps columns by path and statuses through `status_map`. A
+  status it cannot map stops the run, so a decided item is never read as open. Its report holds counts only.
+- `cutover.load` writes the carried rows through `core_load_inflight()` (core migration 0062) inside one load batch.
+  A dry run makes the same calls and rolls them back. Each item comes back loaded, already_loaded (a rerun) or
+  re_raise with the reason. For example, the approver was not loaded, the approver is the person the change is about
+  or who raised it, a position the change names was not loaded, or the delegate has a request waiting for the
+  delegator. `<run>/load_report.json` holds the outcome per item; the screen shows counts only.
+- The login for a tenant run is granted `core_loader` and `core_cutover_loader` and nothing above them. It has no table
+  rights:
+
+  ```sql
+  create role cutover_load login password '...';   -- the password stays with whoever runs the load
+  grant core_loader, core_cutover_loader to cutover_load;
+  ```
+- Finance items are re-raised for now. Staging does not yet carry draft finance documents, and only the Finance
+  module's routing (FIN-021) may start their approval, by line dimensions.
+
+Tests: `blueprint/core/tests/test_cutover_inflight_load.py`, and the cutover-extract test in `migrate/test/migrate.test.js`.
