@@ -54,3 +54,26 @@ def test_every_sod_conflict_is_on_the_page():
     want = {r[0] for r in duckdb.sql(f"select distinct bp_id from '{os.path.join(ROOT, 'data/sod_matrix.parquet')}' where conflict = 'yes'").fetchall()}
     got = {s['bp_id'] for s in M['sod']['same_team'] if s['same_group']}
     assert want <= got, f'missing from the page: {sorted(want - got)}'
+
+
+def test_task_calendar_respects_the_autonomy_policy():
+    """OPM-005: a task can be automated only where every process it runs is rule completed, and never under an SoD rule."""
+    C = M['calendar']
+    assert C['summary']['tasks'] == len(C['tasks']) > 0
+    for t in C['tasks']:
+        if t['mode'] == 'automate':
+            assert all(p['autonomy'] == 'rule_completed' for p in t['processes']), t['id']
+            assert 'sod' not in t, t['id']
+    teams = {t['id'] for t in CFG['teams']}
+    assert {t['team'] for t in C['tasks']} <= teams
+
+
+def test_task_calendar_timings_are_assumptions_not_dates():
+    """Every timing is an anchor the page computes from the assumptions, so a company can fit its own calendar."""
+    import re
+    C = M['calendar']
+    keys = {k for k in C['assumptions'] if not k.startswith('_')}
+    for t in C['tasks']:
+        assert 'key' not in t['at'] or t['at']['key'] in keys, t['id']
+        assert not re.search(r'\d{4}-\d{2}-\d{2}', json.dumps(t['at'])), t['id']
+    assert C['assumptions']['holidays']['value'] == []

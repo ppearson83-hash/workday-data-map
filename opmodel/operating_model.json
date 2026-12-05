@@ -4233,5 +4233,3268 @@
    }
   ]
  },
- "unmapped": []
+ "unmapped": [],
+ "calendar": {
+  "modes": {
+   "automate": "Runs by rule or by the system; people see a digest and handle exceptions. Only where every linked process is rule completed in the autonomy policy, or no process is changed.",
+   "agent_assist": "An agent prepares, drafts, matches or explains; a named person submits or decides.",
+   "human_only": "A person does it and decides. An agent may summarise what they need to know."
+  },
+  "assumptions": {
+   "_comment": "OPM-005: the assumptions the role task calendar is computed from. Change these to fit a company and every task's dates move with them (explorer/view-opmodel-calendar.js). Invented defaults, not any company's calendar.",
+   "fiscal_year_start_month": {
+    "value": 1,
+    "label": "First month of the fiscal year",
+    "drives": "quarter-end and year-end tasks"
+   },
+   "close_days": {
+    "value": 5,
+    "label": "Books close on working day N after period end",
+    "drives": "close pack, consolidation, period close and everything timed from close day"
+   },
+   "payroll_pay_day": {
+    "value": 25,
+    "label": "Payday (day of the month; moves back to the working day before a weekend)",
+    "drives": "payroll run, reconciliation and approval"
+   },
+   "payroll_input_cutoff": {
+    "value": 5,
+    "label": "Payroll input cut-off, working days before payday",
+    "drives": "HR data and time cut-off tasks"
+   },
+   "payment_run_weekday": {
+    "value": "Thu",
+    "label": "Supplier payment run day",
+    "drives": "AP proposal and treasury release"
+   },
+   "timesheet_due_weekday": {
+    "value": "Fri",
+    "label": "Timesheets due",
+    "drives": "time entry, chasing and approval"
+   },
+   "merit_month": {
+    "value": 3,
+    "label": "Merit and bonus cycle month",
+    "drives": "compensation review"
+   },
+   "open_enrollment_month": {
+    "value": 11,
+    "label": "Benefits open enrolment month",
+    "drives": "open enrolment"
+   },
+   "performance_review_months": {
+    "value": [
+     6,
+     12
+    ],
+    "label": "Performance review months",
+    "drives": "performance reviews and calibration"
+   },
+   "budget_cycle_month": {
+    "value": 10,
+    "label": "Annual budget cycle month",
+    "drives": "annual budget and position budgets"
+   },
+   "release_months": {
+    "value": [
+     3,
+     9
+    ],
+    "label": "Workday feature release months",
+    "drives": "release regression testing"
+   },
+   "holidays": {
+    "value": [],
+    "label": "Public holidays (YYYY-MM-DD), not working days",
+    "drives": "every working-day offset"
+   }
+  },
+  "tasks": [
+   {
+    "id": "ap_cutoff",
+    "team": "ap",
+    "title": "Capture, code and match supplier invoices received before cut-off",
+    "at": {
+     "anchor": "month_end",
+     "from": -3,
+     "to": -1
+    },
+    "why": "Costs land in the period they belong to, so the close needs fewer manual accruals.",
+    "bps": [
+     "supplier_invoice_event",
+     "supplier_accounts_match_event"
+    ],
+    "workday": [
+     "Create Supplier Invoice",
+     "Match Exceptions report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-011",
+      "title": "Build accounts payable, first slice: supplier invoice capture, match and approval",
+      "status": "done"
+     },
+     {
+      "id": "FIN-021",
+      "title": "Route finance approvals to dated role holders on dimension values, with a vacancy report",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Supplier invoices are a money event (human only): an agent may prepare but never approve.",
+    "agent": "Reads each invoice, proposes coding and the purchase order match, and lists the exceptions with the reason.",
+    "controls": [
+     "Three-way match to order and receipt",
+     "Approver is not the person who entered the invoice",
+     "Approval routed to the budget holder's dated role"
+    ],
+    "approver": "people_managers",
+    "processes": [
+     {
+      "bp_id": "supplier_invoice_event",
+      "name": "Supplier Invoice Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "supplier_accounts_match_event",
+      "name": "Supplier Accounts Match Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Access Supplier (Segmented)",
+     "Manage: Company",
+     "Manage: Cost Center",
+     "Manage: Project Details",
+     "Manager Reports: Grants",
+     "Process: Project Billing - View",
+     "Process: Purchase Order - Reporting",
+     "Process: Purchase Order - View"
+    ],
+    "domains_more": 31
+   },
+   {
+    "id": "receipt_accruals",
+    "team": "procurement",
+    "title": "Accrue goods and services received but not yet invoiced",
+    "at": {
+     "anchor": "month_end",
+     "from": 1
+    },
+    "why": "Without it the period understates cost by whatever suppliers have not billed yet.",
+    "bps": [
+     "receipt_accrual_event"
+    ],
+    "workday": [
+     "Create Receipt Accruals",
+     "Receipts Not Invoiced report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-007",
+      "title": "Add account posting rules so sub-ledger events post to the ledger",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "The accrual run posts to the ledger, which stays a person's decision.",
+    "agent": "Lists open receipts with no invoice, their age and value, and drafts the accrual run for review.",
+    "controls": [
+     "Run reviewed by an accountant before posting",
+     "Reverses automatically next period"
+    ],
+    "close_check": {
+     "code": "accruals",
+     "title": "Accruals and prepayments booked"
+    },
+    "processes": [
+     {
+      "bp_id": "receipt_accrual_event",
+      "name": "Receipt Accrual Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "manual_accruals",
+    "team": "gl_close",
+    "title": "Book manual accruals, prepayments and recurring journals",
+    "at": {
+     "anchor": "month_end",
+     "from": 1,
+     "to": 2
+    },
+    "why": "Matches cost and income to the period for items no sub-ledger books on its own.",
+    "bps": [
+     "accounting_journal_event",
+     "prepaid_spend_amortization_event",
+     "recurring_journal_generation"
+    ],
+    "workday": [
+     "Create Journal",
+     "Find Journals",
+     "Amortize Prepaid Spend"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-006",
+      "title": "Build the journal and posting engine, first slice: manual journals to trial balance",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Journals are human only; an agent drafts each one with its support attached.",
+    "agent": "Drafts journals from the accrual schedule and last month's pattern, attaches the evidence, flags anything new or unusual.",
+    "controls": [
+     "Preparer and approver are different people",
+     "Journals over a threshold go to the controller",
+     "Reversals only by reversing journal"
+    ],
+    "approver": "controllership",
+    "close_check": {
+     "code": "accruals",
+     "title": "Accruals and prepayments booked"
+    },
+    "redesign": "Most recurring accruals follow a schedule: generate them as drafts on WD+1 so the accountant only reviews.",
+    "processes": [
+     {
+      "bp_id": "accounting_journal_event",
+      "name": "Accounting Journal Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "prepaid_spend_amortization_event",
+      "name": "Prepaid Spend Amortization Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "recurring_journal_generation",
+      "name": "Recurring Journal Generation",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Company",
+     "Manage: Cost Center",
+     "Public Reporting Items",
+     "Reports: Financial Accounting",
+     "Set Up: Account Certifications",
+     "Set Up: Accounts",
+     "Set Up: Payroll - Company Specific (Accounting)"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "depreciation",
+    "team": "gl_close",
+    "title": "Run depreciation and review asset additions and disposals",
+    "at": {
+     "anchor": "month_end",
+     "from": 1,
+     "to": 2
+    },
+    "why": "Fixed asset values and the depreciation charge must be right before the ledger closes.",
+    "bps": [
+     "depreciate_assets",
+     "asset_registration_event",
+     "asset_disposal_event"
+    ],
+    "workday": [
+     "Depreciate Assets",
+     "Asset Roll Forward report"
+    ],
+    "blueprint": [],
+    "mode": "agent_assist",
+    "mode_why": "Depreciation posts to the ledger (human only).",
+    "agent": "Checks new assets against capital spend, flags assets still in construction, previews the run.",
+    "controls": [
+     "Preview reviewed before the run",
+     "Asset register agrees to the ledger"
+    ],
+    "processes": [
+     {
+      "bp_id": "depreciate_assets",
+      "name": "Depreciate Assets (Depreciation Run)",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "asset_registration_event",
+      "name": "Asset Registration Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "asset_disposal_event",
+      "name": "Asset Disposal Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Business Asset Accounting",
+     "Process: Business Assets",
+     "Process: Receipt/Return - Reports",
+     "Process: Receipt/Return - View",
+     "Process: Settlement",
+     "Process: Supplier Invoice",
+     "Process: Supplier Invoice - Mass Action",
+     "Process: Supplier Invoice - Reporting"
+    ],
+    "domains_more": 14
+   },
+   {
+    "id": "payroll_journal",
+    "team": "gl_close",
+    "title": "Post the payroll cost journal and allocate it to cost centers and projects",
+    "at": {
+     "anchor": "month_end",
+     "from": 1,
+     "to": 2
+    },
+    "why": "Payroll is usually the biggest cost line; it has to land on the right cost centers and projects.",
+    "bps": [
+     "accounting_journal_event",
+     "allocation_run"
+    ],
+    "workday": [
+     "Import Accounting Journal",
+     "Payroll Accounting report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-013",
+      "title": "Build the payroll cost interface: import results, post to the ledger, allocate to projects",
+      "status": "done"
+     },
+     {
+      "id": "HR-010",
+      "title": "Produce a period payroll export with control totals and take results back",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Posting is human only; the import is checked against the payroll control totals first.",
+    "agent": "Imports the payroll results, checks them to the control totals, drafts the journal and the allocation.",
+    "controls": [
+     "Control totals agree before posting",
+     "Pay detail read only with a compensation grant, and logged"
+    ],
+    "processes": [
+     {
+      "bp_id": "accounting_journal_event",
+      "name": "Accounting Journal Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "allocation_run",
+      "name": "Allocation Run",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Company",
+     "Manage: Cost Center",
+     "Public Reporting Items",
+     "Reports: Financial Accounting",
+     "Set Up: Account Certifications",
+     "Set Up: Accounts",
+     "Set Up: Payroll - Company Specific (Accounting)"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "bank_rec",
+    "team": "treasury",
+    "title": "Reconcile every bank account to its statement",
+    "at": {
+     "anchor": "month_end",
+     "from": 1,
+     "to": 3
+    },
+    "why": "Cash is the one balance a third party confirms; an unreconciled account hides errors and fraud.",
+    "bps": [
+     "bank_statement_load",
+     "bank_reconciliation"
+    ],
+    "workday": [
+     "Reconcile Bank Statements",
+     "Unreconciled Bank Statement Lines report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-012",
+      "title": "Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation",
+      "status": "in_progress"
+     },
+     {
+      "id": "FIN-029",
+      "title": "Derive cash position per bank account from statement lines (closes KG-07)",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Bank reconciliation is human only: an importer never confirms its own matches.",
+    "agent": "Auto-matches statement lines, proposes matches for the rest with the reason, lists items over 30 days.",
+    "controls": [
+     "Matcher cannot confirm its own matches",
+     "Signed off by a named person on the checklist"
+    ],
+    "close_check": {
+     "code": "bank_reconciled",
+     "title": "Every bank account reconciled to its statement"
+    },
+    "processes": [
+     {
+      "bp_id": "bank_statement_load",
+      "name": "Bank Statement Load",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "bank_reconciliation",
+      "name": "Bank Reconciliation",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Ad Hoc Bank Transaction - Reporting",
+     "Process: Ad Hoc Bank Transaction - View",
+     "Process: Bank Reconciliation",
+     "Process: Bank Statement - Reporting",
+     "Process: Bank Statement - View",
+     "Reports: Banking",
+     "Reports: Cash Forecast Reporting",
+     "Set Up: Bank Entity"
+    ],
+    "domains_more": 1
+   },
+   {
+    "id": "subledger_tieout",
+    "team": "gl_close",
+    "title": "Agree AP, AR, assets and payroll sub-ledgers to their control accounts",
+    "at": {
+     "anchor": "close_day",
+     "from": -3,
+     "to": -2
+    },
+    "why": "Proves the ledger and the detail behind it say the same thing before anyone signs the numbers.",
+    "bps": [
+     "reconciliation_period_event"
+    ],
+    "workday": [
+     "Reconcile Subledger to Ledger report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     },
+     {
+      "id": "FIN-016",
+      "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "The check runs itself (FIN-009) and keeps the query as evidence; a named person signs it off.",
+    "agent": "Runs the tie-outs, explains any difference by transaction, re-runs when a fix posts.",
+    "controls": [
+     "Check re-runs at sign-off and must still pass",
+     "Signer is named on the checklist"
+    ],
+    "close_check": {
+     "code": "subledgers_agreed",
+     "title": "Sub-ledgers agree to their control accounts"
+    },
+    "redesign": "With the self-checking close task this becomes an exception review, not a reconciliation exercise.",
+    "processes": [
+     {
+      "bp_id": "reconciliation_period_event",
+      "name": "Reconciliation Period Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "intercompany",
+    "team": "gl_close",
+    "title": "Agree intercompany balances with each partner company and settle them",
+    "at": {
+     "anchor": "close_day",
+     "from": -3,
+     "to": -2
+    },
+    "why": "Intercompany must net to zero or the consolidated accounts are wrong.",
+    "bps": [
+     "accounting_journal_intercompany_event",
+     "direct_intercompany_netting_transaction_group_event"
+    ],
+    "workday": [
+     "Intercompany Balances report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-028",
+      "title": "Post intercompany journals and an eliminated consolidation view",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Intercompany journals and netting post to the ledger (human only).",
+    "agent": "Compares each pair of companies, finds the transaction behind each difference, drafts the correcting entry.",
+    "controls": [
+     "Both companies' accountants agree the balance"
+    ],
+    "close_check": {
+     "code": "intercompany_agreed",
+     "title": "Intercompany balances agree with each partner"
+    },
+    "processes": [
+     {
+      "bp_id": "accounting_journal_intercompany_event",
+      "name": "Accounting Journal Intercompany Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "direct_intercompany_netting_transaction_group_event",
+      "name": "Direct Intercompany Netting Transaction Group Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "fx_reval",
+    "team": "gl_close",
+    "title": "Load month-end rates and run foreign currency revaluation",
+    "at": {
+     "anchor": "close_day",
+     "from": -2
+    },
+    "why": "Foreign currency balances must be restated at the period-end rate.",
+    "bps": [
+     "revaluation_run_event"
+    ],
+    "workday": [
+     "Put Currency Rate",
+     "Revalue Foreign Currency"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-015",
+      "title": "Research multi-company: intercompany, eliminations, consolidation and currency",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Revaluation posts to the ledger (human only).",
+    "agent": "Loads the rates from the agreed source, compares them with last month and previews the revaluation.",
+    "controls": [
+     "Rate source is fixed and recorded"
+    ],
+    "processes": [
+     {
+      "bp_id": "revaluation_run_event",
+      "name": "Revaluation Run Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "allocations",
+    "team": "gl_close",
+    "title": "Run cost allocations",
+    "at": {
+     "anchor": "close_day",
+     "from": -2,
+     "to": -1
+    },
+    "why": "Shared costs are charged to the cost centers and projects that use them.",
+    "bps": [
+     "allocation_run"
+    ],
+    "workday": [
+     "Run Allocation",
+     "Allocation Results report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-007",
+      "title": "Add account posting rules so sub-ledger events post to the ledger",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Allocation runs post to the ledger (human only).",
+    "agent": "Checks the allocation drivers are current (headcount, floor space) and previews the run.",
+    "controls": [
+     "Driver data dated and signed off"
+    ],
+    "processes": [
+     {
+      "bp_id": "allocation_run",
+      "name": "Allocation Run",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Cost Center",
+     "Reports: Financial Accounting",
+     "Set Up: Account Certifications",
+     "Set Up: Accounts",
+     "Set Up: Payroll - Company Specific (Accounting)"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "revenue_rec",
+    "team": "revenue",
+    "title": "Run revenue recognition and review contract asset and liability balances",
+    "at": {
+     "anchor": "month_end",
+     "from": 1,
+     "to": 2
+    },
+    "why": "Revenue must follow delivery, not billing; this is the figure auditors test hardest.",
+    "bps": [
+     "recognize_revenue",
+     "revenue_recognition_schedule_event"
+    ],
+    "workday": [
+     "Recognize Revenue",
+     "Revenue Waterfall report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-008",
+      "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Revenue recognition is human only.",
+    "agent": "Previews the run, explains movement by contract, flags contracts with no recognition this period.",
+    "controls": [
+     "Run approved by a person outside billing"
+    ],
+    "close_check": {
+     "code": "revenue_confirmed",
+     "title": "PSA revenue run for the period posted"
+    },
+    "processes": [
+     {
+      "bp_id": "recognize_revenue",
+      "name": "Recognize Revenue (Revenue Recognition Run)",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "revenue_recognition_schedule_event",
+      "name": "Revenue Recognition Schedule Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Customer Contract - View",
+     "Process: Customer Invoice - View",
+     "Process: Revenue Schedule - View",
+     "Public Reporting Items",
+     "Reports: Alternate Customer Contract",
+     "Reports: Billing",
+     "Reports: Organization Customer Contract",
+     "Reports: Project Billing"
+    ],
+    "domains_more": 6
+   },
+   {
+    "id": "close_pack",
+    "team": "controllership",
+    "title": "Draft and approve the close pack",
+    "at": {
+     "anchor": "close_day",
+     "from": -1,
+     "to": 0
+    },
+    "why": "One signed view of the period's results, where every figure shows the query behind it.",
+    "bps": [
+     "period_close_event"
+    ],
+    "workday": [
+     "Trial Balance",
+     "Income Statement",
+     "Balance Sheet"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "An agent may draft the words; the figures come from the trial balance; a controller who did not draft it approves.",
+    "agent": "Drafts the commentary from the trial balance movements; every figure cites its query and must re-run to the same value.",
+    "controls": [
+     "Approver did not draft the pack",
+     "Every figure re-runs to the same value at approval"
+    ],
+    "approver": "controllership",
+    "close_check": {
+     "code": "close_pack",
+     "title": "Close pack approved"
+    },
+    "processes": [
+     {
+      "bp_id": "period_close_event",
+      "name": "Period Close Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Company",
+     "Public Reporting Items"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "period_close",
+    "team": "controllership",
+    "title": "Close the period",
+    "at": {
+     "anchor": "close_day",
+     "from": 0
+    },
+    "why": "Locks the period so the reported numbers cannot change afterwards.",
+    "bps": [
+     "period_close_event"
+    ],
+    "workday": [
+     "Close Period",
+     "Period Close Status report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-008",
+      "title": "Build fiscal period status and hard period locks",
+      "status": "done"
+     },
+     {
+      "id": "FIN-016",
+      "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "title": "Build the close checklist and an agent-drafted close pack",
+      "status": "proposed"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Closing a period is irreversible in practice and is a human-only decision.",
+    "agent": "Lists any open checklist task or failing check that blocks the close.",
+    "controls": [
+     "Cannot close while a required task is open or a signed check fails",
+     "Closed periods are sealed and hash chained"
+    ],
+    "processes": [
+     {
+      "bp_id": "period_close_event",
+      "name": "Period Close Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Company",
+     "Public Reporting Items"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "consolidation",
+    "team": "controllership",
+    "title": "Consolidate companies and eliminate intercompany",
+    "at": {
+     "anchor": "close_day",
+     "from": 0,
+     "to": 1
+    },
+    "why": "Group results for the board and lenders.",
+    "bps": [
+     "consolidation",
+     "cta_run_event"
+    ],
+    "workday": [
+     "Consolidated Trial Balance"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-028",
+      "title": "Post intercompany journals and an eliminated consolidation view",
+      "status": "done"
+     },
+     {
+      "id": "FIN-030",
+      "title": "Record consolidation eliminations as a design decision (closes KG-06)",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Consolidation and translation runs post to the ledger (human only).",
+    "agent": "Previews translation and eliminations, explains movement by company.",
+    "controls": [
+     "Run after every company's period is closed"
+    ],
+    "processes": [
+     {
+      "bp_id": "consolidation",
+      "name": "Consolidation (Translate & Consolidate)",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "cta_run_event",
+      "name": "CTA Run Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "budget_vs_actual",
+    "team": "fpa",
+    "title": "Budget against actual review with budget holders",
+    "at": {
+     "anchor": "close_day",
+     "from": 1,
+     "to": 3
+    },
+    "why": "Budget holders explain variances while the month is still fresh.",
+    "bps": [
+     "check_budget"
+    ],
+    "workday": [
+     "Budget vs Actual report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     },
+     {
+      "id": "FIN-022",
+      "title": "Show budget, actuals, commitments and remaining at the moment of approval",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Reporting and commentary only; no transaction.",
+    "agent": "Drafts variance commentary per cost center from actuals, commitments and the budget version in force; hides small groups.",
+    "controls": [
+     "Small cost centers suppressed",
+     "Budget versions are append-only"
+    ],
+    "redesign": "Send each budget holder a drafted explanation to correct rather than a blank template.",
+    "processes": [
+     {
+      "bp_id": "check_budget",
+      "name": "Check Budget (Financial)",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "reforecast",
+    "team": "fpa",
+    "title": "Update the rolling forecast",
+    "at": {
+     "anchor": "close_day",
+     "from": 3,
+     "to": 6
+    },
+    "why": "Keeps the year-end view current for decisions on hiring and spend.",
+    "bps": [
+     "plan_event",
+     "budget_amendment_event"
+    ],
+    "workday": [
+     "Plan Comparison report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Forecast plans are draft only: an agent drafts, a person submits.",
+    "agent": "Rolls the forecast forward from actuals and the hiring pipeline and lists the assumptions it changed.",
+    "controls": [
+     "Forecast version recorded with its author"
+    ],
+    "processes": [
+     {
+      "bp_id": "plan_event",
+      "name": "Plan Event",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "budget_amendment_event",
+      "name": "Budget Amendment Event",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Manage: Advanced Project Resource Management",
+     "Manage: Cost Center",
+     "Manage: Project Budget",
+     "Manage: Project Details",
+     "Manage: Project Resources",
+     "Manager Reports: Grants",
+     "Process: Billing - Rate Sheet",
+     "Process: Budget"
+    ],
+    "domains_more": 25
+   },
+   {
+    "id": "account_certification",
+    "team": "controllership",
+    "title": "Certify balance sheet account reconciliations",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 5,
+     "to": 10
+    },
+    "why": "Every balance sheet account has an owner who confirms what is in it.",
+    "bps": [
+     "account_certification_event"
+    ],
+    "workday": [
+     "Account Certification Status report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-016",
+      "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Certification is a named person's attestation; an agent cannot sign it.",
+    "agent": "Prepares each reconciliation with its support and ageing, and lists unexplained items.",
+    "controls": [
+     "Preparer and certifier are different people"
+    ],
+    "processes": [
+     {
+      "bp_id": "account_certification_event",
+      "name": "Account Certification Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "vat_return",
+    "team": "controllership",
+    "title": "Prepare and file the indirect tax return",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 5,
+     "to": 20
+    },
+    "why": "A legal filing with penalties if late or wrong.",
+    "bps": [
+     "tax_declaration_event"
+    ],
+    "workday": [
+     "Tax Declaration",
+     "Tax Reconciliation report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-020",
+      "title": "Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Filing with a tax authority is human only.",
+    "agent": "Builds the return from tax lines, reconciles to the tax control accounts, lists unusual codes.",
+    "controls": [
+     "Return reconciles to the control accounts",
+     "Filed by a named person"
+    ],
+    "processes": [
+     {
+      "bp_id": "tax_declaration_event",
+      "name": "Tax Declaration Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "year_end",
+    "team": "controllership",
+    "title": "Year-end close: roll forward balances and prepare for audit",
+    "at": {
+     "anchor": "year_end",
+     "from": 1,
+     "to": 15
+    },
+    "why": "Opens the new year with the right balances and gives the auditor one agreed set of numbers.",
+    "bps": [
+     "period_close_event",
+     "budgetary_roll_forward_close_event"
+    ],
+    "workday": [
+     "Close Period",
+     "Auditor read-only access"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-016",
+      "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Year-end close and roll forward are human-only ledger decisions.",
+    "agent": "Lists every open item that blocks year end and assembles the audit request list with evidence links.",
+    "controls": [
+     "Auditor gets read-only access, logged"
+    ],
+    "processes": [
+     {
+      "bp_id": "period_close_event",
+      "name": "Period Close Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "budgetary_roll_forward_close_event",
+      "name": "Budgetary Roll Forward Close Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Company",
+     "Public Reporting Items"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "annual_budget",
+    "team": "fpa",
+    "title": "Run the annual budget, including position budgets",
+    "at": {
+     "anchor": "month",
+     "key": "budget_cycle_month"
+    },
+    "why": "Sets the spend and headcount envelope that approvals check against all year.",
+    "bps": [
+     "plan_event",
+     "position_budget_event"
+    ],
+    "workday": [
+     "Create Plan",
+     "Position Budget report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Plans and position budgets are draft only.",
+    "agent": "Seeds next year's budget from the forecast and open positions, collects inputs, tracks who has not submitted.",
+    "controls": [
+     "Each budget version kept and attributed"
+    ],
+    "processes": [
+     {
+      "bp_id": "plan_event",
+      "name": "Plan Event",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "position_budget_event",
+      "name": "Position Budget Event",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Manage: Advanced Project Resource Management",
+     "Manage: Cost Center",
+     "Manage: Project Budget",
+     "Manage: Project Details",
+     "Manage: Project Resources",
+     "Manager Reports: Grants",
+     "Process: Billing - Rate Sheet",
+     "Process: Budget"
+    ],
+    "domains_more": 24
+   },
+   {
+    "id": "payment_proposal",
+    "team": "ap",
+    "title": "Prepare the supplier payment proposal",
+    "at": {
+     "anchor": "weekday",
+     "key": "payment_run_weekday"
+    },
+    "why": "Pays suppliers on terms, not early and not late.",
+    "bps": [
+     "settlement_run_event"
+    ],
+    "workday": [
+     "Create Settlement Run",
+     "Invoices Due report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-012",
+      "title": "Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation",
+      "status": "in_progress"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Settlement runs are human only; the agent prepares, a person proposes.",
+    "agent": "Selects due invoices, holds any supplier whose bank details changed recently, flags duplicates.",
+    "controls": [
+     "Bank-change hold on recently changed suppliers",
+     "Duplicate invoice check"
+    ],
+    "approver": "treasury",
+    "processes": [
+     {
+      "bp_id": "settlement_run_event",
+      "name": "Settlement Run Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Business Views: Banking, Settlements, and Payments",
+     "Manage: Expense Report for Pre-Hire",
+     "Process: Ad Hoc Payment - View",
+     "Process: Ad Hoc Payment Reporting",
+     "Process: Ad Hoc Payment Settlement",
+     "Process: Bank Account Transfer for Settlement/Settlement",
+     "Process: Customer Invoice Payment/Settlement",
+     "Process: Customer Refund Settlement"
+    ],
+    "domains_more": 30
+   },
+   {
+    "id": "payment_release",
+    "team": "treasury",
+    "title": "Approve and release the payment run",
+    "at": {
+     "anchor": "weekday",
+     "key": "payment_run_weekday"
+    },
+    "why": "Money leaves the company; the last point to stop an error or fraud.",
+    "bps": [
+     "payment_release_event"
+    ],
+    "workday": [
+     "Release Payments",
+     "Payment Run Summary"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-012",
+      "title": "Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation",
+      "status": "in_progress"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Releasing payments is a money event (SEC-002 human only).",
+    "agent": "Summarises the run: totals by currency, new payees, changed bank details, anything over the usual size.",
+    "controls": [
+     "Releaser is not the person who prepared the run",
+     "Payee bank details snapshotted at release"
+    ],
+    "sod": {
+     "rule": "bank_and_payroll",
+     "label": "Change bank details and run payroll"
+    },
+    "processes": [
+     {
+      "bp_id": "payment_release_event",
+      "name": "Payment Release Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Set Up: Settlement"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "supplier_bank_change",
+    "team": "procurement",
+    "title": "Verify and approve a supplier bank detail change",
+    "at": {
+     "anchor": "event",
+     "event": "a supplier asks to change bank details"
+    },
+    "why": "The commonest invoice fraud is a fake change of bank details.",
+    "bps": [
+     "supplier_settlement_bank_account_change_event",
+     "supplier_change_event"
+    ],
+    "workday": [
+     "Change Supplier Settlement Bank Account"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-012",
+      "title": "Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation",
+      "status": "in_progress"
+     },
+     {
+      "id": "SEC-046",
+      "title": "Bank account changes: erasure path and a change notice for payroll",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Bank detail changes are human only.",
+    "agent": "Checks the request against the supplier's known contacts, drafts the call-back script, holds the next payment.",
+    "controls": [
+     "Call-back on a known number",
+     "Next payment held until confirmed"
+    ],
+    "sod": {
+     "rule": "bank_and_payroll",
+     "label": "Change bank details and run payroll"
+    },
+    "processes": [
+     {
+      "bp_id": "supplier_settlement_bank_account_change_event",
+      "name": "Supplier Settlement Bank Account Change Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "supplier_change_event",
+      "name": "Supplier Change Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Access Supplier (Segmented)",
+     "Reports: Banking",
+     "Reports: Cash Forecast Reporting",
+     "Reports: Supplier",
+     "Set Up: Bank Entity"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "cash_position",
+    "team": "treasury",
+    "title": "Load bank statements and review the cash position",
+    "at": {
+     "anchor": "daily"
+    },
+    "why": "Knowing today's cash avoids overdrafts and idle balances.",
+    "bps": [
+     "bank_statement_load"
+    ],
+    "workday": [
+     "Cash Position report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-029",
+      "title": "Derive cash position per bank account from statement lines (closes KG-07)",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Statement loads are human only in the autonomy policy; the review is read-only.",
+    "agent": "Reports cash by account from statement lines and flags unexpected movements.",
+    "controls": [
+     "Statement file hash recorded"
+    ],
+    "processes": [
+     {
+      "bp_id": "bank_statement_load",
+      "name": "Bank Statement Load",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Bank Reconciliation",
+     "Process: Bank Statement - Reporting",
+     "Process: Bank Statement - View",
+     "Reports: Banking",
+     "Reports: Cash Forecast Reporting",
+     "Set Up: Bank Entity"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "cash_forecast",
+    "team": "treasury",
+    "title": "Update the short-term cash forecast",
+    "at": {
+     "anchor": "weekday",
+     "day": "Mon"
+    },
+    "why": "Funding and investment decisions for the next few weeks.",
+    "bps": [
+     "cash_forecast_event_2_0"
+    ],
+    "workday": [
+     "Cash Forecast report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-029",
+      "title": "Derive cash position per bank account from statement lines (closes KG-07)",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Cash forecasts are draft only.",
+    "agent": "Builds the forecast from payables due, receivables expected and payroll.",
+    "controls": [],
+    "processes": [
+     {
+      "bp_id": "cash_forecast_event_2_0",
+      "name": "Cash Forecast Event 2.0",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "cash_application",
+    "team": "ar",
+    "title": "Apply customer receipts to invoices",
+    "at": {
+     "anchor": "daily"
+    },
+    "why": "Customers' accounts stay right, so collections chase only what is really owed.",
+    "bps": [
+     "customer_payment_event",
+     "customer_payment_application_event"
+    ],
+    "workday": [
+     "Apply Customer Payments",
+     "Unapplied Cash report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-010",
+      "title": "Build AR cash application and aging, first slice",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Customer payments and their application are human only.",
+    "agent": "Matches receipts to invoices by remittance and amount, proposes the rest with a reason.",
+    "controls": [
+     "Matcher cannot confirm its own matches"
+    ],
+    "processes": [
+     {
+      "bp_id": "customer_payment_event",
+      "name": "Customer Payment Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "customer_payment_application_event",
+      "name": "Customer Payment Application Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Customer Collection",
+     "Process: Customer Invoice - View",
+     "Process: Customer Invoice Payment",
+     "Process: Customer Invoice Payment/Settlement",
+     "Process: Project Billing - Invoicing",
+     "Process: Project Billing - View",
+     "Process: Settlement",
+     "Reports Organization: Customer Invoice Document"
+    ],
+    "domains_more": 10
+   },
+   {
+    "id": "collections",
+    "team": "ar",
+    "title": "Review aged debt and chase overdue customers",
+    "at": {
+     "anchor": "weekday",
+     "day": "Tue"
+    },
+    "why": "Cash in sooner and earlier warning of customers in trouble.",
+    "bps": [
+     "customer_dispute_collection_case",
+     "dunning_letter_email_event"
+    ],
+    "workday": [
+     "Customer Aging report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-010",
+      "title": "Build AR cash application and aging, first slice",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Dunning letters and collection cases are human only.",
+    "agent": "Prioritises overdue accounts, drafts reminders in the agreed tone, logs promises to pay.",
+    "controls": [
+     "Letters go out only after a person sends them"
+    ],
+    "processes": [
+     {
+      "bp_id": "customer_dispute_collection_case",
+      "name": "Customer Dispute / Collection Case",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "dunning_letter_email_event",
+      "name": "Dunning Letter Email Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Customer Invoice - View",
+     "Process: Project Billing - Invoicing",
+     "Process: Project Billing - View",
+     "Reports Organization: Customer Invoice Document"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "bad_debt_review",
+    "team": "ar",
+    "title": "Review bad debt provision and write-offs",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 1,
+     "to": 3
+    },
+    "why": "Receivables must be stated at what will really be collected.",
+    "bps": [
+     "bad_debt_write_off_event"
+    ],
+    "workday": [
+     "Customer Aging report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-010",
+      "title": "Build AR cash application and aging, first slice",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Write-offs are a money event (human only).",
+    "agent": "Lists debts past the policy age with collection history and proposes the provision.",
+    "controls": [
+     "Write-off approved above the AR team"
+    ],
+    "approver": "controllership",
+    "processes": [
+     {
+      "bp_id": "bad_debt_write_off_event",
+      "name": "Bad Debt Write off Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Process: Customer Invoice - View",
+     "Process: Project Billing - Invoicing",
+     "Process: Project Billing - View",
+     "Reports Organization: Customer Invoice Document"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "customer_invoicing",
+    "team": "billing",
+    "title": "Invoice customers for the period",
+    "at": {
+     "anchor": "month_end",
+     "from": -1,
+     "to": 2
+    },
+    "why": "Delayed invoicing delays cash; days from work to invoice is the measure.",
+    "bps": [
+     "customer_invoice_event",
+     "create_customer_invoices_for_billing_installments"
+    ],
+    "workday": [
+     "Create Customer Invoice",
+     "Unbilled report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-005",
+      "title": "Draft invoices from unbilled work and measure days from work to invoice",
+      "status": "done"
+     },
+     {
+      "id": "FIN-010",
+      "title": "Build AR cash application and aging, first slice",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Customer invoices are human only.",
+    "agent": "Drafts invoices from unbilled work and billing schedules and checks them against contract rates.",
+    "controls": [
+     "Rates come from the signed rate card",
+     "Approver is not the rate card owner"
+    ],
+    "sod": {
+     "rule": "rate_card_and_invoice",
+     "label": "Set up rate cards and approve invoices"
+    },
+    "processes": [
+     {
+      "bp_id": "customer_invoice_event",
+      "name": "Customer Invoice Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "create_customer_invoices_for_billing_installments",
+      "name": "Create Customer Invoices for Billing Installments",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Customer Collection",
+     "Manage: Company",
+     "Process: Billing - Invoicing",
+     "Process: Billing Schedule - View",
+     "Process: Customer Contract - View",
+     "Process: Customer Invoice - View",
+     "Process: Project Billing - Invoicing",
+     "Process: Project Billing - View"
+    ],
+    "domains_more": 19
+   },
+   {
+    "id": "expense_audit",
+    "team": "expenses",
+    "title": "Approve and audit expense reports",
+    "at": {
+     "anchor": "weekday",
+     "day": "Wed"
+    },
+    "why": "Reimburses staff quickly and stops out-of-policy spend.",
+    "bps": [
+     "expense_report_event"
+    ],
+    "workday": [
+     "Expense Report Audit report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-012",
+      "title": "Capture expenses from a receipt with inline policy checks, feeding billable items",
+      "status": "proposed"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "Expense reports are rule completed: in-policy reports approve by rule, the rest go to a named person with the reasons.",
+    "agent": "Checks receipts against policy, approves what the rule allows, sends exceptions with reasons.",
+    "controls": [
+     "A rule may only approve; a no goes to a named person",
+     "Sample of rule-approved reports audited monthly"
+    ],
+    "processes": [
+     {
+      "bp_id": "expense_report_event",
+      "name": "Expense Report Event",
+      "autonomy": "rule_completed"
+     }
+    ],
+    "domains": [
+     "Access Expense Item (Segmented)",
+     "Manage: Cost Center",
+     "Manage: Expense Report for Pre-Hire",
+     "Manage: Project Details",
+     "Manage: Project Plan",
+     "Organization: Manage Central Travel Card Transactions",
+     "Process: Credit Card",
+     "Process: Expense Report - Reporting"
+    ],
+    "domains_more": 26
+   },
+   {
+    "id": "po_cleanup",
+    "team": "procurement",
+    "title": "Close or roll forward stale purchase orders",
+    "at": {
+     "anchor": "month_end",
+     "from": -2,
+     "to": -1
+    },
+    "why": "Open orders overstate commitments and block budget.",
+    "bps": [
+     "purchase_order_event",
+     "procurement_roll_forward"
+    ],
+    "workday": [
+     "Open Purchase Orders report"
+    ],
+    "blueprint": [],
+    "mode": "agent_assist",
+    "mode_why": "Purchase order changes are draft only.",
+    "agent": "Lists orders with no receipts for 90 days and drafts closures for the requester to confirm.",
+    "controls": [
+     "Requester confirms before an order is closed"
+    ],
+    "processes": [
+     {
+      "bp_id": "purchase_order_event",
+      "name": "Purchase Order Event",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "procurement_roll_forward",
+      "name": "Procurement Roll Forward",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Access Supplier (Segmented)",
+     "Manager Reports: Grants",
+     "Process: Purchase Order - Reporting",
+     "Process: Purchase Order - View",
+     "Process: Requisition - Reporting",
+     "Process: Requisition - View",
+     "Process: Supplier Contract - Reporting",
+     "Process: Supplier Contract - View"
+    ],
+    "domains_more": 11
+   },
+   {
+    "id": "supplier_review",
+    "team": "procurement",
+    "title": "Review the supplier master for duplicates and dormant suppliers",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 1,
+     "to": 10
+    },
+    "why": "Duplicate and dormant suppliers are where duplicate payments and fraud hide.",
+    "bps": [
+     "supplier_change_event"
+    ],
+    "workday": [
+     "Supplier Activity report"
+    ],
+    "blueprint": [],
+    "mode": "agent_assist",
+    "mode_why": "Supplier changes are human only.",
+    "agent": "Finds likely duplicates and suppliers unused for a year and drafts the clean-up list.",
+    "controls": [
+     "Changes approved outside AP"
+    ],
+    "processes": [
+     {
+      "bp_id": "supplier_change_event",
+      "name": "Supplier Change Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Access Supplier (Segmented)",
+     "Reports: Banking",
+     "Reports: Cash Forecast Reporting",
+     "Reports: Supplier",
+     "Set Up: Bank Entity"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "form_1099",
+    "team": "ap",
+    "title": "Review and file supplier tax forms (US)",
+    "at": {
+     "anchor": "month",
+     "key": "fiscal_year_start_month"
+    },
+    "why": "A legal filing for US suppliers.",
+    "bps": [
+     "form_1099_adjustment",
+     "form_1099_electronic_filing_run_event"
+    ],
+    "workday": [
+     "1099 Supplier report"
+    ],
+    "blueprint": [],
+    "mode": "human_only",
+    "mode_why": "Tax filings are human only.",
+    "agent": "Lists suppliers missing tax ids and payments needing adjustment.",
+    "controls": [
+     "Filed by a named person"
+    ],
+    "processes": [
+     {
+      "bp_id": "form_1099_adjustment",
+      "name": "1099 Adjustment",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "form_1099_electronic_filing_run_event",
+      "name": "1099 Electronic Filing Run Event",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "hr_changes_chase",
+    "team": "hr_ops",
+    "title": "Clear pending hires, job changes and leavers before payroll cut-off",
+    "at": {
+     "anchor": "pay_date",
+     "from": "cutoff",
+     "to": "cutoff"
+    },
+    "why": "Anything not in the system by cut-off is paid wrongly this month.",
+    "bps": [
+     "hire",
+     "change_job",
+     "termination"
+    ],
+    "workday": [
+     "My Inbox",
+     "Business Process Transactions in Progress report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-002",
+      "title": "Ship Hire and Change Job as events with a dry-run diff",
+      "status": "done"
+     },
+     {
+      "id": "HR-006",
+      "title": "Ship Terminate with enforced onboarding and offboarding checklists",
+      "status": "proposed"
+     },
+     {
+      "id": "HR-003",
+      "title": "Build the unified approvals inbox with dated delegation",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Hire, change job and termination are human-only employment events.",
+    "agent": "Lists every in-flight change with its effective date this period and who it is waiting on, and nudges them.",
+    "controls": [
+     "Changes effective after cut-off flagged as arrears"
+    ],
+    "processes": [
+     {
+      "bp_id": "hire",
+      "name": "Hire",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "change_job",
+      "name": "Change Job",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "termination",
+      "name": "Termination",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Audits: Workday Support",
+     "Business Process Reporting",
+     "Job Information",
+     "Job Profile: View",
+     "Location: View",
+     "Manage Pre-Hire Process: Manage Pre-Hires",
+     "Manage Pre-Hire Process: View Pre-Hire",
+     "Manage: Company"
+    ],
+    "domains_more": 24
+   },
+   {
+    "id": "payroll_inputs",
+    "team": "payroll",
+    "title": "Close payroll inputs: one-time payments, time and absence",
+    "at": {
+     "anchor": "pay_date",
+     "from": "cutoff",
+     "to": "cutoff"
+    },
+    "why": "Payroll calculates from what is in at cut-off.",
+    "bps": [
+     "payroll_input",
+     "request_one_time_payment"
+    ],
+    "workday": [
+     "Payroll Input report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-010",
+      "title": "Produce a period payroll export with control totals and take results back",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Payroll input and one-time payments are human only.",
+    "agent": "Checks inputs against last month and lists missing or unusual ones.",
+    "controls": [
+     "Inputs over a threshold need a second approver"
+    ],
+    "processes": [
+     {
+      "bp_id": "payroll_input",
+      "name": "Payroll Input",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "request_one_time_payment",
+      "name": "Request One-Time Payment",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Set Up: Payroll (Calculations - Payroll Specific)",
+     "Set Up: Time Off (Calculations - Absence Specific)",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "payroll_reconcile",
+    "team": "payroll",
+    "title": "Reconcile gross to net against last month and explain every variance",
+    "at": {
+     "anchor": "pay_date",
+     "from": -4,
+     "to": -3
+    },
+    "why": "Catches over and under payments before the money goes.",
+    "bps": [
+     "payroll_input"
+    ],
+    "workday": [
+     "Payroll Register",
+     "Payroll Variance report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-010",
+      "title": "Produce a period payroll export with control totals and take results back",
+      "status": "proposed"
+     },
+     {
+      "id": "FIN-013",
+      "title": "Build the payroll cost interface: import results, post to the ledger, allocate to projects",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "The reconciliation supports a human-only payroll decision.",
+    "agent": "Explains each person's variance by the event behind it (pay change, leaver, overtime) and lists what is left unexplained.",
+    "controls": [
+     "Every variance over the threshold has a reason"
+    ],
+    "processes": [
+     {
+      "bp_id": "payroll_input",
+      "name": "Payroll Input",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Set Up: Payroll (Calculations - Payroll Specific)",
+     "Set Up: Time Off (Calculations - Absence Specific)",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "payroll_approve",
+    "team": "payroll",
+    "title": "Approve the payroll and release payment",
+    "at": {
+     "anchor": "pay_date",
+     "from": -2
+    },
+    "why": "Staff are paid right and on time.",
+    "bps": [
+     "payroll_input"
+    ],
+    "workday": [
+     "Payroll Summary"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-010",
+      "title": "Produce a period payroll export with control totals and take results back",
+      "status": "proposed"
+     },
+     {
+      "id": "SEC-046",
+      "title": "Bank account changes: erasure path and a change notice for payroll",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Running payroll is a money event and half of a toxic pair with bank detail changes.",
+    "agent": "Summarises totals, headcount paid, new and changed bank details since last run.",
+    "controls": [
+     "Approver did not change any bank details this period",
+     "Bank changes notified to payroll"
+    ],
+    "sod": {
+     "rule": "bank_and_payroll",
+     "label": "Change bank details and run payroll"
+    },
+    "processes": [
+     {
+      "bp_id": "payroll_input",
+      "name": "Payroll Input",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Set Up: Payroll (Calculations - Payroll Specific)",
+     "Set Up: Time Off (Calculations - Absence Specific)",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "absence_review",
+    "team": "time_absence",
+    "title": "Review leave balances, long absences and returns due",
+    "at": {
+     "anchor": "month_end",
+     "from": -3,
+     "to": -1
+    },
+    "why": "Long absences affect pay and need contact; balances feed payroll and accruals.",
+    "bps": [
+     "place_worker_on_leave",
+     "return_from_leave"
+    ],
+    "workday": [
+     "Time Off Balances report",
+     "Workers on Leave report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-005",
+      "title": "Run time off on a ledger: request, approve, balance and projection",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Leave of absence and return are human only.",
+    "agent": "Lists absences over policy length, returns due next month and negative balances.",
+    "controls": [
+     "Health detail never shown to the agent"
+    ],
+    "processes": [
+     {
+      "bp_id": "place_worker_on_leave",
+      "name": "Place Worker on Leave",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "return_from_leave",
+      "name": "Return from Leave",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Business Process Reporting",
+     "Self-Service: Leave of Absence",
+     "Worker Data: Leave of Absence",
+     "Worker Data: Leave of Absence (Leave of Absence Manager View)",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "time_off_approvals",
+    "team": "people_managers",
+    "title": "Approve team time off",
+    "at": {
+     "anchor": "daily"
+    },
+    "why": "People get answers quickly and cover is planned.",
+    "bps": [
+     "request_time_off"
+    ],
+    "workday": [
+     "My Team's Time Off"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-005",
+      "title": "Run time off on a ledger: request, approve, balance and projection",
+      "status": "done"
+     },
+     {
+      "id": "HR-021",
+      "title": "Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both",
+      "status": "done"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "Time off is rule completed: in-policy requests approve by rule; the rest go to the manager with reasons.",
+    "agent": "Approves in-policy requests by rule and sends the rest with the clash or the balance problem.",
+    "controls": [
+     "A rule may only approve; a no goes to a named person"
+    ],
+    "processes": [
+     {
+      "bp_id": "request_time_off",
+      "name": "Request Time Off",
+      "autonomy": "rule_completed"
+     }
+    ],
+    "domains": [
+     "Reports: Schedule Shift Details",
+     "Self-Service: Time Off",
+     "Set Up: Calendar",
+     "Set Up: Time Off (Calculations - Absence Specific)",
+     "Set Up: Time Tracking",
+     "Worker Data: Public Worker Reports",
+     "Worker Data: Time Off (Time Off Balances)",
+     "Worker Data: Time Off (Time Off Manager View)"
+    ],
+    "domains_more": 2
+   },
+   {
+    "id": "headcount_pack",
+    "team": "hrbp",
+    "title": "Send the monthly people report: headcount, joiners, leavers, absence",
+    "at": {
+     "anchor": "close_day",
+     "from": 1,
+     "to": 3
+    },
+    "why": "Leaders see their people numbers beside the finance numbers.",
+    "bps": [],
+    "workday": [
+     "Headcount report",
+     "Turnover report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-007",
+      "title": "Publish governed people analytics views with written definitions",
+      "status": "done"
+     },
+     {
+      "id": "SEC-050",
+      "title": "Hide small groups in free plain-English SQL answers, not only in the built reports",
+      "status": "done"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "Reporting only, built from governed views; small groups are hidden.",
+    "agent": "Builds the pack from the governed views and drafts the commentary for the partner to edit.",
+    "controls": [
+     "Groups below the minimum size suppressed",
+     "Reads logged"
+    ],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "contract_ends",
+    "team": "hrbp",
+    "title": "Review probation ends and fixed-term contracts ending next month",
+    "at": {
+     "anchor": "month_end",
+     "from": -10,
+     "to": -6
+    },
+    "why": "Decisions get made before the date passes, not after.",
+    "bps": [
+     "end_contingent_worker_contract",
+     "termination"
+    ],
+    "workday": [
+     "Contracts Ending report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-006",
+      "title": "Ship Terminate with enforced onboarding and offboarding checklists",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Ending a contract is a human-only employment event.",
+    "agent": "Lists who is affected and asks each manager for a decision by a date.",
+    "controls": [
+     "Decision recorded with the manager's name"
+    ],
+    "processes": [
+     {
+      "bp_id": "end_contingent_worker_contract",
+      "name": "End Contingent Worker Contract",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "termination",
+      "name": "Termination",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Business Process Reporting",
+     "Manage: Organization Roles",
+     "Set Up: Assignable Roles",
+     "Workday Accounts",
+     "Worker Data: Active and Terminated Workers",
+     "Worker Data: All Positions",
+     "Worker Data: Employee Contracts",
+     "Worker Data: Historical Staffing Information"
+    ],
+    "domains_more": 2
+   },
+   {
+    "id": "requisitions",
+    "team": "talent_acquisition",
+    "title": "Review open requisitions, pipeline and offers",
+    "at": {
+     "anchor": "weekday",
+     "day": "Mon"
+    },
+    "why": "Keeps hiring moving and within approved headcount.",
+    "bps": [
+     "create_job_requisition",
+     "job_application",
+     "offer"
+    ],
+    "workday": [
+     "Requisition Pipeline report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-013",
+      "title": "Carry an accepted offer into Hire on one person record",
+      "status": "proposed"
+     },
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Requisitions and applications are draft only; offers are human only.",
+    "agent": "Drafts requisitions from approved positions, screens pipeline status, flags offers outside the pay range.",
+    "controls": [
+     "Requisition only against an approved position budget"
+    ],
+    "processes": [
+     {
+      "bp_id": "create_job_requisition",
+      "name": "Create Job Requisition",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "job_application",
+      "name": "Job Application",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "offer",
+      "name": "Offer",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Audits: Workday Support",
+     "Candidate Data: Interview Schedule",
+     "Candidate Data: Job Application",
+     "Candidate Data: Personal Information",
+     "Candidate: Global Search",
+     "Job Information",
+     "Job Postings",
+     "Job Profile: View"
+    ],
+    "domains_more": 19
+   },
+   {
+    "id": "onboarding",
+    "team": "hr_ops",
+    "title": "Hire and onboard a new starter",
+    "at": {
+     "anchor": "event",
+     "event": "an offer is accepted"
+    },
+    "why": "The person is set up, paid and has access on day one.",
+    "bps": [
+     "hire",
+     "onboarding"
+    ],
+    "workday": [
+     "Hire",
+     "Onboarding dashboard"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-002",
+      "title": "Ship Hire and Change Job as events with a dry-run diff",
+      "status": "done"
+     },
+     {
+      "id": "HR-013",
+      "title": "Carry an accepted offer into Hire on one person record",
+      "status": "proposed"
+     },
+     {
+      "id": "HR-009",
+      "title": "Sign in through the company directory and drive accounts from HR events",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Hire and onboarding are human-only employment events.",
+    "agent": "Carries the offer into a drafted hire, checks right-to-work steps, lines up accounts.",
+    "controls": [
+     "Hire submitted by a person",
+     "Accounts follow the HR event"
+    ],
+    "processes": [
+     {
+      "bp_id": "hire",
+      "name": "Hire",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "onboarding",
+      "name": "Onboarding",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Audits: Workday Support",
+     "Candidate Data: Citizenship Status",
+     "Candidate Data: Ethnicity",
+     "Candidate Data: Marital Status",
+     "Job Information",
+     "Job Profile: View",
+     "Location: View",
+     "Manage Pre-Hire Process: Manage Pre-Hires"
+    ],
+    "domains_more": 42
+   },
+   {
+    "id": "leaver",
+    "team": "hr_ops",
+    "title": "Process a leaver and offboard them",
+    "at": {
+     "anchor": "event",
+     "event": "a resignation or dismissal is confirmed"
+    },
+    "why": "Final pay is right and access ends on the last day.",
+    "bps": [
+     "termination",
+     "offboarding"
+    ],
+    "workday": [
+     "Terminate Employee",
+     "Offboarding checklist"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-006",
+      "title": "Ship Terminate with enforced onboarding and offboarding checklists",
+      "status": "proposed"
+     },
+     {
+      "id": "SEC-016",
+      "title": "Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Termination is a human-only employment event.",
+    "agent": "Drafts the termination, schedules access removal and the offboarding checklist.",
+    "controls": [
+     "Access removed by the identity lifecycle, not by hand"
+    ],
+    "processes": [
+     {
+      "bp_id": "termination",
+      "name": "Termination",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "offboarding",
+      "name": "Offboarding",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Business Process Administration",
+     "Business Process Reporting",
+     "Manage: Business Process Definitions",
+     "Manage: Organization Roles",
+     "Set Up: Assignable Roles",
+     "Workday Accounts",
+     "Worker Data: Active and Terminated Workers",
+     "Worker Data: All Positions"
+    ],
+    "domains_more": 3
+   },
+   {
+    "id": "merit_cycle",
+    "team": "comp_bens",
+    "title": "Run the merit and bonus cycle",
+    "at": {
+     "anchor": "month",
+     "key": "merit_month"
+    },
+    "why": "Pay decisions within budget and policy, done once and consistently.",
+    "bps": [
+     "compensation_review"
+    ],
+    "workday": [
+     "Compensation Review worksheet"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-012",
+      "title": "Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts",
+      "status": "in_progress"
+     },
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Compensation review is human only; an agent prepares bulk drafts.",
+    "agent": "Drafts proposals within guidelines and the merit budget, flags outliers and pay gaps for review.",
+    "controls": [
+     "Budget checked at approval",
+     "Calibration before submission"
+    ],
+    "processes": [
+     {
+      "bp_id": "compensation_review",
+      "name": "Compensation Review",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Audits: Workday Support",
+     "Person Data: Competencies",
+     "Process: Compensation Management Events",
+     "Process: Compensation Management Plan Employee Management",
+     "Process: Compensation Plan Employee Management by Organization",
+     "Process: Compensation Review Process Participant",
+     "Set Up: Learning Catalog",
+     "Set Up: Merit and Bonus"
+    ],
+    "domains_more": 6
+   },
+   {
+    "id": "pay_equity",
+    "team": "comp_bens",
+    "title": "Run the pay equity review",
+    "at": {
+     "anchor": "month",
+     "key": "merit_month"
+    },
+    "why": "Finds unexplained pay gaps before the merit cycle fixes them in.",
+    "bps": [],
+    "workday": [
+     "Pay Equity analysis"
+    ],
+    "blueprint": [
+     {
+      "id": "SEC-021",
+      "title": "Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked",
+      "status": "done"
+     },
+     {
+      "id": "HR-018",
+      "title": "Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes",
+      "status": "proposed"
+     },
+     {
+      "id": "HR-017",
+      "title": "Hold worker categories of equal value as a versioned object and gate job profile activation",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Runs as a sealed job: only suppressed aggregates come out.",
+    "agent": "Runs the sealed analysis and drafts the summary of gaps by job level.",
+    "controls": [
+     "Pseudonymous rows in, suppressed aggregates out"
+    ],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "open_enrollment",
+    "team": "comp_bens",
+    "title": "Run benefits open enrolment",
+    "at": {
+     "anchor": "month",
+     "key": "open_enrollment_month"
+    },
+    "why": "People choose next year's benefits; payroll deductions change on 1 January.",
+    "bps": [
+     "open_enrollment_event",
+     "benefit_change"
+    ],
+    "workday": [
+     "Open Enrollment Status report"
+    ],
+    "blueprint": [],
+    "mode": "agent_assist",
+    "mode_why": "Benefit elections are human only.",
+    "agent": "Answers employees' plan questions and reminds those who have not elected.",
+    "controls": [
+     "Each person submits their own election"
+    ],
+    "processes": [
+     {
+      "bp_id": "open_enrollment_event",
+      "name": "Open Enrollment Event",
+      "autonomy": "human_only"
+     },
+     {
+      "bp_id": "benefit_change",
+      "name": "Benefit Change (Benefit Event)",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Business Process Administration",
+     "Manage: Business Process Definitions",
+     "Public Reporting Items",
+     "Set Up: Custom Validations",
+     "Worker Data: Beneficiaries and Dependents",
+     "Worker Data: Benefit Elections",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "performance_review",
+    "team": "talent_coe",
+    "title": "Run performance reviews and calibration",
+    "at": {
+     "anchor": "month",
+     "key": "performance_review_months"
+    },
+    "why": "Fair, recorded assessments that feed pay and development.",
+    "bps": [
+     "performance_review",
+     "manage_goals"
+    ],
+    "workday": [
+     "Performance Review Status report"
+    ],
+    "blueprint": [
+     {
+      "id": "HR-016",
+      "title": "Add light check-ins and goals instead of a full talent suite",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Performance reviews are draft only: an agent drafts, the manager decides.",
+    "agent": "Gathers goals and check-ins into a draft for the manager and tracks completion.",
+    "controls": [
+     "Manager owns every rating"
+    ],
+    "processes": [
+     {
+      "bp_id": "performance_review",
+      "name": "Performance Review (Employee Review)",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "manage_goals",
+      "name": "Manage Goals",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Business Process Administration",
+     "Person Data: Competencies",
+     "Set Up: Goals",
+     "Set Up: Learning Catalog",
+     "Set Up: Skills and Experience",
+     "Worker Data: Employee Goals",
+     "Worker Data: Performance Reviews",
+     "Worker Data: Public Worker Reports"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "position_hygiene",
+    "team": "hr_ops",
+    "title": "Review open positions and close those no longer needed",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 1,
+     "to": 10
+    },
+    "why": "Open positions hold budget and confuse headcount.",
+    "bps": [
+     "close_position",
+     "edit_position_restrictions"
+    ],
+    "workday": [
+     "Open Positions report"
+    ],
+    "blueprint": [
+     {
+      "id": "FIN-014",
+      "title": "Build budgets and position-based headcount budget against actuals",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Position changes are draft only.",
+    "agent": "Lists positions open over six months and drafts closures for the budget holder to confirm.",
+    "controls": [
+     "Budget holder confirms"
+    ],
+    "processes": [
+     {
+      "bp_id": "close_position",
+      "name": "Close Position",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "edit_position_restrictions",
+      "name": "Edit Position Restrictions",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Worker Data: All Positions"
+    ],
+    "domains_more": 0
+   },
+   {
+    "id": "time_entry",
+    "team": "employee_self",
+    "title": "Submit timesheets",
+    "at": {
+     "anchor": "weekday",
+     "key": "timesheet_due_weekday"
+    },
+    "why": "Billing, project cost and pay all start from time.",
+    "bps": [
+     "enter_time"
+    ],
+    "workday": [
+     "Enter Time"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-002",
+      "title": "Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff",
+      "status": "done"
+     },
+     {
+      "id": "PSA-013",
+      "title": "Pre-fill timesheets from assignments and calendar, and list who has not submitted",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "The person submits their own time; an agent pre-fills it.",
+    "agent": "Pre-fills the timesheet from assignments and the calendar for the person to confirm.",
+    "controls": [
+     "The person confirms their own time"
+    ],
+    "processes": [
+     {
+      "bp_id": "enter_time",
+      "name": "Enter Time",
+      "autonomy": "rule_completed"
+     }
+    ],
+    "domains": [
+     "Manage: Advanced Project Resource Management",
+     "Manage: Project Details",
+     "Manage: Project Plan",
+     "Manage: Project Resources",
+     "Reports: Time Tracking",
+     "Self-Service: Project",
+     "Self-Service: Resource Management",
+     "Set Up: Project Hierarchy"
+    ],
+    "domains_more": 8
+   },
+   {
+    "id": "time_approval",
+    "team": "project_delivery",
+    "title": "Approve project time",
+    "at": {
+     "anchor": "weekday",
+     "key": "timesheet_due_weekday"
+    },
+    "why": "Time must be approved before it is billed or costed.",
+    "bps": [
+     "enter_time"
+    ],
+    "workday": [
+     "Review Project Time"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-004",
+      "title": "Approve time by rule: auto-complete in-policy entries, route exceptions with the reason",
+      "status": "done"
+     },
+     {
+      "id": "PSA-019",
+      "title": "Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state",
+      "status": "done"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "Time entry is rule completed: in-policy entries approve by rule, exceptions go to the project manager with reasons.",
+    "agent": "Approves in-policy time by rule and sends a weekly digest the manager can pull back from.",
+    "controls": [
+     "Weekly digest with pull-back",
+     "Kill switch on the rule"
+    ],
+    "processes": [
+     {
+      "bp_id": "enter_time",
+      "name": "Enter Time",
+      "autonomy": "rule_completed"
+     }
+    ],
+    "domains": [
+     "Manage: Advanced Project Resource Management",
+     "Manage: Project Details",
+     "Manage: Project Plan",
+     "Manage: Project Resources",
+     "Reports: Time Tracking",
+     "Self-Service: Project",
+     "Self-Service: Resource Management",
+     "Set Up: Project Hierarchy"
+    ],
+    "domains_more": 8
+   },
+   {
+    "id": "missing_time",
+    "team": "resourcing",
+    "title": "Chase missing timesheets",
+    "at": {
+     "anchor": "weekday",
+     "key": "timesheet_due_weekday"
+    },
+    "why": "Missing time means missing revenue and wrong project cost.",
+    "bps": [],
+    "workday": [
+     "Missing Time report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-013",
+      "title": "Pre-fill timesheets from assignments and calendar, and list who has not submitted",
+      "status": "done"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "A reminder only; no transaction.",
+    "agent": "Lists who has not submitted and sends reminders, escalating to the manager after two days.",
+    "controls": [],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "unbilled_review",
+    "team": "project_finance",
+    "title": "Review unbilled work and billing holds",
+    "at": {
+     "anchor": "month_end",
+     "from": -2,
+     "to": -1
+    },
+    "why": "Every hour worked should be billed or written off on purpose.",
+    "bps": [
+     "review_billable_transactions"
+    ],
+    "workday": [
+     "Unbilled Transactions report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-003",
+      "title": "Build the billable transaction hub with rating, explain_rate and get_unbilled",
+      "status": "done"
+     },
+     {
+      "id": "PSA-005",
+      "title": "Draft invoices from unbilled work and measure days from work to invoice",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Reviewing billable transactions is human only.",
+    "agent": "Lists unbilled items by age and reason and drafts the billing or write-off decision.",
+    "controls": [
+     "Write-offs approved by the project owner"
+    ],
+    "processes": [
+     {
+      "bp_id": "review_billable_transactions",
+      "name": "Review Billable Transactions / Create Billing Lines",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manage: Expense Report for Pre-Hire",
+     "Process: Billing - Rate Sheet",
+     "Process: Customer Invoice - View",
+     "Process: Expense Report - Reporting",
+     "Process: Expense Report - View",
+     "Process: Order Fulfillment",
+     "Process: Project Billing - Usage",
+     "Process: Project Billing - View"
+    ],
+    "domains_more": 19
+   },
+   {
+    "id": "project_review",
+    "team": "project_delivery",
+    "title": "Review project budget, actuals, margin and estimate at completion",
+    "at": {
+     "anchor": "close_day",
+     "from": 1,
+     "to": 3
+    },
+    "why": "Projects that drift are caught while there is time to act.",
+    "bps": [
+     "maintain_project_plan",
+     "project_budget_event"
+    ],
+    "workday": [
+     "Project Financials report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-006",
+      "title": "Give every project a budget, actuals and margin page on one actuals ledger",
+      "status": "done"
+     },
+     {
+      "id": "PSA-009",
+      "title": "Forecast estimate at completion with what-if and drift alerts",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Project plan and budget changes are draft only.",
+    "agent": "Updates the estimate at completion and flags projects whose margin or burn has drifted.",
+    "controls": [
+     "Budget change approved by the project owner"
+    ],
+    "processes": [
+     {
+      "bp_id": "maintain_project_plan",
+      "name": "Maintain Project Plan (Edit Project Plan / Build Projects)",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "project_budget_event",
+      "name": "Project Budget Event",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Manage: Project",
+     "Manage: Project Details",
+     "Manage: Project Plan",
+     "Manage: Project Task Resources",
+     "Process: Project Billing - View",
+     "Public Reporting Items",
+     "Self-Service: Project",
+     "Set Up: Customer Milestones"
+    ],
+    "domains_more": 5
+   },
+   {
+    "id": "resource_plan",
+    "team": "resourcing",
+    "title": "Staff open requests and update the resource forecast",
+    "at": {
+     "anchor": "weekday",
+     "day": "Mon"
+    },
+    "why": "Right people on the right projects, and bench time kept low.",
+    "bps": [
+     "resource_forecast_generation",
+     "project_resource_request"
+    ],
+    "workday": [
+     "Resource Utilization report"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-011",
+      "title": "Staff a project by asking: availability, ranked proposals, soft and hard booking",
+      "status": "done"
+     },
+     {
+      "id": "PSA-010",
+      "title": "Add a worker-owned skills profile that staffing can read and explain",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Resource forecasts are draft only.",
+    "agent": "Ranks available people for each open request by skills and availability; proposes soft bookings.",
+    "controls": [
+     "Project leader confirms each booking"
+    ],
+    "processes": [
+     {
+      "bp_id": "resource_forecast_generation",
+      "name": "Resource Forecast / Capacity (generate forecast lines)",
+      "autonomy": "draft_only"
+     },
+     {
+      "bp_id": "project_resource_request",
+      "name": "Project Resource Request",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Job Profile: View",
+     "Location: View",
+     "Manage: Advanced Project Resource Management",
+     "Manage: Project Details",
+     "Manage: Project Resource Forecast",
+     "Manage: Project Resource Requests",
+     "Manage: Project Resources",
+     "Manage: Resource Pool"
+    ],
+    "domains_more": 16
+   },
+   {
+    "id": "award_billing",
+    "team": "grants",
+    "title": "Bill grant sponsors and review award spend",
+    "at": {
+     "anchor": "month_end",
+     "from": 2,
+     "to": 4
+    },
+    "why": "Sponsors pay only for allowable cost, billed on time.",
+    "bps": [
+     "award_billing"
+    ],
+    "workday": [
+     "Award Billing report"
+    ],
+    "blueprint": [],
+    "mode": "human_only",
+    "mode_why": "Award billing is human only.",
+    "agent": "Checks spend against award terms and drafts the sponsor bill.",
+    "controls": [
+     "Allowable cost checked before billing"
+    ],
+    "processes": [
+     {
+      "bp_id": "award_billing",
+      "name": "Award Billing (Grant Billing)",
+      "autonomy": "human_only"
+     }
+    ],
+    "domains": [
+     "Manager Reports: Grants",
+     "Process: Award - View",
+     "Process: Billing Schedule - View",
+     "Process: Customer Invoice - View",
+     "Process: Project Billing - Invoicing",
+     "Process: Project Billing - View",
+     "Process: Transfer Pricing",
+     "Reports Organization: Customer Invoice Document"
+    ],
+    "domains_more": 4
+   },
+   {
+    "id": "project_close",
+    "team": "project_delivery",
+    "title": "Close a finished project",
+    "at": {
+     "anchor": "event",
+     "event": "a project's last deliverable is accepted"
+    },
+    "why": "Stops further time and cost landing on finished work.",
+    "bps": [
+     "close_project"
+    ],
+    "workday": [
+     "Close Project"
+    ],
+    "blueprint": [
+     {
+      "id": "PSA-006",
+      "title": "Give every project a budget, actuals and margin page on one actuals ledger",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Closing a project is draft only.",
+    "agent": "Checks there is no unbilled time or open purchase order and drafts the close.",
+    "controls": [
+     "No unbilled items at close"
+    ],
+    "processes": [
+     {
+      "bp_id": "close_project",
+      "name": "Close Project (Edit Project status = Closed)",
+      "autonomy": "draft_only"
+     }
+    ],
+    "domains": [
+     "Manage: Advanced Project Resource Management",
+     "Manage: Capital Projects",
+     "Manage: Project Details",
+     "Manage: Project Resources",
+     "Process: Customer Invoice - View",
+     "Process: Project Billing - View",
+     "Process: Revenue Schedule - View",
+     "Reports: Alternate Customer Contract"
+    ],
+    "domains_more": 9
+   },
+   {
+    "id": "access_review",
+    "team": "systems",
+    "title": "Review security group membership and separation of duties",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 5,
+     "to": 15
+    },
+    "why": "Access drifts; reviews catch people holding duties they should not hold together.",
+    "bps": [],
+    "workday": [
+     "Security Group Membership report",
+     "Segregation of Duties report"
+    ],
+    "blueprint": [
+     {
+      "id": "SEC-009",
+      "title": "Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report",
+      "status": "done"
+     },
+     {
+      "id": "SEC-038",
+      "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+      "status": "done"
+     },
+     {
+      "id": "SEC-005",
+      "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Granting and removing access stays a person's decision.",
+    "agent": "Lists toxic pairs, dormant accounts and access unused for 90 days, per owner, for certification.",
+    "controls": [
+     "Owner certifies their own groups",
+     "Assigner of roles cannot hold HR data rights"
+    ],
+    "sod": {
+     "rule": "roles_and_hr_data",
+     "label": "Assign security roles and hold HR data"
+    },
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "service_accounts",
+    "team": "systems",
+    "title": "Review service accounts and integration credentials",
+    "at": {
+     "anchor": "quarter_end",
+     "from": 5,
+     "to": 15
+    },
+    "why": "Unattended accounts are a standing risk if nobody owns them.",
+    "bps": [],
+    "workday": [
+     "Integration System Users report"
+    ],
+    "blueprint": [
+     {
+      "id": "SEC-029",
+      "title": "Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision",
+      "status": "done"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Read-only review; changes are a person's.",
+    "agent": "Lists each service account, its owner, last use and grant, and flags any without an owner.",
+    "controls": [
+     "Every account has a named owner",
+     "Every use logged"
+    ],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "integration_watch",
+    "team": "systems",
+    "title": "Check overnight integrations and failed business processes",
+    "at": {
+     "anchor": "daily"
+    },
+    "why": "A failed feed means wrong pay, payments or reports later in the month.",
+    "bps": [],
+    "workday": [
+     "Integration Events report",
+     "Business Process Errors report"
+    ],
+    "blueprint": [
+     {
+      "id": "TH-015",
+      "title": "Run the health checks continuously and at each Workday release",
+      "status": "proposed"
+     }
+    ],
+    "mode": "automate",
+    "mode_why": "Monitoring only; no transaction.",
+    "agent": "Reads the overnight runs and opens a ticket with the error and the records affected.",
+    "controls": [],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "release_testing",
+    "team": "systems",
+    "title": "Test the twice-yearly Workday release",
+    "at": {
+     "anchor": "month",
+     "key": "release_months"
+    },
+    "why": "New features and changed behaviour must not break processes, reports or integrations.",
+    "bps": [],
+    "workday": [
+     "Release preview tenant"
+    ],
+    "blueprint": [
+     {
+      "id": "TH-015",
+      "title": "Run the health checks continuously and at each Workday release",
+      "status": "proposed"
+     }
+    ],
+    "mode": "agent_assist",
+    "mode_why": "Configuration changes stay reviewed drafts.",
+    "agent": "Runs the health checks and key reports in preview, compares results and lists what changed.",
+    "controls": [
+     "Changes go through review before production"
+    ],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   },
+   {
+    "id": "config_change",
+    "team": "systems",
+    "title": "Change business process or security configuration",
+    "at": {
+     "anchor": "event",
+     "event": "a change request is approved"
+    },
+    "why": "Configuration decides who can do what; changes must be deliberate and recorded.",
+    "bps": [],
+    "workday": [
+     "Maintain Permissions for Security Group",
+     "Activate Pending Security Policy Changes"
+    ],
+    "blueprint": [
+     {
+      "id": "SEC-024",
+      "title": "Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit",
+      "status": "done"
+     },
+     {
+      "id": "SEC-025",
+      "title": "Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs",
+      "status": "done"
+     }
+    ],
+    "mode": "human_only",
+    "mode_why": "Live tenant writes are human only and recorded against a named person.",
+    "agent": "Drafts the change, runs the access and SoD checks, and shows the preview.",
+    "controls": [
+     "Preview then submit",
+     "Recorded against a named person"
+    ],
+    "processes": [],
+    "domains": [],
+    "domains_more": 0
+   }
+  ],
+  "summary": {
+   "tasks": 62,
+   "by_mode": {
+    "automate": 6,
+    "agent_assist": 45,
+    "human_only": 11
+   },
+   "by_team": {
+    "ap": {
+     "agent_assist": 2,
+     "human_only": 1
+    },
+    "ar": {
+     "agent_assist": 2,
+     "human_only": 1
+    },
+    "billing": {
+     "agent_assist": 1
+    },
+    "comp_bens": {
+     "agent_assist": 3
+    },
+    "controllership": {
+     "agent_assist": 2,
+     "human_only": 4
+    },
+    "employee_self": {
+     "agent_assist": 1
+    },
+    "expenses": {
+     "automate": 1
+    },
+    "fpa": {
+     "agent_assist": 3
+    },
+    "gl_close": {
+     "agent_assist": 7
+    },
+    "grants": {
+     "human_only": 1
+    },
+    "hr_ops": {
+     "agent_assist": 4
+    },
+    "hrbp": {
+     "automate": 1,
+     "agent_assist": 1
+    },
+    "payroll": {
+     "agent_assist": 2,
+     "human_only": 1
+    },
+    "people_managers": {
+     "automate": 1
+    },
+    "procurement": {
+     "agent_assist": 3,
+     "human_only": 1
+    },
+    "project_delivery": {
+     "automate": 1,
+     "agent_assist": 2
+    },
+    "project_finance": {
+     "agent_assist": 1
+    },
+    "resourcing": {
+     "automate": 1,
+     "agent_assist": 1
+    },
+    "revenue": {
+     "agent_assist": 1
+    },
+    "systems": {
+     "agent_assist": 3,
+     "automate": 1,
+     "human_only": 1
+    },
+    "talent_acquisition": {
+     "agent_assist": 1
+    },
+    "talent_coe": {
+     "agent_assist": 1
+    },
+    "time_absence": {
+     "agent_assist": 1
+    },
+    "treasury": {
+     "agent_assist": 3,
+     "human_only": 1
+    }
+   }
+  },
+  "note": "A designed, role-level calendar: timings come from the assumptions, Workday links from the map. Workday task and report names are the delivered names as generally known, not read from a tenant."
+ }
 }

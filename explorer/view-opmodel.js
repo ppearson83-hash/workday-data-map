@@ -2,9 +2,11 @@
 // (delivered Workday security groups grouped into teams), where teams overlap, the service tiers, RACI per process
 // area, segregation of duties between teams and where AI agents fit. Data: opmodel/operating_model.json, built by
 // opmodel/build.py. Public page (SEC-003): roles and team names only, never people or tenant names.
-// #opmodel/<HR|Finance|PSA> filters the team grid to one function.
+// #opmodel/<HR|Finance|PSA> filters the team grid to one function. #opmodel/calendar opens the role task calendar
+// (OPM-005): each team's recurring tasks, dated from assumptions a reader can change (explorer/view-opmodel-calendar.js).
 import { $, esc, registerView } from './core.js';
 import { insight, barList, statTile, badge } from '../design/dist/charts.mjs';
+import { occurrences, when } from './view-opmodel-calendar.js';
 
 const STREAMS = ['Hire to retire', 'Reward', 'Procure to pay', 'Order to cash', 'Record to report', 'Treasury', 'Plan to perform', 'Project to profit', 'Other'];
 const FUNCS = ['All', 'HR', 'Finance', 'PSA'];
@@ -110,6 +112,103 @@ function agents() {
     <p class="desc">Counts come from the autonomy policy: every process has one tier, and an agent is never the deciding actor. People only covers employment, pay and money events, where an agent may gather evidence and remind but not start the change.</p>`;
 }
 
+// ---- Role task calendar (OPM-005) ----
+const MODE = { automate: ['good', 'Automate'], agent_assist: ['info', 'Agent assists'], human_only: ['warning', 'Human only'] };
+const modeBadge = m => badge(...MODE[m]);
+const STORE = 'opm-assumptions';
+const today = new Date();
+let cal = { y: today.getUTCFullYear(), m: today.getUTCMonth() + 1 };
+function assumptions() {
+  const a = Object.fromEntries(Object.entries(M.calendar.assumptions).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v.value]));
+  try { Object.assign(a, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* ignore a bad saved value */ }
+  return a;
+}
+const inFn = t => fn === 'All' || [fn, 'Cross-functional'].includes(team(t.team)?.function);
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2000, i, 1)).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }));
+const DAYNAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+function assumptionForm(a) {
+  const meta = M.calendar.assumptions;
+  const field = (k) => {
+    const v = a[k], m = meta[k];
+    let input;
+    if (k === 'holidays') input = `<input type="text" data-k="${k}" value="${esc(v.join(', '))}" placeholder="2027-01-01, 2027-12-25">`;
+    else if (Array.isArray(v)) input = `<input type="text" data-k="${k}" data-list="month" value="${esc(v.join(', '))}">`;
+    else if (k.endsWith('_weekday')) input = `<select data-k="${k}">${DAYNAMES.map(d => `<option${d === v ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
+    else if (k.endsWith('_month')) input = `<select data-k="${k}" data-num="1">${MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    else input = `<input type="number" min="1" max="31" data-k="${k}" data-num="1" value="${esc(v)}">`;
+    return `<label class="opm-field"><span>${esc(m.label)}</span>${input}<small>Moves: ${esc(m.drives)}</small></label>`;
+  };
+  return `<details class="opm-more" id="opm-assume"><summary>Your calendar: change the assumptions and every date below moves</summary>
+    <div class="opm-fields">${Object.keys(meta).filter(k => !k.startsWith('_')).map(field).join('')}</div>
+    <p><button class="ds-btn ds-btn--ghost" type="button" id="opm-reset">Back to the defaults</button>
+    <span class="desc">Kept in this browser only. Lists are months as numbers, such as 6, 12.</span></p></details>`;
+}
+
+function agenda(a) {
+  const tasks = M.calendar.tasks.filter(inFn);
+  const occ = occurrences(tasks, a, cal.y, cal.m);
+  const byDay = new Map();
+  for (const o of occ) { const k = o.task.at.anchor === 'month' ? 'month' : o.start; byDay.set(k, [...(byDay.get(k) || []), o]); }
+  const fmtDay = d => d === 'month' ? 'Through the month' : new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const rows = [...byDay.entries()].sort(([p], [q]) => (p === 'month' ? -1 : q === 'month' ? 1 : 0)).map(([d, os]) => `<tr><th scope="row" class="opm-day">${esc(fmtDay(d))}</th><td><ul class="opm-agenda">${os.map(o => `<li>
+    <a href="#opmodel/task:${esc(o.task.id)}">${esc(o.task.title)}</a> ${modeBadge(o.task.mode)}
+    <small>${esc(tname(o.task.team))}${o.end !== o.start && o.task.at.anchor !== 'month' ? ` · until ${esc(fmtDay(o.end))}` : ''}${o.period !== `${cal.y}-${String(cal.m).padStart(2, '0')}` ? ` · for ${esc(o.period)}` : ''}</small></li>`).join('')}</ul></td></tr>`).join('');
+  const events = tasks.filter(t => t.at.anchor === 'event');
+  return `<div class="opm-cal-head"><label>Month <select id="opm-month">${MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === cal.m ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Year <input id="opm-year" type="number" min="2000" max="2100" value="${cal.y}"></label></div>
+    <div class="ds-table-wrap"><table class="ds-table opm-cal"><tbody>${rows || '<tr><td>No dated tasks this month for this function.</td></tr>'}</tbody></table></div>
+    <p class="desc">Daily tasks show on the first working day only. Also when something happens: ${events.map(t => `<a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a>`).join(', ')}.</p>`;
+}
+
+function sopTable(a, tasks = M.calendar.tasks.filter(inFn)) {
+  const row = t => `<tr><td><a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a><small class="opm-why">${esc(t.why)}</small></td>
+    <td>${esc(tname(t.team))}</td><td>${esc(when(t, a))}</td>
+    <td>${t.processes.map(p => `<a class="mono" href="#processes/${esc(p.bp_id)}">${esc(p.name)}</a>`).join(', ') || `<span class="desc">${t.workday.map(esc).join(', ')}</span>`}</td>
+    <td>${t.blueprint.map(b => esc(b.id)).join(', ') || '<span class="desc">None yet</span>'}</td><td>${modeBadge(t.mode)}</td></tr>`;
+  return `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Task and why</th><th>Team</th><th>When</th><th>Workday business processes</th><th>Blueprint</th><th>Agent fit</th></tr></thead>
+    <tbody>${tasks.map(row).join('')}</tbody></table></div>`;
+}
+
+function taskDetail(id, a) {
+  const t = M.calendar.tasks.find(x => x.id === id);
+  if (!t) return '';
+  const li = xs => xs.length ? `<ul>${xs.join('')}</ul>` : '<p class="desc">None</p>';
+  return `<article class="ds-card opm-detail" id="opm-task"><span class="ds-eyebrow">${esc(tname(t.team))} · ${esc(when(t, a))}</span>
+    <h2>${esc(t.title)}</h2>
+    <p><b>Why.</b> ${esc(t.why)}</p>
+    <p><b>Agent fit.</b> ${modeBadge(t.mode)} ${esc(t.mode_why)}</p>
+    <p><b>What an agent does.</b> ${esc(t.agent)}</p>
+    ${t.redesign ? `<p><b>Redesign.</b> ${esc(t.redesign)}</p>` : ''}
+    <h3>In Workday</h3>
+    ${li(t.processes.map(p => `<li>Business process <a href="#processes/${esc(p.bp_id)}">${esc(p.name)}</a> <small class="desc">autonomy: ${esc(p.autonomy.replace('_', ' '))}</small></li>`))}
+    <p><b>Tasks and reports.</b> ${t.workday.map(esc).join(', ') || 'None'}</p>
+    <p><b>Security domains.</b> ${t.domains.map(d => `<span class="pill">${esc(d)}</span>`).join(' ') || 'None'}${t.domains_more ? ` and ${t.domains_more} more` : ''}</p>
+    <h3>Controls</h3>
+    ${li([...t.controls.map(c => `<li>${esc(c)}</li>`),
+      ...(t.sod ? [`<li>Separation of duties: ${esc(t.sod.label)} (${esc(t.sod.rule)})</li>`] : []),
+      ...(t.approver ? [`<li>Approved by: <a href="#opmodel/team:${esc(t.approver)}">${esc(tname(t.approver))}</a></li>`] : []),
+      ...(t.close_check ? [`<li>Close checklist task: ${esc(t.close_check.title)}</li>`] : [])])}
+    <h3>In the blueprint</h3>
+    ${li(t.blueprint.map(b => `<li><b>${esc(b.id)}</b> ${esc(b.title)} <small class="desc">${esc(b.status.replace('_', ' '))}</small></li>`))}
+    <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
+}
+
+function calendarSection(a) {
+  const C = M.calendar, s = C.summary;
+  return `<h2 id="opm-calendar">Role task calendar</h2>
+    <p class="desc">What each team does every day, week, month, quarter and year: when in the period, why, which Workday business processes, tasks and reports it touches, which blueprint items rebuild it, and where an agent can help. Read it as standard operating procedures tied to Workday, and as the list of places to put agents or redesign the work. ${esc(C.note)}</p>
+    <div class="ds-grid ds-grid--stats">
+      ${statTile({ label: 'Recurring tasks', value: s.tasks, note: `${Object.keys(s.by_team).length} teams` })}
+      ${statTile({ label: 'Automate', value: s.by_mode.automate, note: 'rule completed, exceptions to a person' })}
+      ${statTile({ label: 'Agent assists', value: s.by_mode.agent_assist, note: 'agent prepares, a person decides' })}
+      ${statTile({ label: 'Human only', value: s.by_mode.human_only, note: 'money, employment and filings' })}
+    </div>
+    ${assumptionForm(a)}
+    <h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>${agenda(a)}
+    <details class="opm-more"><summary>Every task as a standard operating procedure</summary>${sopTable(a)}</details>`;
+}
+
 function teamDetail(id) {
   const t = team(id);
   if (!t) return '';
@@ -120,6 +219,7 @@ function teamDetail(id) {
     <p>Holds the groups <span class="mono">${t.groups.map(esc).join(', ')}</span>. Acts on ${t.processes} processes: starts ${t.initiates}, approves ${t.approves}.</p>
     <p><b>RACI.</b> ${rac.map(r => `${esc(r.area)} (${['R', 'A', 'C', 'I'].filter(k => r[k].includes(id)).join('')})`).join(', ') || 'None'}</p>
     <p><b>Works most with.</b> ${pairs.map(o => `${esc(tname(o.a === id ? o.b : o.a))} (${o.processes})`).join(', ') || 'No shared processes'}</p>
+    ${M.calendar.tasks.some(x => x.team === id) ? `<h3>Recurring tasks</h3>${sopTable(assumptions(), M.calendar.tasks.filter(x => x.team === id))}` : ''}
     <p><a class="ds-btn ds-btn--ghost" href="#opmodel">Close</a></p></article>`;
 }
 
@@ -130,7 +230,7 @@ function render(arg = '') {
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--build"><span class="ds-eyebrow">Build · Operating model</span>
       <h1 class="ds-title">Who runs each process, and how the work is shared</h1>
       <p class="ds-lede">The process map grouped into the teams that run it: ${M.teams.length} teams across ${M.tiers.length} service tiers, where they overlap, who is responsible and accountable in each area, where duties must be split, and where agents help.</p></section>
-    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}
+    ${arg.startsWith('team:') ? teamDetail(arg.slice(5)) : ''}${arg.startsWith('task:') ? taskDetail(arg.slice(5), assumptions()) : ''}
     <div class="ds-callout ds-callout--warning"><b>How sure this is.</b> Teams group the delivered Workday security groups by role. Of ${b.links} links between a team and a process, ${b.links - b.inferred_links} come from Workday documentation and ${b.inferred_links} were inferred; ${b.areas_inferred} processes were placed in an area by their name. None is checked against a tenant yet, and documented approval chains have often been wrong against a real one, so treat this as the starting design and confirm it with the tenant's own routing.</div>
     <div class="ds-grid ds-grid--stats">
       ${statTile({ label: 'Teams', value: M.teams.length, note: `${M.tiers.length} service tiers` })}
@@ -144,12 +244,37 @@ function render(arg = '') {
     <h2>Where teams overlap</h2>${overlaps()}
     <h2>RACI per process area</h2><p class="desc">Responsible: the teams that start most processes in the area. Accountable: the teams that approve them. Consulted: review and to-do steps, and smaller approvers. Informed: notification steps.</p>${raci()}
     <h2>Segregation of duties between teams</h2>${sod()}
-    <h2>Where AI agents fit</h2>${agents()}`;
+    <h2>Where AI agents fit</h2>${agents()}
+    <div id="opm-calwrap">${calendarSection(assumptions())}</div>`;
+  wireCalendar(el);
   el.querySelector('.opm-seg')?.addEventListener('click', e => {
     const f = e.target.closest('button')?.dataset.f;
     if (f) location.hash = 'opmodel/' + f;
   });
   if (arg.startsWith('team:')) el.querySelector('#opm-team')?.scrollIntoView({ block: 'start' });
+  if (arg.startsWith('task:')) el.querySelector('#opm-task')?.scrollIntoView({ block: 'start' });
+  if (arg === 'calendar') el.querySelector('#opm-calendar')?.scrollIntoView({ block: 'start' });
+}
+
+function wireCalendar(el) {
+  const wrap = el.querySelector('#opm-calwrap');
+  const redraw = (keepOpen) => { wrap.innerHTML = calendarSection(assumptions()); if (keepOpen) wrap.querySelector('#opm-assume').open = true; wireCalendar(el); };
+  wrap.querySelector('#opm-month')?.addEventListener('change', e => { cal.m = +e.target.value; redraw(); });
+  wrap.querySelector('#opm-year')?.addEventListener('change', e => { const y = +e.target.value; if (y >= 2000 && y <= 2100) { cal.y = y; redraw(); } });
+  wrap.querySelector('#opm-reset')?.addEventListener('click', () => { localStorage.removeItem(STORE); redraw(true); });
+  wrap.querySelectorAll('#opm-assume [data-k]').forEach(inp => inp.addEventListener('change', () => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { /* start again */ }
+    const k = inp.dataset.k, raw = inp.value.trim();
+    let v = raw;
+    if (k === 'holidays') v = raw.split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x));
+    else if (inp.dataset.list) v = raw.split(/[\s,]+/).map(Number).filter(n => n >= 1 && n <= 12);
+    else if (inp.dataset.num) { v = Number(raw); if (!(v >= 1 && v <= (k.endsWith('_month') ? 12 : 31))) return; }
+    if (Array.isArray(v) && !v.length && k !== 'holidays') return;
+    saved[k] = v;
+    localStorage.setItem(STORE, JSON.stringify(saved));
+    redraw(true);
+  }));
 }
 
 async function open(arg) {
