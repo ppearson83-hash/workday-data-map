@@ -117,6 +117,9 @@ def test_delegations_the_inbox_cannot_hold_are_re_raised_or_closed():
     assert line['outcome'] == 'carried' and landing['task_delegation'][0]['valid_during'] == '[2026-07-01,2026-07-02)'
     assert one({**base, 'to': '2026-06-30'})[0]['outcome'] == 'closed'
     assert one({**base, 'from': '2026-09-01', 'to': '2026-07-15'})[0]['outcome'] == 're_raise'      # starts after it ends
+    assert one({**base, 'to': '2026-08-01', 'scope': 'Expense Report'})[0]['outcome'] == 're_raise'  # never widened to all
+    assert one({**base, 'to': '2027-07-02'})[0]['outcome'] == 're_raise'                # longer than the inbox allows
+    assert one({**base, 'to': '2027-07-01'})[0]['outcome'] == 'carried'                # 365 days after cutover: allowed
 
 
 def test_ids_are_trimmed_so_the_manager_sees_what_is_filed_under_them():

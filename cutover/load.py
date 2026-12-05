@@ -5,11 +5,16 @@
 Reads <run>/landing.json and writes it through core_load_inflight() (core migration 0062), inside one load batch and
 one transaction. Without --apply the same calls run and are rolled back, so the dry run shows exactly what would load.
 
-  job changes   carried as change_job with its open manager_approval task, assigned to the Workday approver, when
-                the employment, the approver, the requester and every position, job profile, organisation and location
-                the change names were loaded by the migration; otherwise re_raise, with the reason
-  delegations   carried as a dated task_delegation when both people were loaded and the delegate has no request of
-                their own waiting for the delegator; otherwise re_raise
+  job changes   carried as change_job, stored as hr_event stores it ({request, route}) after the blueprint's own checks
+                (hr_event_plan): the manager_approval task goes to the Workday approver, and any other step the route
+                needs (an HR partner's grade review for pay outside the grade) is posted as hr_event posts it. Re-raised,
+                with the reason, when the checks block it, when nobody is named as requester, when the person or the
+                approver has left, or when the employment, the approver, the requester or any position, job profile,
+                team or location it names was not loaded
+  delegations   carried as a dated task_delegation under inbox_delegate's limits (a current employee as delegate, at
+                most a year, starting within a year) when both people were loaded and the delegate has no request of
+                their own waiting for the delegator; otherwise re_raise. A delegation Workday limits to some processes
+                is re-raised by cutover/inflight.py, never widened to every process
   finance items re_raise for now: staging does not yet carry draft finance documents, and only the Finance module's
                 routing (FIN-021) may start their approval, by line dimensions
 

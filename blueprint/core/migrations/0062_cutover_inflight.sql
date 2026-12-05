@@ -13,11 +13,15 @@
 -- * People, employments and the positions, job profiles, organisations and locations a job change names are found by
 --   their Workday ids in external_ref, so only rows the migration loaded can be pointed at. An item whose people or
 --   targets were not loaded is not written: it comes back as re_raise with the reason, and the cutover list says so.
+-- * A job change goes through hr_event_plan as on submit (0026): blocked changes are re-raised; the input is stored as
+--   {request, route} so hr_event_apply and its route guard hold on approval; the approver sees the same diff and checks;
+--   every route step is posted (the manager step to the Workday approver, a grade review as the plan assigns it).
 -- * Segregation of duties as the inbox applies it (0020): a carried approval is never assigned to the person it is
---   about or to whoever raised it, and a delegation is refused when it would hand the delegate a decision on their own
---   request that waits for the delegator (inbox_delegate's rule), checked against what is open after the instances.
--- * Only change_job is carried here. Finance documents go through the Finance module's loader function, which routes
---   them by line dimensions as FIN-021 does (blueprint/finance/schema.sql); this function refuses any other process.
+--   about or to whoever raised it, nor to someone who has left, and a delegation meets inbox_delegate's limits (a current
+--   employee, at most a year, starting within a year, and not handing the delegate a decision on their own request that
+--   waits for the delegator), checked against what is open after the instances.
+-- * Only change_job is carried here, and this function refuses any other process. Finance documents are re-raised by
+--   cutover/load.py: staging does not yet carry draft documents, and only FIN-021's routing may start their approval.
 -- * Reruns are idempotent: an instance already named by its Workday id, or a delegation already loaded from the same
 --   Workday id, comes back as already_loaded.
 -- * Errors carry SQLSTATE, message and constraint name only, never the DETAIL with the failing row.
@@ -65,7 +69,7 @@ declare
   b bigint := @s.cutover_load_batch();
   r jsonb; t jsonb; q jsonb; out jsonb := '[]'; why text; wid text;
   emp uuid; subj uuid; init uuid; approver uuid; inp jsonb; k text; obj text; ref uuid; ev bigint;
-  dl uuid; de uuid; rng daterange; did bigint;
+  dl uuid; de uuid; rng daterange; did bigint; plan jsonb; diff jsonb; ctx jsonb; st jsonb; tid uuid; mgr uuid;
 begin
   if jsonb_typeof(p) is distinct from 'object' then
     raise exception 'core_load_inflight: the plan is not an object' using errcode = 'invalid_parameter_value';
@@ -87,16 +91,27 @@ begin
     init := @s.cutover_ref('worker', r->>'initiator_workday_id');
     subj := (select e.person_id from @s.employment e where e.id = emp);
     if emp is null then why := 'the employment was not loaded';
+    elsif not exists (select 1 from @s.employment e where e.id = emp and e.status in ('active', 'on_leave')) then
+      why := 'the person it is about has left';
     elsif approver is null then why := 'the approver was not loaded';
-    elsif r->>'initiator_workday_id' is not null and init is null then why := 'the requester was not loaded';
+    elsif not exists (select 1 from @s.employment e where e.person_id = approver and e.status in ('active', 'on_leave')) then
+      why := 'the approver has left';
+    elsif r->>'initiator_workday_id' is null then why := 'the extract does not name who raised it';
+    elsif init is null then why := 'the requester was not loaded';
     elsif approver = subj or approver = init then why := 'the approver is the person it is about or who raised it';
     end if;
-    -- The request, with every Workday id it names turned into the blueprint row the migration loaded.
+    -- The request, with every Workday id it names turned into the blueprint row the migration loaded. Org units, locations
+    -- included, are keyed as 'organization' (the HR loader, 0047), so the org type is checked here.
     inp := jsonb_build_object('employment_id', emp, 'effective_date', coalesce(q->>'effective_date', r->>'effective_date'));
     for k, obj in select * from (values ('position', 'position'), ('job_profile', 'job_profile'),
-                                        ('supervisory_org', 'organization'), ('location', 'location')) v(k, obj) loop
+                                        ('supervisory_org', 'organization'), ('location', 'organization')) v(k, obj) loop
       continue when not q ? k or why is not null;
       ref := @s.cutover_ref(obj, q->>k);
+      if ref is not null and k in ('supervisory_org', 'location')
+         and not exists (select 1 from @s.org_unit o where o.id = ref
+                         and o.org_type = case k when 'location' then 'location' else 'supervisory' end) then
+        ref := null;
+      end if;
       if ref is null then
         why := format('the %s it names was not loaded', replace(k, '_', ' '));
       else
@@ -104,22 +119,59 @@ begin
       end if;
     end loop;
     inp := inp || jsonb_strip_nulls(jsonb_build_object('fte', q->'fte', 'time_type', q->'time_type', 'pay', q->'pay', 'reason', q->'reason'));
+    -- The blueprint's own checks and route, as hr_event runs them on submit (core 0026): a change they block is
+    -- re-raised. The route is stored as hr_event stores it, so the apply-time guard holds; the manager step goes to the
+    -- Workday approver, and every other step (an HR partner's grade review for pay outside the grade) as the plan says.
+    if why is null then
+      begin
+        plan := @s.hr_event_plan('change_job', inp, init, false);
+      exception when others then
+        plan := null;
+      end;
+      if plan is null or coalesce((plan->>'blocked')::boolean, false) then
+        why := 'the blueprint''s checks refuse the change as it stands';
+      elsif not exists (select 1 from jsonb_array_elements(plan->'route') x where x->>'step_key' = 'manager_approval') then
+        why := 'the blueprint routes the change without a manager step';
+      end if;
+    end if;
     if why is not null then
       out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise', 'reason', why);
       continue;
     end if;
+    -- What the approver sees, as hr_event shows it: each field before and after, and the checks.
+    diff := (select coalesce(jsonb_agg(jsonb_build_object('field', c->>'field', 'label', c->>'label', 'before', c->'from', 'after', c->'to')), '[]')
+             from jsonb_array_elements(plan->'changes') c);
+    ctx := jsonb_build_object('label', 'Checks before approval',
+      'figures', (select coalesce(jsonb_agg(jsonb_build_object('label', w->>'rule_id', 'value', w->>'message', 'severity', w->>'severity',
+                                                               'threshold', w->'threshold')), '[]') from jsonb_array_elements(plan->'warnings') w),
+      'result', case when jsonb_array_length(coalesce(plan->'warnings', '[]')) = 0 then 'No warnings'
+                     else jsonb_array_length(plan->'warnings') || ' warning(s): '
+                          || (select string_agg(w->>'rule_id', ', ') from jsonb_array_elements(plan->'warnings') w) end);
     insert into @s.bp_instance (id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, input, status, effective_date)
-    values ((r->>'id')::uuid, 'change_job', 1, 'employment', emp, init, inp, 'in_progress', (inp->>'effective_date')::date);
+    values ((r->>'id')::uuid, 'change_job', 1, 'employment', emp, init,
+            jsonb_build_object('request', inp, 'route', (select jsonb_agg(x->>'step_key') from jsonb_array_elements(plan->'route') x)),
+            'in_progress', (plan->>'effective_date')::date);
     insert into @s.event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, bp_instance_id)
-    values ('migration.inflight', 'employment', emp, (inp->>'effective_date')::date,
+    values ('migration.inflight', 'employment', emp, (plan->>'effective_date')::date,
             jsonb_build_object('workday_id', wid, 'workday_kind', 'job_change'), 'load', (r->>'id')::uuid);
-    insert into @s.bp_task (id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary,
-                            waiting_on, owning_role)
-    values ((t->>'id')::uuid, (r->>'id')::uuid, 'manager_approval', 'approval', 'manager', approver, 'open',
-            'Job change carried over from Workday at cutover', 'approver', 'manager');
+    for st in select x from jsonb_array_elements(plan->'route') x loop
+      if st->>'step_key' = 'manager_approval' then
+        tid := (t->>'id')::uuid; mgr := approver;
+      else
+        tid := gen_random_uuid(); mgr := (st->>'assignee_person_id')::uuid;
+      end if;
+      insert into @s.bp_task (id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary,
+                              diff, context, waiting_on, owning_role, normal_assignee_person_id, fallback_reason, requester_written)
+      values (tid, (r->>'id')::uuid, st->>'step_key', st->>'type', case when mgr is null then st->>'role' end, mgr, 'open',
+              coalesce(plan->>'summary', 'Job change') || ' (carried over from Workday at cutover)', diff, ctx,
+              case when st->>'role' = 'hr_partner' then 'hr_partner' else 'approver' end, st->>'role',
+              case when st->>'step_key' = 'manager_approval' then null else (st->>'normal_assignee_person_id')::uuid end,
+              case when st->>'step_key' = 'manager_approval' then null else st->>'fallback_reason' end, true);
+      insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values (b, 'bp_task', tid::text, 'insert');
+    end loop;
     insert into @s.external_ref (system, object, external_id, internal_id) values ('workday', 'bp_instance', wid, (r->>'id')::uuid);
     insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values
-      (b, 'bp_instance', r->>'id', 'insert'), (b, 'bp_task', t->>'id', 'insert'), (b, 'bp_instance', r->>'id', 'ref');
+      (b, 'bp_instance', r->>'id', 'insert'), (b, 'bp_instance', r->>'id', 'ref');
     out := out || jsonb_build_object('workday_id', wid, 'outcome', 'loaded');
   end loop;
 
@@ -133,12 +185,26 @@ begin
       out := out || jsonb_build_object('workday_id', wid, 'outcome', 'already_loaded');
       continue;
     end if;
+    -- bp_types is null (every process) or a non-empty array of known process types; anything else is refused, never
+    -- widened to every process. cutover/inflight.py re-raises a delegation Workday scoped to some processes.
+    if r ? 'bp_types' and jsonb_typeof(r->'bp_types') <> 'null'
+       and (jsonb_typeof(r->'bp_types') <> 'array' or jsonb_array_length(r->'bp_types') = 0
+            or exists (select 1 from jsonb_array_elements(r->'bp_types') x
+                       where jsonb_typeof(x) <> 'string'
+                          or not exists (select 1 from @s.bp_definition d where d.bp_type = x #>> '{}'))) then
+      raise exception 'core_load_inflight: bp_types must be null (every process) or a list of known process types'
+        using errcode = 'invalid_parameter_value';
+    end if;
     rng := (r->>'valid_during')::daterange;
     dl := @s.cutover_ref('worker', r->>'delegator_workday_id');
     de := @s.cutover_ref('worker', r->>'delegate_workday_id');
     if dl is null or de is null then why := 'the delegator or the delegate was not loaded';
     elsif dl = de then why := 'the delegation does not name two different people';
     elsif rng is null or isempty(rng) or upper_inf(rng) or lower_inf(rng) then why := 'the delegation has no dated range';
+    elsif upper(rng) - lower(rng) > 366 or lower(rng) > current_date + 365 then
+      why := 'the delegation runs longer than a year or starts more than a year ahead, which the inbox does not allow';
+    elsif not exists (select 1 from @s.employment e where e.person_id = de and e.status in ('active', 'on_leave')) then
+      why := 'the delegate is not a current employee';
     elsif exists (select 1 from @s.bp_task x join @s.bp_instance i on i.id = x.bp_instance_id
                   where x.assignee_person_id = dl and x.status = 'open' and x.step_type in ('approval', 'review')
                     and (i.initiator_person_id = de or @s.inbox_subject_person(i.id) = de)) then

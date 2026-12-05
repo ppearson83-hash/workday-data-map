@@ -6,7 +6,8 @@
 //                                        request: { position: 'path', ... }, status_map: { 'In Progress': 'in_progress' } } } }
 //
 // kinds: requisition, expense_report, supplier_invoice, job_change, delegation. Fields: workday_id, status, decided_on,
-// awaiting, requester, subject, initiated_on (approvals); delegator, delegate, from, to (delegations). request (job
+// awaiting, requester, subject, initiated_on (approvals); delegator, delegate, from, to, scope (delegations; scope is
+// the processes a Workday delegation is limited to, empty for all: a scoped one is re-raised, never widened). request (job
 // changes only) maps the proposed change: position, job_profile, supervisory_org, location, effective_date, fte,
 // time_type, reason. A status the map does not name stops the run: a decided item must never be read as open.
 import { writeFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { storeDir } from './run.js';
 
 export const INFLIGHT_KINDS = ['requisition', 'expense_report', 'supplier_invoice', 'job_change', 'delegation'];
 const STATUSES = new Set(['in_progress', 'approved', 'completed', 'denied', 'cancelled', 'rescinded']);
-const FIELDS = ['workday_id', 'status', 'decided_on', 'awaiting', 'requester', 'subject', 'initiated_on', 'delegator', 'delegate', 'from', 'to'];
+const FIELDS = ['workday_id', 'status', 'decided_on', 'awaiting', 'requester', 'subject', 'initiated_on', 'delegator', 'delegate', 'from', 'to', 'scope'];
 const REQUEST = ['position', 'job_profile', 'supervisory_org', 'location', 'effective_date', 'fte', 'time_type', 'reason'];
 
 const at = (row, path) => String(path).split('.').reduce((v, k) => (v == null ? v : v[k]), row);
@@ -60,7 +61,8 @@ export async function inflightExtract({ wd }, cfg, { runId, keep = storeDir, wri
   }
   const report = { command: 'cutover-extract', run_id: runId, extracted: items.length, by_kind: counts };
   // Status values are Workday's own labels, not personal data: safe to name so a person can extend status_map.
-  if (badStatus.size) return { ...report, status: 'rejected', unmapped_statuses: [...badStatus].sort() };
+  // At most ten, 40 characters each: if fields.status points at the wrong column, little of it reaches the report.
+  if (badStatus.size) return { ...report, status: 'rejected', unmapped_status_count: badStatus.size, unmapped_statuses: [...badStatus].sort().slice(0, 10) };
   const dir = keep(runId);
   write(`${dir}/open_items.json`, JSON.stringify({ source: 'workday:open_items', items }, null, 1) + '\n', { mode: 0o600 });
   return { ...report, status: 'ok', next: `python3 -m cutover.inflight <store>/staging/${runId}/open_items.json --cutover YYYY-MM-DD --target blueprint --run-id ${runId}` };

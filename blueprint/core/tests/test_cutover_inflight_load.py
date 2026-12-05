@@ -38,12 +38,17 @@ def item(wid, kind, **kw):
 
 # W00002..W00006 are seed workers, keyed below as the migration would key them. W00009 is never keyed.
 ITEMS = [
-    item('JOB-OK', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-3', request={'position': 'WD-POS-12', 'reason': 'promotion'}),
+    item('JOB-OK', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-3', request={'pay': {'amount': 100000}, 'reason': 'review'}),  # inside grade G4
+    item('JOB-PAYOUT', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'pay': {'amount': 990000}}),  # outside its grade
+    item('JOB-FILLED', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-12'}),   # a filled position
+    item('JOB-NOREQ', 'job_change', awaiting='WD-2', subject='EMP-4', request={}),                         # nobody named as requester
     item('JOB-SELF', 'job_change', awaiting='WD-3', requester='WD-2', subject='EMP-3', request={}),         # approver is the subject
     item('JOB-NOPOS', 'job_change', awaiting='WD-2', requester='WD-5', subject='EMP-4', request={'position': 'WD-POS-999'}),
     item('JOB-NOAPP', 'job_change', awaiting='WD-9', requester='WD-5', subject='EMP-4', request={}),        # approver not loaded
     item('DEL-OK', 'delegation', delegator='WD-5', delegate='WD-6', **{'from': '2026-06-01', 'to': '2026-08-01'}),
     item('DEL-CLASH', 'delegation', delegator='WD-2', delegate='WD-3', **{'from': '2026-06-01', 'to': '2026-08-01'}),  # JOB-OK is about WD-3
+    item('DEL-LONG', 'delegation', delegator='WD-4', delegate='WD-6', **{'from': '2026-06-01', 'to': '2028-08-01'}),
+    item('DEL-SCOPED', 'delegation', delegator='WD-4', delegate='WD-6', scope='Expense Report', **{'from': '2026-06-01', 'to': '2026-08-01'}),
     item('EXP-1', 'expense_report', awaiting='WD-2', requester='WD-4', subject='DOC-1'),
 ]
 
@@ -125,28 +130,32 @@ def test_carried_items_load_once_with_every_check(env):
     r = load(env, env['workday'], env['loader'])
     assert r.returncode == 0, r.stderr
     got, rep = outcomes(env['workday'])
-    assert rep['balanced'] and rep['carried_items'] == len(ITEMS)
+    assert rep['balanced'] and rep['carried_items'] == len(ITEMS) - 2      # cutover/inflight.py re-raised DEL-LONG and DEL-SCOPED
     assert got['JOB-OK'][0] == 'loaded'
     assert got['JOB-SELF'][0] == 're_raise' and 'about or who raised it' in got['JOB-SELF'][1]
     assert got['JOB-NOPOS'] == ('re_raise', 'the position it names was not loaded')
     assert got['JOB-NOAPP'] == ('re_raise', 'the approver was not loaded')
+    assert got['JOB-PAYOUT'][0] == 'loaded'
+    assert got['JOB-NOREQ'][0] == 're_raise'
+    assert got['JOB-FILLED'] == ('re_raise', "the blueprint's checks refuse the change as it stands")
     assert got['DEL-OK'][0] == 'loaded'
     assert got['DEL-CLASH'] == ('re_raise', 'the delegate has a request waiting for the delegator')
+    assert 'DEL-LONG' not in got and 'DEL-SCOPED' not in got
     assert got['EXP-1'][0] == 're_raise'
     # What landed: the instance, its open task for the approver, the request with blueprint ids, the dated delegation.
     row = psql(env['db'], """select i.bp_type || '|' || i.status || '|' || t.step_key || '|' || t.status || '|' ||
                                     (t.assignee_person_id = (select internal_id from external_ref where external_id = 'WD-2'))::text || '|' ||
-                                    (i.input->>'position_id' = (select id::text from position where public_id = 'POS-000012'))::text || '|' ||
-                                    (i.input->>'reason')
+                                    (i.input->'request'->'pay'->>'amount') || '|' || (i.input->'request'->>'reason') || '|' ||
+                                    (i.input->>'route')
                              from bp_instance i join bp_task t on t.bp_instance_id = i.id
                              join external_ref r on r.internal_id = i.id and r.object = 'bp_instance' and r.external_id = 'JOB-OK'""")
-    assert row == 'change_job|in_progress|manager_approval|open|true|true|promotion'
+    assert row == 'change_job|in_progress|manager_approval|open|true|100000|review|["manager_approval"]'
     assert psql(env['db'], "select (select d.valid_during::text from task_delegation d join event_log e on e.id = d.event_id where e.payload->>'workday_id' = 'DEL-OK')") == '[2026-07-01,2026-08-02)'   # from cutover day
     batch = psql(env['db'], "select id from load_batch where source like 'cutover:%' and finished_at is not null")
     assert psql(env['db'], f"select op || ':' || table_name || ':' || count(*) from load_batch_row where load_batch_id = {batch} "
                            "group by op, table_name order by 1").splitlines() == \
-        ['insert:bp_instance:1', 'insert:bp_task:1', 'insert:task_delegation:1', 'ref:bp_instance:1']
-    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '2'
+        ['insert:bp_instance:2', 'insert:bp_task:3', 'insert:task_delegation:1', 'ref:bp_instance:2']
+    assert psql(env['db'], f"select count(*) from event_log where load_batch_id = {batch}") == '3'
     # A rerun loads nothing twice.
     r = load(env, env['workday'], env['loader'])
     assert r.returncode == 0, r.stderr
@@ -160,3 +169,44 @@ def test_only_change_job_goes_through_the_core_function(env):
       select core_load_inflight('{"instances": [{"id": "00000000-0000-0000-0000-000000000001", "bp_type": "leave_request",
         "bp_version": 1, "workday_id": "X", "task": {}, "request": {}}]}');""", env['loader'], check=False)
     assert r.returncode != 0 and 'only change_job' in r.stderr and 'DETAIL' not in r.stderr
+
+
+def decide(db, app, task, person_id):
+    auth = psql(db, f"update person set auth_user_id = coalesce(auth_user_id, gen_random_uuid()) where id = '{person_id}' "
+                    "returning auth_user_id")
+    claims = json.dumps({'sub': auth})
+    return psql(db, f"""begin; set local role {app}; set local request.jwt.claims = '{claims}';
+                       select inbox_decide('{task}', 'approved', null); commit;""", check=False)
+
+
+def carried(db, wid):
+    inst = psql(db, f"select internal_id from external_ref where object = 'bp_instance' and external_id = '{wid}'")
+    rows = psql(db, f"select step_key || '|' || id || '|' || assignee_person_id from bp_task where bp_instance_id = '{inst}' order by step_key")
+    return inst, {r.split('|')[0]: r.split('|')[1:] for r in rows.splitlines()}
+
+
+def test_carried_changes_are_approved_end_to_end_inside_and_outside_the_grade(env):
+    db, app = env['db'], env['app']
+    inst, tasks = carried(db, 'JOB-OK')
+    assert list(tasks) == ['manager_approval']
+    assert psql(db, f"select (diff is not null and context is not null and requester_written)::text from bp_task "
+                    f"where id = '{tasks['manager_approval'][0]}'") == 'true'
+    r = decide(db, app, *tasks['manager_approval'])
+    assert r.returncode == 0, r.stderr
+    assert psql(db, f"select status from bp_instance where id = '{inst}'") == 'completed'
+    # Pay outside the grade: the HR partner's grade review is posted too, and the change applies only after both.
+    inst, tasks = carried(db, 'JOB-PAYOUT')
+    assert list(tasks) == ['grade_review', 'manager_approval']
+    r = decide(db, app, *tasks['manager_approval'])
+    assert r.returncode == 0, r.stderr
+    assert psql(db, f"select status from bp_instance where id = '{inst}'") == 'in_progress'
+    r = decide(db, app, *tasks['grade_review'])
+    assert r.returncode == 0, r.stderr
+    assert psql(db, f"select status from bp_instance where id = '{inst}'") == 'completed'
+
+
+def test_a_scoped_or_unbounded_delegation_is_refused_by_the_core_function(env):
+    r = psql(env['db'], """select core_open_load_batch('t', 's');
+      select core_load_inflight('{"delegations": [{"id_key": "X", "delegator_workday_id": "WD-5", "delegate_workday_id": "WD-6",
+        "valid_during": "[2026-07-01,2026-08-01)", "bp_types": "change_job"}]}');""", env['loader'], check=False)
+    assert r.returncode != 0 and 'list of known process types' in r.stderr
