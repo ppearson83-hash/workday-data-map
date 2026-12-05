@@ -119,7 +119,7 @@ export function markCurrent(view) {
 // Previous and next walk every page in SECTIONS order, across sections, so a first-time reader can go page by page.
 const SKIP_HEADINGS = '.ds-module, .ds-insight, figure, .task-card, dialog, .ds-chart, .toc, [hidden]';
 const slug = (t) => norm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'part';
-let tocSig = '', spy = null;
+let tocSig = '', spy = null, markNow = null;
 function buildToc() {
   const toc = $('#toc'), list = $('#toclist'), shell = document.querySelector('.shell');
   if (!toc || !list) return;
@@ -127,9 +127,9 @@ function buildToc() {
   const hs = view ? [...view.querySelectorAll('h2')].filter((h) => h.textContent.trim() && !h.closest(SKIP_HEADINGS) && h.getClientRects().length) : [];
   // headings re-rendered by their view come back without ids, which changes the signature and rebuilds the list
   const sig = (view?.id || '') + '|' + hs.map((h) => (h.id || '?') + ':' + h.textContent.trim()).join('|');
-  if (sig === tocSig) return;
+  if (sig === tocSig) { markNow?.(); return; } // same parts, but the page may have grown above them: re-mark
   tocSig = sig;
-  spy?.disconnect();
+  spy?.disconnect(); markNow = null;
   if (hs.length < 3) { toc.hidden = true; shell?.classList.remove('has-toc'); list.innerHTML = ''; return; }
   const used = new Set();
   for (const h of hs) {
@@ -149,6 +149,7 @@ function buildToc() {
   const onScroll = () => { raf ||= requestAnimationFrame(mark); };
   addEventListener('scroll', onScroll, { passive: true });
   spy = { disconnect: () => removeEventListener('scroll', onScroll) };
+  markNow = mark;
   mark();
 }
 const WIDE = matchMedia('(min-width: 1280px)');

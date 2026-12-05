@@ -27,6 +27,7 @@ PAGES = {
     'explorer/view-integrations.js': 'view:integrations',
     'explorer/view-mydata.js': 'view:mydata',
     'explorer/view-lineage.js': 'view:lineage',
+    'explorer/view-health.js': 'view:health',
 }
 # Hero pages that are not one module's page: the section hubs name their own section from SECTIONS,
 # and All pages spans every section.
