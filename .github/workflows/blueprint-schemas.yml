@@ -18,11 +18,17 @@ permissions:
   contents: read
 
 jobs:
-  # The core tests alone took about 9 minutes on 2026-12-03 and hit the old 10-minute limit, cancelling three deploys.
-  # They run in their own job, in parallel with the schema, finance and collision checks; each job has 20 minutes.
+  # The core tests took 12 to 20 minutes in one job (2026-12-04). CI-007: they run in four parallel shards, each on
+  # its own Postgres; .github/scripts/test_shards.py splits the files by measured time (.github/ci/test_weights.json)
+  # and its --check proves every file runs in exactly one shard. Each shard also migrates twice and seeds.
   core:
+    name: core (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
@@ -42,7 +48,15 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
-      - name: Shared core (HR-001) - migrate twice, seed, and run its tests
+      - name: Pick this shard's test files
+        id: shard
+        run: |
+          python3 .github/scripts/test_shards.py --check 4 blueprint/core/tests
+          python3 .github/scripts/test_shards.py 4 ${{ matrix.shard }} blueprint/core/tests > "$RUNNER_TEMP/tests.txt"
+          cat "$RUNNER_TEMP/tests.txt"
+          # The access leak suite (SEC-005) writes the report published below.
+          if grep -qx 'blueprint/core/tests/test_access.py' "$RUNNER_TEMP/tests.txt"; then echo "access=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Shared core (HR-001) - migrate twice, seed, and run this shard's tests
         run: |
           createdb core_ci
           blueprint/core/migrate.sh -d core_ci
@@ -50,9 +64,9 @@ jobs:
           grep -q 'core migrations: 0 applied' "$RUNNER_TEMP/rerun.log"
           blueprint/core/seed.sh -d core_ci
           pip install --require-hashes -r requirements.lock
-          LEAK_REPORT_DIR="$RUNNER_TEMP/leak-report" python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
+          LEAK_REPORT_DIR="$RUNNER_TEMP/leak-report" python3 -m pytest $(cat "$RUNNER_TEMP/tests.txt") -q -p no:cacheprovider
       - name: Publish the access leak report (SEC-005)
-        if: always()
+        if: always() && steps.shard.outputs.access == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: core-access-leak-report
@@ -61,7 +75,7 @@ jobs:
           if-no-files-found: ${{ job.status == 'success' && 'error' || 'ignore' }}
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     services:
       postgres:
         # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
@@ -83,10 +97,6 @@ jobs:
           python-version: '3.13'
       - name: Install the locked Python packages
         run: pip install --require-hashes -r requirements.lock
-      - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
-        run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
-      - name: Running-cost model up to date, model calls per process (FIN-004, AI-012)
-        run: python3 -m pytest blueprint/finance/cost_model -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance
@@ -146,16 +156,51 @@ jobs:
           fi
           grep -q 'baseline entry no longer collides: table:zz_not_a_collision' "$RUNNER_TEMP/stale.log"
 
+  # CI-007: the finance tests (3 to 4 minutes) run beside the collision checks instead of before them.
+  finance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Install the locked Python packages
+        run: pip install --require-hashes -r requirements.lock
+      - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
+        run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
+      - name: Running-cost model up to date, model calls per process (FIN-004, AI-012)
+        run: python3 -m pytest blueprint/finance/cost_model -q -p no:cacheprovider
+
   upgrade:
     # AI-028: build the released core (the PR's base, or main before this push) with its seed, apply this branch's
     # migrations, print every table's row count before and after, require the same schema as a fresh build, and run
     # the database tests on cores built that way. CI-005: when nothing that builds the core changed since the base
     # (blueprint/core apart from its tests), an upgraded database is a fresh build, which the core and check jobs
     # already test with blueprint/core/tests and blueprint/finance/tests; then the ~20-minute upgraded test run is
-    # skipped and only blueprint/psa/tests, which no other job runs, run here.
+    # skipped and only blueprint/psa/tests, which no other job runs, run here (shard 1; the other shards stop).
+    # CI-007: the full upgraded run (about 26 minutes in one job, 2026-12-04) is split into four shards like `core`;
+    # each shard builds and checks the upgrade itself, then runs its share of the core, finance and PSA tests.
+    name: upgrade (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # 8 to 15 minutes on a shared runner, about 26 with the full upgraded run (CI-005 does not
-                         # skip it when the core changes, e.g. catalog_classes.sql); 25 cancelled #427 twice on 2026-12-04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
@@ -183,6 +228,7 @@ jobs:
       - name: Upgrade the released core with data
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SHARD: ${{ matrix.shard }}
         run: |
           pip install --require-hashes -r requirements.lock
           base="$BASE_SHA"
@@ -193,11 +239,16 @@ jobs:
             if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
           fi
           if git diff --quiet "$base" HEAD -- blueprint/core ':(exclude)blueprint/core/tests'; then
+            if [ "$SHARD" != 1 ]; then echo "core build unchanged since $base: shard 1 does the upgrade check"; exit 0; fi
             echo "core build unchanged since $base: upgraded = fresh; core and finance tests run in their own jobs"
             UPGRADE_SKIP_TESTS=1 blueprint/core/upgrade_check.sh "$base"
             python3 -m pytest -q -p no:cacheprovider blueprint/psa/tests
           else
-            blueprint/core/upgrade_check.sh "$base"
+            dirs="blueprint/core/tests blueprint/finance/tests blueprint/psa/tests"
+            python3 .github/scripts/test_shards.py --check 4 $dirs
+            UPGRADE_TESTS="$(python3 .github/scripts/test_shards.py 4 "$SHARD" $dirs | tr '\n' ' ')"
+            echo "this shard's upgraded tests: $UPGRADE_TESTS"
+            UPGRADE_TESTS="$UPGRADE_TESTS" blueprint/core/upgrade_check.sh "$base"
           fi
 
   supabase:
