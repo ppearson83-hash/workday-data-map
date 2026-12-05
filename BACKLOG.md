@@ -1797,7 +1797,7 @@ Personas: cio. From wishes: . Depends on: nothing. Evidence:
 
 ### CI-007 Cut slow CI runs with parallel database tests and a pre-push check
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.
 
