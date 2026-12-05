@@ -1,0 +1,32 @@
+{
+ "_comment": "IND-005: what every industry solution must cover. Each component lists the items it covers in `covers`; a solution that leaves one out says why in `not_applicable`. Our own words.",
+ "finance": [
+  {"id": "FIN-ENT", "name": "Legal entities and fiscal calendar", "what": "Companies, company hierarchy, fiscal schedule, currencies and rate types"},
+  {"id": "FIN-COA", "name": "Chart of accounts and books", "what": "Ledger accounts, summaries, account sets, book codes"},
+  {"id": "FIN-WT", "name": "Worktags and organisations", "what": "Cost centers, regions, custom organisations and worktags, and which worktags each account requires"},
+  {"id": "FIN-REV", "name": "Revenue and customers", "what": "Revenue categories, sales items, customers, contracts and billing"},
+  {"id": "FIN-SPEND", "name": "Spend", "what": "Spend categories and how purchases and expenses post"},
+  {"id": "FIN-RULES", "name": "Posting rules and journal sources", "what": "Account posting rules and the feeds that post journals"},
+  {"id": "FIN-PROJ", "name": "Projects", "what": "Projects for capital work, grants or billable services where the industry needs them"}
+ ],
+ "hr": [
+  {"id": "HR-ORG", "name": "Organisation and headcount model", "what": "Supervisory organisations, staffing model (positions or job management), matrix organisations"},
+  {"id": "HR-JOB", "name": "Job catalogue", "what": "Job families and groups, job profiles, management levels, job levels, job categories and classifications, exempt status"},
+  {"id": "HR-WT", "name": "Worker types and contingent labour", "what": "Employee types, contingent worker types and the rules each carries"},
+  {"id": "HR-POS", "name": "Positions", "what": "Positions and headcount where position management is used"},
+  {"id": "HR-TIME", "name": "Work schedules and calendars", "what": "Work schedule calendars, shifts and rotas, holiday calendars"},
+  {"id": "HR-ABS", "name": "Time off and leave", "what": "Time off plans, accruals and carryover, leave of absence types by country"},
+  {"id": "HR-COMP", "name": "Compensation", "what": "Grades and pay ranges, salary and hourly plans, bonus, commission, allowance, merit and stock plans, packages and eligibility"},
+  {"id": "HR-BEN", "name": "Benefits", "what": "Benefit groups and plans, or the outside provider and the data it needs"},
+  {"id": "HR-PAY", "name": "Payroll", "what": "Pay groups and period schedules, Workday payroll or the interface to an outside provider"},
+  {"id": "HR-REG", "name": "Regulated roles and compliance", "what": "Certifications, licences and registrations a job needs, mandatory training, background and right-to-work checks, and what happens when one lapses"},
+  {"id": "HR-ONB", "name": "Joiners and leavers", "what": "Onboarding plans, probation and notice by country, hire and termination reasons, offboarding"},
+  {"id": "HR-TAL", "name": "Performance and talent", "what": "Review templates, goals, calibration, succession where used"},
+  {"id": "HR-SKL", "name": "Skills and learning", "what": "Skills, competencies and the learning that keeps people qualified"},
+  {"id": "HR-ER", "name": "Employee relations", "what": "Unions, collective agreements, works councils, grievance and disciplinary tracking"},
+  {"id": "HR-BP", "name": "HR business processes", "what": "Hire, onboarding, job and pay changes, time off, leave, reviews, contingent workers, termination and offboarding, with approvals"},
+  {"id": "HR-SEC", "name": "HR security", "what": "HR, compensation, absence and manager roles and the domains they hold"},
+  {"id": "HR-RPT", "name": "HR reports", "what": "Headcount and attrition, pay in range, compliance due or lapsed, time off, onboarding"},
+  {"id": "HR-PROOF", "name": "Proof workers", "what": "Invented positions and workers loaded through hire, so the HR reports have something to show"}
+ ]
+}
