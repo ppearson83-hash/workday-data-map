@@ -1,0 +1,9 @@
+Job level ID,Name,Ladder,Grade
+EXC_JL_IC1,IC1 Associate (trainee),Individual contributor,EXC_GR_IC1
+EXC_JL_IC2,IC2 Professional,Individual contributor,EXC_GR_IC2
+EXC_JL_IC3,IC3 Senior,Individual contributor,EXC_GR_IC3
+EXC_JL_IC4,IC4 Lead or specialist,Individual contributor,EXC_GR_IC4
+EXC_JL_IC5,IC5 Principal or credentialed actuary,Individual contributor,EXC_GR_IC5
+EXC_JL_M1,M1 Manager,Management,EXC_GR_M1
+EXC_JL_M2,M2 Director,Management,EXC_GR_M2
+EXC_JL_E1,E1 Executive and key function holder,Management,EXC_GR_E1

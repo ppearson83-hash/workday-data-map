@@ -1,0 +1,7 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+EXC_RC_DWP,Direct written premium,Premium,4000,2100
+EXC_RC_IC_QS,Intercompany quota share premium,Premium,4030,2100
+EXC_RC_POLFEE,Policy and instalment fees,Fees,4200,
+EXC_RC_CLAIMSADMIN,Claims administration fees,Services,4210,2470
+EXC_RC_LOSSCTRL,Loss control services,Services,4220,2470
+EXC_RC_IC_SHARE,Intercompany expense sharing,Intercompany,4230,

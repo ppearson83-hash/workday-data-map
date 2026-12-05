@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+EXC_JC_LAE,Loss adjustment,"Claims jobs; their cost is loss adjustment expense (adjusting and other) in the statutory statement"
+EXC_JC_ACQ,Acquisition and underwriting,"Underwriting, distribution and sales jobs; their cost is acquisition expense and part of it is deferred"
+EXC_JC_GEN,General underwriting expense,"Policy services, actuarial, finance, technology, people and leadership jobs; allocated by time study at quarter end"
+EXC_JC_INV,Investment,Investment jobs; their cost is investment expense and is netted in net investment income

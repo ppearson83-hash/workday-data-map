@@ -1,0 +1,4 @@
+Account set ID,Name,Used by,Notes
+EXC_AS_CHART,Example Casualty chart of accounts,EXC_CO_HOLD;EXC_CO_PC;EXC_CO_ES;EXC_CO_CA;EXC_CO_SVC;EXC_CO_ELIM,One shared chart for every company so consolidation and the statutory statements need no mapping
+EXC_AS_STAT,Statutory annual statement view,EXC_CO_PC;EXC_CO_ES,"Alternate summaries that roll the chart up to the statutory statement captions: admitted assets, losses, loss adjustment expenses, unearned premiums, surplus"
+EXC_AS_IFRS17,IFRS 17 presentation view,EXC_CO_CA,"Alternate summaries for insurance revenue, insurance service expense, reinsurance result and insurance finance income or expense"
