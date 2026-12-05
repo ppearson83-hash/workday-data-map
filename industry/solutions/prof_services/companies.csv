@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+PRO_CO_US,Example Advisory LLC,1000,USD,US,PRO_FY_CAL,PRO_CH_GROUP,Parent and main contracting company for North American clients
+PRO_CO_UK,Example Advisory UK Ltd,2000,GBP,GB,PRO_FY_CAL,PRO_CH_GROUP,Contracting company for UK and European clients
+PRO_CO_IN,Example Advisory Delivery India Pvt Ltd,3000,INR,IN,PRO_FY_CAL,PRO_CH_GROUP,Delivery centre: staffs projects for the US and UK companies and charges them at cost plus
+PRO_CO_ELIM,Example Advisory Eliminations,9000,USD,US,PRO_FY_CAL,PRO_CH_GROUP,Elimination company: holds consolidation entries only

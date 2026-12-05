@@ -1,0 +1,4 @@
+Template ID,Name,When,Sections,Rating scale
+PRO_RT_ANNUAL,Annual review,"November to December; ratings feed merit, promotion and the bonus",Engagement feedback; goals; utilisation; values; career coach rating; practice calibration,1 to 5
+PRO_RT_ENGAGEMENT,End of engagement feedback,Within two weeks of rolling off an engagement of 4 weeks or more,Client impact; quality; teamwork; written by the engagement manager,1 to 5
+PRO_RT_PROBATION,End of probation review,"Two weeks before probation ends (UK, India)","Goals; outcome: confirm, extend or end",Confirm / extend / end

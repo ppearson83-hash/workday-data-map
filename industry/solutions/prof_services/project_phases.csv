@@ -1,0 +1,8 @@
+Project phase ID,Name,Description
+PRO_PHASE_DISCOVER,Discover,Current state and requirements
+PRO_PHASE_DESIGN,Design,Target design signed off by the client
+PRO_PHASE_BUILD,Build,Configuration and development
+PRO_PHASE_TEST,Test,System and user acceptance testing
+PRO_PHASE_DEPLOY,Deploy,Cutover and go-live
+PRO_PHASE_SUPPORT,Support,Hypercare or managed service
+PRO_PHASE_INTERNAL,Internal,Non-billable work on internal projects

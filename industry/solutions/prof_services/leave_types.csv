@@ -1,0 +1,7 @@
+Leave type ID,Name,Country,Paid,Longest,Continuous service needed
+PRO_LV_PARENTAL,Parental leave (firm),All,16 weeks full pay,52 weeks,None
+PRO_LV_US_FMLA,Family and medical leave,US,Unpaid; runs alongside firm parental leave,12 weeks,12 months
+PRO_LV_UK_MAT,Statutory maternity leave,GB,"Firm parental pay, then statutory pay",52 weeks,None
+PRO_LV_UK_SPL,Shared parental leave,GB,"Firm parental pay, then statutory pay",50 weeks shared,26 weeks
+PRO_LV_IN_MAT,Maternity benefit,IN,Full pay,26 weeks,80 days in the last 12 months
+PRO_LV_SABBATICAL,Sabbatical,All,Unpaid,12 weeks,5 years

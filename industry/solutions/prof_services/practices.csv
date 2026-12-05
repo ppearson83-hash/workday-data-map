@@ -1,0 +1,7 @@
+Organization ID,Name,Custom organization type,Superior
+PRO_PR_ALL,All practices,Practice,
+PRO_PR_STRATEGY,Strategy and transformation,Practice,PRO_PR_ALL
+PRO_PR_TECH,Technology implementation,Practice,PRO_PR_ALL
+PRO_PR_DATA,Data and analytics,Practice,PRO_PR_ALL
+PRO_PR_MANAGED,Managed services,Practice,PRO_PR_ALL
+PRO_PR_FIRM,Firm (non-client),Practice,PRO_PR_ALL

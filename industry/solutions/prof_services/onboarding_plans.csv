@@ -1,0 +1,9 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+PRO_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Laptop shipped, accounts created, security and data protection training assigned",IT and security
+PRO_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign handbook and confidentiality agreement; complete right-to-work check and independence declaration,New hire
+PRO_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Timesheet, expenses and project codes walkthrough; first timesheet submitted",New hire
+PRO_OB_ALL,Everyone: first 30 days,All new employees,Day 30,30-day check-in with the career coach,Manager
+PRO_OB_DELIVERY,Client delivery: ready to staff,Consultants and engineers,Week 2,Skills profile complete so resource management can staff the person,New hire
+PRO_OB_DELIVERY,Client delivery: ready to staff,Consultants and engineers,Week 3,Client data handling complete before client system access,New hire
+PRO_OB_DELIVERY,Client delivery: ready to staff,Consultants and engineers,Week 4,First engagement assigned or a bench plan agreed,Resource manager
+PRO_OB_CONTRACTOR,Contractors: start on a project,Contingent workers,Day 1,"Independence declaration, data protection and timesheet set-up before the first billable hour",Engagement manager
