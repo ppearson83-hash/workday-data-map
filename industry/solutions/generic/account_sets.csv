@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+GEN_AS_CHART,Example Works chart of accounts,GEN_CO_US;GEN_CO_UK;GEN_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+GEN_AS_MGMT,Management reporting view,GEN_CO_US;GEN_CO_UK;GEN_CO_ELIM,"Alternate summaries for the management P&L: gross margin by revenue stream, then selling and administrative costs"

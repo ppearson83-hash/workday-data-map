@@ -1,0 +1,4 @@
+Journal source ID,Name,Feed,Grain,Integration
+GEN_JS_PAYROLL,Payroll provider results,Pay results from the payroll provider in each country,Summarised by company and cost center per pay run,GEN_INT_PAYROLL_GL
+GEN_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+GEN_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

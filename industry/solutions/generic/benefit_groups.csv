@@ -1,0 +1,4 @@
+Benefit group ID,Name,Who,What they get
+GEN_BG_US,US employees,Regular and fixed-term employees in Example Works Inc,"Medical, dental and vision through the broker; 401(k) with 3% match; life and disability cover"
+GEN_BG_UK,UK employees,Employees in Example Works UK Ltd,Workplace pension auto-enrolment at 4% employer; life cover at 2x salary
+GEN_BG_NONE,Not eligible,Agency temps and contractors,Statutory cover only

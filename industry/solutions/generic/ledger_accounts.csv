@@ -1,0 +1,110 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,GEN_S_CASH,,D6,Operating bank account in each company; bank statements reconcile against it
+1010,Cash - foreign currency accounts,Asset,GEN_S_CASH,,D6,The UK company's euro and US dollar accounts; revalued at month-end
+1020,Cash - payroll account,Asset,GEN_S_CASH,,D6,Funded before each pay date for the payroll provider
+1050,Cash in transit,Asset,GEN_S_CASH,,D6,Payments sent but not yet on the bank statement
+1060,Petty cash,Asset,GEN_S_CASH,Cost center,D6,Field service float; counted monthly
+1100,Trade receivables,Asset,GEN_S_AR,,D6,Control account for customer invoices
+1110,Allowance for doubtful accounts,Asset,GEN_S_AR,,D5,Contra asset; expected credit loss estimate reviewed each quarter
+1120,"Accrued income (work accepted, not yet invoiced)",Asset,GEN_S_AR,,D5,Installation work done and accepted but not yet invoiced
+1130,Unapplied customer cash,Asset,GEN_S_AR,,D6,Contra asset until receipts are matched to invoices
+1150,Other receivables,Asset,GEN_S_AR,,D6,Supplier rebates and staff advances
+1200,Prepaid expenses,Asset,GEN_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1210,Prepaid insurance,Asset,GEN_S_PREPAID,Cost center,D5,Annual policies paid up front and released monthly
+1250,VAT and sales tax recoverable,Asset,GEN_S_PREPAID,,D8,
+1300,Computer equipment,Asset,GEN_S_NCA,Cost center,D5,Business assets register
+1310,Accumulated depreciation - computer equipment,Asset,GEN_S_NCA,Cost center,D5,
+1320,Vehicles,Asset,GEN_S_NCA,Cost center,D5,Field service vans
+1330,Accumulated depreciation - vehicles,Asset,GEN_S_NCA,Cost center,D5,
+1340,Furniture and leasehold improvements,Asset,GEN_S_NCA,Cost center,D5,
+1350,Accumulated depreciation - furniture and leasehold,Asset,GEN_S_NCA,Cost center,D5,
+1360,Tools and service equipment,Asset,GEN_S_NCA,Cost center,D5,Installation tools above the capitalisation threshold
+1370,Accumulated depreciation - tools and service equipment,Asset,GEN_S_NCA,Cost center,D5,
+1380,Assets under construction,Asset,GEN_S_NCA,Project,D5,Capital project cost before the asset goes into service
+1400,Internal-use software,Asset,GEN_S_NCA,Cost center;Project,D5,Capitalised implementation cost of business systems
+1410,Accumulated amortisation - internal-use software,Asset,GEN_S_NCA,Cost center,D5,
+1450,Right-of-use assets,Asset,GEN_S_NCA,Cost center,D3,Office and service centre leases
+1460,Accumulated depreciation - right-of-use assets,Asset,GEN_S_NCA,Cost center,D3,
+1500,Intercompany receivable,Asset,GEN_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1510,Intercompany loan receivable,Asset,GEN_S_IC_A,Intercompany affiliate,D8,
+1520,Investment in subsidiaries,Asset,GEN_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Accounts payable,Liability,GEN_S_AP,,D6,Control account for supplier invoices
+2010,Goods and services received not invoiced,Liability,GEN_S_AP,Cost center;Spend category,D5,Receipt accruals
+2020,Accrued expenses,Liability,GEN_S_AP,Cost center;Spend category,D5,Month-end accruals for services used but not yet billed
+2030,Accrued commissions,Liability,GEN_S_AP,Cost center,D5,Sales commissions earned and paid through payroll
+2040,Accrued bonus,Liability,GEN_S_AP,Cost center,D5,
+2050,Accrued holiday pay,Liability,GEN_S_AP,Cost center,D5,Untaken annual leave at period end (UK)
+2060,Expense reports payable,Liability,GEN_S_AP,,D6,
+2070,Corporate card payable,Liability,GEN_S_AP,,D6,
+2100,Deferred revenue - maintenance agreements,Liability,GEN_S_DEFREV,Revenue category,D5,Maintenance billed annually in advance and released monthly
+2110,Customer deposits,Liability,GEN_S_DEFREV,,D6,Deposits taken on large equipment orders
+2120,Refund and credit note liability,Liability,GEN_S_DEFREV,,D5,Expected returns and credits
+2200,Sales tax and VAT payable,Liability,GEN_S_TAXL,,D8,
+2210,Payroll taxes payable,Liability,GEN_S_TAXL,,D6,
+2220,Pension and benefit contributions payable,Liability,GEN_S_TAXL,,D6,
+2230,Net wages payable,Liability,GEN_S_TAXL,,D6,
+2240,Income tax payable,Liability,GEN_S_TAXL,,D8,
+2300,Lease liabilities - current,Liability,GEN_S_AP,,D3,
+2310,Lease liabilities - non-current,Liability,GEN_S_NCL,,D3,
+2320,Deferred tax liability,Liability,GEN_S_NCL,,D3,
+2330,Bank loan,Liability,GEN_S_NCL,,D6,Term loan with the group's bank
+2400,Intercompany payable,Liability,GEN_S_IC_L,Intercompany affiliate,D8,
+2410,Intercompany loan payable,Liability,GEN_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,GEN_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,GEN_S_EQUITY,,D8,
+3100,Retained earnings,Equity,GEN_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,GEN_S_EQUITY,,D8,Translation of the UK company into US dollars
+4000,Sales - equipment,Revenue,GEN_S_REV,Revenue category;Region,D1,Recognised when the goods are delivered to the customer
+4100,Sales - installation services,Revenue,GEN_S_REV,Revenue category;Region,D1,Recognised when the customer accepts the installation
+4200,Sales - maintenance agreements,Revenue,GEN_S_REV,Revenue category;Region,D1,Recognised evenly over the agreement term
+4300,Sales - freight and delivery recharged,Revenue,GEN_S_REV,Revenue category;Region,D1,
+4400,Sales returns and allowances,Revenue,GEN_S_REV,Revenue category,D5,Contra revenue for returns and credit notes
+4900,Intercompany revenue - shared service charges,Revenue,GEN_S_REV,Intercompany affiliate,D8,Eliminated on consolidation
+5000,Cost of sales - equipment,Expense,GEN_S_COS,Spend category,D1,Goods bought for resale and shipped straight to the customer
+5010,Cost of sales - subcontracted installation,Expense,GEN_S_COS,Cost center;Spend category,D1,
+5020,Cost of sales - freight in,Expense,GEN_S_COS,Spend category,D1,
+5030,Cost of sales - field service labour,Expense,GEN_S_COS,Cost center,D1,Field engineers' pay moved from payroll by cost center
+5040,Cost of sales - parts and consumables,Expense,GEN_S_COS,Cost center;Spend category,D1,
+5050,Warranty costs,Expense,GEN_S_COS,Cost center,D5,
+6000,Salaries and wages,Expense,GEN_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,GEN_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,GEN_S_PEOPLE,Cost center,D1,
+6030,Bonus,Expense,GEN_S_PEOPLE,Cost center,D5,
+6040,Sales commission,Expense,GEN_S_PEOPLE,Cost center,D5,Accrued monthly on invoiced sales and paid through payroll
+6050,Overtime and allowances,Expense,GEN_S_PEOPLE,Cost center,D1,Field service overtime and the vehicle and tool allowances
+6060,Temporary and contract staff,Expense,GEN_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,GEN_S_PEOPLE,Cost center;Spend category,D1,
+6080,Training and development,Expense,GEN_S_PEOPLE,Cost center;Spend category,D1,
+6100,Advertising and promotion,Expense,GEN_S_SELL,Cost center;Spend category;Region,D1,
+6110,Trade shows and events,Expense,GEN_S_SELL,Cost center;Spend category;Region,D1,
+6120,Vehicle running costs,Expense,GEN_S_PREM,Cost center;Spend category,D1,"Fuel, insurance and servicing of field vans"
+6200,Rent and occupancy,Expense,GEN_S_PREM,Cost center;Spend category,D1,
+6210,Utilities,Expense,GEN_S_PREM,Cost center;Spend category,D1,
+6220,Repairs and maintenance (premises),Expense,GEN_S_PREM,Cost center;Spend category,D1,
+6230,IT licences and subscriptions,Expense,GEN_S_PREM,Cost center;Spend category,D1,
+6240,Computer equipment (expensed),Expense,GEN_S_PREM,Cost center;Spend category,D1,Below the capitalisation threshold
+6250,Telephone and internet,Expense,GEN_S_PREM,Cost center;Spend category,D1,
+6300,Travel and accommodation,Expense,GEN_S_ADMIN,Cost center;Spend category,D1,
+6310,Meals and entertainment,Expense,GEN_S_ADMIN,Cost center;Spend category,D1,
+6320,Legal fees,Expense,GEN_S_ADMIN,Cost center;Spend category,D1,
+6330,Audit and accounting fees,Expense,GEN_S_ADMIN,Cost center;Spend category,D1,
+6340,Insurance,Expense,GEN_S_ADMIN,Cost center;Spend category,D5,Released from prepaid insurance each month
+6350,Bank charges,Expense,GEN_S_ADMIN,Cost center,D6,
+6360,Bad debt expense,Expense,GEN_S_ADMIN,,D5,
+6370,Office supplies and sundry,Expense,GEN_S_ADMIN,Cost center;Spend category,D1,
+6380,Intercompany shared service charges,Expense,GEN_S_ADMIN,Intercompany affiliate,D8,Shared services fee charged by the parent; eliminated on consolidation
+6400,Depreciation - computer equipment,Expense,GEN_S_DA,Cost center,D5,
+6410,Depreciation - vehicles,Expense,GEN_S_DA,Cost center,D5,
+6420,Depreciation - furniture and leasehold,Expense,GEN_S_DA,Cost center,D5,
+6430,Depreciation - tools and service equipment,Expense,GEN_S_DA,Cost center,D5,
+6440,Depreciation - right-of-use assets,Expense,GEN_S_DA,Cost center,D3,
+6450,Amortisation - internal-use software,Expense,GEN_S_DA,Cost center,D5,
+6460,Gain or loss on disposal of assets,Expense,GEN_S_DA,Cost center,D5,
+7000,Interest income,Revenue,GEN_S_OTHER,,D6,
+7010,Interest expense,Expense,GEN_S_OTHER,,D6,Bank loan and lease interest
+7020,Realised foreign exchange gain or loss,Expense,GEN_S_OTHER,,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,GEN_S_OTHER,,D8,Revaluation of open foreign-currency balances
+8000,Current income tax expense,Expense,GEN_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,GEN_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,GEN_S_STAT,Cost center,D4,Drives allocations and cost per head
+9010,Floor area in square feet (statistical),Statistical,GEN_S_STAT,Cost center,D4,Drives the monthly premises cost allocation

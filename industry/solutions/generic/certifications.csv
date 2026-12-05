@@ -1,0 +1,9 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+GEN_CERT_CONDUCT,Code of conduct and anti-bribery,GEN_CI_INTERNAL,12,All job profiles,Every worker confirms the code of conduct on hire and yearly
+GEN_CERT_DATAPROT,Data protection,GEN_CI_INTERNAL,12,All job profiles,Customer and employee personal data: GDPR in the UK and state privacy laws in the US
+GEN_CERT_SAFETY_IND,Health and safety induction,GEN_CI_SAFETY,36,GEN_JP_TECH;GEN_JP_SR_TECH;GEN_JP_FIELD_MGR;GEN_JP_APPRENTICE,No customer site visit until it is complete; lapsed holders are taken off the schedule
+GEN_CERT_MANUAL,Manual handling,GEN_CI_SAFETY,36,GEN_JP_TECH;GEN_JP_SR_TECH;GEN_JP_APPRENTICE;GEN_JP_BUYER,Lifting and moving heavy equipment
+GEN_CERT_HEIGHT,Working at height,GEN_CI_SAFETY,36,GEN_JP_TECH;GEN_JP_SR_TECH;GEN_JP_FIELD_MGR,Ladders and access equipment for ceiling and wall installations
+GEN_CERT_DRIVING,Driving licence check,GEN_CI_LICENSING,12,GEN_JP_TECH;GEN_JP_SR_TECH;GEN_JP_FIELD_MGR;GEN_JP_AM,Company van or car drivers: licence checked yearly; points or a ban take the van away
+GEN_CERT_FIRSTAID,First aid at work,GEN_CI_SAFETY,36,GEN_JP_FIELD_MGR;GEN_JP_SAFETY,At least one first aider for each site and field team
+GEN_CERT_CPA,Professional accountant qualification,GEN_CI_ACCOUNTING,12,GEN_JP_CONTROLLER;GEN_JP_CFO,Statutory accounts sign-off; renewal confirms continuing professional development

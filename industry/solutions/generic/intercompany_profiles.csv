@@ -1,0 +1,3 @@
+Profile ID,Company,Affiliate,Due to account,Due from account,Settlement
+GEN_ICP_US_UK,GEN_CO_US,GEN_CO_UK,2400,1500,Monthly netting; the net balance is paid by wire in USD
+GEN_ICP_UK_US,GEN_CO_UK,GEN_CO_US,2400,1500,Monthly netting; the net balance is paid by wire in USD
