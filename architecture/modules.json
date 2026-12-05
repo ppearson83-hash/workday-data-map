@@ -207,8 +207,8 @@
     {
       "id": "industry", "layer": "products", "section": "build", "open": [{"label": "Open the industry models", "href": "#industry"}], "name": "Industry models",
       "summary": "Industry Financial Data Model frameworks in our own words: the eight finance decisions, and per industry the answers, signature accounts, worktag spine, books, recipe cards and accelerators, plus a scorer that rates a tenant FDM against every model.",
-      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store"],
-      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "explorer/view-industry.js"],
+      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store", "IND-003 full Workday solution per industry (software and SaaS first): every component in build order with its Atlas tables, business processes, security domains, Tenant Build step and load files; each solution must score as its own industry (#industry/<id>/solution)"],
+      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "industry/solutions.py", "industry/solutions", "explorer/view-industry.js"],
       "ai": [],
       "docs": "industry/README.md"
     },
@@ -332,6 +332,7 @@
     { "from": "security", "to": "opmodel", "label": "autonomy tiers and toxic pairs" },
     { "from": "opmodel", "to": "explorer", "label": "Operating model page" },
     { "from": "industry", "to": "explorer", "label": "Industry models page" },
+    { "from": "industry", "to": "tenantbuild", "label": "industry solution load files in Tenant Build template shape" },
     { "from": "blueprints", "to": "industry", "label": "finance blueprint chart and worktags as the generic baseline" }
   ],
   "ai": [

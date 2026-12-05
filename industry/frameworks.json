@@ -196,7 +196,7 @@
      "name": "Right-of-use asset and lease liability",
      "d": "D3",
      "match": [
-      "right of use|rou|lease liability"
+      "right.of.use|rou|lease liabilit"
      ]
     }
    ],

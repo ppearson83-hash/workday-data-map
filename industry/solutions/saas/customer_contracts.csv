@@ -1,0 +1,14 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+SAAS_CT_001,SAAS_CU_001,SAAS_CO_US,Subscription order form,1,SAAS_SI_ENTERPRISE,500,900,USD,2027-01-01,2029-12-31,Annual in advance
+SAAS_CT_001,SAAS_CU_001,SAAS_CO_US,Subscription order form,2,SAAS_SI_ANALYTICS,500,120,USD,2027-01-01,2029-12-31,Annual in advance
+SAAS_CT_001,SAAS_CU_001,SAAS_CO_US,Subscription order form,3,SAAS_SI_IMPL_FIXED,2,15000,USD,2027-01-01,2027-06-30,On milestone acceptance
+SAAS_CT_001,SAAS_CU_001,SAAS_CO_US,Subscription order form,4,SAAS_SI_API_OVERAGE,0,2,USD,2027-01-01,2029-12-31,Monthly in arrears
+SAAS_CT_002,SAAS_CU_002,SAAS_CO_US,Subscription order form,1,SAAS_SI_GROWTH,120,480,USD,2027-02-01,2028-01-31,Annual in advance
+SAAS_CT_002,SAAS_CU_002,SAAS_CO_US,Subscription order form,2,SAAS_SI_IMPL_TM,80,200,USD,2027-02-01,2027-04-30,Monthly in arrears
+SAAS_CT_002,SAAS_CU_002,SAAS_CO_US,Subscription order form,3,SAAS_SI_SUPPORT,1,11520,USD,2027-02-01,2028-01-31,Annual in advance
+SAAS_CT_003,SAAS_CU_003,SAAS_CO_UK,Subscription order form,1,SAAS_SI_GROWTH,60,380,GBP,2027-01-01,2027-12-31,Annual in advance
+SAAS_CT_003,SAAS_CU_003,SAAS_CO_UK,Subscription order form,2,SAAS_SI_TRAINING,4,600,GBP,2027-03-01,2027-03-31,On delivery
+SAAS_CT_004,SAAS_CU_004,SAAS_CO_UK,Term licence order form,1,SAAS_SI_ONPREM,1,45000,EUR,2027-04-01,2028-03-31,Annual in advance
+SAAS_CT_005,SAAS_CU_005,SAAS_CO_AU,Self-serve plan,1,SAAS_SI_STARTER,10,38,AUD,2027-01-01,2027-12-31,Monthly in advance by card
+SAAS_CT_IC_UK,SAAS_CO_UK,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_IC_FEE,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent
+SAAS_CT_IC_AU,SAAS_CO_AU,SAAS_CO_US,Intercompany reseller agreement,1,SAAS_SI_IC_FEE,1,0,USD,2027-01-01,2027-12-31,Monthly cost plus 8 percent
