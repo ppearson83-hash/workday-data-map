@@ -141,7 +141,6 @@ function buildToc() {
   toc.querySelector('summary').textContent = `On this page (${hs.length})`;
   toc.hidden = false;
   shell?.classList.add('has-toc');
-  syncTocOpen();
   // Mark the part being read: the last heading that has passed the upper third of the screen
   const links = [...list.querySelectorAll('a')];
   let raf = 0;
@@ -153,16 +152,25 @@ function buildToc() {
   mark();
 }
 const WIDE = matchMedia('(min-width: 1280px)');
-function syncTocOpen() { const t = $('#toc'); if (t) t.open = WIDE.matches; }
+// The list is open on wide screens (a column that cannot be folded) and folded otherwise. Set on load and when the
+// width crosses 1280px only, so a rebuild never shuts a list someone has just opened.
+function syncTocOpen() {
+  const t = $('#toc'); if (!t) return;
+  t.open = WIDE.matches;
+  const sum = t.querySelector('summary');
+  WIDE.matches ? sum.setAttribute('tabindex', '-1') : sum.removeAttribute('tabindex');
+}
 let tocTimer = 0;
 const queueToc = () => { clearTimeout(tocTimer); tocTimer = setTimeout(buildToc, 120); };
 
+// Views sized to fill the screen (the data map) end at the screen's edge, with no pager under them
+const FULL_HEIGHT = new Set(['map']);
 function buildPager(v) {
   const el = $('#pager');
   if (!el) return;
   const order = SECTIONS.flatMap((s) => s.views);
   const i = order.indexOf(v);
-  if (i < 0) { el.hidden = true; el.innerHTML = ''; return; }
+  if (i < 0 || FULL_HEIGHT.has(v)) { el.hidden = true; el.innerHTML = ''; return; }
   const link = (w, cls, dir) => {
     const s = secOf(sectionOf(w));
     const name = w === s.views[0] ? `${s.label} overview` : pageLabel(w);
@@ -187,8 +195,10 @@ function initToc() {
     if (!WIDE.matches) $('#toc').open = false;
   });
   WIDE.addEventListener('change', syncTocOpen);
+  syncTocOpen();
+  $('#toc')?.querySelector('summary')?.addEventListener('click', (e) => { if (WIDE.matches) e.preventDefault(); });
   const main = $('#main');
-  if (main) new MutationObserver(queueToc).observe(main, { childList: true, subtree: true });
+  if (main) new MutationObserver(queueToc).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
 }
 
 /* ---------- 2. find a page ---------- */
