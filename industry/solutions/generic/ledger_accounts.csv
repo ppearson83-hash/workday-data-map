@@ -1,6 +1,6 @@
 Account number,Name,Account type,Summary,Required worktags,Decision,Notes
-1000,Cash - operating account,Asset,GEN_S_CASH,,D6,One account per bank account; bank statements reconcile against it
-1010,Cash - collections account,Asset,GEN_S_CASH,,D6,Customer receipts land here before the weekly sweep
+1000,Cash - operating account,Asset,GEN_S_CASH,,D6,Operating bank account in each company; bank statements reconcile against it
+1010,Cash - foreign currency accounts,Asset,GEN_S_CASH,,D6,The UK company's euro and US dollar accounts; revalued at month-end
 1020,Cash - payroll account,Asset,GEN_S_CASH,,D6,Funded before each pay date for the payroll provider
 1050,Cash in transit,Asset,GEN_S_CASH,,D6,Payments sent but not yet on the bank statement
 1060,Petty cash,Asset,GEN_S_CASH,Cost center,D6,Field service float; counted monthly
@@ -77,7 +77,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6080,Training and development,Expense,GEN_S_PEOPLE,Cost center;Spend category,D1,
 6100,Advertising and promotion,Expense,GEN_S_SELL,Cost center;Spend category;Region,D1,
 6110,Trade shows and events,Expense,GEN_S_SELL,Cost center;Spend category;Region,D1,
-6120,Vehicle running costs,Expense,GEN_S_SELL,Cost center;Spend category,D1,"Fuel, insurance and servicing of field vans"
+6120,Vehicle running costs,Expense,GEN_S_PREM,Cost center;Spend category,D1,"Fuel, insurance and servicing of field vans"
 6200,Rent and occupancy,Expense,GEN_S_PREM,Cost center;Spend category,D1,
 6210,Utilities,Expense,GEN_S_PREM,Cost center;Spend category,D1,
 6220,Repairs and maintenance (premises),Expense,GEN_S_PREM,Cost center;Spend category,D1,

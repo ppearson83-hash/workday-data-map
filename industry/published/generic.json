@@ -1571,7 +1571,7 @@
       ],
       [
        "GEN_S_PREM",
-       "Premises and technology",
+       "Premises, vehicles and technology",
        "GEN_S_OPEX",
        "Income statement"
       ],
@@ -1671,16 +1671,16 @@
        "GEN_S_CASH",
        "",
        "D6",
-       "One account per bank account; bank statements reconcile against it"
+       "Operating bank account in each company; bank statements reconcile against it"
       ],
       [
        "1010",
-       "Cash - collections account",
+       "Cash - foreign currency accounts",
        "Asset",
        "GEN_S_CASH",
        "",
        "D6",
-       "Customer receipts land here before the weekly sweep"
+       "The UK company's euro and US dollar accounts; revalued at month-end"
       ],
       [
        "1020",
@@ -2370,7 +2370,7 @@
        "6120",
        "Vehicle running costs",
        "Expense",
-       "GEN_S_SELL",
+       "GEN_S_PREM",
        "Cost center;Spend category",
        "D1",
        "Fuel, insurance and servicing of field vans"
@@ -3528,7 +3528,7 @@
       [
        "GEN_SUC_UTILITY",
        "Utilities and landlords",
-       "Rent and utility suppliers paid by direct debit"
+       "Rent and utility suppliers paid by BACS or direct debit"
       ],
       [
        "GEN_SUC_IC",
@@ -3619,7 +3619,7 @@
     "Cash_Management.Put_Financial_Institution",
     "Cash_Management.Put_Bank_Account"
    ],
-   "what": "One bank in each country and four accounts: operating accounts in each company, the US payroll funding account, and a UK euro account for Irish customers that is revalued at month-end. Each account names its company, currency, payment type and cash ledger account; statements load daily and reconcile against it.",
+   "what": "One bank in each country and five accounts: an operating account in each company (1000), the US payroll funding account (1020), and the UK company's euro account for customers in Ireland and US dollar account for the intercompany settlement (1010), both revalued at month-end. Each account names its company, currency, payment type and cash ledger account; statements load daily and reconcile against it.",
    "tables": [
     "financial_institution",
     "bank_account"
@@ -3735,7 +3735,18 @@
        "GB",
        "GEN_PT_WIRE",
        "1010",
-       "Receipts from Irish customers; revalued at month-end"
+       "Receipts from customers in Ireland; revalued at month-end"
+      ],
+      [
+       "GEN_BA_UK_USD",
+       "Example Works UK US dollar",
+       "GEN_FI_UK",
+       "GEN_CO_UK",
+       "USD",
+       "GB",
+       "GEN_PT_WIRE",
+       "1010",
+       "Pays the monthly intercompany settlement to the parent in USD; revalued at month-end"
       ]
      ]
     }
@@ -3804,7 +3815,7 @@
       [
        "GEN_EI_MILEAGE",
        "Mileage in own car",
-       "GEN_SC_FUEL",
+       "GEN_SC_TRAVEL",
        "no",
        "Fixed rate per mile or kilometre"
       ],
@@ -4023,14 +4034,14 @@
       [
        "GEN_PR_STANDARD",
        "Corporate card payable",
-       "Card transactions loaded from the card provider",
+       "Approved expense report lines paid by corporate card",
        "2070"
       ],
       [
        "GEN_PR_STANDARD",
        "Bank and cash",
-       "Settlement from each bank account",
-       "1000"
+       "Settlement from each bank account, to the cash account on bank_accounts.csv",
+       "1000 operating, 1010 foreign currency, 1020 payroll"
       ],
       [
        "GEN_PR_STANDARD",
@@ -4054,7 +4065,7 @@
        "GEN_PR_STANDARD",
        "Asset depreciation",
        "Monthly depreciation of business assets",
-       "6400 to 6440 against 1310 to 1370 by asset class"
+       "6400 to 6430 against 1310 to 1370 by asset class; 6440 against 1460 for right-of-use assets; 6450 against 1410 for internal-use software"
       ],
       [
        "GEN_PR_STANDARD",
@@ -4108,7 +4119,7 @@
        "GEN_PR_STANDARD",
        "Payroll salaries",
        "Pay results earnings",
-       "6000 (5030 for cost centers in the cost of sales hierarchy)"
+       "6000 (5030 for the installation and field service cost center GEN_CC_SVC)"
       ],
       [
        "GEN_PR_STANDARD",
@@ -5483,7 +5494,7 @@
       [
        "GEN_ER_US_SALARIED",
        "US salaried staff",
-       "Company is Example Works Inc and the job family is not field service or sales"
+       "Company is Example Works Inc and the job family is not sales and the worker is not an individual contributor in field service (field service managers are salaried)"
       ],
       [
        "GEN_ER_US_FIELD",
@@ -5498,7 +5509,7 @@
       [
        "GEN_ER_UK_SALARIED",
        "UK salaried staff",
-       "Company is Example Works UK Ltd and the job family is not field service or sales"
+       "Company is Example Works UK Ltd and the job family is not sales and the worker is not an individual contributor in field service (field service managers are salaried)"
       ],
       [
        "GEN_ER_UK_FIELD",
@@ -6646,7 +6657,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Six role-based finance groups constrained to their companies or cost centers, five role-based HR groups, seven user-based groups and two integration groups. The supplier data steward cannot enter or pay invoices.",
+   "what": "Six role-based finance groups constrained to their companies or cost centers, five role-based HR groups, eight user-based groups and two integration groups. The supplier data steward cannot enter or pay invoices, and no integration can change suppliers.",
    "tables": [
     "security_group"
    ],
@@ -7718,12 +7729,6 @@
        "None"
       ],
       [
-       "Set Up: Supplier Maintenance",
-       "GEN Finance Integrations",
-       "None",
-       "Get and put"
-      ],
-      [
        "View: Supplier",
        "GEN AP Specialist",
        "View only",
@@ -7860,6 +7865,78 @@
        "GEN Safety Lead",
        "View and modify",
        "None"
+      ],
+      [
+       "View: Supplier",
+       "GEN Finance Integrations",
+       "None",
+       "Get only"
+      ],
+      [
+       "Process: Receipt Accruals",
+       "GEN Accountant",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Process: Credit Card Files",
+       "GEN Finance Integrations",
+       "None",
+       "Get and put"
+      ],
+      [
+       "Process: Credit Card",
+       "GEN AP Specialist",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Credit Card",
+       "GEN Finance Setup Admin",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Process: Bank Statement - View",
+       "GEN Finance Integrations",
+       "None",
+       "Get and put"
+      ],
+      [
+       "Worker Data: Benefit Eligibility",
+       "GEN People Integrations",
+       "None",
+       "Get only"
+      ],
+      [
+       "Worker Data: Expense Report",
+       "GEN Manager",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Customer Maintenance",
+       "GEN Billing Specialist",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Process: Customer Request",
+       "GEN Billing Specialist",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Reports: Customer Invoice",
+       "GEN Billing Specialist",
+       "View only",
+       "None"
+      ],
+      [
+       "Reports Organization: Customer Invoice Document",
+       "GEN Accountant",
+       "View only",
+       "None"
       ]
      ]
     }
@@ -7871,7 +7948,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: suppliers and bank detail changes, supplier invoices, receipt accruals, payments, expense reports and card loads, customers, invoicing, cash and write-offs, journals, intercompany, assets, prepaids, bank reconciliation and close. HR: create position, hire with its compensation, safety check and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: suppliers and bank detail changes, supplier invoices, receipt accruals, payments, expense reports and card loads, customers, invoicing, cash and write-offs, journals, intercompany, assets, prepaids, bank reconciliation and close. HR: create position, hire with its compensation, safety check and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work: customers, invoices, credit notes, suppliers, payments and journals each need a second person.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -7968,7 +8045,7 @@
        "3",
        "Approve",
        "GEN Controller",
-       "Invoice above 50000 USD",
+       "Invoice above 50000 USD (or GBP equivalent)",
        ""
       ],
       [
@@ -8040,8 +8117,8 @@
        "2",
        "Approve",
        "GEN Collections Specialist",
-       "Credit limit above 50000 USD or payment terms longer than Net 30",
-       ""
+       "",
+       "Credit check and credit limit; the person who creates a customer cannot approve it"
       ],
       [
        "customer_invoice_event",
@@ -8049,14 +8126,22 @@
        "Initiate",
        "GEN Billing Specialist",
        "",
-       ""
+       "Intercompany fee invoices to GEN_CU_IC_UK start the delivered intercompany sub-process automatically"
       ],
       [
        "customer_invoice_event",
        "2",
        "Approve",
+       "GEN Accountant",
+       "Any credit note, or an invoice whose price differs from the sales item list price",
+       "The billing specialist cannot approve their own invoice"
+      ],
+      [
+       "customer_invoice_event",
+       "3",
+       "Approve",
        "GEN Controller",
-       "Credit note above 10000 USD",
+       "Credit note above 10000 USD (or GBP equivalent)",
        ""
       ],
       [
@@ -8096,7 +8181,7 @@
        "3",
        "Approve",
        "GEN CFO",
-       "Write-off above 25000 USD",
+       "Write-off above 25000 USD (or GBP equivalent)",
        ""
       ],
       [
@@ -8132,20 +8217,12 @@
        ""
       ],
       [
-       "customer_invoice_intercompany_event",
-       "1",
-       "Initiate",
-       "GEN Accountant",
-       "",
-       "Monthly management fee from GEN_CO_US to GEN_CO_UK"
-      ],
-      [
        "accounting_center_batch_initiation_event",
        "1",
        "Initiate",
        "GEN Finance Integrations",
        "",
-       "Payroll results and card transactions"
+       "Payroll results from each provider"
       ],
       [
        "accounting_center_detailed_journal_approval_event",
@@ -8527,9 +8604,17 @@
        "offboarding",
        "1",
        "To do",
+       "GEN Manager",
+       "",
+       "Van, tools, phone and laptop returned and signed for"
+      ],
+      [
+       "offboarding",
+       "2",
+       "To do",
        "GEN People Integrations",
        "",
-       "Accounts removed, van, tools and equipment returned, final pay sent to the payroll provider"
+       "Accounts removed in the identity provider; final pay sent to the payroll provider"
       ]
      ]
     }
@@ -8731,7 +8816,7 @@
        "Bank accounts load and statements reconcile",
        "Bank statement",
        "Bank account; period",
-       "Bank account; statement date; statement balance; ledger balance (1000-1050); unreconciled lines",
+       "Bank account; statement date; statement balance; ledger balance (1000-1020); unreconciled lines",
        "GEN Controller"
       ],
       [
@@ -8747,7 +8832,7 @@
        "Assets register from tracked spend categories and depreciate each month",
        "Business asset",
        "Company; period",
-       "Asset; spend category; cost center; cost; accumulated depreciation (1310-1370); net book value",
+       "Asset; spend category; cost center; cost; accumulated depreciation (1310-1370 and 1410); net book value",
        "GEN Accountant"
       ],
       [
@@ -8906,8 +8991,8 @@
        "Inbound",
        "Corporate card provider",
        "Card transactions for expense reports",
-       "Credit card transaction; journal source GEN_JS_CARD",
-       "Card transaction file loaded and matched to the cardholder",
+       "Credit card transaction",
+       "Card transaction file (Put_Expense_Credit_Card_Transaction) matched to the cardholder; nothing posts until the expense report is approved",
        "Daily"
       ],
       [
@@ -8991,7 +9076,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed (payroll results, card transactions) so each one can be proved and reversed on its own, plus manual and consolidation sources.",
+   "what": "One source per external feed (payroll results) so each one can be proved and reversed on its own, plus manual and consolidation sources. Card transactions are not a journal source: they post when the expense report holding them is approved.",
    "tables": [
     "accounting_center_event"
    ],
@@ -9042,13 +9127,6 @@
        "GEN_INT_PAYROLL_GL"
       ],
       [
-       "GEN_JS_CARD",
-       "Corporate card transactions",
-       "Daily card file from the card provider",
-       "One line per card transaction",
-       "GEN_INT_CARD"
-      ],
-      [
        "GEN_JS_MANUAL",
        "Manual journals",
        "Accruals and reclassifications keyed by accountants",
@@ -9073,7 +9151,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented customers across the two operating companies, so every proof report has something to show.",
+   "what": "Five invented customers across the two operating companies, one billing in euro, plus the UK company set up as the parent's intercompany customer for the management fee, so every proof report has something to show.",
    "tables": [
     "customer"
    ],
@@ -9151,10 +9229,10 @@
       ],
       [
        "GEN_CU_004",
-       "Invented Architects LLP (example)",
+       "Invented Architects Ltd (example)",
        "GEN_CO_UK",
        "GEN_RG_UK_SOUTH",
-       "GBP",
+       "EUR",
        "Net 30",
        "Key account"
       ],
@@ -9166,6 +9244,15 @@
        "USD",
        "Due on receipt",
        "Standard"
+      ],
+      [
+       "GEN_CU_IC_UK",
+       "Example Works UK Ltd as customer",
+       "GEN_CO_US",
+       "GEN_RG_UKI",
+       "USD",
+       "Due on receipt",
+       "Intercompany"
       ]
      ]
     }
@@ -9179,7 +9266,7 @@
    "tb": "finance_core.suppliers",
    "kind": "proof",
    "operation": "Resource_Management.Submit_Supplier",
-   "what": "Six invented suppliers, one of each category plus the parent set up as a supplier to the UK company, so supplier invoices, payments and the payables ageing have something to show. In production suppliers come through a supplier request.",
+   "what": "Six invented suppliers: two equipment manufacturers, an installation subcontractor, a freight company, a landlord, and the parent set up as a supplier to the UK company, so supplier invoices, payments and the payables ageing have something to show. In production suppliers come through a supplier request.",
    "tables": [
     "procurement_supplier"
    ],
@@ -9775,7 +9862,7 @@
    ]
   },
   "RC-02": {
-   "how": "Customer invoice with sales items (equipment to 4000, installation to 4100, maintenance to 2100 then 4200); receipts land in 1010, auto-application clears 1100, credit control works the ageing and writes off to 6360 with controller approval.",
+   "how": "Customer invoice with sales items (equipment to 4000, installation to 4100, maintenance to 2100 then 4200); receipts land in the operating account (1000, or 1010 for euro), auto-application clears 1100, credit control works the ageing and writes off to 6360 with controller approval.",
    "bps": [
     "customer_invoice_event",
     "customer_payment_event",
@@ -9790,10 +9877,10 @@
    ]
   },
   "RC-03": {
-   "how": "Employees claim against expense items whose spend categories pick the account; the cost center manager approves, AP audits over-policy lines, the settlement run reimburses through 2060, and card transactions load daily to 2070 for the cardholder to match.",
+   "how": "Employees claim against expense items whose spend categories pick the account; card transactions load daily and wait for the cardholder to put them on an expense report; the cost center manager approves, AP audits over-policy lines, card lines post to 2070 and own-money lines to 2060, and the settlement run reimburses 2060.",
    "bps": [
-    "expense_report_event",
     "credit_card_transaction_load",
+    "expense_report_event",
     "settlement_run_event"
    ],
    "tables": [
@@ -9803,7 +9890,7 @@
    ]
   },
   "RC-04": {
-   "how": "The payroll providers send pay results each pay run to journal source GEN_JS_PAYROLL through Accounting Center: salaries to 6000 (5030 for field service cost centers), employer taxes to 6010, net pay to 2230; the payroll journal control report proves every run posted; month-end accrues unpaid days and reverses.",
+   "how": "The payroll providers send pay results each pay run to journal source GEN_JS_PAYROLL through Accounting Center: salaries to 6000 (5030 for the field service cost center), employer taxes to 6010, net pay to 2230; the payroll journal control report proves every run posted; month-end accrues unpaid days and reverses.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -9840,7 +9927,7 @@
    ]
   },
   "RC-07": {
-   "how": "The parent invoices the UK company a monthly management fee on revenue category GEN_RC_IC_FEE (4900 and 6380, through 1500 and 2400 per the intercompany profiles); balances net and settle by wire monthly; the eliminations company removes the fee and balances at consolidation.",
+   "how": "The parent invoices customer GEN_CU_IC_UK (the UK company) a monthly management fee on revenue category GEN_RC_IC_FEE; the delivered intercompany sub-process books the UK side (4900 and 6380, through 1500 and 2400 per the intercompany profiles); balances net and the UK company settles by wire from its US dollar account; the eliminations company removes the fee and balances at consolidation.",
    "bps": [
     "customer_invoice_intercompany_event",
     "accounting_journal_intercompany_event",
@@ -9895,7 +9982,7 @@
    "operations": 43,
    "domains": 83,
    "business_processes": 13,
-   "dry_run_rows": 267,
+   "dry_run_rows": 278,
    "checklist_items": 25
   },
   "gaps": [],
@@ -10176,6 +10263,6 @@
  "counts": {
   "components": 53,
   "files": 67,
-  "lines": 869
+  "lines": 882
  }
 }

@@ -2,5 +2,5 @@ Supplier category ID,Name,Who
 GEN_SUC_GOODS,Goods for resale,Manufacturers and distributors of the equipment we resell
 GEN_SUC_SUBCON,Subcontractors,Installation subcontractors; insurance and safety certificates checked before first use
 GEN_SUC_SERVICES,Business services,"Professional, IT, facilities and marketing suppliers"
-GEN_SUC_UTILITY,Utilities and landlords,Rent and utility suppliers paid by direct debit
+GEN_SUC_UTILITY,Utilities and landlords,Rent and utility suppliers paid by BACS or direct debit
 GEN_SUC_IC,Intercompany,Group companies set up as suppliers to each other

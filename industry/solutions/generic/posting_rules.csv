@@ -8,12 +8,12 @@ GEN_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1130
 GEN_PR_STANDARD,Payables,Every supplier invoice,2000
 GEN_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2010
 GEN_PR_STANDARD,Expense report payable,Every expense report,2060
-GEN_PR_STANDARD,Corporate card payable,Card transactions loaded from the card provider,2070
-GEN_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+GEN_PR_STANDARD,Corporate card payable,Approved expense report lines paid by corporate card,2070
+GEN_PR_STANDARD,Bank and cash,"Settlement from each bank account, to the cash account on bank_accounts.csv","1000 operating, 1010 foreign currency, 1020 payroll"
 GEN_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
 GEN_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1250
 GEN_PR_STANDARD,Prepaid amortisation,Prepaid spend released each month,1200 to the spend category's expense account
-GEN_PR_STANDARD,Asset depreciation,Monthly depreciation of business assets,6400 to 6440 against 1310 to 1370 by asset class
+GEN_PR_STANDARD,Asset depreciation,Monthly depreciation of business assets,6400 to 6430 against 1310 to 1370 by asset class; 6440 against 1460 for right-of-use assets; 6450 against 1410 for internal-use software
 GEN_PR_STANDARD,Asset disposal,Asset retired or sold,6460
 GEN_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
 GEN_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
@@ -22,6 +22,6 @@ GEN_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
 GEN_PR_STANDARD,Translation adjustment,Translation of GEN_CO_UK,3200
 GEN_PR_STANDARD,Retained earnings,Year-end close,3100
 GEN_PR_STANDARD,Bad debt write-off,Customer write-off,6360
-GEN_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5030 for cost centers in the cost of sales hierarchy)
+GEN_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (5030 for the installation and field service cost center GEN_CC_SVC)
 GEN_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
 GEN_PR_STANDARD,Payroll net pay,Pay results net pay,2230

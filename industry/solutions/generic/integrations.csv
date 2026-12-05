@@ -1,7 +1,7 @@
 Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
 GEN_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 or BAI2 file through the integration engine,Daily
 GEN_INT_BANK_OUT,Outbound,Banks,"Supplier, expense and refund payments",Settlement run,pain.001 or NACHA payment file through the integration engine,Each payment run
-GEN_INT_CARD,Inbound,Corporate card provider,Card transactions for expense reports,Credit card transaction; journal source GEN_JS_CARD,Card transaction file loaded and matched to the cardholder,Daily
+GEN_INT_CARD,Inbound,Corporate card provider,Card transactions for expense reports,Credit card transaction,Card transaction file (Put_Expense_Credit_Card_Transaction) matched to the cardholder; nothing posts until the expense report is approved,Daily
 GEN_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
 GEN_INT_INVOICE_OUT,Outbound,Customers by email,Invoices and statements as PDF,Customer invoice,Invoice delivery by email,Daily
 GEN_INT_SUPPLIER_INVOICES,Inbound,Invoice scanning service,Supplier invoices read from PDFs,Supplier invoice,Supplier invoice web service into the AP work queue,Hourly

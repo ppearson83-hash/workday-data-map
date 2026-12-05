@@ -752,7 +752,7 @@
     "Cash_Management.Put_Financial_Institution",
     "Cash_Management.Put_Bank_Account"
    ],
-   "what": "One bank in each country and four accounts: operating accounts in each company, the US payroll funding account, and a UK euro account for Irish customers that is revalued at month-end. Each account names its company, currency, payment type and cash ledger account; statements load daily and reconcile against it.",
+   "what": "One bank in each country and five accounts: an operating account in each company (1000), the US payroll funding account (1020), and the UK company's euro account for customers in Ireland and US dollar account for the intercompany settlement (1010), both revalued at month-end. Each account names its company, currency, payment type and cash ledger account; statements load daily and reconcile against it.",
    "tables": [
     "financial_institution",
     "bank_account"
@@ -1583,7 +1583,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Six role-based finance groups constrained to their companies or cost centers, five role-based HR groups, seven user-based groups and two integration groups. The supplier data steward cannot enter or pay invoices.",
+   "what": "Six role-based finance groups constrained to their companies or cost centers, five role-based HR groups, eight user-based groups and two integration groups. The supplier data steward cannot enter or pay invoices, and no integration can change suppliers.",
    "tables": [
     "security_group"
    ],
@@ -1646,7 +1646,7 @@
    "file": "business_processes.csv",
    "method": "guided",
    "tb": "business_processes.bp_definitions",
-   "what": "Finance: suppliers and bank detail changes, supplier invoices, receipt accruals, payments, expense reports and card loads, customers, invoicing, cash and write-offs, journals, intercompany, assets, prepaids, bank reconciliation and close. HR: create position, hire with its compensation, safety check and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work.",
+   "what": "Finance: suppliers and bank detail changes, supplier invoices, receipt accruals, payments, expense reports and card loads, customers, invoicing, cash and write-offs, journals, intercompany, assets, prepaids, bank reconciliation and close. HR: create position, hire with its compensation, safety check and onboarding, job and pay changes, one-time payments, time off, leave and return, reviews and goals, contingent workers, termination and offboarding. Each has who starts it, who approves it and when an extra approval applies. Nobody approves their own work: customers, invoices, credit notes, suppliers, payments and journals each need a second person.",
    "tables": [
     "business_process_definition",
     "workflow_step",
@@ -1804,7 +1804,7 @@
    "title": "Journal sources",
    "file": "journal_sources.csv",
    "method": "api",
-   "what": "One source per external feed (payroll results, card transactions) so each one can be proved and reversed on its own, plus manual and consolidation sources.",
+   "what": "One source per external feed (payroll results) so each one can be proved and reversed on its own, plus manual and consolidation sources. Card transactions are not a journal source: they post when the expense report holding them is approved.",
    "tables": [
     "accounting_center_event"
    ],
@@ -1843,7 +1843,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Five invented customers across the two operating companies, so every proof report has something to show.",
+   "what": "Five invented customers across the two operating companies, one billing in euro, plus the UK company set up as the parent's intercompany customer for the management fee, so every proof report has something to show.",
    "tables": [
     "customer"
    ],
@@ -1887,7 +1887,7 @@
    "tb": "finance_core.suppliers",
    "kind": "proof",
    "operation": "Resource_Management.Submit_Supplier",
-   "what": "Six invented suppliers, one of each category plus the parent set up as a supplier to the UK company, so supplier invoices, payments and the payables ageing have something to show. In production suppliers come through a supplier request.",
+   "what": "Six invented suppliers: two equipment manufacturers, an installation subcontractor, a freight company, a landlord, and the parent set up as a supplier to the UK company, so supplier invoices, payments and the payables ageing have something to show. In production suppliers come through a supplier request.",
    "tables": [
     "procurement_supplier"
    ],
@@ -2062,7 +2062,7 @@
    ]
   },
   "RC-02": {
-   "how": "Customer invoice with sales items (equipment to 4000, installation to 4100, maintenance to 2100 then 4200); receipts land in 1010, auto-application clears 1100, credit control works the ageing and writes off to 6360 with controller approval.",
+   "how": "Customer invoice with sales items (equipment to 4000, installation to 4100, maintenance to 2100 then 4200); receipts land in the operating account (1000, or 1010 for euro), auto-application clears 1100, credit control works the ageing and writes off to 6360 with controller approval.",
    "bps": [
     "customer_invoice_event",
     "customer_payment_event",
@@ -2077,10 +2077,10 @@
    ]
   },
   "RC-03": {
-   "how": "Employees claim against expense items whose spend categories pick the account; the cost center manager approves, AP audits over-policy lines, the settlement run reimburses through 2060, and card transactions load daily to 2070 for the cardholder to match.",
+   "how": "Employees claim against expense items whose spend categories pick the account; card transactions load daily and wait for the cardholder to put them on an expense report; the cost center manager approves, AP audits over-policy lines, card lines post to 2070 and own-money lines to 2060, and the settlement run reimburses 2060.",
    "bps": [
-    "expense_report_event",
     "credit_card_transaction_load",
+    "expense_report_event",
     "settlement_run_event"
    ],
    "tables": [
@@ -2090,7 +2090,7 @@
    ]
   },
   "RC-04": {
-   "how": "The payroll providers send pay results each pay run to journal source GEN_JS_PAYROLL through Accounting Center: salaries to 6000 (5030 for field service cost centers), employer taxes to 6010, net pay to 2230; the payroll journal control report proves every run posted; month-end accrues unpaid days and reverses.",
+   "how": "The payroll providers send pay results each pay run to journal source GEN_JS_PAYROLL through Accounting Center: salaries to 6000 (5030 for the field service cost center), employer taxes to 6010, net pay to 2230; the payroll journal control report proves every run posted; month-end accrues unpaid days and reverses.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -2127,7 +2127,7 @@
    ]
   },
   "RC-07": {
-   "how": "The parent invoices the UK company a monthly management fee on revenue category GEN_RC_IC_FEE (4900 and 6380, through 1500 and 2400 per the intercompany profiles); balances net and settle by wire monthly; the eliminations company removes the fee and balances at consolidation.",
+   "how": "The parent invoices customer GEN_CU_IC_UK (the UK company) a monthly management fee on revenue category GEN_RC_IC_FEE; the delivered intercompany sub-process books the UK side (4900 and 6380, through 1500 and 2400 per the intercompany profiles); balances net and the UK company settles by wire from its US dollar account; the eliminations company removes the fee and balances at consolidation.",
    "bps": [
     "customer_invoice_intercompany_event",
     "accounting_journal_intercompany_event",

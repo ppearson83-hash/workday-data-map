@@ -143,7 +143,6 @@ Set Up: Supplier Accounts,GEN Finance Setup Admin,View and modify,None
 Set Up: Supplier Accounts,GEN Tenant Build Team,View and modify,None
 Set Up: Supplier Maintenance,GEN Supplier Data Steward,View and modify,None
 Set Up: Supplier Maintenance,GEN Tenant Build Team,View and modify,None
-Set Up: Supplier Maintenance,GEN Finance Integrations,None,Get and put
 View: Supplier,GEN AP Specialist,View only,None
 View: Supplier,GEN Finance Auditor,View only,None
 Reports: Supplier,GEN AP Specialist,View only,None
@@ -167,3 +166,15 @@ Set Up: Currency Rates,GEN Finance Integrations,None,Get and put
 Person Data: Certifications,GEN Safety Lead,View and modify,None
 Person Data: Certifications,GEN HR Partner,View only,None
 Person Data: Licenses,GEN Safety Lead,View and modify,None
+View: Supplier,GEN Finance Integrations,None,Get only
+Process: Receipt Accruals,GEN Accountant,View and modify,None
+Process: Credit Card Files,GEN Finance Integrations,None,Get and put
+Process: Credit Card,GEN AP Specialist,View and modify,None
+Set Up: Credit Card,GEN Finance Setup Admin,View and modify,None
+Process: Bank Statement - View,GEN Finance Integrations,None,Get and put
+Worker Data: Benefit Eligibility,GEN People Integrations,None,Get only
+Worker Data: Expense Report,GEN Manager,View and modify,None
+Set Up: Customer Maintenance,GEN Billing Specialist,View and modify,None
+Process: Customer Request,GEN Billing Specialist,View and modify,None
+Reports: Customer Invoice,GEN Billing Specialist,View only,None
+Reports Organization: Customer Invoice Document,GEN Accountant,View only,None

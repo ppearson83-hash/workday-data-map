@@ -19,7 +19,7 @@ GEN_S_COS,Cost of sales,GEN_S_PL,Income statement
 GEN_S_OPEX,Operating expenses,GEN_S_PL,Income statement
 GEN_S_PEOPLE,People costs,GEN_S_OPEX,Income statement
 GEN_S_SELL,Selling and marketing,GEN_S_OPEX,Income statement
-GEN_S_PREM,Premises and technology,GEN_S_OPEX,Income statement
+GEN_S_PREM,"Premises, vehicles and technology",GEN_S_OPEX,Income statement
 GEN_S_ADMIN,General and administrative,GEN_S_OPEX,Income statement
 GEN_S_DA,Depreciation and amortisation,GEN_S_OPEX,Income statement
 GEN_S_OTHER,Other income and expense,GEN_S_PL,Income statement

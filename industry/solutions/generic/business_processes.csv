@@ -5,29 +5,29 @@ supplier_change_event,1,Initiate,GEN Supplier Data Steward,,
 supplier_change_event,2,Approve,GEN Controller,Bank details change,Call-back to a known contact before the change is approved
 supplier_invoice_event,1,Initiate,GEN AP Specialist,,Invoices from the scanning service arrive in the AP work queue
 supplier_invoice_event,2,Approve,GEN Cost Center Manager,Invoice is not matched to a purchase order or receipt,
-supplier_invoice_event,3,Approve,GEN Controller,Invoice above 50000 USD,
+supplier_invoice_event,3,Approve,GEN Controller,Invoice above 50000 USD (or GBP equivalent),
 receipt_accrual_event,1,Initiate,GEN Accountant,,Month-end accrual of goods and services received not invoiced
 settlement_run_event,1,Initiate,GEN AP Specialist,,
 settlement_run_event,2,Approve,GEN Controller,,Separation of duties: the person who sets up suppliers cannot run or approve payments
-expense_report_event,1,Initiate,GEN Manager,,"Employees submit their own through the delivered Employee As Self initiator; this row lets managers submit for their team"
+expense_report_event,1,Initiate,GEN Manager,,Employees submit their own through the delivered Employee As Self initiator; this row lets managers submit for their team
 expense_report_event,2,Approve,GEN Cost Center Manager,,
 expense_report_event,3,Approve,GEN AP Specialist,Any line over policy or without a receipt,
 credit_card_transaction_load,1,Initiate,GEN Finance Integrations,,Daily card file from the card provider
 customer_event,1,Initiate,GEN Billing Specialist,,
-customer_event,2,Approve,GEN Collections Specialist,Credit limit above 50000 USD or payment terms longer than Net 30,
-customer_invoice_event,1,Initiate,GEN Billing Specialist,,
-customer_invoice_event,2,Approve,GEN Controller,Credit note above 10000 USD,
+customer_event,2,Approve,GEN Collections Specialist,,Credit check and credit limit; the person who creates a customer cannot approve it
+customer_invoice_event,1,Initiate,GEN Billing Specialist,,Intercompany fee invoices to GEN_CU_IC_UK start the delivered intercompany sub-process automatically
+customer_invoice_event,2,Approve,GEN Accountant,"Any credit note, or an invoice whose price differs from the sales item list price",The billing specialist cannot approve their own invoice
+customer_invoice_event,3,Approve,GEN Controller,Credit note above 10000 USD (or GBP equivalent),
 customer_payment_event,1,Initiate,GEN Collections Specialist,,
 customer_payment_application_event,1,Initiate,GEN Collections Specialist,,
 bad_debt_write_off_event,1,Initiate,GEN Collections Specialist,,
 bad_debt_write_off_event,2,Approve,GEN Controller,,
-bad_debt_write_off_event,3,Approve,GEN CFO,Write-off above 25000 USD,
+bad_debt_write_off_event,3,Approve,GEN CFO,Write-off above 25000 USD (or GBP equivalent),
 accounting_journal_event,1,Initiate,GEN Accountant,,
 accounting_journal_event,2,Approve,GEN Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
 accounting_journal_intercompany_event,1,Initiate,GEN Accountant,,
 accounting_journal_intercompany_event,2,Approve,GEN Controller,,
-customer_invoice_intercompany_event,1,Initiate,GEN Accountant,,Monthly management fee from GEN_CO_US to GEN_CO_UK
-accounting_center_batch_initiation_event,1,Initiate,GEN Finance Integrations,,Payroll results and card transactions
+accounting_center_batch_initiation_event,1,Initiate,GEN Finance Integrations,,Payroll results from each provider
 accounting_center_detailed_journal_approval_event,1,Approve,GEN Accountant,Batch from GEN_JS_PAYROLL fails its control total,
 asset_registration_event,1,Initiate,GEN Accountant,,Assets created from supplier invoice lines whose spend category is tracked as an asset
 depreciate_assets,1,Initiate,GEN Accountant,,
@@ -75,4 +75,5 @@ contract_contingent_worker,1,Initiate,GEN Manager,,
 contract_contingent_worker,2,Approve,GEN HR Partner,,Contract end date and supplier are required
 termination,1,Initiate,GEN HR Partner,,Managers ask through the HR partner; involuntary reasons in the UK need a documented fair process first
 termination,2,Approve,GEN Compensation Partner,Severance above notice pay,
-offboarding,1,To do,GEN People Integrations,,"Accounts removed, van, tools and equipment returned, final pay sent to the payroll provider"
+offboarding,1,To do,GEN Manager,,"Van, tools, phone and laptop returned and signed for"
+offboarding,2,To do,GEN People Integrations,,Accounts removed in the identity provider; final pay sent to the payroll provider
