@@ -333,6 +333,26 @@
       }
     },
     {
+      "type": "contract.document_read",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A draft contract was written from a statement of work's page text: every value it bills by was checked against a quote on its page, and the server scanned the pages for non-standard terms the reader left out (PSA-014).",
+      "example": {
+        "file_name": "sow_3_mixed_holdback.pdf",
+        "sha256": "9f2c0d6e4b8a7c1e3f5a9b2d4c6e8f0a1b3d5c7e9f1a2b4c6d8e0f2a4b6c8d0e",
+        "pages": 1,
+        "checked_values": 11,
+        "flagged_terms": 3,
+        "found_by_server_scan": 0
+      },
+      "system": "psa 0021 contract from document (draft_contract_from_document)",
+      "dataschema": "urn:tenant-atlas:events:contract.document_read:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "contract.draft_written",
       "version": 1,
       "emitted_by": "system",
@@ -369,6 +389,22 @@
       },
       "system": "psa 0018 contract drafting (set_contract_margin_floor)",
       "dataschema": "urn:tenant-atlas:events:contract.margin_floor_set:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "contract.terms_acknowledged",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "customer_contract",
+      "description": "A billing admin who did not draft it acknowledged the flagged terms of a draft read from a statement of work, which it needs before activation (PSA-014).",
+      "example": {
+        "flagged_terms": 3,
+        "note": "Holdback and net 45 agreed with the customer"
+      },
+      "system": "psa 0021 contract from document (acknowledge_contract_terms)",
+      "dataschema": "urn:tenant-atlas:events:contract.terms_acknowledged:v1",
       "data_schema": {
         "type": "object"
       }
@@ -1262,6 +1298,22 @@
       },
       "system": "core 0010 leave_request_submit",
       "dataschema": "urn:tenant-atlas:events:leave.requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "migration.inflight",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A job change still awaiting approval in Workday at cutover was carried into the approvals inbox (INT-026).",
+      "example": {
+        "workday_id": "JOB-1",
+        "workday_kind": "job_change"
+      },
+      "system": "core 0062 core_load_inflight",
+      "dataschema": "urn:tenant-atlas:events:migration.inflight:v1",
       "data_schema": {
         "type": "object"
       }

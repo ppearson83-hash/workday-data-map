@@ -123,6 +123,7 @@ forecast_alert_state,,gap,PSA-009: drift alert state is not stored in the catalo
 contract_margin_floor,,gap,PSA-014: floor margins are not stored in the catalog
 contract_version,customer_contract,merged,PSA-014: prior versions of a contract (Workday keeps amendment history on the contract)
 revenue_recognition,revenue_recognition_installment,merged,PSA-008: revenue recognised per contract line and period; the installments it recognises are on the schedule engine
+contract_source_document,customer_contract,gap,PSA-014: Workday keeps contract documents as attachments; the page text and citations are not in the catalog
 expense_rule,,gap,GAP - PSA-012: expense policy rules as rows; Workday expense rules are configuration with no catalog table.
 expense_category_hint,,gap,GAP - PSA-012: merchant words that suggest an expense item; no catalog table.
 expense_approval_policy,,gap,GAP - PSA-012: the SEC-002 autonomy tier for approving expense reports; no catalog table.
