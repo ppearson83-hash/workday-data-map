@@ -12366,7 +12366,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

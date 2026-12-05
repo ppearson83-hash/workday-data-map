@@ -5122,7 +5122,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
-P2 · value 3 · effort L · build · status in_progress
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.
 
