@@ -414,7 +414,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-012",
@@ -515,7 +515,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-015",

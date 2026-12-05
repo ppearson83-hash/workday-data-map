@@ -1,0 +1,9 @@
+Blue Door Cafe
+Austin, TX
+11/03/2026  12:41
+2 Sandwich      18.50
+1 Coffee         4.25
+Subtotal        22.75
+Tax              1.88
+Total          $24.63
+Thank you!

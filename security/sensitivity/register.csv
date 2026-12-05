@@ -671,6 +671,11 @@ psa,expense_line,memo,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,attributes,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,created_at,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,updated_at,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_line,receipt_hash,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_line,extracted,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_line,extracted_by,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_line,policy_result,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_line,status,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_report,id,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_report,employment_id,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_report,company_id,employment,Worker expenses.,blueprint/psa/schema.sql
@@ -2097,6 +2102,20 @@ finance,fin_close_pack,approved_by,internal,"FIN-009 close checklist and close p
 finance,fin_close_pack,approved_at,internal,"FIN-009 close checklist and close pack: tasks, sign-offs, evidence and figures from the trial balance; no personal data beyond who signed.",blueprint/finance/schema.sql
 finance,period_control_setting,close_needs_second_controller,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql
 finance,period_control_setting,checked_tasks_need_check,internal,"FIN-035 per-company close control setting; no personal data.",blueprint/finance/schema.sql
+psa,contract_source_document,id,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,contract_id,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,file_name,internal,"A customer's statement of work: commercial terms, rates and clauses (business data, like the contract). No pay or personal data.",blueprint/psa/schema.sql
+psa,contract_source_document,sha256,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,page_count,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,pages,internal,"A customer's statement of work: commercial terms, rates and clauses (business data, like the contract). No pay or personal data.",blueprint/psa/schema.sql
+psa,contract_source_document,citations,internal,"A customer's statement of work: commercial terms, rates and clauses (business data, like the contract). No pay or personal data.",blueprint/psa/schema.sql
+psa,contract_source_document,terms,internal,"A customer's statement of work: commercial terms, rates and clauses (business data, like the contract). No pay or personal data.",blueprint/psa/schema.sql
+psa,contract_source_document,read_by,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,read_via_agent,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,terms_acknowledged_by,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,terms_acknowledged_at,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
+psa,contract_source_document,acknowledgement_note,internal,"A customer's statement of work: commercial terms, rates and clauses (business data, like the contract). No pay or personal data.",blueprint/psa/schema.sql
+psa,contract_source_document,created_at,internal,"Who read a statement of work into a contract and acknowledged its terms, and the document's id: work identity only.",blueprint/psa/schema.sql
 core,environment_gate,id,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,environment_gate,name,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,environment_gate,tier,internal,"SEC-014 production gate: what this database is, its named owner and the owner's dated attestations (region, DPA, admin MFA, synthetic lower environments); owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
@@ -2116,6 +2135,51 @@ core,gate_evidence,detail,internal,"SEC-014 production gate evidence: backups, r
 core,gate_evidence,recorded_by,internal,"SEC-014 production gate evidence: backups, restore drills, service-role key scans and tier changes, as counts, hashes and timestamps; append-only, owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,gate_evidence,event_id,internal,"SEC-014 production gate evidence: backups, restore drills, service-role key scans and tier changes, as counts, hashes and timestamps; append-only, owner writes, auditor reads.",blueprint/core/migrations/0061_production_gate.sql
 core,gate_writing,xact,internal,"SEC-014: marker set while the production gate writes its gate.evidence event; transaction ids only, never granted.",blueprint/core/migrations/0061_production_gate.sql
+psa,expense_rule,rule_key,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,version,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,name,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,params,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,reason_template,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,advice_template,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,active,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,created_at,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_rule,updated_at,internal,"Expense policy rules (wording and limits), no personal data.",blueprint/psa/schema.sql
+psa,expense_category_hint,keyword,internal,"Merchant words that suggest an expense category, no personal data.",blueprint/psa/schema.sql
+psa,expense_category_hint,category,internal,"Merchant words that suggest an expense category, no personal data.",blueprint/psa/schema.sql
+psa,expense_category_hint,created_at,internal,"Merchant words that suggest an expense category, no personal data.",blueprint/psa/schema.sql
+psa,expense_category_hint,updated_at,internal,"Merchant words that suggest an expense category, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,command_id,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,tier,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,rule_id,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,rule_version,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,threshold,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,amount_limit,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,accountable_role,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,exception_route,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,review_sample_rate,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,switched_off,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,created_at,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval_policy,updated_at,internal,"Autonomy policy for approving expenses, no personal data.",blueprint/psa/schema.sql
+psa,expense_approval,id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,expense_report_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,bp_instance_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,bp_task_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,outcome,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,checks,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,report_total,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,rule_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,rule_version,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,rule_reason,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,amount_limit,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,exception_person_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,decided_by,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,on_behalf_of_person_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,decided_at,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,reason,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,sampled,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,sample_task_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,created_at,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+psa,expense_approval,updated_at,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
 core,merit_budget_hook,id,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_budget_hook,handler,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_budget_hook,purpose,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql

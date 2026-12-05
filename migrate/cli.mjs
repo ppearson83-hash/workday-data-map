@@ -22,6 +22,7 @@ import { STAGED_TABLES, READERS } from './src/stage.js';
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { inflightExtract } from './src/inflight.js';
 import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
@@ -40,6 +41,7 @@ export async function run(command, args, env = process.env) {
   // MIGRATE_SETTINGS is optional JSON of the tenant settings (a secret in GitHub Actions); explicit environment variables win.
   // An unset GitHub secret arrives as '', which must not hide a value kept in MIGRATE_SETTINGS.
   if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...Object.fromEntries(Object.entries(env).filter(([, v]) => v !== '')) };
+  // MIGRATION RULE MIG-02 (migrate/PLAYBOOK.md)
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
@@ -80,6 +82,7 @@ export async function run(command, args, env = process.env) {
       if (args['run-id'] === true) { const err = new Error('--run-id needs a value'); err.code = 'run_id_required'; throw err; }
       return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
     }
+    case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
     case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
@@ -131,6 +134,7 @@ export function emit(r, env = process.env) {
   if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  // MIGRATION RULE MIG-13 (migrate/PLAYBOOK.md)
   return { ...publicCopy(r), sealed: true };
 }
 // A failure prints the HTTP status and code only; the message can quote tenant names, hosts or record values.

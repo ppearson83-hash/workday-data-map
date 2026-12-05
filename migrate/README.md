@@ -3,6 +3,7 @@
 Copies a Workday company into Dynamics 365 Business Central: setup and master data first, then the
 general ledger history one period at a time in date order, reconciling each period before the next.
 Everything that varies is in `config/pipeline.json`; the runtime under `src/` is generic. No AI at run time.
+The rules every migration follows and the lessons from this one, for whoever adds the next target: `PLAYBOOK.md` (INT-033).
 
 Status: ledger setup and G/L history have run end to end against a sandbox company. Sources in the config
 marked `verified: false` (customers, vendors, currencies) have not yet been run against a tenant.
@@ -51,6 +52,7 @@ node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node migrate/cli.mjs approvals                     # plan only: approval workflows and a cannot-map report
 node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node migrate/cli.mjs stage --entity account --run-id <id>     # INT-023: extract once into the private staging store
+node migrate/cli.mjs cutover-extract --run-id <id>           # INT-026: open approvals and delegations at cutover, into the private store (cutover/README.md)
 node migrate/cli.mjs setup --from-run <staging run>             # the chart of accounts from that staged copy
 node --test migrate/test/migrate.test.js
 ```
