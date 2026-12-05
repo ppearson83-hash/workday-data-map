@@ -227,13 +227,19 @@ def test_a_load_cannot_confirm_items_write_reassignments_or_record_terminations(
 
 
 def test_a_leaver_decides_nothing_and_their_pending_changes_and_delegations_end(w):
-    # 18 hands their approvals to 46. 7 asks for a raise for 43 (waiting on 18) and a later one for 46 (waiting on 18).
-    r = w.as_(18, f"select inbox_delegate('{pid(46)}', current_date - 1, current_date + 30, null);")
-    assert r.returncode == 0, r.stderr
+    # 18 leaves in two days (approved above). A raise 7 asks for 43 would wait on 18: it moves to 6 at once, on record.
     pay43 = w.event(7, 'request_compensation_change', {'employment_id': emp(43), 'effective_date': day(40), 'component': 'base',
                                                        'pay': {'amount': 40900, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'},
                     dry_run=False)['bp_instance_id']
     t43 = w.task(pay43, 'manager_approval')
+    assert w.val(f"select assignee_person_id || ' ' || normal_assignee_person_id from bp_task where id = '{t43}'") == f'{pid(6)} {pid(18)}'
+    assert w.val(f"select to_person_id from task_reassignment where bp_task_id = '{t43}'") == pid(6)
+    # 18 may delegate only up to the last day.
+    r = w.as_(18, f"select inbox_delegate('{pid(47)}', current_date, current_date + 30, null);")
+    assert r.returncode and 'must end by then' in r.stderr, r.stdout + r.stderr
+    # 6 hands their approvals to 46; 7 asks for a later raise for 46 (it reaches 6 too).
+    r = w.as_(6, f"select inbox_delegate('{pid(46)}', current_date - 1, current_date + 30, null);")
+    assert r.returncode == 0, r.stderr
     pay46 = w.event(7, 'request_compensation_change', {'employment_id': emp(46), 'effective_date': day(40), 'component': 'base',
                                                        'pay': {'amount': 43000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'},
                     dry_run=False)['bp_instance_id']
@@ -261,7 +267,7 @@ def test_a_leaver_decides_nothing_and_their_pending_changes_and_delegations_end(
     finally:
         w.sql(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid(46)}'")
     assert w.val(f"select status from bp_task where id = '{t43}'") == 'open'
-    w.decide(18, t43, 'denied')
+    w.decide(6, t43, 'denied')
 
 
 def test_a_task_is_reassigned_only_to_someone_the_process_allows(w):
@@ -269,10 +275,14 @@ def test_a_task_is_reassigned_only_to_someone_the_process_allows(w):
     pay = w.event(7, 'request_compensation_change', {'employment_id': emp(47), 'effective_date': day(40), 'component': 'base',
                                                      'pay': {'amount': 60000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment',
                                                      'reason': 'test'}, dry_run=False)['bp_instance_id']
-    w.decide(18, w.task(pay, 'manager_approval'))
+    mgr = w.task(pay, 'manager_approval')
     review = w.task(pay, 'pay_review')
     refusal = lambda n: w.val(f"select hr_task_take_refusal('{review}', '{pid(n)}')")
-    assert refusal(18) == 'already decided another step of the process'
+    # The manager step went to 6 (18 is leaving). Holding it, or having decided it, rules 6 out of the pay review.
+    assert w.val(f"select assignee_person_id from bp_task where id = '{mgr}'") == pid(6)
+    assert refusal(6) == 'holds or decided another step of the process'
+    w.decide(6, mgr)
+    assert refusal(6) == 'holds or decided another step of the process'
     assert refusal(7) == 'the requester or the person it is about'
     assert refusal(47) == 'the requester or the person it is about'
     assert refusal(46) == 'not working here today'
@@ -288,10 +298,28 @@ def test_checklists_and_reassignments_are_seen_only_by_their_people(w):
          f"(select count(*) from checklist_item i join checklist c on c.id = i.checklist_id where c.employment_id = '{emp(18)}') || ' ' || "
          f"(select count(*) from task_reassignment where from_person_id = '{pid(18)}') || ' ' || "
          f"(select count(*) from checklist_view('{emp(18)}'));")
-    assert w.ok(7, q) == '1 5 1 5'
-    assert w.ok(6, q).startswith('1 5 1')
+    moved = w.val(f"select count(*) from task_reassignment where from_person_id = '{pid(18)}'")
+    assert int(moved) >= 1
+    assert w.ok(7, q) == f'1 5 {moved} 5'
+    assert w.ok(6, q).startswith(f'1 5 {moved}')
     assert w.ok(19, q) == '0 0 0 0'
     assert w.ok(19, "select count(*) from checklist_overdue();") == '0'
     r = w.sql(f"begin; set local role {w.login}; set local request.jwt.claims = '{{\"sub\": \"{uuid.uuid4()}\"}}'; "
               f"select (select count(*) from checklist) + (select count(*) from checklist_item) + (select count(*) from task_reassignment); rollback;")
     assert r.stdout.strip() == '0'
+
+
+def test_a_leavers_merit_line_is_dropped_and_the_cycle_goes_on(w):
+    # 6 opens a merit cycle over team 18 with a raise for 45; 45 then leaves before the cycle takes effect.
+    cycle = w.ok(6, f"select merit_cycle_open('{uid('sup', 18)}', '{day(60)}');")
+    assert w.as_(6, f"select merit_line_set('{cycle}', '{emp(45)}', 45000);").returncode == 0
+    assert w.as_(6, f"select merit_line_set('{cycle}', '{emp(44)}', 52000);").returncode == 0
+    inp = term(45, day(10), day(-20))
+    p = w.event(7, TERM, inp)
+    assert [x['cycle_id'] for x in p['merit_lines_to_drop']] == [cycle]
+    inst = w.event(7, TERM, inp, dry_run=False)['bp_instance_id']
+    w.decide(8, w.task(inst, 'hr_review'))
+    assert w.val(f"select status from bp_instance where id = '{inst}'") == 'completed'
+    assert w.val(f"select coalesce(proposed_amount::text, 'none') from merit_line where cycle_id = '{cycle}' and employment_id = '{emp(45)}'") == 'none'
+    assert w.val(f"select proposed_amount from merit_line where cycle_id = '{cycle}' and employment_id = '{emp(44)}'") == '52000.00'
+    assert w.val(f"select status from merit_cycle where id = '{cycle}'") == 'open'

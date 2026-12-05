@@ -393,7 +393,7 @@ comment on function hr_person_employed(uuid, date) is 'HR-006: whether the perso
 
 -- Why p_person may not take this open task, or null when they may. The process's own decider rules apply, so a
 -- reassigned task never lands with someone who could not decide it: not the initiator or the subject, someone who
--- works here today, nobody who already decided another step of the process (a second person means a second person),
+-- works here today, nobody who holds or already decided another step of the process (a second person means a second person),
 -- and for a merit cycle nobody whose pay it changes. Later migrations add the rules of their processes.
 create function hr_task_take_refusal(p_task uuid, p_person uuid) returns text
 language plpgsql stable security definer as $$
@@ -410,9 +410,10 @@ begin
   if not hr_person_employed(p_person) then
     return 'not working here today';
   end if;
-  if exists (select 1 from bp_task x where x.bp_instance_id = i.id and x.id <> t.id and x.status = 'approved'
-             and p_person in (x.decided_by, x.on_behalf_of_person_id)) then
-    return 'already decided another step of the process';
+  if exists (select 1 from bp_task x where x.bp_instance_id = i.id and x.id <> t.id and x.step_type in ('approval', 'review')
+             and ((x.status = 'open' and x.assignee_person_id = p_person)
+                  or (x.status = 'approved' and p_person in (x.decided_by, x.on_behalf_of_person_id)))) then
+    return 'holds or decided another step of the process';
   end if;
   if i.bp_type = 'compensation_review' then
     select m.id into c from merit_cycle m where m.bp_instance_id = i.id;
@@ -494,7 +495,7 @@ language plpgsql stable security definer as $$
 declare
   inp jsonb := coalesce(p_input, '{}'); emp employment; per person; last_day date; notice date; reason termination_reason;
   warns jsonb := '[]'; route jsonb := '[]'; orgs uuid[]; st employment_status; n int; ndays int; tasks jsonb; procs jsonb; roles jsonb;
-  rv record; checklist jsonb; org uuid; about jsonb; delegs int;
+  rv record; checklist jsonb; org uuid; about jsonb; delegs int; merit jsonb;
 begin
   begin
     emp := (select e from employment e where e.id = (inp ->> 'employment_id')::uuid);
@@ -569,7 +570,13 @@ begin
   procs := (select coalesce(jsonb_agg(jsonb_build_object('bp_instance_id', i.id, 'process', i.bp_type, 'started', i.created_at)
                                         order by i.created_at), '[]')
             from bp_instance i where i.initiator_person_id = emp.person_id and i.status in ('draft', 'in_progress')
+              and i.bp_type <> 'compensation_review'
               and not exists (select 1 from bp_decision_hook k where k.bp_type = i.bp_type));
+  -- The leaver's lines in merit cycles that take effect after the last day are dropped (nothing would be left to pay).
+  merit := (select coalesce(jsonb_agg(jsonb_build_object('cycle_id', c.id, 'effective', c.effective_date) order by c.effective_date), '[]')
+            from merit_line l join merit_cycle c on c.id = l.cycle_id
+            where l.employment_id = emp.id and l.proposed_amount is not null and c.status in ('open', 'submitted')
+              and c.effective_date > last_day);
   -- Pending changes about the leaver that take effect after the last day: nothing would be left to change.
   about := (select coalesce(jsonb_agg(jsonb_build_object('bp_instance_id', x.id, 'process', x.bp_type, 'effective', x.d)
                                        order by x.created_at), '[]')
@@ -615,7 +622,7 @@ begin
     'changes', jsonb_build_array(jsonb_build_object('field', 'status', 'label', 'Status',
                                                     'from', coalesce(st.status, emp.status), 'to', 'terminated from ' || (last_day + 1))),
     'tasks_to_reassign', tasks, 'processes_to_cancel', procs, 'processes_about_to_cancel', about,
-    'delegations_to_end', delegs, 'roles_held', roles, 'offboarding', checklist,
+    'delegations_to_end', delegs, 'merit_lines_to_drop', merit, 'roles_held', roles, 'offboarding', checklist,
     'outbox', jsonb_build_array('provision.account_close', 'payroll.final_pay'),
     'route', route, 'warnings', warns,
     'blocked', exists (select 1 from jsonb_array_elements(warns) w where w ->> 'severity' = 'error'),
@@ -685,12 +692,20 @@ begin
   -- (0039; a time sheet still needs approving for final pay), and changes about the leaver dated after the last day.
   for t in select x.id from bp_instance x
            where x.status in ('draft', 'in_progress') and x.id <> i.id
-             and ((x.initiator_person_id = per and not exists (select 1 from bp_decision_hook k where k.bp_type = x.bp_type))
+             and ((x.initiator_person_id = per and x.bp_type <> 'compensation_review'
+                   and not exists (select 1 from bp_decision_hook k where k.bp_type = x.bp_type))
                   or x.id in (select (a ->> 'bp_instance_id')::uuid from jsonb_array_elements(plan -> 'processes_about_to_cancel') a))
            for update loop
     update bp_task set status = 'cancelled' where bp_instance_id = t.id and status = 'open';
     update bp_instance set status = 'cancelled' where id = t.id;
   end loop;
+  -- The leaver's merit lines dated after the last day are dropped; the cycle itself goes on for everyone else (a merit
+  -- cycle the leaver opened is not cancelled either: it is other people's pay, and a step sent back to the opener is
+  -- moved like any task that reaches a leaver).
+  update merit_line l set proposed_amount = null, note = 'Dropped: the worker leaves on ' || d || '.', set_at = now()
+  from merit_cycle c
+  where c.id = l.cycle_id and l.employment_id = emp and l.proposed_amount is not null and c.status in ('open', 'submitted')
+    and c.effective_date > d;
   -- Payments dated after the last day are withdrawn (a terminated employment is not paid them).
   update one_time_payment set recorded_during = tstzrange(lower(recorded_during), now())
   where employment_id = emp and pay_date > d and upper_inf(recorded_during);
@@ -887,9 +902,68 @@ begin
   from task_delegation d
   where d.delegate_person_id = p_person and d.delegator_person_id = t.assignee_person_id and d.revoked_at is null
     and d.valid_during @> p_on and (d.bp_types is null or i.bp_type = any (d.bp_types))
+    and hr_person_employed(d.delegator_person_id, p_on)
   order by d.id limit 1;
   allowed := delegation_id is not null;
 end $$;
+
+-- Someone whose termination is approved and whose last day is today or later, with no other employment going on:
+-- their employment and the worker.terminated event.
+create function hr_person_leaving(p_person uuid, out employment_id uuid, out event_id bigint, out last_day date)
+language sql stable security definer as $$
+  select e.id, ev.id, ev.effective_date from employment e
+  join event_log ev on ev.subject_type = 'employment' and ev.subject_id = e.id and ev.event_type = 'worker.terminated'
+  where e.person_id = p_person and ev.effective_date >= current_date
+    and not exists (select 1 from employment o where o.person_id = p_person and o.id <> e.id and o.status in ('active', 'on_leave')
+                    and not exists (select 1 from event_log x where x.subject_type = 'employment' and x.subject_id = o.id
+                                                             and x.event_type = 'worker.terminated'))
+  order by ev.id desc limit 1
+$$;
+comment on function hr_person_leaving(uuid) is 'HR-006: the employment, termination event and last day of someone whose approved termination is still ahead (or today); no rows otherwise.';
+
+-- A task that reaches a leaver after their termination was approved moves at once, as their open tasks did at the
+-- approval: otherwise it would wait with them and be stranded after the last day.
+create function hr_task_to_leaver() returns trigger language plpgsql security definer as $$
+declare l record; who uuid; mine boolean;
+begin
+  if new.status <> 'open' or new.assignee_person_id is null then
+    return null;
+  end if;
+  select * into l from hr_person_leaving(new.assignee_person_id);
+  if l.employment_id is null then
+    return null;
+  end if;
+  who := hr_term_new_assignee(new.id, l.employment_id);
+  if who is null or who = new.assignee_person_id then
+    return null;
+  end if;
+  mine := not exists (select 1 from checklist_writing where xact = txid_current());
+  insert into checklist_writing (xact) values (txid_current()) on conflict do nothing;
+  update bp_task set assignee_person_id = who, normal_assignee_person_id = new.assignee_person_id, fallback_reason = null
+  where id = new.id;
+  insert into task_reassignment (bp_task_id, from_person_id, to_person_id, reason, event_id)
+  values (new.id, new.assignee_person_id, who, 'leaver', l.event_id);
+  if mine then
+    delete from checklist_writing where xact = txid_current();
+  end if;
+  return null;
+end $$;
+create trigger bp_task_to_leaver after insert on bp_task for each row execute function hr_task_to_leaver();
+
+-- A delegation to or from a leaver ends by their last day.
+create function hr_delegation_leaver_check() returns trigger language plpgsql security definer as $$
+declare l record;
+begin
+  for l in select x.* from (values (new.delegator_person_id), (new.delegate_person_id)) v (p)
+           cross join lateral hr_person_leaving(v.p) x where x.employment_id is not null loop
+    if upper(new.valid_during) > l.last_day + 1 then
+      raise exception 'inbox_delegate: a delegation involving someone who leaves on % must end by then', l.last_day
+        using errcode = 'check_violation';
+    end if;
+  end loop;
+  return new;
+end $$;
+create trigger task_delegation_leaver before insert on task_delegation for each row execute function hr_delegation_leaver_check();
 
 -- The 0059 event guard, plus terminations and checklist events: in a session, worker.terminated only from an
 -- approved termination (the hr_staffing_writing marker) and checklist.% only from the checklist functions (the
@@ -942,6 +1016,7 @@ do $$ declare f text; begin
                            'checklist_item_confirm(uuid, text)', 'checklist_view(uuid)', 'checklist_overdue()',
                            'hr_person_employed(uuid, date)', 'hr_task_take_refusal(uuid, uuid)',
                            'hr_term_pending_date(bp_instance)', 'inbox_access(uuid, uuid, date)', 'hr_staffing_event_guard()',
+                           'hr_person_leaving(uuid)', 'hr_task_to_leaver()', 'hr_delegation_leaver_check()',
                            'hr_term_new_assignee(uuid, uuid)', 'hr_term_plan(jsonb, uuid, boolean)',
                            'hr_term_end_rows(text, uuid, date, bigint)', 'hr_term_apply(bp_instance)',
                            'hr_event_plan_base(text, jsonb, uuid, boolean)', 'hr_event_submit(text, jsonb, boolean, text)',
