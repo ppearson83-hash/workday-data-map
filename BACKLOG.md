@@ -8859,7 +8859,7 @@ Personas: cfo, chro, cio. From wishes: . Depends on: OPM-005. Evidence: Asked fo
 
 ### OPM-007 Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Workday is run through tasks as well as business processes: pay group pay periods, period status, currency rates and organisation upkeep are recurring work with no business process, and the calendar did not show them or say which domain secures each task.
 
@@ -8893,7 +8893,7 @@ Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM
 
 ### OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.
 
