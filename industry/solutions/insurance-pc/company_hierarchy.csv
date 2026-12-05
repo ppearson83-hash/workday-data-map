@@ -1,0 +1,2 @@
+Hierarchy ID,Name,Superior,Companies
+EXC_CH_GROUP,Example Casualty Group,,EXC_CO_HOLD;EXC_CO_PC;EXC_CO_ES;EXC_CO_CA;EXC_CO_SVC;EXC_CO_ELIM

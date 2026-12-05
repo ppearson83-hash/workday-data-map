@@ -7,6 +7,7 @@ import csv, hashlib, io, json, os, subprocess, sys, uuid
 import pyarrow.parquet as pq
 import pytest, yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 from ie import build, specmodel, target_table as tt  # noqa: E402
 
 ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -178,6 +179,8 @@ def test_engine_and_staging_writer_write_identical_bytes(db, tmp_path):
                     '--out', str(tmp_path / 'db'), '--source', 'synthetic:test', '--as-of', '2026-12-01', '-d', db],
                    check=True, capture_output=True, text=True)
     assert rejected == []
+    from staging.validate import problems     # INT-029: the engine's run and the writer's both meet the one contract
+    assert problems(tmp_path / 'engine') == [] and problems(tmp_path / 'db') == []
     ref = json.loads((tmp_path / 'db' / 'manifest.json').read_text())
     a = eng['schemas']['core']['tables']['employment']
     b = ref['schemas']['core']['tables']['employment']

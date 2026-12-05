@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+IB_JS_BROKING,Broking system premium and commission events,"Premium debits, commission, introducer splits, insurer settlements and return premiums from the broking system's client ledger","One line per placement transaction, carrier, line of business and producer",IB_INT_BROKING
+IB_JS_MGA,MGA policy administration bordereaux,"Bound risks, endorsements and cancellations for each binding authority","One line per bound risk per month, by binding authority, carrier and product",IB_INT_MGA_PAS
+IB_JS_CLAIMS,Claims monies and cell claims,Claim payments received for clients; cell company paid claims and case reserves from the claims administrator,One line per claim movement,IB_INT_CLAIMS
+IB_JS_ACTUARIAL,Cell company actuarial reserves and IBNR,The appointed actuary's quarterly IBNR and unearned premium by cell and cohort,"One line per cell, line of business, underwriting year and cohort",IB_INT_ACTUARIAL
+IB_JS_IFRS17,IFRS 17 measurement engine,"Liability for remaining coverage, contractual service margin release and insurance finance results","One line per cohort and measurement component, into book IB_BK_IFRS17",IB_INT_IFRS17
+IB_JS_CUSTODY,Custodian investment income,"Coupons, dividends and fair value movements on cell company investments",One line per security per month,IB_INT_CUSTODY
+IB_JS_PAYROLL,Payroll provider results,"Gross to net by company, cost center and producer code","Summarised by account, cost center and producer",IB_INT_PAYROLL
+IB_JS_MANUAL,Manual journals (controlled),"Spreadsheet uploads by the accounting team, approved by a controller",One line per journal line,IB_INT_MANUAL

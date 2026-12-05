@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to,Start,End
+GEN_PJ_DALLAS_FITOUT,Dallas service centre fit-out,GEN_CO_US,GEN_CC_FAC,Capital,1380 then 1340 when in service,2027-02-01,2027-06-30
+GEN_PJ_FIELD_APP,Field service scheduling system,GEN_CO_US,GEN_CC_IT,Capital,1400,2027-01-01,2027-09-30
+GEN_PJ_CI,Process improvement and quality,GEN_CO_UK,GEN_CC_SVC,Expense,,2027-01-01,2027-12-31

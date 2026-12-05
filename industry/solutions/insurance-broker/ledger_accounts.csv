@@ -1,0 +1,121 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - office account (GBP),Asset,IB_S_CASH,Company,D6,The firm's own money; commission is moved here from client money only once earned and reconciled
+1010,Cash - office account (USD),Asset,IB_S_CASH,Company,D6,
+1020,Cash - payroll account,Asset,IB_S_CASH,Company,D6,
+1050,Client money - statutory trust account (GBP),Asset,IB_S_FIDCASH,Company; Carrier or market,D6,Fiduciary: premium from clients and claims from insurers held in trust; reconciled every business day against the client money requirement
+1051,Client money - statutory trust account (USD),Asset,IB_S_FIDCASH,Company; Carrier or market,D6,"Fiduciary, as 1050, for US dollar placements in the London market"
+1055,Client money - designated deposit (notice account),Asset,IB_S_FIDCASH,Company,D6,"Fiduciary; up to the limit in the client money policy, with the bank's trust acknowledgement letter on file"
+1060,Premium trust account - New York (fiduciary),Asset,IB_S_FIDCASH,Company; Binding authority,D6,"MGA premium trust account required by the state; only premium, return premium and commission may move through it"
+1061,Premium trust account - Texas (fiduciary),Asset,IB_S_FIDCASH,Company; Binding authority,D6,
+1070,Cell company - operating bank account,Asset,IB_S_CASH,Company,D6,
+1080,Cell company - investment custody account,Asset,IB_S_CELL_A,Company; IFRS 17 cohort,D6,Cash held by the custodian against cell liabilities
+1090,Cash in transit - client money transfers,Asset,IB_S_FIDCASH,Company,D7,Clears to zero each day; a balance overnight is a reconciliation break
+1100,Trade receivables - client fees,Asset,IB_S_AR,Company,D6,Fee invoices raised in Workday; premium receivable sits in 1150
+1110,Allowance for doubtful accounts (expected credit loss),Asset,IB_S_AR,Company,D5,
+1120,Unbilled fee income,Asset,IB_S_AR,Company,D5,Fee earned before it is invoiced
+1130,Unapplied cash - fee receipts,Asset,IB_S_AR,Company,D6,
+1150,Premiums receivable from clients,Asset,IB_S_INSDEBT,Company; Line of business; Carrier or market; Producer,D6,"Insurance debtor: gross premium the broker has debited to the client and not yet collected; posted from the broking system, never invoiced in Workday"
+1160,Claims receivable from insurers,Asset,IB_S_INSDEBT,Company; Carrier or market; Line of business,D6,"Claim settlements agreed by insurers and not yet received, held for clients"
+1170,Commission receivable from insurers (direct-billed),Asset,IB_S_INSDEBT,Company; Carrier or market; Producer,D6,Where the insurer bills the client directly and pays the broker its commission
+1180,Contingent and profit commission receivable,Asset,IB_S_AR,Company; Carrier or market; Binding authority,D5,Accrued from carrier agreements and binder loss ratios; trued up when the carrier statement arrives
+1190,Commission accrual - MGA binding authorities,Asset,IB_S_INSDEBT,Company; Binding authority; Carrier or market,D5,"Commission on risks bound after the bordereau cut-off, reversed when the next bordereau declares them"
+1195,Premiums receivable - MGA bound business,Asset,IB_S_INSDEBT,Company; Binding authority; Carrier or market,D6,Gross premium due from retail brokers on risks the MGA has bound; collected into the premium trust accounts
+1200,Prepaid expenses,Asset,IB_S_PREPAID,Company; Cost center,D5,
+1210,Prepaid professional indemnity insurance (own cover),Asset,IB_S_PREPAID,Company,D5,"The broker's own errors and omissions cover, released monthly"
+1220,Deferred contract costs - producer commission,Asset,IB_S_PREPAID,Company; Producer,D5,"Commission paid to producers on multi-year fee agreements, released over the agreement"
+1250,VAT and sales tax recoverable,Asset,IB_S_PREPAID,Company,D8,
+1310,Reinsurance recoverable on outstanding claims - cell company,Asset,IB_S_CELL_A,Company; Line of business; Underwriting year; IFRS 17 cohort; Reinsurance treaty,D6,The reinsurers' share of the cell company's claims reserves
+1320,Deferred acquisition costs - cell company,Asset,IB_S_CELL_A,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,"Fronting and brokerage costs the cell company pays, deferred with the premium"
+1330,Investments at fair value - cell company,Asset,IB_S_CELL_A,Company; IFRS 17 cohort,D5,
+1340,Accrued investment income - cell company,Asset,IB_S_CELL_A,Company,D5,
+1350,Cell premiums receivable from cell owners,Asset,IB_S_CELL_A,Company; Line of business; Underwriting year; IFRS 17 cohort,D6,Premium due from the captive cell owners under each cell agreement
+1400,Office equipment and fit-out,Asset,IB_S_NCA,Company; Cost center; Location,D5,
+1410,Accumulated depreciation - office equipment and fit-out,Asset,IB_S_NCA,Company; Cost center; Location,D5,
+1420,Capitalised software - placement and broking platform,Asset,IB_S_NCA,Company; Project,D5,Development cost capitalised from the platform project
+1430,Accumulated amortisation - software,Asset,IB_S_NCA,Company; Project,D5,
+1440,Right-of-use asset - office leases,Asset,IB_S_NCA,Company; Location,D3,
+1450,Acquired books of business and goodwill,Asset,IB_S_NCA,Company; Distribution channel,D5,Customer relationships bought with smaller brokers; tested for impairment yearly
+1460,Accumulated amortisation - acquired books of business,Asset,IB_S_NCA,Company; Distribution channel,D5,
+1500,Intercompany receivable,Asset,IB_S_IC_A,Company; Intercompany affiliate,D8,
+2000,Accounts payable,Liability,IB_S_AP,Company,D6,
+2010,Accrued liabilities - goods and services received,Liability,IB_S_AP,Company; Cost center,D5,
+2020,Accrued bonus and producer commission,Liability,IB_S_TAXL,Company; Cost center; Producer,D5,Producer commission earned on placed business and not yet paid through payroll
+2030,Payroll liabilities - salaries and wages,Liability,IB_S_TAXL,Company,D6,
+2040,Pension contributions payable,Liability,IB_S_TAXL,Company,D6,
+2050,Expense reports payable,Liability,IB_S_AP,Company,D6,
+2060,Premium payable to insurers,Liability,IB_S_INSCRED,Company; Line of business; Carrier or market; Producer,D6,Fiduciary: net premium owed to each insurer after the broker's commission; settled by insurer statement within the credit terms in the terms of business agreement
+2070,Claims monies due to clients,Liability,IB_S_INSCRED,Company; Carrier or market; Line of business,D6,Fiduciary: claim settlements received from insurers and owed to clients
+2080,Client money - unallocated receipts,Liability,IB_S_INSCRED,Company,D7,Receipts into the client account not yet matched to a client debit; cleared within five business days
+2090,Commission payable to sub-brokers and introducers,Liability,IB_S_AP,Company; Distribution channel; Producer,D6,Commission shared with introducing brokers under the split on each placement
+2100,Deferred revenue - fees invoiced in advance,Liability,IB_S_DEFREV,Company; Revenue category,D5,Annual fee agreements and captive management fees billed in advance
+2110,Return premiums due to clients,Liability,IB_S_INSCRED,Company; Carrier or market,D6,Mid-term cancellations and adjustments owed back to clients
+2120,Premium payable to carriers - MGA binding authorities,Liability,IB_S_INSCRED,Company; Binding authority; Carrier or market,D6,"Fiduciary: premium bound by the MGA and owed to the carrier, net of MGA commission, settled from the bordereau"
+2200,VAT payable,Liability,IB_S_TAXL,Company,D8,Fees are taxable; insurance commission is exempt
+2210,Corporation and income tax payable,Liability,IB_S_TAXL,Company,D8,
+2300,Lease liability,Liability,IB_S_NCL,Company; Location,D3,
+2310,Deferred consideration on acquisitions,Liability,IB_S_NCL,Company; Distribution channel,D5,"Earn-outs owed to the sellers of acquired books, remeasured each quarter"
+2400,Intercompany payable,Liability,IB_S_IC_L,Company; Intercompany affiliate,D8,
+2500,Unearned premium reserve - cell company,Liability,IB_S_CELL_L,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,Premium written by the cells not yet earned
+2510,Outstanding claims reserve - cell company,Liability,IB_S_CELL_L,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,Case reserves set by the claims administrator
+2520,Incurred but not reported (IBNR) reserve - cell company,Liability,IB_S_CELL_L,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,Certified by the appointed actuary each quarter
+2530,Liability for remaining coverage (IFRS 17),Liability,IB_S_CELL_L,Company; Line of business; Underwriting year; IFRS 17 cohort,D3,IFRS 17 book only; premium allocation approach for the one-year cell programmes
+2540,Contractual service margin (IFRS 17),Liability,IB_S_CELL_L,Company; Line of business; Underwriting year; IFRS 17 cohort,D3,IFRS 17 book only; for the multi-year cell programmes measured under the general model
+2550,Ceded premium payable to reinsurers - cell company,Liability,IB_S_CELL_L,Company; Reinsurance treaty; Underwriting year,D6,
+2560,Cell owners' capital and retained results,Liability,IB_S_CELL_L,Company; IFRS 17 cohort,D8,Each cell's capital belongs to its owner and is ring-fenced from the core and from other cells
+3000,Share capital,Equity,IB_S_EQUITY,Company,D8,
+3100,Retained earnings,Equity,IB_S_EQUITY,Company,D8,
+3200,Translation reserve,Equity,IB_S_EQUITY,Company,D8,Translation of the US dollar companies into sterling
+4000,Brokerage commission revenue,Revenue,IB_S_REV,Company; Line of business; Carrier or market; Producer; Distribution channel,D1,"Retail broking commission, recognised at the policy inception date net of an allowance for cancellations"
+4010,Wholesale commission revenue - London market,Revenue,IB_S_REV,Company; Line of business; Carrier or market; Producer; Distribution channel,D1,
+4020,MGA commission revenue - binding authorities,Revenue,IB_S_REV,Company; Line of business; Binding authority; Carrier or market; Product,D1,"Recognised when the risk is bound, from the policy administration system"
+4030,Fee revenue - client fees in lieu of commission,Revenue,IB_S_REV,Company; Line of business; Producer,D1,
+4040,Contingent commission income,Revenue,IB_S_REV,Company; Carrier or market,D5,"Volume and growth commission from carrier agreements, estimated and constrained until the carrier confirms"
+4050,Profit commission income - MGA binders,Revenue,IB_S_REV,Company; Binding authority; Underwriting year,D5,"Share of binder profit, estimated from the developing loss ratio"
+4060,Claims handling fee income,Revenue,IB_S_REV,Company; Binding authority,D1,Delegated claims authority fees from carriers
+4070,Captive management fee income,Revenue,IB_S_REV,Company,D1,Charged to the cell owners and to the cell company
+4080,Risk consulting fee income,Revenue,IB_S_REV,Company; Project,D1,
+4100,Earned premium - cell company,Revenue,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort; Product,D1,Insurance revenue of the cells
+4110,Reinsurance premiums ceded - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort; Reinsurance treaty,D6,
+4200,Investment income - cell company,Revenue,IB_S_OTHER,Company; IFRS 17 cohort,D6,
+4210,Interest income on client money,Revenue,IB_S_OTHER,Company,D6,"Interest the bank pays on client money accounts, kept by the broker as its terms of business disclose"
+4220,Interest income - office accounts,Revenue,IB_S_OTHER,Company,D6,
+5000,Cost of sales - commission shared with sub-brokers,Expense,IB_S_COS,Company; Distribution channel; Producer,D1,The introducer's share of commission under each placement's split
+5010,Introducer and referral fees,Expense,IB_S_COS,Company; Distribution channel,D1,
+5020,Claims incurred - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort,D1,Paid claims plus the movement in case reserves
+5030,Claims handling expense - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort,D1,Third-party administrator and loss adjuster costs
+5040,Change in IBNR - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,
+5050,Acquisition cost amortisation - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort,D5,Release of 1320 as the premium earns
+5060,Reinsurance recoveries - cell company,Expense,IB_S_INSREV,Company; Line of business; Underwriting year; IFRS 17 cohort; Reinsurance treaty,D6,Credit balance: the reinsurers' share of claims incurred
+6000,Salaries,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6010,Employer payroll taxes and national insurance,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6020,Pension contributions,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6030,Producer commission (employees),Expense,IB_S_PEOPLE,Company; Cost center; Producer,D1,Commission paid to producers under their split of each placement
+6040,Amortisation of deferred contract costs,Expense,IB_S_PEOPLE,Company; Producer,D5,
+6050,Bonus,Expense,IB_S_PEOPLE,Company; Cost center,D5,
+6060,Employee benefits,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6070,"Licensing, qualification and CPD costs",Expense,IB_S_PEOPLE,Company; Cost center,D1,"Producer licence fees, exam fees and continuing education"
+6080,Recruitment,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6090,Temporary and contract staff,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+6200,Rent and occupancy,Expense,IB_S_MARKET,Company; Cost center; Location,D1,
+6210,Broking platform and software subscriptions,Expense,IB_S_MARKET,Company; Cost center,D1,
+6220,Market access and bureau charges,Expense,IB_S_MARKET,Company; Cost center; Carrier or market,D1,Fees for trading in the subscription market and its central settlement bureau
+6230,Professional indemnity insurance (own cover),Expense,IB_S_GA,Company,D5,Release of 1210
+6240,Regulatory fees and levies,Expense,IB_S_GA,Company,D1,
+6250,Audit fees - statutory and client money audit,Expense,IB_S_GA,Company,D1,The client money audit is a separate engagement
+6260,Legal fees,Expense,IB_S_GA,Company; Cost center,D1,
+6270,Travel and client entertainment,Expense,IB_S_GA,Company; Cost center; Producer,D1,Gifts and hospitality above the threshold are logged in the conflicts register
+6280,Marketing,Expense,IB_S_GA,Company; Cost center,D1,
+6290,Depreciation expense,Expense,IB_S_DA,Company; Cost center,D5,
+6300,Amortisation of software and acquired books of business,Expense,IB_S_DA,Company; Distribution channel,D5,
+6310,Bank charges,Expense,IB_S_GA,Company,D1,
+6320,Bad debt expense,Expense,IB_S_GA,Company,D5,
+6330,Errors and omissions losses,Expense,IB_S_GA,Company; Line of business,D5,Claims against the broker within the professional indemnity excess
+6340,Training and professional development,Expense,IB_S_PEOPLE,Company; Cost center,D1,
+7000,Interest expense - lease liability,Expense,IB_S_OTHER,Company,D3,
+7010,Interest expense - acquisition finance,Expense,IB_S_OTHER,Company,D6,
+7020,Realised foreign exchange gain or loss,Expense,IB_S_OTHER,Company,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,IB_S_OTHER,Company,D8,Includes revaluation of US dollar client money and insurer balances
+7100,Income tax expense,Expense,IB_S_TAX,Company,D8,
+9000,Policies placed (count),Statistical,IB_S_STAT,Company; Line of business; Producer,D7,From the broking and policy administration systems
+9010,Gross written premium placed,Statistical,IB_S_STAT,Company; Line of business; Carrier or market,D7,Premium placed with insurers; drives contingent commission and the market share report
+9020,Client money requirement,Statistical,IB_S_STAT,Company,D7,"The amount the broker must hold in trust each day, from the broking system's client ledger"
