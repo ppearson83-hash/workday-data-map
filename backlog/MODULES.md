@@ -62,14 +62,13 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
 | 2 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 3 | HR-031 A load login cannot undo HR events by inserting rescind or correction rows | P1 | proposed | yes |
-| 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
-| 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 7 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
-| 8 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
-| 9 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 10 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
+| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
+| 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 6 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |
+| 7 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012 |
+| 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
+| 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012 |
 
 ## Finance app
 
@@ -77,10 +76,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | in_progress | yes |
-| 2 | FIN-034 Least-privilege finance loader login | P2 | picked | yes |
-| 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012 |
-| 4 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
+| 1 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on PSA-012 |
 
 ## PSA app
 
@@ -88,10 +84,11 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
-| 2 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
-| 3 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
-| 4 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
+| 1 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | in_progress | yes |
+| 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | in_progress | yes |
+| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | yes |
+| 4 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | proposed | waits on PSA-012 |
+| 5 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015 |
 
 ## Tenant health
 
@@ -148,7 +145,7 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 | 3 | INT-029 Build the source to staging to target adapter framework, API only, with one shared staging contract | P1 | in_progress | yes |
 | 4 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | waits on INT-029 |
-| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | picked | yes |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | in_progress | yes |
 | 6 | INT-032 Run the migration one company at a time | P1 | proposed | waits on INT-029, INT-024 |
 | 7 | INT-033 Keep a migration playbook of rules and lessons for other targets | P2 | proposed | waits on INT-029 |
 
