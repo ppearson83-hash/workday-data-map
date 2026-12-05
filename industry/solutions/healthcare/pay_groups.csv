@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+HC_PG_HOSP,Medical center biweekly,HC_CO_HOSP,Biweekly,External payroll provider
+HC_PG_PHYS,Physician group biweekly,HC_CO_PHYS,Biweekly,External payroll provider
+HC_PG_CAPTIVE,Captive monthly,HC_CO_CAPTIVE,Monthly,External payroll provider

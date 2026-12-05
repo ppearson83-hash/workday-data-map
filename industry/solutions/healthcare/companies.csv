@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+HC_CO_HOSP,Example Health Medical Center Inc,1000,USD,US,HC_FY_JUL,HC_CH_SYSTEM,"Not-for-profit parent: runs the regional medical center, the community hospital and the surgery center; holds the hospital licences and the payer contracts for facility billing"
+HC_CO_PHYS,Example Health Physician Partners LLC,2000,USD,US,HC_FY_JUL,HC_CH_SYSTEM,"Employed physician group: primary care clinics, cardiology and the hospitalists; bills professional fees and receives a support payment from the parent"
+HC_CO_CAPTIVE,Example Health Assurance Co,3000,USD,US,HC_FY_JUL,HC_CH_SYSTEM,Single-parent captive insurer: covers professional liability for both operating companies and holds the malpractice self-insurance reserve
+HC_CO_ELIM,Example Health Eliminations,9000,USD,US,HC_FY_JUL,HC_CH_SYSTEM,"Consolidation entries only: removes the physician support payment, captive premiums and intercompany balances"

@@ -1,0 +1,89 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,HC Billing Specialist,,"Capitation, outreach and grant agreements once managed care contracting signs them"
+customer_contract_event,2,Approve,HC Revenue Cycle Accountant,,
+customer_contract_event,3,Approve,HC Controller,Total contract value above 500000 USD,
+customer_contract_event,4,Approve,HC CFO,Total contract value above 2000000 USD or the contract takes on risk for patient care,
+customer_contract_amendment_event,1,Initiate,HC Billing Specialist,,
+customer_contract_amendment_event,2,Approve,HC Revenue Cycle Accountant,,
+billing_schedule_event,1,Initiate,HC Billing Specialist,,
+billing_schedule_event,2,Approve,HC Revenue Cycle Accountant,,
+revenue_recognition_schedule_event,1,Initiate,HC Revenue Cycle Accountant,,
+recognize_revenue,1,Initiate,HC Revenue Cycle Accountant,,
+customer_invoice_event,1,Initiate,HC Billing Specialist,,
+customer_invoice_event,2,Approve,HC Revenue Cycle Accountant,Manual invoice not created from a billing schedule,
+customer_invoice_event,3,Approve,HC Controller,Credit note above 10000 USD,
+customer_payment_event,1,Initiate,HC Billing Specialist,,
+customer_payment_application_event,1,Initiate,HC Billing Specialist,,
+bad_debt_write_off_event,1,Initiate,HC Billing Specialist,,Non-patient invoices only; patient balances are written off in patient accounting
+bad_debt_write_off_event,2,Approve,HC Controller,,
+supplier_event,1,Initiate,HC Finance Setup Admin,,New suppliers including staffing agencies
+supplier_event,2,Approve,HC Controller,Supplier category is clinical staffing agencies,The agency's rate card and liability cover are checked before approval
+supplier_invoice_event,1,Initiate,HC AP Specialist,,
+supplier_invoice_event,2,Approve,HC Department Manager,,
+supplier_invoice_event,3,Approve,HC CNO,Spend category is agency nursing or travel nurse contracts and the invoice is above 25000 USD,
+supplier_invoice_event,4,Approve,HC Controller,Invoice above 100000 USD,
+receipt_accrual_event,1,Initiate,HC Accountant,,
+settlement_run_event,1,Initiate,HC AP Specialist,,
+settlement_run_event,2,Approve,HC Controller,,
+accounting_journal_event,1,Initiate,HC Accountant,,
+accounting_journal_event,2,Approve,HC Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,HC Accountant,,
+accounting_journal_intercompany_event,2,Approve,HC Controller,,
+accounting_center_batch_initiation_event,1,Initiate,HC Finance Integrations,,Patient accounting and supply chain feeds start batches
+accounting_center_detailed_journal_approval_event,1,Approve,HC Revenue Cycle Accountant,Batch from HC_JS_PATIENT_REV or HC_JS_PATIENT_CASH fails the daily facility tie-out,
+accounting_center_detailed_journal_approval_event,2,Approve,HC Reimbursement Analyst,Batch is from HC_JS_COSTRPT,
+revaluation_run_event,1,Initiate,HC Accountant,,
+consolidation,1,Initiate,HC Controller,,
+account_certification_event,1,Initiate,HC Accountant,,
+account_certification_event,2,Approve,HC Controller,,
+period_close_event,1,Initiate,HC Controller,,
+asset_registration_event,1,Initiate,HC Accountant,,
+depreciate_assets,1,Initiate,HC Accountant,,
+prepaid_spend_amortization_event,1,Initiate,HC Accountant,,
+bank_statement_load,1,Initiate,HC Finance Integrations,,
+bank_reconciliation,1,Initiate,HC Accountant,,
+ledger_account_event,1,Initiate,HC Finance Setup Admin,,
+ledger_account_event,2,Approve,HC Controller,,
+customer_event,1,Initiate,HC Billing Specialist,,
+customer_event,2,Approve,HC Revenue Cycle Accountant,Customer category is Payer or Government programme,
+create_project,1,Initiate,HC Accountant,,
+create_project,2,Approve,HC Controller,Project is capital (its costs go to construction in progress),
+create_project,3,Approve,HC CFO,Capital project above 1000000 USD,Board approval is recorded on the project
+create_position,1,Initiate,HC Manager,,
+create_position,2,Approve,HC HR Partner,,
+create_position,3,Approve,HC CNO,Nursing position outside the approved staffing plan,
+create_position,4,Approve,HC CFO,Position is outside the approved budget,
+hire,1,Initiate,HC HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,To do,HC People Integrations,,"Background check, exclusion list check and drug screen ordered from the vendor; results come back on the worker"
+hire,3,To do,HC Credentialing Specialist,Job profile requires a licence or certification,"Primary-source verification of each licence and certification; the hire cannot complete until it is done, so no clinical worker starts uncredentialed"
+hire,4,Approve,HC Compensation Partner,Proposed pay is above the midpoint of the grade or a sign-on bonus is offered,
+propose_compensation_hire,1,Approve,HC Compensation Partner,Pay outside the grade range,Union nurses are placed on the step for their years of experience
+onboarding,1,To do,HC Manager,,Onboarding plan assigned by audience; privacy and infection prevention are assigned as learning
+change_job,1,Initiate,HC Manager,,
+change_job,2,Approve,HC HR Partner,,
+change_job,3,To do,HC Credentialing Specialist,New job profile requires a licence or certification the worker does not hold,
+change_job,4,Approve,HC Compensation Partner,Grade changes or pay goes outside the new range,
+propose_compensation_change,1,Initiate,HC Manager,,
+propose_compensation_change,2,Approve,HC Compensation Partner,,
+propose_compensation_change,3,Approve,HC Labor Relations,Worker is covered by a collective agreement and the change is off the agreed scale,
+propose_compensation_change,4,Approve,HC CFO,Increase above 10%,
+request_one_time_payment,1,Initiate,HC Manager,,Extra shift incentives and sign-on bonus instalments
+request_one_time_payment,2,Approve,HC Compensation Partner,,
+request_time_off,1,Initiate,HC Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,HC Manager,More than 3 consecutive shifts or a holiday,Holiday and summer requests follow seniority under the nurses' agreement
+place_worker_on_leave,1,Initiate,HC Absence Partner,,
+place_worker_on_leave,2,Approve,HC HR Partner,,
+return_from_leave,1,Initiate,HC Absence Partner,,Clinical staff returning after 90 days revalidate their competencies
+performance_review,1,Initiate,HC HR Partner,,"Launched for the annual, competency, introductory period and professional practice templates"
+performance_review,2,Review,HC Manager,,
+performance_review,3,Review,HC Credentialing Specialist,Template is the ongoing professional practice evaluation,
+manage_goals,1,Initiate,HC Manager,,
+contract_contingent_worker,1,Initiate,HC Staffing Coordinator,,Agency and travel nurses and locum physicians
+contract_contingent_worker,2,Approve,HC Manager,,
+contract_contingent_worker,3,To do,HC Credentialing Specialist,,Licence and competencies the agency supplied are verified before the first shift; locum physicians need privileges
+contract_contingent_worker,4,Approve,HC CNO,Contingent worker type is travel nurse,Travel contracts count against the unit's vacancy budget
+end_contingent_worker_contract,1,Initiate,HC Staffing Coordinator,,
+termination,1,Initiate,HC HR Partner,,Managers ask through the HR partner; involuntary terminations of union members go to labor relations first
+termination,2,Approve,HC Labor Relations,Worker is covered by a collective agreement and the reason is involuntary,
+termination,3,Approve,HC Compensation Partner,Severance above notice pay,
+offboarding,1,To do,HC People Integrations,,"Clinical system access and badge removed the same day, final pay and paid time off payout sent to the payroll provider"

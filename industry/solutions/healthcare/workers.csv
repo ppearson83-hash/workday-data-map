@@ -1,0 +1,14 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+HC_EMP_0001,Avery,Example,US,2027-07-05,New hire,HC_SUP_CEO,HC_POS_0001,HC_JP_CNO,HC_LOC_RMC,Regular,Full time
+HC_EMP_0002,Blake,Sample,US,2027-07-05,New hire,HC_SUP_4WEST,HC_POS_0002,HC_JP_NURSE_MGR,HC_LOC_RMC,Regular,Full time
+HC_EMP_0003,Casey,Placeholder,US,2027-07-06,New hire,HC_SUP_4WEST,HC_POS_0003,HC_JP_CHARGE_RN,HC_LOC_RMC,Regular,Full time
+HC_EMP_0004,Devon,Testperson,US,2027-07-06,New hire,HC_SUP_4WEST,HC_POS_0004,HC_JP_RN,HC_LOC_RMC,Regular,Full time
+HC_EMP_0005,Emery,Example,US,2027-07-07,New hire,HC_SUP_4WEST,HC_POS_0005,HC_JP_RN,HC_LOC_RMC,Fixed term,Full time
+HC_EMP_0006,Finley,Sample,US,2027-07-07,New hire,HC_SUP_4WEST,HC_POS_0006,HC_JP_CNA,HC_LOC_RMC,Regular,Part time
+HC_EMP_0007,Gray,Placeholder,US,2027-07-08,New hire,HC_SUP_ICU,HC_POS_0007,HC_JP_RN_ICU,HC_LOC_RMC,Regular,Full time
+HC_EMP_0008,Harper,Testperson,US,2027-07-08,New hire,HC_SUP_ED,HC_POS_0008,HC_JP_RN_ED,HC_LOC_RMC,Temporary,Part time
+HC_EMP_0009,Jordan,Sample,US,2027-07-12,New hire,HC_SUP_ANCILLARY,HC_POS_0010,HC_JP_PHARMACIST,HC_LOC_RMC,Regular,Full time
+HC_EMP_0010,Kai,Placeholder,US,2027-07-12,New hire,HC_SUP_HOSPITALIST,HC_POS_0011,HC_JP_HOSPITALIST,HC_LOC_RMC,Regular,Full time
+HC_EMP_0011,Logan,Testperson,US,2027-07-13,New hire,HC_SUP_PRIMARY,HC_POS_0012,HC_JP_NP,HC_LOC_CLN_N,Regular,Full time
+HC_EMP_0012,Morgan,Example,US,2027-07-13,New hire,HC_SUP_REVCYCLE,HC_POS_0013,HC_JP_REIMB,HC_LOC_SSC,Regular,Full time
+HC_EMP_0013,Noel,Sample,US,2027-07-14,New hire,HC_SUP_PEOPLE,HC_POS_0014,HC_JP_CRED,HC_LOC_SSC,Regular,Full time

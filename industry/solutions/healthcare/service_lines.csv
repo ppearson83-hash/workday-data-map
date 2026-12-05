@@ -1,0 +1,11 @@
+Organization ID,Name,Custom organization type,Superior
+HC_SL_ALL,All service lines,Service line,
+HC_SL_CARDIO,Cardiovascular,Service line,HC_SL_ALL
+HC_SL_ONC,Oncology,Service line,HC_SL_ALL
+HC_SL_ORTHO,Orthopaedics and spine,Service line,HC_SL_ALL
+HC_SL_WOMEN,Women's and newborn,Service line,HC_SL_ALL
+HC_SL_EMERG,Emergency and trauma,Service line,HC_SL_ALL
+HC_SL_MED,General medicine,Service line,HC_SL_ALL
+HC_SL_SURG,General surgery,Service line,HC_SL_ALL
+HC_SL_PRIMARY,Primary care,Service line,HC_SL_ALL
+HC_SL_BEHAV,Behavioral health,Service line,HC_SL_ALL
