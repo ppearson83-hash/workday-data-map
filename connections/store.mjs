@@ -30,6 +30,9 @@ export class ConnectionsCore {
       settings TEXT, status TEXT NOT NULL, last_test_at TEXT, last_test_note TEXT, is_default INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT, person_check TEXT)`);
     if (!sql('PRAGMA table_info(connections)').some((c) => c.name === 'person_check')) sql('ALTER TABLE connections ADD COLUMN person_check TEXT');
+    // L1: keyed hashes of refresh tokens a test found to be a person's (connections/seal.mjs personTokenHash). The mark
+    // follows the token, not the row: pasting the same token again, into any connection, marks it again at once.
+    sql('CREATE TABLE IF NOT EXISTS person_tokens (h TEXT PRIMARY KEY, at TEXT NOT NULL, conn TEXT NOT NULL)');
     // One-time use of an Authorise sign-in state (hash only), kept until the state would have expired anyway.
     sql('CREATE TABLE IF NOT EXISTS used_states (h TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
     sql(`CREATE TABLE IF NOT EXISTS history (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, conn TEXT NOT NULL,
@@ -76,12 +79,21 @@ export class ConnectionsCore {
     this.log(id, action, by);
     return true;
   }
-  /** A test found the token is a person's: mark it, whatever else happens (only ever adds the mark). */
-  markPerson(id, by) {
+  /**
+   * A test found the token is a person's: mark it, whatever else happens (only ever adds the mark), and remember the
+   * token's keyed hashes (`hashes`) so the same token is marked again wherever it is pasted.
+   */
+  markPerson(id, by, hashes = [], action = 'person_detected') {
+    const t = this.now();
+    for (const h of hashes) if (typeof h === 'string' && /^pt_[A-Za-z0-9_-]{43}$/.test(h)) this.sql('INSERT OR IGNORE INTO person_tokens (h, at, conn) VALUES (?, ?, ?)', h, t, id);
     if (!this.get(id)) return false;
     this.sql("UPDATE connections SET person_check = 'person' WHERE id = ?", id);
-    this.log(id, 'person_detected', by);
+    this.log(id, action, by);
     return true;
+  }
+  /** Whether any of these keyed token hashes was found to be a person's. */
+  isPersonToken(hashes = []) {
+    return hashes.some((h) => typeof h === 'string' && this.sql('SELECT 1 AS x FROM person_tokens WHERE h = ?', h).length > 0);
   }
   /**
    * Store a test result. `expect` (optional): only if the row still holds the blob the test used (a save in between
