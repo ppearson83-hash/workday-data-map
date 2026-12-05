@@ -7,6 +7,7 @@ HLT Collections Specialist,Role-based constrained,HLT Collections Specialist,App
 HLT AP Specialist,Role-based constrained,HLT AP Specialist,"Enters supplier invoices, capitation and provider settlements and runs payments"
 HLT Cost Center Manager,Role-based constrained,HLT Cost Center Manager,Approves spend for their cost centers
 HLT Actuarial Reserving,User-based,,The appointed actuary and reserving actuaries: approve reserve and estimate batches before they post
+HLT Supplier Maintenance,User-based,,"Creates and changes suppliers and their bank details; holds no invoice, payment or settlement access"
 HLT Provider Contracting,User-based,,Provider contracting managers: request new provider suppliers and approve capitation and settlements against the contract
 HLT CFO,User-based,,Final approver above the thresholds on the business processes
 HLT Finance Auditor,User-based,,Read-only access to accounting for external auditors and regulators' examiners

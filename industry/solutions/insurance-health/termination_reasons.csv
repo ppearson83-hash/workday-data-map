@@ -7,4 +7,5 @@ HLT_TR_CONDUCT,Misconduct,No,No
 HLT_TR_LICENCE,Required licence lapsed and not restored,No,No
 HLT_TR_EXCLUDED,Excluded from government health programmes,No,No
 HLT_TR_END_SEASON,End of enrolment season,No,No
+HLT_TR_NOT_REGULARISED,Not confirmed at the end of probation or the introductory period,No,No
 HLT_TR_END_TERM,End of fixed term,No,No

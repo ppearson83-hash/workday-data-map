@@ -1,8 +1,10 @@
 Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
 HLT_SC_CAPITATION,Capitation to delegated medical groups,Provider payments,5020,no,no
 HLT_SC_SHAREDSAV,Provider incentive and shared savings settlements,Provider payments,5040,no,no
-HLT_SC_REVIEW,Independent clinical review and medical records,Provider payments,5300,no,no
-HLT_SC_PBM_ADMIN,Pharmacy benefit manager administration fees,Health care services,5100,no,no
+HLT_SC_REVIEW,Independent clinical review and medical records,Health care services,5300,no,no
+HLT_SC_REINS_PREMIUM,Reinsurance statement - ceded premium,Reinsurance,2220,no,no
+HLT_SC_REINS_RECOVERY,Reinsurance statement - recoveries on paid claims,Reinsurance,1150,no,no
+HLT_SC_PBM_ADMIN,Pharmacy benefit manager administration fees,Health care services,5300,no,no
 HLT_SC_NURSE_AGENCY,Agency clinical reviewers,Health care services,6060,no,no
 HLT_SC_PRINT,Identity cards and member mail,Member operations,6250,no,no
 HLT_SC_HOSTING,Hosting and data centre,Technology,6210,no,no

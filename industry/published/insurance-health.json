@@ -726,7 +726,7 @@
        "Business site",
        "Remote",
        "Standard_Hours_40",
-       "America/Chicago",
+       "America/New_York",
        "en_US",
        "USD",
        "1 Example Plaza",
@@ -1595,7 +1595,7 @@
        "Custom",
        "IFRS 17 reporting lead",
        "cohorts.csv",
-       "Premium and acquisition cost in the IFRS 17 book"
+       "IFRS 17 liabilities (only the IFRS 17 book needs the group of contracts)"
       ],
       [
        "Treaty",
@@ -2128,7 +2128,16 @@
        "HLT_S_PREMREC",
        "Customer",
        "D6",
-       "Claims paid for self-funded employers awaiting the weekly funding request"
+       "Claims the company fronted from 1020 when an employer deposit in 2210 was short; cleared when the funding arrives"
+      ],
+      [
+       "1101",
+       "Premiums receivable - stop-loss billed in Workday",
+       "Asset",
+       "HLT_S_PREMREC",
+       "Customer;Customer contract",
+       "D6",
+       "Stop-loss premium invoices; kept apart from 1110 so the statutory book can non-admit premium over 90 days"
       ],
       [
        "1130",
@@ -2182,7 +2191,7 @@
        "HLT_S_PREMREC",
        "Company",
        "D6",
-       "Contra asset until the billing system matches a receipt to a group bill"
+       "Contra asset for Workday-billed fee and stop-loss receipts not yet matched to an invoice; premium billing system unapplied cash stays in that system"
       ],
       [
        "1180",
@@ -2207,7 +2216,7 @@
        "Deferred acquisition costs",
        "Asset",
        "HLT_S_PREPAID",
-       "Company;Line of business;Distribution channel;Cohort",
+       "Company;Line of business;Distribution channel",
        "D5",
        "First-year broker and agent commission on individual and senior plans, released over the policy year"
       ],
@@ -2353,7 +2362,7 @@
        "HLT_S_AP",
        "",
        "D6",
-       "Control account for supplier invoices, capitation and provider settlements"
+       "Control account for supplier invoices; capitation, provider settlements and ceded premium have their own payables (2190, 2200, 2220)"
       ],
       [
        "2010",
@@ -2461,7 +2470,7 @@
        "HLT_S_PREMLIAB",
        "Company;Line of business;Member segment",
        "D5",
-       "Premium billed for coverage months after the period end"
+       "Premium billed for coverage months after the period end; the billing system moves it to earned premium as each coverage month starts"
       ],
       [
        "2160",
@@ -2702,7 +2711,7 @@
        "Premium income - commercial group",
        "Revenue",
        "HLT_S_PREMREV",
-       "Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort",
+       "Company;Line of business;Product;Member segment;Region;Distribution channel",
        "D1",
        "Fully insured large and small group medical, earned by coverage month"
       ],
@@ -2711,7 +2720,7 @@
        "Premium income - individual",
        "Revenue",
        "HLT_S_PREMREV",
-       "Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort",
+       "Company;Line of business;Product;Member segment;Region;Distribution channel",
        "D1",
        "Individual cover bought on and off the public exchange"
       ],
@@ -2720,7 +2729,7 @@
        "Premium income - senior plans",
        "Revenue",
        "HLT_S_PREMREV",
-       "Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort",
+       "Company;Line of business;Product;Member segment;Region;Distribution channel",
        "D1",
        "Monthly payments from the government payer for senior plan members plus member premium"
       ],
@@ -2729,7 +2738,7 @@
        "Premium income - state managed care",
        "Revenue",
        "HLT_S_PREMREV",
-       "Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort",
+       "Company;Line of business;Product;Member segment;Region;Distribution channel",
        "D1",
        "Per-member monthly rates from state contracts"
       ],
@@ -2741,15 +2750,6 @@
        "Company;Line of business;Customer;Customer contract;Revenue category;Sales item",
        "D1",
        "Stop-loss cover sold with administrative services, billed from Workday"
-      ],
-      [
-       "4050",
-       "Change in unearned premium reserve",
-       "Revenue",
-       "HLT_S_PREMREV",
-       "Company;Line of business;Member segment",
-       "D5",
-       "Turns written premium into earned premium at each period end"
       ],
       [
        "4060",
@@ -2954,7 +2954,7 @@
        "Amortisation of deferred acquisition costs",
        "Expense",
        "HLT_S_SELL",
-       "Company;Line of business;Cohort",
+       "Company;Line of business;Distribution channel",
        "D5",
        ""
       ],
@@ -3145,7 +3145,7 @@
        "HLT_S_GA",
        "Intercompany affiliate",
        "D8",
-       "Management fee charged to the insurers and the Manila cost-plus fee; eliminated on consolidation"
+       "Management fee charged to the insurers and the Manila cost-plus fee; in the insurers the monthly allocation moves the claims adjustment and quality improvement shares to 5300 and 5100; eliminated on consolidation"
       ],
       [
        "6390",
@@ -4208,7 +4208,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-five categories, including the provider payments that go through Workday (capitation, shared savings settlements, independent review), the pharmacy benefit manager fees and agency clinical reviewers, each driving its expense account and whether the purchase becomes an asset or is prepaid.",
+   "what": "Twenty-seven categories, including the reinsurance statement lines that clear ceded premium and recoveries, the provider payments that go through Workday (capitation, shared savings settlements, independent review), the pharmacy benefit manager fees and agency clinical reviewers, each driving its expense account and whether the purchase becomes an asset or is prepaid.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -4273,8 +4273,24 @@
       [
        "HLT_SC_REVIEW",
        "Independent clinical review and medical records",
-       "Provider payments",
+       "Health care services",
        "5300",
+       "no",
+       "no"
+      ],
+      [
+       "HLT_SC_REINS_PREMIUM",
+       "Reinsurance statement - ceded premium",
+       "Reinsurance",
+       "2220",
+       "no",
+       "no"
+      ],
+      [
+       "HLT_SC_REINS_RECOVERY",
+       "Reinsurance statement - recoveries on paid claims",
+       "Reinsurance",
+       "1150",
        "no",
        "no"
       ],
@@ -4282,7 +4298,7 @@
        "HLT_SC_PBM_ADMIN",
        "Pharmacy benefit manager administration fees",
        "Health care services",
-       "5100",
+       "5300",
        "no",
        "no"
       ],
@@ -4486,11 +4502,11 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Line of business": {
       "via": "customer_contracts",
-      "why": "Each contract line carries the line of business and product worktags of its sales item"
+      "why": "Each contract line is loaded with the line of business and product of its sales item (customer_contracts.csv carries both)"
      },
      "Product": {
       "via": "customer_contracts",
-      "why": "Each contract line carries the line of business and product worktags of its sales item"
+      "why": "Each contract line is loaded with the line of business and product of its sales item (customer_contracts.csv carries both)"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
@@ -4689,7 +4705,7 @@
        "HLT_PTERM_DUE",
        "Due on receipt",
        "0",
-       "Weekly claims funding requests to self-funded employers"
+       "Level-funded employers' monthly invoice"
       ],
       [
        "HLT_PTERM_NET15",
@@ -4716,7 +4732,7 @@
       [
        "HLT_CUC_LARGE",
        "Large self-funded employer",
-       "Monthly fee invoice plus weekly claims funding; named account manager"
+       "Monthly fee invoice; funds its claims account weekly by wire against the claims system's funding notice; named account manager"
       ],
       [
        "HLT_CUC_LEVEL",
@@ -4888,6 +4904,12 @@
       ],
       [
        "HLT_PR_STANDARD",
+       "Receivables - stop-loss premium",
+       "Customer invoice line with revenue category HLT_RC_PREM_STOPLOSS",
+       "1101"
+      ],
+      [
+       "HLT_PR_STANDARD",
        "Unapplied cash",
        "Customer payment not yet matched",
        "1170"
@@ -4990,15 +5012,27 @@
       ],
       [
        "HLT_PR_STANDARD",
-       "Ceded premium payable",
-       "Reinsurer supplier invoice for ceded premium",
-       "2220"
+       "Reinsurance settlement",
+       "Quarterly reinsurer statement as one supplier invoice: the ceded premium line (HLT_SC_REINS_PREMIUM) clears 2220 and the recovery line (HLT_SC_REINS_RECOVERY) clears 1150; the net is paid or received",
+       "2220 and 1150 against 2000"
+      ],
+      [
+       "HLT_PR_STANDARD",
+       "Allocation - management fee by function",
+       "Month-end allocation in HLT_CO_INS and HLT_CO_GOV by the services company's cost center hierarchy shares",
+       "6380 to 5300 (claims adjustment) and 5100 (quality improvement); the general administrative share stays in 6380"
       ],
       [
        "HLT_PR_ACCTCENTER",
        "Accounting Center - premium billed",
-       "Premium billing system event: coverage month in the period",
-       "1100 and 4000 to 4030 (2150 for coverage months after the period)"
+       "Premium billing system event: premium billed",
+       "1100 and 4000 to 4030 for the current coverage month; 1100 and 2150 for later months"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - premium earned",
+       "Premium billing system event: a coverage month billed earlier starts",
+       "2150 and 4000 to 4030"
       ],
       [
        "HLT_PR_ACCTCENTER",
@@ -5021,8 +5055,14 @@
       [
        "HLT_PR_ACCTCENTER",
        "Accounting Center - self-funded claim paid",
-       "Claims system event for a self-funded member",
-       "1120 and 1060"
+       "Claims system event for a self-funded member (line carries the customer)",
+       "2210 and 1060 (1120 and 1020 for any amount above the employer's deposit)"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - self-funded funding received",
+       "Employer wire against the claims system's weekly funding notice",
+       "1060 and 2210 (and 1120 cleared first)"
       ],
       [
        "HLT_PR_ACCTCENTER",
@@ -5032,9 +5072,63 @@
       ],
       [
        "HLT_PR_ACCTCENTER",
-       "Accounting Center - reinsurance recovery",
-       "Claims over the treaty attachment point",
+       "Accounting Center - claims handling reserve",
+       "Actuarial reserving event for unpaid claims handling cost",
+       "5300 and 2130"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - premium deficiency",
+       "Actuarial reserving event",
+       "5070 and 2140"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - reinsurance recovery on paid claims",
+       "Claims system event: paid claim over the treaty attachment point (line carries the treaty)",
+       "1150 and 5060"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - reinsurance share of reserves",
+       "Actuarial reserving event by treaty",
        "1155 and 5060"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - government premium",
+       "Government payment file event",
+       "1010 and 4020 or 4030"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - risk adjustment",
+       "Risk adjustment estimate event",
+       "1130 or 2180 and 4060"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - loss ratio rebate",
+       "Rebate estimate event",
+       "4070 and 2170"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - pharmacy rebates",
+       "Pharmacy benefit manager rebate statement",
+       "1140 and 5050"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - investment income",
+       "Custodian event",
+       "1270 or 1260 and 7000 or 7005; market value change 1250 and 3050"
+      ],
+      [
+       "HLT_PR_ACCTCENTER",
+       "Accounting Center - IFRS 17 measurement",
+       "IFRS 17 engine event (book HLT_BK_IFRS17 only)",
+       "2500 and 2510 against premium income and claims"
       ],
       [
        "HLT_PR_ACCTCENTER",
@@ -5360,8 +5454,8 @@
      "Grade profile ID": "compensation_pay_range.id",
      "Name": "compensation_pay_range.compensation_pay_range_name",
      "Company": {
-      "via": "compensation_packages",
-      "why": "The grade profile applies to the company through the package eligibility rule"
+      "via": "compensation_grades",
+      "why": "Each grade profile is loaded with its company eligibility in the same Put_Compensation_Grade request"
      },
      "Currency": "compensation_pay_range.pay_range_currency_id",
      "Minimum": "compensation_pay_range.pay_range_minimum",
@@ -5609,8 +5703,8 @@
      "Name": "job_level.job_level_name",
      "Ladder": null,
      "Grade": {
-      "via": "compensation_packages",
-      "why": "The grade sits on each package and the job level only names it"
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile carries each profile's job level and compensation grade, which is how the grade reaches the job"
      }
     },
     "job_categories.csv": {
@@ -5743,7 +5837,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Thirty-three profiles: utilisation management nurses, care managers, medical directors, pharmacists, claims examiners, coders, fraud investigators, member services and enrolment staff, licensed sales, provider contracting, actuaries and the appointed actuary, compliance and privacy officers, and every finance job a business process step names. US exempt status is in its own file (claims, service and enrolment roles are hourly and non-exempt).",
+   "what": "Thirty-three profiles: utilisation management nurses, care managers, medical directors, pharmacists, claims examiners, coders, fraud investigators, member services and enrolment staff, licensed sales, provider contracting, actuaries and the appointed actuary, compliance and privacy officers, and every finance job a business process step names. US exempt status is in its own file: frontline claims, service, enrolment, billing, collections, payables, coding and inside sales roles are non-exempt and paid hourly.",
    "tables": [
     "job_profile"
    ],
@@ -6250,7 +6344,7 @@
       [
        "HLT_JP_CODER",
        "US",
-       "yes"
+       "no"
       ],
       [
        "HLT_JP_MSR",
@@ -6270,7 +6364,7 @@
       [
        "HLT_JP_SALES_REP",
        "US",
-       "yes"
+       "no"
       ],
       [
        "HLT_JP_GROUP_AE",
@@ -6305,7 +6399,7 @@
       [
        "HLT_JP_AP",
        "US",
-       "yes"
+       "no"
       ],
       [
        "HLT_JP_CONTROLLER",
@@ -6325,12 +6419,12 @@
       [
        "HLT_JP_BILLING",
        "US",
-       "yes"
+       "no"
       ],
       [
        "HLT_JP_COLLECT",
        "US",
-       "yes"
+       "no"
       ],
       [
        "HLT_JP_FPA",
@@ -6446,7 +6540,7 @@
        "US hourly rate",
        "USD",
        "Hourly range of the grade; overtime after 40 hours",
-       "Non-exempt claims, service and enrolment employees"
+       "Non-exempt employees: claims, service, enrolment, billing, payables, coding and inside sales"
       ],
       [
        "HLT_SAL_PH",
@@ -6461,7 +6555,7 @@
        "Commission",
        "Senior and individual plan sales commission",
        "USD",
-       "Fixed amount per approved enrolment within the regulator's agent pay limits; charged back if the member leaves within three months",
+       "Fixed amount per approved enrolment on top of the hourly rate (inside sales are non-exempt, so commission counts in the overtime rate) ; within the regulator's agent pay limits; charged back if the member leaves within three months\"",
        "Senior plan sales representatives"
       ],
       [
@@ -6538,8 +6632,8 @@
        "13th month pay",
        "One twelfth of basic salary earned in the year (statutory)",
        "By 24 December",
-       "All rank-and-file employees in Example Health Services Philippines Inc",
-       "Paid by the Philippine payroll provider"
+       "All employees in Example Health Services Philippines Inc",
+       "Required by law for rank-and-file employees and extended to managers by company policy; paid by the Philippine payroll provider"
       ]
      ]
     },
@@ -6655,8 +6749,8 @@
       [
        "HLT_PKG_SALES_US",
        "US licensed sales",
-       "HLT_GR_P2;HLT_GR_P3;HLT_GR_P4",
-       "HLT_SAL_US;HLT_COM_SENIOR;HLT_COM_GROUP;HLT_MP_ANNUAL;HLT_ALW_LICENCE",
+       "HLT_GR_H2;HLT_GR_H3;HLT_GR_P3;HLT_GR_P4",
+       "HLT_HR_US;HLT_SAL_US;HLT_COM_SENIOR;HLT_COM_GROUP;HLT_MP_ANNUAL;HLT_ALW_LICENCE",
        "HLT_ER_SALES"
       ],
       [
@@ -6953,7 +7047,7 @@
        "US paid time off",
        "US",
        "Hours",
-       "144 hours a year rising to 200 after 5 years, accrued each pay period; member services and enrolment staff cannot book 15 October to 7 December (annual enrolment)",
+       "144 hours a year rising to 200 after 5 years, accrued each pay period; requests from member services and enrolment staff for 15 October to 7 December (annual enrolment) go to the absence partner and are approved only for emergencies",
        "Up to 40 hours",
        "US regular and fixed-term employees"
       ],
@@ -6977,12 +7071,12 @@
       ],
       [
        "HLT_TO_PH_SIL",
-       "Philippine service incentive leave",
+       "Philippine service incentive leave (tracking only)",
        "PH",
        "Days",
-       "5 days a year after one year of service (statutory; counted within vacation leave)",
-       "Converted to cash if unused",
-       "Philippine employees"
+       "No separate accrual: the 15 vacation leave days satisfy the statutory 5 days, and this plan only tracks that the minimum is met",
+       "None",
+       "Philippine employees with one year of service"
       ],
       [
        "HLT_TO_PH_SL",
@@ -7051,7 +7145,7 @@
        "HLT_LV_PH_MAT",
        "Philippine maternity leave",
        "PH",
-       "Full pay (statutory benefit plus company top-up)",
+       "Full pay (social security benefit plus the employer's statutory salary differential)",
        "105 days",
        "None"
       ],
@@ -7367,6 +7461,12 @@
       [
        "HLT_TR_END_SEASON",
        "End of enrolment season",
+       "No",
+       "No"
+      ],
+      [
+       "HLT_TR_NOT_REGULARISED",
+       "Not confirmed at the end of probation or the introductory period",
        "No",
        "No"
       ],
@@ -8059,8 +8159,8 @@
        "HLT_UN_OFFICE",
        "HLT_LOC_TPA",
        "HLT_JP_MSR;HLT_JP_CLAIMS_EXAM",
-       "2027-04-01",
-       "2030-03-31",
+       "2027-01-01",
+       "2029-12-31",
        "Wage scale with yearly steps; shift bidding by seniority; overtime after 40 hours; layoffs by seniority; three-step grievance then arbitration"
       ]
      ]
@@ -8236,7 +8336,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Seven role-based finance groups constrained to their companies or cost centers, three role-based HR partner groups and the manager group, user-based groups for actuarial reserving, provider contracting, employee relations and compliance, and integration groups for the finance and people feeds.",
+   "what": "Seven role-based finance groups constrained to their companies or cost centers, three role-based HR partner groups and the manager group, user-based groups for actuarial reserving, supplier maintenance (kept apart from payables), provider contracting, employee relations and compliance, and integration groups for the finance and people feeds.",
    "tables": [
     "security_group"
    ],
@@ -8317,6 +8417,12 @@
        "User-based",
        "",
        "The appointed actuary and reserving actuaries: approve reserve and estimate batches before they post"
+      ],
+      [
+       "HLT Supplier Maintenance",
+       "User-based",
+       "",
+       "Creates and changes suppliers and their bank details; holds no invoice, payment or settlement access"
       ],
       [
        "HLT Provider Contracting",
@@ -9381,7 +9487,25 @@
       ],
       [
        "Set Up: Supplier Accounts",
-       "HLT AP Specialist",
+       "HLT Supplier Maintenance",
+       "View and modify",
+       "None"
+      ],
+      [
+       "Set Up: Currency Rates",
+       "HLT Finance Integrations",
+       "None",
+       "Get and put"
+      ],
+      [
+       "Process: Bank Statement - View",
+       "HLT Finance Integrations",
+       "None",
+       "Get and put"
+      ],
+      [
+       "Set Up: Allocation Pool",
+       "HLT Finance Setup Admin",
        "View and modify",
        "None"
       ],
@@ -9514,13 +9638,13 @@
       [
        "Person Data: Certifications",
        "HLT Compliance Officer",
-       "View only",
+       "View and modify",
        "None"
       ],
       [
        "Person Data: Certifications",
        "HLT HR Partner",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9745,9 +9869,9 @@
        "supplier_event",
        "2",
        "Approve",
-       "HLT AP Specialist",
+       "HLT Supplier Maintenance",
        "",
-       "Bank details checked by call-back to a known number"
+       "Bank details checked by call-back to a known number; separation of duties: set on the process so nobody who enters invoices or runs payments can create or change a supplier"
       ],
       [
        "supplier_event",
@@ -9770,7 +9894,7 @@
        "2",
        "Approve",
        "HLT Cost Center Manager",
-       "Spend category is not a provider payment",
+       "Spend category is not in the Provider payments or Reinsurance hierarchies",
        ""
       ],
       [
@@ -9786,7 +9910,7 @@
        "4",
        "Approve",
        "HLT Controller",
-       "Invoice above 250000 USD",
+       "Invoice above 250000 USD or spend category in the Reinsurance hierarchy",
        ""
       ],
       [
@@ -9823,6 +9947,22 @@
       ],
       [
        "ad_hoc_payment_event",
+       "2",
+       "Approve",
+       "HLT Controller",
+       "",
+       ""
+      ],
+      [
+       "allocation_run",
+       "1",
+       "Initiate",
+       "HLT Accountant",
+       "",
+       "Management fee by function in each insurer"
+      ],
+      [
+       "allocation_run",
        "2",
        "Approve",
        "HLT Controller",
@@ -10170,8 +10310,16 @@
        "2",
        "Approve",
        "HLT Manager",
-       "More than 5 consecutive days or any day 15 October to 7 December for member services",
-       ""
+       "More than 5 consecutive days",
+       "Separation of duties: set on the process so a manager who requests for a team member cannot approve it; their own manager does"
+      ],
+      [
+       "request_time_off",
+       "3",
+       "Approve",
+       "HLT Absence Partner",
+       "Any day from 15 October to 7 December for member services and enrolment staff",
+       "Enrolment season blackout: emergencies only"
       ],
       [
        "place_worker_on_leave",
@@ -10342,9 +10490,9 @@
       ],
       [
        "HLT CF Lag Months",
-       "Journal line",
+       "Accounting Center line",
        "Date difference",
-       "Months from the start of the accident year worktag to the accounting date",
+       "Months from the incurred (service) month carried on each claims line to the month it was paid",
        "HLT IBNR roll-forward and claims development"
       ],
       [
@@ -10480,9 +10628,9 @@
       [
        "HLT IBNR roll-forward and claims development",
        "Claims and reserving batches post by accident year and the reserve moves only by payments and re-estimates",
-       "Journal line",
+       "Accounting Center line",
        "Company; line of business; period",
-       "Accident year; HLT CF Lag Months; paid; 2110 and 2120 opening; paid against reserve; re-estimate; closing",
+       "Accident year; incurred month; HLT CF Lag Months; paid; 2110 and 2120 opening; paid against reserve; re-estimate; closing",
        "HLT Actuarial Reserving"
       ],
       [
@@ -10888,35 +11036,35 @@
        "HLT_JS_PREMIUM",
        "Premium billing system",
        "Premium billed and received by group and individual policy",
-       "One line per company, line of business, product, member segment, state and coverage month",
+       "One line per company, line of business, product, member segment, state, channel and coverage month",
        "HLT_INT_PREMIUM"
       ],
       [
        "HLT_JS_GOVPREM",
        "Government programme premium remittance",
        "Monthly payment files from the federal and state payers with member-level detail",
-       "One line per contract, segment and payment month",
+       "One line per company, line of business, product, segment, state, channel and payment month",
        "HLT_INT_GOVPAY"
       ],
       [
        "HLT_JS_CLAIMS",
        "Claims system adjudication and payments",
        "Daily adjudicated claims and each payment cycle",
-       "One line per company, line of business, product, segment, state, accident year, service category and network",
+       "One line per company, line of business, product, segment, state, accident year, service category and network, plus the customer on self-funded claims and the treaty on recoveries; the incurred month rides on each line as an Accounting Center attribute",
        "HLT_INT_CLAIMS"
       ],
       [
        "HLT_JS_PHARMACY",
        "Pharmacy benefit manager claims and rebates",
        "Weekly pharmacy claims and quarterly rebate statements",
-       "One line per company, product and accident year",
+       "One line per company, line of business, product, segment, state, accident year, service category and network (pharmacy); rebates by company, line and service category",
        "HLT_INT_PBM"
       ],
       [
        "HLT_JS_RESERVES",
        "Actuarial reserves (IBNR and premium deficiency)",
        "Monthly reserving journal from the actuarial model after sign-off",
-       "One line per company, line of business, segment and accident year",
+       "One line per company, line of business, segment and accident year, plus the treaty on the reinsurance share",
        "HLT_INT_ACTUARIAL"
       ],
       [
@@ -10930,7 +11078,7 @@
        "HLT_JS_COMMISSION",
        "Broker commission system",
        "Monthly commission earned and paid",
-       "One line per company, line of business, channel and cohort",
+       "One line per company, line of business and channel",
        "HLT_INT_COMMISSION"
       ],
       [
@@ -11050,7 +11198,7 @@
       ],
       [
        "HLT_CU_004",
-       "Demo Hardware Stores LLC (example)",
+       "Invented Hardware Stores LLC (example)",
        "HLT_CO_SVC",
        "HLT_RG_IN",
        "USD",
@@ -11096,7 +11244,9 @@
      "Currency": null,
      "Start": "customer_contract.effective_date",
      "End": null,
-     "Billing": null
+     "Billing": null,
+     "Line of business": "customer_contract_line.custom_organization_01",
+     "Product": "customer_contract_line.worktag_01"
     }
    },
    "operation": "Revenue_Management.Submit_Customer_Contract",
@@ -11114,6 +11264,8 @@
       "Contract type",
       "Line",
       "Sales item",
+      "Line of business",
+      "Product",
       "Quantity",
       "Unit price",
       "Currency",
@@ -11129,6 +11281,8 @@
        "Administrative services agreement",
        "1",
        "HLT_SI_ASO_PEPM",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "1200",
        "42",
        "USD",
@@ -11143,6 +11297,8 @@
        "Administrative services agreement",
        "2",
        "HLT_SI_NETWORK",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "1200",
        "9",
        "USD",
@@ -11157,6 +11313,8 @@
        "Administrative services agreement",
        "3",
        "HLT_SI_CAREMGMT",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "2600",
        "3",
        "USD",
@@ -11171,6 +11329,8 @@
        "Administrative services agreement",
        "4",
        "HLT_SI_ASO_IMPL",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "1",
        "15000",
        "USD",
@@ -11185,6 +11345,8 @@
        "Stop-loss policy",
        "1",
        "HLT_SI_STOPLOSS_SPEC",
+       "HLT_LOB_STOPLOSS",
+       "HLT_PRD_STOPLOSS",
        "1200",
        "65",
        "USD",
@@ -11199,6 +11361,8 @@
        "Administrative services agreement",
        "1",
        "HLT_SI_ASO_PEPM",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "800",
        "45",
        "USD",
@@ -11213,6 +11377,8 @@
        "Administrative services agreement",
        "2",
        "HLT_SI_NETWORK",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "800",
        "9",
        "USD",
@@ -11227,11 +11393,13 @@
        "Administrative services agreement",
        "1",
        "HLT_SI_ASO_PEPM",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "3400",
        "38",
        "USD",
        "2027-07-01",
-       "2030-06-30",
+       "2029-06-30",
        "Monthly in advance on enrolled employees"
       ],
       [
@@ -11241,11 +11409,13 @@
        "Administrative services agreement",
        "2",
        "HLT_SI_ASO_RUNOUT",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "0",
        "2500",
        "USD",
-       "2030-07-01",
-       "2030-12-31",
+       "2029-07-01",
+       "2029-12-31",
        "Monthly during run-out if the agreement ends"
       ],
       [
@@ -11255,6 +11425,8 @@
        "Administrative services agreement",
        "1",
        "HLT_SI_ASO_PEPM",
+       "HLT_LOB_ASO",
+       "HLT_PRD_ASO",
        "150",
        "48",
        "USD",
@@ -11269,6 +11441,8 @@
        "Stop-loss policy",
        "1",
        "HLT_SI_STOPLOSS_SPEC",
+       "HLT_LOB_STOPLOSS",
+       "HLT_PRD_STOPLOSS",
        "150",
        "70",
        "USD",
@@ -11283,6 +11457,8 @@
        "Stop-loss policy",
        "2",
        "HLT_SI_STOPLOSS_AGG",
+       "HLT_LOB_STOPLOSS",
+       "HLT_PRD_STOPLOSS",
        "150",
        "6",
        "USD",
@@ -11297,6 +11473,8 @@
        "Intercompany services agreement",
        "1",
        "HLT_SI_IC_MGMT",
+       "HLT_LOB_ALL",
+       "HLT_PRD_ASO",
        "1",
        "0",
        "USD",
@@ -11311,6 +11489,8 @@
        "Intercompany services agreement",
        "1",
        "HLT_SI_IC_MGMT",
+       "HLT_LOB_ALL",
+       "HLT_PRD_ASO",
        "1",
        "0",
        "USD",
@@ -11325,6 +11505,8 @@
        "Intercompany services agreement",
        "1",
        "HLT_SI_IC_PH",
+       "HLT_LOB_ALL",
+       "HLT_PRD_ASO",
        "1",
        "0",
        "USD",
@@ -11404,7 +11586,7 @@
        "Fictional Re Company (example)",
        "HLT_SUC_REINSURER",
        "Net 30",
-       "HLT_PN_PPO",
+       "",
        "Quarterly statement netting ceded premium against recoveries"
       ],
       [
@@ -11997,7 +12179,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "The premium billing system posts billed premium to HLT_JS_PREMIUM: 1100 against 4000 to 4030 for the coverage month and 2150 for later months; receipts post 1010 against 1100; the premium control reconciliation ties 1100 to the billing system aged receivable. Stop-loss premium is billed from Workday on the stop-loss contract to 1110 and 4040.",
+   "how": "The premium billing system posts billed premium to HLT_JS_PREMIUM: 1100 against 4000 to 4030 for the coverage month and 2150 for later months; receipts post 1010 against 1100; the premium control reconciliation ties 1100 to the billing system aged receivable. As each later coverage month starts the billing system sends an earned event moving 2150 to premium income. Stop-loss premium is billed from Workday on the stop-loss contract to 1101 and 4040.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "customer_invoice_event",
@@ -12010,8 +12192,9 @@
    ]
   },
   "RC-02": {
-   "how": "Unearned premium in 2150 releases through 4050 as each coverage month passes; first-year broker commission on individual and senior plans posts from HLT_JS_COMMISSION to 1220 by cohort and a recurring journal amortises it to 6050 over the policy year.",
+   "how": "Premium is earned by coverage month: the billing system moves 2150 to premium income as each month starts (RC-01), so no separate release journal runs. First-year broker commission on individual and senior plans posts from HLT_JS_COMMISSION to 1220 by line and channel, and a recurring journal amortises each policy year's fixed monthly amount to 6050.",
    "bps": [
+    "accounting_center_batch_initiation_event",
     "recurring_journal_generation",
     "accounting_journal_event"
    ],
@@ -12031,7 +12214,7 @@
    ]
   },
   "RC-04": {
-   "how": "Each month the reserving model sends the IBNR change by line, segment and accident year to HLT_JS_RESERVES (5030 and 2120) with the claims handling reserve in 2130 as a share of unpaid claims; the appointed actuary and the controller approve the batch before it posts, and the IBNR roll-forward shows paid against reserve and re-estimates.",
+   "how": "Each month the reserving model sends the IBNR change by line, segment and accident year to HLT_JS_RESERVES (5030 and 2120) with the claims handling reserve change posted to 5300 and 2130 (claims adjustment, not medical cost, so the loss ratio stays clean) and premium deficiency to 5070 and 2140; the appointed actuary and the controller approve the batch before it posts, and the IBNR roll-forward shows paid against reserve and re-estimates.",
    "bps": [
     "accounting_center_detailed_journal_approval_event",
     "account_certification_event"
@@ -12042,7 +12225,7 @@
    ]
   },
   "RC-05": {
-   "how": "Each claims payment cycle moves 2100 to 1020 and sends the provider payment file to the bank; coordination of benefits, subrogation and provider overpayment recoveries post to 1160 and offset future payments; self-funded claims post 1120 and 1060 and are recovered by the weekly funding invoice; bank statements reconcile 1020 and 1060 daily.",
+   "how": "Each claims payment cycle moves 2100 to 1020 and sends the provider payment file to the bank; coordination of benefits, subrogation and provider overpayment recoveries post to 1160 and offset future payments; self-funded claims are paid from the employer's claims account (2210 against 1060), employers wire funding against the weekly funding notice (1060 against 2210), and anything the company fronts above the deposit sits in 1120 until the wire arrives; bank statements reconcile 1020 and 1060 daily.",
    "bps": [
     "bank_statement_load",
     "bank_reconciliation",
@@ -12055,7 +12238,7 @@
    ]
   },
   "RC-06": {
-   "how": "Ceded premium on the high-cost claimant and state aggregate treaties posts monthly to 4080 and 2220; claims over the attachment point post recoveries to 1150 or 1155 and 5060 by treaty; the reinsurer is a supplier and the quarterly statement nets ceded premium against recoveries in one settlement run.",
+   "how": "Ceded premium on the high-cost claimant and state aggregate treaties posts monthly to 4080 and 2220; paid claims over the attachment point post recoveries to 1150 and the reserving batch posts the reinsurers share of reserves to 1155, both against 5060 by treaty; the reinsurer is a supplier and its quarterly statement is one supplier invoice whose ceded premium line clears 2220 and whose recovery line clears 1150, paid net in the settlement run.",
    "bps": [
     "supplier_invoice_event",
     "settlement_run_event",
@@ -12079,8 +12262,9 @@
    ]
   },
   "RC-08": {
-   "how": "Month-end: reserving and estimate batches approved, unearned premium released, Manila revalued and translated, intercompany fees eliminated, accounts certified and the period closed; then the statutory book (non-admitted assets, acquisition cost write-off), the IFRS 17 book from the measurement engine and the tax book are reported from the same events.",
+   "how": "Month-end: reserving and estimate batches approved, the management fee allocated by function in each insurer (6380 to 5300 and 5100), Manila revalued and translated, intercompany fees eliminated, accounts certified and the period closed; then the statutory book (non-admitted assets, acquisition cost write-off), the IFRS 17 book from the measurement engine and the tax book are reported from the same events.",
    "bps": [
+    "allocation_run",
     "revaluation_run_event",
     "cta_run_event",
     "consolidation",
@@ -12094,7 +12278,7 @@
    ]
   },
   "RC-09": {
-   "how": "The claims lag triangle is built from paid claims by accident year and lag month (HLT CF Lag Months), completed with member months from statistical account 9010; the completion-factor estimate is the RC-04 reserving batch, and the IBNR roll-forward compares each prior estimate with what was later paid.",
+   "how": "The claims lag triangle is built from the claims lines in Accounting Center by incurred month (carried on every line) and payment month (HLT CF Lag Months), with member months from statistical account 9010; the completion-factor estimate is the RC-04 reserving batch, and the IBNR roll-forward compares each prior estimate with what was later paid.",
    "bps": [
     "accounting_center_detailed_journal_approval_event"
    ],
@@ -12152,12 +12336,12 @@
   "checked": {
    "components": 54,
    "tables": 97,
-   "fields": 189,
-   "relationships": 119,
+   "fields": 191,
+   "relationships": 123,
    "operations": 45,
    "domains": 84,
    "business_processes": 13,
-   "dry_run_rows": 317,
+   "dry_run_rows": 321,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12442,6 +12626,6 @@
  "counts": {
   "components": 54,
   "files": 77,
-  "lines": 1122
+  "lines": 1145
  }
 }

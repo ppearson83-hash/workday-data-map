@@ -10,16 +10,17 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1105,Allowance for doubtful premiums,Asset,HLT_S_PREMREC,Company;Line of business,D5,Contra asset; expected credit loss on group and individual premium
 1110,Trade receivables - administrative fees,Asset,HLT_S_PREMREC,Customer;Customer contract,D6,Control account for invoices raised in Workday to self-funded employers
 1115,Allowance for doubtful accounts - administrative fees,Asset,HLT_S_PREMREC,Customer,D5,
-1120,Self-funded claims funding receivable,Asset,HLT_S_PREMREC,Customer,D6,Claims paid for self-funded employers awaiting the weekly funding request
+1120,Self-funded claims funding receivable,Asset,HLT_S_PREMREC,Customer,D6,Claims the company fronted from 1020 when an employer deposit in 2210 was short; cleared when the funding arrives
+1101,Premiums receivable - stop-loss billed in Workday,Asset,HLT_S_PREMREC,Customer;Customer contract,D6,Stop-loss premium invoices; kept apart from 1110 so the statutory book can non-admit premium over 90 days
 1130,Risk adjustment receivable,Asset,HLT_S_HEALTHREC,Company;Member segment,D5,"Expected transfer from the risk adjustment programme, certified by the appointed actuary"
 1140,Pharmacy rebates receivable,Asset,HLT_S_HEALTHREC,Company;Service category,D5,Manufacturer rebates collected by the pharmacy benefit manager
 1150,Reinsurance recoverable on paid claims,Asset,HLT_S_HEALTHREC,Company;Treaty,D6,Billed to the reinsurer each quarter
 1155,Reinsurance recoverable on unpaid claims,Asset,HLT_S_HEALTHREC,Company;Treaty;Accident year,D5,Reinsurers share of claims reserves and IBNR
 1160,Provider overpayments recoverable,Asset,HLT_S_HEALTHREC,Company;Provider network,D6,Recovered by offset against future claim payments
-1170,Unapplied premium cash,Asset,HLT_S_PREMREC,Company,D6,Contra asset until the billing system matches a receipt to a group bill
+1170,Unapplied premium cash,Asset,HLT_S_PREMREC,Company,D6,Contra asset for Workday-billed fee and stop-loss receipts not yet matched to an invoice; premium billing system unapplied cash stays in that system
 1180,Other receivables,Asset,HLT_S_PREMREC,,D6,
 1200,Prepaid expenses,Asset,HLT_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
-1220,Deferred acquisition costs,Asset,HLT_S_PREPAID,Company;Line of business;Distribution channel;Cohort,D5,"First-year broker and agent commission on individual and senior plans, released over the policy year"
+1220,Deferred acquisition costs,Asset,HLT_S_PREPAID,Company;Line of business;Distribution channel,D5,"First-year broker and agent commission on individual and senior plans, released over the policy year"
 1250,Investments - fixed maturity securities,Asset,HLT_S_INVEST,Company,D5,Available for sale; market value from the custodian each month
 1260,Investments - short-term and cash equivalents,Asset,HLT_S_INVEST,Company,D6,
 1270,Accrued investment income,Asset,HLT_S_INVEST,Company,D6,
@@ -35,7 +36,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1500,Intercompany receivable,Asset,HLT_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
 1510,Intercompany loan receivable,Asset,HLT_S_IC_A,Intercompany affiliate,D8,
 1520,Investment in subsidiaries,Asset,HLT_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
-2000,Accounts payable,Liability,HLT_S_AP,,D6,"Control account for supplier invoices, capitation and provider settlements"
+2000,Accounts payable,Liability,HLT_S_AP,,D6,"Control account for supplier invoices; capitation, provider settlements and ceded premium have their own payables (2190, 2200, 2220)"
 2010,Goods and services received not invoiced,Liability,HLT_S_AP,Cost center;Spend category,D5,Receipt accruals
 2020,Accrued expenses,Liability,HLT_S_AP,Cost center;Spend category,D5,
 2030,Commissions payable - brokers and agents,Liability,HLT_S_AP,Company;Distribution channel,D6,From the commission system each month; paid by the commission run
@@ -47,7 +48,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2120,Incurred but not reported (IBNR) reserve,Liability,HLT_S_CLAIMLIAB,Company;Line of business;Member segment;Accident year,D5,"Completion-factor estimate from the claims lag triangle, certified by the appointed actuary"
 2130,Unpaid claims handling expense reserve,Liability,HLT_S_CLAIMLIAB,Company;Line of business,D5,Cost of settling the unpaid claims; a percentage of 2100 to 2120
 2140,Premium deficiency reserve,Liability,HLT_S_PREMLIAB,Company;Line of business;Member segment,D5,Booked when expected claims and costs exceed the remaining premium on a contract group
-2150,Unearned premium reserve,Liability,HLT_S_PREMLIAB,Company;Line of business;Member segment,D5,Premium billed for coverage months after the period end
+2150,Unearned premium reserve,Liability,HLT_S_PREMLIAB,Company;Line of business;Member segment,D5,Premium billed for coverage months after the period end; the billing system moves it to earned premium as each coverage month starts
 2160,Premiums received in advance,Liability,HLT_S_PREMLIAB,Company;Line of business,D6,
 2170,Medical loss ratio rebate payable,Liability,HLT_S_PROVLIAB,Company;Member segment;Region,D5,Estimated rebate where the three-year loss ratio falls below the floor for the state and segment
 2180,Risk adjustment payable,Liability,HLT_S_PROVLIAB,Company;Member segment,D5,Expected transfer to the risk adjustment programme
@@ -74,12 +75,11 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 3050,Unrealised gains and losses on investments,Equity,HLT_S_EQUITY,Company,D5,Other comprehensive income on available-for-sale securities
 3100,Retained earnings,Equity,HLT_S_EQUITY,,D8,Workday closes the income statement into this account
 3200,Cumulative translation adjustment,Equity,HLT_S_EQUITY,,D8,Translation of the Philippine company
-4000,Premium income - commercial group,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort,D1,"Fully insured large and small group medical, earned by coverage month"
-4010,Premium income - individual,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort,D1,Individual cover bought on and off the public exchange
-4020,Premium income - senior plans,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort,D1,Monthly payments from the government payer for senior plan members plus member premium
-4030,Premium income - state managed care,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel;Cohort,D1,Per-member monthly rates from state contracts
+4000,Premium income - commercial group,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel,D1,"Fully insured large and small group medical, earned by coverage month"
+4010,Premium income - individual,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel,D1,Individual cover bought on and off the public exchange
+4020,Premium income - senior plans,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel,D1,Monthly payments from the government payer for senior plan members plus member premium
+4030,Premium income - state managed care,Revenue,HLT_S_PREMREV,Company;Line of business;Product;Member segment;Region;Distribution channel,D1,Per-member monthly rates from state contracts
 4040,Premium income - stop-loss,Revenue,HLT_S_PREMREV,Company;Line of business;Customer;Customer contract;Revenue category;Sales item,D1,"Stop-loss cover sold with administrative services, billed from Workday"
-4050,Change in unearned premium reserve,Revenue,HLT_S_PREMREV,Company;Line of business;Member segment,D5,Turns written premium into earned premium at each period end
 4060,Risk adjustment revenue,Revenue,HLT_S_PREMREV,Company;Member segment;Region,D5,Programme transfers and senior plan risk score true-ups
 4070,Medical loss ratio rebate expense,Revenue,HLT_S_PREMREV,Company;Member segment;Region,D5,Contra revenue for rebates owed to policyholders
 4080,Ceded premium - reinsurance,Revenue,HLT_S_PREMREV,Company;Treaty,D6,Contra revenue for premium paid to reinsurers
@@ -102,7 +102,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6020,Pension and benefits,Expense,HLT_S_PEOPLE,Cost center,D1,
 6030,Bonus,Expense,HLT_S_PEOPLE,Cost center,D5,
 6040,Broker and agent commission expense,Expense,HLT_S_SELL,Company;Line of business;Distribution channel,D5,Renewal commission and first-year commission not deferred
-6050,Amortisation of deferred acquisition costs,Expense,HLT_S_SELL,Company;Line of business;Cohort,D5,
+6050,Amortisation of deferred acquisition costs,Expense,HLT_S_SELL,Company;Line of business;Distribution channel,D5,
 6060,Contractors and agency staff,Expense,HLT_S_PEOPLE,Cost center;Spend category,D1,
 6070,Recruiting,Expense,HLT_S_PEOPLE,Cost center;Spend category,D1,
 6080,"Training, licensing and continuing education",Expense,HLT_S_PEOPLE,Cost center;Spend category,D1,"Licence fees and continuing education for nurses, physicians, pharmacists, coders and licensed sales staff"
@@ -123,7 +123,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6350,Bank charges,Expense,HLT_S_GA,Cost center,D6,
 6360,Bad debt expense,Expense,HLT_S_GA,Customer,D5,
 6370,Office supplies and sundry,Expense,HLT_S_GA,Cost center;Spend category,D1,
-6380,Intercompany management and service fee expense,Expense,HLT_S_GA,Intercompany affiliate,D8,Management fee charged to the insurers and the Manila cost-plus fee; eliminated on consolidation
+6380,Intercompany management and service fee expense,Expense,HLT_S_GA,Intercompany affiliate,D8,Management fee charged to the insurers and the Manila cost-plus fee; in the insurers the monthly allocation moves the claims adjustment and quality improvement shares to 5300 and 5100; eliminated on consolidation
 6390,Premium taxes and assessments,Expense,HLT_S_GA,Company;Region,D8,
 6395,Regulatory fees and licences,Expense,HLT_S_GA,Company;Region;Spend category,D8,"Insurer licence renewals, examination fees and filing fees"
 6400,Depreciation - computer equipment,Expense,HLT_S_DA,Cost center,D5,

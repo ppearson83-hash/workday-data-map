@@ -3,7 +3,7 @@ HLT CF Member Months,Journal line,Lookup related value,Member months on statisti
 HLT CF PMPM,Journal line,Arithmetic,Amount divided by HLT CF Member Months,HLT PMPM medical cost by service category
 HLT CF Loss Ratio Numerator,Journal line,True or false,"True for medical cost and quality improvement summaries (claims, capitation, reserve movement, incentives, quality improvement)",HLT Loss ratio by state and segment
 HLT CF Loss Ratio,Journal line,Arithmetic,Loss ratio numerator divided by earned premium less premium taxes for the same state and segment,HLT Loss ratio by state and segment
-HLT CF Lag Months,Journal line,Date difference,Months from the start of the accident year worktag to the accounting date,HLT IBNR roll-forward and claims development
+HLT CF Lag Months,Accounting Center line,Date difference,Months from the incurred (service) month carried on each claims line to the month it was paid,HLT IBNR roll-forward and claims development
 HLT CF Admin Line,Journal line,Lookup related value,"Expense line from the cost center hierarchy (claims adjustment, quality improvement, selling, general administrative)",HLT Statutory expense allocation
 HLT CF Days Overdue,Customer invoice,Date difference,Days from the due date to today for unpaid invoices,HLT Employer receivables ageing
 HLT CF Ageing Band,Customer invoice,Evaluate expression,Current / 1-30 / 31-60 / 61-90 / Over 90 from HLT CF Days Overdue,HLT Employer receivables ageing

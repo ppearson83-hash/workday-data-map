@@ -687,7 +687,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-five categories, including the provider payments that go through Workday (capitation, shared savings settlements, independent review), the pharmacy benefit manager fees and agency clinical reviewers, each driving its expense account and whether the purchase becomes an asset or is prepaid.",
+   "what": "Twenty-seven categories, including the reinsurance statement lines that clear ceded premium and recoveries, the provider payments that go through Workday (capitation, shared savings settlements, independent review), the pharmacy benefit manager fees and agency clinical reviewers, each driving its expense account and whether the purchase becomes an asset or is prepaid.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -749,11 +749,11 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Line of business": {
       "via": "customer_contracts",
-      "why": "Each contract line carries the line of business and product worktags of its sales item"
+      "why": "Each contract line is loaded with the line of business and product of its sales item (customer_contracts.csv carries both)"
      },
      "Product": {
       "via": "customer_contracts",
-      "why": "Each contract line carries the line of business and product worktags of its sales item"
+      "why": "Each contract line is loaded with the line of business and product of its sales item (customer_contracts.csv carries both)"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (USD)": "sales_item.unit_price",
@@ -988,8 +988,8 @@
      "Grade profile ID": "compensation_pay_range.id",
      "Name": "compensation_pay_range.compensation_pay_range_name",
      "Company": {
-      "via": "compensation_packages",
-      "why": "The grade profile applies to the company through the package eligibility rule"
+      "via": "compensation_grades",
+      "why": "Each grade profile is loaded with its company eligibility in the same Put_Compensation_Grade request"
      },
      "Currency": "compensation_pay_range.pay_range_currency_id",
      "Minimum": "compensation_pay_range.pay_range_minimum",
@@ -1031,8 +1031,8 @@
      "Name": "job_level.job_level_name",
      "Ladder": null,
      "Grade": {
-      "via": "compensation_packages",
-      "why": "The grade sits on each package and the job level only names it"
+      "via": "job_profiles",
+      "why": "Submit_Job_Profile carries each profile's job level and compensation grade, which is how the grade reaches the job"
      }
     },
     "job_categories.csv": {
@@ -1049,7 +1049,7 @@
    "method": "api",
    "tb": "jobs.job_profiles",
    "template": "job_profile",
-   "what": "Thirty-three profiles: utilisation management nurses, care managers, medical directors, pharmacists, claims examiners, coders, fraud investigators, member services and enrolment staff, licensed sales, provider contracting, actuaries and the appointed actuary, compliance and privacy officers, and every finance job a business process step names. US exempt status is in its own file (claims, service and enrolment roles are hourly and non-exempt).",
+   "what": "Thirty-three profiles: utilisation management nurses, care managers, medical directors, pharmacists, claims examiners, coders, fraud investigators, member services and enrolment staff, licensed sales, provider contracting, actuaries and the appointed actuary, compliance and privacy officers, and every finance job a business process step names. US exempt status is in its own file: frontline claims, service, enrolment, billing, collections, payables, coding and inside sales roles are non-exempt and paid hourly.",
    "tables": [
     "job_profile"
    ],
@@ -1653,7 +1653,7 @@
    "method": "guided",
    "tb": "security.security_groups",
    "template": "security_group",
-   "what": "Seven role-based finance groups constrained to their companies or cost centers, three role-based HR partner groups and the manager group, user-based groups for actuarial reserving, provider contracting, employee relations and compliance, and integration groups for the finance and people feeds.",
+   "what": "Seven role-based finance groups constrained to their companies or cost centers, three role-based HR partner groups and the manager group, user-based groups for actuarial reserving, supplier maintenance (kept apart from payables), provider contracting, employee relations and compliance, and integration groups for the finance and people feeds.",
    "tables": [
     "security_group"
    ],
@@ -1981,7 +1981,9 @@
      "Currency": null,
      "Start": "customer_contract.effective_date",
      "End": null,
-     "Billing": null
+     "Billing": null,
+     "Line of business": "customer_contract_line.custom_organization_01",
+     "Product": "customer_contract_line.worktag_01"
     }
    },
    "operation": "Revenue_Management.Submit_Customer_Contract",
@@ -2154,7 +2156,7 @@
  ],
  "recipes": {
   "RC-01": {
-   "how": "The premium billing system posts billed premium to HLT_JS_PREMIUM: 1100 against 4000 to 4030 for the coverage month and 2150 for later months; receipts post 1010 against 1100; the premium control reconciliation ties 1100 to the billing system aged receivable. Stop-loss premium is billed from Workday on the stop-loss contract to 1110 and 4040.",
+   "how": "The premium billing system posts billed premium to HLT_JS_PREMIUM: 1100 against 4000 to 4030 for the coverage month and 2150 for later months; receipts post 1010 against 1100; the premium control reconciliation ties 1100 to the billing system aged receivable. As each later coverage month starts the billing system sends an earned event moving 2150 to premium income. Stop-loss premium is billed from Workday on the stop-loss contract to 1101 and 4040.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "customer_invoice_event",
@@ -2167,8 +2169,9 @@
    ]
   },
   "RC-02": {
-   "how": "Unearned premium in 2150 releases through 4050 as each coverage month passes; first-year broker commission on individual and senior plans posts from HLT_JS_COMMISSION to 1220 by cohort and a recurring journal amortises it to 6050 over the policy year.",
+   "how": "Premium is earned by coverage month: the billing system moves 2150 to premium income as each month starts (RC-01), so no separate release journal runs. First-year broker commission on individual and senior plans posts from HLT_JS_COMMISSION to 1220 by line and channel, and a recurring journal amortises each policy year's fixed monthly amount to 6050.",
    "bps": [
+    "accounting_center_batch_initiation_event",
     "recurring_journal_generation",
     "accounting_journal_event"
    ],
@@ -2188,7 +2191,7 @@
    ]
   },
   "RC-04": {
-   "how": "Each month the reserving model sends the IBNR change by line, segment and accident year to HLT_JS_RESERVES (5030 and 2120) with the claims handling reserve in 2130 as a share of unpaid claims; the appointed actuary and the controller approve the batch before it posts, and the IBNR roll-forward shows paid against reserve and re-estimates.",
+   "how": "Each month the reserving model sends the IBNR change by line, segment and accident year to HLT_JS_RESERVES (5030 and 2120) with the claims handling reserve change posted to 5300 and 2130 (claims adjustment, not medical cost, so the loss ratio stays clean) and premium deficiency to 5070 and 2140; the appointed actuary and the controller approve the batch before it posts, and the IBNR roll-forward shows paid against reserve and re-estimates.",
    "bps": [
     "accounting_center_detailed_journal_approval_event",
     "account_certification_event"
@@ -2199,7 +2202,7 @@
    ]
   },
   "RC-05": {
-   "how": "Each claims payment cycle moves 2100 to 1020 and sends the provider payment file to the bank; coordination of benefits, subrogation and provider overpayment recoveries post to 1160 and offset future payments; self-funded claims post 1120 and 1060 and are recovered by the weekly funding invoice; bank statements reconcile 1020 and 1060 daily.",
+   "how": "Each claims payment cycle moves 2100 to 1020 and sends the provider payment file to the bank; coordination of benefits, subrogation and provider overpayment recoveries post to 1160 and offset future payments; self-funded claims are paid from the employer's claims account (2210 against 1060), employers wire funding against the weekly funding notice (1060 against 2210), and anything the company fronts above the deposit sits in 1120 until the wire arrives; bank statements reconcile 1020 and 1060 daily.",
    "bps": [
     "bank_statement_load",
     "bank_reconciliation",
@@ -2212,7 +2215,7 @@
    ]
   },
   "RC-06": {
-   "how": "Ceded premium on the high-cost claimant and state aggregate treaties posts monthly to 4080 and 2220; claims over the attachment point post recoveries to 1150 or 1155 and 5060 by treaty; the reinsurer is a supplier and the quarterly statement nets ceded premium against recoveries in one settlement run.",
+   "how": "Ceded premium on the high-cost claimant and state aggregate treaties posts monthly to 4080 and 2220; paid claims over the attachment point post recoveries to 1150 and the reserving batch posts the reinsurers share of reserves to 1155, both against 5060 by treaty; the reinsurer is a supplier and its quarterly statement is one supplier invoice whose ceded premium line clears 2220 and whose recovery line clears 1150, paid net in the settlement run.",
    "bps": [
     "supplier_invoice_event",
     "settlement_run_event",
@@ -2236,8 +2239,9 @@
    ]
   },
   "RC-08": {
-   "how": "Month-end: reserving and estimate batches approved, unearned premium released, Manila revalued and translated, intercompany fees eliminated, accounts certified and the period closed; then the statutory book (non-admitted assets, acquisition cost write-off), the IFRS 17 book from the measurement engine and the tax book are reported from the same events.",
+   "how": "Month-end: reserving and estimate batches approved, the management fee allocated by function in each insurer (6380 to 5300 and 5100), Manila revalued and translated, intercompany fees eliminated, accounts certified and the period closed; then the statutory book (non-admitted assets, acquisition cost write-off), the IFRS 17 book from the measurement engine and the tax book are reported from the same events.",
    "bps": [
+    "allocation_run",
     "revaluation_run_event",
     "cta_run_event",
     "consolidation",
@@ -2251,7 +2255,7 @@
    ]
   },
   "RC-09": {
-   "how": "The claims lag triangle is built from paid claims by accident year and lag month (HLT CF Lag Months), completed with member months from statistical account 9010; the completion-factor estimate is the RC-04 reserving batch, and the IBNR roll-forward compares each prior estimate with what was later paid.",
+   "how": "The claims lag triangle is built from the claims lines in Accounting Center by incurred month (carried on every line) and payment month (HLT CF Lag Months), with member months from statistical account 9010; the completion-factor estimate is the RC-04 reserving batch, and the IBNR roll-forward compares each prior estimate with what was later paid.",
    "bps": [
     "accounting_center_detailed_journal_approval_event"
    ],
@@ -3237,6 +3241,28 @@
     ]
    ],
    "what": "provider network"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Line of business",
+   "to": [
+    [
+     "lines_of_business.csv",
+     "Organization ID"
+    ]
+   ],
+   "what": "line of business"
+  },
+  {
+   "file": "customer_contracts.csv",
+   "column": "Product",
+   "to": [
+    [
+     "products.csv",
+     "Worktag value ID"
+    ]
+   ],
+   "what": "product"
   },
   {
    "file": "collective_agreements.csv",

@@ -18,17 +18,19 @@ customer_payment_application_event,1,Initiate,HLT Collections Specialist,,
 bad_debt_write_off_event,1,Initiate,HLT Collections Specialist,,
 bad_debt_write_off_event,2,Approve,HLT Controller,,
 supplier_event,1,Initiate,HLT Provider Contracting,,"New capitated group, value-based partner or reinsurer once the contract is signed; vendors start from a supplier request"
-supplier_event,2,Approve,HLT AP Specialist,,Bank details checked by call-back to a known number
+supplier_event,2,Approve,HLT Supplier Maintenance,,Bank details checked by call-back to a known number; separation of duties: set on the process so nobody who enters invoices or runs payments can create or change a supplier
 supplier_event,3,Approve,HLT Controller,Supplier category is Capitated medical group or Reinsurer,
 supplier_invoice_event,1,Initiate,HLT AP Specialist,,
-supplier_invoice_event,2,Approve,HLT Cost Center Manager,Spend category is not a provider payment,
+supplier_invoice_event,2,Approve,HLT Cost Center Manager,Spend category is not in the Provider payments or Reinsurance hierarchies,
 supplier_invoice_event,3,Approve,HLT Provider Contracting,Spend category is HLT_SC_CAPITATION or HLT_SC_SHAREDSAV,Checked against member months and the contract rate
-supplier_invoice_event,4,Approve,HLT Controller,Invoice above 250000 USD,
+supplier_invoice_event,4,Approve,HLT Controller,Invoice above 250000 USD or spend category in the Reinsurance hierarchy,
 recurring_supplier_invoice,1,Initiate,HLT AP Specialist,,Monthly capitation from the member month file
 settlement_run_event,1,Initiate,HLT AP Specialist,,
 settlement_run_event,2,Approve,HLT Controller,,
 ad_hoc_payment_event,1,Initiate,HLT AP Specialist,,Loss ratio rebate cheques to former policyholders
 ad_hoc_payment_event,2,Approve,HLT Controller,,
+allocation_run,1,Initiate,HLT Accountant,,Management fee by function in each insurer
+allocation_run,2,Approve,HLT Controller,,
 accounting_journal_event,1,Initiate,HLT Accountant,,
 accounting_journal_event,2,Approve,HLT Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
 accounting_journal_intercompany_event,1,Initiate,HLT Accountant,,
@@ -71,7 +73,8 @@ propose_compensation_change,3,Approve,HLT CFO,Increase above 15%,
 request_one_time_payment,1,Initiate,HLT Manager,,On-call weekends and spot awards
 request_one_time_payment,2,Approve,HLT Compensation Partner,,
 request_time_off,1,Initiate,HLT Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
-request_time_off,2,Approve,HLT Manager,More than 5 consecutive days or any day 15 October to 7 December for member services,
+request_time_off,2,Approve,HLT Manager,More than 5 consecutive days,Separation of duties: set on the process so a manager who requests for a team member cannot approve it; their own manager does
+request_time_off,3,Approve,HLT Absence Partner,Any day from 15 October to 7 December for member services and enrolment staff,Enrolment season blackout: emergencies only
 place_worker_on_leave,1,Initiate,HLT Absence Partner,,
 place_worker_on_leave,2,Approve,HLT HR Partner,,
 return_from_leave,1,Initiate,HLT Absence Partner,,

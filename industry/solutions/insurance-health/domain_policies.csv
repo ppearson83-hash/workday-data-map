@@ -152,7 +152,10 @@ Reports: Financial Accounting,HLT Actuarial Reserving,View only,None
 Set Up: Supplier Maintenance,HLT Tenant Build Team,View and modify,None
 Set Up: Supplier Maintenance,HLT Finance Setup Admin,View and modify,None
 Set Up: Supplier Accounts,HLT Tenant Build Team,View and modify,Get and put
-Set Up: Supplier Accounts,HLT AP Specialist,View and modify,None
+Set Up: Supplier Accounts,HLT Supplier Maintenance,View and modify,None
+Set Up: Currency Rates,HLT Finance Integrations,None,Get and put
+Process: Bank Statement - View,HLT Finance Integrations,None,Get and put
+Set Up: Allocation Pool,HLT Finance Setup Admin,View and modify,None
 Process: Supplier Request,HLT Provider Contracting,View and modify,None
 View: Supplier,HLT Provider Contracting,View only,None
 View: Supplier,HLT AP Specialist,View only,None
@@ -174,7 +177,7 @@ Set Up: Help Case Management,HLT Tenant Build Team,View and modify,None
 Process: Help Cases,HLT Employee Relations,View and modify,None
 Person Data: Licenses,HLT Compliance Officer,View only,None
 Person Data: Licenses,HLT People Integrations,None,Get and put
-Person Data: Certifications,HLT Compliance Officer,View only,None
-Person Data: Certifications,HLT HR Partner,View and modify,None
+Person Data: Certifications,HLT Compliance Officer,View and modify,None
+Person Data: Certifications,HLT HR Partner,View only,None
 Person Data: Certifications,HLT People Integrations,None,Get and put
 Worker Data: Background Check Status,HLT Compliance Officer,View only,None
