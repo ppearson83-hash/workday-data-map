@@ -355,7 +355,8 @@
 .ds-menu[data-menu="map"] { --sec: var(--series-1); } .ds-menu[data-menu="check"] { --sec: var(--series-3); } .ds-menu[data-menu="build"] { --sec: var(--series-7); }
 .ds-menu[data-menu="move"] { --sec: var(--series-2); } .ds-menu[data-menu="platform"] { --sec: var(--series-muted); }
 /* :focus-visible, not :focus-within, so a mouse click on a section does not leave its menu open */
-.ds-secwrap:hover > .ds-menu, .ds-secwrap:has(:focus-visible) > .ds-menu, .ds-menu.is-open { display: block; }
+/* NAV-002: no hover menus; a section menu opens only for keyboard focus, and a click on the section opens its page */
+.ds-secwrap:has(:focus-visible) > .ds-menu, .ds-menu.is-open { display: block; }
 .ds-secwrap.is-closed > .ds-menu { display: none; }
 .ds-menu__job { margin: 4px 10px 6px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--ink-3); }
 .ds-menu ul { list-style: none; margin: 0; padding: 0; }
