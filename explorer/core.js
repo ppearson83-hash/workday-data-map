@@ -15,7 +15,7 @@ export const AREA_BLURB = {
 };
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-export const status = t => $('#status').textContent = t;
+export const status = t => { const el = $('#status'); el.textContent = t; el.classList.toggle('is-error', /^Failed/.test(t)); };
 
 let conn;
 export const setConn = c => { conn = c; };
@@ -141,7 +141,7 @@ export function startRouting() {
   window.addEventListener('hashchange', route);
   const mark = document.querySelector('#brand .ds-brand__mark');
   if (mark) mark.outerHTML = brandMark();
-  if (!document.querySelector('.ds-site-footer')) document.querySelector('main')?.insertAdjacentHTML('afterend', siteFooter());
+  if (!document.querySelector('.ds-site-footer')) (document.querySelector('.shell') || document.querySelector('main'))?.insertAdjacentHTML('afterend', siteFooter());
   // procmap.js and arch.js add their own tab buttons later; place each new button in its section as it arrives
   new MutationObserver(() => syncSections(currentView())).observe($('#nav'), { childList: true });
   route(); // show the linked view and section now; its data fills in once loaded

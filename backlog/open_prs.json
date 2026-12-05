@@ -1,11 +1,5 @@
 [
  {
-  "number": 440,
-  "title": "INT-042: worker business title in the blueprint (core 0060) and to Salesforce Contact.Title",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/440"
- },
- {
   "number": 446,
   "title": "SEC-014: production gate the database enforces (core 0061)",
   "state": "Draft",
@@ -22,5 +16,17 @@
   "title": "PSA-012: expenses from a receipt, rules before submit, approval by rule or manager, billed at cost plus markup",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/460"
+ },
+ {
+  "number": 466,
+  "title": "CI-007: run the database tests in parallel shards",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/466"
+ },
+ {
+  "number": 468,
+  "title": "IND-004: buildability check for industry solutions",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/468"
  }
 ]

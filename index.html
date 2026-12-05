@@ -90,21 +90,62 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
 header.site{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-.site-top,.site-sub{max-width:1400px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px}
-.site-top{padding-top:10px;padding-bottom:6px}
-.site-top .ds-nav--sections{margin-left:auto}
-.site-top .ds-nav--sections button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);padding:6px 10px;border-radius:var(--radius-md);font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
+/* NAV-002: one header row (brand, the five sections, Find, theme), then a side rail with the current section's pages
+   beside the page, a breadcrumb above it. On narrow screens the rail folds into a "pages" bar under the header. */
+:root{--hdr:57px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:60;background:var(--surface);color:var(--accent-ink);padding:8px 12px;border-radius:var(--radius-md);box-shadow:var(--shadow-2,0 2px 8px rgba(0,0,0,.15))}
+.skip:focus{left:8px}
+.site-top{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:16px;min-height:var(--hdr)}
+.site-top .ds-nav--sections{display:flex;gap:2px;margin-left:12px}
+.site-top .find-btn{margin-left:auto}
+.site-top .ds-nav--sections button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);padding:7px 12px;border-radius:var(--radius-md);font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
 .site-top .ds-nav--sections button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sec,var(--line-strong))}
 .site-top .ds-nav--sections button:hover{color:var(--ink);background:var(--surface-2)}
 .site-top .ds-nav--sections button.on{color:var(--ink);background:var(--surface-2);box-shadow:inset 0 -2px 0 var(--sec,var(--accent))}
-.site-sub{padding-bottom:8px}
-.sub{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
-nav#nav{display:flex;gap:2px;flex-wrap:wrap}
-nav#nav button{border:0;background:none;color:var(--muted);padding:5px 10px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
-nav#nav button:hover{color:var(--ink)}
-nav#nav button.on{background:var(--accent-soft);color:var(--accent-ink)}
-nav#nav button[hidden]{display:none}
-main{padding:20px;max-width:1400px;margin:0 auto}
+.shell{max-width:1400px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:0 32px;align-items:start}
+.rail{position:sticky;top:var(--hdr);max-height:calc(100vh - var(--hdr));overflow:auto;padding:20px 0 16px;scrollbar-width:thin}
+.rail-toggle{display:none}
+.rail-head{margin:0 0 8px;padding:0 10px;font-size:var(--fs-xs);color:var(--ink-3)}
+.rail-head b{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+.rail-head b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sec,var(--accent))}
+nav#nav{display:flex;flex-direction:column;gap:1px}
+nav#nav button{text-align:left;border:0;background:none;color:var(--ink-2);padding:7px 10px;border-radius:var(--radius-md);font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
+nav#nav button:hover,.rail-more a:hover,nav#nav .rail-sub:hover{color:var(--ink);background:var(--surface-2)}
+nav#nav button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:var(--fw-semibold)}
+nav#nav button[hidden],nav#nav .rail-subs[hidden]{display:none}
+.rail-subs{display:flex;flex-direction:column;gap:1px;margin:0 0 2px 12px;padding-left:8px;border-left:1px solid var(--line)}
+nav#nav .rail-sub,.rail-more a{display:block;padding:5px 10px;border-radius:var(--radius-md);color:var(--ink-2);text-decoration:none;font-size:var(--fs-sm)}
+nav#nav .rail-sub[aria-current]{color:var(--accent-ink);background:var(--accent-soft);font-weight:var(--fw-semibold)}
+.rail-more{margin:14px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
+.rail-more p{margin:0 0 4px;padding:0 10px;font-size:var(--fs-xs);color:var(--ink-3)}
+.rail-more ul{list-style:none;margin:0;padding:0}
+.rail-foot{margin-top:14px;padding:10px 10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.sub{color:var(--ink-3);font-size:11px;line-height:1.4}
+.sub.is-error{color:var(--critical);font-size:var(--fs-sm)}
+.rail-foot .ds-badge{white-space:normal;font-size:11px;line-height:1.4;height:auto}
+main{padding:12px 0 32px;min-width:0}
+main:focus{outline:none}
+.page-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:22px;margin:4px 0 10px;font-size:var(--fs-sm);color:var(--ink-3)}
+.page-crumbs:empty{display:none}
+.page-crumbs a{color:var(--ink-2);text-decoration:none}.page-crumbs a:hover{color:var(--accent-ink);text-decoration:underline}
+.page-crumbs [aria-current]{color:var(--ink);font-weight:var(--fw-medium)}
+@media (max-width:960px){
+  .shell{grid-template-columns:minmax(0,1fr);padding:0 16px}
+  .rail{position:static;max-height:none;overflow:visible;padding:0;margin:0 -16px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .rail-toggle{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:10px 16px;font:var(--fw-medium) var(--fs-sm) var(--sans);color:var(--ink);cursor:pointer;text-align:left}
+  .rail-toggle__sec{color:var(--ink-3)}.rail-toggle__sec::after{content:" \203A";color:var(--ink-3)}
+  .rail-toggle::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+  .rail-toggle[aria-expanded=true]::after{transform:rotate(-135deg) translate(-2px,-1px)}
+  .rail-body{display:none;padding:0 8px 12px}
+  .rail.open .rail-body{display:block}
+  .rail-foot{display:none;margin:0;padding:0 16px 10px;border:0}
+  .rail.open .rail-foot,.rail-foot:has(.is-error){display:flex}
+  .site-top .find-btn__wide,.site-top .find-btn kbd{display:none}.site-top .find-btn__narrow{display:inline}
+  .site-top .ds-nav--sections button,.ds-brand,.ds-theme-toggle{white-space:nowrap}
+  .site-top{gap:8px}.site-top .ds-nav--sections{flex-wrap:nowrap;overflow-x:auto;min-width:0;margin-left:4px;scrollbar-width:none}
+  .site-top .ds-nav--sections button{flex:0 0 auto;padding:7px 8px}
+  .page-crumbs{display:none}
+}
 .view{display:none}.view.on{display:block}
 .status{color:var(--muted);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -192,7 +233,7 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 .card-steps{padding-left:20px;margin:6px 0}.card-steps li{margin:3px 0;font-size:13px}.step-who{font-size:12px;color:var(--muted)}
 .card-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card-cols ul{margin:0;padding-left:18px;font-size:12.5px}
 .not-documented{color:var(--warning-ink, var(--warning))}
-@media print{body>header,#nav,#status,.noprint,.note,.ds-insight{display:none!important}main{padding:0}.task-card{border:0;max-width:none;padding:0;font-size:11px}.task-card .card-steps li{margin:1px 0}}
+@media print{body>header,#nav,#status,.rail,.page-crumbs,.skip,.toc,.pager,.noprint,.note,.ds-insight{display:none!important}main{padding:0}.shell{display:block;padding:0}.task-card{border:0;max-width:none;padding:0;font-size:11px}.task-card .card-steps li{margin:1px 0}}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:8px 0 12px}.kv div:nth-child(odd){color:var(--muted)}
 /* Map tab (map.js) */
 #v-map.on{display:flex;flex-direction:column;gap:10px;height:calc(100vh - 110px);min-height:460px}
@@ -279,7 +320,7 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 #covsummary .ds-stat{flex:1 1 160px}
 #covsummary{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
 @media (max-width:860px){.covmods .hide-sm{display:none}}
-@media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
+@media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:12px 0 24px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
 /* NAV-001: find a page, the phone menu and the All pages index (explorer/nav.js) */
 .find-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:var(--radius-md);padding:5px 8px 5px 10px;font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
@@ -314,39 +355,38 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 .sitemap li span:last-child{display:block;font-size:var(--fs-sm);color:var(--ink-2)}
 .ds-site-footer a{color:var(--ink-2)}
 @media (max-width:700px){
-  .find-btn{margin-left:auto}.find-btn__wide,.find-btn kbd{display:none}.find-btn__narrow{display:inline}
-  .site-top #sections{display:none}
-  .site-top .ds-theme-toggle{margin-left:0}
-  .sub{display:none}
+  .find-btn__wide,.find-btn kbd{display:none}.find-btn__narrow{display:inline}
   .find{margin:8px auto auto;max-height:calc(100vh - 16px)}
   .find-list[data-mode=all] .find-blurb{display:none}.find-list[data-mode=all] a{padding:9px 10px}
 }
-/* MAP-027: on phones each nav row scrolls sideways inside itself, so the header stays three short lines */
+/* NAV-002: on phones the five sections are a second header row that scrolls sideways if it has to */
 @media (max-width:700px){
-  .site-top,.site-sub{padding-left:16px;padding-right:16px;gap:8px}
-  .site-top{flex-wrap:wrap}
-  .site-top .ds-nav--sections{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
-  .site-top .ds-nav--sections button{flex:0 0 auto}
-  .site-top .ds-theme-toggle{margin-left:auto}
-  .site-sub{flex-direction:column;align-items:stretch;gap:2px}
-  .sub{margin-left:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  nav#nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
-  nav#nav::-webkit-scrollbar{display:none}
-  nav#nav button{flex:0 0 auto;padding:6px 10px}
+  .site-top{flex-wrap:wrap;padding:8px 16px 0;gap:8px}
+  .site-top .ds-nav--sections{order:3;width:calc(100% + 32px);margin:0 -16px;padding:0 12px 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .site-top .ds-nav--sections::-webkit-scrollbar{display:none}
+  .site-top .ds-nav--sections button{flex:0 0 auto;padding:7px 10px}
+  .site-top .ds-nav--sections button.on{background:none}
   #ovstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
   #ovstats .ds-stat{padding:var(--space-3)}
 }
 </style>
 </head>
 <body class="ds">
+<a class="skip" href="#main">Skip to content</a>
 <header class="site">
   <div class="site-top">
     <a class="ds-brand" href="#overview" id="brand"><span class="ds-brand__mark" aria-hidden="true"></span><span>Tenant Atlas</span></a>
     <nav id="sections" class="ds-nav ds-nav--sections" aria-label="Sections"></nav>
-    <button class="find-btn" id="findbtn" type="button" aria-haspopup="dialog" aria-controls="find"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="find-btn__wide">Find a page</span><span class="find-btn__narrow">Menu</span><kbd>/</kbd></button>
+    <button class="find-btn" id="findbtn" type="button" aria-haspopup="dialog" aria-controls="find"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="find-btn__wide">Find a page</span><span class="find-btn__narrow">Find</span><kbd>/</kbd></button>
     <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
   </div>
-  <div class="site-sub">
+</header>
+<div class="shell">
+<!-- NAV-002: the pages of the current section, as a side rail on wide screens and a drop-down "pages" bar on phones. -->
+<div class="rail" id="rail">
+  <button class="rail-toggle" id="railbtn" type="button" aria-expanded="false" aria-controls="railbody"><span class="rail-toggle__sec" id="railsec">Map</span><span class="rail-toggle__page" id="railpage">Overview</span></button>
+  <div class="rail-body" id="railbody">
+    <p class="rail-head" id="railhead"></p>
     <nav id="nav" aria-label="Pages in this section">
       <button data-v="overview" class="on">Overview</button>
       <button data-v="map">Data map</button>
@@ -362,16 +402,19 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
       <button data-v="move">Overview</button>
       <button data-v="platform">Overview</button>
     </nav>
-    <div class="sub" id="status">Loading DuckDB…</div>
+  </div>
+  <div class="rail-foot">
+    <div class="sub" id="status" role="status">Loading DuckDB…</div>
     <span class="ds-badge" id="runtime" hidden title="How this page reads the data: the format, the published data version and the DuckDB-WASM build, all served from this site"></span>
   </div>
-</header>
+</div>
 <dialog id="find" class="find" aria-label="Find a page">
   <div class="find-head"><input id="findq" type="search" placeholder="Find a page, module or table" autocomplete="off" aria-controls="findlist"><button type="button" class="find-close" aria-label="Close">Esc</button></div>
   <ul id="findlist" class="find-list" tabindex="-1"></ul>
   <p class="find-foot"><a href="#sitemap">All pages</a> · <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open</p>
 </dialog>
-<main>
+<main id="main" tabindex="-1">
+  <nav class="page-crumbs" id="pagecrumbs" aria-label="Breadcrumb"></nav>
   <section class="view on" id="v-overview">
     <a class="card-link mydata-entry" href="#coverage"><b>Coverage</b><span class="desc">How much of the catalogue the knowledge bases explain, and the gaps.</span></a>
     <div class="ds-grid ds-grid--stats" id="ovstats" aria-label="Headline numbers"></div>
@@ -521,6 +564,7 @@ from tbl group by all order by area, tables desc;</textarea>
     <div class="tablewrap" id="sqlout"></div>
   </section>
 </main>
+</div>
 <script type="module" src="app.js"></script>
 <script type="module" src="procmap.js"></script>
 <script type="module" src="architecture/arch.js"></script>

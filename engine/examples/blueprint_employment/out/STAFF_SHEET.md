@@ -9,7 +9,7 @@
 ## What we send about you
 
 - **Name and basic details:** Workday internal ID (WID), Person id, Employment status (active or terminated)
-- **Job and employment details:** Employee ID or payroll number, Worker type (employee or contingent), Hire date (most recent), Original hire date, Termination or leaving date
+- **Job and employment details:** Employee ID or payroll number, Worker type (employee or contingent), Hire date (most recent), Original hire date, Termination or leaving date, Job title or business title
 
 ## What we do not send
 

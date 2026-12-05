@@ -23,7 +23,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
 | 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 3 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | yes |
 | 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
@@ -157,13 +157,12 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | in_progress | yes |
+| 1 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | in_progress | waits on FAB-004, FAB-005 |
 | 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
-| 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
-| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
-| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
-| 7 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | yes |
+| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
+| 5 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
+| 6 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
@@ -204,3 +203,23 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+
+## Industry solutions
+
+Owns: `industry/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | IND-004 Full Workday solution for professional services | P2 | in_progress | yes |
+| 2 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 3 | IND-005 Generic baseline Workday solution | P2 | proposed | yes |
+| 4 | IND-006 Full Workday solution for insurance | P3 | proposed | yes |
+| 5 | IND-007 Full Workday solution for banking and capital markets | P3 | proposed | yes |
+| 6 | IND-008 Full Workday solution for healthcare providers | P3 | proposed | yes |
+| 7 | IND-009 Full Workday solution for higher education | P3 | proposed | yes |
+| 8 | IND-010 Full Workday solution for public sector | P3 | proposed | yes |
+| 9 | IND-011 Full Workday solution for not-for-profit | P3 | proposed | yes |
+| 10 | IND-012 Full Workday solution for manufacturing and distribution | P3 | proposed | yes |
+| 11 | IND-013 Full Workday solution for retail and consumer | P3 | proposed | yes |
+| 12 | IND-014 Full Workday solution for energy and utilities | P3 | proposed | yes |
+| 13 | IND-015 Full Workday solution for real estate | P3 | proposed | yes |
