@@ -1,0 +1,6 @@
+Type ID,Worker type,Name,Who,Notes
+GEN_ET_REGULAR,Employee,Regular,Permanent staff in every company,
+GEN_ET_FIXED,Employee,Fixed term,Cover for parental leave and one-off projects; end date required,UK fixed-term rules apply
+GEN_ET_APPRENTICE,Employee,Apprentice,UK apprentice technicians on a structured programme,"Apprenticeship agreement, end date and training provider required; paid hourly"
+GEN_CWT_AGENCY,Contingent worker,Agency temp,Temporary staff supplied by an agency for peaks in installation and customer service,Supplier and contract end date required; paid through the agency's invoice
+GEN_CWT_CONTRACTOR,Contingent worker,Contractor,Individual contractors through a supplier or their own company,Contract end date and supplier required; safety induction before any site visit

@@ -1,0 +1,6 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+GEN_RC_EQUIP,Equipment sales,Product revenue,4000,
+GEN_RC_INSTALL,Installation services,Service revenue,4100,
+GEN_RC_MAINT,Maintenance agreements,Service revenue,4200,2100
+GEN_RC_FREIGHT,Freight and delivery recharged,Product revenue,4300,
+GEN_RC_IC_FEE,Intercompany management fees,Intercompany,4900,

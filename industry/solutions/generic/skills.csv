@@ -1,0 +1,10 @@
+Skill ID,Name,Category,Job families
+GEN_SK_INSTALL,Furniture and fit-out installation,Field service,GEN_JF_FIELD
+GEN_SK_AV,Audio-visual installation,Field service,GEN_JF_FIELD
+GEN_SK_ELEC,Low-voltage electrical work,Field service,GEN_JF_FIELD
+GEN_SK_NEGOTIATION,Supplier negotiation,Purchasing,GEN_JF_LOGI;GEN_JF_SALES
+GEN_SK_ACCOUNT_MGMT,Account management,Commercial,GEN_JF_SALES;GEN_JF_CUST
+GEN_SK_CLOSE,Month-end close,Finance,GEN_JF_ACCT
+GEN_SK_CREDIT,Credit control,Finance,GEN_JF_FIN_OPS
+GEN_SK_EXCEL,Spreadsheet modelling,Finance,GEN_JF_ACCT;GEN_JF_FIN_OPS
+GEN_SK_EMPLOYMENT_LAW,Employment law,People,GEN_JF_PEOPLE
