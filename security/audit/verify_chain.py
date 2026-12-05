@@ -54,6 +54,39 @@ SOD_TEXT = """pg_catalog.jsonb_build_object(
     'log', 'sod_audit', 'id', s.id, 'table_name', s.table_name, 'op', s.op, 'old_row', s.old_row,
     'new_row', s.new_row, 'actor_person_id', s.actor_person_id, 'via_agent', s.via_agent, 'db_user', s.db_user,
     'at', """ + TS.format(c='s.at') + """)::text"""
+# Version 2 (core 0067, SEC-011): the personal columns are replaced by the link's salted digest, so the text holds no
+# personal value and survives erasure. Same built-ins as version 1.
+EVENT_TEXT_V2 = """pg_catalog.jsonb_build_object(
+    'log', 'event_log', 'text_version', 2, 'id', e.id, 'event_type', e.event_type, 'subject_type', e.subject_type,
+    'subject_id', e.subject_id,
+    'effective_date', case when pg_catalog.isfinite(e.effective_date) then pg_catalog.to_char(e.effective_date, 'YYYY-MM-DD BC')
+                           else e.effective_date::text end,
+    'recorded_at', """ + TS.format(c='e.recorded_at') + """,
+    'personal', pg_catalog.encode(c.personal_digest, 'hex'), 'reason_code', e.reason_code,
+    'actor_person_id', e.actor_person_id, 'actor_service', e.actor_service, 'via_agent', e.via_agent,
+    'bp_instance_id', e.bp_instance_id, 'parent_event_id', e.parent_event_id,
+    'corrects_event_id', e.corrects_event_id, 'rescinds_event_id', e.rescinds_event_id,
+    'load_batch_id', e.load_batch_id, 'idempotency_key', e.idempotency_key, 'rule_id', e.rule_id,
+    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text)::text"""
+SOD_TEXT_V2 = """pg_catalog.jsonb_build_object(
+    'log', 'sod_audit', 'text_version', 2, 'id', s.id, 'table_name', s.table_name, 'op', s.op,
+    'personal', pg_catalog.encode(c.personal_digest, 'hex'), 'actor_person_id', s.actor_person_id,
+    'via_agent', s.via_agent, 'db_user', s.db_user,
+    'at', """ + TS.format(c='s.at') + """)::text"""
+# The binding of a version 2 link's digest to the row's values: with the salt, the digest must be
+# sha256(salt || personal text); without it, the row must be erased (values replaced, a tombstone naming it).
+# Needs core_audit_verifier (the salt); the export never reads the salt and does not run this.
+EVENT_PERSONAL = "pg_catalog.jsonb_build_object('payload', e.payload, 'previous', e.previous, 'rationale', e.rationale)::text"
+SOD_PERSONAL = "pg_catalog.jsonb_build_object('old_row', s.old_row, 'new_row', s.new_row)::text"
+BINDING = """case when c.text_version = 2 then
+      case when sa.salt is not null then
+             case when pg_catalog.sha256(sa.salt || pg_catalog.convert_to(case c.log when 'event_log' then """ + EVENT_PERSONAL + """
+                                                                       else """ + SOD_PERSONAL + """ end, 'UTF8'))
+                       = c.personal_digest then 'ok' else 'mismatch' end
+           when t.row_id is not null and (c.log = 'event_log' and e.payload = '{"erased": true}'::jsonb and e.previous is null
+                                          and e.rationale is null
+                                          or c.log = 'sod_audit' and s.old_row is null and s.new_row is null) then 'erased'
+           else 'no_salt' end end"""
 
 # Name resolution pinned to pg_catalog: no function, operator or cast from the core schema (or pg_temp) is used.
 PIN = "set search_path = pg_catalog;\n"
@@ -91,7 +124,7 @@ HASHED = {
     'sod_audit': {'id': 'bigint', 'table_name': 'text', 'op': 'text', 'old_row': 'jsonb', 'new_row': 'jsonb',
                   'actor_person_id': 'uuid', 'via_agent': 'text', 'db_user': 'text', 'at': 'timestamp with time zone'},
     'audit_chain': {'seq': 'bigint', 'log': 'text', 'row_id': 'bigint', 'text_version': 'smallint',
-                    'prev_hash': 'bytea', 'row_hash': 'bytea'},
+                    'prev_hash': 'bytea', 'row_hash': 'bytea', 'personal_digest': 'bytea'},
 }
 
 
@@ -115,11 +148,16 @@ LINKS_SQL = PIN + """
 select json_build_object(
   'seq', c.seq, 'log', c.log, 'row_id', c.row_id, 'text_version', c.text_version,
   'prev_hash', encode(c.prev_hash, 'hex'), 'row_hash', encode(c.row_hash, 'hex'),
-  'text', case when c.log = 'event_log' and e.id is not null then """ + EVENT_TEXT + """
-                when c.log = 'sod_audit' and s.id is not null then """ + SOD_TEXT + """ end)
+  'text', case when c.log = 'event_log' and e.id is not null and c.text_version = 2 then """ + EVENT_TEXT_V2 + """
+                when c.log = 'sod_audit' and s.id is not null and c.text_version = 2 then """ + SOD_TEXT_V2 + """
+                when t.row_id is not null then null
+                when c.log = 'event_log' and e.id is not null then """ + EVENT_TEXT + """
+                when c.log = 'sod_audit' and s.id is not null then """ + SOD_TEXT + """ end,
+  'erased', t.row_id is not null and (e.id is not null or s.id is not null){binding})
 from only {s}.audit_chain c
 left join only {s}.event_log e on c.log = 'event_log' and e.id = c.row_id
 left join only {s}.sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
+left join only {s}.audit_erasure t on t.log = c.log and t.row_id = c.row_id{salt_join}
 where c.seq > {after}
 order by c.seq
 """
@@ -144,8 +182,15 @@ def literal(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def links_sql(after=0, schema='public'):
-    return LINKS_SQL.format(s=ident(schema), after=int(after))
+def links_sql(after=0, schema='public', binding=False):
+    """The links after a seq with the text each hash covers. binding=True (the verifier, which holds
+    core_audit_verifier) also checks each version 2 digest against the row's values and salt; the export does not
+    read the salt."""
+    s = ident(schema)
+    return LINKS_SQL.format(
+        s=s, after=int(after),
+        binding=(", 'binding', " + BINDING) if binding else '',
+        salt_join=(f"\nleft join only {s}.audit_salt sa on sa.log = c.log and sa.row_id = c.row_id" if binding else ''))
 
 
 def check_shape(db, schema='public'):
@@ -197,16 +242,31 @@ class Walker:
     def __init__(self, start_seq=0, start_prev=GENESIS, keep_hashes=False):
         self.seq, self.head, self.count = start_seq, start_prev, 0
         self.hashes = set() if keep_hashes else None
+        self.v2 = False
 
     def add(self, link):
         if link['seq'] != self.seq + 1:
             raise Broken(link, f"seq jumps from {self.seq} to {link['seq']} (a link is missing)")
         if link['prev_hash'] != self.head:
             raise Broken(link, 'prev_hash is not the previous link\'s hash')
-        if link.get('text') is None:
+        version = link.get('text_version', 1)
+        if version == 2:
+            self.v2 = True
+        elif self.v2:
+            raise Broken(link, 'a version 1 link after a version 2 link (the version boundary was reset)')
+        if version == 1 and link.get('erased'):
+            # A version 1 row erased by SEC-011: its values are gone, so its own text cannot be rebuilt; its place in
+            # the chain (prev_hash, row_hash, seq) is still checked. Version 2 rows keep their full proof.
+            pass
+        elif link.get('text') is None:
             raise Broken(link, 'the row it links is missing')
-        if link_hash(link['prev_hash'], link['text']) != link['row_hash']:
+        elif link_hash(link['prev_hash'], link['text']) != link['row_hash']:
             raise Broken(link, 'the row does not match its hash (the row or the link was changed)')
+        binding = link.get('binding')
+        if binding == 'mismatch':
+            raise Broken(link, "the row's values do not match its personal digest (a value was changed)")
+        if binding == 'no_salt':
+            raise Broken(link, 'the salt is missing but the row was not erased (no tombstone, or values still there)')
         self.seq, self.head, self.count = link['seq'], link['row_hash'], self.count + 1
         if self.hashes is not None:
             self.hashes.add(link['row_hash'])
@@ -221,7 +281,7 @@ def verify_db(db, anchors=(), schema='public'):
     # held, so DDL between the first check and the lock is caught too.
     script = (PIN + 'begin isolation level repeatable read read only;\n' + shape
               + f'lock table only {s}.event_log, only {s}.sod_audit, only {s}.audit_chain in access share mode;\n'
-              + shape + links_sql(0, schema) + ';\n' + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
+              + shape + links_sql(0, schema, binding=True) + ';\n' + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
     w = Walker(keep_hashes=bool(anchors))
     lines = psql_lines(db, script)
     try:
