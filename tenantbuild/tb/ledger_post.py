@@ -63,6 +63,19 @@ def summary(text):
 
 
 def run(req_path, out_dir, opener=urllib.request.urlopen):
+    try:
+        return _run(req_path, out_dir, opener)
+    except Exception as e:   # e.g. a ledger line cut short by a timeout: warn, never fail the run
+        return _not_recorded(type(e).__name__)
+
+
+def _not_recorded(why):
+    print(f"::warning title=Tenant Build ledger::ledger not recorded ({why})")
+    summary(f"**Write ledger: ledger not recorded** ({why}). This run's writes are only in its sealed result.")
+    return 0
+
+
+def _run(req_path, out_dir, opener):
     req = json.load(open(req_path))
     path = os.path.join(out_dir, "ledger.jsonl")
     if not (req.get("command") == "apply" and req.get("apply") is True and os.path.isfile(path)):
@@ -70,7 +83,7 @@ def run(req_path, out_dir, opener=urllib.request.urlopen):
     todo = lines(path)
     if not todo:
         print("ledger: nothing to record"); return 0
-    appended = skipped = 0
+    appended = skipped = ignored = 0
     try:
         token = oidc_token(opener)
         for i in range(0, len(todo), CHUNK):
@@ -78,13 +91,17 @@ def run(req_path, out_dir, opener=urllib.request.urlopen):
             if status != 200:
                 raise RuntimeError(f"HTTP {status}")
             appended += int(body.get("appended", 0)); skipped += int(body.get("skipped", 0))
+            ignored += int(body.get("ignored", 0))
     except Exception as e:   # the status alone: an exception text could carry a URL or a body
         why = str(e) if str(e).startswith("HTTP ") else type(e).__name__
-        print(f"::warning title=Tenant Build ledger::ledger not recorded ({why})")
-        summary(f"**Write ledger: ledger not recorded** ({why}). This run's writes are only in its sealed result.")
-        return 0
-    print(f"ledger: recorded ({appended} appended, {skipped} already there)")
-    summary(f"Write ledger: recorded ({appended} appended, {skipped} already there).")
+        done = f"; {appended} appended before it stopped" if appended else ""
+        return _not_recorded(why + done)
+    msg = f"{appended} appended, {skipped} already there"
+    if ignored:   # lines the Worker would not take: the ledger is incomplete, so say so loudly
+        print(f"::warning title=Tenant Build ledger::{ignored} ledger lines not recorded")
+        msg += f", **{ignored} not recorded**"
+    print(f"ledger: recorded ({msg.replace('**', '')})")
+    summary(f"Write ledger: recorded ({msg}).")
     return 0
 
 

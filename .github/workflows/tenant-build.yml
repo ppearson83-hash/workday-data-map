@@ -77,17 +77,6 @@ jobs:
           TB_INPUT_KEY: ${{ secrets.TB_INPUT_KEY }}  # TB-011: opens sealed customer inputs in memory; a separate key from the output seal
           REQ: ${{ steps.req.outputs.file }}
         run: python3 -m tb "../$REQ" ../out
-      # TB-014: append this run's write records to the site's write ledger (SEC-025). It reads ../out/ledger.jsonl,
-      # which the Run step above wrote with main's code, never anything from the handoff: stage 1 runs a branch's code,
-      # so a file it hands over could be a forged ledger. Prints the status and counts only (public log); a failure
-      # leaves a warning and "ledger not recorded" in the summary and never changes the run's result.
-      - name: Record in the write ledger
-        if: always() && steps.req.outputs.file != ''
-        continue-on-error: true
-        working-directory: tenantbuild
-        env:
-          REQ: ${{ steps.req.outputs.file }}
-        run: python3 -m tb.ledger_post "../$REQ" ../out
       - name: Seal
         if: always() && steps.req.outputs.file != ''
         run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
@@ -108,3 +97,15 @@ jobs:
           path: sealed/capture.cms
           if-no-files-found: ignore
           retention-days: 7
+      # TB-014: append this run's write records to the site's write ledger (SEC-025). It reads ../out/ledger.jsonl,
+      # which the Run step above wrote with main's code, never anything from the handoff: stage 1 runs a branch's code,
+      # so a file it hands over could be a forged ledger. Prints the status and counts only (public log); a failure
+      # leaves a warning and "ledger not recorded" in the summary and never changes the run's result. It runs after the
+      # upload, so a slow Worker can never cost the sealed result.
+      - name: Record in the write ledger
+        if: always() && steps.req.outputs.file != ''
+        continue-on-error: true
+        working-directory: tenantbuild
+        env:
+          REQ: ${{ steps.req.outputs.file }}
+        run: python3 -m tb.ledger_post "../$REQ" ../out

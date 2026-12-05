@@ -97,8 +97,10 @@ export class LedgerCore {
   // With {prefix, cap}, at most cap records whose idempotency_key starts with prefix are ever stored.
   appendMany(inputs, { prefix = null, cap = Infinity } = {}) {
     let appended = 0, skipped = 0, capped = false;
-    let have = prefix ? this.exec("SELECT COUNT(*) AS n FROM write_record WHERE idempotency_key LIKE ? ESCAPE '\\'",
-      String(prefix).replace(/[\\%_]/g, c => '\\' + c) + '%')[0]?.n ?? 0 : 0;
+    // A range, not LIKE: SQLite's LIKE ignores case and can't use the index, so it would scan the whole ledger.
+    // prefix ends in ':' and ';' is the next character, so the range is exactly the keys that start with prefix.
+    let have = prefix ? this.exec('SELECT COUNT(*) AS n FROM write_record WHERE idempotency_key >= ? AND idempotency_key < ?',
+      String(prefix), String(prefix).slice(0, -1) + ';')[0]?.n ?? 0 : 0;
     for (const r of inputs) {
       if (r.idempotency_key && this.exec('SELECT seq FROM write_record WHERE idempotency_key = ? LIMIT 1', String(r.idempotency_key)).length) { skipped++; continue; }
       if (have >= cap) { capped = true; break; }
@@ -158,9 +160,8 @@ export function memoryExec() {
     }
     if (/^SELECT hash FROM write_record ORDER BY seq DESC LIMIT 1/i.test(s)) return rows.length ? [{ hash: rows.at(-1).hash }] : [];
     if (/^SELECT seq FROM write_record WHERE hash = \?/i.test(s)) return rows.filter(r => r.hash === args[0]).map(r => ({ seq: r.seq }));
-    if (/^SELECT COUNT\(\*\) AS n FROM write_record WHERE idempotency_key LIKE \?/i.test(s)) {
-      const pre = args[0].slice(0, -1).replace(/\\(.)/g, '$1');
-      return [{ n: rows.filter(r => String(r.idempotency_key ?? '').startsWith(pre)).length }];
+    if (/^SELECT COUNT\(\*\) AS n FROM write_record WHERE idempotency_key >= \? AND idempotency_key < \?/i.test(s)) {
+      return [{ n: rows.filter(r => r.idempotency_key != null && r.idempotency_key >= args[0] && r.idempotency_key < args[1]).length }];
     }
     if (/^SELECT seq FROM write_record WHERE idempotency_key = \?/i.test(s)) return rows.filter(r => r.idempotency_key === args[0]).slice(0, 1).map(r => ({ seq: r.seq }));
     if (/^SELECT \* FROM write_record ORDER BY seq$/i.test(s)) return rows.map(r => ({ ...r }));
@@ -235,26 +236,31 @@ export const TB_LEDGER_MAX = 200;          // lines per post
 export const TB_LEDGER_RUN_MAX = 5000;     // lines per run attempt in all, so a looping job can't flood the ledger
 export const TB_ACTOR_SERVICE = 'tenant-build (integration system user)';
 // What verifyGithubOidc does not check for this caller: the job's own workflow file (a reusable workflow can't stand in)
-// and the event. tenant-build.yml runs as workflow_run; workflow_dispatch is allowed for a re-run by hand on main.
+// the event (tenant-build.yml runs only as workflow_run; a re-run keeps that) and the job's environment.
 export function tbClaimsOk(c, repository = 'ppearson83-hash/workday-data-map') {
   if (c?.job_workflow_ref !== `${repository}/${TB_LEDGER_WORKFLOW}@refs/heads/main`) throw new Error('job_workflow');
-  if (!['workflow_run', 'workflow_dispatch'].includes(c?.event_name)) throw new Error('event');
+  if (c?.event_name !== 'workflow_run') throw new Error('event');
+  // the job that holds the write credentials: tenant-build.yml's only job names this environment
+  if (c?.environment !== 'tenant-write') throw new Error('environment');
   return c;
 }
 const TB_EVENTS = { sending: 'tenant_write.sending', sent: 'tenant_write.sent', failed: 'tenant_write.failed',
   verified: 'tenant_write.verified', verify_failed: 'tenant_write.verify_failed', awaiting_process: 'tenant_write.awaiting_process' };
-const REF = /^[A-Za-z0-9_.:\- ]{1,100}$/, FIELD = /^[A-Za-z0-9_]{1,60}$/;
+const REF = /^[A-Za-z0-9_-]{1,100}$/, FIELD = /^[A-Za-z0-9_]{1,60}$/;
+// The write operations Tenant Build may send (tenantbuild/ops.json; a test keeps the two lists equal).
+export const TB_OPERATIONS = ["Human_Resources.Put_Location", "Human_Resources.Put_Job_Family", "Human_Resources.Put_Job_Family_Group", "Human_Resources.Add_Update_Organization", "Human_Resources.Submit_Job_Profile"];
 export function tenantFingerprint(tenant) { return createHash('sha256').update(String(tenant)).digest('hex').slice(0, 12); }
 
 // One run-ledger line -> a write record, or null when the line is not one Tenant Build writes.
 export function tbRecord(line, { tenant, runId, attempt = '1', tiers = {}, owner = null }) {
   const ev = TB_EVENTS[line?.event];
-  if (!ev || typeof line.operation !== 'string' || !/^[A-Za-z_]+\.[A-Za-z_]+$/.test(line.operation)) return null;
+  if (!ev || !TB_OPERATIONS.includes(line.operation)) return null;
   if (typeof line.key !== 'string' || !REF.test(line.key) || !/^[0-9a-f]{64}$/.test(String(line.hash))) return null;
   const op = line.operation.split('.')[1];
   const object = op.replace(/^(Put|Submit|Add_Update|Create)_/, '');
   let outcome = null;
-  if (line.event === 'sent' || line.event === 'failed') outcome = String(line.outcome ?? '').slice(0, 20) || null;
+  // an HTTP status or a fault code only: free text from a Workday fault never reaches the ledger
+  if (line.event === 'sent' || line.event === 'failed') outcome = /^[A-Za-z0-9_.:-]{1,20}$/.test(String(line.outcome ?? '')) ? String(line.outcome) : 'unrecognised';
   if (line.event === 'verify_failed') outcome = 'mismatched: ' + (Array.isArray(line.mismatched) ? line.mismatched.filter(f => FIELD.test(f)).join(',') : '');
   if (line.event === 'verified') outcome = 'ok';
   if (line.event === 'awaiting_process') outcome = 'awaiting_process';

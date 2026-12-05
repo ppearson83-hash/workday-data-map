@@ -77,5 +77,25 @@ def test_plans_and_empty_runs_post_nothing(tmp_path, monkeypatch, capsys):
     calls = []
     req, out, _ = setup(tmp_path, monkeypatch, req={"command": "plan", "tenant": "7caff83d6888", "package": "foundation"})
     assert P.run(req, out, opener_for(calls)) == 0 and calls == []
-    req, out2, _ = setup(tmp_path / "b" if (tmp_path / "b").mkdir() is None else tmp_path, monkeypatch, n=0)
+    (tmp_path / "b").mkdir()
+    req, out2, _ = setup(tmp_path / "b", monkeypatch, n=0)
     assert P.run(req, out2, opener_for(calls)) == 0 and calls == []
+
+
+def test_a_cut_short_ledger_warns_and_never_fails(tmp_path, monkeypatch, capsys):
+    req, out, summary = setup(tmp_path, monkeypatch)
+    with open(os.path.join(out, "ledger.jsonl"), "a") as fh:
+        fh.write('{"event": "sen')
+    assert P.run(req, out, opener_for([])) == 0
+    assert "ledger not recorded (JSONDecodeError)" in capsys.readouterr().out and "ledger not recorded" in summary.read_text()
+
+
+def test_lines_the_worker_ignores_are_reported(tmp_path, monkeypatch, capsys):
+    req, out, summary = setup(tmp_path, monkeypatch)
+    def opener(rq, timeout=0):
+        if "token.example" in rq.full_url:
+            return Resp({"value": "oidc"})
+        return Resp({"ok": True, "appended": 2, "skipped": 0, "ignored": 1})
+    assert P.run(req, out, opener) == 0
+    printed = capsys.readouterr().out
+    assert "::warning title=Tenant Build ledger::1 ledger lines not recorded" in printed and "1 not recorded" in summary.read_text()

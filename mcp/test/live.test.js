@@ -1135,7 +1135,7 @@ test('tb ledger: only tenant-build on main appends, records hold no values, repo
     const h = b64u({ alg: 'RS256', typ: 'JWT', kid: 'b1' });
     const p = b64u({ iss: 'https://token.actions.githubusercontent.com', aud: L.TB_LEDGER_AUDIENCE, exp: t + 300, nbf: t - 5,
       repository: EVAL_REPOSITORY, repository_id: EVAL_REPOSITORY_ID, repository_owner_id: EVAL_OWNER_ID, ref: 'refs/heads/main',
-      workflow_ref: WFREF, job_workflow_ref: WFREF, event_name: 'workflow_run', run_id: '777', run_attempt: '1', ...over });
+      workflow_ref: WFREF, job_workflow_ref: WFREF, event_name: 'workflow_run', environment: 'tenant-write', run_id: '777', run_attempt: '1', ...over });
     return `${h}.${p}.${createSign('RSA-SHA256').update(`${h}.${p}`).sign(privateKey).toString('base64url')}`;
   };
   const fetchImpl = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
@@ -1165,6 +1165,12 @@ test('tb ledger: only tenant-build on main appends, records hold no values, repo
   assert.equal(sent.idempotency_key, `tb:777:1:${h(1).slice(0, 16)}`);
   assert.equal(sent.tier, 'rule_completed');
   assert.equal(recs.find(x => x.event_type === 'tenant_write.verify_failed').outcome, 'mismatched: name');
+  assert.equal(L.tbRecord(line(60, { event: 'failed', outcome: 'Invalid ID value Jane' }), { tenant: 'acme', runId: '1' }).outcome, 'unrecognised');
+  assert.equal(L.tbRecord(line(62, { event: 'sent', outcome: undefined }), { tenant: 'acme', runId: '1' }).outcome, 'unrecognised');
+  // free text in the key or the operation is refused outright
+  assert.equal(L.tbRecord(line(63, { key: secret }), { tenant: 'acme', runId: '1' }), null);
+  assert.equal(L.tbRecord(line(64, { operation: 'Jane_Doe.Earns_Ninety_Thousand' }), { tenant: 'acme', runId: '1' }), null);
+  assert.equal(L.tbRecord(line(61, { event: 'failed', outcome: 'error' }), { tenant: 'acme', runId: '1' }).outcome, 'error');
   assert.equal(core.verify().ok, true);                                   // same append path, same chain (SEC-007)
   // a repost of the same run and attempt is skipped; a re-run attempt's real writes are kept
   r = await ask(token(), { tenant: FP, lines: [line(1)] });
@@ -1177,6 +1183,16 @@ test('tb ledger: only tenant-build on main appends, records hold no values, repo
   const c2 = new many(memoryExec());
   const out = c2.appendMany(Array.from({ length: 5 }, (_, i) => L.tbRecord(line(100 + i), { tenant: 'acme', runId: '9', attempt: '1' })), { prefix: 'tb:9:1:', cap: 3 });
   assert.deepEqual(out, { appended: 3, skipped: 0, capped: true });
+  // the handler's own per-attempt cap
+  const ns2 = memoryLedgerNamespace(), cfg2 = { ledger: ns2, tenant: 'acme' };
+  for (let k = 0; k < L.TB_LEDGER_RUN_MAX / L.TB_LEDGER_MAX; k++) {
+    const rr = await ask(token({ run_id: '888' }), { tenant: FP, lines: Array.from({ length: L.TB_LEDGER_MAX }, (_, i) => line(`c${k}-${i}`)) }, cfg2);
+    assert.equal(rr.status, 200);
+  }
+  assert.equal((await ask(token({ run_id: '888' }), { tenant: FP, lines: [line('over')] }, cfg2)).status, 413);
+  assert.equal((await ask(token({ run_id: '889' }), { tenant: FP, lines: [line('over')] }, cfg2)).status, 200);
+  // the two lists of write operations stay the same
+  assert.deepEqual([...L.TB_OPERATIONS].sort(), JSON.parse(readFileSync(new URL('../../tenantbuild/ops.json', import.meta.url))).operations.map(o => o.operation).sort());
   // a wrong tenant: 409 with no detail
   r = await ask(token(), { tenant: L.tenantFingerprint('other'), lines: [line(9)] });
   assert.equal(r.status, 409);
@@ -1192,6 +1208,9 @@ test('tb ledger: only tenant-build on main appends, records hold no values, repo
     'a fork owner': token({ repository_owner_id: '1' }),
     'a pull_request event': token({ event_name: 'pull_request' }),
     'a push event': token({ event_name: 'push' }),
+    'a dispatched run': token({ event_name: 'workflow_dispatch' }),
+    'another environment': token({ environment: 'audit' }),
+    'no environment': token({ environment: undefined }),
     'no run id': token({ run_id: undefined }),
     'expired': token({ exp: t - 1 }),
   })) {

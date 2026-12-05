@@ -19,7 +19,7 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 ## Write ledger (TB-014)
 
 Every apply also appends its run ledger to the site's write ledger (SEC-025), so one store holds every write to the
-tenant. The last step of `tenant-build.yml` runs `python3 -m tb.ledger_post`, which reads the `ledger.jsonl` this job
+tenant. The last step of `tenant-build.yml`, after the sealed upload, runs `python3 -m tb.ledger_post`, which reads the `ledger.jsonl` this job
 wrote (never a file from the handoff) and posts it to the Worker's `POST /api/tb-ledger` with the job's GitHub OIDC
 token: only `tenant-build.yml` on main can call it, and no secret is involved. The Worker keeps only known fields
 (event, operation, the record's reference id, outcome, hashes), records the integration system user's owner as the

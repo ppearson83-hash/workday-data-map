@@ -432,7 +432,7 @@ def test_tenant_build_ledger_post_is_main_only_and_reads_its_own_run():
     assert 'secrets.' not in p and 'handoff' not in p.replace('steps.req.outputs.file', '')
     names = [re.match(r'name: (.*)', s).group(1) if s.startswith('name:') else s.split('\n', 1)[0] for s in steps]
     run_at = next(i for i, s in enumerate(steps) if 'python3 -m tb "../$REQ" ../out' in s)
-    assert steps.index(p) > run_at, names
+    assert steps.index(p) > run_at and steps[-1] is p, names   # after the apply, and after the sealed upload
     assert 'head_repository.full_name == github.repository' in t.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
     # the poster prints status and counts only, and never takes a ledger from anywhere but the out dir it is given
     src = (ROOT / 'tenantbuild' / 'tb' / 'ledger_post.py').read_text()
