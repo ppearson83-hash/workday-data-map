@@ -62,3 +62,14 @@ def test_e2e_covers_every_module_the_servers_and_specs_import():
 def test_the_scan_follows_imports():
     # A fixed point the e2e server is known to reach through mcp/node.js.
     assert 'mcp/server.js' in closure(['e2e/serve.mjs'])
+
+
+def test_no_import_path_is_built_at_run_time():
+    # The scan above follows only literal paths. An import whose path is a variable or template could reach a file
+    # outside the e2e filter unseen, so it fails here (node: built-ins are fine).
+    entries = ['e2e/serve.mjs', 'mcp/node.js', 'worker/index.js', 'playwright.config.js']
+    entries += [os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'e2e', '*.js'))]
+    dynamic = re.compile(r"""\bimport\(\s*(?!['"])|\bimport\(\s*['"](?!node:|\.{1,2}/)[^'"]*\$\{""")
+    bad = [f for f in sorted(closure(entries)) if f.endswith(('.js', '.mjs', '.cjs'))
+           and dynamic.search(open(os.path.join(ROOT, f), encoding='utf-8', errors='replace').read())]
+    assert bad == [], f'imports with a computed path: {bad}'
