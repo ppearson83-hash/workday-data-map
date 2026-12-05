@@ -326,3 +326,69 @@ def test_atlas_push_waits_for_the_key_and_the_workflow_never_prints_values(tmp_p
     step = step[:step.index("- uses:")] if "- uses:" in step else step
     assert "ATLAS_INGEST_KEY: ${{ secrets.ATLAS_INGEST_KEY }}" in step
     assert "atlas-points" in step and "atlas-push" in step and "cat " not in step and "echo $" not in step
+
+
+# ---------------------------------------------------------------- TH-026: health score per snapshot
+import health_fields  # noqa: E402
+
+PACKS = [{"pack": "t", "checks": [
+    {"id": "A", "query": "SELECT workdayID FROM allActiveEmployees WHERE onLeave = true AND firstDayOfLeave < \"{{as_of-30d}}\""},
+    {"id": "B", "query": "SELECT workdayID FROM allActiveEmployees WHERE primaryHomeAddress is empty"},
+    {"id": "C", "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"{{tenant:country.us}}\""}]}]
+
+
+def test_pack_fields_name_the_fields_and_the_compared_ones():
+    fw = [{"pack": "u", "checks": [{"id": "D", "query": "SELECT workdayID, bankFlag FROM suppliers", "fail_when": {"field": "bankFlag", "op": "eq", "value": True}}]}]
+    assert health_fields.pack_fields(fw)["suppliers"]["compared"] == {"bankFlag"}
+    d = health_fields.pack_fields(PACKS)["allActiveEmployees"]
+    assert d["fields"] == {"workdayID", "onLeave", "firstDayOfLeave", "primaryHomeAddress", "workAddress_Country"}
+    assert d["compared"] == {"onLeave", "firstDayOfLeave", "workAddress_Country"}
+    assert health_fields.pack_fields()  # the real packs parse
+
+
+def test_health_fields_are_kept_hashed_when_personal_and_never_diffed(tmp_path):
+    item = {"mode": "hashed", "keep": ["(?i)location"]}
+    row = {"workdayID": "w1", "onLeave": True, "primaryHomeAddress": "1 Street", "emergencyContacts": "", "x": 1}
+    out = tl.minimise(row, item, frozenset({"onLeave", "primaryHomeAddress", "emergencyContacts"}), frozenset({"onLeave"}))
+    assert out["onLeave"] is True and out["primaryHomeAddress"].startswith("h:") and out["emergencyContacts"] == ""
+    # only a compared, non-personal health field keeps its value; an empty-tested one is a hash
+    assert tl.minimise({"workdayID": "w1", "x": "Contact"}, item, frozenset({"x"}))["x"].startswith("h:")
+    # outside the health fields nothing changed: an empty personal value is still hashed, so old diffs stay quiet
+    assert tl.minimise({"workdayID": "w1", "email": ""}, {"mode": "full"})["email"].startswith("h:")
+    assert "x" not in out and out["_row"] == tl.minimise(row, item)["_row"]  # the hash does not move
+    old, new = {"w1": dict(out)}, {"w1": dict(out, onLeave=False)}
+    assert tl.diff_items(old, new, item, skip={"onLeave"}) == []
+
+
+def test_snapshot_fields_a_pack_may_read():
+    import health_trend
+    entry = {"mode": "hashed", "keep": ["(?i)location"], "skipped_fields": ["gone"],
+             "fields": ["workdayID", "gone", "location", "onLeave", "workAddress_Country", "primaryHomeAddress", "secret"],
+             "health_fields": ["onLeave", "workAddress_Country", "primaryHomeAddress"], "partial_fields": ["location"]}
+    entry["health_fields"].append("gone")
+    # today's request file is ignored: the snapshot's own mode and keep decide
+    got = health_trend.readable_fields(entry, {"mode": "full", "keep": [".*"]}, [], {"onLeave", "workAddress_Country"})
+    # location could not be read; a hashed address compared by value would answer wrongly; secret was never kept
+    assert got == ["workdayID", "onLeave", "primaryHomeAddress"]
+
+
+def test_health_moves_link_to_ledger_rows(tmp_path):
+    import health_trend
+    (tmp_path / "ledger").mkdir()
+    (tmp_path / "ledger" / "S2.jsonl").write_text(
+        json.dumps({"op": "changed", "source": "all_workday_accounts"}) + "\n" + json.dumps({"op": "not_compared", "source": "x"}) + "\n")
+    a = {"snapshot": "S1", "score": 600, "score_runnable": 640, "status": {"H1": "green", "H2": "red"}, "reads": {"H1": ["all_workday_accounts"]}}
+    b = {"snapshot": "S2", "score": 603, "score_runnable": 620, "status": {"H1": "red", "H2": "red"}, "reads": {"H1": ["all_workday_accounts"]}}
+    m = health_trend.moves([a, b], str(tmp_path))
+    assert len(m) == 1 and m[0]["measure"] == "score_runnable" and m[0]["delta"] == -20
+    assert m[0]["checks"] == [{"id": "H1", "from": "green", "to": "red"}]
+    assert m[0]["ledger_rows"] == {"all_workday_accounts": 1}
+
+
+def test_health_trend_page_section():
+    out = subprocess.run(["node", "--input-type=module", "-e",
+        "import {healthBody} from './timeline/render.mjs';"
+        "console.log(healthBody({points:[{snapshot:'20261204T0613_r',score:null,band:'Not scored',coverage:0.3,score_runnable:null,"
+        "band_runnable:'Not scored',scoring_version:'2.0',catalogue_version:'0.4'}],moves:[]}))"],
+        cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    assert "Tenant Health Score over time" in out and "No snapshot could be scored yet" in out
