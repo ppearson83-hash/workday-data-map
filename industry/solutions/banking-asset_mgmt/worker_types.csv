@@ -1,6 +1,6 @@
 Type ID,Worker type,Name,Who,Notes
 AM_ET_REGULAR,Employee,Regular,Permanent staff in every company,Luxembourg and German permanent contracts are open-ended contracts in writing
-AM_ET_FIXED,Employee,Fixed term,Graduate programme and cover for leave; end date required,Luxembourg fixed-term contracts are limited to 24 months including renewals; German ones need a written reason after two years
+AM_ET_FIXED,Employee,Fixed term,Graduate programme and cover for leave; end date required,Luxembourg fixed-term contracts are limited to 24 months including renewals; German ones need an objective reason beyond two years
 AM_ET_INTERN,Employee,Temporary,Summer interns in investment research for 8 to 10 weeks,Paid hourly; no access to live order systems
 AM_CWT_CONTRACTOR,Contingent worker,Contractor,Technology and project contractors through a supplier,Contract end date and supplier required; screened like staff if they can see client or fund data; no deferred awards
 AM_CWT_NONEXEC,Contingent worker,Independent non-executive director,Independent directors on the group and fund boards,Paid fees through accounts payable; senior manager or conducting officer approval applies to the role; no variable pay

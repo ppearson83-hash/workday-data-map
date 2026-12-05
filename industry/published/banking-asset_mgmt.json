@@ -2067,7 +2067,7 @@
        "AM_S_CASH",
        "Fund",
        "D7",
-       "Box and dealing account of the UK authorised fund director: subscriptions in, redemptions out; reconciled to the transfer agent every day"
+       "Dealing account of the UK authorised fund manager: subscription and redemption cash passes through within the delivery-versus-payment window; anything held past it moves to a client money account held off balance sheet; reconciled to the transfer agent every day"
       ],
       [
        "1040",
@@ -2233,12 +2233,12 @@
       ],
       [
        "1420",
-       "Deferred fund launch costs",
+       "Fund launch cost reimbursement receivable",
        "Asset",
        "AM_S_PREPAID",
        "Fund;Project",
        "D5",
-       "Launch costs the fund will reimburse once it reaches its size threshold"
+       "Recognised only once the fund has reached the size at which it repays launch costs and repayment is virtually certain; the costs themselves are expensed to 6145"
       ],
       [
        "1450",
@@ -2436,7 +2436,7 @@
        "AM_S_CLIENT",
        "Customer;Fund",
        "D7",
-       "Investor money received ahead of the dealing point; passed to the fund at the next valuation"
+       "Investor money received ahead of the dealing point within the delivery-versus-payment window; passed to the fund at the next valuation"
       ],
       [
        "2160",
@@ -2905,6 +2905,15 @@
        "Cost center;Spend category;Region;Client segment",
        "D1",
        ""
+      ],
+      [
+       "6145",
+       "Fund launch costs",
+       "Expense",
+       "AM_S_DATA",
+       "Cost center;Spend category;Fund;Project",
+       "D1",
+       "Start-up costs of a new fund, expensed as incurred"
       ],
       [
        "6200",
@@ -3956,7 +3965,7 @@
    "title": "Revenue categories",
    "file": "revenue_categories.csv",
    "method": "eib",
-   "what": "Fund management fees, mandate fees, administration fees, performance fees, carried interest, rebates (contra revenue) and intercompany delegation fees, each pointing at its revenue account and, for fees billed in advance, its deferred revenue account.",
+   "what": "Fund management fees, mandate fees, private credit fees, administration fees, performance fees, carried interest, rebates (contra revenue) and intercompany delegation fees, each pointing at its revenue account and, for fees billed in advance, its deferred revenue account.",
    "tables": [
     "revenue_category",
     "revenue_category_hierarchy"
@@ -4019,6 +4028,13 @@
        "2170"
       ],
       [
+       "AM_RC_PCFEE",
+       "Management fees - private credit",
+       "Recurring fee income",
+       "4000",
+       "2170"
+      ],
+      [
        "AM_RC_ADMIN",
        "Fund administration and registrar fees",
        "Recurring fee income",
@@ -4063,7 +4079,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-three categories that drive the expense account, whether a purchase becomes an asset or a recoverable fund launch cost, and whether it is prepaid: market data, research, trading systems, administrators, sub-advisers, distribution, regulatory fees and the usual corporate spend.",
+   "what": "Twenty-three categories that drive the expense account, whether a purchase becomes an asset, and whether it is prepaid: market data, research, trading systems, administrators, sub-advisers, distribution, regulatory fees and the usual corporate spend.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -4279,9 +4295,9 @@
       ],
       [
        "AM_SC_LAUNCH",
-       "Fund launch costs (recoverable)",
+       "Fund launch costs",
        "Product",
-       "1420",
+       "6145",
        "no",
        "no"
       ],
@@ -4324,12 +4340,12 @@
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
      "Share class": {
-      "via": "integrations",
-      "why": "The fee engine and client relationship integrations put these worktags on each contract line and accrual for the fee type"
+      "via": "customer_contracts",
+      "why": "Set as a worktag on each contract line and fee accrual for the fee type; the sales item only names the default"
      },
      "Client segment": {
-      "via": "integrations",
-      "why": "The fee engine and client relationship integrations put these worktags on each contract line and accrual for the fee type"
+      "via": "customer_contracts",
+      "why": "Set as a worktag on each contract line and fee accrual for the fee type; the sales item only names the default"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (GBP)": "sales_item.unit_price",
@@ -4410,15 +4426,15 @@
        "AM_RC_PERF",
        "AM_SCL_PF",
        "AM_SEG_INST",
-       "Percent of outperformance",
-       "15",
+       "Variable amount",
+       "0",
        "15% of returns above the benchmark and the high-water mark; recognised only when it crystallises on 31 December"
       ],
       [
        "AM_SI_PC_MGMT",
        "Private credit management fee",
        "Private markets fees",
-       "AM_RC_MGMT",
+       "AM_RC_PCFEE",
        "AM_SCL_LP",
        "AM_SEG_INST",
        "Annual fee per 1 million committed",
@@ -4432,8 +4448,8 @@
        "AM_RC_CARRY",
        "AM_SCL_LP",
        "AM_SEG_GROUP",
-       "Percent of profits above the hurdle",
-       "20",
+       "Variable amount",
+       "0",
        "20% of fund profits after an 8% preferred return with catch-up; recognised only when a significant reversal is highly unlikely"
       ],
       [
@@ -4599,6 +4615,11 @@
        "AM_CUC_GROUP",
        "Group-related fund",
        "Private credit fund where a group company is general partner: related-party disclosure, bridge loans allowed"
+      ],
+      [
+       "AM_CUC_GROUP_CO",
+       "Group company",
+       "Intercompany delegation fees only; settled through intercompany each month; eliminated at consolidation"
       ]
      ]
     },
@@ -4686,7 +4707,7 @@
       [
        "AM_PR_STANDARD",
        "Revenue category to deferred revenue",
-       "Revenue category is AM_RC_MANDATE billed in advance",
+       "Revenue category is AM_RC_MANDATE or AM_RC_PCFEE and the invoice is dated before the service period it covers",
        "Deferred revenue account on revenue_categories.csv"
       ],
       [
@@ -5118,7 +5139,7 @@
        "Employee",
        "Fixed term",
        "Graduate programme and cover for leave; end date required",
-       "Luxembourg fixed-term contracts are limited to 24 months including renewals; German ones need a written reason after two years"
+       "Luxembourg fixed-term contracts are limited to 24 months including renewals; German ones need an objective reason beyond two years"
       ],
       [
        "AM_ET_INTERN",
@@ -5592,7 +5613,7 @@
        "AM_JP_CEO",
        "AM_JP_CEO",
        "Chief Executive Officer",
-       "Runs the group; UK senior manager function for the chief executive and Luxembourg conducting officer of the management company.",
+       "Runs the group; UK senior manager function for the chief executive.",
        "AM_JF_EXEC",
        "Chief executive",
        "AM_JC_SUPPORT",
@@ -5616,7 +5637,7 @@
        "AM_JP_CFO",
        "AM_JP_CFO",
        "Chief Financial Officer",
-       "Leads finance, treasury and regulatory reporting; UK senior manager function for finance.",
+       "Leads finance, treasury and regulatory reporting; material risk taker and certification function (a senior manager function only if appointed an executive director).",
        "AM_JF_ACCT",
        "Executive vice president",
        "AM_JC_SUPPORT",
@@ -6076,7 +6097,7 @@
       [
        "AM_JP_AP",
        "US",
-       "yes"
+       "no"
       ],
       [
        "AM_JP_FEEACCT",
@@ -6217,7 +6238,7 @@
        "Intern hourly rate",
        "GBP",
        "25 per hour",
-       "Summer interns"
+       "Summer interns in the UK company"
       ],
       [
        "AM_ALW_13TH",
@@ -6233,7 +6254,7 @@
        "Role-based allowance",
        "GBP",
        "Fixed monthly amount set for the role; not linked to performance",
-       "Senior managers and conducting officers whose fixed pay must carry the role's responsibility"
+       "UK senior managers whose fixed pay must carry the role's responsibility"
       ],
       [
        "AM_CARRY_PC",
@@ -6247,7 +6268,7 @@
        "AM_PFS_EQ",
        "Performance fee share",
        "Performance fee share - equities",
-       "USD",
+       "GBP",
        "Up to 20% of crystallised performance fees on the performance fee class; paid through the bonus and deferred like bonus",
        "Lead portfolio managers and portfolio managers on funds with a performance fee class"
       ]
@@ -6568,7 +6589,7 @@
       [
        "AM_ER_DIST",
        "UK distribution",
-       "Company is Example Asset Management Ltd and the job category is client-facing distribution"
+       "Company is Example Asset Management Ltd and the job profile is institutional relationship manager or wholesale sales director"
       ],
       [
        "AM_ER_EXEC",
@@ -6593,7 +6614,7 @@
       [
        "AM_ER_INTERN",
        "Interns",
-       "Employee type is Temporary"
+       "Company is Example Asset Management Ltd and the employee type is Temporary"
       ]
      ]
     }
@@ -7167,7 +7188,7 @@
        "AM_PR_UK",
        "GB",
        "6 months",
-       "One week notice either side during probation; certification function staff are confirmed fit and proper before probation ends"
+       "One week notice either side during probation; certification function staff are certified before they start the function, whatever the probation status"
       ],
       [
        "AM_PR_LU",
@@ -7423,7 +7444,7 @@
        "LU",
        "AM_CO_LU",
        "AM_UN_LU_SECTOR",
-       "Luxembourg employees below senior management (A1 to A4)",
+       "Luxembourg employees below senior management (A1 to A4); the management company applies it by choice",
        "Salary bands and minimum pay by band; 13th-month salary; extra leave with seniority; working time and flexible hours; training budget",
        "2027-01-01",
        "2029-12-31"
@@ -7766,15 +7787,15 @@
        "Fitness and propriety certificate",
        "AM_CI_INTERNAL",
        "12",
-       "AM_JP_LEADPM;AM_JP_PM;AM_JP_DEALER;AM_JP_RELMGR;AM_JP_PCASSOC",
-       "Certification function: the firm assesses and certifies the person every year; lapse means they must stop the function"
+       "AM_JP_LEADPM;AM_JP_PM;AM_JP_DEALER;AM_JP_RELMGR;AM_JP_PCASSOC;AM_JP_CFO;AM_JP_CRO",
+       "Certification function (including material risk takers): the firm assesses and certifies the person before they start and every year; lapse means they must stop the function"
       ],
       [
        "AM_CERT_SMF",
        "Senior manager function approval",
        "AM_CI_UKREG",
        "",
-       "AM_JP_CEO;AM_JP_CIO;AM_JP_CFO;AM_JP_CCO;AM_JP_MLRO",
+       "AM_JP_CEO;AM_JP_CIO;AM_JP_CCO;AM_JP_MLRO",
        "Approved by the regulator before the role starts; the yearly fitness and propriety assessment is recorded against it"
       ],
       [
@@ -7782,16 +7803,16 @@
        "Conducting officer approval",
        "AM_CI_LUREG",
        "",
-       "AM_JP_CONDOFF;AM_JP_CEO",
-       "Luxembourg management company: at least two approved conducting officers at all times"
+       "AM_JP_CONDOFF",
+       "Luxembourg management company: at least two approved conducting officers, based in Luxembourg, at all times"
       ],
       [
        "AM_CERT_QUAL",
-       "Appropriate investment qualification and yearly professional standing",
+       "Investment qualification and yearly competence confirmation",
        "AM_CI_QUAL",
        "12",
        "AM_JP_LEADPM;AM_JP_PM;AM_JP_DEALER;AM_JP_RELMGR",
-       "UK competence rules: qualification held and continuing professional development confirmed yearly"
+       "Firm competence policy for investment and client-facing roles: a recognised qualification held and competence confirmed every year"
       ],
       [
        "AM_CERT_USREP",
@@ -7799,7 +7820,7 @@
        "AM_CI_USEXAM",
        "",
        "AM_JP_RELMGR",
-       "Relationship managers based in the US who give advice to clients"
+       "US relationship managers registered as investment adviser representatives in a state that requires the exam"
       ],
       [
        "AM_CERT_CPA",
@@ -9266,7 +9287,7 @@
       [
        "Worker Data: Background Check Status",
        "AM HR Partner",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
@@ -9356,13 +9377,13 @@
       [
        "Pre-Hire Data: Background Check Status",
        "AM HR Partner",
-       "View and modify",
+       "View only",
        "None"
       ],
       [
        "Pre-Hire Data: Background Check Status",
        "AM Compliance Officer",
-       "View only",
+       "View and modify",
        "None"
       ],
       [
@@ -9374,7 +9395,7 @@
       [
        "Worker Data: Background Check Status",
        "AM Compliance Officer",
-       "View only",
+       "View and modify",
        "None"
       ],
       [
@@ -9515,27 +9536,19 @@
        "Initiate",
        "AM Fund Data Integrations",
        "",
-       "The client relationship system submits a signed agreement once client onboarding has approved it there; fund management agreements are keyed by the fee accountant"
+       "The client relationship system submits a signed mandate agreement once client onboarding has approved it there; fund management agreements are keyed by the fee accountant"
       ],
       [
        "customer_contract_event",
        "2",
        "Approve",
-       "AM Fee Accountant",
+       "AM Controller",
        "",
-       "Fee rates checked against the prospectus or the investment management agreement"
+       "Fee rates checked against the prospectus or the investment management agreement; the person who keyed the agreement cannot approve it"
       ],
       [
        "customer_contract_event",
        "3",
-       "Approve",
-       "AM Controller",
-       "Fee rate differs from the share class's standard rate or a most-favoured-nation clause applies",
-       ""
-      ],
-      [
-       "customer_contract_event",
-       "4",
        "Approve",
        "AM CFO",
        "Performance fee or carried interest terms",
@@ -9753,7 +9766,7 @@
        "accounting_center_detailed_journal_approval_event",
        "2",
        "Approve",
-       "AM Treasury Accountant",
+       "AM Controller",
        "Batch from AM_JS_TREASURY or AM_JS_SEEDVAL",
        ""
       ],
@@ -9804,6 +9817,14 @@
        "AM Controller",
        "",
        "Dealing nostro, dealing suspense and seed investment accounts are certified every month"
+      ],
+      [
+       "account_certification_event",
+       "3",
+       "Approve",
+       "AM Risk Officer",
+       "Account is 1110 or 1310 (credit loss allowances) or 1200 (seed investments)",
+       "Risk certifies the credit loss and level 3 valuations"
       ],
       [
        "period_close_event",
@@ -10091,7 +10112,15 @@
        "Approve",
        "AM Manager",
        "More than 5 consecutive days",
-       "Block leave requests are approved by default; compliance removes system access for the period"
+       "Routes to the worker's manager; a manager's own request goes to the manager of the superior organisation"
+      ],
+      [
+       "request_time_off",
+       "3",
+       "Approve",
+       "AM Absence Partner",
+       "Request is mandatory block leave",
+       "Absence partner confirms ten consecutive days; compliance removes system access for the period"
       ],
       [
        "place_worker_on_leave",
@@ -10138,8 +10167,16 @@
        "3",
        "Review",
        "AM Compliance Officer",
-       "Worker is in a certification function or a senior manager role",
+       "Worker is in a certification function",
        "Adds the conduct rating and signs the fitness and propriety outcome"
+      ],
+      [
+       "performance_review",
+       "4",
+       "Review",
+       "AM Remuneration Committee",
+       "Worker holds a senior manager function",
+       "Senior manager assessments, including the head of compliance, are signed by the committee chair"
       ],
       [
        "manage_goals",
@@ -10847,7 +10884,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Four funds and two mandate clients as invented customers across the fee-earning companies, so every proof report has something to show. In production the client relationship integration creates mandate clients; the fee team creates funds.",
+   "what": "Four funds, two mandate clients and the two group companies that pay delegation fees as invented customers, so every proof report has something to show. In production the client relationship integration creates mandate clients; the fee team creates funds.",
    "tables": [
     "customer"
    ],
@@ -10949,6 +10986,24 @@
        "USD",
        "Net 30",
        "Institutional client"
+      ],
+      [
+       "AM_CU_IC_LU",
+       "Example Fund Management S.A. (group company)",
+       "AM_CO_UK",
+       "AM_RG_EUROPE",
+       "EUR",
+       "Net 30",
+       "Group company"
+      ],
+      [
+       "AM_CU_IC_US",
+       "Example Asset Management (US) LLC (group company)",
+       "AM_CO_UK",
+       "AM_RG_US",
+       "USD",
+       "Net 30",
+       "Group company"
       ]
      ]
     }
@@ -10960,7 +11015,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Fund management agreements with one line per share class fee, a performance fee line, the private credit agreement with its carried interest, a segregated mandate, a sub-advisory agreement and two intercompany delegation agreements.",
+   "what": "Fund management agreements with one line per share class fee, a performance fee line (amount set on crystallisation), the private credit fund's fee agreement and the general partner's carried interest agreement, a segregated mandate, a sub-advisory agreement and two intercompany delegation agreements.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -11078,8 +11133,8 @@
        "Fund management agreement",
        "5",
        "AM_SI_PERF",
-       "95",
-       "15",
+       "1",
+       "0",
        "USD",
        "2027-01-01",
        "2029-12-31",
@@ -11170,14 +11225,14 @@
        "Quarterly in advance with each capital call"
       ],
       [
-       "AM_CT_PC1",
+       "AM_CT_PC1_CARRY",
        "AM_CU_PC1",
        "AM_CO_GP",
        "Limited partnership agreement",
-       "2",
+       "1",
        "AM_SI_CARRY",
-       "400",
-       "20",
+       "1",
+       "0",
        "EUR",
        "2027-01-01",
        "2036-12-31",
@@ -11213,7 +11268,7 @@
       ],
       [
        "AM_CT_IC_LU",
-       "AM_CO_LU",
+       "AM_CU_IC_LU",
        "AM_CO_UK",
        "Intercompany delegation agreement",
        "1",
@@ -11227,7 +11282,7 @@
       ],
       [
        "AM_CT_IC_US",
-       "AM_CO_US",
+       "AM_CU_IC_US",
        "AM_CO_UK",
        "Intercompany delegation agreement",
        "1",
@@ -11250,7 +11305,7 @@
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "A fund launch whose recoverable launch costs are deferred, the seed commitment and bridge lending to the private credit fund, and an expensed fee engine replacement.",
+   "what": "A fund launch whose start-up costs are expensed (the fund's reimbursement is recognised only once virtually certain), the seed commitment and bridge lending to the private credit fund, and an expensed fee engine replacement.",
    "tables": [
     "project",
     "project_task"
@@ -11312,7 +11367,7 @@
        "AM_CO_LU",
        "AM_CC_MKT",
        "Fund launch",
-       "1420",
+       "Expensed to 6145; reimbursement to 1420 once virtually certain",
        "AM_SI_MGMT_C",
        "2027-01-01",
        "2027-06-30"
@@ -11350,7 +11405,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Fourteen positions across the organisations in London, Luxembourg, Frankfurt and New York, so the invented workers can be hired into them under position management.",
+   "what": "Fifteen positions across the organisations in London, Luxembourg, Frankfurt and New York, so the invented workers can be hired into them under position management.",
    "tables": [
     "position"
    ],
@@ -11500,6 +11555,14 @@
        "AM_LOC_REMOTE_UK",
        "Regular",
        "Part time"
+      ],
+      [
+       "AM_POS_0015",
+       "AM_SUP_MANCO",
+       "AM_JP_CONDOFF",
+       "AM_LOC_LUX",
+       "Regular",
+       "Full time"
       ]
      ]
     }
@@ -11512,7 +11575,7 @@
    "method": "eib",
    "operation": "Staffing.Hire_Employee",
    "tb": "hr_core.workers",
-   "what": "Fourteen invented employees hired into the positions, including senior managers, certification functions and a conducting officer, so the headcount, pay, deferral, certification and onboarding reports have people to show.",
+   "what": "Fifteen invented employees hired into the positions, including senior managers, certification functions and both Luxembourg conducting officers, so the headcount, pay, deferral, certification and onboarding reports have people to show.",
    "tables": [
     "worker"
    ],
@@ -11767,6 +11830,20 @@
        "AM_LOC_REMOTE_UK",
        "Regular",
        "Part time"
+      ],
+      [
+       "AM_EMP_0015",
+       "Parker",
+       "Placeholder",
+       "LU",
+       "2027-01-20",
+       "New hire",
+       "AM_SUP_MANCO",
+       "AM_POS_0015",
+       "AM_JP_CONDOFF",
+       "AM_LOC_LUX",
+       "Regular",
+       "Full time"
       ]
      ]
     }
@@ -11788,7 +11865,7 @@
    ]
   },
   "RC-02": {
-   "how": "The treasury system accrues interest daily on bridge loans and deposits (5000 against 1320) and on the credit facility (5010); the treasury accountant approves the batch.",
+   "how": "The treasury system accrues interest daily on bridge loans and deposits (5000 against 1320) and on the credit facility (5010); the controller approves the batch the treasury accountant prepares.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -11893,7 +11970,7 @@
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
   "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Annual fee per 1 million of assets, Percent of outperformance and the rest in sales_items.csv).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Annual fee per 1 million of assets, Variable amount and the rest in sales_items.csv).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
@@ -11908,11 +11985,11 @@
    "components": 55,
    "tables": 98,
    "fields": 184,
-   "relationships": 119,
+   "relationships": 118,
    "operations": 45,
    "domains": 86,
    "business_processes": 12,
-   "dry_run_rows": 318,
+   "dry_run_rows": 319,
    "checklist_items": 25
   },
   "gaps": [],
@@ -12199,6 +12276,6 @@
  "counts": {
   "components": 55,
   "files": 76,
-  "lines": 1079
+  "lines": 1088
  }
 }

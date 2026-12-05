@@ -5,3 +5,5 @@ AM_CU_UKEQ,Example UK Equity Income Fund (example),AM_CO_UK,AM_RG_UK,GBP,Fund de
 AM_CU_PC1,Example Private Credit Fund I SCSp (example),AM_CO_LU,AM_RG_EUROPE,EUR,With the capital call,Group-related fund
 AM_CU_PENSION,Placeholder Pension Trustees Ltd (example),AM_CO_UK,AM_RG_UK,GBP,Net 30,Institutional client
 AM_CU_ENDOW,Sample University Endowment (example),AM_CO_US,AM_RG_US,USD,Net 30,Institutional client
+AM_CU_IC_LU,Example Fund Management S.A. (group company),AM_CO_UK,AM_RG_EUROPE,EUR,Net 30,Group company
+AM_CU_IC_US,Example Asset Management (US) LLC (group company),AM_CO_UK,AM_RG_US,USD,Net 30,Group company

@@ -1,8 +1,7 @@
 Business process,Order,Step,Who,Condition,Notes
-customer_contract_event,1,Initiate,AM Fund Data Integrations,,The client relationship system submits a signed agreement once client onboarding has approved it there; fund management agreements are keyed by the fee accountant
-customer_contract_event,2,Approve,AM Fee Accountant,,Fee rates checked against the prospectus or the investment management agreement
-customer_contract_event,3,Approve,AM Controller,Fee rate differs from the share class's standard rate or a most-favoured-nation clause applies,
-customer_contract_event,4,Approve,AM CFO,Performance fee or carried interest terms,
+customer_contract_event,1,Initiate,AM Fund Data Integrations,,The client relationship system submits a signed mandate agreement once client onboarding has approved it there; fund management agreements are keyed by the fee accountant
+customer_contract_event,2,Approve,AM Controller,,Fee rates checked against the prospectus or the investment management agreement; the person who keyed the agreement cannot approve it
+customer_contract_event,3,Approve,AM CFO,Performance fee or carried interest terms,
 customer_contract_amendment_event,1,Initiate,AM Client Onboarding,,Fee changes follow a prospectus update or a client side letter
 customer_contract_amendment_event,2,Approve,AM Fee Accountant,,
 customer_contract_amendment_event,3,Approve,AM Controller,Amendment lowers a fee rate,
@@ -29,13 +28,14 @@ accounting_journal_event,2,Approve,AM Controller,,Separation of duties: set on t
 accounting_journal_intercompany_event,1,Initiate,AM Accountant,,
 accounting_journal_intercompany_event,2,Approve,AM Controller,,
 accounting_center_detailed_journal_approval_event,1,Approve,AM Accountant,Batch from AM_JS_FEECALC or AM_JS_TA fails a control total,
-accounting_center_detailed_journal_approval_event,2,Approve,AM Treasury Accountant,Batch from AM_JS_TREASURY or AM_JS_SEEDVAL,
+accounting_center_detailed_journal_approval_event,2,Approve,AM Controller,Batch from AM_JS_TREASURY or AM_JS_SEEDVAL,
 accounting_center_detailed_journal_approval_event,3,Approve,AM Risk Officer,Batch moves the expected credit loss allowance or a level 3 seed valuation,
 revaluation_run_event,1,Initiate,AM Accountant,,
 cta_run_event,1,Initiate,AM Accountant,,
 consolidation,1,Initiate,AM Controller,,
 account_certification_event,1,Initiate,AM Accountant,,
 account_certification_event,2,Approve,AM Controller,,"Dealing nostro, dealing suspense and seed investment accounts are certified every month"
+account_certification_event,3,Approve,AM Risk Officer,Account is 1110 or 1310 (credit loss allowances) or 1200 (seed investments),Risk certifies the credit loss and level 3 valuations
 period_close_event,1,Initiate,AM Controller,,
 asset_registration_event,1,Initiate,AM Accountant,,
 depreciate_assets,1,Initiate,AM Accountant,,
@@ -71,19 +71,21 @@ propose_compensation_change,4,Approve,AM CFO,Increase above 15%,
 request_one_time_payment,1,Initiate,AM Compensation Partner,,"Annual bonus, performance fee share and carried interest payouts"
 request_one_time_payment,2,Approve,AM Remuneration Committee,,Committee confirms deferral and malus checks before payment
 request_time_off,1,Initiate,AM Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
-request_time_off,2,Approve,AM Manager,More than 5 consecutive days,Block leave requests are approved by default; compliance removes system access for the period
+request_time_off,2,Approve,AM Manager,More than 5 consecutive days,Routes to the worker's manager; a manager's own request goes to the manager of the superior organisation
+request_time_off,3,Approve,AM Absence Partner,Request is mandatory block leave,Absence partner confirms ten consecutive days; compliance removes system access for the period
 place_worker_on_leave,1,Initiate,AM Absence Partner,,Includes garden leave and precautionary suspension during a conduct investigation
 place_worker_on_leave,2,Approve,AM HR Partner,,
 return_from_leave,1,Initiate,AM Absence Partner,,
 performance_review,1,Initiate,AM HR Partner,,"Launched for the annual, fitness and propriety and probation templates"
 performance_review,2,Review,AM Manager,,
-performance_review,3,Review,AM Compliance Officer,Worker is in a certification function or a senior manager role,Adds the conduct rating and signs the fitness and propriety outcome
+performance_review,3,Review,AM Compliance Officer,Worker is in a certification function,Adds the conduct rating and signs the fitness and propriety outcome
+performance_review,4,Review,AM Remuneration Committee,Worker holds a senior manager function,"Senior manager assessments, including the head of compliance, are signed by the committee chair"
 manage_goals,1,Initiate,AM Manager,,
 contract_contingent_worker,1,Initiate,AM Manager,,
 contract_contingent_worker,2,Approve,AM HR Partner,,Contract end date and supplier are required
 contract_contingent_worker,3,Approve,AM Compliance Officer,Contingent worker type is Independent non-executive director,
 termination,1,Initiate,AM HR Partner,,Managers ask through the HR partner; involuntary reasons need legal review and works council or staff delegation consultation where it applies
 termination,2,Approve,AM Compensation Partner,Severance above notice pay,
-termination,3,Approve,AM Remuneration Committee,"Worker holds unvested deferred awards or carried interest",Decides good or bad leaver treatment
-termination,4,Approve,AM Compliance Officer,Worker is in a certification function or senior manager role,"Regulatory reference prepared and the regulator told where needed"
+termination,3,Approve,AM Remuneration Committee,Worker holds unvested deferred awards or carried interest,Decides good or bad leaver treatment
+termination,4,Approve,AM Compliance Officer,Worker is in a certification function or senior manager role,Regulatory reference prepared and the regulator told where needed
 offboarding,1,To do,AM People Integrations,,"Accounts and trading access removed, equipment returned, final pay and award status sent to the payroll provider and the award administrator"

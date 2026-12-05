@@ -20,5 +20,5 @@ AM_SC_LEGAL,Legal services,Professional fees,6320,no,no
 AM_SC_AUDIT,Audit and accounting,Professional fees,6330,no,no
 AM_SC_INSURANCE,Professional indemnity and directors insurance,Professional fees,6340,no,yes
 AM_SC_REGFEES,Regulatory fees and levies,Professional fees,6350,no,no
-AM_SC_LAUNCH,Fund launch costs (recoverable),Product,1420,no,no
+AM_SC_LAUNCH,Fund launch costs,Product,6145,no,no
 AM_SC_OFFICE,Office supplies,General,6390,no,no

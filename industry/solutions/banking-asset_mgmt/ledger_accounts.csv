@@ -2,7 +2,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1000,Cash - corporate bank account,Asset,AM_S_CASH,Branch,D6,One per bank account; bank statements reconcile against it
 1010,Cash - fee collection account,Asset,AM_S_CASH,,D6,Fees paid by the funds' depositaries and by mandate clients land here
 1020,Cash - payroll account,Asset,AM_S_CASH,,D6,
-1030,Nostro account - fund dealing,Asset,AM_S_CASH,Fund,D7,"Box and dealing account of the UK authorised fund director: subscriptions in, redemptions out; reconciled to the transfer agent every day"
+1030,Nostro account - fund dealing,Asset,AM_S_CASH,Fund,D7,Dealing account of the UK authorised fund manager: subscription and redemption cash passes through within the delivery-versus-payment window; anything held past it moves to a client money account held off balance sheet; reconciled to the transfer agent every day
 1040,Dealing suspense,Asset,AM_S_CASH,Fund,D7,Unmatched dealing cash; must be cleared within two business days and aged daily
 1050,Cash in transit,Asset,AM_S_CASH,,D6,Payments sent but not yet on the statement
 1100,Trade receivables - management fees,Asset,AM_S_AR,Customer;Customer contract;Fund,D6,Control account for fee invoices to funds and mandate clients
@@ -21,7 +21,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1320,Accrued interest receivable,Asset,AM_S_LOANS,Customer;Portfolio book,D1,Daily interest on bridge loans and deposits
 1400,Prepaid expenses,Asset,AM_S_PREPAID,Cost center;Spend category,D5,Amortised through prepaid spend schedules
 1410,Prepaid investment data licences,Asset,AM_S_PREPAID,Cost center,D5,Annual index and market data licences paid in advance
-1420,Deferred fund launch costs,Asset,AM_S_PREPAID,Fund;Project,D5,Launch costs the fund will reimburse once it reaches its size threshold
+1420,Fund launch cost reimbursement receivable,Asset,AM_S_PREPAID,Fund;Project,D5,Recognised only once the fund has reached the size at which it repays launch costs and repayment is virtually certain; the costs themselves are expensed to 6145
 1450,VAT recoverable,Asset,AM_S_PREPAID,Branch,D8,
 1500,Computer equipment,Asset,AM_S_NCA,Cost center,D5,Business assets register
 1510,Accumulated depreciation - computer equipment,Asset,AM_S_NCA,Cost center,D5,
@@ -43,7 +43,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2110,Deferred bonus liability - cash,Liability,AM_S_REM,Cost center,D5,Deferred cash awards spread over the vesting period; subject to malus and clawback
 2120,Deferred bonus liability - fund units,Liability,AM_S_REM,Cost center;Fund,D5,Deferred awards notionally invested in the group's funds; revalued to the fund's price each month
 2130,Carried interest payable to employees,Liability,AM_S_REM,Fund,D5,The share of carried interest allocated to the private credit team; vests and pays only when the general partner receives cash
-2150,Customer deposits - subscription monies received before dealing,Liability,AM_S_CLIENT,Customer;Fund,D7,Investor money received ahead of the dealing point; passed to the fund at the next valuation
+2150,Customer deposits - subscription monies received before dealing,Liability,AM_S_CLIENT,Customer;Fund,D7,Investor money received ahead of the dealing point within the delivery-versus-payment window; passed to the fund at the next valuation
 2160,Redemption monies payable to investors,Liability,AM_S_CLIENT,Customer;Fund,D7,
 2170,Deferred revenue - fees invoiced in advance,Liability,AM_S_CLIENT,Customer;Customer contract;Revenue category,D5,Quarterly-in-advance mandate fees released over the quarter
 2180,Derivative financial instruments - liabilities,Liability,AM_S_CLIENT,Portfolio book;Fund,D5,
@@ -96,6 +96,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 6120,Portfolio management and trading systems,Expense,AM_S_DATA,Cost center;Spend category,D1,
 6130,Fund administration and transfer agency fees,Expense,AM_S_DATA,Cost center;Spend category;Fund,D1,Third-party administrator fees the manager bears
 6140,Distribution and marketing costs,Expense,AM_S_DATA,Cost center;Spend category;Region;Client segment,D1,
+6145,Fund launch costs,Expense,AM_S_DATA,Cost center;Spend category;Fund;Project,D1,"Start-up costs of a new fund, expensed as incurred"
 6200,Software subscriptions (corporate),Expense,AM_S_TECH,Cost center;Spend category,D1,
 6210,Hosting and data services,Expense,AM_S_TECH,Cost center;Spend category,D1,
 6220,Rent and occupancy,Expense,AM_S_TECH,Cost center;Spend category,D1,

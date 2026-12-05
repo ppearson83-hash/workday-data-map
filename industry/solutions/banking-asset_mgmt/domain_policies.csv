@@ -144,7 +144,7 @@ Worker Data: Performance Reviews,AM Manager,View and modify,None
 Worker Data: Performance Reviews,AM HR Partner,View only,None
 Worker Data: Employee Goals,AM Manager,View and modify,None
 Worker Data: Onboarding,AM HR Partner,View only,None
-Worker Data: Background Check Status,AM HR Partner,View and modify,None
+Worker Data: Background Check Status,AM HR Partner,View only,None
 Worker Data: Background Check Status,AM People Integrations,None,Get and put
 Worker Data: Payroll Interface (Pay Group Specific),AM People Integrations,None,Get only
 Worker Data: Benefit Eligibility,AM HR Administrator,View and modify,None
@@ -159,10 +159,10 @@ Worker Data: Collective Agreements,AM HR Partner,View only,None
 Worker Data: Unions,AM HR Administrator,View and modify,None
 Worker Data: Unions,AM Tenant Build Team,View and modify,None
 Worker Data: Unions,AM HR Partner,View only,None
-Pre-Hire Data: Background Check Status,AM HR Partner,View and modify,None
-Pre-Hire Data: Background Check Status,AM Compliance Officer,View only,None
+Pre-Hire Data: Background Check Status,AM HR Partner,View only,None
+Pre-Hire Data: Background Check Status,AM Compliance Officer,View and modify,None
 Pre-Hire Data: Background Check Status,AM People Integrations,None,Get and put
-Worker Data: Background Check Status,AM Compliance Officer,View only,None
+Worker Data: Background Check Status,AM Compliance Officer,View and modify,None
 Person Data: Certifications,AM Compliance Officer,View and modify,None
 Person Data: Certifications,AM HR Partner,View only,None
 Person Data: Certifications,AM People Integrations,None,Get only

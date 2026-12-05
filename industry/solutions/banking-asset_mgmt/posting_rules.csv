@@ -1,6 +1,6 @@
 Rule set,Posting rule type,When,Ledger account
 AM_PR_STANDARD,Revenue category to revenue,Revenue category is any AM_RC_ value,Revenue account on revenue_categories.csv
-AM_PR_STANDARD,Revenue category to deferred revenue,Revenue category is AM_RC_MANDATE billed in advance,Deferred revenue account on revenue_categories.csv
+AM_PR_STANDARD,Revenue category to deferred revenue,Revenue category is AM_RC_MANDATE or AM_RC_PCFEE and the invoice is dated before the service period it covers,Deferred revenue account on revenue_categories.csv
 AM_PR_STANDARD,Spend category to expense,Spend category is any AM_SC_ value,Expense account on spend_categories.csv
 AM_PR_STANDARD,Receivables,Every customer invoice,1100
 AM_PR_STANDARD,Unbilled receivable,Fees accrued from assets under management before the monthly invoice,1120 (1130 for performance fees)

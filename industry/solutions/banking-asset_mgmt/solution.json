@@ -682,7 +682,7 @@
    "title": "Revenue categories",
    "file": "revenue_categories.csv",
    "method": "eib",
-   "what": "Fund management fees, mandate fees, administration fees, performance fees, carried interest, rebates (contra revenue) and intercompany delegation fees, each pointing at its revenue account and, for fees billed in advance, its deferred revenue account.",
+   "what": "Fund management fees, mandate fees, private credit fees, administration fees, performance fees, carried interest, rebates (contra revenue) and intercompany delegation fees, each pointing at its revenue account and, for fees billed in advance, its deferred revenue account.",
    "tables": [
     "revenue_category",
     "revenue_category_hierarchy"
@@ -725,7 +725,7 @@
    "file": "spend_categories.csv",
    "method": "api",
    "tb": "finance_core.spend_categories",
-   "what": "Twenty-three categories that drive the expense account, whether a purchase becomes an asset or a recoverable fund launch cost, and whether it is prepaid: market data, research, trading systems, administrators, sub-advisers, distribution, regulatory fees and the usual corporate spend.",
+   "what": "Twenty-three categories that drive the expense account, whether a purchase becomes an asset, and whether it is prepaid: market data, research, trading systems, administrators, sub-advisers, distribution, regulatory fees and the usual corporate spend.",
    "tables": [
     "spend_category",
     "spend_category_hierarchy"
@@ -786,12 +786,12 @@
      "Sales item group": "sales_item.sales_item_group",
      "Revenue category": "sales_item.revenue_category_object",
      "Share class": {
-      "via": "integrations",
-      "why": "The fee engine and client relationship integrations put these worktags on each contract line and accrual for the fee type"
+      "via": "customer_contracts",
+      "why": "Set as a worktag on each contract line and fee accrual for the fee type; the sales item only names the default"
      },
      "Client segment": {
-      "via": "integrations",
-      "why": "The fee engine and client relationship integrations put these worktags on each contract line and accrual for the fee type"
+      "via": "customer_contracts",
+      "why": "Set as a worktag on each contract line and fee accrual for the fee type; the sales item only names the default"
      },
      "Unit": "sales_item.unit_of_measure",
      "List price (GBP)": "sales_item.unit_price",
@@ -1969,7 +1969,7 @@
    "method": "api",
    "tb": "finance_core.customers",
    "kind": "proof",
-   "what": "Four funds and two mandate clients as invented customers across the fee-earning companies, so every proof report has something to show. In production the client relationship integration creates mandate clients; the fee team creates funds.",
+   "what": "Four funds, two mandate clients and the two group companies that pay delegation fees as invented customers, so every proof report has something to show. In production the client relationship integration creates mandate clients; the fee team creates funds.",
    "tables": [
     "customer"
    ],
@@ -2011,7 +2011,7 @@
    "file": "customer_contracts.csv",
    "method": "integration",
    "kind": "proof",
-   "what": "Fund management agreements with one line per share class fee, a performance fee line, the private credit agreement with its carried interest, a segregated mandate, a sub-advisory agreement and two intercompany delegation agreements.",
+   "what": "Fund management agreements with one line per share class fee, a performance fee line (amount set on crystallisation), the private credit fund's fee agreement and the general partner's carried interest agreement, a segregated mandate, a sub-advisory agreement and two intercompany delegation agreements.",
    "tables": [
     "customer_contract",
     "customer_contract_line",
@@ -2055,7 +2055,7 @@
    "method": "api",
    "tb": "psa.projects",
    "kind": "proof",
-   "what": "A fund launch whose recoverable launch costs are deferred, the seed commitment and bridge lending to the private credit fund, and an expensed fee engine replacement.",
+   "what": "A fund launch whose start-up costs are expensed (the fund's reimbursement is recognised only once virtually certain), the seed commitment and bridge lending to the private credit fund, and an expensed fee engine replacement.",
    "tables": [
     "project",
     "project_task"
@@ -2103,7 +2103,7 @@
    "method": "eib",
    "operation": "Staffing.Create_Position",
    "tb": "hr_core.positions",
-   "what": "Fourteen positions across the organisations in London, Luxembourg, Frankfurt and New York, so the invented workers can be hired into them under position management.",
+   "what": "Fifteen positions across the organisations in London, Luxembourg, Frankfurt and New York, so the invented workers can be hired into them under position management.",
    "tables": [
     "position"
    ],
@@ -2137,7 +2137,7 @@
    "method": "eib",
    "operation": "Staffing.Hire_Employee",
    "tb": "hr_core.workers",
-   "what": "Fourteen invented employees hired into the positions, including senior managers, certification functions and a conducting officer, so the headcount, pay, deferral, certification and onboarding reports have people to show.",
+   "what": "Fifteen invented employees hired into the positions, including senior managers, certification functions and both Luxembourg conducting officers, so the headcount, pay, deferral, certification and onboarding reports have people to show.",
    "tables": [
     "worker"
    ],
@@ -2195,7 +2195,7 @@
    ]
   },
   "RC-02": {
-   "how": "The treasury system accrues interest daily on bridge loans and deposits (5000 against 1320) and on the credit facility (5010); the treasury accountant approves the batch.",
+   "how": "The treasury system accrues interest daily on bridge loans and deposits (5000 against 1320) and on the credit facility (5010); the controller approves the batch the treasury accountant prepares.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -2300,7 +2300,7 @@
   "organization_type": "Workday delivers the organization types: company, cost center, location hierarchy, region, supervisory and custom.",
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region and Global region.",
   "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Individual contributor).",
-  "unit_of_measure": "Create the units the sales items name before loading them (Annual fee per 1 million of assets, Percent of outperformance and the rest in sales_items.csv).",
+  "unit_of_measure": "Create the units the sales items name before loading them (Annual fee per 1 million of assets, Variable amount and the rest in sales_items.csv).",
   "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
@@ -2919,10 +2919,6 @@
     [
      "customers.csv",
      "Customer ID"
-    ],
-    [
-     "companies.csv",
-     "Company ID"
     ]
    ],
    "what": "customer"

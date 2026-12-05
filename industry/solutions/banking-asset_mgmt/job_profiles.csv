@@ -1,7 +1,7 @@
 Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
-AM_JP_CEO,AM_JP_CEO,Chief Executive Officer,Runs the group; UK senior manager function for the chief executive and Luxembourg conducting officer of the management company.,AM_JF_EXEC,Chief executive,AM_JC_SUPPORT,no,2000-01-01,no
+AM_JP_CEO,AM_JP_CEO,Chief Executive Officer,Runs the group; UK senior manager function for the chief executive.,AM_JF_EXEC,Chief executive,AM_JC_SUPPORT,no,2000-01-01,no
 AM_JP_CIO,AM_JP_CIO,Chief Investment Officer,Leads the investment teams; UK senior manager function as an executive director and material risk taker.,AM_JF_PM,Executive vice president,AM_JC_FRONT,no,2000-01-01,no
-AM_JP_CFO,AM_JP_CFO,Chief Financial Officer,"Leads finance, treasury and regulatory reporting; UK senior manager function for finance.",AM_JF_ACCT,Executive vice president,AM_JC_SUPPORT,no,2000-01-01,no
+AM_JP_CFO,AM_JP_CFO,Chief Financial Officer,"Leads finance, treasury and regulatory reporting; material risk taker and certification function (a senior manager function only if appointed an executive director).",AM_JF_ACCT,Executive vice president,AM_JC_SUPPORT,no,2000-01-01,no
 AM_JP_CCO,AM_JP_CCO,Head of Compliance,Oversees compliance; UK senior manager function for compliance oversight.,AM_JF_COMPL,Director,AM_JC_CONTROL,no,2000-01-01,no
 AM_JP_MLRO,AM_JP_MLRO,Money Laundering Reporting Officer,Receives and reports suspicions of money laundering; UK senior manager function.,AM_JF_COMPL,Director,AM_JC_CONTROL,no,2000-01-01,no
 AM_JP_CRO,AM_JP_CRO,Chief Risk Officer,"Owns the risk framework, the capital and liquidity assessment and the credit loss estimate.",AM_JF_RISK,Director,AM_JC_CONTROL,no,2000-01-01,no
