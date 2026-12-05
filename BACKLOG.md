@@ -7639,7 +7639,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-042 Carry job title from Workday through to connector targets
 
-P2 · value 4 · effort S · feature · status in_progress
+P2 · value 4 · effort S · feature · status done
 
 **Problem.** Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.
 
