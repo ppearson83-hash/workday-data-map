@@ -9136,7 +9136,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-014 Full Workday solution for energy and utilities
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in energy and utilities have no ready build to start from.
 
