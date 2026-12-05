@@ -149,3 +149,18 @@ def test_lenses_index_every_task_by_group_and_role_and_drill_to_steps():
             assert step['lane'].lower() == g['name'].lower()
     names = {g['name'] for t in C['tasks'] for g in t['groups']}
     assert {g['name'] for g in C['lenses']['groups']} == names, 'one lens page per group, none merged by a shared address'
+
+
+def test_personas_hold_catalogued_groups_and_show_their_conflicts():
+    """OPM-009: a persona bundles security groups, often across teams. Its tasks are exactly the tasks done through one
+    of its groups, and the build names where it would approve its own work."""
+    C = M['calendar']
+    P = {p['id']: p for p in C['lenses']['personas']}
+    assert {'payroll_manager', 'financial_controller', 'small_finance_lead'} <= set(P)
+    for p in P.values():
+        held = {g['name'] for g in p['groups']}
+        assert p['tasks'], p['id']
+        assert set(p['tasks']) == {t['id'] for t in C['tasks'] if held & {g['name'] for g in t['groups']}}, p['id']
+        assert all(g['team'] for g in p['groups']), p['id']
+    assert any(x['task'] == 'payment_proposal' for x in P['small_finance_lead']['conflicts']['approves_own']), \
+        'one person proposing and releasing payments must show as a clash'

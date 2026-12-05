@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-413 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1797,7 +1797,7 @@ Personas: cio. From wishes: . Depends on: nothing. Evidence:
 
 ### CI-007 Cut slow CI runs with parallel database tests and a pre-push check
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The database test jobs took about 26 and 13 minutes, so every release waited on them and some runs timed out.
 
@@ -3408,7 +3408,7 @@ Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAI
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
-P2 · value 5 · effort M · safeguard · status in_progress
+P2 · value 5 · effort M · safeguard · status done
 
 **Problem.** Supabase Free has no backups and pauses idle projects; four personas refuse to put salary, bank and identity data on it. Nothing today stops a pilot quietly becoming production. The gate also needs a quota and health dashboard from the AI platform area, which has no backlog item yet.
 
@@ -3444,7 +3444,7 @@ Personas: ceo, cfo, chro, ciso, caio, manager, employee. From wishes: CISO-05, C
 
 ### SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure
 
-P2 · value 5 · effort L · build · status picked
+P2 · value 5 · effort L · build · status in_progress
 
 **Problem.** The design never updates event rows, yet the law requires leavers' and rejected candidates' data to be deleted on schedule and a subject access request answered within one month. Without a designed erasure path the event log is a liability.
 
@@ -4400,7 +4400,7 @@ Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence:
 
 ### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
 
@@ -4645,6 +4645,23 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] The reconciliation report lists active directory accounts with no active employment, and active employments with no account, and is empty on the demo run.
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CHRO-05. Depends on: HR-001, HR-002, HR-006, INT-001, INT-014, INT-015, SEC-016, SEC-001. Evidence: hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)
+
+### HR-034 Pay-carrying process columns readable only by the initiator and logged functions
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.
+
+**Outcome.** For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.
+
+**Acceptance criteria**
+
+- [ ] A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.
+- [ ] A reader with the grant gets them through a function that writes to the read log.
+- [ ] Processes that carry no pay are unchanged.
+- [ ] The leak suite covers the fallback case.
+
+Personas: chro, ciso, cfo. From wishes: . Depends on: HR-033. Evidence: 
 
 ### HR-010 Produce a period payroll export with control totals and take results back
 
@@ -4934,7 +4951,7 @@ Personas: employee, manager. From wishes: EMP-13, EMP-12. Depends on: PSA-001, H
 
 ### PSA-015 Publish the PSA migration source map: which target fields have a Workday source
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** The catalog is structure, not content: project has ids only, time_block has no worker or project link, and there is no bulk read API for billable transactions, invoice proposals or budget vs actual. Custom reports must be built while Workday admins are still available.
 
@@ -5019,7 +5036,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
@@ -5054,7 +5071,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-03, CEO-19. Depends on: PSA-007, PS
 
 ### PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Expenses are claimed late because entry is tedious, and late or miscoded expenses are revenue leakage as well as an annoyance.
 
@@ -5105,7 +5122,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
-P2 · value 3 · effort L · build · status in_progress
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Contract lines, rate cards and billing terms are keyed by hand from signed documents, and a rate below floor margin is found only when the project loses money.
 
@@ -5569,7 +5586,7 @@ Personas: cfo, ceo, chro. From wishes: CFO-12, CEO-02, MGR-21. Depends on: FIN-0
 
 ### FIN-022 Show budget, actuals, commitments and remaining at the moment of approval
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** A cost centre manager approves requisitions, expense reports and spend authorizations without seeing the budget, and learns at month end that the cost centre overspent. FIN-014 reports budget against actuals after the fact and has no commitments, and the published schema has budget lines but no commitment record and no budget check.
 
@@ -7484,7 +7501,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence:
 
 ### INT-032 Run the migration one company at a time
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status done
 
 **Problem.** A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.
 
@@ -7534,7 +7551,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by 
 
 ### INT-044 Seal migrate-sync results and stop exact counts reaching the public log
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The manual migrate-sync workflow does not seal its results the way migrate-run does, so its public log shows exact record counts from the tenant, and run.js prints exact per-period line counts to stderr. The repo and its logs are public (SEC-048, SEC-003).
 
@@ -7853,7 +7870,7 @@ Personas: cio, ceo, employee. From wishes: EMP-16. Depends on: INT-001, INT-014.
 
 ### INT-033 Keep a migration playbook of rules and lessons for other targets
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.
 
@@ -7950,7 +7967,7 @@ Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
 
@@ -8788,6 +8805,22 @@ P1 · value 5 · effort M · build · status done
 
 Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
 
+### OPM-009 Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes
+
+P2 · value 4 · effort S · build · status in_progress
+
+**Problem.** Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.
+
+**Outcome.** Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.
+
+**Acceptance criteria**
+
+- [ ] Persona groups are in the catalogue and held by a team; the build fails otherwise
+- [ ] A persona that both proposes and releases payments shows the clash
+- [ ] Invented and role level: no person or company
+
+Personas: cfo, chro, cio. From wishes: . Depends on: OPM-008. Evidence: Asked for by the owner on 2026-12-05 (persona views)
+
 ### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
 
 P2 · value 4 · effort M · build · status done
@@ -8842,7 +8875,7 @@ Personas: cfo, chro, cio. From wishes: . Depends on: OPM-005. Evidence: Asked fo
 
 ### OPM-007 Role task calendar: Workday tasks and set-up tasks, not only business processes, with their security domains
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Workday is run through tasks as well as business processes: pay group pay periods, period status, currency rates and organisation upkeep are recurring work with no business process, and the calendar did not show them or say which domain secures each task.
 
@@ -8876,7 +8909,7 @@ Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM
 
 ### OPM-008 Operating model lenses: one task graph seen by month, team, security group and persona, drilling from value chain to Workday step
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The calendar is the macro timeline, but there is no drill-down from it to the process levels, and no way to look at the same activities by department, security group or persona.
 

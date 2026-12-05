@@ -1028,3 +1028,30 @@ test('INT-023: a staged chart that does not reconcile is rejected, never applied
   const r = await setup23({ bc, wd: null }, cfg, { apply: true, staged: { rows, runId: 'r1', table: 'finance.ledger_account', manifestEntry: { rows: 2, sha256: 'x' } } });
   assert.equal(r.reconciliation.balanced, false); assert.equal(r.status, 'rejected'); assert.equal(r.package, undefined);
 });
+
+test('INT-026: cutover-extract maps open items from any source kind, stops on a status it cannot map, and keeps the items private', async () => {
+  const { inflightExtract, shapeItem } = await import('../src/inflight.js');
+  const cfg = { cutover: { sources: {
+    job_change: { source: { kind: 'inline', rows: [{ id: 'JC1', st: 'In Progress', mgr: { id: 'M1' }, by: 'M1', emp: 'E9', pos: { id: 'P2' }, eff: '2026-07-15T00:00:00' }] },
+                  fields: { workday_id: 'id', status: 'st', awaiting: 'mgr', requester: 'by', subject: 'emp' },
+                  request: { position: 'pos', effective_date: 'eff' }, status_map: { 'In Progress': 'in_progress' } },
+    delegation: { source: { kind: 'inline', rows: [{ id: 'D1', st: 'in_progress', a: 'M1', b: 'M2', f: '2026-06-01', t: '2026-08-01' }] },
+                  fields: { workday_id: 'id', status: 'st', delegator: 'a', delegate: 'b', from: 'f', to: 't' } } } } };
+  const written = {};
+  const r = await inflightExtract({ wd: null }, cfg, { runId: 'go-live', keep: id => `/private/${id}`, write: (f, body) => { written[f] = JSON.parse(body); } });
+  assert.deepEqual([r.status, r.extracted, r.by_kind], ['ok', 2, { job_change: 1, delegation: 1 }]);
+  assert.ok(!JSON.stringify(r).includes('M1'));                                  // the report carries counts only
+  const doc = written['/private/go-live/open_items.json'];
+  assert.equal(doc.source, 'workday:open_items');
+  assert.deepEqual(doc.items[0], { kind: 'job_change', workday_id: 'JC1', status: 'in_progress', awaiting: 'M1', requester: 'M1', subject: 'E9',
+                                   request: { position: 'P2', effective_date: '2026-07-15' } });
+  assert.deepEqual(doc.items[1], { kind: 'delegation', workday_id: 'D1', status: 'in_progress', delegator: 'M1', delegate: 'M2', from: '2026-06-01', to: '2026-08-01' });
+  // A status the map does not name is never guessed: nothing is written.
+  const bad = { cutover: { sources: { requisition: { source: { kind: 'inline', rows: [{ id: 'R', st: 'Successfully Completed' }] }, fields: { workday_id: 'id', status: 'st' } } } } };
+  const none = {};
+  const rb = await inflightExtract({ wd: null }, bad, { runId: 'x', keep: id => id, write: (f, b) => { none[f] = b; } });
+  assert.deepEqual([rb.status, rb.unmapped_statuses, Object.keys(none).length], ['rejected', ['requisition: Successfully Completed'], 0]);
+  await assert.rejects(inflightExtract({ wd: null }, { cutover: { sources: { timesheet: {} } } }, { runId: 'x' }), e => e.code === 'unknown_kind');
+  await assert.rejects(inflightExtract({ wd: null }, cfg, { runId: '../x' }), e => e.code === 'bad_run_id');
+  assert.equal(shapeItem('requisition', { s: 'Approved' }, { fields: { status: 's' }, status_map: { Approved: 'approved' } }).item.status, 'approved');
+});

@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 413,
+  "items": 415,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2954,7 +2954,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -5255,7 +5255,7 @@
     "INT-029",
     "INT-024"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5338,7 +5338,7 @@
    "depends_on": [
     "INT-033"
    ],
-   "status": "picked",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5434,7 +5434,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -6440,7 +6440,7 @@
     "No test is skipped or removed to save time."
    ],
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8470,7 +8470,7 @@
     "FIN-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 cost cliff 2 ('Supabase Free has no backups and pauses idle projects ... suitable for a pilot only')",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8679,7 +8679,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8804,6 +8804,34 @@
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "OPM-009",
+   "title": "Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "problem": "Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.",
+   "outcome": "Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.",
+   "acceptance_criteria": [
+    "Persona groups are in the catalogue and held by a team; the build fails otherwise",
+    "A persona that both proposes and releases payments shows the clash",
+    "Invented and role level: no person or company"
+   ],
+   "depends_on": [
+    "OPM-008"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 (persona views)",
+   "status": "in_progress",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -9417,7 +9445,7 @@
     "PSA-006"
    ],
    "evidence": "blueprint/finance/lifecycle.md (Requisition Event runs Check Budget; Expense Report Event has manager / cost center approval with Check Budget; Spend Authorization Event); blueprint/finance/design.md principle 4; blueprint/finance/schema.sql budget and budget_line (no commitment table)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -9456,6 +9484,34 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)",
+   "status": "proposed",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-034",
+   "title": "Pay-carrying process columns readable only by the initiator and logged functions",
+   "type": "build",
+   "problem": "The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.",
+   "outcome": "For processes that carry pay, those columns are readable only by the initiator and by logged functions that check the compensation grant, or the fallback goes only to people who hold the grant.",
+   "personas": [
+    "chro",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A fallback assignee without the compensation grant cannot read pay figures from the task or process columns of a pay-carrying process.",
+    "A reader with the grant gets them through a function that writes to the read log.",
+    "Processes that carry no pay are unchanged.",
+    "The leak suite covers the fallback case."
+   ],
+   "depends_on": [
+    "HR-033"
+   ],
    "status": "proposed",
    "area": "hr",
    "recommended": false
@@ -9814,7 +9870,7 @@
     "OPM-006"
    ],
    "evidence": "Asked for by the owner on 2026-12-05 after OPM-006",
-   "status": "in_progress",
+   "status": "done",
    "area": "operating-model",
    "recommended": false
   },
@@ -9877,7 +9933,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "proposed",
+   "status": "picked",
    "area": "psa",
    "recommended": false
   },
@@ -10791,7 +10847,7 @@
     "OPM-007"
    ],
    "evidence": "Asked for by the owner on 2026-12-05",
-   "status": "in_progress",
+   "status": "done",
    "area": "operating-model",
    "recommended": false
   },
@@ -10867,7 +10923,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -11336,7 +11392,7 @@
    "depends_on": [
     "INT-029"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -11953,7 +12009,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -12394,7 +12450,7 @@
     "SEC-002"
    ],
    "evidence": "psa-kb/api_design_ai_native.md draft_contract, amend_contract, /contracts :activate; ai_native_notes.md rows customer_contract_event, contract_rate_sheet_event; Submit_Customer_Contract(_Amendment)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

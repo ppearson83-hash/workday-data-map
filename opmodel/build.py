@@ -293,6 +293,48 @@ def lenses(tasks, group_doms):
     return {'groups': sorted(groups.values(), key=lambda x: x['name']), 'roles': sorted(roles.values(), key=lambda x: x['name'])}
 
 
+def personas(tasks, teams, cycles, sod_rules, catalogue):
+    """OPM-009: named personas from opmodel/personas.json. A persona holds several security groups, often across teams,
+    so its tasks are every task done through one of its groups. Two checks show where a persona would break a control:
+    it holds a group of the team that approves one of its own tasks, or its teams carry both duties of a toxic pair."""
+    cfg = json.load(open(os.path.join(ROOT, 'opmodel/personas.json'), encoding='utf-8'))
+    duties = json.load(open(os.path.join(ROOT, 'opmodel/teams.json'), encoding='utf-8'))['sod_pairs']['duties']
+    group_team = {g: tid for tid, t in teams.items() for g in t['groups']}
+    errors, out, ids = [], [], set()
+    for p in cfg['personas']:
+        e = lambda msg: errors.append(f"persona {p.get('id')}: {msg}")
+        if not p.get('id') or not p.get('name') or not p.get('about') or not p.get('groups'):
+            e('needs id, name, about and at least one group')
+            continue
+        if p['id'] in ids:
+            e('duplicate id')
+        ids.add(p['id'])
+        for g in p['groups']:
+            if g not in catalogue:
+                e(f'security group {g!r} is not in the map (data/security_groups.parquet)')
+            elif g not in group_team:
+                e(f'security group {g!r} belongs to no team in teams.json')
+        held = set(p['groups'])
+        pteams = sorted({group_team[g] for g in held if g in group_team})
+        ts = [t for t in tasks if held & {g['name'] for g in t['groups']}]
+        if not ts:
+            e('none of its groups does a task on the calendar')
+        tids = {t['id'] for t in ts}
+        own_approval = [{'task': t['id'], 'approver': t['approver']} for t in ts
+                        if t.get('approver') in teams and held & set(teams[t['approver']]['groups'])]
+        toxic = [{'rule': r[0], 'label': r[3]} for r in sod_rules
+                 if set(duties.get(r[1], [])) & set(pteams) and set(duties.get(r[2], [])) & set(pteams)]
+        out.append({'id': p['id'], 'name': p['name'], 'about': p['about'],
+                    'groups': [{'name': g, 'slug': slug(g), 'team': group_team.get(g, '')} for g in p['groups']],
+                    'teams': pteams, 'tasks': [t['id'] for t in ts],
+                    'cycles': [c['id'] for c in cycles if tids & set(c['tasks'])],
+                    'roles': sorted({t['role_slug'] for t in ts}),
+                    'conflicts': {'approves_own': own_approval, 'toxic_pairs': toxic}})
+    if errors:
+        sys.exit('opmodel/personas.json:\n  ' + '\n  '.join(errors))
+    return out
+
+
 def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     """OPM-005: the role task calendar from opmodel/tasks.json, every link checked against the map, the backlog, the
     close checklist and the autonomy policy. Dates are not computed here: the page does it from the assumptions."""
@@ -442,7 +484,9 @@ def calendar(teams, bp_names, autonomy, sod_rules, links=None):
     by_team = defaultdict(Counter)
     for t in out:
         by_team[t['team']][t['mode']] += 1
-    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles, 'lenses': lenses(out, group_doms),
+    L = lenses(out, group_doms)
+    L['personas'] = personas(out, teams, cycles, sod_rules, catalogue)
+    return {'modes': cfg['modes'], 'assumptions': A, 'tasks': out, 'cycles': cycles, 'lenses': L,
             'summary': {'tasks': len(out), 'by_mode': {m: sum(t['mode'] == m for t in out) for m in MODES},
                         'by_team': {k: dict(v) for k, v in sorted(by_team.items())},
                         'workday_items': {k: sum(w['kind'] == k for t in out for w in t['workday']) for k in WD_KINDS},
