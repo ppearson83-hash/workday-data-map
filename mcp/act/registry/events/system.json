@@ -370,6 +370,20 @@
     }
   },
   {
+    "type": "gate.evidence",
+    "version": 1,
+    "emitted_by": "core 0061 core_gate_evidence_stamp (production gate evidence)",
+    "subject_type": "environment",
+    "description": "Production gate evidence was recorded (SEC-014): a backup, restore drill, key scan or tier change, as its id, kind, outcome, time and a hash of its detail. Never row data.",
+    "example": {
+      "evidence_id": 42,
+      "kind": "restore_drill",
+      "ok": true,
+      "at": "2026-12-05T02:00:00Z",
+      "detail_sha256": "…"
+    }
+  },
+  {
     "type": "inbox.delegated",
     "version": 1,
     "emitted_by": "core 0020 inbox_delegate",
