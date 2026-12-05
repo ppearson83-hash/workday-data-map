@@ -266,6 +266,22 @@ def test_no_one_raises_their_own_pay_or_a_peers_in_a_reciprocal_pair(w):
         cancel(w, 8, c8)
 
 
+
+def test_a_raise_approved_earlier_still_counts_as_reciprocal(w):
+    # 8's cycle raised 7 and was approved this year (recorded directly here): 7's next cycle still leaves 8 out.
+    old = w.val(f"""insert into merit_cycle (org_unit_id, effective_date, currency, opened_by, status)
+                    values ('{sup(2)}', '2031-01-01', 'GBP', '{pid(8)}', 'approved') returning id""")
+    w.sql(f"""insert into merit_line (cycle_id, employment_id, proposed_amount, event_id)
+              values ('{old}', '{emp(7)}', 1, (select max(id) from event_log));""")
+    try:
+        c7 = open_cycle(w, 7, sup(2), '2031-09-01')
+        try:
+            assert 'P-000008' not in sheet(w, 7, c7)
+        finally:
+            cancel(w, 7, c7)
+    finally:
+        w.sql(f"delete from merit_line where cycle_id = '{old}'; delete from merit_cycle where id = '{old}';")
+
 def test_nobody_in_the_cycle_approves_it(w):
     # HR partner 7 opens a cycle for Division 2: person 2, 7's manager, who would approve it, has a line in it.
     set_budget(w, sup(2), 1000000)

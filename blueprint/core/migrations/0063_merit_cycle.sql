@@ -167,12 +167,15 @@ begin
   return c;
 end $$;
 
--- Someone whose own open or submitted cycle has a line for p_person: a line for them in p_person's cycle would let
--- two people raise each other's pay.
+-- Someone whose own open or submitted cycle has a line for p_person, or whose cycle approved in the last twelve months
+-- changed p_person's pay: a line for them in p_person's cycle would let two people raise each other's pay, at once
+-- or one after the other.
 create function merit_reciprocal(p_person uuid, p_subject uuid) returns boolean language sql stable security definer as $$
   select exists (
     select 1 from merit_cycle c join merit_line l on l.cycle_id = c.id join employment e on e.id = l.employment_id
-    where c.opened_by = p_subject and c.status in ('open', 'submitted') and e.person_id = p_person)
+    where c.opened_by = p_subject and e.person_id = p_person
+      and (c.status in ('open', 'submitted')
+           or (c.status = 'approved' and l.event_id is not null and c.opened_at > now() - interval '12 months')))
 $$;
 
 -- The merit budget for an org from the hook: (amount, source).

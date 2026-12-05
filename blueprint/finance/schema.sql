@@ -5160,15 +5160,17 @@ begin
 end $$;
 
 -- HR-012 merit budget (core 0063 merit_budget_hook): the position-budget headroom of an org, annual, in its currency.
--- Headroom is the budgeted cost of the positions in the org subtree from the period holding the effective date to the
--- end of that fiscal year, in the latest version known now, less the current base pay of the people in those
--- positions over the same periods; scaled to a year so it compares with the annualised merit spend.
+-- Headroom is the budgeted cost of the filled positions in the org subtree (vacancies leave their budget out) from the
+-- period holding the effective date to the end of that fiscal year, in the latest version known now, less the current
+-- base pay of the people in those positions over the same periods; scaled to the year's periods so it compares with
+-- the annualised merit spend.
 -- Null when it cannot be said honestly: no company above the org, no period or one position budget for the year, a
--- currency other than the company's (no conversion), base pay in another currency or not annualisable, or (SEC-010,
--- as fin_budget_vs_actual) fewer than five people whose pay the caller may not all read.
+-- currency other than the company's (no conversion), base pay in another currency or not annualisable, or (SEC-010)
+-- anyone in the org whose pay the caller may not read: a subtree cannot take complementary suppression, so any hidden
+-- person would let one org's figure less a child org's give the rest's pay.
 create function fin_merit_budget(p_org uuid, p_effective date, p_currency text) returns numeric
 language plpgsql stable security definer as $$
-declare co uuid; ccy text; per fiscal_period; b uuid; v int; nb int; np int; budgeted numeric; pay numeric; people int;
+declare co uuid; ccy text; per fiscal_period; b uuid; v int; nb int; np int; ny int; budgeted numeric; pay numeric; people int;
         odd int; hidden boolean;
         aud boolean := core_writer_kind() = 'owner' or (not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member'));
 begin
@@ -5187,14 +5189,16 @@ begin
   if v is null or v < 1 then
     return null;
   end if;
-  select count(*) into np from fiscal_period f where f.company_id = co and f.year = per.year and f.period >= per.period;
-  -- The positions held in the org on the effective date, and the base pay of the people in them.
-  with pos as (
-    select p.id from position p join org_closure x on x.descendant_id = p.supervisory_org_id and x.ancestor_id = p_org
-     where p.valid_during @> p_effective),
-  who as (
-    select distinct a.employment_id from assignment a join pos on pos.id = a.position_id
+  select count(*), count(*) filter (where f.period >= per.period) into ny, np from fiscal_period f
+   where f.company_id = co and f.year = per.year;
+  -- The positions of the org filled on the effective date, and the base pay of the people in them.
+  with fill as (
+    select a.position_id, a.employment_id from assignment a
+      join position p on p.id = a.position_id and p.valid_during @> p_effective
+      join org_closure x on x.descendant_id = p.supervisory_org_id and x.ancestor_id = p_org
      where a.valid_during @> p_effective and upper_inf(a.recorded_during)),
+  pos as (select distinct position_id id from fill),
+  who as (select distinct employment_id from fill),
   base as (
     select w.employment_id, c.amount, c.currency, merit_annual_factor(c.frequency) f
       from who w join compensation c on c.employment_id = w.employment_id and c.component = 'base'
@@ -5207,12 +5211,12 @@ begin
          (select count(*)::int from base where base.currency <> ccy or base.f is null),
          exists (select 1 from who where not (aud or core_can_employment_read(who.employment_id, 'compensation')))
     into budgeted, pay, people, odd, hidden;
-  if budgeted is null or odd > 0 or (people < core_suppression_min() and hidden) then
+  if budgeted is null or odd > 0 or hidden then
     return null;
   end if;
-  return round((budgeted - coalesce(pay, 0) * np / 12) * 12 / np, 2);
+  return round((budgeted - coalesce(pay, 0) * np / ny) * ny / np, 2);
 end $$;
-comment on function fin_merit_budget(uuid, date, text) is 'HR-012 / FIN-014: the annual merit budget of an org for core''s merit_budget_hook: position-budget headroom (budgeted cost of the org''s positions from the effective date to year end, latest version, less current base pay) scaled to a year. Null without one position budget for the year, in another currency, or under five people whose pay the caller may not all read (SEC-010).';
+comment on function fin_merit_budget(uuid, date, text) is 'HR-012 / FIN-014: the annual merit budget of an org for core''s merit_budget_hook: position-budget headroom (budgeted cost of the org''s filled positions from the effective date to year end, latest version, less current base pay) scaled to the year''s periods. Vacant positions are left out. Null without one position budget for the year, in another currency, or when the caller may not read the pay of everyone in the org (SEC-010: no differencing between orgs).';
 revoke execute on function fin_merit_budget(uuid, date, text) from public;
 do $$
 begin
@@ -5221,7 +5225,7 @@ begin
 end $$;
 insert into merit_budget_hook (handler, purpose)
 values ('fin_merit_budget(uuid, date, text)',
-        'FIN-014 position-budget headroom: budgeted cost of the org''s positions to year end less current base pay, per year')
+        'FIN-014 position-budget headroom: budgeted cost of the org''s filled positions to year end less current base pay, per year; vacancies left out')
 on conflict (id) do update set handler = excluded.handler, purpose = excluded.purpose;
 
 -- reporting views (examples)
