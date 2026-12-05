@@ -2127,9 +2127,9 @@
    }
   },
   {
-   "id": "union_memberships",
+   "id": "union_assignments",
    "title": "Union membership and agreement assignment (proof data)",
-   "file": "union_memberships.csv",
+   "file": "union_assignments.csv",
    "method": "api",
    "operation": [
     "Human_Resources.Manage_Union_Membership",
@@ -2151,14 +2151,14 @@
     "HR-ER"
    ],
    "fields": {
-    "union_memberships.csv": {
-     "Membership ID": "union_member.id",
+    "union_assignments.csv": {
+     "Assignment ID": "union_member.id",
      "Employee ID": {
-      "via": "union_memberships",
+      "via": "union_assignments",
       "why": "Manage_Union_Membership names the worker the membership is for"
      },
      "Union": {
-      "via": "union_memberships",
+      "via": "union_assignments",
       "why": "Manage_Union_Membership names the union"
      },
      "Collective agreement": "collective_agreement.id",
@@ -2539,8 +2539,8 @@
    "Notice period ID"
   ],
   [
-   "union_memberships.csv",
-   "Membership ID"
+   "union_assignments.csv",
+   "Assignment ID"
   ],
   [
    "service_lines.csv",
@@ -3351,7 +3351,7 @@
    "what": "location"
   },
   {
-   "file": "union_memberships.csv",
+   "file": "union_assignments.csv",
    "column": "Employee ID",
    "to": [
     [
@@ -3362,7 +3362,7 @@
    "what": "worker"
   },
   {
-   "file": "union_memberships.csv",
+   "file": "union_assignments.csv",
    "column": "Union",
    "to": [
     [
@@ -3373,7 +3373,7 @@
    "what": "union"
   },
   {
-   "file": "union_memberships.csv",
+   "file": "union_assignments.csv",
    "column": "Collective agreement",
    "to": [
     [

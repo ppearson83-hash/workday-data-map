@@ -11462,9 +11462,9 @@
    ]
   },
   {
-   "id": "union_memberships",
+   "id": "union_assignments",
    "title": "Union membership and agreement assignment (proof data)",
-   "file": "union_memberships.csv",
+   "file": "union_assignments.csv",
    "method": "api",
    "operation": [
     "Human_Resources.Manage_Union_Membership",
@@ -11486,14 +11486,14 @@
     "HR-ER"
    ],
    "fields": {
-    "union_memberships.csv": {
-     "Membership ID": "union_member.id",
+    "union_assignments.csv": {
+     "Assignment ID": "union_member.id",
      "Employee ID": {
-      "via": "union_memberships",
+      "via": "union_assignments",
       "why": "Manage_Union_Membership names the worker the membership is for"
      },
      "Union": {
-      "via": "union_memberships",
+      "via": "union_assignments",
       "why": "Manage_Union_Membership names the union"
      },
      "Collective agreement": "collective_agreement.id",
@@ -11503,9 +11503,9 @@
    "n": 57,
    "files": [
     {
-     "name": "union_memberships.csv",
+     "name": "union_assignments.csv",
      "columns": [
-      "Membership ID",
+      "Assignment ID",
       "Employee ID",
       "Union",
       "Collective agreement",
@@ -12028,7 +12028,7 @@
     "by": [
      "unions",
      "collective_agreements",
-     "union_memberships"
+     "union_assignments"
     ],
     "not_applicable": null
    },
