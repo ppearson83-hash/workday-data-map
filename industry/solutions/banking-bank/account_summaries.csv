@@ -10,6 +10,7 @@ BANK_S_IC_A,Intercompany assets,BANK_S_ASSETS,Balance sheet
 BANK_S_LIAB,Liabilities,BANK_S_BS,Balance sheet
 BANK_S_DEPOSITS,Customer deposits,BANK_S_LIAB,Balance sheet
 BANK_S_FUNDING,Wholesale funding and subordinated debt,BANK_S_LIAB,Balance sheet
+BANK_S_DERIV_L,Derivative liabilities,BANK_S_LIAB,Balance sheet
 BANK_S_OTHER_L,"Payables, accruals and provisions",BANK_S_LIAB,Balance sheet
 BANK_S_TAXL,Tax and payroll liabilities,BANK_S_LIAB,Balance sheet
 BANK_S_IC_L,Intercompany liabilities,BANK_S_LIAB,Balance sheet

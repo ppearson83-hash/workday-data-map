@@ -1,9 +1,9 @@
-Sales item ID,Name,Sales item group,Revenue category,Product,Branch,Unit,List price (GBP),How revenue is earned
-BANK_SI_CASH_PLATFORM,Cash management platform,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Month,250,Ratably over each month of service
-BANK_SI_BULK_PAYMENTS,Bulk payment processing,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Thousand payments,40,In the month the payments are made
-BANK_SI_POOLING,Cash pooling and sweeping,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Year,6000,"Ratably over the year, billed annually in advance"
-BANK_SI_AGENCY,Loan agency fee,Agency and facilities,BANK_RC_AGENCY,BANK_PD_BIZ_LOAN,BANK_BR_LDS,Year,25000,Ratably over the year the bank acts as agent
-BANK_SI_COMMITMENT,Commitment fee on undrawn facility,Agency and facilities,BANK_RC_AGENCY,BANK_PD_BIZ_LOAN,BANK_BR_LDS,Quarter,0,Ratably over the commitment period when a drawdown is not expected; otherwise spread with the loan
-BANK_SI_FX_FORWARD,FX forward contract margin,Treasury services,BANK_RC_FX,BANK_PD_TREASURY,BANK_BR_UK_REMOTE,Contract,0,Margin recognised on the trade date
-BANK_SI_IE_CASH_PLATFORM,Cash management platform (Ireland),Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_IE_REMOTE,Month,280,Ratably over each month of service
-BANK_SI_IC_SERVICES,Intercompany shared service recharge (cost plus),Intercompany,BANK_RC_IC,BANK_PD_NONE,BANK_BR_UK_REMOTE,Monthly charge,0,"Monthly: the plc's cost of staff, premises and systems used by the subsidiary plus a 5 percent mark-up; eliminated at consolidation"
+Sales item ID,Name,Sales item group,Revenue category,Product,Branch,Unit,List price,Currency,How revenue is earned
+BANK_SI_CASH_PLATFORM,Cash management platform,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Month,250,GBP,Ratably over each month of service
+BANK_SI_BULK_PAYMENTS,Bulk payment processing,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Thousand payments,40,GBP,In the month the payments are made
+BANK_SI_POOLING,Cash pooling and sweeping,Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_UK_REMOTE,Year,6000,GBP,"Ratably over the year, billed annually in advance"
+BANK_SI_AGENCY,Loan agency fee,Agency and facilities,BANK_RC_AGENCY,BANK_PD_BIZ_LOAN,BANK_BR_LDS,Year,25000,GBP,Ratably over the year the bank acts as agent
+BANK_SI_COMMITMENT,Commitment fee on undrawn facility,Agency and facilities,BANK_RC_AGENCY,BANK_PD_BIZ_LOAN,BANK_BR_LDS,Quarter,0,GBP,Ratably over the commitment period when a drawdown is not expected; otherwise spread with the loan
+BANK_SI_FX_FORWARD,FX forward contract margin,Treasury services,BANK_RC_FX,BANK_PD_TREASURY,BANK_BR_UK_REMOTE,Contract,0,GBP,Margin recognised on the trade date
+BANK_SI_IE_CASH_PLATFORM,Cash management platform (Ireland),Cash management,BANK_RC_CASH_MGMT,BANK_PD_CASH_MGMT,BANK_BR_IE_REMOTE,Month,280,EUR,Ratably over each month of service
+BANK_SI_IC_SERVICES,Intercompany shared service recharge (cost plus),Intercompany,BANK_RC_IC,BANK_PD_NONE,BANK_BR_UK_REMOTE,Monthly charge,0,GBP,"Monthly: the plc's cost of staff, premises and systems used by the subsidiary plus a 5 percent mark-up; eliminated at consolidation"

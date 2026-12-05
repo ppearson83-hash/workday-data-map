@@ -1,6 +1,7 @@
 Check ID,Name,Who,When,Look-back,If it fails
 BANK_SCR_ID,Identity and right to work,"Everyone, including agency workers and contractors",Before the start date,Not applicable,No start
 BANK_SCR_CRIMINAL,Basic criminal record check,"Everyone, including agency workers and contractors",Before the start date,Unspent convictions,People and compliance review; dishonesty offences stop the hire
+BANK_SCR_CRIMINAL_STD,Standard criminal record check,Senior managers and certified staff,Before regulator approval or the firm certificate,Spent and unspent convictions,Compliance reviews it with the fitness and propriety assessment
 BANK_SCR_CREDIT,Credit and insolvency check,Everyone,Before the start date,6 years,"Reviewed for jobs with cash, lending or payment authority"
 BANK_SCR_FRAUD,Fraud prevention database check,"Everyone, including agency workers and contractors",Before the start date,6 years,No start if the person is recorded for internal fraud
 BANK_SCR_REGREF,Regulatory reference,"Senior managers, certified staff and Irish controlled functions",Before regulator approval or the firm certificate,6 years of employment history,No approval or certificate; previous regulated employers must answer; an updated reference that arrives later is reviewed again

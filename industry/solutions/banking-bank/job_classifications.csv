@@ -1,17 +1,17 @@
 Job classification ID,Group,Description,What it needs,Inactive
 BANK_JCL_SMF1,BANK_JCG_UK_SMCR,SMF1 Chief executive function,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
-BANK_JCL_SMF2,BANK_JCG_UK_SMCR,SMF2 Chief finance function,Regulator approval before starting; statement of responsibilities,no
-BANK_JCL_SMF4,BANK_JCG_UK_SMCR,SMF4 Chief risk function,Regulator approval before starting; statement of responsibilities,no
-BANK_JCL_SMF5,BANK_JCG_UK_SMCR,SMF5 Head of internal audit,Regulator approval before starting; statement of responsibilities,no
-BANK_JCL_SMF16,BANK_JCG_UK_SMCR,SMF16 Compliance oversight,Regulator approval before starting; statement of responsibilities,no
-BANK_JCL_SMF17,BANK_JCG_UK_SMCR,SMF17 Money laundering reporting officer,Regulator approval before starting; statement of responsibilities,no
-BANK_JCL_SMF24,BANK_JCG_UK_SMCR,SMF24 Chief operations function,Regulator approval before starting; statement of responsibilities,no
+BANK_JCL_SMF2,BANK_JCG_UK_SMCR,SMF2 Chief finance function,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
+BANK_JCL_SMF4,BANK_JCG_UK_SMCR,SMF4 Chief risk function,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
+BANK_JCL_SMF5,BANK_JCG_UK_SMCR,SMF5 Head of internal audit,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
+BANK_JCL_SMF16,BANK_JCG_UK_SMCR,SMF16 Compliance oversight,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
+BANK_JCL_SMF17,BANK_JCG_UK_SMCR,SMF17 Money laundering reporting officer,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
+BANK_JCL_SMF24,BANK_JCG_UK_SMCR,SMF24 Chief operations function,Regulator approval before starting; statement of responsibilities; duty of responsibility,no
 BANK_JCL_CF_MRT,BANK_JCG_UK_SMCR,Certification function: material risk taker,"Firm certificate after a fitness and propriety assessment, renewed every year; regulatory reference on hire",no
 BANK_JCL_CF_SIGMGMT,BANK_JCG_UK_SMCR,Certification function: significant management,Firm certificate renewed every year; regulatory reference on hire,no
 BANK_JCL_CF_CLIENT,BANK_JCG_UK_SMCR,Certification function: client dealing,Firm certificate renewed every year; qualification for the advice given; regulatory reference on hire,no
 BANK_JCL_CF_MGR,BANK_JCG_UK_SMCR,Certification function: manager of certified staff,Firm certificate renewed every year; regulatory reference on hire,no
 BANK_JCL_CR_STAFF,BANK_JCG_UK_SMCR,Conduct rules staff,Conduct rules training within three months of starting and every year; breaches reported to the regulator,no
-BANK_JCL_IE_PCF_CEO,BANK_JCG_IE_IAF,Pre-approval controlled function: chief executive,Central bank approval before starting; fitness and probity; senior executive accountability statement,no
+BANK_JCL_IE_PCF_CEO,BANK_JCG_IE_IAF,Pre-approval controlled function: chief executive,Central bank approval before starting; fitness and probity; statement of responsibilities (SEAR),no
 BANK_JCL_IE_PCF_HEAD,BANK_JCG_IE_IAF,Pre-approval controlled function: head of a business or control function,Central bank approval before starting; fitness and probity; responsibilities map entry,no
 BANK_JCL_IE_CF,BANK_JCG_IE_IAF,Controlled function,Fitness and probity due diligence before starting and confirmed every year; conduct standards apply,no
 BANK_JCL_IE_MCC,BANK_JCG_IE_IAF,Accredited adviser under the minimum competency code,Recognised qualification and yearly continuing professional development hours,no

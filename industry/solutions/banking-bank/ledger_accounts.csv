@@ -8,13 +8,14 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 1110,Personal loans to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
 1120,Card receivables,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Credit stage;Channel,D1,Credit card balances from the card processor
 1130,Overdrafts,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
-1140,Commercial loans and advances to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty,D1,"Business and commercial lending, by borrower"
+1140,Commercial loans and advances to customers,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,Business and commercial lending; the borrower stays in the loan system
 1150,Accrued interest receivable on loans,Asset,BANK_S_LOANS,Product;Portfolio;Credit stage,D1,Daily accrual from the core banking system
 1160,Deferred loan fees and costs (effective interest),Asset,BANK_S_LOANS,Product;Portfolio,D5,Contra asset: arrangement fees and broker costs spread over the expected life of the loan
+1170,Fair value hedge adjustment - hedged fixed-rate mortgages,Asset,BANK_S_LOANS,Product;Portfolio,D5,"Portfolio fair value hedge: change in the hedged interest rate risk of the fixed-rate mortgages, through profit and loss (4320)"
 1190,Expected credit loss allowance - loans,Asset,BANK_S_LOANS,Product;Portfolio;Customer segment;Credit stage,D5,"Contra asset by stage 1, 2 and 3; set by the risk model each month"
 1200,Debt securities at amortised cost,Asset,BANK_S_TREASURY,Portfolio,D3,Held to collect
 1210,Debt securities at fair value through other comprehensive income,Asset,BANK_S_TREASURY,Portfolio,D5,Liquidity buffer; fair value changes go to 3030
-1220,Derivative assets - hedging,Asset,BANK_S_TREASURY,Portfolio;Counterparty,D5,Interest rate swaps hedging fixed-rate mortgages and deposits
+1220,Derivative assets - hedging,Asset,BANK_S_TREASURY,Portfolio;Counterparty,D5,"Interest rate swaps: fair value hedges of fixed-rate mortgages and savings, and cash flow hedges of floating-rate assets and funding"
 1230,Trading assets - customer foreign exchange,Asset,BANK_S_TREASURY,Portfolio;Counterparty,D5,Back-to-back customer FX forwards
 1240,Reverse repurchase agreements,Asset,BANK_S_TREASURY,Counterparty,D6,
 1300,Trade receivables - invoiced fees,Asset,BANK_S_OTHER_A,Customer;Customer contract,D6,Control account for customer invoices (corporate service and agency fees)
@@ -38,11 +39,12 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 2010,Customer deposits - instant access savings,Liability,BANK_S_DEPOSITS,Product;Customer segment;Branch;Channel,D1,
 2020,Customer deposits - fixed term savings,Liability,BANK_S_DEPOSITS,Product;Customer segment;Branch;Channel,D1,
 2030,Accrued interest payable on customer deposits,Liability,BANK_S_DEPOSITS,Product,D1,Daily accrual from the core banking system
+2050,Fair value hedge adjustment - hedged fixed term savings,Liability,BANK_S_DEPOSITS,Product;Portfolio,D5,"Portfolio fair value hedge of fixed-rate savings, through profit and loss (4320)"
 2040,Deposits from banks,Liability,BANK_S_DEPOSITS,Counterparty,D1,
 2100,Debt securities in issue - covered bonds,Liability,BANK_S_FUNDING,Portfolio,D3,Secured on the mortgage portfolio
 2110,Central bank term funding,Liability,BANK_S_FUNDING,,D1,
 2120,Repurchase agreements,Liability,BANK_S_FUNDING,Counterparty,D6,
-2130,Derivative liabilities - hedging,Liability,BANK_S_FUNDING,Portfolio;Counterparty,D5,
+2130,Derivative liabilities - hedging,Liability,BANK_S_DERIV_L,Portfolio;Counterparty,D5,
 2140,Subordinated liabilities (tier 2 capital),Liability,BANK_S_FUNDING,,D3,
 2200,Accounts payable,Liability,BANK_S_OTHER_L,,D6,Control account for supplier invoices
 2210,Accrued expenses,Liability,BANK_S_OTHER_L,Cost center;Spend category,D5,
@@ -66,13 +68,13 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 3010,Additional tier 1 capital instruments,Equity,BANK_S_EQUITY,,D3,
 3020,Share-based payment reserve,Equity,BANK_S_EQUITY,,D5,Credit side of deferred share awards
 3030,Fair value through other comprehensive income reserve,Equity,BANK_S_EQUITY,Portfolio,D5,
-3040,Cash flow hedge reserve,Equity,BANK_S_EQUITY,Portfolio,D3,Effective part of cash flow hedges
+3040,Cash flow hedge reserve,Equity,BANK_S_EQUITY,Portfolio,D3,Effective part of cash flow hedges of floating-rate assets and funding only; fair value hedges go through profit and loss
 3100,Retained earnings,Equity,BANK_S_EQUITY,,D8,Workday closes the income statement into this account
 3200,Foreign currency translation reserve,Equity,BANK_S_EQUITY,,D8,Translation of the Irish subsidiary
 4000,Interest income - mortgages,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,"Effective interest, accrued daily by the core banking system"
 4010,Interest income - personal loans and overdrafts,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
 4020,Interest income - cards,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Credit stage;Channel,D1,
-4030,Interest income - commercial lending,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty,D1,
+4030,Interest income - commercial lending,Revenue,BANK_S_NII,Product;Portfolio;Customer segment;Branch;Credit stage;Channel,D1,
 4040,Interest income - treasury assets and central bank,Revenue,BANK_S_NII,Portfolio,D1,
 4050,Funds transfer pricing - credit for funds provided,Revenue,BANK_S_NII,Product;Cost center,D3,Management book only: deposit businesses are paid for the funding they bring
 4100,Interest expense - customer deposits,Expense,BANK_S_NII,Product;Customer segment,D1,
@@ -83,10 +85,10 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 4220,Fee and commission income - lending fees outside effective interest,Revenue,BANK_S_FEES,Product;Portfolio,D1,Late payment and other fees not spread with the loan
 4230,Fee and commission income - corporate services,Revenue,BANK_S_FEES,Customer;Customer contract;Revenue category;Sales item;Product;Region,D1,Invoiced cash management and agency fees from customer contracts
 4240,Card rewards cost (contra fee income),Revenue,BANK_S_FEES,Product;Channel,D5,Rewards earned by cardholders reduce interchange income
-4250,Cost of sales - card scheme and processing fees,Expense,BANK_S_FEES,Channel,D1,Fee and commission expense paid to the schemes and the card processor
+4250,Fee and commission expense (cost of sales) - card scheme and processing fees,Expense,BANK_S_FEES,Channel,D1,Fee and commission expense paid to the schemes and the card processor
 4300,Net trading income - customer foreign exchange,Revenue,BANK_S_TRADING,Portfolio;Counterparty,D5,Margin on customer FX
 4310,Gains on sale of debt securities,Revenue,BANK_S_TRADING,Portfolio,D5,Recycled from 3030 on sale
-4320,Net hedge ineffectiveness,Revenue,BANK_S_TRADING,Portfolio,D5,
+4320,Net hedge accounting result,Revenue,BANK_S_TRADING,Portfolio,D5,Fair value hedges: swap valuation less the hedge adjustment on 1170 and 2050; plus cash flow hedge ineffectiveness
 4330,Other operating revenue,Revenue,BANK_S_TRADING,,D1,
 4400,Intercompany income - service recharges,Revenue,BANK_S_TRADING,Intercompany affiliate,D8,Cost plus recharge from the plc; eliminated on consolidation
 5000,Credit impairment charge - expected credit loss,Expense,BANK_S_IMPAIR,Product;Portfolio;Customer segment;Credit stage,D5,Movement in 1190 and 2260 each month
@@ -126,7 +128,7 @@ Account number,Name,Account type,Summary,Required worktags,Decision,Notes
 7000,Realised foreign exchange gain or loss,Expense,BANK_S_OTHER,,D8,
 7010,Unrealised foreign exchange gain or loss,Expense,BANK_S_OTHER,,D8,Daily revaluation of foreign-currency balances
 7020,Interest expense - lease liabilities,Expense,BANK_S_OTHER,,D3,
-7030,Intercompany funding interest,Revenue,BANK_S_OTHER,Intercompany affiliate,D8,Interest on 1510 and 2410 at the transfer pricing rate; eliminated on consolidation
+4060,Intercompany funding interest,Revenue,BANK_S_NII,Intercompany affiliate,D8,Interest on 1510 and 2410 at the transfer pricing rate; eliminated on consolidation
 8000,Current income tax expense,Expense,BANK_S_TAX,,D8,Includes the bank surcharge
 8010,Deferred income tax expense,Expense,BANK_S_TAX,,D3,
 8020,Bank levy expense,Expense,BANK_S_TAX,,D8,

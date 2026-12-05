@@ -76,7 +76,8 @@ request_one_time_payment,1,Initiate,BANK Manager,,"Spot awards, shift and on-cal
 request_one_time_payment,2,Approve,BANK Compensation Partner,,
 request_one_time_payment,3,Approve,BANK Remuneration Committee,Worker is a material risk taker (all variable pay counts towards their award),
 request_time_off,1,Initiate,BANK Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
-request_time_off,2,Approve,BANK Manager,More than 5 consecutive days,
+request_time_off,2,Approve,BANK Absence Partner,A manager requested it for a team member,
+request_time_off,3,Approve,BANK Manager,The employee requested more than 5 consecutive days,
 place_worker_on_leave,1,Initiate,BANK Absence Partner,,"Includes precautionary suspension during a conduct investigation, started by the HR partner"
 place_worker_on_leave,2,Approve,BANK HR Partner,,
 return_from_leave,1,Initiate,BANK Absence Partner,,

@@ -12,9 +12,11 @@ BANK_PR_STANDARD,Loan drawdown,Accounting Center event from the loan servicing s
 BANK_PR_STANDARD,Interest accrual,Daily accrual events from core banking,1150 and 4000 to 4030; 4100 and 2030
 BANK_PR_STANDARD,Effective interest deferral,Arrangement fees and broker costs on new loans,1160 released to 4000 to 4030
 BANK_PR_STANDARD,Expected credit loss,Monthly result from the credit risk model,5000 against 1190 and 2260
+BANK_PR_STANDARD,Loan write-off,Write-off event from the loan servicing system,1190 against 1100 to 1140 first; any excess and later recoveries to 5010
 BANK_PR_STANDARD,Funds transfer pricing,"Monthly FTP from the asset and liability engine, management book only",4050 and 4120
 BANK_PR_STANDARD,Fair value through OCI,Monthly valuation of the liquidity buffer,1210 against 3030
-BANK_PR_STANDARD,Hedge accounting,Monthly hedge valuations,1220 and 2130 against 3040 and 4320
+BANK_PR_STANDARD,Fair value hedge accounting,Monthly valuations of swaps hedging fixed-rate mortgages and savings,1220 and 2130 and the hedge adjustments 1170 and 2050 against 4320
+BANK_PR_STANDARD,Cash flow hedge accounting,Monthly valuations of swaps hedging floating-rate items,1220 and 2130 against 3040; ineffectiveness to 4320
 BANK_PR_STANDARD,Card interchange and rewards,Daily card processor settlement,1330 and 4210; 4240 and 2280; 4250
 BANK_PR_STANDARD,Sales tax payable,Tax on standard-rated customer invoices,2300
 BANK_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices after partial exemption,1340

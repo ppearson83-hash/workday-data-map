@@ -1,7 +1,7 @@
 Journal source ID,Name,Feed,Grain,Integration
 BANK_JS_CORE,Core banking daily balances and accruals,"Deposit and loan balances, interest accruals and account fees from the core banking system","One line per product, portfolio, segment, branch, stage and channel per day",BANK_INT_CORE
-BANK_JS_LOANS,Loan servicing events,"Drawdowns, repayments, arrangement fees and write-offs",One line per product and portfolio per event type per day,BANK_INT_LOANS
-BANK_JS_CARDS,Card processor settlements,"Card balances, interchange, rewards and scheme fees",One line per product and channel per day,BANK_INT_CARDS
+BANK_JS_LOANS,Loan servicing events,"Drawdowns, repayments, arrangement fees and write-offs","One line per product, portfolio, segment, branch, credit stage and channel per event type per day",BANK_INT_LOANS
+BANK_JS_CARDS,Card processor settlements,"Card balances, interchange, rewards and scheme fees","One line per product, portfolio, segment, credit stage and channel per day",BANK_INT_CARDS
 BANK_JS_TREASURY,Treasury deals and valuations,"Securities, swaps, repos, customer FX and their monthly valuations",One line per portfolio and counterparty per day,BANK_INT_TREASURY
 BANK_JS_ECL,Expected credit loss model results,"Monthly allowance by product, portfolio, segment and stage","One line per product, portfolio, segment and stage per month",BANK_INT_ECL
 BANK_JS_FTP,Funds transfer pricing,Monthly FTP charges and credits from the asset and liability engine,One line per product and cost center per month (management book code),BANK_INT_FTP

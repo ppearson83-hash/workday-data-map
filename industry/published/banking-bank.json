@@ -1822,6 +1822,12 @@
        "Balance sheet"
       ],
       [
+       "BANK_S_DERIV_L",
+       "Derivative liabilities",
+       "BANK_S_LIAB",
+       "Balance sheet"
+      ],
+      [
        "BANK_S_OTHER_L",
        "Payables, accruals and provisions",
        "BANK_S_LIAB",
@@ -2068,9 +2074,9 @@
        "Commercial loans and advances to customers",
        "Asset",
        "BANK_S_LOANS",
-       "Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty",
+       "Product;Portfolio;Customer segment;Branch;Credit stage;Channel",
        "D1",
-       "Business and commercial lending, by borrower"
+       "Business and commercial lending; the borrower stays in the loan system"
       ],
       [
        "1150",
@@ -2089,6 +2095,15 @@
        "Product;Portfolio",
        "D5",
        "Contra asset: arrangement fees and broker costs spread over the expected life of the loan"
+      ],
+      [
+       "1170",
+       "Fair value hedge adjustment - hedged fixed-rate mortgages",
+       "Asset",
+       "BANK_S_LOANS",
+       "Product;Portfolio",
+       "D5",
+       "Portfolio fair value hedge: change in the hedged interest rate risk of the fixed-rate mortgages, through profit and loss (4320)"
       ],
       [
        "1190",
@@ -2124,7 +2139,7 @@
        "BANK_S_TREASURY",
        "Portfolio;Counterparty",
        "D5",
-       "Interest rate swaps hedging fixed-rate mortgages and deposits"
+       "Interest rate swaps: fair value hedges of fixed-rate mortgages and savings, and cash flow hedges of floating-rate assets and funding"
       ],
       [
        "1230",
@@ -2334,6 +2349,15 @@
        "Daily accrual from the core banking system"
       ],
       [
+       "2050",
+       "Fair value hedge adjustment - hedged fixed term savings",
+       "Liability",
+       "BANK_S_DEPOSITS",
+       "Product;Portfolio",
+       "D5",
+       "Portfolio fair value hedge of fixed-rate savings, through profit and loss (4320)"
+      ],
+      [
        "2040",
        "Deposits from banks",
        "Liability",
@@ -2373,7 +2397,7 @@
        "2130",
        "Derivative liabilities - hedging",
        "Liability",
-       "BANK_S_FUNDING",
+       "BANK_S_DERIV_L",
        "Portfolio;Counterparty",
        "D5",
        ""
@@ -2592,7 +2616,7 @@
        "BANK_S_EQUITY",
        "Portfolio",
        "D3",
-       "Effective part of cash flow hedges"
+       "Effective part of cash flow hedges of floating-rate assets and funding only; fair value hedges go through profit and loss"
       ],
       [
        "3100",
@@ -2644,7 +2668,7 @@
        "Interest income - commercial lending",
        "Revenue",
        "BANK_S_NII",
-       "Product;Portfolio;Customer segment;Branch;Credit stage;Channel;Counterparty",
+       "Product;Portfolio;Customer segment;Branch;Credit stage;Channel",
        "D1",
        ""
       ],
@@ -2740,7 +2764,7 @@
       ],
       [
        "4250",
-       "Cost of sales - card scheme and processing fees",
+       "Fee and commission expense (cost of sales) - card scheme and processing fees",
        "Expense",
        "BANK_S_FEES",
        "Channel",
@@ -2767,12 +2791,12 @@
       ],
       [
        "4320",
-       "Net hedge ineffectiveness",
+       "Net hedge accounting result",
        "Revenue",
        "BANK_S_TRADING",
        "Portfolio",
        "D5",
-       ""
+       "Fair value hedges: swap valuation less the hedge adjustment on 1170 and 2050; plus cash flow hedge ineffectiveness"
       ],
       [
        "4330",
@@ -3126,10 +3150,10 @@
        ""
       ],
       [
-       "7030",
+       "4060",
        "Intercompany funding interest",
        "Revenue",
-       "BANK_S_OTHER",
+       "BANK_S_NII",
        "Intercompany affiliate",
        "D8",
        "Interest on 1510 and 2410 at the transfer pricing rate; eliminated on consolidation"
@@ -3694,7 +3718,7 @@
        "BANK_PF_HEDGE",
        "Hedging portfolio",
        "Portfolio",
-       "Swaps hedging fixed-rate mortgages and savings"
+       "Swaps in fair value hedges of fixed-rate mortgages and savings, and cash flow hedges of floating-rate items"
       ],
       [
        "BANK_PF_TRADING",
@@ -4214,14 +4238,15 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Product": {
       "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+      "why": "A sales item carries no worktags in Workday: the CRM integration sets this product on each customer contract line it creates for the item"
      },
      "Branch": {
       "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+      "why": "A sales item carries no worktags in Workday: the CRM integration sets this branch on each customer contract line it creates for the item"
      },
      "Unit": "sales_item.unit_of_measure",
-     "List price (GBP)": "sales_item.unit_price",
+     "List price": "sales_item.unit_price",
+     "Currency": null,
      "How revenue is earned": null
     }
    },
@@ -4244,7 +4269,8 @@
       "Product",
       "Branch",
       "Unit",
-      "List price (GBP)",
+      "List price",
+      "Currency",
       "How revenue is earned"
      ],
      "lines": [
@@ -4257,6 +4283,7 @@
        "BANK_BR_UK_REMOTE",
        "Month",
        "250",
+       "GBP",
        "Ratably over each month of service"
       ],
       [
@@ -4268,6 +4295,7 @@
        "BANK_BR_UK_REMOTE",
        "Thousand payments",
        "40",
+       "GBP",
        "In the month the payments are made"
       ],
       [
@@ -4279,6 +4307,7 @@
        "BANK_BR_UK_REMOTE",
        "Year",
        "6000",
+       "GBP",
        "Ratably over the year, billed annually in advance"
       ],
       [
@@ -4290,6 +4319,7 @@
        "BANK_BR_LDS",
        "Year",
        "25000",
+       "GBP",
        "Ratably over the year the bank acts as agent"
       ],
       [
@@ -4301,6 +4331,7 @@
        "BANK_BR_LDS",
        "Quarter",
        "0",
+       "GBP",
        "Ratably over the commitment period when a drawdown is not expected; otherwise spread with the loan"
       ],
       [
@@ -4312,6 +4343,7 @@
        "BANK_BR_UK_REMOTE",
        "Contract",
        "0",
+       "GBP",
        "Margin recognised on the trade date"
       ],
       [
@@ -4323,6 +4355,7 @@
        "BANK_BR_IE_REMOTE",
        "Month",
        "280",
+       "EUR",
        "Ratably over each month of service"
       ],
       [
@@ -4334,6 +4367,7 @@
        "BANK_BR_UK_REMOTE",
        "Monthly charge",
        "0",
+       "GBP",
        "Monthly: the plc's cost of staff, premises and systems used by the subsidiary plus a 5 percent mark-up; eliminated at consolidation"
       ]
      ]
@@ -4597,6 +4631,12 @@
       ],
       [
        "BANK_PR_STANDARD",
+       "Loan write-off",
+       "Write-off event from the loan servicing system",
+       "1190 against 1100 to 1140 first; any excess and later recoveries to 5010"
+      ],
+      [
+       "BANK_PR_STANDARD",
        "Funds transfer pricing",
        "Monthly FTP from the asset and liability engine, management book only",
        "4050 and 4120"
@@ -4609,9 +4649,15 @@
       ],
       [
        "BANK_PR_STANDARD",
-       "Hedge accounting",
-       "Monthly hedge valuations",
-       "1220 and 2130 against 3040 and 4320"
+       "Fair value hedge accounting",
+       "Monthly valuations of swaps hedging fixed-rate mortgages and savings",
+       "1220 and 2130 and the hedge adjustments 1170 and 2050 against 4320"
+      ],
+      [
+       "BANK_PR_STANDARD",
+       "Cash flow hedge accounting",
+       "Monthly valuations of swaps hedging floating-rate items",
+       "1220 and 2130 against 3040; ineffectiveness to 4320"
       ],
       [
        "BANK_PR_STANDARD",
@@ -5331,7 +5377,7 @@
    ],
    "method": "api",
    "operation": "Human_Resources.Put_Job_Classification_Group",
-   "what": "Three job classification groups that say what each job means to the regulators: the UK senior managers and certification regime (the seven senior manager functions this bank needs, four certification functions and conduct rules staff), the Irish individual accountability framework (pre-approval controlled functions, controlled functions and accredited advisers) and the remuneration population (material risk takers or not). Job profiles carry the classifications, and processes, packages and reports key off them.",
+   "what": "Three job classification groups that say what each job means to the regulators: the UK senior managers and certification regime (the seven executive senior manager functions this bank needs, four certification functions and conduct rules staff), the Irish accountability, fitness and probity, and competence rules (pre-approval controlled functions, controlled functions and accredited advisers) and the remuneration population (material risk takers or not). Job profiles carry the classifications, and processes, packages and reports key off them.",
    "tables": [
     "job_classification_group",
     "job_classification"
@@ -5381,9 +5427,9 @@
       ],
       [
        "BANK_JCG_IE_IAF",
-       "Ireland individual accountability framework",
+       "Ireland accountability, fitness and probity, and competence",
        "IE",
-       "Pre-approval controlled functions, controlled functions and accredited adviser roles in the Irish bank"
+       "Pre-approval controlled functions and controlled functions (fitness and probity, and the individual accountability framework), and accredited advisers under the minimum competency code"
       ],
       [
        "BANK_JCG_REM",
@@ -5414,42 +5460,42 @@
        "BANK_JCL_SMF2",
        "BANK_JCG_UK_SMCR",
        "SMF2 Chief finance function",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
        "BANK_JCL_SMF4",
        "BANK_JCG_UK_SMCR",
        "SMF4 Chief risk function",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
        "BANK_JCL_SMF5",
        "BANK_JCG_UK_SMCR",
        "SMF5 Head of internal audit",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
        "BANK_JCL_SMF16",
        "BANK_JCG_UK_SMCR",
        "SMF16 Compliance oversight",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
        "BANK_JCL_SMF17",
        "BANK_JCG_UK_SMCR",
        "SMF17 Money laundering reporting officer",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
        "BANK_JCL_SMF24",
        "BANK_JCG_UK_SMCR",
        "SMF24 Chief operations function",
-       "Regulator approval before starting; statement of responsibilities",
+       "Regulator approval before starting; statement of responsibilities; duty of responsibility",
        "no"
       ],
       [
@@ -5491,7 +5537,7 @@
        "BANK_JCL_IE_PCF_CEO",
        "BANK_JCG_IE_IAF",
        "Pre-approval controlled function: chief executive",
-       "Central bank approval before starting; fitness and probity; senior executive accountability statement",
+       "Central bank approval before starting; fitness and probity; statement of responsibilities (SEAR)",
        "no"
       ],
       [
@@ -5636,11 +5682,27 @@
        "Approval before appointment in the Irish bank"
       ],
       [
-       "BANK_CERT_FIT_PROPER",
-       "Fitness and propriety certificate",
+       "BANK_CERT_FP_ASSESS",
+       "Annual fitness and propriety assessment (senior managers)",
        "BANK_CI_INTERNAL",
        "12",
-       "Certification functions, senior managers and Irish controlled functions",
+       "Senior manager functions",
+       "The firm assesses each senior manager at least once a year; the regulators approved the person, so there is no firm certificate"
+      ],
+      [
+       "BANK_CERT_IE_FP",
+       "Fitness and probity confirmation (Ireland)",
+       "BANK_CI_INTERNAL",
+       "12",
+       "Irish pre-approval controlled functions and controlled functions",
+       "Due diligence before appointment and the person's yearly confirmation that they still meet the standards"
+      ],
+      [
+       "BANK_CERT_FIT_PROPER",
+       "Fitness and propriety certificate (certified staff)",
+       "BANK_CI_INTERNAL",
+       "12",
+       "UK certification functions",
        "Issued after the yearly assessment; the person may not perform the function once it lapses"
       ],
       [
@@ -5898,10 +5960,7 @@
      "Job classifications": "job_profile.job_classifications",
      "Required certifications": "job_profile.job_profile_certifications",
      "Allowed unions": "job_profile.allowed_unions",
-     "Grade": {
-      "via": "compensation_packages",
-      "why": "The grade sits on each package and the job profile only names it"
-     }
+     "Grade": "job_profile.compensation_grade"
     }
    },
    "operation": "Human_Resources.Submit_Job_Profile",
@@ -6400,63 +6459,63 @@
       [
        "BANK_JP_CEO",
        "BANK_JCL_SMF1;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B7"
       ],
       [
        "BANK_JP_CFO",
        "BANK_JCL_SMF2;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_ACCOUNTANT;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_ACCOUNTANT;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B7"
       ],
       [
        "BANK_JP_CRO",
        "BANK_JCL_SMF4;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B7"
       ],
       [
        "BANK_JP_COO",
        "BANK_JCL_SMF24;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B7"
       ],
       [
        "BANK_JP_HIA",
        "BANK_JCL_SMF5;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_AUDIT_QUAL;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_AUDIT_QUAL;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B6"
       ],
       [
        "BANK_JP_HCOMP",
        "BANK_JCL_SMF16;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B6"
       ],
       [
        "BANK_JP_MLRO",
        "BANK_JCL_SMF17;BANK_JCL_MRT",
-       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_SMF_APPROVAL;BANK_CERT_FP_ASSESS;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B6"
       ],
       [
        "BANK_JP_IE_CEO",
        "BANK_JCL_IE_PCF_CEO;BANK_JCL_MRT",
-       "BANK_CERT_IE_PCF;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
+       "BANK_CERT_IE_PCF;BANK_CERT_IE_FP;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B7"
       ],
       [
        "BANK_JP_IE_HEAD_RETAIL",
        "BANK_JCL_IE_PCF_HEAD;BANK_JCL_MRT",
-       "BANK_CERT_IE_PCF;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE",
+       "BANK_CERT_IE_PCF;BANK_CERT_IE_FP;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE",
        "",
        "BANK_GR_B6"
       ],
@@ -6491,7 +6550,7 @@
       [
        "BANK_JP_IE_CUST_ADVISER",
        "BANK_JCL_IE_CF;BANK_JCL_NON_MRT",
-       "BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE;BANK_CERT_CASH",
+       "BANK_CERT_IE_FP;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE;BANK_CERT_CASH",
        "BANK_UN_IE",
        "BANK_GR_B2"
       ],
@@ -6505,7 +6564,7 @@
       [
        "BANK_JP_IE_MORT_ADVISER",
        "BANK_JCL_IE_CF;BANK_JCL_IE_MCC;BANK_JCL_NON_MRT",
-       "BANK_CERT_IE_MCC;BANK_CERT_FIT_PROPER;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE",
+       "BANK_CERT_IE_MCC;BANK_CERT_IE_FP;BANK_CERT_CONDUCT;BANK_CERT_AML;BANK_CERT_CONSUMER;BANK_CERT_SECAWARE",
        "BANK_UN_IE",
        "BANK_GR_B3"
       ],
@@ -6875,8 +6934,7 @@
    "id": "deferred_bonus",
    "title": "Variable pay deferral, malus and clawback",
    "file": "deferral_rules.csv",
-   "method": "eib",
-   "operation": "Compensation_Review.Put_Deferred_Bonus_Calculation",
+   "method": "guided",
    "what": "How each population's variable pay is split: material risk takers have part of their award deferred over four or five years, half of it in shares with a twelve-month retention, with malus until vesting and clawback for seven years; Irish material risk takers also stay inside the 100% bonus cap; everyone else is paid in cash in March. The compensation review splits each award by these rules. Check the percentages and periods against the remuneration rules in force at go-live.",
    "tables": [
     "bonus_plan"
@@ -6898,7 +6956,10 @@
    "fields": {
     "deferral_rules.csv": {
      "Rule ID": null,
-     "Bonus plan": "bonus_plan.id",
+     "Bonus plan": {
+      "via": "compensation_plans",
+      "why": "The bonus plans load with the compensation plans; each deferral rule is set up against its plan"
+     },
      "Population": null,
      "Deferred part": null,
      "Deferral period": null,
@@ -6933,10 +6994,20 @@
        "Malus until vesting; clawback for seven years from award"
       ],
       [
-       "BANK_DR_HIGH",
+       "BANK_DR_HIGH_PAY",
        "BANK_BP_MRT",
-       "UK senior managers and material risk takers above the higher pay threshold",
+       "UK material risk takers above the higher pay threshold who are not senior managers",
        "60%",
+       "Four years, pro rata from year one",
+       "50% of the upfront and of the deferred part",
+       "12 months on shares",
+       "Malus until vesting; clawback for seven years from award"
+      ],
+      [
+       "BANK_DR_SMF",
+       "BANK_BP_MRT",
+       "UK senior managers",
+       "40% (60% above the higher pay threshold)",
        "Five years, pro rata from year one",
        "50% of the upfront and of the deferred part",
        "12 months on shares",
@@ -6947,7 +7018,7 @@
        "BANK_BP_MRT",
        "Irish material risk takers",
        "40% (60% above the higher threshold)",
-       "Four years (five above the threshold), pro rata",
+       "Four years (five for management body and senior management), pro rata",
        "50% of the upfront and of the deferred part",
        "12 months on shares",
        "Malus until vesting; clawback for seven years; variable pay capped at 100% of fixed pay"
@@ -7619,7 +7690,7 @@
        "BANK_PR_IE",
        "IE",
        "6 months",
-       "Can be extended to 12 months"
+       "Can be extended only to cover absence during it"
       ]
      ]
     },
@@ -7766,6 +7837,14 @@
        "Before the start date",
        "Unspent convictions",
        "People and compliance review; dishonesty offences stop the hire"
+      ],
+      [
+       "BANK_SCR_CRIMINAL_STD",
+       "Standard criminal record check",
+       "Senior managers and certified staff",
+       "Before regulator approval or the firm certificate",
+       "Spent and unspent convictions",
+       "Compliance reviews it with the fitness and propriety assessment"
       ],
       [
        "BANK_SCR_CREDIT",
@@ -8032,7 +8111,7 @@
        "BANK_LC_SMF_DUTY",
        "Senior manager duties and the duty of responsibility",
        "BANK_LT_CONDUCT",
-       "BANK_CERT_FIT_PROPER",
+       "BANK_CERT_FP_ASSESS",
        "90",
        "Senior managers and Irish pre-approval controlled functions",
        "Before approval, then every year"
@@ -10500,8 +10579,16 @@
        "request_time_off",
        "2",
        "Approve",
+       "BANK Absence Partner",
+       "A manager requested it for a team member",
+       ""
+      ],
+      [
+       "request_time_off",
+       "3",
+       "Approve",
        "BANK Manager",
-       "More than 5 consecutive days",
+       "The employee requested more than 5 consecutive days",
        ""
       ],
       [
@@ -10661,7 +10748,7 @@
      "lines": [
       [
        "BANK CF Tie-out Difference",
-       "Journal line",
+       "Accounting Center batch",
        "Arithmetic",
        "Ledger balance for an account and product minus the core banking control total sent with the batch",
        "BANK Daily subledger tie-out"
@@ -10682,7 +10769,7 @@
       ],
       [
        "BANK CF Coverage Ratio",
-       "Journal line",
+       "Ledger account balance",
        "Arithmetic",
        "Expected credit loss allowance divided by gross loans, by stage",
        "BANK Expected credit loss by stage"
@@ -11211,14 +11298,14 @@
        "BANK_JS_LOANS",
        "Loan servicing events",
        "Drawdowns, repayments, arrangement fees and write-offs",
-       "One line per product and portfolio per event type per day",
+       "One line per product, portfolio, segment, branch, credit stage and channel per event type per day",
        "BANK_INT_LOANS"
       ],
       [
        "BANK_JS_CARDS",
        "Card processor settlements",
        "Card balances, interchange, rewards and scheme fees",
-       "One line per product and channel per day",
+       "One line per product, portfolio, segment, credit stage and channel per day",
        "BANK_INT_CARDS"
       ],
       [
@@ -11962,7 +12049,7 @@
        "Finley",
        "Sample",
        "GB",
-       "2027-01-09",
+       "2027-01-11",
        "New hire",
        "BANK_SUP_BRANCH_N",
        "BANK_POS_0006",
@@ -11976,7 +12063,7 @@
        "Gray",
        "Placeholder",
        "GB",
-       "2027-01-10",
+       "2027-01-12",
        "New hire",
        "BANK_SUP_BRANCH_N",
        "BANK_POS_0007",
@@ -11990,7 +12077,7 @@
        "Harper",
        "Testperson",
        "GB",
-       "2027-01-11",
+       "2027-01-13",
        "New hire",
        "BANK_SUP_MORTGAGE",
        "BANK_POS_0008",
@@ -12004,7 +12091,7 @@
        "Indigo",
        "Example",
        "GB",
-       "2027-01-12",
+       "2027-01-14",
        "New hire",
        "BANK_SUP_MORTGAGE",
        "BANK_POS_0009",
@@ -12018,7 +12105,7 @@
        "Jordan",
        "Sample",
        "GB",
-       "2027-01-13",
+       "2027-01-15",
        "New hire",
        "BANK_SUP_CONTACT",
        "BANK_POS_0010",
@@ -12032,7 +12119,7 @@
        "Kai",
        "Placeholder",
        "GB",
-       "2027-01-14",
+       "2027-01-18",
        "New hire",
        "BANK_SUP_FRAUD",
        "BANK_POS_0011",
@@ -12046,7 +12133,7 @@
        "Logan",
        "Testperson",
        "GB",
-       "2027-01-15",
+       "2027-01-19",
        "New hire",
        "BANK_SUP_TREASURY",
        "BANK_POS_0012",
@@ -12060,7 +12147,7 @@
        "Morgan",
        "Example",
        "GB",
-       "2027-01-16",
+       "2027-01-20",
        "New hire",
        "BANK_SUP_ACCT",
        "BANK_POS_0013",
@@ -12074,7 +12161,7 @@
        "Noel",
        "Sample",
        "GB",
-       "2027-01-17",
+       "2027-01-21",
        "New hire",
        "BANK_SUP_PEOPLE",
        "BANK_POS_0014",
@@ -12088,7 +12175,7 @@
        "Oakley",
        "Placeholder",
        "IE",
-       "2027-01-18",
+       "2027-01-22",
        "New hire",
        "BANK_SUP_IE",
        "BANK_POS_0015",
@@ -12102,7 +12189,7 @@
        "Parker",
        "Testperson",
        "IE",
-       "2027-01-19",
+       "2027-01-25",
        "New hire",
        "BANK_SUP_IE_RETAIL",
        "BANK_POS_0016",
@@ -12141,7 +12228,7 @@
    ]
   },
   "RC-03": {
-   "how": "The credit risk model sends the month-end allowance by product, portfolio, segment and credit stage to BANK_JS_ECL; the movement posts Dr 5000 Cr 1190 (drawn) and 2260 (undrawn); the credit risk model owner approves the batch and the coverage ratio report goes to the risk committee.",
+   "how": "The credit risk model sends the month-end allowance by product, portfolio, segment and credit stage to BANK_JS_ECL; the movement posts Dr 5000 Cr 1190 (drawn) and 2260 (undrawn); write-offs from the loan servicing system use the allowance first (Dr 1190 Cr the loan account) and any excess, and later recoveries, go to 5010; the credit risk model owner approves the batch and the coverage ratio report goes to the risk committee.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -12169,7 +12256,7 @@
    ]
   },
   "RC-05": {
-   "how": "The treasury system sends month-end valuations to BANK_JS_TREASURY: the liquidity buffer Dr/Cr 1210 against 3030, hedging swaps 1220 and 2130 against 3040 for cash flow hedges, hedge ineffectiveness to 4320 and customer FX to 1230 and 4300; treasury middle office approves the batch.",
+   "how": "The treasury system sends month-end valuations to BANK_JS_TREASURY: the liquidity buffer Dr/Cr 1210 against 3030, swaps in fair value hedges of fixed-rate mortgages and savings 1220 and 2130 against 4320, with the hedge adjustment on the hedged items to 1170 and 2050 against 4320, swaps in cash flow hedges of floating-rate items against 3040, with ineffectiveness to 4320 and customer FX to 1230 and 4300; treasury middle office approves the batch.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -12180,7 +12267,7 @@
    ]
   },
   "RC-06": {
-   "how": "The asset and liability engine sends funds transfer pricing to BANK_JS_FTP on book code BANK_BK_MGMT only: lending products are charged on 4120 and deposit products credited on 4050 by product and cost center; the two net to nil for the group, and the cost-to-income report shows each segment after FTP.",
+   "how": "The asset and liability engine sends funds transfer pricing to BANK_JS_FTP on book code BANK_BK_MGMT only: lending products are charged on 4120 and deposit products credited on 4050 by product and cost center, with the other side on treasury's cost center BANK_CC_TREASURY; the two net to nil for the group, and the cost-to-income report shows each segment after FTP.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -12237,22 +12324,23 @@
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region, Global region and Area.",
   "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Individual contributor).",
   "unit_of_measure": "Create the units the sales items name before loading them (Month, Thousand payments, Year, Quarter, Contract and Monthly charge).",
-  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "account_posting_rule_type_metadata": "Workday delivers the standard posting rule types (spend, revenue, bank and the other delivered types); the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
   "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Local office.",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "time_type": "Workday delivers the time types (Full time and Part time).",
   "country_region": "Workday delivers country regions.",
-  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "custom_account_posting_rule_type": "Created in the tenant before the posting rules load: the bank's own types Loan drawdown, Interest accrual, Effective interest deferral, Expected credit loss, Funds transfer pricing, Fair value through OCI, Hedge accounting, Card interchange and rewards, Nostro settlement, Payment scheme suspense and Deferred variable pay."
  },
  "validation": {
   "checked": {
    "components": 56,
    "tables": 100,
    "fields": 192,
-   "relationships": 124,
-   "operations": 45,
+   "relationships": 125,
+   "operations": 44,
    "domains": 92,
    "business_processes": 13,
    "dry_run_rows": 333,
@@ -12268,6 +12356,7 @@
    "ledger_accounts: method guided, while Tenant Build step finance_core.ledger_accounts is eib",
    "regions: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
    "branches: Human_Resources.Add_Update_Organization is mapped to assignable_role, position, role_assignment in Atlas; Atlas ties this service to supervisory organizations and roles, but it takes an organization type and loads any organization; Tenant Build already loads cost centers and location hierarchies through it and reads each one back",
+   "deferred_bonus: guided, though recruiting_put_applicant also writes bonus_plan",
    "time_off: guided, though absence_management_import_time_off_request_event_batch also writes time_off_plan",
    "staffing_rules: guided, though staffing_put_edit_notice_periods_event also writes notice_period",
    "screening: guided, though recruiting_put_background_check also writes background_check",
@@ -12544,6 +12633,6 @@
  "counts": {
   "components": 56,
   "files": 77,
-  "lines": 1120
+  "lines": 1130
  }
 }

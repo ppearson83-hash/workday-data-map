@@ -724,14 +724,15 @@
      "Revenue category": "sales_item.revenue_category_object",
      "Product": {
       "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+      "why": "A sales item carries no worktags in Workday: the CRM integration sets this product on each customer contract line it creates for the item"
      },
      "Branch": {
       "via": "integrations",
-      "why": "The CRM integration puts these worktags on each contract line it creates for the sales item"
+      "why": "A sales item carries no worktags in Workday: the CRM integration sets this branch on each customer contract line it creates for the item"
      },
      "Unit": "sales_item.unit_of_measure",
-     "List price (GBP)": "sales_item.unit_price",
+     "List price": "sales_item.unit_price",
+     "Currency": null,
      "How revenue is earned": null
     }
    },
@@ -997,7 +998,7 @@
    ],
    "method": "api",
    "operation": "Human_Resources.Put_Job_Classification_Group",
-   "what": "Three job classification groups that say what each job means to the regulators: the UK senior managers and certification regime (the seven senior manager functions this bank needs, four certification functions and conduct rules staff), the Irish individual accountability framework (pre-approval controlled functions, controlled functions and accredited advisers) and the remuneration population (material risk takers or not). Job profiles carry the classifications, and processes, packages and reports key off them.",
+   "what": "Three job classification groups that say what each job means to the regulators: the UK senior managers and certification regime (the seven executive senior manager functions this bank needs, four certification functions and conduct rules staff), the Irish accountability, fitness and probity, and competence rules (pre-approval controlled functions, controlled functions and accredited advisers) and the remuneration population (material risk takers or not). Job profiles carry the classifications, and processes, packages and reports key off them.",
    "tables": [
     "job_classification_group",
     "job_classification"
@@ -1167,10 +1168,7 @@
      "Job classifications": "job_profile.job_classifications",
      "Required certifications": "job_profile.job_profile_certifications",
      "Allowed unions": "job_profile.allowed_unions",
-     "Grade": {
-      "via": "compensation_packages",
-      "why": "The grade sits on each package and the job profile only names it"
-     }
+     "Grade": "job_profile.compensation_grade"
     }
    },
    "operation": "Human_Resources.Submit_Job_Profile",
@@ -1249,8 +1247,7 @@
    "id": "deferred_bonus",
    "title": "Variable pay deferral, malus and clawback",
    "file": "deferral_rules.csv",
-   "method": "eib",
-   "operation": "Compensation_Review.Put_Deferred_Bonus_Calculation",
+   "method": "guided",
    "what": "How each population's variable pay is split: material risk takers have part of their award deferred over four or five years, half of it in shares with a twelve-month retention, with malus until vesting and clawback for seven years; Irish material risk takers also stay inside the 100% bonus cap; everyone else is paid in cash in March. The compensation review splits each award by these rules. Check the percentages and periods against the remuneration rules in force at go-live.",
    "tables": [
     "bonus_plan"
@@ -1272,7 +1269,10 @@
    "fields": {
     "deferral_rules.csv": {
      "Rule ID": null,
-     "Bonus plan": "bonus_plan.id",
+     "Bonus plan": {
+      "via": "compensation_plans",
+      "why": "The bonus plans load with the compensation plans; each deferral rule is set up against its plan"
+     },
      "Population": null,
      "Deferred part": null,
      "Deferral period": null,
@@ -2225,7 +2225,7 @@
    ]
   },
   "RC-03": {
-   "how": "The credit risk model sends the month-end allowance by product, portfolio, segment and credit stage to BANK_JS_ECL; the movement posts Dr 5000 Cr 1190 (drawn) and 2260 (undrawn); the credit risk model owner approves the batch and the coverage ratio report goes to the risk committee.",
+   "how": "The credit risk model sends the month-end allowance by product, portfolio, segment and credit stage to BANK_JS_ECL; the movement posts Dr 5000 Cr 1190 (drawn) and 2260 (undrawn); write-offs from the loan servicing system use the allowance first (Dr 1190 Cr the loan account) and any excess, and later recoveries, go to 5010; the credit risk model owner approves the batch and the coverage ratio report goes to the risk committee.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event",
@@ -2253,7 +2253,7 @@
    ]
   },
   "RC-05": {
-   "how": "The treasury system sends month-end valuations to BANK_JS_TREASURY: the liquidity buffer Dr/Cr 1210 against 3030, hedging swaps 1220 and 2130 against 3040 for cash flow hedges, hedge ineffectiveness to 4320 and customer FX to 1230 and 4300; treasury middle office approves the batch.",
+   "how": "The treasury system sends month-end valuations to BANK_JS_TREASURY: the liquidity buffer Dr/Cr 1210 against 3030, swaps in fair value hedges of fixed-rate mortgages and savings 1220 and 2130 against 4320, with the hedge adjustment on the hedged items to 1170 and 2050 against 4320, swaps in cash flow hedges of floating-rate items against 3040, with ineffectiveness to 4320 and customer FX to 1230 and 4300; treasury middle office approves the batch.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -2264,7 +2264,7 @@
    ]
   },
   "RC-06": {
-   "how": "The asset and liability engine sends funds transfer pricing to BANK_JS_FTP on book code BANK_BK_MGMT only: lending products are charged on 4120 and deposit products credited on 4050 by product and cost center; the two net to nil for the group, and the cost-to-income report shows each segment after FTP.",
+   "how": "The asset and liability engine sends funds transfer pricing to BANK_JS_FTP on book code BANK_BK_MGMT only: lending products are charged on 4120 and deposit products credited on 4050 by product and cost center, with the other side on treasury's cost center BANK_CC_TREASURY; the two net to nil for the group, and the cost-to-income report shows each segment after FTP.",
    "bps": [
     "accounting_center_batch_initiation_event",
     "accounting_center_detailed_journal_approval_event"
@@ -2321,14 +2321,15 @@
   "organization_subtype": "Created in the tenant before the organizations load: Top level, Division, Department, Cost centre, Region, Global region and Area.",
   "management_level": "Workday delivers the management levels the job profiles name (Chief executive, Executive vice president, Director, Manager, Individual contributor).",
   "unit_of_measure": "Create the units the sales items name before loading them (Month, Thousand payments, Year, Quarter, Contract and Monthly charge).",
-  "account_posting_rule_type_metadata": "Workday delivers the posting rule types; the posting rules step fills in their conditions.",
+  "account_posting_rule_type_metadata": "Workday delivers the standard posting rule types (spend, revenue, bank and the other delivered types); the posting rules step fills in their conditions.",
   "business_process_type": "Workday delivers every business process type; the business processes step edits their definitions.",
   "currency_rate_type": "Workday delivers the rate types (Current and Average are the ones used).",
   "location_type": "Created in the tenant before locations load: Headquarters, Regional office and Local office.",
   "ledger_account_type": "Workday delivers the account types: Asset, Liability, Equity, Revenue, Expense and Statistical.",
   "time_type": "Workday delivers the time types (Full time and Part time).",
   "country_region": "Workday delivers country regions.",
-  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do)."
+  "workflow_step_type": "Workday delivers the step types (initiation, approval, review, to do).",
+  "custom_account_posting_rule_type": "Created in the tenant before the posting rules load: the bank's own types Loan drawdown, Interest accrual, Effective interest deferral, Expected credit loss, Funds transfer pricing, Fair value through OCI, Hedge accounting, Card interchange and rewards, Nostro settlement, Payment scheme suspense and Deferred variable pay."
  },
  "keys": [
   [
