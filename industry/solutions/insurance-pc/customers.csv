@@ -1,0 +1,7 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+EXC_CU_001,Sample Freight Lines (example),EXC_CO_SVC,EXC_RG_MW,USD,Net 30,Self-insured employer
+EXC_CU_002,Placeholder County Schools (example),EXC_CO_SVC,EXC_RG_GL,USD,Net 30,Public entity
+EXC_CU_003,Fictional Builders Captive (example),EXC_CO_SVC,EXC_RG_SW,USD,Net 10,Captive insurer
+EXC_CU_004,Example Retail Stores (example),EXC_CO_SVC,EXC_RG_GL,USD,Net 30,Self-insured employer
+EXC_CU_IC_PC,Example Casualty Insurance Company,EXC_CO_SVC,EXC_RG_US,USD,Due on receipt,Group company
+EXC_CU_IC_ES,Example Specialty Insurance Company,EXC_CO_SVC,EXC_RG_US,USD,Due on receipt,Group company

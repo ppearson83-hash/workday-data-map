@@ -1,0 +1,15 @@
+Report name,Proves,Business object,Prompts,Columns,Who runs it
+EXC Trial balance by company and book,Chart of accounts and books load; every journal posts,Ledger account balances,Company; book code; period,Company; account; summary; book code; opening; activity; closing,EXC Controller
+EXC ARR by customer and tier,Customer contracts carry plan tier and revenue category,Customer contract,As-of date,Customer; contract; plan tier; region; EXC CF Contract ARR,EXC CFO
+EXC Deferred revenue waterfall,Revenue schedules release on the expected dates,Revenue recognition schedule line,Company; period,Customer; contract; revenue category; EXC CF Release Bucket; amount,EXC Revenue Accountant
+EXC Deferred revenue roll-forward,Deferred revenue moves only by billing and recognition,Journal line,Company; period,Account 2100-2130; opening; billed; recognised; reclassified; closing,EXC Revenue Accountant
+EXC Receivables ageing,Customer invoices and payments apply correctly,Customer invoice,Company; as-of date,Customer; invoice; due date; EXC CF Ageing Band; amount due,EXC Collections Specialist
+EXC SaaS P&L by function,Cost centers roll up to the SaaS functional P&L,Journal line,Company; period; book code,EXC CF Functional Line; account summary; amount; EXC CF Gross Margin Line,EXC CFO
+EXC Usage feed control,Every usage record from the metering system reached the ledger,Accounting Center batch,Period,Journal source EXC_JS_USAGE; records received; records posted; amount; difference,EXC Accountant
+EXC Intercompany balance check,Intercompany receivable equals the other company's payable,Journal line,Period,Company; intercompany affiliate; account 1500; account 2400; difference,EXC Controller
+EXC Commission asset roll-forward,Capitalised commissions are released over the contract term,Journal line,Company; period,Contract; opening 1220 and 1230; capitalised; amortised; closing,EXC Revenue Accountant
+EXC Headcount and attrition,"Organisations, positions and hires load; terminations post with reasons",Workers,Company; supervisory organisation; month,Company; organisation; job category; worker type; tenure band; hires; terminations; voluntary; regretted,EXC HR Partner
+EXC Pay position in range,"Grades, pay ranges and packages load; every worker has a grade",Workers,Company; grade,Worker; job profile; grade; currency; base pay; range minimum; midpoint; maximum; compa-ratio,EXC Compensation Partner
+EXC Certifications due or lapsed,Required certifications are assigned and tracked,Worker certifications,Days ahead,Worker; job profile; certification; issued; expires; days to expiry; production access flag,EXC HR Partner
+EXC Time off and leave balances,Time off plans accrue and leave types apply,Time off plan balances,Company; plan,Worker; plan; balance; taken this year; on leave now; expected return,EXC Absence Partner
+EXC Onboarding progress,Onboarding plans assign and complete,Onboarding plan assignments,Hire date range,Worker; plan; task; owner; due; done,EXC HR Partner

@@ -1,0 +1,37 @@
+Rule set,Posting rule type,When,Ledger account
+EXC_PR_STANDARD,Revenue category to revenue,Revenue category is any EXC_RC_ value,Revenue account on revenue_categories.csv
+EXC_PR_STANDARD,Revenue category to deferred revenue,Revenue category is any EXC_RC_ value,Deferred revenue account on revenue_categories.csv
+EXC_PR_STANDARD,Spend category to expense,Spend category is any EXC_SC_ value,Expense account on spend_categories.csv
+EXC_PR_STANDARD,Receivables,Every customer invoice,1250
+EXC_PR_STANDARD,Unapplied cash,Customer payment not yet matched,1270
+EXC_PR_STANDARD,Payables,Every supplier invoice,2400
+EXC_PR_STANDARD,Receipt accrual,Goods or services received not invoiced,2410
+EXC_PR_STANDARD,Expense report payable,Every expense report,2460
+EXC_PR_STANDARD,Bank and cash,Settlement from each bank account,1000 (1020 for claims disbursements; 1040 for client loss funds)
+EXC_PR_STANDARD,Sales tax payable,Tax on customer invoices,2530
+EXC_PR_STANDARD,Intercompany receivable,Intercompany lines in the charging or ceding company,1600
+EXC_PR_STANDARD,Intercompany payable,Intercompany lines in the charged or assuming company,2700
+EXC_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7040
+EXC_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7050
+EXC_PR_STANDARD,Translation adjustment,Translation of EXC_CO_CA,3200
+EXC_PR_STANDARD,Retained earnings,Year-end close,3100
+EXC_PR_STANDARD,Bad debt write-off,Customer write-off,6200
+EXC_PR_STANDARD,Payroll salaries,Pay results earnings,6000 (6040 for commission earnings; 6050 for catastrophe deployment pay)
+EXC_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+EXC_PR_INSURANCE,Written premium,Accounting Center event type premium written from EXC_JS_POLICY,4000 against 1200 (direct billed) or 1210 (agency billed)
+EXC_PR_INSURANCE,Unearned premium,Accounting Center event type premium earned from EXC_JS_POLICY,4010 against 2100
+EXC_PR_INSURANCE,Acquisition cost deferral,Commission and premium tax on new written premium,1400 against 5230; released 5220 against 1400 as premium is earned
+EXC_PR_INSURANCE,Commission on written premium,Agency-billed or MGA premium,5200 against 2430
+EXC_PR_INSURANCE,Premium tax,Direct written premium by jurisdiction,5240 against 2500
+EXC_PR_INSURANCE,Claim payment,Accounting Center event type claim paid from EXC_JS_CLAIMS,5000 against 2050; 2050 against 1020 when the payment clears
+EXC_PR_INSURANCE,Case reserve movement,Accounting Center event type reserve change from EXC_JS_CLAIMS,5010 against 2000
+EXC_PR_INSURANCE,Salvage and subrogation,Recovery received or anticipated from EXC_JS_CLAIMS,5040 against 1350 (anticipated) or 1020 (received)
+EXC_PR_INSURANCE,IBNR true-up,Certified actuarial batch from EXC_JS_RESERVES,5020 against 2010; 5130 against 2020 and 2030
+EXC_PR_INSURANCE,Catastrophe rapid estimate,Catastrophe batch from EXC_JS_RESERVES carrying a catastrophe event,5030 against 2040
+EXC_PR_INSURANCE,Ceded premium,Cession from EXC_JS_REINS,4100 against 2200; 1320 against 4110 for the unearned part
+EXC_PR_INSURANCE,Ceding commission,Proportional cession from EXC_JS_REINS,2200 against 5210; 5210 against 2220 for the unearned part
+EXC_PR_INSURANCE,Reinsurance recovery,Ceded loss from EXC_JS_REINS,1300 or 1310 against 5050
+EXC_PR_INSURANCE,Delegated authority bordereau,Premium and claims bordereau from EXC_JS_BORDEREAUX,4000 and 5000 against 1210 net of 5200 commission
+EXC_PR_INSURANCE,Investment income,Daily accruals and trades from EXC_JS_INVEST,"7000 against 1120; 7010 against 1100 or 1110"
+EXC_PR_INSURANCE,Unrealised investment gain or loss,Month-end fair value from EXC_JS_INVEST,1130 against 3020
+EXC_PR_INSURANCE,Expense sharing,Monthly intercompany charge from EXC_CO_SVC,6220 against 2700 in each carrier; 1600 against 4230 in EXC_CO_SVC

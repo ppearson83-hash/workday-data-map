@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+EXC_JS_POLICY,Policy administration premium events,"Written, earned and cancelled premium, fees and commission from the policy system","One line per line of business, product, statement line, jurisdiction, channel and underwriting year per day",EXC_INT_POLICY
+EXC_JS_BILLING,Premium billing system receipts,Premium receipts and refunds from the billing system and lockbox,One line per receipt batch and line of business,EXC_INT_BILLING
+EXC_JS_CLAIMS,Claims system payments and reserves,"Claim payments, case reserve movements and recoveries","One line per line of business, statement line, accident year, jurisdiction, catastrophe event and transaction type per day",EXC_INT_CLAIMS
+EXC_JS_RESERVES,Actuarial reserve estimates (IBNR and LAE),Quarterly IBNR and loss adjustment expense reserves and catastrophe rapid estimates,"One line per line of business, statement line, accident year and jurisdiction",EXC_INT_ACTUARIAL
+EXC_JS_REINS,Reinsurance system cessions and recoveries,"Ceded premium, ceding commission and ceded losses by treaty","One line per treaty, reinsurer status, line of business, underwriting or accident year per month",EXC_INT_REINS
+EXC_JS_BORDEREAUX,Delegated authority bordereaux,Monthly premium and claims bordereaux from the two managing general agents,"One line per binding authority, line of business, statement line and jurisdiction per month",EXC_INT_BORDEREAUX
+EXC_JS_INVEST,Investment accounting,"Income accruals, trades, amortisation and fair values from the investment accounting service","One line per portfolio, asset class and transaction type per day",EXC_INT_INVEST
+EXC_JS_MANUAL,Manual journal,Journals keyed by the accounting team,As entered,

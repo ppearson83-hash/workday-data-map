@@ -1,0 +1,13 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+EXC_EMP_0001,Avery,Example,US,2027-01-04,New hire,EXC_SUP_CEO,EXC_POS_0001,EXC_JP_CFO,EXC_LOC_SF,Regular,Full time
+EXC_EMP_0002,Blake,Sample,US,2027-01-05,New hire,EXC_SUP_PLATFORM,EXC_POS_0002,EXC_JP_ENG_MGR,EXC_LOC_SF,Regular,Full time
+EXC_EMP_0003,Casey,Placeholder,US,2027-01-06,New hire,EXC_SUP_PLATFORM,EXC_POS_0003,EXC_JP_SWE,EXC_LOC_SF,Regular,Full time
+EXC_EMP_0004,Devon,Testperson,US,2027-01-07,New hire,EXC_SUP_PLATFORM,EXC_POS_0004,EXC_JP_SWE,EXC_LOC_REMOTE_US,Regular,Full time
+EXC_EMP_0005,Emery,Example,GB,2027-01-08,New hire,EXC_SUP_SRE,EXC_POS_0005,EXC_JP_SRE,EXC_LOC_LON,Regular,Full time
+EXC_EMP_0006,Finley,Sample,US,2027-01-09,New hire,EXC_SUP_SALES_AMER,EXC_POS_0006,EXC_JP_AE,EXC_LOC_NYC,Regular,Full time
+EXC_EMP_0007,Gray,Placeholder,GB,2027-01-10,New hire,EXC_SUP_SALES_EMEA,EXC_POS_0007,EXC_JP_SALES_DIR,EXC_LOC_LON,Regular,Full time
+EXC_EMP_0008,Harper,Testperson,AU,2027-01-11,New hire,EXC_SUP_SALES_APAC,EXC_POS_0008,EXC_JP_AE,EXC_LOC_SYD,Regular,Full time
+EXC_EMP_0009,Indigo,Example,AU,2027-01-12,New hire,EXC_SUP_SUPPORT,EXC_POS_0009,EXC_JP_SUPPORT,EXC_LOC_SYD,Regular,Full time
+EXC_EMP_0010,Jordan,Sample,US,2027-01-13,New hire,EXC_SUP_ACCT,EXC_POS_0010,EXC_JP_CONTROLLER,EXC_LOC_SF,Regular,Full time
+EXC_EMP_0011,Kai,Placeholder,US,2027-01-14,New hire,EXC_SUP_REVACCT,EXC_POS_0011,EXC_JP_REVACCT,EXC_LOC_NYC,Fixed term,Full time
+EXC_EMP_0012,Logan,Testperson,GB,2027-01-15,New hire,EXC_SUP_PEOPLE,EXC_POS_0012,EXC_JP_HRBP,EXC_LOC_LON,Regular,Part time

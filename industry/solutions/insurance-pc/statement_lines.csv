@@ -1,0 +1,15 @@
+Worktag value ID,Name,Custom worktag,Notes
+EXC_ASL_01,01 Fire,Annual statement line,Commercial property fire peril
+EXC_ASL_021,02.1 Allied lines,Annual statement line,"Wind, hail and other perils on commercial and E&S property"
+EXC_ASL_04,04 Homeowners multiple peril,Annual statement line,Homeowners and renters
+EXC_ASL_051,05.1 Commercial multiple peril (non-liability),Annual statement line,Business owners package property
+EXC_ASL_052,05.2 Commercial multiple peril (liability),Annual statement line,Business owners package liability
+EXC_ASL_09,09 Inland marine,Annual statement line,Contractors equipment
+EXC_ASL_16,16 Workers' compensation,Annual statement line,Statutory workers' compensation
+EXC_ASL_171,17.1 Other liability - occurrence,Annual statement line,General liability and E&S casualty occurrence forms
+EXC_ASL_172,17.2 Other liability - claims-made,Annual statement line,E&S casualty claims-made forms
+EXC_ASL_192,19.2 Private passenger auto liability,Annual statement line,Personal auto liability
+EXC_ASL_194,19.4 Commercial auto liability,Annual statement line,Commercial auto liability
+EXC_ASL_211,21.1 Private passenger auto physical damage,Annual statement line,Personal auto collision and comprehensive
+EXC_ASL_212,21.2 Commercial auto physical damage,Annual statement line,Commercial auto collision and comprehensive
+EXC_ASL_NA,Not on the US statement,Annual statement line,Canadian business and non-insurance lines

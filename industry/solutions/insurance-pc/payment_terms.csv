@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+EXC_PTERM_NET30,Net 30,30,Claims programme fees and loss control invoices
+EXC_PTERM_NET10,Net 10,10,Monthly claim set-up fees on the larger programmes
+EXC_PTERM_RECEIPT,Due on receipt,0,Intercompany expense-sharing invoices

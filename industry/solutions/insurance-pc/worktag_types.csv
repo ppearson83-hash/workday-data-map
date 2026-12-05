@@ -1,0 +1,25 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,FP&A lead,cost_centers.csv,"Payroll and operating expense lines, so the statutory expense allocation (loss adjustment, acquisition, general, investment) works from the cost center hierarchy"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers and assets
+Region,Region,REGION,Delivered,Distribution lead,regions.csv,Premium and acquisition spend by territory
+Line of business,Custom organization (Line of business),,Custom,Chief underwriting officer,lines_of_business.csv,"Every premium, loss, loss adjustment expense, commission and reinsurance line"
+Product,Custom worktag (Product),,Custom,Product management lead,products.csv,Premium and commission lines
+Accident year,Custom worktag (Accident year),,Custom,Reserving actuary,accident_years.csv,"Losses paid, case reserves, IBNR, loss adjustment expenses and recoveries"
+Underwriting year,Custom worktag (Underwriting year),,Custom,Chief underwriting officer,underwriting_years.csv,"Premium written, earned and ceded, and acquisition costs"
+Cohort (IFRS 17 group of contracts),Custom worktag (Cohort),,Custom,Canadian chief financial officer,cohorts.csv,Every insurance and reinsurance line of the Canadian company in the IFRS 17 book
+Treaty,Custom worktag (Treaty),,Custom,Reinsurance manager,treaties.csv,"Ceded premium, ceding commission, recoverables and funds held"
+Distribution channel,Custom worktag (Distribution channel),,Custom,Distribution lead,channels.csv,Premium and commission lines
+Annual statement line,Custom worktag (Annual statement line),,Custom,Statutory reporting manager,statement_lines.csv,"Premium, loss and loss adjustment expense lines of the two US carriers"
+Jurisdiction (state or province),Custom worktag (Jurisdiction),,Custom,Compliance officer,jurisdictions.csv,"Premium (for premium tax), losses and assessments"
+Loss adjustment expense type,Custom worktag (LAE type),,Custom,Claims finance lead,lae_types.csv,"Loss adjustment expense lines: defence and cost containment, or adjusting and other"
+Reinsurer status,Custom worktag (Reinsurer status),,Custom,Reinsurance manager,reinsurer_status.csv,Reinsurance recoverables and ceded balances (credit for reinsurance in the statutory book)
+Catastrophe event,Custom worktag (Catastrophe event),,Custom,Catastrophe claims lead,cat_events.csv,"Losses, loss adjustment expenses and recoveries from a declared catastrophe"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,Fee revenue and premium lines
+Sales item,Sales item,SALES_ITEM,Delivered,Claims services lead,sales_items.csv,Claims administration and loss control revenue
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,Receivables for claims administration clients
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Revenue accounting manager,customer_contracts.csv,Claims administration fee revenue and deferred revenue
+Project,Project,PROJECT,Delivered,Technology finance lead,projects.csv,Capitalised software and catastrophe response costs
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating expenses and loss adjustment expense invoices
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

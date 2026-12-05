@@ -1,0 +1,9 @@
+Reason ID,Name,Voluntary,Regretted by default
+EXC_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+EXC_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+EXC_TR_RETIRE,Retirement,Yes,No
+EXC_TR_LICENCE,Failure to obtain or keep a required licence,No,No
+EXC_TR_CONDUCT,Misconduct or breach of the code of conduct,No,No
+EXC_TR_FRAUD,Fraud or dishonesty (reported to the regulator where required),No,No
+EXC_TR_REDUNDANCY,Redundancy,No,No
+EXC_TR_FIXED_END,End of fixed-term catastrophe contract,No,No
