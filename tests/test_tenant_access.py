@@ -176,8 +176,9 @@ def test_live_refuses_a_store_in_this_repository(tenant, tmp_path):
 NETWORK = re.compile(r"\burllib\.request\b|\bhttp\.client\b|\bimport requests\b|\burlopen\(|create_connection\(|"
                      r"socket\.socket\(|\bhttpx\b|\baiohttp\b")
 JS_NETWORK = re.compile(r"\bfetch\(|XMLHttpRequest|node:https?\b|from 'https?'|require\('https?'\)")
-# The health page's browser code calls this server's own /health routes (same origin), never a tenant.
-JS_ALLOWED = {"health/page.mjs": re.compile(r"fetch\((path|'/health/[a-z]+')")}
+# The health page's browser code calls this server's own /health routes (same origin), never a tenant. HB is the
+# same-origin /t/<connection> prefix of a connection's health page (CONN-003), or ''.
+JS_ALLOWED = {"health/page.mjs": re.compile(r"fetch\((path|(HB \+ )?'/health/[a-z]+')")}
 
 
 def test_the_health_runner_has_no_other_path_to_a_tenant():
