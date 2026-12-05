@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+SAAS_PTERM_CARD,Card on file,0,Self-serve customers charged by the card gateway on the invoice date
+SAAS_PTERM_NET30,Net 30,30,Mid-market and most enterprise order forms
+SAAS_PTERM_NET45,Net 45,45,Enterprise order forms that negotiated longer terms

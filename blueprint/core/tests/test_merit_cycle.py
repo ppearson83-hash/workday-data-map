@@ -289,9 +289,9 @@ def test_a_person_in_the_cycle_cannot_decide_it_as_a_delegate_and_the_task_shows
     set_line(w, 18, c, 44, 53000)
     inst = w.event(18, REVIEW, {'cycle_id': c}, dry_run=False)['bp_instance_id']
     task = w.task(inst, 'manager_approval')
-    # The task carries names and percentages, never an amount.
+    # The task carries names, never an amount or a percentage.
     diff = w.val(f"select diff::text || summary || context::text from bp_task where id = '{task}'")
-    assert '53' not in diff.replace('2031', '') and '49' not in diff and '%' in diff, diff
+    assert '53' not in diff.replace('2031', '') and '49' not in diff and '%' not in diff, diff
     # 6 delegates to 44, whose raise it is: 44 cannot decide it on 6's behalf.
     w.ok(6, f"select inbox_delegate('{pid(44)}', current_date, current_date + 2, array['{REVIEW}']);")
     r = w.as_(44, f"select inbox_decide('{task}', 'approved', null);")
@@ -311,6 +311,17 @@ def test_a_single_pay_change_cannot_return_a_raise(w):
         p = w.event(7, 'request_compensation_change', {'employment_id': emp(8), 'effective_date': '2031-11-01', 'component': 'base',
                                                         'pay': {'amount': 120000, 'currency': 'GBP'}, 'reason_code': 'market_adjustment'})
         assert p['blocked'] and 'HR-012-RECIPROCAL' in json.dumps(p['warnings'])
+        # Nor by a one-time payment, nor by a job change that sets pay; a job change without pay is not a pay change.
+        p = w.event(7, 'request_one_time_payment', {'employment_id': emp(8), 'payment_date': '2031-11-01', 'amount': 500,
+                                                     'reason_code': 'spot_award'})
+        assert p['blocked'] and 'HR-012-RECIPROCAL' in json.dumps(p['warnings'])
+        job = w.val(f"select job_profile_id from assignment where employment_id = '{emp(8)}' "
+                    f"and upper_inf(recorded_during) order by lower(valid_during) desc limit 1")
+        move = {'employment_id': emp(8), 'effective_date': '2031-11-01', 'job_profile_id': job}
+        p = w.event(7, 'change_job', {**move, 'pay': {'amount': 120000}})
+        assert p['blocked'] and 'HR-012-RECIPROCAL' in json.dumps(p['warnings']), p
+        assert 'HR-012-RECIPROCAL' not in json.dumps(w.event(7, 'change_job', move))
+        assert 'raise each other' in w.fail(7, 'change_job', {**move, 'pay': {'amount': 120000}}, dry_run=False)
     finally:
         cancel(w, 8, c8)
 

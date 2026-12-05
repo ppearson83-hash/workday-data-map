@@ -57,6 +57,12 @@ Rules:
    hit with one line on what it is for) and **All pages** (`#sitemap`, linked from every footer and every rail). All three read `SECTIONS`, `PAGES` and `EXTRAS` in
    `design/src/charts.mjs`, so a new page needs a one-line `PAGES` entry. Things people look for inside a page
    (a map layer, a private sign-in page) go in `EXTRAS` with a deep link.
+8. **Long pages say what is on them; every page says what is next** (NAV-003). A page with three or more `h2`
+   parts gets **On this page**: a right-hand column from 1280px, a folded list above the page below that. It is built
+   from the page's own `h2` headings, so give each part an `h2` with a plain name (headings inside cards, insights,
+   charts and task cards are left out). Every explorer page ends with **Previous** and **Next**, which walk every
+   page in `SECTIONS` order across sections, so a first-time reader can go through the product page by page. Nothing
+   to add for a new page.
 
 ## 3. Look
 

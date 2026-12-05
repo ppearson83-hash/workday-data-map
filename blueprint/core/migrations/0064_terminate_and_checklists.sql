@@ -628,7 +628,8 @@ returns jsonb language sql stable security definer as $$
               then hr_pay_plan(p_type, p_input, p_initiator, p_check_access)
               when p_type = 'compensation_review' then merit_review_plan(p_input, p_initiator, p_check_access)
               when p_type = 'termination' then hr_term_plan(p_input, p_initiator, p_check_access)
-              else hr_event_plan_staffing(p_type, p_input, p_initiator, p_check_access) end
+              else hr_event_plan_reciprocal(p_type, p_input, p_initiator,
+                                            hr_event_plan_staffing(p_type, p_input, p_initiator, p_check_access)) end
 $$;
 comment on function hr_event_plan_base(text, jsonb, uuid, boolean) is 'HR-002, HR-012 and HR-006: the plan of an HR event, by type (hr_event_plan_staffing, hr_pay_plan, merit_review_plan or hr_term_plan). HR-019 wraps it as hr_event_plan.';
 

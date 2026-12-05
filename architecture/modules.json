@@ -87,7 +87,7 @@
     {
       "id": "connections", "layer": "surfaces", "section": "platform", "open": [{"label": "Manage connections", "href": "/connections"}], "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
       "summary": "The owner-only page for choosing which Workday systems this deployment can reach, and how each one signs in.",
-      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by Cloudflare Access plus an owner list, and has a Test connection check for each system"],
+      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by a GitHub sign-in (or Cloudflare Access) plus an owner list, and has a Test connection check for each system", "Offers a chosen Authorise connection to the live tenant tools at its own URL, /t/<connection>/live/mcp"],
       "paths": ["connections"], "ai": [], "docs": "connections/README.md"
     },
     {
@@ -163,8 +163,8 @@
     {
       "id": "migrate", "layer": "products", "section": "move", "name": "Business Central migration", "backlog": "integration",
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers, ledger history and open invoices can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Prebuilt connectors: a target adapter plus a pack of objects and field maps from staged columns; Salesforce is the first (workers to Contacts, customers to Accounts)", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Approval processes are mapped, not loaded: each one becomes a planned target workflow or an entry in a cannot-map report, from the tenant's own definitions and step history", "Reports carry counts and statuses only"],
-      "paths": ["migrate"],
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Prebuilt connectors: a target adapter plus a pack of objects and field maps from staged columns; Salesforce is the first (workers to Contacts, customers to Accounts)", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Approval processes are mapped, not loaded: each one becomes a planned target workflow or an entry in a cannot-map report, from the tenant's own definitions and step history", "Reports carry counts and statuses only", "At cutover, every approval and delegation still open in Workday goes on one manager's list as carried, must be re-raised or closed; lists stay in the private store (INT-026)"],
+      "paths": ["migrate", "cutover"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
       "docs": "migrate/README.md"
@@ -207,8 +207,8 @@
     {
       "id": "industry", "layer": "products", "section": "build", "open": [{"label": "Open the industry models", "href": "#industry"}], "name": "Industry models",
       "summary": "Industry Financial Data Model frameworks in our own words: the eight finance decisions, and per industry the answers, signature accounts, worktag spine, books, recipe cards and accelerators, plus a scorer that rates a tenant FDM against every model.",
-      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store", "IND-003 full Workday solution per industry (software and SaaS first): every component in build order with its Atlas tables, business processes, security domains, Tenant Build step and load files; each solution must score as its own industry (#industry/<id>/solution)"],
-      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "industry/solutions.py", "industry/solutions", "explorer/view-industry.js"],
+      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store", "IND-003 full Workday solution per industry (software and SaaS first): every component in build order with its Atlas tables, business processes, security domains, Tenant Build step and load files; each solution must score as its own industry (#industry/<id>/solution)", "IND-004 buildability check (industry/validate.py): each component's tables, mapped fields, relationships and build order, write operation, security grants and Tenant Build dry run, against the Atlas data; the build fails on any gap and each solution page shows the report"],
+      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "industry/solutions.py", "industry/solutions", "industry/validate.py", "industry/published", "explorer/view-industry.js"],
       "ai": [],
       "docs": "industry/README.md"
     },
@@ -303,6 +303,7 @@
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
     { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
+    { "from": "connections", "to": "live_mcp", "label": "a chosen connection's tenant and API client for /t/<id>/live/mcp" },
     { "from": "health", "to": "wd_system", "label": "read-only checks" },
     { "from": "capture", "to": "wd_system", "label": "GET-only reads" },
     { "from": "capture", "to": "private_store", "label": "sealed snapshots" },

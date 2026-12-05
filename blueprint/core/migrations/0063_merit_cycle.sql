@@ -139,7 +139,7 @@ grant select (id, org_unit_id, effective_date, currency, opened_by, opened_at, s
 create policy merit_cycle_read on merit_cycle for select to core_app using (merit_cycle_visible(id));
 create policy merit_line_read on merit_line for select to core_app
   -- One WHEN, as SEC-008 and the SEC-014 gate require; the first condition hides a worker's own draft line.
-  using (case when (not ((select e.person_id from employment e where e.id = employment_id) = core_person_id() and event_id is null))
+  using (case when (not coalesce((select e.person_id from employment e where e.id = employment_id) = core_person_id() and event_id is null, false))
                    and ((employment_id is not null and (select core_reads_all('compensation')))
                         or employment_id in (select core_readable_employments('compensation')))
               then core_log.core_note_read_employment(employment_id, 'compensation'::text) else false end);
@@ -174,8 +174,9 @@ begin
 end $$;
 
 -- Someone whose own open or submitted cycle has a line for p_person, or whose cycle approved in the last twelve months
--- changed p_person's pay, or who requested a pay change for p_person in that time (pending or approved): a line for them in p_person's cycle would let two people raise each other's pay, at once
--- or one after the other.
+-- changed p_person's pay, or who requested a pay change, a one-time payment or a job change with pay for p_person in that
+-- time (pending or approved): a line for them in p_person's cycle, or a pay change by p_person for them, would let two people
+-- raise each other's pay, at once or one after the other.
 create function merit_reciprocal(p_person uuid, p_subject uuid) returns boolean language sql stable security definer as $$
   select exists (
     select 1 from merit_cycle c join merit_line l on l.cycle_id = c.id join employment e on e.id = l.employment_id
@@ -184,7 +185,9 @@ create function merit_reciprocal(p_person uuid, p_subject uuid) returns boolean 
            or (c.status = 'approved' and l.event_id is not null and c.opened_at > now() - interval '12 months')))
   or exists (
     select 1 from bp_instance i join employment e on e.id = (i.input -> 'request' ->> 'employment_id')::uuid
-    where i.bp_type = 'request_compensation_change' and i.initiator_person_id = p_subject and e.person_id = p_person
+    where i.initiator_person_id = p_subject and e.person_id = p_person
+      and (i.bp_type in ('request_compensation_change', 'request_one_time_payment')
+           or (i.bp_type = 'change_job' and jsonb_typeof(i.input -> 'request' -> 'pay') = 'object'))
       and i.status in ('in_progress', 'approved', 'completed') and i.created_at > now() - interval '12 months')
 $$;
 
@@ -531,7 +534,7 @@ begin
                               'The date is before the hire date ' || emp.hire_date || '.');
   end if;
   -- 0063: two people do not raise each other's pay, by pay changes or merit cycles in either order.
-  if p_type = 'request_compensation_change' and merit_reciprocal(p_initiator, emp.person_id) then
+  if merit_reciprocal(p_initiator, emp.person_id) then
     warns := warns || hr_rule('HR-012-RECIPROCAL', null, 'error', '{}',
                               per.preferred_name || ' has proposed or made a pay change for you in the last twelve months, so the two of you may not raise each other''s pay; ask someone else to propose it.');
   end if;
@@ -912,15 +915,14 @@ begin
                       jsonb_build_object('request', p_input,
                                          'route', (select coalesce(jsonb_agg(x ->> 'step_key'), '[]') from jsonb_array_elements(plan -> 'route') x)),
                       (plan ->> 'effective_date')::date);
-  -- The task carries no amounts: an approver or a delegate reads pay through merit_worksheet, under their own grant and
-  -- logged (SEC-008). The task shows who changes, by what percentage, and which checks fired.
+  -- The task carries no amounts or percentages: an approver or a delegate reads pay through merit_worksheet, under their
+  -- own grant and logged (SEC-008). The task shows who changes and which checks fired.
   summary := 'Merit cycle for ' || (select name from org_unit where id = c.org_unit_id) || ' from '
     || to_char(c.effective_date, 'FMDD Mon YYYY') || ': ' || (plan -> 'pay' ->> 'lines_changed') || ' pay change(s)'
     || case when plan -> 'pay' ->> 'override_reason' is not null then ', over budget or without one (override given)' else '' end
     || '. Open the worksheet to see the amounts you may read.';
   diff := (select coalesce(jsonb_agg(jsonb_build_object('field', x ->> 'field', 'label', x ->> 'label', 'before', null,
-                                                        'after', case when x ->> 'change_pct' is not null
-                                                                      then to_char((x ->> 'change_pct')::numeric, 'FMSG990.0') || '%' end)), '[]')
+                                                        'after', 'changes (see the worksheet)')), '[]')
            from jsonb_array_elements(plan -> 'changes') x);
   ctx := jsonb_build_object('label', 'Checks before approval',
     'figures', (select coalesce(jsonb_agg(jsonb_build_object('label', w ->> 'rule_id',
@@ -1042,12 +1044,34 @@ comment on function merit_review_apply(bp_instance) is
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The dispatchers (0058) learn compensation_review.
+-- A job change that sets pay is a pay change too: the reciprocity rule (HR-012-RECIPROCAL) blocks it like a pay change.
+create function hr_event_plan_reciprocal(p_type text, p_input jsonb, p_initiator uuid, p_plan jsonb)
+returns jsonb language plpgsql stable security definer as $$
+declare subj uuid; ids text; warns jsonb;
+begin
+  if p_type <> 'change_job' or coalesce(jsonb_typeof(p_input -> 'pay'), '') <> 'object' or p_initiator is null then
+    return p_plan;
+  end if;
+  select e.person_id into subj from employment e where e.id = (p_input ->> 'employment_id')::uuid;
+  if subj is null or not merit_reciprocal(p_initiator, subj) then
+    return p_plan;
+  end if;
+  warns := coalesce(p_plan -> 'warnings', '[]') || jsonb_build_array(hr_rule('HR-012-RECIPROCAL', null, 'error', '{}',
+             'This person has proposed or made a pay change for you in the last twelve months, so the two of you may not raise each other''s pay; ask someone else to propose the new pay.'));
+  ids := (select string_agg(w ->> 'rule_id', ', ') from jsonb_array_elements(warns) w where w ->> 'severity' <> 'info');
+  return p_plan || jsonb_build_object('warnings', warns, 'blocked', true,
+    'summary', regexp_replace(p_plan ->> 'summary', '(\. Warnings: [A-Z0-9, -]+)?\.$', '') || '. Warnings: ' || ids || '.');
+end $$;
+comment on function hr_event_plan_reciprocal(text, jsonb, uuid, jsonb) is
+  'HR-012: adds HR-012-RECIPROCAL to a change_job plan that sets pay for someone who proposed or made a pay change for the initiator.';
+
 create or replace function hr_event_plan_base(p_type text, p_input jsonb, p_initiator uuid, p_check_access boolean)
 returns jsonb language sql stable security definer as $$
   select case when p_type in ('request_compensation_change', 'request_one_time_payment')
               then hr_pay_plan(p_type, p_input, p_initiator, p_check_access)
               when p_type = 'compensation_review' then merit_review_plan(p_input, p_initiator, p_check_access)
-              else hr_event_plan_staffing(p_type, p_input, p_initiator, p_check_access) end
+              else hr_event_plan_reciprocal(p_type, p_input, p_initiator,
+                                            hr_event_plan_staffing(p_type, p_input, p_initiator, p_check_access)) end
 $$;
 comment on function hr_event_plan_base(text, jsonb, uuid, boolean) is 'HR-002 and HR-012: the plan of an HR event, by type (hr_event_plan_staffing, hr_pay_plan or merit_review_plan). HR-019 wraps it as hr_event_plan.';
 
@@ -1168,7 +1192,8 @@ do $$ declare f text; begin
                            'merit_cycle_budget(uuid)', 'merit_cycle_summary(uuid)', 'merit_review_plan(jsonb, uuid, boolean)',
                            'merit_review_submit(jsonb, boolean, text)', 'merit_review_apply(bp_instance)',
                            'merit_decider_in_cycle(uuid, uuid, uuid)', 'merit_task_decider_check()',
-                           'hr_pay_plan(text, jsonb, uuid, boolean)', 'hr_event_plan_base(text, jsonb, uuid, boolean)', 'hr_event_submit(text, jsonb, boolean, text)',
+                           'hr_pay_plan(text, jsonb, uuid, boolean)', 'hr_event_plan_reciprocal(text, jsonb, uuid, jsonb)',
+                           'hr_event_plan_base(text, jsonb, uuid, boolean)', 'hr_event_submit(text, jsonb, boolean, text)',
                            'hr_event_apply(bp_instance)', 'hr_event_guard()', 'hr_event_task_decided()',
                            'hr_event_instance_approved()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());

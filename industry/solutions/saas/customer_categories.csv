@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+SAAS_CC_SELF,Self-serve,Card billing; no collections calls; dunning by email only
+SAAS_CC_MID,Mid-market,Invoice billing; collections from 15 days overdue
+SAAS_CC_ENT,Enterprise,Invoice billing with purchase order numbers; named collections owner
