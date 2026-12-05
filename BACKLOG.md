@@ -9088,7 +9088,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-011 Full Workday solution for not-for-profit
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in not-for-profit have no ready build to start from.
 
