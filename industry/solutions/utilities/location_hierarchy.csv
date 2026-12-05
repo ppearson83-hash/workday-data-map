@@ -1,0 +1,6 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+UTIL_LH_ALL,Example Grid all sites,Location hierarchy,Global region,,,,,
+UTIL_LH_US,United States service territory,Location hierarchy,Region,UTIL_LH_ALL,,,,
+UTIL_LH_SA,State A sites,Location hierarchy,Area,UTIL_LH_US,,,,
+UTIL_LH_SB,State B sites,Location hierarchy,Area,UTIL_LH_US,,,,
+UTIL_LH_CA,Canada,Location hierarchy,Region,UTIL_LH_ALL,,,,

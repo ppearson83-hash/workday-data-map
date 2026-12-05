@@ -1,0 +1,15 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Budget and planning lead,cost_centers.csv,"O&M, labour and general plant"
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,"Fuel and stores inventory, workers and assets"
+Region,Region,REGION,Delivered,Regulatory affairs,regions.csv,Retail revenue and customer counts (service territory)
+Jurisdiction,Custom organization (Jurisdiction),,Custom,Regulatory affairs,jurisdictions.csv,"Plant, CWIP, revenue, O&M and regulatory balances"
+Regulatory account,Custom worktag (Regulatory account),,Custom,Regulatory accounting manager,regulatory_accounts.csv,"Plant, CWIP, inventories, revenue, fuel and O&M"
+Rate class,Custom worktag (Rate class),,Custom,Regulatory affairs,rate_classes.csv,"Retail revenue, unbilled revenue, deposits and customer statistics"
+Project,Project (work order),PROJECT,Delivered,Plant accounting manager,projects.csv,"CWIP, retirement work in progress, storm costs and capitalised labour (created by the work management integration in production)"
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,Revenue and receivables
+Sales item,Sales item,SALES_ITEM,Delivered,Billing manager,sales_items.csv,Non-tariff revenue
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,Non-tariff receivables and revenue
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,"Purchases, stores and O&M"
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts
