@@ -133,10 +133,9 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | waits on INT-029 |
-| 2 | INT-042 Carry job title from Workday through to connector targets | P2 | in_progress | yes |
-| 3 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | picked | waits on INT-037, INT-025 |
-| 4 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 5 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 2 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | in_progress | waits on INT-037, INT-025 |
+| 3 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 4 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
 
 ## Dynamics migration
 

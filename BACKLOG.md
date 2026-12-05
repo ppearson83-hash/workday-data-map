@@ -7706,7 +7706,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-042 Carry job title from Workday through to connector targets
 
-P2 · value 4 · effort S · feature · status in_progress
+P2 · value 4 · effort S · feature · status done
 
 **Problem.** Workday businessTitle has no blueprint column, so the Salesforce connector cannot fill Contact.Title. Found by the INT-038 dry run.
 
@@ -7886,7 +7886,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
 
