@@ -222,7 +222,8 @@ def fallback(table: str, column: str, defn: str) -> str:
         return 'computed by the database'
     if re.search(r'\bNOT\s+NULL\b|\bPRIMARY\s+KEY\b', defn, flags=re.I):
         if column.endswith('_id') and 'REFERENCES' in defn.upper():
-            return 'manual step: the loader resolves it from the parent row loaded earlier (load key match)'
+            return ('manual step: required link with no Workday field found in the KB; confirm its source before go-live '
+                    '(the loader matches it on the linked row\'s load key once the source is known)')
         return 'manual step: required and not in Workday; the load review sets it before go-live'
     return 'left null'
 
@@ -398,8 +399,9 @@ def match(table: str, column: str, sources, fields) -> dict:
     # PSA-only column.
     w, kind, key, op_id = sources[0]
     vocab = workday_vocabulary()
-    guess = next((vocab[k] for k in ([want_ref + 'reference'] if want_ref else []) + [norm(column)]
-                  + [x for s in syn for x in (s, s + 'reference')] if k in vocab), None)
+    names = ([want_ref + 'reference'] if want_ref else []) + [norm(column)]
+    names += [x for s in syn for x in ((s + 'reference', s) if want_ref else (s, s + 'reference'))]
+    guess = next((vocab[k] for k in names if k in vocab), None)
     unmatched = dict(source_type='none', confidence='low', inferred='yes', rule='unmatched',
                      note='no field found in the KB; Workday may still hold it: check before go-live')
     if guess is None:
@@ -428,11 +430,12 @@ def render(rows: list[dict], header: list[str]) -> str:
 RAAS_HEADER = ['report', 'area', 'data_source', 'workday_table', 'prompts', 'feeds_psa_tables', 'fields', 'why']
 
 
-def problems(rows: list[dict], reports: list[dict]) -> list[str]:
-    """The PSA-015 acceptance rules, as checks."""
+def problems(rows: list[dict], reports: list[dict], unused: list[str] | None = None) -> list[str]:
+    """The PSA-015 acceptance rules, as checks. `unused` defaults to the override rows and report columns the last
+    build() call could not place."""
     resolver, _ops, fields = load_fields()
     paths = {(resolver.op_key(op_id), p) for key, lst in fields.items() for op_id in [_ops[key]] for p, *_ in lst}
-    out = list(UNUSED)
+    out = list(UNUSED if unused is None else unused)
     own = {r['table'] for r in csv.DictReader(open(ROOT / 'blueprint/psa/ownership.csv', newline=''))
            if r['status'] == 'psa-owned'}
     want = {(t, c) for a, _f, t, c in all_columns() if a == 'psa' and t in own}

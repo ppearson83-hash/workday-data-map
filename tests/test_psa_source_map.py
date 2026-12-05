@@ -104,7 +104,7 @@ def test_column_definitions_and_fallbacks():
         'ADD COLUMN a numeric(18,2) NOT NULL DEFAULT 0', ' ADD COLUMN b text']
     assert sm.fallback('t', 'c', "numeric(18,2) NOT NULL DEFAULT 0") == 'database default (0)'
     assert sm.fallback('t', 'c', 'text') == 'left null'
-    assert sm.fallback('t', 'x_id', 'uuid NOT NULL REFERENCES x(id)').startswith('manual step: the loader resolves')
+    assert sm.fallback('t', 'x_id', 'uuid NOT NULL REFERENCES x(id)').startswith('manual step: required link')
     assert sm.fallback('t', 'c', 'text NOT NULL').startswith('manual step: required')
     by = {(r['table'], r['column']): r for r in ROWS}
     assert by[('project_budget_line', 'budget_version_id')]['raas_report'] == 'PSA_Budget_vs_Actual'
