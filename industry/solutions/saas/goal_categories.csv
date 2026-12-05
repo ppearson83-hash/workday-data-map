@@ -1,0 +1,4 @@
+Goal category ID,Name,Used for
+SAAS_GC_COMPANY,Company objective,Cascaded from the yearly company plan
+SAAS_GC_TEAM,Team key result,Quarterly team key results
+SAAS_GC_GROWTH,Personal growth,Development goals agreed with the manager

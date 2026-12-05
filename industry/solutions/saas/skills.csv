@@ -1,0 +1,9 @@
+Skill ID,Name,Category,Job families
+SAAS_SK_DISTSYS,Distributed systems,Engineering,SAAS_JF_ENG
+SAAS_SK_K8S,Container orchestration,Engineering,SAAS_JF_ENG
+SAAS_SK_INCIDENT,Incident management,Engineering,SAAS_JF_ENG;SAAS_JF_CUST
+SAAS_SK_DISCOVERY,Product discovery,Product,SAAS_JF_PRODUCT
+SAAS_SK_ENTSALES,Enterprise selling,Go to market,SAAS_JF_SALES
+SAAS_SK_REVREC,Revenue recognition (subscription),Finance,SAAS_JF_REV;SAAS_JF_ACCT
+SAAS_SK_SAASMETRICS,"SaaS metrics (ARR, net retention)",Finance,SAAS_JF_FPA;SAAS_JF_SALES
+SAAS_SK_PRIVACY,Data protection law,Legal,SAAS_JF_LEGAL;SAAS_JF_PEOPLE

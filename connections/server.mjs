@@ -268,6 +268,8 @@ async function save(cfg, store, f, email) {
     if (settings.worker_client) delete secrets.client_secret;
     if (method === 'refresh_token' && typed.refresh_token) secrets.refresh_token = typed.refresh_token;
     settings.pkce = method === 'oauth_code' && f.pkce === 'on';
+    // CONN-003: offered to the live tenant tools at /t/<id>/live/mcp, where each person signs in as themselves (SEC-001).
+    settings.live = method === 'oauth_code' && f.live === 'on';
     delete secrets.password;
   }
   // What tests found about whose token this is (person_check) holds while the secrets and client are the same ones.
@@ -277,6 +279,7 @@ async function save(cfg, store, f, email) {
   const notes = [];
   if (old && !same) notes.push('binding changed: secrets cleared');
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
+  if (!!settings.live !== !!prevSettings.live) notes.push(settings.live ? 'offered to the live tenant tools' : 'no longer offered to the live tenant tools');
   if (METHODS[method].use === 'unattended' && !!settings.service_account !== !!prevSettings.service_account) notes.push(settings.service_account ? 'attested: an Integration System User, not a person' : 'attestation removed');
   // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
   const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
