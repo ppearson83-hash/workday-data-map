@@ -1,0 +1,13 @@
+Sales item ID,Name,Sales item group,Revenue category,Product family,Unit,List price (USD),How revenue is earned
+MFG_SI_PUMP_CF100,Centrifugal pump CF-100,Pumps,MFG_RC_PUMPS,MFG_PF_PUMPS,Each,4200,On shipment under the delivery terms (point in time)
+MFG_SI_PUMP_CF200,Centrifugal pump CF-200,Pumps,MFG_RC_PUMPS,MFG_PF_PUMPS,Each,7900,On shipment under the delivery terms (point in time)
+MFG_SI_VALVE_CV50,Control valve CV-50,Valves,MFG_RC_VALVES,MFG_PF_VALVES,Each,1850,On shipment (point in time)
+MFG_SI_VALVE_CV80,Control valve CV-80,Valves,MFG_RC_VALVES,MFG_PF_VALVES,Each,2600,On shipment (point in time)
+MFG_SI_KIT_SEAL,Mechanical seal kit,Spares,MFG_RC_SPARES,MFG_PF_SPARES,Each,340,On shipment from the distribution centre
+MFG_SI_KIT_IMPELLER,Impeller replacement kit,Spares,MFG_RC_SPARES,MFG_PF_SPARES,Each,610,On shipment from the distribution centre
+MFG_SI_SVC_VISIT,Field service visit,Services,MFG_RC_SERVICE,MFG_PF_SERVICE,Hour,165,As the visit is completed and signed off
+MFG_SI_SVC_COMMISSION,Pump commissioning,Services,MFG_RC_SERVICE,MFG_PF_SERVICE,Each,1200,When commissioning is signed off
+MFG_SI_WARR_EXT,Extended warranty (2 years),Services,MFG_RC_WARRANTY,MFG_PF_SERVICE,Each,480,Ratably over the 24 months of cover
+MFG_SI_FREIGHT,Freight charge,Other,MFG_RC_FREIGHT,MFG_PF_NONE,Each,1,On shipment with the goods
+MFG_SI_SCRAP,Scrap metal,Other,MFG_RC_SCRAP,MFG_PF_NONE,Tonne,240,When the scrap merchant collects
+MFG_SI_IC_MODULE,Pump module (intercompany),Intercompany,MFG_RC_IC,MFG_PF_PUMPS,Each,2900,On shipment to the UK plant at the transfer price

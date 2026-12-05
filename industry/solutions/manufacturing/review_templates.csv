@@ -1,0 +1,5 @@
+Template ID,Name,When,Sections,Rating scale
+MFG_RT_ANNUAL,Annual salaried review,November to December; ratings feed the salaried merit and management bonus,Goals; safety leadership; values; manager rating; calibration,1 to 5
+MFG_RT_SKILLS,Hourly skills and attendance check-in,"Twice a year for hourly staff (pay steps follow the agreement, not this review)",Skills matrix progress; attendance; safety observations; training needed,Meets / developing
+MFG_RT_PROBATION,End of probation review,Before 60 worked days (US bargaining unit) or before probation ends (UK),"Attendance; safety; quality of work; outcome: confirm, extend or end",Confirm / extend / end
+MFG_RT_APPRENTICE,Apprentice progress review,Every six months of the apprenticeship,College results; practical sign-offs; next step on the scale,On track / at risk

@@ -1,0 +1,208 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Fiscal Schedule,MFG Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,MFG Finance Setup Admin,View and modify,None
+Set Up: Currencies,MFG Tenant Build Team,View and modify,None
+Set Up: Currencies,MFG Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,MFG Tenant Build Team,View and modify,None
+Set Up: Currency Rates,MFG Finance Setup Admin,View and modify,None
+Manage: Company,MFG Tenant Build Team,View and modify,None
+Manage: Company,MFG Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,MFG Tenant Build Team,View and modify,None
+Set Up: Company Accounting,MFG Finance Setup Admin,View and modify,None
+Manage: Cost Center,MFG Tenant Build Team,View and modify,None
+Manage: Cost Center,MFG Finance Setup Admin,View and modify,None
+Maintain: Org Designs,MFG Tenant Build Team,View and modify,None
+Maintain: Org Designs,MFG Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,MFG Tenant Build Team,View and modify,None
+Set Up: Maintain Custom Worktags,MFG Finance Setup Admin,View and modify,None
+Set Up: Accounts,MFG Tenant Build Team,View and modify,None
+Set Up: Accounts,MFG Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,MFG Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,MFG Finance Setup Admin,View and modify,None
+Manage: Region,MFG Tenant Build Team,View and modify,None
+Manage: Region,MFG Finance Setup Admin,View and modify,None
+Manage: Custom Organization,MFG Tenant Build Team,View and modify,None
+Manage: Custom Organization,MFG Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,MFG Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,MFG Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,MFG Tenant Build Team,View and modify,None
+Set Up: Spend Categories,MFG Finance Setup Admin,View and modify,None
+Set Up: Sale Item,MFG Tenant Build Team,View and modify,None
+Set Up: Sale Item,MFG Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,MFG Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,MFG Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,MFG Tenant Build Team,View and modify,None
+Set Up: Customer Categories,MFG Finance Setup Admin,View and modify,None
+Set Up: Supplier Accounts,MFG Tenant Build Team,View and modify,None
+Set Up: Supplier Accounts,MFG Finance Setup Admin,View and modify,None
+Set Up: Purchase Item,MFG Tenant Build Team,View and modify,None
+Set Up: Purchase Item,MFG Finance Setup Admin,View and modify,None
+Set Up: Inventory Storage Location,MFG Tenant Build Team,View and modify,None
+Set Up: Inventory Storage Location,MFG Finance Setup Admin,View and modify,None
+Set Up: Inventory,MFG Tenant Build Team,View and modify,None
+Set Up: Inventory,MFG Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,MFG Tenant Build Team,View and modify,None
+Set Up: Accounting Rules,MFG Finance Setup Admin,View and modify,None
+Manage: Project,MFG Tenant Build Team,View and modify,None
+Manage: Project,MFG Finance Setup Admin,View and modify,None
+Manage: Location,MFG Tenant Build Team,View and modify,None
+Manage: Location,MFG HR Administrator,View and modify,None
+Manage: Supervisory Organization,MFG Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,MFG HR Administrator,View and modify,None
+Job Information,MFG Tenant Build Team,View and modify,None
+Job Information,MFG HR Administrator,View and modify,None
+Set Up: Job,MFG Tenant Build Team,View and modify,None
+Set Up: Job,MFG HR Administrator,View and modify,None
+Set Up: Compensation General,MFG Tenant Build Team,View and modify,None
+Set Up: Compensation General,MFG HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,MFG Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,MFG HR Administrator,View and modify,None
+Set Up: Compensation Steps,MFG Tenant Build Team,View and modify,None
+Set Up: Compensation Steps,MFG HR Administrator,View and modify,None
+Set Up: Merit and Bonus,MFG Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,MFG HR Administrator,View and modify,None
+Set Up: Compensation Packages,MFG Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,MFG HR Administrator,View and modify,None
+Worker Data: Work Shifts,MFG Tenant Build Team,View and modify,None
+Worker Data: Work Shifts,MFG HR Administrator,View and modify,None
+Set Up: Time Tracking,MFG Tenant Build Team,View and modify,None
+Set Up: Time Tracking,MFG HR Administrator,View and modify,None
+Set Up: Calendar,MFG Tenant Build Team,View and modify,None
+Set Up: Calendar,MFG HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),MFG Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),MFG HR Administrator,View and modify,None
+Worker Data: Leave of Absence,MFG Tenant Build Team,View and modify,None
+Worker Data: Leave of Absence,MFG HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,MFG Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,MFG HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,MFG Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,MFG HR Administrator,View and modify,None
+Worker Data: Probation Periods,MFG Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,MFG HR Administrator,View and modify,None
+Worker Data: Terminations,MFG Tenant Build Team,View and modify,None
+Worker Data: Terminations,MFG HR Administrator,View and modify,None
+Worker Data: Terminations,MFG Labour Relations,View only,None
+Set Up: Onboarding,MFG Tenant Build Team,View and modify,None
+Set Up: Onboarding,MFG HR Administrator,View and modify,None
+Set Up: Skills and Experience,MFG Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,MFG HR Administrator,View and modify,None
+Manage: Learning Content,MFG Tenant Build Team,View and modify,None
+Manage: Learning Content,MFG HR Administrator,View and modify,None
+Set Up: Learning,MFG Tenant Build Team,View and modify,None
+Set Up: Learning,MFG HR Administrator,View and modify,None
+Set Up: Goals,MFG Tenant Build Team,View and modify,None
+Set Up: Goals,MFG HR Administrator,View and modify,None
+Worker Data: Unions,MFG Tenant Build Team,View and modify,Get and put
+Worker Data: Unions,MFG Labour Relations,View and modify,None
+Worker Data: Collective Agreements,MFG Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,MFG Labour Relations,View and modify,None
+Set Up: Assignable Roles,MFG Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,MFG Security Administrator,View and modify,None
+Security Configuration,MFG Tenant Build Team,View and modify,None
+Security Configuration,MFG Security Administrator,View and modify,None
+Business Process Administration,MFG Tenant Build Team,View and modify,None
+Business Process Administration,MFG Security Administrator,View and modify,None
+Integration Configuration,MFG Tenant Build Team,View and modify,None
+Integration Configuration,MFG Security Administrator,View and modify,None
+Custom Field Management,MFG Tenant Build Team,View and modify,None
+Custom Field Management,MFG Report Writer,View and modify,None
+Custom Report Creation,MFG Tenant Build Team,View and modify,None
+Custom Report Creation,MFG Report Writer,View and modify,None
+Set Up: Currency Rates,MFG Plant Integrations,None,Get and put
+Set Up: Accounts,MFG Controller,View only,None
+Set Up: Inventory,MFG Cost Accountant,View and modify,None
+Set Up: Purchase Item,MFG Buyer,View only,None
+Set Up: Supplier Accounts,MFG AP Specialist,View only,None
+Set Up: Sale Item,MFG Plant Integrations,None,Get only
+Manage: Project,MFG Plant Controller,View and modify,None
+Manage: Project,MFG Accountant,View only,None
+Manage: Learning Content,MFG EHS Coordinator,View and modify,None
+Set Up: Compensation General,MFG Compensation Partner,View only,None
+Set Up: Compensation Steps,MFG Compensation Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),MFG Absence Partner,View only,None
+Set Up: Time Tracking,MFG Time Administrator,View only,None
+Process: Accounting Center,MFG Plant Integrations,None,Get and put
+Process: Accounting Center,MFG Cost Accountant,View and modify,None
+Process: Accounting Center,MFG Accountant,View only,None
+Process: Customer Invoice - View,MFG Billing Specialist,View only,None
+Process: Customer Invoice - View,MFG Collections Specialist,View only,None
+Process: Customer Invoice - View,MFG Plant Integrations,None,Get and put
+Process: Customer Invoice - Collections,MFG Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,MFG Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,MFG Plant Integrations,None,Get and put
+Customer Central Webservice,MFG Plant Integrations,None,Get and put
+Process: Purchase Order - View,MFG Buyer,View only,None
+Process: Purchase Order - View,MFG Plant Integrations,None,Get only
+Process: Receipt/Return - Create/Edit,MFG Receiver,View and modify,None
+Process: Receipt/Return - View,MFG AP Specialist,View only,None
+Process: Receipt/Return - View,MFG Plant Integrations,None,Get only
+Process: Receipt Accruals,MFG Accountant,View and modify,None
+Process: Supplier Invoice,MFG AP Specialist,View and modify,None
+Process: Supplier Invoice,MFG Plant Integrations,None,Get and put
+Process: Supplier Invoice Payment/Settlement,MFG AP Specialist,View and modify,None
+Process: Inventory,MFG Receiver,View and modify,None
+Process: Inventory Count - Create/Edit,MFG Receiver,View and modify,None
+Process: Inventory Count - View,MFG Cost Accountant,View only,None
+Process: Bank Reconciliation,MFG Accountant,View and modify,None
+Process: Bank Statement - View,MFG Accountant,View only,None
+Process: Intercompany,MFG Accountant,View and modify,None
+Process: Business Asset Accounting,MFG Accountant,View and modify,None
+Process: Business Assets,MFG Plant Controller,View and modify,None
+Reports: Financial Accounting,MFG Accountant,View only,None
+Reports: Financial Accounting,MFG Controller,View only,None
+Reports: Financial Accounting,MFG Plant Controller,View only,None
+Reports: Financial Accounting,MFG Cost Accountant,View only,None
+Reports: Financial Accounting,MFG CFO,View only,None
+Reports: Financial Accounting,MFG Finance Auditor,View only,None
+Reports: Inventory Accounting,MFG Cost Accountant,View only,None
+Reports: Inventory Accounting,MFG Plant Controller,View only,None
+Reports: Inventory Accounting,MFG Finance Auditor,View only,None
+Reports: Inventory,MFG Receiver,View only,None
+Reports: Supplier,MFG AP Specialist,View only,None
+Reports: Supplier,MFG Buyer,View only,None
+Reports: Customer,MFG Collections Specialist,View only,None
+Reports: Customer,MFG Billing Specialist,View only,None
+Reports: Organization Purchase Order Line Reporting,MFG Cost Center Manager,View only,None
+Reports: Banking,MFG Controller,View only,None
+Reports: Currency Rates,MFG Accountant,View only,None
+Worker Data: All Positions,MFG HR Partner,View and modify,None
+Worker Data: All Positions,MFG Manager,View only,None
+Worker Data: All Positions,MFG Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,MFG HR Partner,View and modify,None
+Worker Data: Current Staffing Information,MFG Manager,View only,None
+Worker Data: Current Staffing Information,MFG Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,MFG People Integrations,None,Get only
+Worker Data: Compensation Pay Range,MFG Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,MFG Manager,View only,None
+Worker Data: Compensation Management,MFG Compensation Partner,View and modify,None
+Worker Data: Compensation Management,MFG People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),MFG Manager,View only,None
+Worker Data: Time Off (Time Off Balances),MFG Absence Partner,View only,None
+Worker Data: Leave of Absence,MFG Absence Partner,View and modify,None
+Worker Data: Terminations,MFG HR Partner,View and modify,None
+Worker Data: Probation Periods,MFG HR Partner,View and modify,None
+Worker Data: Skills and Experience,MFG Manager,View only,None
+Worker Data: Skills and Experience,MFG HR Partner,View and modify,None
+Worker Data: Performance Reviews,MFG Manager,View and modify,None
+Worker Data: Performance Reviews,MFG HR Partner,View only,None
+Worker Data: Employee Goals,MFG Manager,View and modify,None
+Worker Data: Onboarding,MFG HR Partner,View only,None
+Worker Data: Onboarding,MFG EHS Coordinator,View only,None
+Worker Data: Background Check Status,MFG HR Partner,View only,None
+Worker Data: Background Check Status,MFG People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),MFG People Integrations,None,Get only
+Worker Data: Payroll Interface (Pay Group Specific),MFG Time Administrator,View only,None
+Worker Data: Unions,MFG HR Partner,View only,None
+Worker Data: Unions,MFG People Integrations,None,Get only
+Worker Data: Collective Agreements,MFG HR Partner,View only,None
+Worker Data: Work Shifts,MFG Manager,View only,None
+Worker Data: Work Shifts,MFG Time Administrator,View and modify,None
+Worker Data: Time Tracking High Volume Enter Time,MFG Time Administrator,View and modify,None
+Worker Data: Time Tracking High Volume Enter Time,MFG Manager,View and modify,None
+Worker Data: Time Tracking High Volume Enter Time,MFG People Integrations,None,Get and put
+Reports: Time Tracking,MFG Time Administrator,View only,None
+Reports: Time Tracking,MFG Manager,View only,None
+Person Data: Certifications,MFG EHS Coordinator,View and modify,None
+Person Data: Certifications,MFG Manager,View only,None
+Person Data: Certifications,MFG People Integrations,None,Get and put
+Worker Data: Benefit Eligibility,MFG HR Partner,View only,None

@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+MFG_JFG_PLANT,Plant operations,"Production, maintenance, quality and safety jobs.",MFG_JF_PROD;MFG_JF_MAINT;MFG_JF_QUAL;MFG_JF_EHS,2000-01-01,no
+MFG_JFG_TECH,Engineering and supply chain,Engineering and supply chain jobs.,MFG_JF_ENG;MFG_JF_SUPPLY,2000-01-01,no
+MFG_JFG_COMM,Commercial,Sales and service jobs.,MFG_JF_COMM,2000-01-01,no
+MFG_JFG_CORP,Corporate,"Finance, people and leadership jobs.",MFG_JF_FIN;MFG_JF_PEOPLE;MFG_JF_LEAD,2000-01-01,no

@@ -1,0 +1,14 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+MFG_HRLY_US_UNION,Hourly,US bargaining unit hourly rate,USD,Step rate of the labour grade from the agreement,Bargaining unit employees at Plant 1 and Plant 2
+MFG_HRLY_US,Hourly,US hourly rate (not in a bargaining unit),USD,Pay range of the grade,Distribution centre and non-union hourly staff
+MFG_HRLY_UK,Hourly,UK hourly rate,GBP,Step rate of the labour grade from the recognition agreement,UK plant hourly staff
+MFG_SAL_US,Salary,US base salary,USD,Pay range of the grade,US salaried staff
+MFG_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,UK salaried staff
+MFG_ALW_SHIFT_B,Allowance,Back shift differential,USD,0.75 an hour (Plant 1) or 0.70 an hour (Plant 2),Hourly staff on the back shift; paid through time tracking
+MFG_ALW_SHIFT_N,Allowance,Night shift differential,USD,1.25 an hour,Hourly staff on night or continental night shifts; paid through time tracking
+MFG_ALW_SHIFT_UK,Allowance,UK late shift premium,GBP,12% of the hourly rate,UK hourly staff on the late shift; paid through time tracking
+MFG_ALW_LEAD,Allowance,Lead hand premium,USD,1.00 an hour,Bargaining unit employees appointed as lead hand on a line
+MFG_ALW_TOOL,Allowance,Tool allowance,GBP,300 a year,UK craft and maintenance staff who supply their own hand tools
+MFG_ALW_BOOTS,Allowance,Safety footwear allowance,USD,150 a year,Every hourly employee in a plant or the distribution centre
+MFG_ALW_ONCALL,Allowance,On-call allowance,USD,250 a week on rota,Field service technicians and maintenance technicians on the call-out rota
+MFG_COM_SALES,Commission,Sales engineer commission,USD,4% of shipped sales above quota; 15% of base at target,Sales engineers

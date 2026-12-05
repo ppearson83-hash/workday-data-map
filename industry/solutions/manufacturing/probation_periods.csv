@@ -1,0 +1,5 @@
+Probation period ID,Country,Length,Notes
+MFG_PB_US_UNION,US,60 worked days (bargaining unit),From the agreement: no grievance rights over dismissal and no seniority until it ends; seniority then dates back to the hire date
+MFG_PB_US_STAFF,US,None (at-will employment),
+MFG_PB_UK_HOURLY,GB,3 months,One week notice either side during probation; extendable once by 1 month
+MFG_PB_UK_STAFF,GB,6 months,One week notice either side during probation
