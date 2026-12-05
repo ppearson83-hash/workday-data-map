@@ -1,0 +1,22 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+SAAS_JP_SWE,SAAS_JP_SWE,Software Engineer,Designs and ships platform features.,SAAS_JF_ENG,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_SRE,SAAS_JP_SRE,Site Reliability Engineer,Keeps the production platform running.,SAAS_JF_ENG,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_ENG_MGR,SAAS_JP_ENG_MGR,Engineering Manager,Leads an engineering team.,SAAS_JF_ENG,Manager,,yes,2000-01-01,no
+SAAS_JP_PM,SAAS_JP_PM,Product Manager,Owns a product area and its roadmap.,SAAS_JF_PRODUCT,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_AE,SAAS_JP_AE,Account Executive,Sells new subscriptions.,SAAS_JF_SALES,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_SALES_DIR,SAAS_JP_SALES_DIR,Regional Sales Director,Leads sales for a region.,SAAS_JF_SALES,Director,,yes,2000-01-01,no
+SAAS_JP_DEALDESK,SAAS_JP_DEALDESK,Deal Desk Analyst,Checks quotes and order forms before signature.,SAAS_JF_SALES,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_MKT,SAAS_JP_MKT,Marketing Manager,Runs campaigns and events.,SAAS_JF_MKT,Manager,,yes,2000-01-01,no
+SAAS_JP_CONSULT,SAAS_JP_CONSULT,Implementation Consultant,Configures the platform for new customers.,SAAS_JF_CUST,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_SUPPORT,SAAS_JP_SUPPORT,Support Engineer,Solves customer support cases.,SAAS_JF_CUST,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_CSM,SAAS_JP_CSM,Customer Success Manager,Keeps customers renewing and growing.,SAAS_JF_CUST,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_GLACCT,SAAS_JP_GLACCT,General Ledger Accountant,Posts journals and reconciles accounts.,SAAS_JF_ACCT,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_AP,SAAS_JP_AP,Accounts Payable Specialist,Processes supplier invoices and payments.,SAAS_JF_ACCT,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_CONTROLLER,SAAS_JP_CONTROLLER,Controller,Owns the close and the accounting policies.,SAAS_JF_ACCT,Director,,yes,2000-01-01,no
+SAAS_JP_REVACCT,SAAS_JP_REVACCT,Revenue Accountant,Sets up contracts and runs revenue recognition.,SAAS_JF_REV,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_BILLING,SAAS_JP_BILLING,Billing Specialist,Creates and sends customer invoices.,SAAS_JF_REV,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_COLLECT,SAAS_JP_COLLECT,Collections Specialist,Chases overdue invoices and applies cash.,SAAS_JF_REV,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_FPA,SAAS_JP_FPA,FP&A Analyst,Builds the plan and explains variances.,SAAS_JF_FPA,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_CFO,SAAS_JP_CFO,Chief Financial Officer,Leads finance and operations.,SAAS_JF_ACCT,Executive vice president,,no,2000-01-01,no
+SAAS_JP_HRBP,SAAS_JP_HRBP,People Partner,Advises managers on people matters.,SAAS_JF_PEOPLE,Individual contributor,,yes,2000-01-01,no
+SAAS_JP_COUNSEL,SAAS_JP_COUNSEL,Commercial Counsel,Reviews customer and supplier contracts.,SAAS_JF_LEGAL,Individual contributor,,yes,2000-01-01,no

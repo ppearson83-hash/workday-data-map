@@ -1,0 +1,11 @@
+Region ID,Name,Parent
+SAAS_RG_GLOBAL,Global,
+SAAS_RG_AMER,Americas,SAAS_RG_GLOBAL
+SAAS_RG_NA,North America,SAAS_RG_AMER
+SAAS_RG_LATAM,Latin America,SAAS_RG_AMER
+SAAS_RG_EMEA,Europe Middle East and Africa,SAAS_RG_GLOBAL
+SAAS_RG_UKI,UK and Ireland,SAAS_RG_EMEA
+SAAS_RG_EUR,Continental Europe,SAAS_RG_EMEA
+SAAS_RG_APAC,Asia Pacific,SAAS_RG_GLOBAL
+SAAS_RG_ANZ,Australia and New Zealand,SAAS_RG_APAC
+SAAS_RG_ASIA,Asia,SAAS_RG_APAC

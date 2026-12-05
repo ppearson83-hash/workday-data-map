@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+SAAS_BK_PRIMARY,Primary (US GAAP),Primary,SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM,Every operational transaction; group reporting basis
+SAAS_BK_IFRS,IFRS adjustments,Adjustment,SAAS_CO_UK;SAAS_CO_AU,"Differences for IFRS statutory accounts (leases, capitalised development)"
+SAAS_BK_LOCAL,Local GAAP adjustments,Adjustment,SAAS_CO_UK;SAAS_CO_AU,FRS 102 and Australian accounting differences
+SAAS_BK_TAX,Tax adjustments,Adjustment,SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU,Book-to-tax differences for returns
+SAAS_BK_MGMT,Management adjustments,Adjustment,SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM,Reclassifications for the board P&L that never reach statutory accounts

@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+SAAS_AS_CHART,Example Cloud chart of accounts,SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+SAAS_AS_BOARD,Board reporting view,SAAS_CO_US;SAAS_CO_UK;SAAS_CO_AU;SAAS_CO_ELIM,"Alternate summaries for the SaaS P&L: cost of revenue, R&D, sales and marketing, G&A"
