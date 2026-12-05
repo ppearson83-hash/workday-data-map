@@ -1,0 +1,7 @@
+Rule ID,Name,Condition
+LIFE_ER_US_STAFF,US salaried staff,"Company is Example Life Services LLC and the job profile is not a career agent, agency manager or policy service associate"
+LIFE_ER_US_HOURLY,US hourly staff,Company is Example Life Services LLC and the job profile is policy service associate or intern
+LIFE_ER_AGENT,Career agency,"Employee type is Career agent, or the job profile is agency manager or annuity sales desk representative"
+LIFE_ER_UK_STAFF,UK staff,Company is Example Life Assurance UK Ltd and the worker is not a financial adviser or senior manager
+LIFE_ER_UK_ADVISER,UK advisers,Company is Example Life Assurance UK Ltd and the job profile is financial adviser
+LIFE_ER_UK_SMF,UK senior managers and material risk takers,Company is Example Life Assurance UK Ltd and the worker holds a senior manager certification or is on the material risk taker list

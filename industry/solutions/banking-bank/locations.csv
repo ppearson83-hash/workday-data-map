@@ -1,0 +1,8 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+BANK_LOC_HO,Example Harbour Bank Head Office,Business site,Headquarters,Standard_Hours_40,Europe/London,en_GB,GBP,1 Example Quay,,Leeds,,LS1 1AA,GB,no
+BANK_LOC_LON,Example Harbour Bank London Treasury,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,20 Sample Street,,London,,EC2A 2BB,GB,no
+BANK_LOC_GLA,Example Harbour Bank Glasgow Contact Centre,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,5 Placeholder Road,,Glasgow,,G1 1CC,GB,no
+BANK_LOC_BR_LDS,Example Harbour Bank Leeds Branch,Business site,Local office,Standard_Hours_40,Europe/London,en_GB,GBP,12 Fictional Row,,Leeds,,LS1 5DD,GB,no
+BANK_LOC_BR_MAN,Example Harbour Bank Manchester Branch,Business site,Local office,Standard_Hours_40,Europe/London,en_GB,GBP,8 Invented Square,,Manchester,,M1 1EE,GB,no
+BANK_LOC_DUB,Example Harbour Bank Ireland Dublin,Business site,Headquarters,Standard_Hours_40,Europe/Dublin,en_IE,EUR,3 Example Dock,,Dublin,,D02 XY00,IE,no
+BANK_LOC_BR_CORK,Example Harbour Bank Cork Branch,Business site,Local office,Standard_Hours_40,Europe/Dublin,en_IE,EUR,9 Sample Parade,,Cork,,T12 AB00,IE,no

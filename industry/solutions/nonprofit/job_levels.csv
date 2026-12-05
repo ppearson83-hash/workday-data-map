@@ -1,0 +1,7 @@
+Job level ID,Name,Ladder,Grade
+NFP_JL_G1,G1 Assistant and field,Staff,NFP_GR_G1
+NFP_JL_G2,G2 Officer,Staff,NFP_GR_G2
+NFP_JL_G3,G3 Senior officer and specialist,Staff,NFP_GR_G3
+NFP_JL_G4,G4 Manager,Management,NFP_GR_G4
+NFP_JL_G5,G5 Head of function and country director,Management,NFP_GR_G5
+NFP_JL_G6,G6 Director and chief executive,Management,NFP_GR_G6

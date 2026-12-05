@@ -1,0 +1,6 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+HLT_CO_INS,Example Health Insurance Company,1000,USD,US,HLT_FY_CAL,HLT_CH_GROUP,"Licensed insurer for fully insured group and individual medical cover and employer stop-loss; files statutory statements with its home state"
+HLT_CO_GOV,Example Community Health Plan Inc,2000,USD,US,HLT_FY_CAL,HLT_CH_GROUP,"Licensed health plan for senior (Part C and D) and state managed care contracts; files its own statutory statements"
+HLT_CO_SVC,Example Health Services LLC,3000,USD,US,HLT_FY_CAL,HLT_CH_GROUP,"Employs the US staff, administers self-funded employer plans for a fee and charges both insurers a management fee"
+HLT_CO_PH,Example Health Services Philippines Inc,4000,PHP,PH,HLT_FY_CAL,HLT_CH_GROUP,"Captive claims processing and member services centre; charges the US services company cost plus a mark-up"
+HLT_CO_ELIM,Example Health Eliminations,9000,USD,US,HLT_FY_CAL,HLT_CH_GROUP,Elimination company: holds consolidation entries only and never transacts

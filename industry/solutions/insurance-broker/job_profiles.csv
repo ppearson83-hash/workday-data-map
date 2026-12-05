@@ -1,0 +1,26 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+IB_JP_ACCT_HANDLER,IB_JP_ACCT_HANDLER,Account Handler,"Services a book of commercial clients: renewals, changes and documents.",IB_JF_BROKING,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_ACCT_EXEC,IB_JP_ACCT_EXEC,Senior Account Executive,Owns client relationships and recommends cover; certified function.,IB_JF_BROKING,Individual contributor,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_BROKING_DIR,IB_JP_BROKING_DIR,Client Service Director,Leads an account handling team and signs off advice on large accounts.,IB_JF_BROKING,Director,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_PLACING,IB_JP_PLACING,Wholesale Placing Broker,Negotiates terms with lead and following markets for other brokers' clients.,IB_JF_PLACING,Individual contributor,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_TECHNICIAN,IB_JP_TECHNICIAN,Placing Technician,Prepares placing slips and checks contract certainty before inception.,IB_JF_PLACING,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_PRODUCER,IB_JP_PRODUCER,Producer,Wins new commercial clients; paid commission on placed business under a split agreement.,IB_JF_PRODUCERS,Individual contributor,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_PRODUCER_US,IB_JP_PRODUCER_US,Producer (MGA),Wins retail broker relationships for the MGA; must hold a resident licence before quoting.,IB_JF_PRODUCERS,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_PRODUCER_DIR,IB_JP_PRODUCER_DIR,Head of New Business,Leads the producers and approves commission splits.,IB_JF_PRODUCERS,Director,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_UW,IB_JP_UW,Underwriter (MGA),Prices and binds risks within the authority granted under the binder.,IB_JF_UNDERWRITING,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_UW_ASSIST,IB_JP_UW_ASSIST,Underwriting Assistant,Prepares submissions and issues documents; may not bind.,IB_JF_UNDERWRITING,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_CUO,IB_JP_CUO,Chief Underwriting Officer (MGA),Sets underwriting authorities and answers to the carriers for binder performance.,IB_JF_UNDERWRITING,Director,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_CLAIMS_ADV,IB_JP_CLAIMS_ADV,Claims Advocate,Presents clients' claims to insurers and negotiates settlement.,IB_JF_CLAIMS,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_CLAIMS_HANDLER,IB_JP_CLAIMS_HANDLER,Claims Handler (delegated authority),Settles claims for carriers within the delegated claims authority; holds an adjuster licence.,IB_JF_CLAIMS,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_CAPTIVE_MGR,IB_JP_CAPTIVE_MGR,Captive Manager,"Runs cells for cell owners: premium, claims, reinsurance and the cell accounts.",IB_JF_CAPTIVE,Manager,IB_JC_CERTIFIED,yes,2000-01-01,no
+IB_JP_RISK_CONSULT,IB_JP_RISK_CONSULT,Risk Consultant,Delivers risk reviews and captive feasibility studies.,IB_JF_CAPTIVE,Individual contributor,IB_JC_CLIENT,yes,2000-01-01,no
+IB_JP_CM_ACCT,IB_JP_CM_ACCT,Client Money Accountant,Runs the daily client money reconciliation and insurer settlements.,IB_JF_FINANCE,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_CREDIT_CTRL,IB_JP_CREDIT_CTRL,Credit Controller,Chases premium and fee debtors within the insurers' credit terms.,IB_JF_FINANCE,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_FIN_CTRL,IB_JP_FIN_CTRL,Financial Controller,Closes the books and oversees client money; holds the client money oversight responsibility.,IB_JF_FINANCE,Manager,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_CFO,IB_JP_CFO,Chief Financial Officer,Leads finance; senior manager function.,IB_JF_EXEC,Executive vice president,IB_JC_SENIOR,no,2000-01-01,no
+IB_JP_CEO,IB_JP_CEO,Chief Executive,Leads the group; senior manager function.,IB_JF_EXEC,Executive vice president,IB_JC_SENIOR,no,2000-01-01,no
+IB_JP_COMPLIANCE,IB_JP_COMPLIANCE,Compliance Officer,Oversees compliance; senior manager function; keeps the certification and licence registers.,IB_JF_COMPLIANCE,Director,IB_JC_SENIOR,no,2000-01-01,no
+IB_JP_MLRO,IB_JP_MLRO,Money Laundering Reporting Officer,Receives suspicious activity reports and reports to the authorities; senior manager function.,IB_JF_COMPLIANCE,Manager,IB_JC_SENIOR,no,2000-01-01,no
+IB_JP_HRBP,IB_JP_HRBP,People Partner,Advises managers on people matters and runs regulatory references.,IB_JF_PEOPLE,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_ENGINEER,IB_JP_ENGINEER,Platform Engineer,Builds and runs the broking platform and its feeds.,IB_JF_TECH,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no
+IB_JP_APPRENTICE,IB_JP_APPRENTICE,Insurance Apprentice,Learns account handling on a two-year apprenticeship towards the entry qualification.,IB_JF_BROKING,Individual contributor,IB_JC_SUPPORT,yes,2000-01-01,no

@@ -40,7 +40,7 @@ rule is held by people and review.
 | MIG-10 | code | Cannot map: approval processes, which the target cannot create by API, become a plan for a person and a cannot-map report; the command refuses to apply them | migrate/src/approvals.js |
 | MIG-11 | code | Every reader checks a staging run against the one written contract before it loads | staging/validate.py |
 | MIG-12 | code | A run from tenant data is kept and read only in the private store, never inside the repository or the public site | staging/location.py |
-| MIG-13 | code | A request run's public output holds statuses, codes and size bands only; the full result is sealed and opened with a private key. Known gap: the manual whole-run workflow does not seal yet, so its log shows exact counts (follow-up) | migrate/cli.mjs |
+| MIG-13 | code | A run's public output (a request run or the whole-run workflow) holds statuses, codes and size bands only; the full result is sealed and opened with a private key | migrate/cli.mjs |
 | MIG-14 | code | Every setting string of four characters or more, and each part of every URL in the settings, is masked before a job's later steps print; settings live in a protected environment as secrets, never as variables (security/tests/test_public_logs.py checks the workflows) | .github/scripts/mask_settings.py |
 | MIG-15 | code | A migration is started by a person, never on a schedule | .github/workflows/migrate-sync.yml |
 | MIG-16 | code | Approvals and delegations open at cutover go on one manager's list each as carried, re-raise or closed; an item decided before cutover is never re-raised, and only what the target's own process can hold is carried | cutover/inflight.py |
@@ -51,6 +51,9 @@ rule is held by people and review.
 | MIG-20 | process | Rehearse in a sandbox company that can be reset before any production target | review |
 
 ## Order of load
+
+Every step moves one company: a run names exactly one source company and one target company, with that company's
+ledger map, and refuses to start otherwise (INT-032). Companies are migrated, checked and signed off one at a time.
 
 1. **Setup**: chart of accounts, dimensions and their values, accounting periods. Where the target's API cannot
    write them, build a configuration package in code, load it through the target's automation API and read it back.

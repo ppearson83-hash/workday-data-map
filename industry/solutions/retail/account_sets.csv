@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+RTL_AS_CHART,Example Outfitters chart of accounts,RTL_CO_US;RTL_CO_UK;RTL_CO_GC;RTL_CO_ELIM,One shared chart for every company so consolidation needs no mapping
+RTL_AS_FLASH,Weekly flash view,RTL_CO_US;RTL_CO_UK;RTL_CO_GC;RTL_CO_ELIM,"Alternate summaries for the Monday flash: net sales, gross margin, store labour, store contribution"

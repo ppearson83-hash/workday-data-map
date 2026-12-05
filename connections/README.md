@@ -29,8 +29,15 @@ it): a connection is eligible for unattended jobs only if all of these hold. Any
   change. A network error, 5xx, 429 or any other answer is `inconclusive`, which is also "no". The person mark is
   written before the rest of the result, and a test whose secrets were replaced meanwhile is dropped, so a save and a
   test racing cannot lose or forge it.
-  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe); pasting
-  the same token again keeps the mark, and only a different token or API client clears it.
+  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe).
+- The mark follows the token, not the connection (L1). A token found to be a person's is remembered by a keyed hash
+  (HMAC under a key derived from `CONNECTIONS_SEALING_KEY`, over host, tenant and token; the token is never stored in
+  clear). Pasting it again, into this or any other connection on the same tenant, marks that connection at once,
+  before its test, because a later 403 from `workers/me` may only mean the API client lacks the scope. A token Workday
+  rotates on a marked connection is remembered too. Only a different token clears the mark. During a sealing key
+  rotation the old key's hashes still match; once the old key is removed, findings made before the rotation are
+  forgotten, so test refresh-token connections again after a rotation. The CONN-002 broker asks the same question
+  (`isPersonToken()` in connections/server.mjs) before it hands out a token.
 - An ISU has no technical person check: Workday ISUs are not workers, so eligibility rests on the owner's attestation,
   the owner of record and the grant.
 
@@ -172,6 +179,57 @@ in its Authorise section and save. The card then shows its connector URL, `<site
 - Unticking stops new and existing sessions within a minute (the Worker keeps a 60 second cache per isolate). Lookups
   of uncached ids are rate limited per address.
 
+## Read broker for Actions jobs (CONN-002)
+
+Jobs on main read a tenant through `POST /broker/v1/read` instead of holding Workday secrets. The job sends one read
+call; the Worker checks it and makes that single Workday read itself, so no job ever holds a Workday token
+(connections/broker.mjs; design agreed with the Security thread 2026-12-05).
+
+- **Who may call.** A GitHub Actions OIDC token (audience `workday-data-map-broker`) from this repository, on `main`,
+  from one of `capture.yml`, `migrate-run.yml`, `migrate-sync.yml`, `tenant-daily.yml`, `assessment-pull.yml` (both
+  `workflow_ref` and `job_workflow_ref`), in environment `tenant-read`, for a `workflow_dispatch`, `schedule`,
+  `workflow_run` or `push` event. Everything else gets 401.
+- **Which connection.** Only a `refresh_token` connection that is job-eligible, whose `workers/me` check found no
+  worker (`not_worker`; `person`, `inconclusive` and never-checked are refused), whose token is not on the person list,
+  and for which the owner ticked that workflow under "Jobs on main that may read through the broker". An Authorise
+  connection is refused by design. ISU (direct login) connections are not served yet.
+- **One run, one connection, one tenant.** The call names its tenant, or the connection's **tenant pin** (`pin`,
+  shown on the connection's card): a keyed hash of the connection's id, method, tenant and hosts, so a request file in
+  the public repository never names the tenant. The pin is compared in constant time, changes when the sealing key is
+  rotated, and both the current and old key's pin work during a rotation. A run (any attempt) is bound to the first
+  connection it used, and is capped at 3,000 calls and 500 MB.
+- **Bulk reads (step 2).** `wql_data` (a checked WQL query, every page; integer `limit` 1 to 10,000 and `offset`),
+  `wql_meta` (data sources, one source, its `fields` or `dataSourceFilters`; ids are one plain segment) and
+  `report_data` (a custom report as JSON) pass Workday's body through as text, at most 5 MB per call, with the
+  broker's own headers only. Every path is encoded and checked against its fixed shape before the one GET. A report's
+  owner is the connection's **report owner** setting: the job sends only `{{tenant:report_owner}}` (or that same
+  name), never another owner. Bytes are counted per run.
+- **Read-only, enforced.** Only these read tools and `wql`, `rest`, `report` and `soap_get` exist. Arguments pass the shared rules
+  (`tenant_access/rules.mjs`), every URL is built from the connection's own services host, SOAP is a catalogue `Get_`
+  whose envelope the Worker builds (inner XML: `wd:` elements only, no declarations), and nothing sends PUT, PATCH,
+  DELETE or any other POST.
+- **Logged.** Every call writes one log line (run, attempt, workflow, commit, actor pseudonym, connection, tool,
+  source name, outcome, row count; no query text, data or token), and the registry keeps one row per run attempt with
+  its calls, rows and refusals.
+- **Replies hold tenant data.** A job's logs are public: the client must never print rows. Replies are `no-store`.
+- Refusals are fixed codes: `unauthorized`, `bad_request`, `not_eligible`, `method_not_served`,
+  `not_allowed_for_workflow`, `tenant_mismatch`, `run_bound_to_other_connection`, `run_call_cap`, `run_byte_cap`,
+  `rule`, `too_large`, `workday_error` (with Workday's HTTP status, never its text), `workday_sign_in_failed`.
+
+**The job side** is `tenant_access/broker.py` (stdlib). It prints nothing; errors carry the HTTP status and the
+broker's fixed code only. The OIDC token is reused for at most 4 minutes and kept in memory. A 401 or 403 stops the job
+without a retry; only 502 and 503 are retried, with a capped backoff. **Capture** uses it when a request names
+`connection` and `pin` (capture/README.md): `capture.yml`'s route job picks `capture-broker` (environment
+`tenant-read`, permissions `id-token: write` and `contents: read`, no secret) for such a request and the old
+`tenant-write` job only for a request without them. A broker refusal fails the run; nothing falls back to the
+secrets. security/tests/test_broker_jobs.py holds these rules.
+
+Owner setup, once: create the GitHub environment `tenant-read` limited to `main` (it holds no secret; done
+2026-12-05), add a service-account connection here (an API Client for Integrations backed by an Integration System
+User), set its report owner and tick the jobs it serves. Until that connection exists, broker requests fail closed
+with `not_eligible`. Once capture runs through it, `WORKDAY_REFRESH_TOKEN` is no longer needed by capture; the owner
+deletes secrets by hand once every job has moved (migrate, migrate-sync and tenant-daily follow).
+
 ## What a connection does not do
 
 - It does not switch writes on. Writes still need the tenant on `WRITE_TENANTS` and every guard in mcp/LIVE.md and
@@ -182,9 +240,7 @@ in its Authorise section and save. The card then shows its connector URL, `<site
 
 ## Follow-ups
 
-- **CONN-002 broker for GitHub Actions.** Stage 2 jobs (capture, tenant build, migrate, daily) ask the Worker for a
-  short-lived access token for a named connection. They prove who they are with GitHub's OIDC token (this repository,
-  main, environment `tenant-write`). Only API Client for Integrations and ISU connections are served, never an
-  Authorise one. The refresh token never leaves the Worker, and `MIGRATE_SETTINGS` and `WORKDAY_REFRESH_TOKEN` can
-  then go. The design is agreed with the Security thread first.
+- **CONN-002 next steps.** Capture is on the broker (step 2); migrate, migrate-sync and tenant-daily move to
+  `tenant-read` and the broker next; ISU connections (SOAP and reports) after that. The owner then gets the list of GitHub
+  secrets that can go.
 - **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.

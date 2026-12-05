@@ -1,0 +1,85 @@
+Business process,Order,Step,Who,Condition,Notes
+customer_contract_event,1,Initiate,LS Revenue Accountant,,"Distribution, licence and contract manufacturing agreements are keyed from the signed agreement"
+customer_contract_event,2,Approve,LS Controller,,
+customer_contract_event,3,Approve,LS CFO,Contract type is Licence and collaboration agreement or total value above 5000000 USD,
+customer_contract_amendment_event,1,Initiate,LS Revenue Accountant,,
+customer_contract_amendment_event,2,Approve,LS Controller,Amendment changes contract prices that drive chargebacks,
+billing_schedule_event,1,Initiate,LS Billing Specialist,,
+billing_schedule_event,2,Approve,LS Revenue Accountant,,
+revenue_recognition_schedule_event,1,Initiate,LS Revenue Accountant,,
+revenue_recognition_schedule_event,2,Approve,LS Controller,Schedule differs from the contract line's default treatment,
+recognize_revenue,1,Initiate,LS Revenue Accountant,,
+customer_invoice_event,1,Initiate,LS Billing Specialist,,
+customer_invoice_event,2,Approve,LS Revenue Accountant,"Chargeback or return credit note, or a manual invoice",
+customer_invoice_event,3,Approve,LS Controller,Credit note above 50000 USD,
+customer_payment_event,1,Initiate,LS Collections Specialist,,
+customer_payment_application_event,1,Initiate,LS Collections Specialist,,Wholesaler deductions are matched to validated chargeback credits
+bad_debt_write_off_event,1,Initiate,LS Collections Specialist,,
+bad_debt_write_off_event,2,Approve,LS Controller,,
+bad_debt_write_off_event,3,Approve,LS CFO,Write-off above 50000 USD,
+supplier_invoice_event,1,Initiate,LS AP Specialist,,
+supplier_invoice_event,2,Approve,LS Cost Center Manager,,
+supplier_invoice_event,3,Approve,LS Clinical Finance,Spend category is LS_SC_CRO or LS_SC_SITES,Checked against the study budget and the open clinical accrual
+supplier_invoice_event,4,Approve,LS Controller,Invoice above 250000 USD,
+settlement_run_event,1,Initiate,LS AP Specialist,,
+settlement_run_event,2,Approve,LS Controller,,
+accounting_journal_event,1,Initiate,LS Accountant,,
+accounting_journal_event,2,Approve,LS Controller,,Separation of duties: set on the process so the initiator cannot approve their own journal
+accounting_journal_intercompany_event,1,Initiate,LS Accountant,,
+accounting_journal_intercompany_event,2,Approve,LS Controller,,
+accounting_center_detailed_journal_approval_event,1,Approve,LS Clinical Finance,Batch from LS_JS_CRO,Clinical operations confirmed the CRO file before it was sent
+accounting_center_detailed_journal_approval_event,2,Approve,LS Accountant,Batch from LS_JS_ERP or LS_JS_GTN fails a control total,
+revaluation_run_event,1,Initiate,LS Accountant,,
+cta_run_event,1,Initiate,LS Accountant,,
+consolidation,1,Initiate,LS Controller,,
+account_certification_event,1,Initiate,LS Accountant,,
+account_certification_event,2,Approve,LS Controller,,
+period_close_event,1,Initiate,LS Controller,,
+asset_registration_event,1,Initiate,LS Accountant,,
+depreciate_assets,1,Initiate,LS Accountant,,
+prepaid_spend_amortization_event,1,Initiate,LS Accountant,,
+bank_statement_load,1,Initiate,LS Finance Integrations,,
+bank_reconciliation,1,Initiate,LS Accountant,,
+ledger_account_event,1,Initiate,LS Finance Setup Admin,,
+ledger_account_event,2,Approve,LS Controller,,
+customer_event,1,Initiate,LS Billing Specialist,,
+customer_event,2,Approve,LS Controller,Customer category is Licensing partner or payment terms are longer than Net 30,
+create_project,1,Initiate,LS Clinical Finance,,"Study projects carry company, cost center, compound, phase and R&D tax treatment"
+create_project,2,Approve,LS Controller,Project is capital (its costs go to the balance sheet),
+create_project,3,Approve,LS Tax Manager,R&D tax treatment is Qualifying,Confirms the claim treatment before costs are booked
+create_project,4,Approve,LS CFO,Study budget above 20000000 USD,
+create_position,1,Initiate,LS Manager,,
+create_position,2,Approve,LS HR Partner,,
+create_position,3,Approve,LS CFO,Position is outside the approved headcount plan,
+hire,1,Initiate,LS HR Partner,,Starts from an accepted offer or by hand for a conversion
+hire,2,Approve,LS Compensation Partner,Proposed pay is above the midpoint of the grade,
+hire,3,To do,LS People Integrations,,Background and debarment checks ordered from the vendor; the hire cannot complete until the result is clear
+hire,4,To do,LS Learning Administrator,Job profile carries a GxP classification other than LS_JCL_NONE,Curriculum assigned from the training matrix and the plant or study access request held until it is complete
+propose_compensation_hire,1,Approve,LS Compensation Partner,Pay outside the grade range or a sign-on bonus,
+onboarding,1,To do,LS Manager,,Onboarding plan assigned by audience; GxP courses come from the training matrix
+change_job,1,Initiate,LS Manager,,
+change_job,2,Approve,LS HR Partner,,
+change_job,3,Approve,LS Compensation Partner,Grade changes or pay goes outside the new range,
+change_job,4,To do,LS Learning Administrator,The new job profile has different GxP classifications,New curriculum assigned; the worker keeps their old qualifications but may not do the new regulated tasks until trained
+change_job,5,To do,LS Quality Assurance,New job profile is Qualified Person or QPPV,Regulator notified before the person acts in the role
+propose_compensation_change,1,Initiate,LS Manager,,
+propose_compensation_change,2,Approve,LS Compensation Partner,,
+propose_compensation_change,3,Approve,LS CFO,Increase above 15%,
+request_one_time_payment,1,Initiate,LS Manager,,Spot bonuses and on-call payments
+request_one_time_payment,2,Approve,LS Compensation Partner,,
+request_time_off,1,Initiate,LS Manager,,"Employees start it for themselves through the delivered Employee As Self initiator; this row adds managers, who can request for their team"
+request_time_off,2,Approve,LS Manager,"More than 5 consecutive days, or a shift worker whose crew would fall below minimum staffing",
+place_worker_on_leave,1,Initiate,LS Absence Partner,,
+place_worker_on_leave,2,Approve,LS HR Partner,,
+return_from_leave,1,Initiate,LS Absence Partner,,GxP qualifications that lapsed during the leave are reassigned before the worker resumes regulated tasks
+performance_review,1,Initiate,LS HR Partner,,"Launched for the annual, probation, qualification sign-off and 30-day templates"
+performance_review,2,Review,LS Manager,,
+manage_goals,1,Initiate,LS Manager,,
+contract_contingent_worker,1,Initiate,LS Manager,,
+contract_contingent_worker,2,Approve,LS HR Partner,,Contract end date and supplier are required
+contract_contingent_worker,3,Approve,LS Quality Assurance,Worker type is Agency operator or CRO functional service provider,GMP induction or GCP certificate confirmed before site or system access
+end_contingent_worker_contract,1,Initiate,LS Manager,,
+termination,1,Initiate,LS HR Partner,,"Managers ask through the HR partner; involuntary reasons need legal review in the UK and Ireland, and consultation under the plant agreement for operators"
+termination,2,Approve,LS Compensation Partner,Severance above notice pay,
+termination,3,To do,LS Quality Assurance,Job profile is Qualified Person or QPPV,Successor named on the licence or authorisation before the last day
+offboarding,1,To do,LS People Integrations,,"Accounts removed, badge and classified area access ended, final pay sent to the payroll provider; training records kept for the retention period"

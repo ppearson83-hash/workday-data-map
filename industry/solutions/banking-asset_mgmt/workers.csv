@@ -1,0 +1,16 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+AM_EMP_0001,Avery,Example,GB,2027-01-04,New hire,AM_SUP_CEO,AM_POS_0001,AM_JP_CEO,AM_LOC_LON,Regular,Full time
+AM_EMP_0002,Blake,Sample,GB,2027-01-05,New hire,AM_SUP_CIO,AM_POS_0002,AM_JP_CIO,AM_LOC_LON,Regular,Full time
+AM_EMP_0003,Casey,Placeholder,GB,2027-01-06,New hire,AM_SUP_EQ,AM_POS_0003,AM_JP_LEADPM,AM_LOC_LON,Regular,Full time
+AM_EMP_0004,Devon,Testperson,GB,2027-01-07,New hire,AM_SUP_EQ,AM_POS_0004,AM_JP_PM,AM_LOC_LON,Regular,Full time
+AM_EMP_0005,Emery,Example,GB,2027-01-08,New hire,AM_SUP_EQ,AM_POS_0005,AM_JP_GRAD,AM_LOC_LON,Fixed term,Full time
+AM_EMP_0006,Finley,Sample,GB,2027-01-09,New hire,AM_SUP_DEAL,AM_POS_0006,AM_JP_DEALER,AM_LOC_LON,Regular,Full time
+AM_EMP_0007,Gray,Placeholder,LU,2027-01-10,New hire,AM_SUP_PC,AM_POS_0007,AM_JP_PCASSOC,AM_LOC_LUX,Regular,Full time
+AM_EMP_0008,Harper,Testperson,LU,2027-01-11,New hire,AM_SUP_MANCO,AM_POS_0008,AM_JP_CONDOFF,AM_LOC_LUX,Regular,Full time
+AM_EMP_0009,Indigo,Example,DE,2027-01-12,New hire,AM_SUP_WHOLESALE_EU,AM_POS_0009,AM_JP_WHOLESALE,AM_LOC_FRA,Regular,Full time
+AM_EMP_0010,Jordan,Sample,US,2027-01-13,New hire,AM_SUP_US,AM_POS_0010,AM_JP_RELMGR,AM_LOC_NYC,Regular,Full time
+AM_EMP_0011,Kai,Placeholder,GB,2027-01-14,New hire,AM_SUP_COMPL,AM_POS_0011,AM_JP_CCO,AM_LOC_LON,Regular,Full time
+AM_EMP_0012,Logan,Testperson,LU,2027-01-15,New hire,AM_SUP_FEES,AM_POS_0012,AM_JP_FEEACCT,AM_LOC_LUX,Regular,Full time
+AM_EMP_0013,Morgan,Example,GB,2027-01-18,New hire,AM_SUP_ACCT,AM_POS_0013,AM_JP_CONTROLLER,AM_LOC_LON,Regular,Full time
+AM_EMP_0014,Noel,Sample,GB,2027-01-19,New hire,AM_SUP_PEOPLE,AM_POS_0014,AM_JP_REWARD,AM_LOC_REMOTE_UK,Regular,Part time
+AM_EMP_0015,Parker,Placeholder,LU,2027-01-20,New hire,AM_SUP_MANCO,AM_POS_0015,AM_JP_CONDOFF,AM_LOC_LUX,Regular,Full time

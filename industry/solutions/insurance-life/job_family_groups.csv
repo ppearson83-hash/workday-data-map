@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+LIFE_JFG_ACT,Actuarial and risk,"Actuarial, risk and compliance jobs, most of them regulated roles.",LIFE_JF_ACT;LIFE_JF_RISK,2000-01-01,no
+LIFE_JFG_OPS,Insurance operations,"Underwriting, claims and policy servicing.",LIFE_JF_UW;LIFE_JF_CLAIMS;LIFE_JF_POLSVC,2000-01-01,no
+LIFE_JFG_DIST,Distribution,"Agents, advisers and marketing.",LIFE_JF_AGENCY;LIFE_JF_MKT,2000-01-01,no
+LIFE_JFG_CORP,Corporate,"Finance, investments, people, technology, legal and the executive.",LIFE_JF_FIN;LIFE_JF_INV;LIFE_JF_PEOPLE;LIFE_JF_TECH;LIFE_JF_LEGAL;LIFE_JF_EXEC,2000-01-01,no

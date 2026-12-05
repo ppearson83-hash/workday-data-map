@@ -1,0 +1,4 @@
+Notice period ID,Country,Length,Notes
+MFG_NT_US,US,Two weeks requested from salaried staff; none for at-will hourly,Agreement layoffs: one week notice or pay in lieu; recall rights for 12 months
+MFG_NT_UK_HOURLY,GB,1 week per complete year of service up to 12 weeks,Statutory minimum; collective consultation applies to 20 or more redundancies
+MFG_NT_UK_STAFF,GB,"1 month (S1-S3), 3 months (S4 and managers)",Statutory minimum applies if longer

@@ -1,0 +1,5 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+XRE_LOC_HAM,Example Re Hamilton,Business site,Headquarters,Standard_Hours_40,Atlantic/Bermuda,en_US,USD,1 Example Wharf,Floor 4,Hamilton,,HM 11,BM,no
+XRE_LOC_LON,Example Re London,Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,10 Placeholder Lane,,London,,EC3M 1AA,GB,no
+XRE_LOC_ZRH,Example Re Zurich,Business site,Regional office,Standard_Hours_40,Europe/Zurich,de_CH,CHF,20 Musterstrasse,,Zurich,ZH,8002,CH,no
+XRE_LOC_NYC,Example Re New York,Business site,Regional office,Standard_Hours_40,America/New_York,en_US,USD,200 Sample Street,Floor 30,New York,NY,10005,US,no

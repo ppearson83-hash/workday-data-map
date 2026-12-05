@@ -1,0 +1,10 @@
+Reason ID,Name,Voluntary,Regretted by default
+HC_TR_RESIGN_CAREER,Resignation: career move,Yes,Yes
+HC_TR_RESIGN_TRAVEL,Resignation: left for travel or agency nursing,Yes,Yes
+HC_TR_RESIGN_PERSONAL,Resignation: personal reasons,Yes,No
+HC_TR_RETIRE,Retirement,Yes,No
+HC_TR_LICENCE,Involuntary: licence or certification lapsed,No,No
+HC_TR_CONDUCT,Involuntary: conduct or patient safety,No,No
+HC_TR_PERFORMANCE,Involuntary: performance,No,No
+HC_TR_PRN_INACTIVE,Per diem: did not meet the minimum shifts,No,No
+HC_TR_END_FIXED,End of fixed term,No,No

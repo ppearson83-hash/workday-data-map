@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+UTIL_CCH_ALL,All cost centers,,,
+UTIL_CCH_OM,Operations and maintenance,UTIL_CCH_ALL,UTIL_CC_GENOPS;UTIL_CC_HYDROOPS;UTIL_CC_TRANS;UTIL_CC_SYSCTRL;UTIL_CC_DISTN;UTIL_CC_DISTS;UTIL_CC_GASOPS;UTIL_CC_WATEROPS;UTIL_CC_ENG;UTIL_CC_FLEET,Operations and maintenance
+UTIL_CCH_CUST,Customer accounts and service,UTIL_CCH_ALL,UTIL_CC_CUSTOPS,Customer accounts and service
+UTIL_CCH_AG,Administrative and general,UTIL_CCH_ALL,UTIL_CC_SAFETY;UTIL_CC_REG;UTIL_CC_FIN;UTIL_CC_PEOPLE;UTIL_CC_IT;UTIL_CC_EXEC,Administrative and general

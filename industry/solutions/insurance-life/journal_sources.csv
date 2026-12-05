@@ -1,0 +1,9 @@
+Journal source ID,Name,Feed,Grain,Integration
+LIFE_JS_POLICY,Policy administration system premiums and benefits,"Premiums due and collected, death claims, surrenders, policy loans and commissions earned","One line per product, issue-year cohort, channel and transaction type per day",LIFE_INT_PAS
+LIFE_JS_RESERVES,Actuarial valuation reserves,"Future policy benefit reserves, market risk benefits, DAC, IBNR and the IFRS 17 measurement","One line per product, cohort, account and book code per quarter (monthly for IBNR)",LIFE_INT_VALUATION
+LIFE_JS_SEPACCT,Separate account and unit pricing,"Fund values, policyholder deposits and withdrawals, and fund charges",One line per fund and product per day,LIFE_INT_UNITPRICE
+LIFE_JS_INVEST,Investment accounting,"General account income, amortisation, realised gains and fair value changes",Summarised by asset class and company per month,LIFE_INT_INVEST
+LIFE_JS_REINS,Reinsurance administration,"Ceded premiums, reserve credits and recoveries","One line per treaty, underwriting year and product per month",LIFE_INT_REINS
+LIFE_JS_COMMISSION,Commission system,Commissions and chargebacks for independent agents and advisers,"One line per channel, product and cohort per week",LIFE_INT_COMMISSION
+LIFE_JS_MANUAL,Manual journals,Accruals and reclassifications keyed by accountants,Line level,
+LIFE_JS_CONSOL,Consolidation adjustments,Manual entries in the eliminations company,Line level,

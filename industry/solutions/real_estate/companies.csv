@@ -1,0 +1,6 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+RE_CO_REIT,Example Estates REIT Inc,1000,USD,US,RE_FY_CAL,RE_CH_GROUP,Listed parent and US property owner: holds the office and industrial properties and the development site; elects REIT tax status
+RE_CO_MGMT,Example Estates Management LLC,1100,USD,US,RE_FY_CAL,RE_CH_GROUP,"Taxable REIT subsidiary: employs the US property, leasing and building staff and charges management and leasing fees to the owning companies and the fund"
+RE_CO_UK,Example Estates UK Ltd,2000,GBP,GB,RE_FY_CAL,RE_CH_GROUP,UK property owner and employer of the UK team: two London office buildings and a logistics park held through a joint venture; IFRS with investment property at fair value
+RE_CO_FUND3,Example Estates Value-Add Fund III LP,3000,USD,US,RE_FY_CAL,RE_CH_GROUP,Closed-end fund with outside limited partners: owns the residential and retail properties; the REIT is general partner and asset manager and holds a 20% interest
+RE_CO_ELIM,Example Estates Eliminations,9000,USD,US,RE_FY_CAL,RE_CH_GROUP,"Consolidation entries only: management and leasing fees, intercompany loans and the outside partners' share of the fund"

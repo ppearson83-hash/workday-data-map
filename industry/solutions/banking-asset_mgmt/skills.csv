@@ -1,0 +1,12 @@
+Skill ID,Name,Category,Job families
+AM_SK_PORTCON,Portfolio construction,Investment,AM_JF_PM
+AM_SK_EQRESEARCH,Fundamental equity research,Investment,AM_JF_RESEARCH;AM_JF_PM
+AM_SK_CREDIT,Credit analysis,Investment,AM_JF_RESEARCH;AM_JF_PM;AM_JF_RISK
+AM_SK_BESTEX,Best execution and trading,Investment,AM_JF_DEAL
+AM_SK_STEWARD,Stewardship and sustainability disclosures,Investment,AM_JF_PM;AM_JF_RESEARCH;AM_JF_PRODUCT
+AM_SK_CLIENTREP,Client and fund reporting,Distribution,AM_JF_DIST;AM_JF_INVOPS
+AM_SK_FAIRVALUE,Fair value and product governance,Distribution,AM_JF_PRODUCT;AM_JF_COMPL
+AM_SK_NAVOVERSIGHT,Fund valuation and administrator oversight,Operations,AM_JF_INVOPS;AM_JF_FEES
+AM_SK_FEECALC,Management and performance fee calculation,Finance,AM_JF_FEES;AM_JF_ACCT
+AM_SK_REGCAP,Regulatory capital and liquidity assessment,Finance,AM_JF_TREAS;AM_JF_RISK
+AM_SK_REMCODE,Remuneration rules for regulated firms,People,AM_JF_PEOPLE;AM_JF_LEGAL

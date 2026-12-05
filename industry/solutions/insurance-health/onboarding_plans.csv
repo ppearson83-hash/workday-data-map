@@ -1,0 +1,10 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+HLT_OB_ALL,Everyone: first 90 days,All new employees,Before day 1,"Background check and exclusion list screening clear; laptop shipped, accounts created",HR partner
+HLT_OB_ALL,Everyone: first 90 days,All new employees,Day 1,Code of conduct attestation; right-to-work check,New hire
+HLT_OB_ALL,Everyone: first 90 days,All new employees,Week 1,HIPAA privacy and security training complete before any access to member data,New hire
+HLT_OB_ALL,Everyone: first 90 days,All new employees,Day 90,Compliance programme and fraud waste and abuse training complete (government contract deadline),New hire
+HLT_OB_CLINICAL,Clinical reviewers,"Nurses, physicians and pharmacists",Before first review,"Licence verified with the issuing board; review criteria training and inter-rater reliability test passed",Clinical manager
+HLT_OB_CLINICAL,Clinical reviewers,"Nurses, physicians and pharmacists",Week 4,Shadow an on-call weekend before joining the rota,Clinical manager
+HLT_OB_SALES,Licensed sales,Senior plan sales and group account executives,Before first sale,Producer licence verified and appointed in every state they sell in; yearly plan certification passed,Sales manager
+HLT_OB_SERVICE,Member services,Member services and enrolment,Weeks 1 to 6,Classroom training then two weeks of supervised calls before taking calls alone,Member services manager
+HLT_OB_MNL,Manila centre,Manila employees,Week 1,Philippine data privacy training and the clearance certificate from the national police,New hire

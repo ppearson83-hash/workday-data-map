@@ -1,0 +1,5 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+IB_CO_UK,Example Risk Partners Ltd,1000,GBP,GB,IB_FY_CAL,IB_CH_GROUP,Parent and UK broker: retail commercial broking and London market wholesale placing; holds client money in a statutory trust
+IB_CO_US,Example Specialty Underwriting LLC,2000,USD,US,IB_FY_CAL,IB_CH_GROUP,Managing general agent: binds excess and surplus property and professional liability under carriers' binding authorities; holds premium in fiduciary trust accounts by state
+IB_CO_CELL,Example Cell Insurance PCC Ltd,3000,USD,BM,IB_FY_CAL,IB_CH_GROUP,Protected cell company: rents cells to clients' captive programmes and is the only company in the group that carries insurance risk; reports under IFRS 17
+IB_CO_ELIM,Example Risk Partners Eliminations,9000,GBP,GB,IB_FY_CAL,IB_CH_GROUP,"Consolidation only: eliminates the captive management fee, intercompany commission and the cell premium the broker places"

@@ -1,0 +1,7 @@
+Book code ID,Name,Basis,Companies,What goes in it
+LIFE_BK_PRIMARY,Primary (US GAAP with LDTI),Primary,LIFE_CO_US;LIFE_CO_UK;LIFE_CO_SVC;LIFE_CO_ELIM,Every operational transaction and the LDTI reserves; group reporting basis
+LIFE_BK_IFRS17,IFRS 17 adjustments,Adjustment,LIFE_CO_UK;LIFE_CO_US,"Replaces US GAAP reserves and DAC with the IFRS 17 liability for remaining coverage, contractual service margin, risk adjustment for non-financial risk and liability for incurred claims (accounts 2070 to 2090)"
+LIFE_BK_STAT,Statutory adjustments (US statutory and UK solvency),Adjustment,LIFE_CO_US;LIFE_CO_UK,"Statutory reserves, non-admitted assets and the interest maintenance reserve for the US filing; technical provisions for the UK solvency return"
+LIFE_BK_LOCAL,Local GAAP adjustments,Adjustment,LIFE_CO_SVC,Differences for the services company's own statutory accounts
+LIFE_BK_TAX,Tax adjustments,Adjustment,LIFE_CO_US;LIFE_CO_UK;LIFE_CO_SVC;LIFE_CO_ELIM,Tax reserves and DAC tax capitalisation for the US life insurance company return
+LIFE_BK_MGMT,Management adjustments,Adjustment,LIFE_CO_US;LIFE_CO_UK;LIFE_CO_SVC;LIFE_CO_ELIM,Embedded value and new business margin views for the board

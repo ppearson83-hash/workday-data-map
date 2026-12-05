@@ -1,0 +1,6 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+BANK_LH_GROUP,Example Harbour Bank all sites,Location hierarchy,Global region,,,,,
+BANK_LH_UK,Example Harbour Bank United Kingdom,Location hierarchy,Region,BANK_LH_GROUP,,,,
+BANK_LH_UK_BRANCH,UK branch network,Location hierarchy,Area,BANK_LH_UK,,,,
+BANK_LH_UK_OFFICE,UK offices and contact centres,Location hierarchy,Area,BANK_LH_UK,,,,
+BANK_LH_IE,Example Harbour Bank Ireland,Location hierarchy,Region,BANK_LH_GROUP,,,,

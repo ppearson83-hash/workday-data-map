@@ -1,0 +1,31 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+AM_JP_CEO,AM_JP_CEO,Chief Executive Officer,Runs the group; UK senior manager function for the chief executive.,AM_JF_EXEC,Chief executive,AM_JC_SUPPORT,no,2000-01-01,no
+AM_JP_CIO,AM_JP_CIO,Chief Investment Officer,Leads the investment teams; UK senior manager function as an executive director and material risk taker.,AM_JF_PM,Executive vice president,AM_JC_FRONT,no,2000-01-01,no
+AM_JP_CFO,AM_JP_CFO,Chief Financial Officer,"Leads finance, treasury and regulatory reporting; material risk taker and certification function (a senior manager function only if appointed an executive director).",AM_JF_ACCT,Executive vice president,AM_JC_SUPPORT,no,2000-01-01,no
+AM_JP_CCO,AM_JP_CCO,Head of Compliance,Oversees compliance; UK senior manager function for compliance oversight.,AM_JF_COMPL,Director,AM_JC_CONTROL,no,2000-01-01,no
+AM_JP_MLRO,AM_JP_MLRO,Money Laundering Reporting Officer,Receives and reports suspicions of money laundering; UK senior manager function.,AM_JF_COMPL,Director,AM_JC_CONTROL,no,2000-01-01,no
+AM_JP_CRO,AM_JP_CRO,Chief Risk Officer,"Owns the risk framework, the capital and liquidity assessment and the credit loss estimate.",AM_JF_RISK,Director,AM_JC_CONTROL,no,2000-01-01,no
+AM_JP_CONDOFF,AM_JP_CONDOFF,Conducting Officer,Runs the Luxembourg management company day to day with a second conducting officer; approved by the Luxembourg regulator before taking up the role.,AM_JF_PRODUCT,Director,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_LEADPM,AM_JP_LEADPM,Lead Portfolio Manager,Leads an investment strategy and its team; certification function and material risk taker.,AM_JF_PM,Director,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_PM,AM_JP_PM,Portfolio Manager,Manages fund and mandate portfolios within their limits; certification function.,AM_JF_PM,Individual contributor,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_ANALYST,AM_JP_ANALYST,Investment Analyst,Researches companies and issuers and recommends investments to the portfolio managers.,AM_JF_RESEARCH,Individual contributor,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_GRAD,AM_JP_GRAD,Graduate Investment Analyst,Two-year graduate programme rotating through research and portfolio management; fixed term.,AM_JF_RESEARCH,Individual contributor,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_PCASSOC,AM_JP_PCASSOC,Private Credit Associate,Originates and monitors private credit loans; shares in carried interest.,AM_JF_PM,Individual contributor,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_DEALER,AM_JP_DEALER,Dealer,Executes orders for the portfolio managers and evidences best execution; certification function.,AM_JF_DEAL,Individual contributor,AM_JC_FRONT,yes,2000-01-01,no
+AM_JP_RELMGR,AM_JP_RELMGR,Institutional Relationship Manager,Wins and looks after pension scheme and endowment clients; certification function where based in the UK.,AM_JF_DIST,Individual contributor,AM_JC_CLIENT,yes,2000-01-01,no
+AM_JP_WHOLESALE,AM_JP_WHOLESALE,Wholesale Sales Director,Covers fund platforms and wealth managers in a region.,AM_JF_DIST,Director,AM_JC_CLIENT,yes,2000-01-01,no
+AM_JP_CLIENTSVC,AM_JP_CLIENTSVC,Client Service Associate,Answers client queries and produces client reports.,AM_JF_DIST,Individual contributor,AM_JC_CLIENT,yes,2000-01-01,no
+AM_JP_PRODGOV,AM_JP_PRODGOV,Product Governance Manager,"Runs the fair value assessments, share class reviews and fund launch approvals.",AM_JF_PRODUCT,Manager,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_INVOPS,AM_JP_INVOPS,Investment Operations Analyst,"Settles trades, oversees the administrator and transfer agent and clears the dealing account.",AM_JF_INVOPS,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_ENGINEER,AM_JP_ENGINEER,Software Engineer,Builds and runs the investment data platform.,AM_JF_TECH,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_RISKANALYST,AM_JP_RISKANALYST,Investment Risk Analyst,"Measures fund risk, liquidity and limit breaches.",AM_JF_RISK,Individual contributor,AM_JC_CONTROL,yes,2000-01-01,no
+AM_JP_COMPLOFF,AM_JP_COMPLOFF,Compliance Officer,"Monitors trading, personal dealing, gifts and the certification register.",AM_JF_COMPL,Individual contributor,AM_JC_CONTROL,yes,2000-01-01,no
+AM_JP_CONTROLLER,AM_JP_CONTROLLER,Financial Controller,Owns the close and the accounting policies.,AM_JF_ACCT,Director,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_GLACCT,AM_JP_GLACCT,Financial Accountant,Posts journals and reconciles accounts.,AM_JF_ACCT,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_AP,AM_JP_AP,Accounts Payable Specialist,"Processes supplier invoices, rebates and payments.",AM_JF_ACCT,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_FEEACCT,AM_JP_FEEACCT,Fee Accountant,"Sets up management agreements, checks fee accruals against assets under management and recognises revenue.",AM_JF_FEES,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_FEEBILL,AM_JP_FEEBILL,Fee Billing Specialist,Invoices funds and mandate clients and applies their payments.,AM_JF_FEES,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_TREASURY,AM_JP_TREASURY,Treasury and Regulatory Reporting Manager,"Manages seed capital, bridge loans and hedges and prepares the capital and liquidity returns.",AM_JF_TREAS,Manager,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_HRBP,AM_JP_HRBP,People Partner,Advises managers on people matters.,AM_JF_PEOPLE,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_REWARD,AM_JP_REWARD,Reward Manager,"Runs the pay review, the material risk taker list and deferred awards under the remuneration rules.",AM_JF_PEOPLE,Manager,AM_JC_SUPPORT,yes,2000-01-01,no
+AM_JP_COUNSEL,AM_JP_COUNSEL,Legal Counsel,Drafts fund documents and client agreements.,AM_JF_LEGAL,Individual contributor,AM_JC_SUPPORT,yes,2000-01-01,no

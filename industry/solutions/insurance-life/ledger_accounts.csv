@@ -1,0 +1,135 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Cash - operating account,Asset,LIFE_S_CASH,,D6,One per bank account; bank statements reconcile against it
+1010,Cash - premium collections account,Asset,LIFE_S_CASH,,D6,"Direct debit, card and lockbox premium receipts land here before the policy administration system applies them"
+1020,Cash - benefits and claims disbursement account,Asset,LIFE_S_CASH,,D6,"Death claims, surrenders and annuity payments instructed by the policy administration system"
+1030,Cash - payroll account,Asset,LIFE_S_CASH,,D6,
+1050,Cash in transit,Asset,LIFE_S_CASH,,D6,Payments sent but not yet on the statement
+1100,Fixed maturity securities - available for sale,Asset,LIFE_S_INVEST,,D6,General account bonds from the investment accounting system; fair value changes go to 3020
+1110,Commercial mortgage loans,Asset,LIFE_S_INVEST,,D6,
+1120,Policy loans,Asset,LIFE_S_INVEST,Product;Line of business,D6,Loans to policyholders against the cash value of whole and universal life policies; interest capitalised on the anniversary
+1130,Accrued investment income,Asset,LIFE_S_INVEST,,D6,
+1140,Short-term investments,Asset,LIFE_S_INVEST,,D6,
+1200,Premiums receivable,Asset,LIFE_S_AR,Product;Line of business;Distribution channel,D6,Premiums due and unpaid within the grace period; the policy administration system holds the policy detail
+1210,Accounts receivable - group schemes and administration fees,Asset,LIFE_S_AR,Customer;Customer contract,D6,Control account for customer invoices to employers on group life schemes
+1220,Expected credit loss allowance,Asset,LIFE_S_AR,Customer,D5,Contra asset on scheme and fee receivables
+1230,Unapplied customer cash,Asset,LIFE_S_AR,Customer,D6,Contra asset until scheme payments are matched to invoices
+1240,Other receivables,Asset,LIFE_S_AR,,D6,
+1300,Reinsurance recoverable on paid benefits,Asset,LIFE_S_REINS,Reinsurance treaty;Underwriting year;Product,D6,"Reinsurers' share of death claims paid, billed monthly through the reinsurance administration system"
+1310,Reinsurance recoverable on policy reserves,Asset,LIFE_S_REINS,Reinsurance treaty;Underwriting year;Product,D5,"Ceded share of future policy benefit reserves, from the valuation system"
+1400,Deferred acquisition costs,Asset,LIFE_S_DAC,Product;Issue year cohort;Line of business,D5,"First-year commission, underwriting and issue costs deferred by product and issue-year cohort; amortised on a constant level basis over the expected term (LDTI)"
+1420,Prepaid expenses,Asset,LIFE_S_DAC,Cost center;Spend category,D5,Amortised through prepaid spend schedules
+1500,Separate account assets,Asset,LIFE_S_SA,Fund;Product,D3,"Variable annuity fund assets held for policyholders, valued daily from the unit pricing feed"
+1510,Unit-linked fund assets,Asset,LIFE_S_SA,Fund;Product,D3,UK pension fund units held to match unit-linked liabilities
+1600,Computer equipment,Asset,LIFE_S_NCA,Cost center,D5,Business assets register
+1610,Accumulated depreciation - computer equipment,Asset,LIFE_S_NCA,Cost center,D5,
+1620,Furniture and leasehold improvements,Asset,LIFE_S_NCA,Cost center,D5,
+1630,Accumulated depreciation - furniture and leasehold,Asset,LIFE_S_NCA,Cost center,D5,
+1640,Capitalised software - policy administration and valuation platforms,Asset,LIFE_S_NCA,Cost center;Project,D5,Project time and supplier cost capitalised while a platform is built
+1650,Accumulated amortisation - capitalised software,Asset,LIFE_S_NCA,Cost center;Project,D5,
+1660,Right-of-use assets,Asset,LIFE_S_NCA,Cost center,D3,Office leases
+1670,Accumulated depreciation - right-of-use assets,Asset,LIFE_S_NCA,Cost center,D3,
+1680,Deferred tax asset,Asset,LIFE_S_NCA,,D3,
+1700,Intercompany receivable,Asset,LIFE_S_IC_A,Intercompany affiliate,D8,Cleared by intercompany settlement each month
+1710,Investment in subsidiaries,Asset,LIFE_S_IC_A,Intercompany affiliate,D8,Eliminated on consolidation
+2000,Future policy benefit reserves,Liability,LIFE_S_RES,Product;Issue year cohort;Line of business,D5,"Net premium reserve for term life by issue-year cohort, updated for actual experience each quarter with assumptions unlocked once a year (LDTI); participating whole life keeps its net level reserve and dividend accruals outside the assumption update"
+2010,Policyholder account balances,Liability,LIFE_S_RES,Product;Issue year cohort,D5,"Universal life and fixed annuity account values: deposits, interest credited, charges and withdrawals"
+2020,Market risk benefits,Liability,LIFE_S_RES,Product;Issue year cohort;Fund,D5,Guaranteed minimum death and withdrawal benefits on variable annuities at fair value; own-credit changes go to other comprehensive income
+2030,Outstanding claims reserve - death claims in course of settlement,Liability,LIFE_S_RES,Product;Line of business,D5,"Reported death claims not yet paid, case by case from the claims system"
+2040,Incurred but not reported reserve,Liability,LIFE_S_RES,Product;Line of business,D5,"Deaths that have happened but are not yet notified, set by the valuation actuary from reporting lag"
+2050,Unearned premium reserve,Liability,LIFE_S_RES,Product;Line of business,D5,Group life scheme premiums billed for cover periods that have not started
+2060,Premium suspense,Liability,LIFE_S_RES,Product,D6,Premiums received before the policy is issued or that cannot yet be applied
+2070,Liability for remaining coverage (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,Posted only in the IFRS 17 book code; best estimate of future cash flows for coverage still to come
+2080,Contractual service margin (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,"Unearned profit by group of contracts (portfolio, issue-year cohort, profitability); released as coverage units are provided"
+2085,Risk adjustment for non-financial risk (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Issue year cohort,D3,"Compensation for uncertainty in mortality, lapse and expense cash flows"
+2090,Liability for incurred claims (IFRS 17 book),Liability,LIFE_S_IFRS17,Product;Line of business,D3,
+2100,Separate account liabilities,Liability,LIFE_S_SAL,Fund;Product,D3,Equal and opposite to 1500: policyholders bear the investment risk
+2110,Unit-linked policyholder liabilities,Liability,LIFE_S_SAL,Fund;Product,D3,Equal and opposite to 1510
+2150,Ceded premium payable,Liability,LIFE_S_AP,Reinsurance treaty;Underwriting year;Product,D6,"Premiums owed to reinsurers under each treaty, settled quarterly net of recoveries"
+2160,Commission payable,Liability,LIFE_S_AP,Distribution channel;Product,D6,Commissions earned by independent agents and advisers and not yet paid; career agents are paid through payroll
+2170,Deferred revenue - group scheme administration fees,Liability,LIFE_S_AP,Customer;Customer contract;Revenue category;Sales item;Product;Line of business,D5,Scheme administration fees billed annually in advance and released ratably
+2200,Accounts payable,Liability,LIFE_S_AP,,D6,Control account for supplier invoices
+2210,Goods and services received not invoiced,Liability,LIFE_S_AP,Cost center;Spend category,D5,Receipt accruals
+2220,Accrued expenses,Liability,LIFE_S_AP,Cost center;Spend category,D5,
+2230,Accrued bonus,Liability,LIFE_S_AP,Cost center,D5,
+2240,Deferred bonus liability,Liability,LIFE_S_NCL,Cost center,D5,"Deferred awards for UK senior managers and material risk takers, vesting over three years and subject to malus"
+2250,Expense reports payable,Liability,LIFE_S_AP,,D6,
+2300,Premium taxes payable,Liability,LIFE_S_TAXL,,D8,"State premium tax on premiums the US insurer receives, accrued monthly and paid with the state returns"
+2310,Payroll taxes payable,Liability,LIFE_S_TAXL,,D6,
+2320,Pension contributions payable,Liability,LIFE_S_TAXL,,D6,
+2330,Net wages payable,Liability,LIFE_S_TAXL,,D6,
+2340,Income tax payable,Liability,LIFE_S_TAXL,,D8,
+2350,Lease liabilities - current,Liability,LIFE_S_AP,,D3,
+2360,Lease liabilities - non-current,Liability,LIFE_S_NCL,,D3,
+2370,Deferred tax liability,Liability,LIFE_S_NCL,,D3,
+2400,Intercompany payable,Liability,LIFE_S_IC_L,Intercompany affiliate,D8,
+3000,Share capital,Equity,LIFE_S_EQUITY,,D8,
+3010,Additional paid-in capital,Equity,LIFE_S_EQUITY,,D8,
+3020,Other comprehensive income - unrealised gains on securities,Equity,LIFE_S_EQUITY,,D3,Fair value changes on available-for-sale bonds
+3030,Other comprehensive income - discount rate and own credit (LDTI),Equity,LIFE_S_EQUITY,Product;Issue year cohort,D3,Effect of the upper-medium grade discount rate on reserves and own-credit changes on market risk benefits
+3100,Retained earnings,Equity,LIFE_S_EQUITY,,D8,Workday closes the income statement into this account
+3200,Cumulative translation adjustment,Equity,LIFE_S_EQUITY,,D8,Translation of the UK company
+4000,Premium income - individual life,Revenue,LIFE_S_REV,Product;Issue year cohort;Line of business;Distribution channel,D1,"Term and whole life premiums as they fall due, summarised by the policy administration system"
+4010,Premium income - group life schemes,Revenue,LIFE_S_REV,Customer;Customer contract;Revenue category;Sales item;Product;Line of business,D1,Billed to employers from customer contracts in Workday and earned over each month of cover
+4030,Ceded premiums - reinsurance,Revenue,LIFE_S_REV,Reinsurance treaty;Underwriting year;Product,D1,Contra revenue for premiums paid to reinsurers
+4100,Cost of insurance and policy fee charges,Revenue,LIFE_S_REV,Product;Issue year cohort,D1,Monthly deductions from universal life account values
+4110,Separate account fee revenue,Revenue,LIFE_S_REV,Fund;Product,D1,Mortality and expense charges and fund management charges taken from separate account and unit-linked funds
+4120,Administration fee revenue,Revenue,LIFE_S_REV,Customer;Customer contract;Revenue category;Sales item;Product;Line of business,D1,Scheme and member administration fees on group life schemes
+4200,Net investment income,Revenue,LIFE_S_INVINC,,D6,"General account coupon, mortgage interest and policy loan interest, net of investment expenses"
+4210,Realised investment gains and losses,Revenue,LIFE_S_INVINC,,D6,
+4300,Intercompany revenue - administration and distribution fees,Revenue,LIFE_S_REV,Intercompany affiliate,D8,Eliminated on consolidation
+5000,Death claims incurred,Expense,LIFE_S_BEN,Product;Issue year cohort;Line of business,D1,Death benefits notified in the period plus the change in the claims reserves
+5010,Surrenders and withdrawals,Expense,LIFE_S_BEN,Product;Issue year cohort,D1,
+5020,Annuity benefit payments,Expense,LIFE_S_BEN,Product;Issue year cohort,D1,
+5030,Reinsurance recoveries on benefits,Expense,LIFE_S_BEN,Reinsurance treaty;Underwriting year;Product,D6,Contra expense: reinsurers' share of claims
+5040,Change in future policy benefit reserves,Expense,LIFE_S_BEN,Product;Issue year cohort;Line of business,D5,"Movement in 2000 from the valuation system, excluding the assumption unlock"
+5050,Remeasurement gain or loss on reserves - assumption unlock,Expense,LIFE_S_BEN,Product;Issue year cohort,D5,"Annual mortality, lapse and expense assumption update, reported on its own line (LDTI)"
+5060,Change in fair value of market risk benefits,Expense,LIFE_S_BEN,Product;Issue year cohort;Fund,D5,"Excluding own-credit changes, which go to 3030"
+5070,Interest credited to policyholder account balances,Expense,LIFE_S_BEN,Product;Issue year cohort,D5,
+5100,Claims handling expense,Expense,LIFE_S_BEN,Cost center;Line of business,D1,Claims department cost moved from people and operating costs by the claims cost centers
+5200,Commission expense - first year,Expense,LIFE_S_ACQ,Distribution channel;Product;Issue year cohort,D1,Deferred to 1400 through the posting rule; what is left is expensed
+5210,Commission expense - renewal,Expense,LIFE_S_ACQ,Distribution channel;Product,D1,Not deferred
+5220,Amortisation of deferred acquisition costs,Expense,LIFE_S_ACQ,Product;Issue year cohort,D5,Constant level amortisation by cohort over the expected term
+5230,Acquisition costs deferred (contra),Expense,LIFE_S_ACQ,Product;Issue year cohort;Cost center,D5,Contra expense that moves deferrable acquisition costs to 1400
+5240,Medical examinations and underwriting evidence,Expense,LIFE_S_ACQ,Cost center;Spend category,D1,"Paramedical exams, lab tests and doctors' reports bought for new applications"
+5300,Cost of revenue - group scheme administration,Expense,LIFE_S_ACQ,Cost center;Sales item,D1,Cost of the administration team that serves group scheme customers
+6000,Salaries and wages,Expense,LIFE_S_PEOPLE,Cost center,D1,
+6010,Payroll taxes and social security,Expense,LIFE_S_PEOPLE,Cost center,D1,
+6020,Pension and benefits,Expense,LIFE_S_PEOPLE,Cost center,D1,
+6030,Bonus,Expense,LIFE_S_PEOPLE,Cost center,D5,
+6040,Deferred bonus expense,Expense,LIFE_S_PEOPLE,Cost center,D5,Deferred awards spread over the vesting period; malus releases reverse here
+6050,Agent financing and production allowances,Expense,LIFE_S_PEOPLE,Cost center;Distribution channel,D1,Draws and allowances paid to new career agents
+6060,Contractors and actuarial consultants,Expense,LIFE_S_PEOPLE,Cost center;Spend category,D1,
+6070,Recruiting,Expense,LIFE_S_PEOPLE,Cost center;Spend category,D1,
+6080,"Training, licensing and professional exams",Expense,LIFE_S_PEOPLE,Cost center;Spend category,D1,"Producer licence and appointment fees, continuing education, actuarial exam fees and study materials"
+6090,Capitalised development labour credit,Expense,LIFE_S_PEOPLE,Cost center;Project,D5,Contra expense that moves capitalised hours to 1640
+6100,Advertising and paid media,Expense,LIFE_S_GA,Cost center;Spend category;Region,D1,
+6110,Agent conferences and sales events,Expense,LIFE_S_GA,Cost center;Spend category;Distribution channel,D1,
+6200,Software subscriptions,Expense,LIFE_S_TECH,Cost center;Spend category,D1,Includes actuarial modelling and valuation software
+6210,Data centre and hosting,Expense,LIFE_S_TECH,Cost center;Spend category,D1,
+6220,Rent and occupancy,Expense,LIFE_S_TECH,Cost center;Spend category,D1,
+6230,Computer equipment (expensed),Expense,LIFE_S_TECH,Cost center;Spend category,D1,
+6240,Telephone and internet,Expense,LIFE_S_TECH,Cost center;Spend category,D1,
+6300,Travel and accommodation,Expense,LIFE_S_GA,Cost center;Spend category,D1,
+6310,Meals and entertainment,Expense,LIFE_S_GA,Cost center;Spend category,D1,
+6320,Legal fees,Expense,LIFE_S_GA,Cost center;Spend category,D1,
+6330,Audit and external actuarial review fees,Expense,LIFE_S_GA,Cost center;Spend category,D1,Includes the independent review of the reserve report
+6340,Regulatory fees and guaranty association assessments,Expense,LIFE_S_GA,Cost center;Spend category,D8,"State insurance department fees, guaranty association assessments and UK regulator levies"
+6345,Premium tax expense,Expense,LIFE_S_GA,Product;Region,D8,State premium tax on US premiums received; the credit goes to 2300
+6350,Bank charges,Expense,LIFE_S_GA,Cost center,D6,
+6360,Bad debt expense,Expense,LIFE_S_GA,Customer,D5,
+6370,Office supplies and sundry,Expense,LIFE_S_GA,Cost center;Spend category,D1,
+6380,Intercompany administration and distribution fee,Expense,LIFE_S_GA,Intercompany affiliate,D8,Cost-plus charge from the services company; eliminated on consolidation
+6400,Depreciation - computer equipment,Expense,LIFE_S_DA,Cost center,D5,
+6410,Depreciation - furniture and leasehold,Expense,LIFE_S_DA,Cost center,D5,
+6420,Depreciation - right-of-use assets,Expense,LIFE_S_DA,Cost center,D3,
+6430,Amortisation of capitalised software,Expense,LIFE_S_DA,Cost center;Project,D5,
+7010,Interest expense,Expense,LIFE_S_OTHER,,D6,Includes lease interest
+7020,Realised foreign exchange gain or loss,Expense,LIFE_S_OTHER,,D8,
+7030,Unrealised foreign exchange gain or loss,Expense,LIFE_S_OTHER,,D8,Revaluation of open foreign-currency balances
+8000,Current income tax expense,Expense,LIFE_S_TAX,,D8,
+8010,Deferred income tax expense,Expense,LIFE_S_TAX,,D3,
+9000,Headcount (statistical),Statistical,LIFE_S_STAT,Cost center,D4,Drives allocations and the expense attribution study
+9010,Policies in force (statistical),Statistical,LIFE_S_STAT,Product;Issue year cohort,D7,From the policy administration system at period end
+9020,Face amount in force (statistical),Statistical,LIFE_S_STAT,Product;Line of business,D7,"Sum assured in force, from the policy administration system"
+9030,Coverage units (statistical),Statistical,LIFE_S_STAT,Product;Issue year cohort,D3,IFRS 17 coverage units that drive the release of the contractual service margin
+9040,Licensed and appointed agents (statistical),Statistical,LIFE_S_STAT,Distribution channel,D7,From the producer licensing feed

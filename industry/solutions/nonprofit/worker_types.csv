@@ -1,0 +1,8 @@
+Type ID,Worker type,Name,Who,Notes
+NFP_ET_REGULAR,Employee,Regular,Permanent staff funded from unrestricted income or long-term programmes,
+NFP_ET_FIXED,Employee,Fixed term,Grant-funded posts: the end date is the grant end date,The end date is checked against the grant when the position is created; Kenya and UK fixed-term rules apply
+NFP_ET_TEMP,Employee,Temporary,"Emergency surge staff hired for a response, up to six months",Charged to the emergency grant or appeal fund
+NFP_ET_INTERN,Employee,Intern,"Graduate interns in programmes and fundraising, up to six months",Paid at least the local minimum wage
+NFP_CT_VOLUNTEER,Contingent worker,Volunteer,"Community volunteers, event and office volunteers, and trustees",Unpaid; expenses only; safeguarding check before any role with children or adults at risk
+NFP_CT_CONSULTANT,Contingent worker,Consultant,Evaluators and technical specialists on a contract,Supplier and contract end date required
+NFP_CT_SECONDEE,Contingent worker,Secondee,Staff seconded from a partner organisation,Paid by the partner; the partner agreement names the safeguarding obligations

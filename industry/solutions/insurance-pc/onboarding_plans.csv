@@ -1,0 +1,13 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+EXC_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,Background and prohibited-persons check clear; laptop shipped; accounts created with no binding or payment authority,People team and IT
+EXC_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Sign the code of conduct and confidentiality agreement; complete right-to-work check,New hire
+EXC_OB_ALL,Everyone: first 30 days,All new employees,Week 1,"Consumer privacy and data security, and ethics and anti-fraud training complete",New hire
+EXC_OB_LICENSED,Licensed sales and service,Licensed sales agents and customer service representatives,Before day 1,"Resident producer licence checked against the national registry, or pre-licensing course booked",Licensing specialist
+EXC_OB_LICENSED,Licensed sales and service,Licensed sales agents and customer service representatives,Weeks 1-6,Pre-licensing course and state exam for anyone not yet licensed; no quoting or coverage advice until licensed,New hire
+EXC_OB_LICENSED,Licensed sales and service,Licensed sales agents and customer service representatives,After licensing,Company appointment filed in each state they will sell in; quoting access granted only after the appointment is confirmed,Licensing specialist
+EXC_OB_ADJUSTER,Adjusters,"Desk, field, casualty, catastrophe and Ontario adjusters",Before day 1,"Resident adjuster licence checked (or a designated home state licence for someone living where adjusters are not licensed), and non-resident licences listed for every other licensing state on the adjuster's claim queue; Ontario employed adjusters need none",Licensing specialist
+EXC_OB_ADJUSTER,Adjusters,"Desk, field, casualty, catastrophe and Ontario adjusters",Weeks 1-4,"Fair claims practices, coverage forms and the claims system; shadow a senior adjuster",New hire and claims manager
+EXC_OB_ADJUSTER,Adjusters,"Desk, field, casualty, catastrophe and Ontario adjusters",Week 4,Written settlement authority issued; claims assigned only in states where a licence is current,Claims manager
+EXC_OB_UW,Underwriters,"Personal, commercial and specialty underwriters",Week 2,Written underwriting authority letter issued by the chief underwriting officer; binding access set to that authority,Underwriting manager
+EXC_OB_ACT,Actuarial exam programme,Actuarial analysts and interns,Week 1,"Exam plan agreed, study time booked, mentor assigned",Reserving or pricing manager
+EXC_OB_CAT,Catastrophe readiness,Catastrophe adjusters and any adjuster on the deployment roster,Before the first deployment,"Flood certification, emergency non-resident licences pre-filed for the hurricane and hail states, deployment kit issued",Catastrophe claims lead

@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+NFP_BK_PRIMARY,Primary (US GAAP not-for-profit),Primary,NFP_CO_US;NFP_CO_UK;NFP_CO_KE;NFP_CO_ELIM,Every operational transaction; net assets with and without donor restrictions carried by the restriction class worktag
+NFP_BK_SORP,Local GAAP adjustments (UK Charities SORP),Adjustment,NFP_CO_UK,Legacy recognition timing and fund presentation differences for the UK statutory accounts
+NFP_BK_IFRS,IFRS adjustments,Adjustment,NFP_CO_KE,Grant accounting differences for the Kenya NGO statutory accounts
+NFP_BK_TAX,Tax adjustments (unrelated business income),Adjustment,NFP_CO_US,Merchandise trading income and its costs for the unrelated business income return
+NFP_BK_MGMT,Management adjustments (budget and donor reporting),Adjustment,NFP_CO_US;NFP_CO_UK;NFP_CO_KE;NFP_CO_ELIM,"Reclassifications agreed with funders for their reports, never posted to the statutory books"

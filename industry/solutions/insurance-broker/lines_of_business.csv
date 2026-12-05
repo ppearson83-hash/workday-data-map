@@ -1,0 +1,8 @@
+Worktag value ID,Name,Custom worktag,Notes
+IB_LOB_PROPERTY,Property,Line of business,Commercial property and business interruption
+IB_LOB_CASUALTY,Casualty,Line of business,Employers' and public liability
+IB_LOB_PROFLIAB,Professional liability,Line of business,Professional indemnity and directors' and officers'
+IB_LOB_MARINE,Marine and cargo,Line of business,
+IB_LOB_CYBER,Cyber,Line of business,
+IB_LOB_MOTOR,Motor fleet,Line of business,
+IB_LOB_EB,Employee benefits,Line of business,Group life and income protection placed for corporate clients

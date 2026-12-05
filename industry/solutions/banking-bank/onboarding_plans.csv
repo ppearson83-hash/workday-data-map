@@ -1,0 +1,11 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+BANK_OB_ALL,Everyone: first 90 days,All new employees,Before day 1,Screening checks complete and recorded on the worker,People team
+BANK_OB_ALL,Everyone: first 90 days,All new employees,Day 1,Sign contract and confidentiality agreement; attest to the conduct rules,New hire
+BANK_OB_ALL,Everyone: first 90 days,All new employees,Week 1,"Anti-money laundering, information security and conduct rules training complete",New hire
+BANK_OB_ALL,Everyone: first 90 days,All new employees,Day 30,30-day check-in with manager,Manager
+BANK_OB_CUSTOMER,Customer-facing: before serving customers,"Branch, contact centre, lending and commercial jobs",Week 2,Customer outcomes and vulnerable customers training complete before serving customers alone,New hire
+BANK_OB_BRANCH,Branch: cash access,Branch jobs,Week 1,Cash handling and dual control training complete before till or vault access,Branch manager
+BANK_OB_CERTIFIED,Certified roles: before acting,Jobs classified as certification functions or Irish controlled functions,Before acting in the function,"Regulatory reference received, fitness and propriety assessment passed and certificate issued",Accountability regime manager
+BANK_OB_ADVISER,Advisers: supervised until competent,Mortgage advisers,Month 1 to month 3,Files checked by a supervisor until signed off as competent; no unsupervised advice before the qualification is recorded,Branch manager
+BANK_OB_SMF,Senior managers: approval and handover,Jobs classified SMF1 to SMF24 or pre-approval controlled functions,Before the start date,Regulator approval received; statement of responsibilities agreed; handover from the previous holder documented,Company secretary
+BANK_OB_DEALER,Treasury: dealing access,Treasury dealers,Week 1,Dealing mandate signed and market conduct training complete before dealing system access,Treasurer

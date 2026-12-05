@@ -1,0 +1,30 @@
+Summary ID,Name,Parent,Statement
+BANK_S_BS,Balance sheet,,Balance sheet
+BANK_S_ASSETS,Assets,BANK_S_BS,Balance sheet
+BANK_S_CASH,Cash and balances at central banks,BANK_S_ASSETS,Balance sheet
+BANK_S_LOANS,Loans and advances to customers,BANK_S_ASSETS,Balance sheet
+BANK_S_TREASURY,Treasury assets and derivatives,BANK_S_ASSETS,Balance sheet
+BANK_S_OTHER_A,Other assets,BANK_S_ASSETS,Balance sheet
+BANK_S_NCA,"Property, equipment and intangible assets",BANK_S_ASSETS,Balance sheet
+BANK_S_IC_A,Intercompany assets,BANK_S_ASSETS,Balance sheet
+BANK_S_LIAB,Liabilities,BANK_S_BS,Balance sheet
+BANK_S_DEPOSITS,Customer deposits,BANK_S_LIAB,Balance sheet
+BANK_S_FUNDING,Wholesale funding and subordinated debt,BANK_S_LIAB,Balance sheet
+BANK_S_DERIV_L,Derivative liabilities,BANK_S_LIAB,Balance sheet
+BANK_S_OTHER_L,"Payables, accruals and provisions",BANK_S_LIAB,Balance sheet
+BANK_S_TAXL,Tax and payroll liabilities,BANK_S_LIAB,Balance sheet
+BANK_S_IC_L,Intercompany liabilities,BANK_S_LIAB,Balance sheet
+BANK_S_EQUITY,Equity and other capital instruments,BANK_S_BS,Balance sheet
+BANK_S_PL,Income statement,,Income statement
+BANK_S_NII,Net interest income,BANK_S_PL,Income statement
+BANK_S_FEES,Net fee and commission income,BANK_S_PL,Income statement
+BANK_S_TRADING,Trading and other operating income,BANK_S_PL,Income statement
+BANK_S_OPEX,Operating expenses,BANK_S_PL,Income statement
+BANK_S_PEOPLE,Staff costs,BANK_S_OPEX,Income statement
+BANK_S_PREMISES,Premises and technology,BANK_S_OPEX,Income statement
+BANK_S_GA,"General, regulatory and conduct costs",BANK_S_OPEX,Income statement
+BANK_S_DA,Depreciation and amortisation,BANK_S_OPEX,Income statement
+BANK_S_IMPAIR,Credit impairment charges,BANK_S_PL,Income statement
+BANK_S_OTHER,Other gains and losses,BANK_S_PL,Income statement
+BANK_S_TAX,Tax and bank levies,BANK_S_PL,Income statement
+BANK_S_STAT,Statistics,,Statistical

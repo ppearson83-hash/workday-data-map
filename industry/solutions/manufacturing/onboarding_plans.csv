@@ -1,0 +1,13 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+MFG_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,"Background check and, for safety-sensitive jobs, the pre-employment drug and alcohol test passed",People and labour relations
+MFG_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Right-to-work check (I-9 within 3 days in the US; before starting in the UK),HR business partner
+MFG_OB_ALL,Everyone: first 30 days,All new employees,Day 1,"Plant safety induction, emergency routes and hazard communication; no access to the production floor until it is signed",EHS coordinator
+MFG_OB_ALL,Everyone: first 30 days,All new employees,Day 1,Badge issued; payroll and benefit enrolment,New hire
+MFG_OB_FLOOR,Production floor,Hourly plant employees and agency workers,Day 1,Personal protective equipment issued from the PPE crib and recorded,Production supervisor
+MFG_OB_FLOOR,Production floor,Hourly plant employees and agency workers,Day 1,Hearing test and respirator fit test where the job needs them,EHS coordinator
+MFG_OB_FLOOR,Production floor,Hourly plant employees and agency workers,Week 1,Lockout and tagout awareness; machine guarding; buddy assigned for the first two weeks,Production supervisor
+MFG_OB_FLOOR,Production floor,Hourly plant employees and agency workers,Week 1,"Meeting with the union steward (bargaining unit jobs, required by the agreement)",Labour relations manager
+MFG_OB_FLOOR,Production floor,Hourly plant employees and agency workers,Week 2,Job-specific training signed off on the skills matrix before working alone,Production supervisor
+MFG_OB_TRUCK,Truck and crane users,"Material handlers, warehouse operatives and maintenance",Week 1,Powered industrial truck or crane course and practical evaluation; no driving until certified,EHS coordinator
+MFG_OB_MAINT,Maintenance and contractors,"Maintenance technicians, apprentices and contract technicians",Week 1,Lockout and tagout authorised-person training and electrical safety qualification before working on energised equipment,Maintenance manager
+MFG_OB_ALL,Everyone: first 30 days,All new employees,Day 60,End of probation review (bargaining unit after 60 worked days),Production supervisor

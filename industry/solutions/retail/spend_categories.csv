@@ -1,0 +1,26 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+RTL_SC_MERCH,Merchandise for resale,Merchandise,2010,no,no
+RTL_SC_FREIGHT_IN,Inbound freight and duty,Merchandise,1210,no,no
+RTL_SC_STORE_SUPPLIES,Store supplies,Store operations,6140,no,no
+RTL_SC_PACKAGING,Shopping bags and packaging,Store operations,6140,no,no
+RTL_SC_CLEANING,Store cleaning,Store operations,6130,no,no
+RTL_SC_REPAIRS,Store repairs and maintenance,Store operations,6130,no,no
+RTL_SC_SECURITY,Security guarding and tags,Store operations,6150,no,no
+RTL_SC_CASH_COLLECT,Cash collection,Store operations,6150,no,no
+RTL_SC_UTILITIES,Utilities,Occupancy,6120,no,no
+RTL_SC_SERVICE_CHG,Service charges and property taxes,Occupancy,6110,no,yes
+RTL_SC_FIXTURES,Store fixtures,Store assets,1300,yes,no
+RTL_SC_POS_HW,Point of sale hardware,Store assets,1340,yes,no
+RTL_SC_FITOUT,Store fit-out works,Store assets,1380,yes,no
+RTL_SC_DC_SUPPLIES,Distribution centre supplies and equipment hire,Supply chain,6200,no,no
+RTL_SC_PARCEL,Parcel carriers,Supply chain,5120,no,no
+RTL_SC_AGENCY,Agency labour,People,6060,no,no
+RTL_SC_TRAINING,Training and certification,People,6080,no,no
+RTL_SC_MARKETING,Marketing and advertising,Marketing,6300,no,no
+RTL_SC_LOYALTY,Loyalty platform and partner rewards,Marketing,6310,no,yes
+RTL_SC_SOFTWARE,Software subscriptions,Technology,6400,no,yes
+RTL_SC_ECOM,E-commerce platform and hosting,Technology,6410,no,yes
+RTL_SC_CARD_FEES,Card and tender processing fees,Finance,5100,no,no
+RTL_SC_PROF,Professional fees,Central,6500,no,no
+RTL_SC_TRAVEL,Travel,Central,6510,no,no
+RTL_SC_INSURANCE,Insurance,Central,6520,no,yes

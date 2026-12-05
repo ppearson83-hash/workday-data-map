@@ -1,0 +1,4 @@
+Project ID,Name,Company,Cost center,Kind,Capitalise to
+XRE_PJ_TREATYSYS,Replace the treaty administration system,XRE_CO_BM,XRE_CC_TECH,Capital,1440
+XRE_PJ_IFRS17,Upgrade the IFRS 17 measurement engine,XRE_CO_UK,XRE_CC_FIN,Capital,1440
+XRE_PJ_CAPITAL,Annual solvency capital filings,XRE_CO_BM,XRE_CC_RISK,Expense,

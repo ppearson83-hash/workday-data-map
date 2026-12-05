@@ -17,7 +17,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { seal, unseal } from '../mcp/live.js';
 import { verifyAccess, TEAM_DOMAIN, AUD_TAG } from './access.mjs';
-import { sealCreds, openCreds, logPseudonym } from './seal.mjs';
+import { sealCreds, openCreds, logPseudonym, personTokenHash, tenantPin } from './seal.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { HOST, TENANT, CALLBACK_PATH, sameDataCentre, authorizeUrl, tokenCall, pkcePair, probe, WorkdayAuthError } from './workday.mjs';
 import { pageHtml, messagePage, signinPage, MESSAGES } from './page.mjs';
@@ -35,6 +35,7 @@ const CLEAR_BIND = `${BIND_COOKIE}=; Path=/oauth/workday; Max-Age=0; ${COOKIE_AT
 export const SECURITY_HEADERS = Object.freeze({ 'Cache-Control': 'no-store', Pragma: 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' });
 const CLIENT_ID = /^[A-Za-z0-9_.~-]{1,200}$/;
 const USERNAME = /^[A-Za-z0-9_.@+-]{1,128}$/;
+const REPORT_OWNER = /^[A-Za-z0-9_$~@-]{1,100}$/; // one URL segment, as the broker builds it
 const LABEL = /^[\p{L}\p{N} _.,()&/-]{1,80}$/u;
 const SECRET_MAX = 4096;
 const OWNER_OF_RECORD = /^[\p{L}\p{N} _.,()&/'-]{2,80}$/u;
@@ -169,6 +170,7 @@ function clientFor(cfg, c, settings, secrets) {
 }
 
 export { jobEligibility } from './eligibility.mjs';
+import { BROKER_WORKFLOWS } from './eligibility.mjs';
 
 function statusAfterSave(c, settings, secrets, cfg) {
   if (c.method === 'isu_password') return settings.username && secrets.password ? 'untested' : 'needs_credentials';
@@ -178,10 +180,29 @@ function statusAfterSave(c, settings, secrets, cfg) {
   return secrets.refresh_token ? 'untested' : 'needs_credentials';
 }
 
+/**
+ * L1: the keyed hashes a refresh token is remembered by, under the current sealing key and (during a rotation) the old
+ * one, so a finding made before a key rotation still matches. Empty for no token.
+ */
+export function personHashes(cfg, c, token) {
+  if (!token) return [];
+  return [cfg.keys?.current, cfg.keys?.old].filter(Boolean).map((k) => personTokenHash(k, c.tenant, c.ui_host, String(token)));
+}
+/** Whether this refresh token was found to be a person's, on any connection. A broker must refuse it (CONN-002). */
+export async function isPersonToken(cfg, store, c, token) {
+  const h = personHashes(cfg, c, token);
+  return h.length > 0 && !!(await store.isPersonToken(h));
+}
+
 /** Run the probe and store the result (and a rotated refresh token). */
 async function runTest(cfg, store, c, email) {
   const settings = parseSettings(c), binding = bindingOf(c);
   const secrets = await secretsOf(cfg, store, c, email);
+  // L1: a token found to be a person's on another connection is marked here too, before anything else.
+  if (c.method === 'refresh_token' && c.person_check !== 'person' && (await isPersonToken(cfg, store, c, secrets.refresh_token))) {
+    await store.markPerson(c.id, email, personHashes(cfg, c, secrets.refresh_token).slice(0, 1), 'person_token_reused');
+    c = { ...c, person_check: 'person' };
+  }
   let res;
   if (c.method === 'isu_password') {
     res = settings.username && secrets.password ? await probe(c, { username: settings.username, password: secrets.password }) : { ok: false, note: 'No user name or password stored.' };
@@ -190,7 +211,11 @@ async function runTest(cfg, store, c, email) {
     res = client ? await probe(c, { client_id: client.id, client_secret: client.secret, refresh_token: secrets.refresh_token }) : { ok: false, note: 'No API client is set up for this connection.' };
   }
   // A person behind the token is recorded first and unconditionally: it only ever makes the connection less usable.
-  if (res.person === true && c.method === 'refresh_token') await store.markPerson(c.id, email);
+  // The mark follows the token (L1): the token tested and, if Workday rotated it, the new one are both remembered.
+  if (c.method === 'refresh_token' && (res.person === true || (res.refresh && c.person_check === 'person'))) {
+    await store.markPerson(c.id, email, [...personHashes(cfg, c, secrets.refresh_token), ...personHashes(cfg, c, res.refresh)].slice(0, 4),
+      res.person === true ? 'person_detected' : 'person_token_rotated');
+  }
   let used = c.creds;
   // Compare-and-swap on the blob we read: if another request rotated the token meanwhile, ours is not stored over it.
   if (res.refresh) {
@@ -242,6 +267,12 @@ async function save(cfg, store, f, email) {
     if (grant.length < 3 || grant.length > GRANT_MAX || /[<>]/.test(grant)) return back('needs_grant', f.id);
     settings.owner_of_record = owner; settings.grant = grant;
     settings.service_account = f.service_account === 'on';
+    // CONN-002: which main-branch workflows may read through the broker with this connection (none by default).
+    settings.jobs = BROKER_WORKFLOWS.filter((w) => f['job_' + w] === 'on');
+    // CONN-002 step 2: the user name that owns the custom reports jobs run. Jobs send only {{tenant:report_owner}}.
+    const ro = String(f.report_owner ?? prevSettings.report_owner ?? '').trim();
+    if (ro && !REPORT_OWNER.test(ro)) return back('bad_report_owner', f.id);
+    if (ro) settings.report_owner = ro;
   }
   const secrets = { ...prev };
   if (method === 'isu_password') {
@@ -280,11 +311,19 @@ async function save(cfg, store, f, email) {
   if (old && !same) notes.push('binding changed: secrets cleared');
   if (settings.owner_of_record && (settings.owner_of_record !== prevSettings.owner_of_record || settings.grant !== prevSettings.grant)) notes.push(`owner of record: ${settings.owner_of_record}; grant: ${settings.grant}`.slice(0, 480));
   if (!!settings.live !== !!prevSettings.live) notes.push(settings.live ? 'offered to the live tenant tools' : 'no longer offered to the live tenant tools');
+  if (METHODS[method].use === 'unattended' && (settings.jobs || []).join(',') !== (prevSettings.jobs || []).join(',')) notes.push(`jobs that may read through the broker: ${(settings.jobs || []).join(', ') || 'none'}`);
+  if (METHODS[method].use === 'unattended' && (settings.report_owner || '') !== (prevSettings.report_owner || '')) notes.push(`report owner: ${settings.report_owner || 'none'}`);
   if (METHODS[method].use === 'unattended' && !!settings.service_account !== !!prevSettings.service_account) notes.push(settings.service_account ? 'attested: an Integration System User, not a person' : 'attestation removed');
   // Compare-and-swap on the blob this save started from, so it cannot put back a token a test rotated meanwhile.
   const saved = await store.upsert({ ...c, settings: JSON.stringify(settings), creds, status, note: notes.join('; ') || null, reset_checks: !secretsSame, ...(old ? { expect: old.creds } : {}) }, email);
   if (!saved) return back('changed_meanwhile', id);
   audit(cfg, old ? 'updated' : 'added', id, email, old && !same ? { secrets_cleared: true } : {});
+  // L1: a refresh token already found to be a person's is marked again at once, whatever a later test can or cannot
+  // see (a 403 from workers/me may only mean a missing scope). Checked before the test, so it is never eligible.
+  if (method === 'refresh_token' && !secretsSame && secrets.refresh_token && (await isPersonToken(cfg, store, c, secrets.refresh_token))) {
+    await store.markPerson(id, email, personHashes(cfg, c, secrets.refresh_token).slice(0, 1), 'person_token_reused');
+    audit(cfg, 'person_token_reused', id, email);
+  }
   if (status === 'untested') { const ok = await runTest(cfg, store, await store.get(id), email); return back(ok ? 'saved_tested' : 'saved_test_failed', id); }
   return back(status === 'needs_authorise' ? 'saved_authorise' : 'saved', id);
 }
@@ -407,7 +446,7 @@ export async function handleConnections(req, env) {
     const form = seal(cfg, 'cform', { e: email }, FORM_TTL);
     const m = MESSAGES[req.query?.m] ? req.query.m : null;
     const focus = /^c_[a-f0-9]{12}$/.test(String(req.query?.c || '')) ? req.query.c : null;
-    const body = pageHtml({ list: list.map((c) => ({ ...c, settings: parseSettings(c) })), history: await store.history(30), nonce, form, email: who_.display, message: m, focus,
+    const body = pageHtml({ list: list.map((c) => ({ ...c, settings: parseSettings(c), pin: METHODS[c.method]?.use === 'unattended' ? tenantPin(cfg.keys.current, c) : null })), history: await store.history(30), nonce, form, email: who_.display, message: m, focus,
       signout: who_.via === 'github',
       base: cfg.base, callback: cfg.base + CALLBACK_PATH, rotating: !!cfg.keys.old,
       workerClient: cfg.workerClient ? { ui_host: cfg.workerClient.ui_host, tenant: cfg.workerClient.tenant, services_host: cfg.workerClient.services_host } : null });

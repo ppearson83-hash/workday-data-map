@@ -1,0 +1,11 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+UTIL_RC_ELEC_RETAIL,Electric retail service,Tariff revenue,4000,
+UTIL_RC_ELEC_WHSL,Electric wholesale and transmission service,Tariff revenue,4010,
+UTIL_RC_GAS_SALES,Gas sales service,Tariff revenue,4020,
+UTIL_RC_GAS_TRANSPORT,Gas transportation service,Tariff revenue,4030,
+UTIL_RC_WATER,Water service,Tariff revenue,4040,
+UTIL_RC_UNBILLED,Unbilled revenue estimate,Tariff revenue,4050,
+UTIL_RC_ARP,Alternative revenue programmes,Regulatory revenue,4060,
+UTIL_RC_OTHER,Other operating revenue,Non-tariff revenue,4070,2120
+UTIL_RC_HYDRO_PPA,Hydro energy under power purchase agreement,Non-tariff revenue,4080,
+UTIL_RC_IC_SERV,Intercompany service charges,Intercompany,4300,

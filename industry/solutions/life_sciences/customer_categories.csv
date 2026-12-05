@@ -1,0 +1,5 @@
+Customer category ID,Name,What it drives
+LS_CC_WHOLESALE,Wholesaler,Chargeback and rebate agreements; collections from 10 days overdue; deductions matched to chargeback claims
+LS_CC_SPECIALTY,Specialty distributor,Limited distribution products; returns under the returns policy
+LS_CC_PARTNER,Licensing partner,Milestone and royalty invoicing; alliance manager is the named contact
+LS_CC_CMO,Contract manufacturing customer,Batch reservation fees and acceptance testing before invoicing

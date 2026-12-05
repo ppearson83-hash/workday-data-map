@@ -1,0 +1,4 @@
+Bonus plan ID,Name,Target,Paid,Eligibility,Notes
+HLT_BP_AIP,Annual incentive plan,"5% of pay (H and P1-P2), 10% (P3-P5), 15% (M1-M2), 25% (M3), 40% (E1)",Annually in March,Regular employees not on a commission plan,"Funded on operating margin, plan ratings and member satisfaction; never on denial rates or medical cost savings for anyone who makes clinical decisions"
+HLT_BP_LTIP,Long-term cash incentive,30% of salary a year,Three-year cycles; paid after year three,Executives (E1) and the appointed actuary,"Measured on risk-based capital, three-year margin and plan ratings; unpaid awards can be reduced for misconduct"
+HLT_BP_13TH,13th month pay,One twelfth of basic salary earned in the year (statutory),By 24 December,All employees in Example Health Services Philippines Inc,Required by law for rank-and-file employees and extended to managers by company policy; paid by the Philippine payroll provider

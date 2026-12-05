@@ -1,0 +1,5 @@
+Fund ID,Fund name,Fund type,Fund hierarchy,Company,Strategy,Vintage
+RE_FD_BALANCE,REIT balance sheet,RE_FT_BALANCE,RE_FH_ALL,RE_CO_REIT,Core office and logistics held long term,
+RE_FD_UKCORE,UK core portfolio,RE_FT_BALANCE,RE_FH_ALL,RE_CO_UK,London office held long term,
+RE_FD_FUND3,Value-Add Fund III,RE_FT_CLOSED,RE_FH_THIRD,RE_CO_FUND3,"Buy, reposition and sell residential and retail within seven years",2026
+RE_FD_JVLOGI,Midlands logistics joint venture,RE_FT_JV,RE_FH_THIRD,RE_CO_UK,50:50 with an outside partner; the group manages the property,2025

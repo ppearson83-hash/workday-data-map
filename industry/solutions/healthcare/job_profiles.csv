@@ -1,0 +1,35 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+HC_JP_CEO,HC_JP_CEO,Chief Executive Officer,Leads the health system and reports to the board.,HC_JF_LEADERSHIP,Chief executive,HC_JC_ADMIN,no,2000-01-01,no
+HC_JP_CNO,HC_JP_CNO,Chief Nursing Officer,Leads nursing practice and staffing across both hospitals.,HC_JF_LEADERSHIP,Vice president,HC_JC_ADMIN,no,2000-01-01,no
+HC_JP_CMO,HC_JP_CMO,Chief Medical Officer,Leads the medical staff and physician quality.,HC_JF_LEADERSHIP,Vice president,HC_JC_PROVIDER,no,2000-01-01,no
+HC_JP_CFO,HC_JP_CFO,Chief Financial Officer,Leads finance and reimbursement and signs the cost reports.,HC_JF_LEADERSHIP,Vice president,HC_JC_ADMIN,no,2000-01-01,no
+HC_JP_NURSE_MGR,HC_JP_NURSE_MGR,Nurse Manager,"Runs one nursing unit around the clock: staffing, quality and budget.",HC_JF_NURSING,Manager,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_CHARGE_RN,HC_JP_CHARGE_RN,Charge Nurse,Leads the unit on a shift and assigns patients.,HC_JF_NURSING,Supervisor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_RN,HC_JP_RN,Registered Nurse - Medical-Surgical,Gives bedside care on a medical-surgical unit.,HC_JF_NURSING,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_RN_ICU,HC_JP_RN_ICU,Registered Nurse - Critical Care,Cares for critically ill patients in intensive care.,HC_JF_NURSING,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_RN_ED,HC_JP_RN_ED,Registered Nurse - Emergency,Triage and emergency care.,HC_JF_NURSING,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_RN_LD,HC_JP_RN_LD,Registered Nurse - Labor and Delivery,Cares for mothers and newborns in labor and delivery.,HC_JF_NURSING,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_LPN,HC_JP_LPN,Licensed Practical Nurse,Gives care under the direction of a registered nurse.,HC_JF_NURSING,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_CNA,HC_JP_CNA,Certified Nursing Assistant,"Helps patients with bathing, moving and vital signs.",HC_JF_NURS_SUPPORT,Individual contributor,HC_JC_NURSING,yes,2000-01-01,no
+HC_JP_UNIT_SEC,HC_JP_UNIT_SEC,Unit Secretary,Keeps the unit's desk: admissions paperwork and calls.,HC_JF_NURS_SUPPORT,Individual contributor,HC_JC_SUPPORT,yes,2000-01-01,no
+HC_JP_HOSPITALIST,HC_JP_HOSPITALIST,Hospitalist Physician,Cares for admitted patients on seven-on seven-off rotations.,HC_JF_PHYSICIAN,Individual contributor,HC_JC_PROVIDER,yes,2000-01-01,no
+HC_JP_CARDIOLOGIST,HC_JP_CARDIOLOGIST,Cardiologist,Office cardiology and catheterisation lab procedures.,HC_JF_PHYSICIAN,Individual contributor,HC_JC_PROVIDER,yes,2000-01-01,no
+HC_JP_PCP,HC_JP_PCP,Primary Care Physician,Family medicine in the clinics.,HC_JF_PHYSICIAN,Individual contributor,HC_JC_PROVIDER,yes,2000-01-01,no
+HC_JP_NP,HC_JP_NP,Nurse Practitioner,Sees and treats clinic and hospital patients under a collaborative agreement.,HC_JF_APP,Individual contributor,HC_JC_PROVIDER,yes,2000-01-01,no
+HC_JP_PHARMACIST,HC_JP_PHARMACIST,Pharmacist,Verifies and dispenses medicines.,HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_PHARM_TECH,HC_JP_PHARM_TECH,Pharmacy Technician,Prepares medicines under a pharmacist.,HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_MED_TECH,HC_JP_MED_TECH,Medical Laboratory Scientist,Runs and verifies laboratory tests.,HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_RAD_TECH,HC_JP_RAD_TECH,Radiologic Technologist,"Takes X-ray, CT and MRI images.",HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_RESP_THER,HC_JP_RESP_THER,Respiratory Therapist,Manages ventilators and breathing treatments.,HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_SURG_TECH,HC_JP_SURG_TECH,Surgical Technologist,Prepares the operating room and assists the surgeon.,HC_JF_ALLIED,Individual contributor,HC_JC_ALLIED,yes,2000-01-01,no
+HC_JP_EVS_TECH,HC_JP_EVS_TECH,Environmental Services Technician,Cleans and disinfects patient rooms and theatres.,HC_JF_SUPPORT,Individual contributor,HC_JC_SUPPORT,yes,2000-01-01,no
+HC_JP_SUPPLY_TECH,HC_JP_SUPPLY_TECH,Supply Chain Technician,Restocks par locations and receives deliveries.,HC_JF_SUPPORT,Individual contributor,HC_JC_SUPPORT,yes,2000-01-01,no
+HC_JP_CODER,HC_JP_CODER,Medical Coder,Codes diagnoses and procedures from the record.,HC_JF_REVCYCLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_REIMB,HC_JP_REIMB,Reimbursement Analyst,Prepares the cost reports and settlement estimates.,HC_JF_REVCYCLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_BILLING,HC_JP_BILLING,Billing Specialist,Invoices capitation and outreach customers and posts their payments.,HC_JF_REVCYCLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_ACCOUNTANT,HC_JP_ACCOUNTANT,Staff Accountant,Posts journals and reconciles accounts.,HC_JF_FINANCE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_AP_SPEC,HC_JP_AP_SPEC,Accounts Payable Specialist,Enters supplier and agency invoices and runs payments.,HC_JF_FINANCE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_CONTROLLER,HC_JP_CONTROLLER,Controller,Approves journals and closes each company.,HC_JF_FINANCE,Director,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_HRBP,HC_JP_HRBP,HR Business Partner,"Supports hires, changes, leave and employee relations for a group of units.",HC_JF_PEOPLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_STAFFING,HC_JP_STAFFING,Staffing Coordinator,Fills open shifts from the float pool and agencies.,HC_JF_PEOPLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no
+HC_JP_CRED,HC_JP_CRED,Credentialing Specialist,Verifies licences and certifications and keeps privileges current.,HC_JF_PEOPLE,Individual contributor,HC_JC_ADMIN,yes,2000-01-01,no

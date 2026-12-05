@@ -1,0 +1,15 @@
+Worktag value ID,Name,Custom worktag,Property,Unit,Lease kind,Notes
+RE_LS_HP1200,Harbour Point - Suite 1200,Lease,RE_PROP_HARBOUR,Floor 12,Office gross with base year,"Ten years, two months rent free, annual 2.5% steps"
+RE_LS_HP1500,Harbour Point - Floors 15 and 16,Lease,RE_PROP_HARBOUR,Floors 15-16,Office gross with base year,"Fifteen years, tenant improvement allowance paid as a capital project"
+RE_LS_HPRET,Harbour Point - ground floor retail,Lease,RE_PROP_HARBOUR,Unit G1,Retail net with percentage rent,Base rent plus 6% of sales above the breakpoint
+RE_LS_CS0300,Canal Street - Suite 300,Lease,RE_PROP_CANAL,Floor 3,Office gross with base year,Five years with one five-year renewal option
+RE_LS_TH0200,Thameside House - 2nd floor,Lease,RE_PROP_THAMES,Floor 2,Full repairing and insuring,"Ten years, five-yearly upward-only rent review, service charge recoverable"
+RE_LS_TH0500,Thameside House - 5th floor,Lease,RE_PROP_THAMES,Floor 5,Full repairing and insuring,"Five years, tenant break at year three"
+RE_LS_FY0100,Fleet Yard - whole building,Lease,RE_PROP_FLEET,Whole building,Full repairing and insuring,Single tenant; rent paid quarterly in advance on the usual quarter days
+RE_LS_LKA,Lakeside - Unit A,Lease,RE_PROP_LAKESIDE,Unit A,Industrial triple net,"Seven years, all operating costs, taxes and insurance recovered"
+RE_LS_LKB,Lakeside - Unit B,Lease,RE_PROP_LAKESIDE,Unit B,Industrial triple net,"Five years, fixed 3% annual increases"
+RE_LS_MG01,Midlands Gateway - Unit 1,Lease,RE_PROP_MIDLANDS,Unit 1,Full repairing and insuring,"Fifteen years, rent reviews linked to inflation with a cap and collar"
+RE_LS_RVPOOL,Riverside Apartments - residential leases,Lease,RE_PROP_RIVERSIDE,All apartments,Residential,Twelve-month residential leases pooled by property; the property management system keeps each one
+RE_LS_MSANCHOR,Market Square - anchor store,Lease,RE_PROP_MARKET,Unit A1,Retail net with percentage rent,"Twenty years, common area maintenance recovered pro rata, co-tenancy clause"
+RE_LS_MSINLINE,Market Square - in-line shops,Lease,RE_PROP_MARKET,Units 2-24,Retail net,In-line shop leases pooled; the property management system keeps each one
+RE_LS_NONE,Not lease-specific,Lease,RE_PROP_ALL,,,"Property-level income and costs that belong to no single lease: parking, signage, vacant space"

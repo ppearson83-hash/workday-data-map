@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+UTIL_CU_001,Sample Power Purchasing Co (example),UTIL_CO_HYDRO,UTIL_RG_CA,CAD,Net 20,Power offtaker
+UTIL_CU_002,Placeholder Energy Marketing LLC (example),UTIL_CO_ELEC,UTIL_RG_SA,USD,Net 20,Wholesale and transmission customer
+UTIL_CU_003,Fictional Fibre Networks Inc (example),UTIL_CO_ELEC,UTIL_RG_SA_NORTH,USD,Net 30,Joint use and third party
+UTIL_CU_004,State A Department of Roads (example),UTIL_CO_ELEC,UTIL_RG_SA_NORTH,USD,Net 30,Joint use and third party
+UTIL_CU_005,Testville Municipal Water (example),UTIL_CO_WATER,UTIL_RG_SB_SOUTH,USD,Net 30,Joint use and third party

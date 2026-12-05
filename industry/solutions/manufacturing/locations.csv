@@ -1,0 +1,8 @@
+Location ID,Name,Usage,Type,Hours profile,Time zone,Locale,Currency,Address line 1,Address line 2,City,State or region,Postal code,Country,Inactive
+MFG_LOC_HQ,Example Fabrication head office,Business site,Headquarters,Standard_Hours_40,America/New_York,en_US,USD,100 Example Parkway,Suite 300,Sampleton,OH,43001,US,no
+MFG_LOC_P1,Plant 1 Sampleton (machining and assembly),Business site,Local office,Standard_Hours_40,America/New_York,en_US,USD,2400 Foundry Road,,Sampleton,OH,43002,US,no
+MFG_LOC_P1_STORES,Plant 1 stores,Warehouse,Local office,Standard_Hours_40,America/New_York,en_US,USD,2400 Foundry Road,Building C,Sampleton,OH,43002,US,no
+MFG_LOC_P2,Plant 2 Exampleville (fabrication and paint),Business site,Local office,Standard_Hours_40,America/Chicago,en_US,USD,75 Mill Lane,,Exampleville,IN,46001,US,no
+MFG_LOC_DC,Distribution centre Placeholder City,Warehouse,Local office,Standard_Hours_40,America/Chicago,en_US,USD,9 Logistics Way,,Placeholder City,IN,46002,US,no
+MFG_LOC_UK,UK plant Sampleford (assembly),Business site,Regional office,Standard_Hours_40,Europe/London,en_GB,GBP,Unit 4 Example Industrial Estate,,Sampleford,,SF1 2AB,GB,no
+MFG_LOC_UK_STORES,UK plant stores,Warehouse,Local office,Standard_Hours_40,Europe/London,en_GB,GBP,Unit 4 Example Industrial Estate,Stores bay,Sampleford,,SF1 2AB,GB,no
