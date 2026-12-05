@@ -46,3 +46,5 @@ migration,table,reason
 0058_pay_changes.sql,hr_event_setting,HR-012 adds the pay change and one-time payment review limits
 0058_pay_changes.sql,sensitivity_register,HR-012 registers one_time_payment (compensation)
 0060_employment_business_title.sql,sensitivity_register,INT-042 registers employment.business_title (employment)
+0061_production_gate.sql,sensitivity_register,SEC-014 registers environment_gate, gate_evidence and gate_writing (internal)
+0061_production_gate.sql,environment_gate,SEC-014 adds the one gate row (development)

@@ -26,3 +26,15 @@ grant core_app to authenticated;
 do $$ begin
   execute format('revoke temporary on database %I from public, anon, authenticated, core_app', current_database());
 end $$;
+
+-- SEC-014: only the owner writes the production gate (environment_gate, gate_evidence). Supabase's service_role holds
+-- BYPASSRLS and Supabase's default grants on every new table, sequence and function in public, so the gate's are
+-- taken back from it here: a service key held by PostgREST or a job cannot record evidence or change the tier.
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') and to_regclass('environment_gate') is not null then
+    revoke all on environment_gate, gate_evidence from service_role;
+    revoke all on sequence gate_evidence_id_seq from service_role;
+    revoke all on function core_gate_checks(), core_gate_checks_for(environment_gate), core_environment_gate_guard(),
+      core_gate_evidence_append_only(), core_gate_evidence_stamp() from service_role;
+  end if;
+end $$;
