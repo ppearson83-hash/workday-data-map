@@ -61,3 +61,29 @@ python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
   ids and counts only: no role name, no ' for <organization>' suffix, and roles no team claims are counted, not
   named. A gated extract and the capture are refused in one run. To claim them, read the names from the raw extract and add them to
   `aliases.json`. A completed step may carry no awaiting role, so expect more "not recorded" than from the capture.
+
+## Role task calendar (OPM-005)
+
+What each team does every day, week, month, quarter and year, as standard operating procedures tied to Workday. Shown
+on the Operating model page under **Role task calendar** (`#opmodel/calendar`, one task at `#opmodel/task:<id>`, and on
+each team's card).
+
+- **Source.** `tasks.json`: one entry per recurring task with its team, timing, reason, the business processes it runs
+  (`bps`, ids from the map), the Workday tasks and reports it uses (delivered names as generally known, not read from a
+  tenant), the blueprint backlog items that rebuild it, an optional close checklist task (FIN-009 codes), separation of
+  duties rule, approving team, controls, what an agent does, and a redesign idea.
+- **Agent fit.** `automate` (runs by rule; people see a digest and the exceptions), `agent_assist` (an agent prepares,
+  a named person decides) or `human_only`. `build.py` refuses `automate` unless every linked process is
+  `rule_completed` in `security/autonomy/commands.csv`, and refuses it for any task under a separation of duties rule.
+  It also refuses unknown teams, processes, backlog items, close tasks and rules.
+- **Timing is assumptions, not dates.** Each task has an anchor and working-day offsets: `month_end` (-1 is the last
+  working day, +1 the first one after), `close_day` (the books close on working day `close_days`), `pay_date`
+  (`cutoff` is `payroll_input_cutoff` working days before payday), `quarter_end` and `year_end` (from
+  `fiscal_year_start_month`), `month` (a month named by an assumption such as `merit_month`), `weekday`, `daily` and
+  `event`. The defaults sit in `tasks.json` under `assumptions`; on the page a reader changes them (kept in their
+  browser only) and every date moves. `explorer/view-opmodel-calendar.js` does the date arithmetic;
+  `opmodel/test/calendar.test.mjs` checks it (`npm test`).
+- **Public and invented.** Roles only, invented defaults, no tenant data (SEC-003). A customer's own calendar would be
+  a private copy of the assumptions, never committed.
+
+After editing `tasks.json`, run `python3 opmodel/build.py` and commit `operating_model.json`.

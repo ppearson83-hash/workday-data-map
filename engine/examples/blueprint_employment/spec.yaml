@@ -105,3 +105,9 @@ records:
     type: boolean
     required: M
     description: employment.is_primary (bool, not null, has a default)
+  - id: business_title
+    name: business_title
+    seq: 10
+    type: string
+    required: O
+    description: employment.business_title (text)

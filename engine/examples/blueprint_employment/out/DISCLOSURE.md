@@ -9,7 +9,7 @@
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
 | Map version | `map-5158ae5021` |
 
-## Personal fields sent (8)
+## Personal fields sent (9)
 
 | Supplier field | What it is | Sensitivity class | Special category | Required by supplier | Why sent (if optional) |
 |---|---|---|---|---|---|
@@ -21,6 +21,7 @@
 | hire_date | Hire date (most recent) | employment | no | O | The employment's start date; the new system dates the employment record from it |
 | original_hire_date | Original hire date | employment | no | O | Service-based entitlements in the new system (leave accrual, long service) start from it |
 | termination_date | Termination or leaving date | employment | no | O | A leaver must load as terminated with the date their employment ended |
+| business_title | Job title or business title | employment | no | O | The title the worker shows on their profile; targets such as Salesforce Contact.Title read it (INT-042) |
 
 ## Fields left blank (0)
 

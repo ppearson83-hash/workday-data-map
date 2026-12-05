@@ -1,0 +1,13 @@
+Group name,Type,Role,Comment
+SAAS Accountant,Role-based constrained,SAAS Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+SAAS Controller,Role-based constrained,SAAS Controller,Approves journals and closes periods for their companies
+SAAS Revenue Accountant,Role-based constrained,SAAS Revenue Accountant,Sets up customer contracts and runs revenue recognition for their companies
+SAAS Billing Specialist,Role-based constrained,SAAS Billing Specialist,Creates customer invoices and credit notes for their companies
+SAAS Collections Specialist,Role-based constrained,SAAS Collections Specialist,Applies customer payments and works overdue accounts
+SAAS AP Specialist,Role-based constrained,SAAS AP Specialist,Enters supplier invoices and runs payments for their companies
+SAAS Cost Center Manager,Role-based constrained,SAAS Cost Center Manager,Approves spend for their cost centers
+SAAS Deal Desk,User-based,,Checks order forms and contract amendments before revenue set-up
+SAAS CFO,User-based,,Final approver above the thresholds on the business processes
+SAAS Finance Auditor,User-based,,Read-only access to accounting for auditors
+SAAS Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
+SAAS Revenue Integrations,Integration system,,"Integration accounts for the CRM, metering, gateway and cloud provider feeds"

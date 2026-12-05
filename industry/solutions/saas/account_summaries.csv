@@ -1,0 +1,27 @@
+Summary ID,Name,Parent,Statement
+SAAS_S_BS,Balance sheet,,Balance sheet
+SAAS_S_ASSETS,Assets,SAAS_S_BS,Balance sheet
+SAAS_S_CASH,Cash and cash equivalents,SAAS_S_ASSETS,Balance sheet
+SAAS_S_AR,Receivables and contract assets,SAAS_S_ASSETS,Balance sheet
+SAAS_S_PREPAID,Prepaids and deferred costs,SAAS_S_ASSETS,Balance sheet
+SAAS_S_NCA,Non-current assets,SAAS_S_ASSETS,Balance sheet
+SAAS_S_IC_A,Intercompany assets,SAAS_S_ASSETS,Balance sheet
+SAAS_S_LIAB,Liabilities,SAAS_S_BS,Balance sheet
+SAAS_S_AP,Payables and accruals,SAAS_S_LIAB,Balance sheet
+SAAS_S_DEFREV,Deferred revenue,SAAS_S_LIAB,Balance sheet
+SAAS_S_TAXL,Tax and payroll liabilities,SAAS_S_LIAB,Balance sheet
+SAAS_S_NCL,Non-current liabilities,SAAS_S_LIAB,Balance sheet
+SAAS_S_IC_L,Intercompany liabilities,SAAS_S_LIAB,Balance sheet
+SAAS_S_EQUITY,Equity,SAAS_S_BS,Balance sheet
+SAAS_S_PL,Income statement,,Income statement
+SAAS_S_REV,Revenue,SAAS_S_PL,Income statement
+SAAS_S_COR,Cost of revenue,SAAS_S_PL,Income statement
+SAAS_S_OPEX,Operating expenses,SAAS_S_PL,Income statement
+SAAS_S_PEOPLE,People costs,SAAS_S_OPEX,Income statement
+SAAS_S_SM,Sales and marketing spend,SAAS_S_OPEX,Income statement
+SAAS_S_TECH,Technology and facilities,SAAS_S_OPEX,Income statement
+SAAS_S_GA,General and administrative,SAAS_S_OPEX,Income statement
+SAAS_S_DA,Depreciation and amortisation,SAAS_S_OPEX,Income statement
+SAAS_S_OTHER,Other income and expense,SAAS_S_PL,Income statement
+SAAS_S_TAX,Income tax,SAAS_S_PL,Income statement
+SAAS_S_STAT,Statistics,,Statistical

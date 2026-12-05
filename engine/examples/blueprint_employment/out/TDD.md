@@ -56,6 +56,7 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `hire_date` | Hire Date | `worker.hire_date` |  | Worker Data: Current Staffing Information |
 | `original_hire_date` | Original Hire Date | `worker.original_hire_date` |  | Worker Data: Current Staffing Information |
 | `termination_date` | Termination Date | `worker.termination_date_1` |  | Worker Data: Current Staffing Information |
+| `business_title` | Business Title | `position.business_title` |  | Worker Data: All Positions |
 
 RaaS endpoint: `https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound?format=json`. Reference fields are read from `@wd:Descriptor` (XML) or the descriptor string (JSON).
 
@@ -75,6 +76,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 7 | original_hire_date | `wd:original_hire_date` | date(to=YYYY-MM-DD) | synonym | high |
 | 8 | termination_date | `wd:termination_date` | date(to=YYYY-MM-DD) | synonym | high |
 | 9 | is_primary | `'true'` | none | decision | high |
+| 10 | business_title | `wd:business_title` | trim | synonym | high |
 
 ## 5. Output
 Format **csv**, delimiter `,`, quote `"` (only when needed, inner quotes doubled), header row False, encoding utf-8, line ending lf. One record per per_worker.
@@ -88,13 +90,13 @@ Why unconstrained: The whole company leaves Workday, so every worker record is i
 |---|---|---|---|---|
 | Worker Data: Current Staffing Information | employment | worker_number, hire_date, original_hire_date, termination_date | 86 | 21.5 ⚠ |
 | Public Reporting Items | public | id, person_id, status | 618 | 206.0 ⚠ |
-| Worker Data: All Positions | employment | worker_type | 479 | 479.0 ⚠ |
+| Worker Data: All Positions | employment | worker_type, business_title | 479 | 239.5 ⚠ |
 
 - ⚠ Worker Data: Current Staffing Information exposes 86 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
-Classes sent: **public** (4), **employment** (5). Highest: **employment**.
+Classes sent: **public** (4), **employment** (6). Highest: **employment**.
 
 Transport: https_api, credential owner Migration lead (holds the run's Workday API client). Keys and credentials live in the tenant's credential store, never in the repository.
 
@@ -119,7 +121,7 @@ Either (a) a report prompt such as 'changed since' fed with the job's stored las
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
-0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `7620c902419b`; needs hr_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `aff6a3ef6ef4`; needs hr_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 3. Create the document transformation from `transform.xslt`.

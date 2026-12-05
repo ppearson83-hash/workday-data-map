@@ -226,7 +226,7 @@ def test_leak_found_before_a_retry_is_kept(monkeypatch):
         def execute(self, q):
             if q.startswith('SELECT TOP'):
                 self.selects += 1
-                if self.selects > 1:
+                if self.selects > 2:  # 1: the system view, 2: first table (leak), 3: busy
                     raise RuntimeError(BUSY)
             super().execute(q)
     curs = [LeakThenBusy(), Cur((0, 0), False)]
@@ -282,3 +282,49 @@ def test_link_failure_on_a_select_is_never_a_denial(monkeypatch):
     monkeypatch.setattr(probe, 'sql_connect', connect)
     with pytest.raises(SystemExit, match='never settled'):
         probe.probe_sql('h', 't', TABLES, tries=2, wait_s=0)
+
+
+@pytest.mark.parametrize('text, denied', [
+    ("The SELECT permission or external policy action 'Microsoft.Sql/Sqlservers/Databases/Schemas/Tables/Rows/Select' "
+     "was denied on the object 'core_agent_run', database 'WorkdayLakehouse', schema 'dbo'.", True),
+    ("The SELECT permission was denied on the object 'x', database 'y', schema 'dbo'.", True),
+    ("Something the probe has never seen", False),
+])
+def test_fabric_select_denial_wording(text, denied):
+    assert probe.is_select_denied(RuntimeError(text)) is denied
+
+
+def test_visible_tables_are_named(monkeypatch):
+    class Named(Cur):
+        def fetchall(self):
+            if self.last.startswith('SELECT TABLE_SCHEMA'):
+                return [('queryinsights', 'exec_requests_history', 'VIEW')]
+            return super().fetchall()
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Named((1, 0), False)))
+    leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert any('queryinsights.exec_requests_history.VIEW' in x for x in leaks)
+
+
+def test_system_view_is_excluded_by_exact_name_and_must_refuse_or_be_empty(monkeypatch):
+    seen = []
+
+    class Rec(Cur):
+        def execute(self, q):
+            seen.append(q)
+            super().execute(q)
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Rec((0, 0), False)))
+    assert probe.probe_sql('h', 't', TABLES, wait_s=0) == []
+    assert all("TABLE_SCHEMA = 'sys' AND TABLE_NAME = 'dm_db_external_tables_log_status'" in q
+               for q in seen if 'INFORMATION_SCHEMA' in q)
+    assert 'SELECT TOP 1 * FROM [sys].[dm_db_external_tables_log_status]' in seen
+
+
+def test_system_view_returning_rows_is_a_leak(monkeypatch):
+    class Rows(Cur):
+        def execute(self, q):
+            self.last = q
+            if q.startswith('SELECT TOP') and 'dm_db_external' not in q:
+                raise RuntimeError('The SELECT permission was denied')
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Rows((0, 0), False)))
+    leaks = probe.probe_sql('h', 't', TABLES, wait_s=0)
+    assert leaks == ['the system view sys.dm_db_external_tables_log_status returns rows to the reader']
