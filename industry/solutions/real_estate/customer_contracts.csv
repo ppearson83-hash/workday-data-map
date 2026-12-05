@@ -1,0 +1,22 @@
+Contract ID,Customer,Company,Contract type,Property,Lease,Fund,Line,Sales item,Quantity,Unit price,Currency,Start,End,Billing
+RE_CT_001,RE_CU_001,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1200,RE_FD_BALANCE,1,RE_SI_BASERENT,120,52000,USD,2027-03-01,2037-02-28,"Monthly in advance; first two months free; 2.5% step each March"
+RE_CT_001,RE_CU_001,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1200,RE_FD_BALANCE,2,RE_SI_CAMEST,120,4100,USD,2027-03-01,2037-02-28,Monthly in advance; share above the 2027 base year
+RE_CT_001,RE_CU_001,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1200,RE_FD_BALANCE,3,RE_SI_PARKING,10,250,USD,2027-03-01,2037-02-28,Monthly in advance
+RE_CT_002,RE_CU_002,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1500,RE_FD_BALANCE,1,RE_SI_BASERENT,180,118000,USD,2027-01-01,2041-12-31,Monthly in advance; 3% step every two years
+RE_CT_002,RE_CU_002,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1500,RE_FD_BALANCE,2,RE_SI_CAMEST,180,9300,USD,2027-01-01,2041-12-31,Monthly in advance; share above the 2027 base year
+RE_CT_002,RE_CU_002,RE_CO_REIT,Commercial lease,RE_PROP_HARBOUR,RE_LS_HP1500,RE_FD_BALANCE,3,RE_SI_TAXREC,180,7600,USD,2027-01-01,2041-12-31,Monthly in advance; share above the 2027 base year
+RE_CT_003,RE_CU_003,RE_CO_REIT,Retail lease,RE_PROP_HARBOUR,RE_LS_HPRET,RE_FD_BALANCE,1,RE_SI_BASERENT,60,9500,USD,2027-02-01,2032-01-31,Monthly in advance
+RE_CT_003,RE_CU_003,RE_CO_REIT,Retail lease,RE_PROP_HARBOUR,RE_LS_HPRET,RE_FD_BALANCE,2,RE_SI_PCTRENT,5,0,USD,2027-02-01,2032-01-31,Annually: 6% of sales above the breakpoint
+RE_CT_004,RE_CU_004,RE_CO_REIT,Commercial lease,RE_PROP_LAKESIDE,RE_LS_LKA,RE_FD_BALANCE,1,RE_SI_BASERENT,84,210000,USD,2027-01-01,2033-12-31,Monthly in advance; 3% a year
+RE_CT_004,RE_CU_004,RE_CO_REIT,Commercial lease,RE_PROP_LAKESIDE,RE_LS_LKA,RE_FD_BALANCE,2,RE_SI_CAMEST,84,38000,USD,2027-01-01,2033-12-31,Monthly in advance; full share of operating costs
+RE_CT_004,RE_CU_004,RE_CO_REIT,Commercial lease,RE_PROP_LAKESIDE,RE_LS_LKA,RE_FD_BALANCE,3,RE_SI_TAXREC,84,41000,USD,2027-01-01,2033-12-31,Monthly in advance; full share of the tax bill
+RE_CT_004,RE_CU_004,RE_CO_REIT,Commercial lease,RE_PROP_LAKESIDE,RE_LS_LKA,RE_FD_BALANCE,4,RE_SI_INSREC,84,6500,USD,2027-01-01,2033-12-31,Monthly in advance
+RE_CT_005,RE_CU_005,RE_CO_UK,Commercial lease,RE_PROP_THAMES,RE_LS_TH0200,RE_FD_UKCORE,1,RE_SI_BASERENT,40,310000,GBP,2027-03-25,2037-03-24,Quarterly in advance on the quarter days; upward-only review in year five
+RE_CT_005,RE_CU_005,RE_CO_UK,Commercial lease,RE_PROP_THAMES,RE_LS_TH0200,RE_FD_UKCORE,2,RE_SI_SVCCHG,40,42000,GBP,2027-03-25,2037-03-24,Quarterly on account; balanced each year
+RE_CT_006,RE_CU_006,RE_CO_FUND3,Retail lease,RE_PROP_MARKET,RE_LS_MSANCHOR,RE_FD_FUND3,1,RE_SI_BASERENT,240,96000,USD,2027-01-01,2046-12-31,Monthly in advance; 10% step every five years
+RE_CT_006,RE_CU_006,RE_CO_FUND3,Retail lease,RE_PROP_MARKET,RE_LS_MSANCHOR,RE_FD_FUND3,2,RE_SI_CAMEST,240,14500,USD,2027-01-01,2046-12-31,Monthly in advance; pro rata share of common area costs
+RE_CT_006,RE_CU_006,RE_CO_FUND3,Retail lease,RE_PROP_MARKET,RE_LS_MSANCHOR,RE_FD_FUND3,3,RE_SI_PCTRENT,20,0,USD,2027-01-01,2046-12-31,Annually: 2% of sales above the breakpoint
+RE_CT_007,RE_CU_007,RE_CO_FUND3,Residential lease pool,RE_PROP_RIVERSIDE,RE_LS_RVPOOL,RE_FD_FUND3,1,RE_SI_RESIRENT,12,598000,USD,2027-01-01,2027-12-31,"Monthly; pooled rent roll for 320 apartments, renewed each year"
+RE_CT_MG_REIT,RE_CU_008,RE_CO_MGMT,Management agreement,RE_PROP_ALL,RE_LS_NONE,RE_FD_BALANCE,1,RE_SI_PMFEE,12,0,USD,2027-01-01,2029-12-31,Monthly at 3% of collected revenue of the REIT's properties
+RE_CT_MG_REIT,RE_CU_008,RE_CO_MGMT,Management agreement,RE_PROP_ALL,RE_LS_NONE,RE_FD_BALANCE,2,RE_SI_LEASEFEE,1,0,USD,2027-01-01,2029-12-31,On each signed lease: 4% of first-year rent
+RE_CT_MG_FUND3,RE_CU_009,RE_CO_MGMT,Management agreement,RE_PROP_ALL,RE_LS_NONE,RE_FD_FUND3,1,RE_SI_PMFEE,12,0,USD,2027-01-01,2029-12-31,Monthly at 3.5% of collected revenue of the fund's properties

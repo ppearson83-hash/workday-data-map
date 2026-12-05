@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+RE_PR_US,US,None (at-will employment) for salaried staff,
+RE_PR_UNION,US,90 days under the collective agreement,"Grievance rights and seniority start once probation ends"
+RE_PR_UK,GB,6 months,One week notice either side during probation

@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+RE_JC_SITE,Site operations (recoverable),"Building engineers, porters, security and residential staff; payroll charged to the property's operating expenses and recovered from tenants where the lease allows"
+RE_JC_FEE,Fee business,Property managers and leasing staff employed by the management company; their cost sits against management and leasing fees
+RE_JC_INVEST,Investment management,"Asset management, acquisitions and development; development time is capitalised to projects"
+RE_JC_GA,General and administrative,"Leadership, finance, people, technology and legal"

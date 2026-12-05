@@ -1,0 +1,4 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+RE_LH_GLOBAL,Example Estates Global,Location hierarchy,Global region,,,,,
+RE_LH_US,Example Estates United States,Location hierarchy,Region,RE_LH_GLOBAL,,,,
+RE_LH_UK,Example Estates United Kingdom,Location hierarchy,Region,RE_LH_GLOBAL,,,,

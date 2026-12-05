@@ -1,0 +1,11 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+RE_CERT_RE_SALES,Real estate salesperson licence,RE_CI_STATE_RE,24,Leasing agent,"State law: only a licensed person may negotiate a lease for a fee; a lapsed licence stops the agent showing space and holds their commission"
+RE_CERT_RE_BROKER,Real estate broker licence,RE_CI_STATE_RE,24,Leasing director,The company's broker of record supervises the licensed agents
+RE_CERT_REFRIG,Refrigerant handling certification,RE_CI_ENV,0,Chief building engineer; building engineer,Federal rules: only certified technicians may service equipment holding refrigerant; certified once for life
+RE_CERT_STATENG,Stationary engineer licence,RE_CI_TRADES,12,Chief building engineer,City law: a licensed engineer must be responsible for high-pressure boilers in the building
+RE_CERT_FIREDIR,Fire safety director certificate,RE_CI_CITY,36,Chief building engineer; concierge and security officer,High-rise office buildings must have a certified fire safety director on site whenever the building is occupied
+RE_CERT_SECOFF,Security officer registration,RE_CI_SECURITY,24,Concierge and security officer,"State law for anyone working as a security guard; agency staff carry their own"
+RE_CERT_OSHA30,Construction site safety (30 hours),RE_CI_SAFETY,60,Development manager; health and safety manager,"Required by our construction contracts for anyone directing work on a site"
+RE_CERT_RICS,Chartered surveyor membership,RE_CI_SURVEYORS,12,Asset manager (UK); development manager (UK),Valuation sign-off and service charge certification in the UK need a chartered surveyor; renew yearly with continuing professional development hours
+RE_CERT_FAIRHOUSE,Fair housing training,RE_CI_INTERNAL,12,Community manager; leasing agent; maintenance technician at residential properties,Anti-discrimination law for anyone who deals with residents or applicants
+RE_CERT_ANTIBRIBE,Code of conduct and anti-bribery,RE_CI_INTERNAL,12,All job profiles,"Contractor awards and lease negotiations are where bribery risk sits; everyone trains on hire and yearly"

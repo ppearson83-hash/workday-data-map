@@ -1,0 +1,5 @@
+Customer category ID,Name,What it drives
+RE_CUC_NATIONAL,National credit tenant,Monthly statements; collections call from 10 days overdue; lease guarantee from the parent
+RE_CUC_LOCAL,Local commercial tenant,Security deposit or bank guarantee required; collections letter from 5 days overdue
+RE_CUC_RESI,Residential resident,Billed and collected in the property management system; Workday holds the pooled balance
+RE_CUC_AFFILIATE,Group affiliate,Fees billed to the owning companies and the fund; settled monthly through intercompany

@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+RE_PTERM_DUE1,Due on the 1st,0,Monthly rent and recoveries: due in advance on the first of the month; late fee after the grace days in the lease
+RE_PTERM_QTRDAY,Due on the quarter day,0,UK rent and service charge: due in advance on each quarter day
+RE_PTERM_NET30,Net 30,30,"Management, leasing and asset management fees, and recovery reconciliation invoices"
