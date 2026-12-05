@@ -28,8 +28,11 @@ The list lives in one place, `SECTIONS` in `design/src/charts.mjs`, and every pa
 
 Rules:
 
-1. **Two rows, no more.** Row one is the five sections. Row two is the pages of the current section. A third level
-   lives inside the page (a list and a detail, or segmented tabs), never in the header.
+1. **Sections on top, pages in the rail** (NAV-002). The header is one row: brand, the five sections, Find a page,
+   theme. The current section's pages sit in a side rail beside the page (on screens under 960px, a "pages" bar
+   under the header that opens the same list; on phones the five sections are a second header row). A breadcrumb
+   above the page says where you are (Section › parent page › page). A third level lives inside the page (a list and
+   a detail, or segmented tabs), never in the header. No hover menus: nothing opens over the page until it is clicked.
 2. **Every section opens on an Overview.** The Map overview is the data overview; the other four list their modules
    as cards, built from `architecture/modules.json`. A module appears there when its entry has `"section"`.
 3. **Every module belongs to exactly one section.** Pick the section by the job a person does with it, not by where the
@@ -37,21 +40,21 @@ Rules:
 4. **URLs never break.** Every page keeps its `#<id>` hash. New sections add pages; they never rename old ones.
 5. **Private pages say so.** Pages behind a sign-in (`/health`, `/connections`) use the same header with their section
    current and a breadcrumb, and say in the eyebrow that they are private.
-6. **Six pages per section at most** in row two, Map excepted (nine). When a section needs a seventh, split it or fold
+6. **Six pages per section at most** in the rail, Map excepted (nine). When a section needs a seventh, split it or fold
    two pages into one with in-page tabs, or fold a page under a parent page (`FOLDED` in `design/src/charts.mjs`): it
-   keeps its URL and section, drops out of the drop-down and row two, stays in Find a page and All pages ("in
-   <parent>"), and its parent view links to it. `tests/test_menu_limits.py` fails when a drop-down is over the limit.
+   keeps its URL and section, is listed indented under its parent in the rail (not as a page of its own), stays in Find a
+   page and All pages ("in <parent>"), and its parent view links to it. `tests/test_menu_limits.py` fails when a section is over the limit. (Pages outside the explorer, such as `/health`, use `siteHeader`: a click on a section opens its overview, and its menu of pages opens only for keyboard focus.)
    Folded so far (MAP-036): `#flows` (Process map) and `#cards` (Task cards) under `#processes`, because the first
    draws one process from that list end to end and the second prints a manager's steps for one; `#lineage` (Money
    trail, MAP-015) under `#processes` too, because it follows the order-to-cash and procure-to-pay processes from table
    to table; `#mydata` (Data about
    you) under `#security`, because it answers the Security view's question for one person's own data; `#coverage`
    under `#overview` (the map in numbers), because it is one more number about the map: how much of the catalogue the
-   knowledge bases explain. Map's drop-down also lists two `EXTRAS` deep links (Underground and Apps built on
-   Workday), and they count towards its nine entries.
-7. **Every page can be found three ways** (NAV-001): the section's drop-down (hover or focus a section; each page
-   with one line on what it is for), **Find a page** (press `/` or Ctrl+K; on phones it is the **Menu** button) and
-   **All pages** (`#sitemap`, linked from every footer). All three read `SECTIONS`, `PAGES` and `EXTRAS` in
+   knowledge bases explain. Map's rail also lists two `EXTRAS` deep links (Underground and Apps built on
+   Workday) under "More in Map", and they count towards its nine entries.
+7. **Every page can be found three ways** (NAV-001, NAV-002): the section's **rail** (its pages, folded pages under
+   their parent, then "More in <section>" for its `EXTRAS` and All pages), **Find a page** (press `/` or Ctrl+K; each
+   hit with one line on what it is for) and **All pages** (`#sitemap`, linked from every footer and every rail). All three read `SECTIONS`, `PAGES` and `EXTRAS` in
    `design/src/charts.mjs`, so a new page needs a one-line `PAGES` entry. Things people look for inside a page
    (a map layer, a private sign-in page) go in `EXTRAS` with a deep link.
 
