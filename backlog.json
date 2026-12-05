@@ -2927,7 +2927,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -2954,7 +2954,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },

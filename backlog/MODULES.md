@@ -61,10 +61,10 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 2 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
-| 3 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
-| 4 | HR-032 Pay-bearing HR corrections need approval and the pay-change guards | P1 | proposed | waits on HR-012 |
-| 5 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | proposed | waits on HR-012 |
+| 2 | HR-032 Pay-bearing HR corrections need approval and the pay-change guards | P1 | in_progress | waits on HR-012 |
+| 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | in_progress | waits on HR-010 |
+| 4 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | in_progress | yes |
+| 5 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | picked | waits on HR-012 |
 | 6 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-012, SEC-014 |
 | 7 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 8 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012 |

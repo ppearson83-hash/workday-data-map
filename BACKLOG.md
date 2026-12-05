@@ -4318,7 +4318,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-032 Pay-bearing HR corrections need approval and the pay-change guards
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.
 
@@ -4335,7 +4335,7 @@ Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence:
 
 ### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status picked
 
 **Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
 

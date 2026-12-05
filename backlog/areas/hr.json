@@ -1118,7 +1118,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-033",
@@ -1143,7 +1143,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "proposed"
+   "status": "picked"
   }
  ]
 }
