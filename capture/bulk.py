@@ -9,10 +9,18 @@ artifact; the owner's session copies it to the private project store. Nothing is
 
 usage: bulk.py <request.json> <out_dir>
 {{tenant:report_owner}} in a report path is filled from the WORKDAY_REPORT_OWNER setting (TB-009).
-request: {"items": [{"name", "catalog": true} | {"name", "describe": [aliases]} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
+
+CONN-002 step 2: a request that names "connection" and "pin" reads through the broker instead (BrokerClient): the job
+runs in the tenant-read environment with no Workday secret, every read is one broker call, and the report owner is the
+connection's report_owner setting on the Worker. Such a request never uses the settings or secrets above, and a request
+without them never uses the broker: there is no fallback either way.
+request: {"connection"?: "c_...", "pin"?: "tp_...", "items": [{"name", "catalog": true} | {"name", "describe": [aliases]} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
                      {"name", "report": "owner/Report_Name", "params"?: {}}]}
 """
 import base64, datetime, gzip, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from tenant_access.broker import Broker, BrokerError, BrokerStop  # noqa: E402
 
 PAGE = 10000
 
@@ -105,8 +113,84 @@ class Client:
         return len(rows), rows
 
 
+T = "T"  # BrokerClient paths carry this stand-in; the Worker builds every URL with the connection's own tenant
+OWNER = "{{tenant:report_owner}}"
+
+
+class BrokerClient(Client):
+    """The same reads as Client, each sent to the read broker as one call (CONN-002 step 2). It holds no Workday
+    secret and never sees the tenant name, its hosts or the report owner."""
+
+    def __init__(self, broker):
+        self.s, self.b, self.calls = {"tenant": T, "report_owner": ""}, broker, 0
+
+    def auth(self):
+        raise RuntimeError("a broker request never signs in to Workday")
+
+    def get(self, path, params):
+        self.calls += 1
+        p = dict(params)
+        ints = lambda *ks: {k: int(p.pop(k)) for k in ks if k in p}
+        if path == f"api/wql/v1/{T}/data":
+            tool, args = "wql_data", {"query": p.pop("query"), **ints("limit", "offset")}
+        elif m := re.fullmatch(rf"api/wql/v1/{T}/dataSources(?:/([A-Za-z0-9_$~-]+)(?:/(fields|dataSourceFilters))?)?", path):
+            tool, args = "wql_meta", {**({"id": m[1]} if m[1] else {}), **({"part": m[2]} if m[2] else {}), **ints("limit", "offset")}
+            if "alias" in p:
+                args["alias"] = p.pop("alias")
+        else:
+            raise RuntimeError("not a broker read")
+        if p:
+            raise RuntimeError("unexpected parameter for a broker read")
+        try:
+            return self.b.read_json(tool, args)
+        except BrokerError as e:
+            raise RuntimeError(str(e)) from None
+
+    def wql(self, query, page=None):
+        # The broker passes at most 5 MB per call: start at 2,000 rows and halve a page that is too large.
+        page, rows, total, offset = page or 2000, [], None, 0
+        while True:
+            try:
+                j = self.get(f"api/wql/v1/{T}/data", {"query": query, "limit": page, "offset": offset})
+            except RuntimeError as e:
+                if "too_large" in str(e) and page > 50:
+                    page //= 2; continue
+                raise
+            data = j.get("data") or []
+            total = j.get("total", total)
+            rows += data
+            offset += len(data)
+            if len(data) < page or (total is not None and len(rows) >= total):
+                return total, rows
+
+    def report(self, path, params):
+        owner, _, name = str(path).partition("/")
+        if owner != OWNER or not re.fullmatch(r"[A-Za-z0-9_$~-]{1,120}", name):
+            raise RuntimeError("a broker report item must be {{tenant:report_owner}}/Report_Name")
+        self.calls += 1
+        try:
+            j = self.b.read_json("report_data", {"owner": OWNER, "report": name, **({"params": params} if params else {})})
+        except BrokerError as e:
+            raise RuntimeError(str(e)) from None
+        rows = j.get("Report_Entry") or []
+        return len(rows), rows
+
+
+BROKER_URL = "https://workday-data-map.wdmap.workers.dev"
+
+
+def client_for(req, env=None):
+    """The one client a request may use: the broker when it names a connection, otherwise the legacy settings."""
+    env = os.environ if env is None else env
+    if "connection" in req or "pin" in req:
+        if not re.fullmatch(r"c_[a-f0-9]{12}", str(req.get("connection", ""))) or not re.fullmatch(r"tp_[A-Za-z0-9_-]{22}", str(req.get("pin", ""))):
+            raise SystemExit("a broker request needs both connection (c_...) and pin (tp_...)")
+        return BrokerClient(Broker(env.get("BROKER_URL") or BROKER_URL, req["connection"], req["pin"], env=env))
+    return Client(settings())
+
+
 def run(req, out):
-    c = Client(settings())
+    c = client_for(req)
     os.makedirs(out, exist_ok=True)
     manifest = []
     # Stop starting new items before the job's timeout, so the upload step still runs (CAPTURE_BUDGET_MIN, default 100).
@@ -140,6 +224,8 @@ def run(req, out):
                         ds = [d for d in ds if d.get("alias") == alias] or ds
                         row["detail"] = c.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}", {})
                         row["filters"] = c.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}/dataSourceFilters", {"limit": 100}).get("data")
+                    except BrokerStop:
+                        raise
                     except Exception as e:  # noqa: BLE001 - record per alias
                         row["error"] = str(e)[:300]
                     rows.append(row)
@@ -195,6 +281,11 @@ def run(req, out):
                                      "query_hash": hashlib.sha256((q or json.dumps(it)).encode()).hexdigest()[:16],
                                      "sha256": hashlib.sha256(blob).hexdigest()})
             rec["status"] = "ok"
+        except BrokerStop:  # the broker refused the job (401/403): stop at once, no retry, no fallback
+            rec["status"], rec["error"] = "error", "stopped: the broker refused this job"
+            manifest.append(rec); write_manifest(c, manifest, out)
+            print(json.dumps({"name": rec["name"], "status": "stopped"}), flush=True)
+            raise
         except Exception as e:  # noqa: BLE001 - record and continue with the next item
             rec["status"], rec["error"] = "error", str(e)[:500]
         manifest.append(rec)
@@ -204,8 +295,13 @@ def run(req, out):
 
 
 def write_manifest(c, manifest, out):
-    json.dump({"calls": c.calls, "read_only": "token + GET only", "items": manifest}, open(os.path.join(out, "manifest.json"), "w"), indent=1)
+    via = {"read_only": "broker read proxy (CONN-002)", "broker_bytes": c.b.bytes} if isinstance(c, BrokerClient) else {"read_only": "token + GET only"}
+    json.dump({"calls": c.calls, **via, "items": manifest}, open(os.path.join(out, "manifest.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
-    run(json.load(open(sys.argv[1])), sys.argv[2])
+    try:
+        run(json.load(open(sys.argv[1])), sys.argv[2])
+    except BrokerStop as e:
+        print(str(e), file=sys.stderr)  # a status and the broker's fixed code only
+        sys.exit(3)

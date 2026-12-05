@@ -5,6 +5,10 @@ name: capture
 # comes from main, and only the request JSON comes from the branch, as data. The read credentials come from the
 # environment tenant-write, limited to main. The result is sealed by timeline/seal.sh and uploaded as a short-lived
 # artifact (copied to the private project store, never committed or published).
+# CONN-002 step 2: a request that names a connection and its tenant pin runs in capture-broker instead: environment
+# tenant-read, no Workday secret, only an OIDC token for the read broker (connections/broker.mjs), which makes each
+# Workday GET itself. The route job reads the request (no secrets) and picks exactly one of the two jobs; a broker
+# request never runs the tenant-write job, and a refused broker request fails closed (security/tests/test_broker_jobs.py).
 on:
   workflow_run:
     workflows: [capture-request]
@@ -18,11 +22,50 @@ concurrency:
   group: capture-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
-  capture:
+  # Reads the handed-over request with no secret and no environment, and says which job may run it.
+  route:
     if: >-
       github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/capture-request.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read    # to download the request handed over by stage 1
+    outputs:
+      mode: ${{ steps.req.outputs.mode }}
+      name: ${{ steps.req.outputs.name }}
+      request: ${{ steps.pack.outputs.request }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: capture-request-${{ github.event.workflow_run.run_attempt }}
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - id: req
+        if: steps.dl.outcome == 'success'
+        run: python3 .github/scripts/handoff.py capture handoff >> "$GITHUB_OUTPUT"
+      # The broker job gets the checked request through job outputs, so it needs no actions: read. The request is
+      # the branch's public file (a connection id and a keyed pin, never the tenant).
+      - id: pack
+        if: steps.req.outputs.mode == 'broker'
+        run: echo "request=$(base64 -w0 handoff/request.json)" >> "$GITHUB_OUTPUT"
+
+  capture:
+    needs: route
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/capture-request.yml' &&
+      needs.route.outputs.mode == 'legacy'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment: tenant-write
@@ -54,7 +97,7 @@ jobs:
         if: steps.dl.outcome == 'success'
         run: python3 .github/scripts/handoff.py capture handoff >> "$GITHUB_OUTPUT"
       - name: Capture
-        if: steps.req.outputs.file != ''
+        if: steps.req.outputs.mode == 'legacy'
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
@@ -66,10 +109,52 @@ jobs:
         run: python3 capture/bulk.py "$REQ" out
       # The repository is public: seal before upload so the artifact is useless to anyone without the private key.
       - name: Seal
-        if: always() && steps.req.outputs.file != ''
+        if: always() && steps.req.outputs.mode == 'legacy'
         run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.req.outputs.file != ''
+        if: always() && steps.req.outputs.mode == 'legacy'
+        with:
+          name: capture-${{ github.run_id }}
+          path: sealed/capture.cms
+          if-no-files-found: ignore
+          retention-days: 7
+
+  capture-broker:
+    needs: route
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/capture-request.yml' &&
+      needs.route.outputs.mode == 'broker'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: tenant-read   # main only, and no secrets: the broker checks this claim in the OIDC token
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      # Check the request again here, from the route job's outputs (data, passed as env, never interpolated in run:).
+      - id: req
+        env:
+          NAME: ${{ needs.route.outputs.name }}
+          REQUEST: ${{ needs.route.outputs.request }}
+        run: |
+          mkdir -p handoff && printf '%s' "$NAME" > handoff/name.txt && printf '%s' "$REQUEST" | base64 -d > handoff/request.json
+          python3 .github/scripts/handoff.py capture handoff >> "$GITHUB_OUTPUT"
+      - name: Capture through the broker
+        if: steps.req.outputs.mode == 'broker'
+        env:
+          REQ: ${{ steps.req.outputs.file }}
+        run: python3 capture/bulk.py "$REQ" out
+      - name: Seal
+        if: always() && steps.req.outputs.mode == 'broker'
+        run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.req.outputs.mode == 'broker'
         with:
           name: capture-${{ github.run_id }}
           path: sealed/capture.cms
