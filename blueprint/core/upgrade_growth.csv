@@ -50,3 +50,10 @@ migration,table,reason
 0063_merit_cycle.sql,bp_action_policy,HR-012 lets managers and HR partners and HR admins open a merit cycle
 0063_merit_cycle.sql,sensitivity_register,HR-012 registers merit_line (compensation)
 0063_merit_cycle.sql,catalog_column_class,HR-012 register rows (merit_cycle and merit_line and merit_budget_hook) loaded by the policy file migrate.sh applies
+0064_terminate_and_checklists.sql,hr_event_setting,HR-006 adds the termination notice minimum
+0064_terminate_and_checklists.sql,checklist_template,HR-006 onboarding and offboarding template items
+0064_terminate_and_checklists.sql,termination_reason,HR-006 termination reason codes
+0064_terminate_and_checklists.sql,bp_definition,HR-006 registers termination
+0064_terminate_and_checklists.sql,bp_action_policy,HR-006 lets managers and HR partners and HR admins start a termination
+0064_terminate_and_checklists.sql,sensitivity_register,HR-006 registers checklist (employment)
+0064_terminate_and_checklists.sql,catalog_column_class,HR-006 register rows (checklists and task_reassignment and termination_reason) loaded by the policy file migrate.sh applies
