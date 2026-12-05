@@ -89,7 +89,8 @@ function connForm(form, c, workerClient) {
 ${wc}<label>Client id<input name="client_id" value="${esc(s.client_id || '')}" spellcheck="false"></label>
 <label>Client secret<input type="password" name="client_secret" autocomplete="new-password" placeholder="${stored()}"></label>
 <label>Refresh token (refresh token method only)<input type="password" name="refresh_token" autocomplete="new-password" placeholder="${stored()}"></label>
-<label class="cn-check"><input type="checkbox" name="pkce"${s.pkce ? ' checked' : ''}> Send PKCE (if the API client asks for it)</label></fieldset>
+<label class="cn-check"><input type="checkbox" name="pkce"${s.pkce ? ' checked' : ''}> Send PKCE (if the API client asks for it)</label>
+<label class="cn-check cn-wide"><input type="checkbox" name="live"${s.live ? ' checked' : ''}> Offer to the live tenant tools (Authorise only): each person signs in to Workday as themselves; the stored refresh token is never used for them</label></fieldset>
 <fieldset><legend>Refresh token or direct login: an unattended service account, so it needs an owner and a grant on record</legend>
 <label>Owner of record (person or role)<input name="owner_of_record" maxlength="80" value="${esc(s.owner_of_record || '')}" placeholder="Integration owner: HR systems lead"></label>
 <label class="cn-wide">Grant (security group or domains it holds)<input name="grant" maxlength="400" value="${esc(s.grant || '')}" placeholder="ISSG_Data_Map: Get on Worker Data: Public Worker Reports, Job Information"></label>
@@ -101,7 +102,7 @@ ${wc}<label>Client id<input name="client_id" value="${esc(s.client_id || '')}" s
 </form>`;
 }
 
-function card(c, form, focus, workerClient) {
+function card(c, form, focus, workerClient, base) {
   const [tone, label] = STATUS[c.status] || ['info', c.status];
   const m = METHODS[c.method];
   const who = c.method === 'isu_password' ? (c.settings.username ? `user ${c.settings.username}` : 'no user') : c.settings.worker_client ? "this site's API client" : c.settings.client_id ? `client …${c.settings.client_id.slice(-4)}` : 'no client';
@@ -109,6 +110,7 @@ function card(c, form, focus, workerClient) {
   return `<article class="ds-card${focus === c.id ? ' cn-focus' : ''}" id="${esc(c.id)}">
 <div class="ds-row ds-row--between"><h3 class="ds-title">${esc(c.label)}${c.is_default ? ' <span class="ds-tag ds-tag--plain">default</span>' : ''}</h3><span class="ds-badge ds-badge--${tone}">${esc(label)}</span></div>
 <p class="cn-meta">${esc(c.env_kind)} · tenant <code>${esc(c.tenant)}</code> · <code>${esc(c.ui_host)}</code> / <code>${esc(c.services_host)}</code></p>
+${c.method === 'oauth_code' && c.settings.live ? `<p class="cn-meta">Live tenant tools: add <code>${esc(`${base}/t/${c.id}/live/mcp`)}</code> as a connector in Claude. Each person signs in as themselves. The API client's redirect URI must be <code>${esc(`${base}/oauth/workday/callback`)}</code>.</p>` : ''}
 ${c.settings.owner_of_record ? `<p class="cn-meta">Owner of record: ${esc(c.settings.owner_of_record)} · grant: ${esc(c.settings.grant || '')}</p>` : ''}
 <p class="cn-meta">${(() => { const j = jobEligibility(c); return j.eligible ? 'Eligible for unattended jobs' : `Not for unattended jobs: ${esc(j.reason)}`; })()}</p>
 <p class="cn-meta">${esc(m?.label || c.method)} · ${m?.use === 'interactive' ? 'interactive use only' : 'unattended service account'} · ${esc(who)} · secrets ${c.has_creds ? 'stored (encrypted)' : 'none stored'}${c.last_test_at ? ` · last test ${esc(c.last_test_at.slice(0, 16).replace('T', ' '))} UTC: ${esc(c.last_test_note)}` : ''}</p>
@@ -122,9 +124,9 @@ ${act('delete', 'Delete', `<input type="text" name="confirm" placeholder="tenant
 </article>`;
 }
 
-export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating, signout = false }) {
+export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating, signout = false, base = '' }) {
   const msg = message && MESSAGES[message] ? `<div class="ds-callout ds-callout--${MESSAGES[message][0] === 'info' ? 'warning' : MESSAGES[message][0]}" role="status">${esc(MESSAGES[message][1])}</div>` : '';
-  const cards = list.length ? list.map((c) => card(c, form, focus, workerClient)).join('\n') : '<p class="ds-empty">No connections yet. Add one below.</p>';
+  const cards = list.length ? list.map((c) => card(c, form, focus, workerClient, base)).join('\n') : '<p class="ds-empty">No connections yet. Add one below.</p>';
   const hist = history.length ? `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>When (UTC)</th><th>Connection</th><th>What</th><th>Who</th></tr></thead><tbody>${history.map((h) => `<tr><td>${esc(String(h.at).slice(0, 16).replace('T', ' '))}</td><td><code>${esc(h.conn)}</code></td><td>${esc(String(h.action).replace(/_/g, ' '))}${h.note ? ` (${esc(h.note)})` : ''}</td><td>${esc(h.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ds-empty">Nothing yet.</p>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Tenant connections</title><style nonce="${esc(nonce)}">${css}${PAGE_CSS}</style></head>
