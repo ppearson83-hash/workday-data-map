@@ -283,7 +283,8 @@ def test_submitting_past_a_warning_needs_a_reason_and_the_event_records_both(w):
         approver = w.val(f"select p.public_id from bp_task t join person p on p.id = t.assignee_person_id where t.id = '{task}'")
         w.decide(int(approver[2:]), task)
     e = json.loads(w.val(f"select row_to_json(e) from event_log e where bp_instance_id = '{inst}' and event_type = 'job.changed'"))
-    assert e['reason_code'] == 'team merge agreed with the director'
+    # The reason is the submitter's free text: it is kept in rationale, which erasure can empty (SEC-011, core 0067).
+    assert e['reason_code'] == 'free_text' and e['rationale'] == 'team merge agreed with the director'
     assert set(ids) <= set(e['payload']['warnings'])
 
 

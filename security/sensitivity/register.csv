@@ -1687,6 +1687,24 @@ core,audit_chain,text_version,internal,"Audit chain links (SEC-007): positions a
 core,audit_chain,prev_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_chain,row_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_chain,chained_at,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,personal_digest,internal,"Audit chain links (SEC-011): a salted SHA-256 digest of a row's personal columns; no value can be recovered from it once the salt is erased.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_salt,log,internal,"Random salts of the audit chain's personal digests (SEC-011): random bytes and row ids, no personal value; read only by the verifier role.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_salt,row_id,internal,"Random salts of the audit chain's personal digests (SEC-011): random bytes and row ids, no personal value; read only by the verifier role.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_salt,salt,internal,"Random salts of the audit chain's personal digests (SEC-011): random bytes and row ids, no personal value; read only by the verifier role.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,id,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,kind,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,subject_id,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,erased_at,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,erased_by,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,event_id,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_register,counts,internal,"Erasure register (SEC-011): ids, dates and row counts per store, never a name or a value.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_erasure,log,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_erasure,row_id,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
+core,audit_erasure,erasure_id,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_marker,xact,internal,"The transaction id of an erasure in progress (SEC-011); empty outside one.",blueprint/core/migrations/0067_person_erasure.sql
+core,event_reason_code,code,internal,"Known event reason codes (SEC-011): reference data, never a person's words.",blueprint/core/migrations/0067_person_erasure.sql
+core,event_reason_code,source,internal,"Known event reason codes (SEC-011): reference data, never a person's words.",blueprint/core/migrations/0067_person_erasure.sql
+core,event_reason_code,label,internal,"Known event reason codes (SEC-011): reference data, never a person's words.",blueprint/core/migrations/0067_person_erasure.sql
 core,audit_export_mark,id,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,through_seq,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,head_hash,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql

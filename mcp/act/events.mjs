@@ -76,7 +76,7 @@ export async function readEvents(db, session, { after = START, limit = 100, type
        from event_log
       where (txid, id) > ($1::xid8, $2::bigint) and txid < pg_snapshot_xmin(pg_current_snapshot())
         and ($4::text[] is null or event_type = any($4))
-      order by txid, id limit $3`, [cx, ci, n, t]));
+      order by event_log.txid, event_log.id limit $3`, [cx, ci, n, t]));
   const events = rows.rows.map(toCloudEvent);
   const last = rows.rows.at(-1);
   return { events, next_cursor: last ? `${last.txid}-${last.id}` : a };
