@@ -24,7 +24,7 @@ SCHEMA = "wdmap-timeline/1"
 PII = re.compile(r"(?i)(^|_)(legal|preferred|first|last|middle|full|given|family)?_?name$|e_?mail|phone|address|birth|"
                  r"national_?id|ssn|social_?security|passport|bank|iban|routing|account_?number|salary|base_?pay|"
                  r"compensation|gender|ethnic|race|marital|disability|religio|sexual|medical|home_")
-GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time)$")
+GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time|currentOMSVersion)$")  # OMS version: Workday's weekly service update, on every row
 KEY_FIELDS = ("workdayID", "id")
 
 
@@ -350,8 +350,9 @@ def diff_store(store: Path) -> dict:
             lines = []
             for it in m["items"]:
                 p, base_snap = pm.get(it["name"]), prev
-                if it.get("mode") == "events" and it["name"] in last_ok:
-                    # events are append-only: compare with the last good capture, so a failed day loses nothing
+                if it["name"] in last_ok and (it.get("mode") == "events" or not p or p["status"] not in ("ok", "partial")):
+                    # compare with the last good capture: events are append-only, so a failed day loses nothing; and a
+                    # source that failed yesterday (a Workday outage) is compared with the day before, not skipped
                     base_snap, p = last_ok[it["name"]]
                 base = {"from": base_snap.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
                 if it["status"] == "partial":  # some account reads failed: flag the gap, and keep what was read

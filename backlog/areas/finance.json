@@ -751,7 +751,7 @@
     "PSA-006"
    ],
    "evidence": "blueprint/finance/lifecycle.md (Requisition Event runs Check Budget; Expense Report Event has manager / cost center approval with Check Budget; Spend Authorization Event); blueprint/finance/design.md principle 4; blueprint/finance/schema.sql budget and budget_line (no commitment table)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-023",
