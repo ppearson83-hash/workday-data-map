@@ -144,10 +144,13 @@ def test_tenant_settings_kept_as_own_secrets_are_masked_too():
     env = {'MIGRATE_SETTINGS': '{"x": "unrelated-value"}', 'PATH': '/usr/bin:/bin',
            'SF_LOGIN_URL': 'https://acme-dev-ed.develop.my.salesforce.com',
            'SF_ALLOWED_HOSTS': 'login.salesforce.com,acme-dev-ed.develop.my.salesforce.com',
-           'SCIM_BASE_URL': 'https://acme-tenant.scim.example/scim/v2', 'SCIM_ALLOWED_HOSTS': 'acme-tenant.scim.example'}
+           'SCIM_BASE_URL': 'https://acme-tenant.scim.example/scim/v2', 'SCIM_ALLOWED_HOSTS': 'acme-tenant.scim.example',
+           'SN_INSTANCE_URL': 'https://acme-sn.service-now.example', 'SN_ALLOWED_HOSTS': 'acme-sn.service-now.example',
+           'SN_CLIENT_ID': 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6'}
     out = subprocess.run([sys.executable, str(ROOT / '.github' / 'scripts' / 'mask_settings.py')],
                          env=env, capture_output=True, text=True).stdout
-    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com', 'acme-tenant.scim.example', 'acme-tenant']:
+    for v in ['acme-dev-ed', 'acme-dev-ed.develop.my.salesforce.com', 'login.salesforce.com', 'acme-tenant.scim.example', 'acme-tenant',
+              'acme-sn.service-now.example', 'acme-sn', 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6']:
         assert f'::add-mask::{v}' in out.splitlines(), v
 
 

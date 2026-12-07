@@ -82,8 +82,8 @@ contract_line,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Wo
 contract_line,contract_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Reference,,medium,yes,,synonym,
 contract_line,line_number,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Line_Number,,high,no,,exact,
 contract_line,service_item_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Sales_Item_Reference,,medium,yes,,synonym,
-contract_line,line_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
-contract_line,project_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+contract_line,line_type,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Contract_Line_Type_Reference,,high,no,,override,"PSA-016: the contract line type ID, decoded by blueprint/psa/load/values.csv"
+contract_line,project_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Billable_Project_Reference,,high,no,,override,PSA-016: the project the line bills
 contract_line,rate_card_id,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 contract_line,quantity,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Quantity,,high,no,,exact,
 contract_line,unit_price,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Unit_Cost,,medium,yes,,synonym,
@@ -126,7 +126,7 @@ contract_version,replaced_by_amendment,none,,,,,low,yes,left null,unmatched,no f
 contract_version,reason,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 contract_version,amended_by,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 contract_version,created_at,none,,,,,high,no,set by the database at load time (now()),database,
-customer_account,party_id,none,,,,,low,yes,manual step: required link with no Workday field found in the KB; confirm its source before go-live (the loader matches it on the linked row's load key once the source is known),unmatched,no field found in the KB; Workday may still hold it: check before go-live
+customer_account,party_id,wws,customer,Revenue_Management.Get_Customers,/Response_Data/Customer/Customer_Reference,,high,no,,override,PSA-016: the customer's own reference; the load makes or finds the core party with the customer role
 customer_account,category,wws,customer,Revenue_Management.Get_Customers,/Response_Data/Customer/Customer_Data/Customer_Category_Reference,,medium,yes,,synonym,
 customer_account,billing_email,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 customer_account,billing_address,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
@@ -315,6 +315,8 @@ invoice_line_source,billable_transaction_id,raas,customer_contract_line_invoice_
 invoice_line_source,amount,raas,customer_contract_line_invoice_application,,Applied_Amount,PSA_Invoice_Proposals,medium,yes,,raas,
 invoice_line_source,released_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 invoice_line_source,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+load_apply_marker,xact_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+load_apply_marker,load_batch_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
 note,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
 note,entity_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 note,entity_id,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
@@ -337,7 +339,7 @@ opportunity,attributes,none,,,,,high,no,"'{}'; the loader keeps Workday fields w
 opportunity,created_at,none,,,,,high,no,set by the database at load time (now()),database,
 opportunity,updated_at,none,,,,,high,no,set by the database at load time (now()),database,
 project,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
-project,code,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+project,code,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Workday_Project_ID,,high,no,,override,PSA-016: the project ID people see in Workday
 project,name,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Project_Name,,high,no,,exact,
 project,company_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Company_Reference,,high,no,,exact,
 project,customer_id,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Customer_Reference,,high,no,,exact,

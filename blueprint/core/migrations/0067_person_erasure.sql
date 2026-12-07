@@ -456,6 +456,54 @@ alter table event_log add constraint event_log_reason_code_is_code
   check (reason_code is null or reason_code ~ '^[A-Za-z0-9_.:-]{1,64}$') not valid;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- 0064's checklist guard, with one addition: an erasure may empty a checklist item's note (the rest as in 0064).
+create or replace function checklist_guard() returns trigger language plpgsql security definer as $$
+begin
+  -- SEC-011 (0067): inside an erasure, the owner may empty a checklist item's note, which is the confirmer's free
+  -- text about the person, and change nothing else.
+  if tg_op = 'UPDATE' and tg_table_name = 'checklist_item' and core_erasing(tg_relid) then
+    if to_jsonb(new) ->> 'note' is null and (to_jsonb(new) - 'note') = (to_jsonb(old) - 'note') then
+      return new;
+    end if;
+  end if;
+  if pg_has_role(session_user, 'core_loader', 'member') or pg_has_role(session_user, 'core_hr_loader', 'member') then
+    if not coalesce((select r.rolsuper from pg_roles r where r.rolname = session_user), false) then
+      raise exception '%: a load cannot create or confirm checklist items', tg_table_name using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  if core_in_session() and not exists (select 1 from checklist_writing where xact = txid_current()) then
+    raise exception '%: changed only by the checklist functions (checklist_item_confirm)', tg_table_name
+      using errcode = 'insufficient_privilege';
+  end if;
+  if tg_op = 'DELETE' then
+    raise exception '%: rows are never deleted', tg_table_name using errcode = 'insufficient_privilege';
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'checklist_item' then
+    if old.status = 'done' then
+      raise exception 'checklist_item: a confirmed item stays confirmed' using errcode = 'insufficient_privilege';
+    end if;
+    if (new.checklist_id, new.item_key, new.label, new.owner_role, new.owner_person_id, new.due_date, new.is_account)
+       is distinct from (old.checklist_id, old.item_key, old.label, old.owner_role, old.owner_person_id, old.due_date, old.is_account) then
+      raise exception 'checklist_item: only the confirmation changes' using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'checklist' then
+    if old.status = 'complete' or (new.employment_id, new.kind, new.anchor_date, new.event_id)
+                                   is distinct from (old.employment_id, old.kind, old.anchor_date, old.event_id) then
+      raise exception 'checklist: only an open checklist becomes complete' using errcode = 'insufficient_privilege';
+    end if;
+    if new.status = 'complete' and exists (select 1 from checklist_item i where i.checklist_id = new.id and i.status <> 'done') then
+      raise exception 'checklist: % item(s) are still open, so it is not complete%',
+        (select count(*) from checklist_item i where i.checklist_id = new.id and i.status <> 'done'),
+        case when exists (select 1 from checklist_item i where i.checklist_id = new.id and i.is_account and i.status <> 'done')
+             then ' (the work account is not confirmed)' else '' end
+        using errcode = 'check_violation';
+    end if;
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Retention: employment and pay records are kept 6 years after the employment ends (security/privacy/retention.csv,
 -- employee employment and compensation rows). Changing the period here needs the CSV changed with it
 -- (security/tests/test_retention.py checks both).
@@ -636,6 +684,8 @@ begin
     'outbox', (select count(*) from outbox o where (o.subject_id = any (subjects) or o.event_id = any (events))
                                                and o.payload <> '{"erased": true}'::jsonb),
     'other_rows', (select count(*) from leave_idempotency where person_id = any (people))
+                + (select count(*) from checklist_item ci join checklist cl on cl.id = ci.checklist_id
+                    where cl.employment_id = any (employments) and ci.note is not null)
                 + (select count(*) from manager_source_exception where employment_id = any (employments) and reason <> 'erased')
                 + (select count(*) from read_query where person_id = any (people) and note <> 'erased')
                 + (select count(*) from party where person_id = any (people) and name <> 'Erased person')
@@ -751,6 +801,9 @@ begin
   delete from person_history where person_id = any (s.people);
   -- Their other rows: replayable requests, notes and questions, a party record that is them, agent case references.
   delete from leave_idempotency where person_id = any (s.people);
+  -- Their checklists stay (who confirmed what, when); the confirmers' notes about them go (0064).
+  update checklist_item ci set note = null from checklist cl
+   where cl.id = ci.checklist_id and cl.employment_id = any (s.employments) and ci.note is not null;
   update manager_source_exception set reason = 'erased' where employment_id = any (s.employments) and reason <> 'erased';
   update read_query set note = 'erased' where person_id = any (s.people) and note <> 'erased';
   update party set name = 'Erased person', tax_id = null where person_id = any (s.people) and name <> 'Erased person';
@@ -866,7 +919,7 @@ do $$ declare f text; begin
                            'core_audit_chain_version_order()', 'event_log_append_only()', 'sod_audit_refuse()',
                            'core_detail_history_guard()', 'core_history_append_only()', 'core_bank_history_guard()',
                            'core_read_log_append_only()', 'core_self_described_guard()', 'core_retention_employment_years()', 'event_log_reason_is_code()',
-                           'core_reason_code_known(text)', 'core_erasure_problems()', 'core_erase_name_re(text)', 'core_erase_task_names(bp_task, uuid[], uuid[], text[])',
+                           'core_reason_code_known(text)', 'checklist_guard()', 'core_erasure_problems()', 'core_erase_name_re(text)', 'core_erase_task_names(bp_task, uuid[], uuid[], text[])',
                            'core_retention_candidate_months()', 'core_erase_owned_ids(uuid[], uuid[])', 'core_erase_scope(text, uuid)', 'core_erase_gate(text, uuid)', 'core_erase_plan(text, uuid)',
                            'core_erase(text, uuid, text, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());

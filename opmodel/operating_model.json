@@ -6337,7 +6337,7 @@
      {
       "id": "FIN-022",
       "title": "Show budget, actuals, commitments and remaining at the moment of approval",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "mode": "agent_assist",
@@ -10699,7 +10699,7 @@
      {
       "id": "HR-012",
       "title": "Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts",
-      "status": "in_progress"
+      "status": "done"
      },
      {
       "id": "FIN-014",
@@ -12925,7 +12925,7 @@
      {
       "id": "HR-012",
       "title": "Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts",
-      "status": "in_progress"
+      "status": "done"
      },
      {
       "id": "HR-017",
@@ -12992,7 +12992,7 @@
      {
       "id": "HR-012",
       "title": "Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts",
-      "status": "in_progress"
+      "status": "done"
      },
      {
       "id": "FIN-014",

@@ -79,7 +79,15 @@ def w():
                      select id, current_date - interval '8 years', 'GBP', '{pid(HRP)}', 'cancelled' from org_unit limit 1
                      returning id)
           insert into merit_line (cycle_id, employment_id, proposed_amount, note)
-          select c.id, '{emp(LEAVER)}', 50001, '{TOKEN} merit note' from c;""")
+          select c.id, '{emp(LEAVER)}', 50001, '{TOKEN} merit note' from c;
+          -- An offboarding checklist (0064) whose confirmed item carries a note about them.
+          with ev as (select max(id) as id from event_log),
+               c as (insert into checklist (employment_id, kind, anchor_date, event_id)
+                     select '{emp(LEAVER)}', 'offboarding', current_date - interval '7 years 2 months', id from ev returning id)
+          insert into checklist_item (checklist_id, item_key, label, owner_role, due_date, status, confirmed_by, confirmed_at,
+                                      note, confirm_event_id)
+          select c.id, 'equipment', 'Laptop returned', 'manager', current_date, 'done', '{pid(HRP)}', now(),
+                 'laptop back, {TOKEN} was unwell', (select id from ev) from c;""")
         yield w
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)

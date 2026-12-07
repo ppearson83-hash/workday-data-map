@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 415,
+  "items": 418,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5311,7 +5311,7 @@
     "INT-029"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5468,6 +5468,41 @@
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
    "status": "done",
+   "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "PSA-023",
+   "title": "Least-privilege loader login for PSA loads from a tenant",
+   "type": "build",
+   "problem": "Tenant PSA loads are refused because no narrow loader login exists, so the PSA-016 loader only runs on recorded payloads.",
+   "outcome": "A dedicated loader role can insert and update only the PSA load tables, every use is logged, and tenant PSA loads run under it.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A loader role exists with rights on only the PSA load targets, following the HR-028 pattern",
+    "A leak test proves the loader cannot read pay, people or other modules' tables",
+    "Tenant PSA loads refuse to run under any other login",
+    "Every load is logged with who, when and row counts"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -7306,7 +7341,7 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv rows requisition_event, expense_report_event, supplier_invoice_event, budget_amendment_event (initiating_groups filled from workday_docs, approving_groups empty); backlog/INBOX.md entry of 2026-12-01; AI-017 acceptance criteria 1 and 4",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -8913,7 +8948,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },
@@ -9933,7 +9968,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -11475,6 +11510,41 @@
    "recommended": false
   },
   {
+   "id": "PSA-025",
+   "title": "Record tenant payloads for the PSA load",
+   "type": "build",
+   "problem": "The PSA loader runs on recorded payloads, but nothing records them from a tenant yet.",
+   "outcome": "A recorder captures the PSA source payloads from a tenant into the private store, read-only, so loads can be replayed without the network.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The recorder is read-only and acts as the signed-in person or the approved read-only service account",
+    "Payloads land only in the private capture store, never in the repository or on the public site",
+    "A replay with no network reproduces the same load result",
+    "Each run is logged"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "proposed",
+   "area": "psa",
+   "recommended": false
+  },
+  {
    "id": "SEC-033",
    "title": "Build the gated pull plan from the health packs too, and grant domains for operation sources",
    "type": "build",
@@ -11926,7 +11996,7 @@
     "INT-037"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -11954,7 +12024,7 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -12164,6 +12234,42 @@
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
    "status": "done",
+   "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "PSA-024",
+   "title": "Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices",
+   "type": "build",
+   "problem": "The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.",
+   "outcome": "Rate cards, tasks, billable transactions and invoices load through the source map with rejects and a per-project reconciliation.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each of the four record types loads from recorded payloads through the source map",
+    "Rows match on external reference so a rerun does not duplicate",
+    "Rejects are listed with a reason",
+    "Reconciliation per project compares billed and invoiced totals with the source",
+    "The Workday rate card stays private and off the public site"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "picked",
    "area": "psa",
    "recommended": false
   },
@@ -12584,7 +12690,7 @@
     "INT-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

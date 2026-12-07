@@ -261,6 +261,9 @@ for r in fbp.itertuples():
                     approvers=fgroups(getattr(s, 'approving_groups', None)),
                     viewers=fgroups(getattr(s, 'view_groups', None)),
                     approve_basis=blank(getattr(s, 'approving_basis', None)), view_basis=blank(getattr(s, 'view_basis', None)),
+                    # MAP-024: the Workday documentation page each group list was read from (public docs).
+                    approve_citation=split(getattr(s, 'approving_source_url', None), ' | '),
+                    view_citation=split(getattr(s, 'view_source_url', None), ' | '),
                     policy_domain=blank(s.bp_policy_domain),
                     source='workday_docs' if 'workday_docs' in bp_from else 'inferred',
                     groups_source='workday_docs' if split(s.initiating_groups, ' | ') and 'workday_docs' in grp_from else 'inferred',

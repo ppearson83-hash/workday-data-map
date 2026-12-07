@@ -327,6 +327,20 @@ scope id), so worker data stops with `people_scope_names_another_target` when th
 target. Another target is not handed worker rows even on a dry run unless the scope names it. The name is the adapter's own, so an adapter is reviewed code in this repo, never something a run file can choose; the commands pass none. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
 five calls next.
 
+## Connector packs (INT-037)
+
+Every prebuilt connector is a target adapter plus one pack file in `config/targets/`. The pack's shape is in
+`config/targets/pack.schema.json`. `src/packs.js` `validatePack` checks that shape, plus three rules a schema can't:
+
+- every field comes from a column the staging run gives that entity, never a Workday field;
+- the match key is one of the mapped fields;
+- the people scope names this target.
+
+`test/packs.test.js` runs it on every pack in CI. `node migrate/tools/build_connectors.mjs` writes
+`connectors.json`, the public list behind the site's Move, Connectors page. Business Central comes first, read from
+its own pipeline config. Rerun the script after changing a pack; CI fails while the list is stale. A new connector
+needs only a pack, an adapter in `src/targets/` and its tests; the page lists it from the pack.
+
 ## Prebuilt connectors: Salesforce (INT-038)
 
 A prebuilt connector is a target adapter (the five calls in `src/adapter.js`) plus a pack in `config/targets/`. The
@@ -394,3 +408,78 @@ Settings: `SCIM_BASE_URL` (the app's SCIM base, https, ending before `/Users`), 
 the secret `SCIM_TOKEN` (the provisioning token the app issues). Optional `SCIM_PAGE_SIZE` (default 100). In GitHub
 Actions they are three secrets of their own in `tenant-write`. The mask step masks the host in the first two. The
 token goes only to a listed host, redirects are refused, and writes also need `--apply` and `MIGRATE_WRITE_ENABLED`.
+
+## Prebuilt connectors: ServiceNow (INT-040)
+
+`src/targets/servicenow.js` with `config/targets/servicenow.json` loads workers into ServiceNow as users (the `sys_user`
+table) through the Table API, so tickets, approvals and assets name the right person. Same five calls, same rules.
+
+- Workers are matched on `employee_number` (the Workday worker number). `user_name` is the work email, so a worker with
+  none is rejected. A new user is a POST; a changed one is one PATCH with only the fields that changed. A leaver is set
+  `active: false`; nothing is ever deleted. Users without an employee number are not listed, matched or changed.
+- Fields: employee_number, user_name, first_name, last_name, email, title and active. Roles, groups, manager,
+  department, location and passwords are not written.
+- Departments (INT-045): supervisory organisations are staged once into `core.org_unit` (the `organization` shared
+  entity, source in `pipeline.json` `staged_sources`, so any connector can read them) and become `cmn_department`
+  records matched on the department `id` (the Workday organisation code). The parent goes as the parent department's
+  sys_id, looked up by its code; departments run parents first and ahead of users, so a new parent exists before its
+  children. A parent not on the instance as one of ours fails that department with `parent_not_found`. A bad tree
+  (missing parent, loop, duplicate code) is refused at staging, by code, before anything is written. Department heads,
+  companies and cost centres are not written, and a department is never deleted.
+- A sys_id from the instance goes into a URL only when it is 32 hex characters. A refused write is reported as its
+  HTTP status only, because the Table API's error message can quote a record value.
+- The pack's own `people_scope` (target `servicenow`) ships unsigned. The customer's HR owner signs it first.
+
+```bash
+node migrate/cli.mjs inspect --target servicenow             # read only: user and department counts
+node migrate/cli.mjs masters --target servicenow             # dry run
+node migrate/cli.mjs masters --target servicenow --apply     # load, then read back every key
+node --test migrate/test/servicenow*.test.js                 # against a fake instance, no network
+```
+
+Settings: `SN_INSTANCE_URL` (the instance root, like `https://dev12345.service-now.com`), `SN_ALLOWED_HOSTS` (its host),
+`SN_CLIENT_ID` and the secret `SN_CLIENT_SECRET`. Optional `SN_PAGE_SIZE` (default 200). In GitHub Actions they are four
+secrets of their own in `tenant-write`; the mask step masks the first three.
+
+To set up a free test instance:
+
+1. Request a Personal Developer Instance at developer.servicenow.com (free; it sleeps when idle and is reclaimed after
+   about ten days without use).
+2. Set the system property `glide.oauth.inbound.client.credential.grant_type.enabled` to `true`.
+3. Make an integration user with the `user_admin` role, then under System OAuth, Application Registry, add an
+   "OAuth API endpoint for external clients" with the client credentials grant and that user as its OAuth
+   application user. Its client ID and secret are the two `SN_CLIENT_*` values.
+
+## Prebuilt connectors: HubSpot (INT-039)
+
+`src/targets/hubspot.js` with `config/targets/hubspot.json` loads customers into HubSpot as Companies and workers as
+Contacts through the CRM v3 API. Same five calls, same rules.
+
+- Customers are matched on `workday_customer_number` and workers on `workday_worker_number`: custom properties with
+  "unique value" set, made once in the account. A new record is a batch upsert on that property, so a create sent twice
+  still makes one record. A changed record is one PATCH with only the properties that changed, addressed by the
+  Workday id, so a record whose id was cleared since the plan is not changed.
+- A leaver is marked `workday_active: false`. Nothing is deleted or archived. Records without the Workday id are never
+  matched or changed. Contacts are not associated with companies (workers are staff, not the customers' people).
+- HubSpot holds contact email unique: a worker whose work email another contact already has is refused as `CONFLICT`.
+- Errors carry HubSpot's category (such as `VALIDATION_ERROR`) or the status only, never the message.
+- Writes are spaced 120 ms apart (`HUBSPOT_WRITE_GAP_MS`) to stay under the free plan's 100 calls per 10 seconds, and a
+  429 is waited out and resent, because HubSpot refuses it before doing anything.
+- The pack's own `people_scope` (target `hubspot`) ships unsigned; workers load only once it is signed.
+
+```bash
+node migrate/cli.mjs inspect --target hubspot             # read only: counts and the properties still to set up
+node migrate/cli.mjs masters --target hubspot             # dry run
+node migrate/cli.mjs masters --target hubspot --apply     # load, then read back every key
+node --test migrate/test/hubspot.test.js                  # against a fake HubSpot, no network
+```
+
+The only setting is the secret `HUBSPOT_TOKEN`: the access token of a private app. The host is fixed to
+`api.hubapi.com` in the code, so no setting can send the token anywhere else. To set up a free account:
+
+1. Sign up for the free HubSpot CRM.
+2. Under Settings, Properties, add `workday_customer_number` (company, single-line text, unique value),
+   `workday_worker_number` (contact, single-line text, unique value) and `workday_active` (contact, single checkbox).
+3. Under Settings, Integrations, Private apps, create an app with the `crm.objects.companies.read/write`,
+   `crm.objects.contacts.read/write` and `crm.schemas.companies.read`/`crm.schemas.contacts.read` scopes. Its access
+   token is `HUBSPOT_TOKEN`, a secret of its own in `tenant-write`.

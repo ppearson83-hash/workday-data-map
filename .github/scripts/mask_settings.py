@@ -75,7 +75,8 @@ def masks(raw):
 
 # Tenant settings kept as secrets of their own (a secret can't be read back to edit the JSON). Give them to the
 # mask step too, so their hosts, labels and list items are masked like the ones inside MIGRATE_SETTINGS.
-EXTRA = ('SF_LOGIN_URL', 'SF_ALLOWED_HOSTS', 'SF_CLIENT_ID', 'WORKDAY_REPORT_OWNER', 'SCIM_BASE_URL', 'SCIM_ALLOWED_HOSTS')
+EXTRA = ('SF_LOGIN_URL', 'SF_ALLOWED_HOSTS', 'SF_CLIENT_ID', 'WORKDAY_REPORT_OWNER', 'SCIM_BASE_URL', 'SCIM_ALLOWED_HOSTS',
+         'SN_INSTANCE_URL', 'SN_ALLOWED_HOSTS', 'SN_CLIENT_ID')
 
 
 def main():

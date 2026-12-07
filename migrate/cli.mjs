@@ -16,6 +16,10 @@
 //   node migrate/cli.mjs masters --target salesforce [--entities employee,customer] [--apply]   (INT-038, through staging)
 //   node migrate/cli.mjs inspect --target scim                  (read only: user counts and whether the app takes PATCH)
 //   node migrate/cli.mjs masters --target scim [--apply]        (INT-041: workers to SCIM 2.0 Users, through staging)
+//   node migrate/cli.mjs inspect --target servicenow            (read only: user counts on the instance)
+//   node migrate/cli.mjs masters --target servicenow [--apply]  (INT-040: workers to ServiceNow users, through staging)
+//   node migrate/cli.mjs inspect --target hubspot               (read only: counts and the properties still to set up)
+//   node migrate/cli.mjs masters --target hubspot [--apply]     (INT-039: customers to Companies, workers to Contacts)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
@@ -29,6 +33,8 @@ import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
 import { ScimClient, scimConfig, scim, scimRunConfig, loadScimPack } from './src/targets/scim.js';
+import { ServiceNowClient, snConfig, servicenow, servicenowRunConfig, loadServiceNowPack } from './src/targets/servicenow.js';
+import { HubSpotClient, hubspotConfig, hubspot, hubspotRunConfig, loadHubSpotPack } from './src/targets/hubspot.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -82,6 +88,24 @@ export async function run(command, args, env = process.env) {
     const target = scim(new ScimClient(scimConfig(env, pack), { readOnly: !write }), pack);
     if (command === 'inspect') { await target.open(); return target.inspect(); }
     const { cfg, entities } = scimRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+  }
+  // INT-040: the ServiceNow connector, the same way.
+  if (args.target === 'servicenow' && command !== 'approvals') {
+    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no ServiceNow target`); err.code = 'target_command_unsupported'; throw err; }
+    const pack = loadServiceNowPack();
+    const target = servicenow(new ServiceNowClient(snConfig(env, pack), { readOnly: !write }), pack);
+    if (command === 'inspect') { await target.open(); return target.inspect(); }
+    const { cfg, entities } = servicenowRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+  }
+  // INT-039: the HubSpot connector, the same way.
+  if (args.target === 'hubspot' && command !== 'approvals') {
+    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no HubSpot target`); err.code = 'target_command_unsupported'; throw err; }
+    const pack = loadHubSpotPack();
+    const target = hubspot(new HubSpotClient(hubspotConfig(env, pack), { readOnly: !write }), pack);
+    if (command === 'inspect') { await target.open(); return target.inspect(); }
+    const { cfg, entities } = hubspotRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });

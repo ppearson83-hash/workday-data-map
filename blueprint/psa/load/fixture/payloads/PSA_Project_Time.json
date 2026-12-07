@@ -1,0 +1,186 @@
+{
+ "note": "Synthetic recorded responses for the PSA-016 load fixture. Every name, id and amount is made up; nothing comes from a tenant.",
+ "report": "PSA_Project_Time",
+ "prompts": {
+  "Company": "DEMO-UK",
+  "Date_From": "2026-11-01",
+  "Date_To": "2026-11-30"
+ },
+ "Report_Entry": [
+  {
+   "Time_Block_ID": "ee000000000000000000000000000001",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000001"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-02",
+   "Quantity": "7.5",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": "Booking flow design"
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000002",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000002"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-02",
+   "Quantity": "8",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": ""
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000003",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000003"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-03",
+   "Quantity": "6",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": ""
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000004",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000002"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000002"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-03",
+   "Quantity": "7",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": ""
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000005",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000003"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000002"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-04",
+   "Quantity": "4",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "0",
+   "Comment": "Internal handover"
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000006",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000001"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000002"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-05",
+   "Quantity": "3",
+   "Status": "Submitted",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": ""
+  },
+  {
+   "Time_Block_ID": "ee000000000000000000000000000007",
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000009"
+     }
+    ]
+   },
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Reported_Date": "2026-11-05",
+   "Quantity": "5",
+   "Status": "Approved",
+   "Time_Type": "Project",
+   "Billable": "1",
+   "Comment": ""
+  }
+ ]
+}
