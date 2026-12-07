@@ -133,7 +133,9 @@ export function readRun(dir, tables) {
 // INT-023: what each shared staged entity is extracted from (the pipeline config) and its staged table.
 export const SHARED_ENTITIES = { account: { source: cfg => cfg.setup?.accounts?.source, table: 'finance.ledger_account', schemas: 'core finance' },
   // INT-045: supervisory organisations, staged once for any target that holds departments.
-  organization: { source: cfg => cfg.staged_sources?.organization?.source, table: 'core.org_unit', schemas: 'core' } };
+  organization: { source: cfg => cfg.staged_sources?.organization?.source, table: 'core.org_unit', schemas: 'core' },
+  // INT-043: finance documents still in approval, staged as drafts for the cutover loader.
+  draft_document: { source: cfg => cfg.staged_sources?.draft_document?.source, table: 'finance.document', schemas: 'core finance' } };
 
 // Extract one entity from Workday once, stage it and keep the run in the private store for every loader to read.
 // source: the label the run carries; only a synthetic: label may replace workday:<entity> (fixtures and tests).
