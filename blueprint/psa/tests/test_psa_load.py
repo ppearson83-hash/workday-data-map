@@ -151,15 +151,30 @@ def test_every_loaded_row_keeps_its_workday_id_and_traces_to_its_payload(run):
     for line in rows:
         t, ext, wid, record = line.split('|')
         assert ext == wid and wid, line
-        fname, loc = record.split('#')
-        doc = json.loads((PAYLOADS / fname).read_text())
+        from extract import find_record
+        assert record.endswith(f'[{wid}]'), line          # named by Workday id, not by its place in the payload
+        assert find_record(PAYLOADS, record) is not None, line   # and that record is in the staged payload
+
+
+def test_a_reordered_or_repaged_pull_changes_no_rows(run, tmp_path):
+    payloads = tmp_path / 'payloads'
+    shutil.copytree(PAYLOADS, payloads)
+    for f, path in (('PSA_Project_Time.json', ('Report_Entry',)),
+                    ('Get_Customer_Contracts.json', ('pages', 0, 'Response_Data', 'Customer_Contract')),
+                    ('Get_Projects.json', ('pages', 0, 'Response_Data', 'Project'))):
+        doc = json.loads((payloads / f).read_text())
         node = doc
-        for seg in loc.strip('/').split('/'):
-            m = re.fullmatch(r'(\w+)(?:\[(\d+)\])?', seg)
-            node = node[m.group(1)]
-            if m.group(2) is not None:
-                node = node[int(m.group(2))]
-        assert node, line   # the record the row came from is in the staged payload
+        for k in path[:-1]:
+            node = node[k]
+        node[path[-1]].reverse()
+        (payloads / f).write_text(json.dumps(doc))
+    load(run[0], tmp_path / 'first')                     # whatever ran before, the fixture is loaded
+    before = snapshot()
+    out = tmp_path / 'run'
+    extract(payloads, out, run_id='psa-load-reordered')
+    rep = report(load(out, tmp_path / 'out'))
+    assert all(set(v) <= {'unchanged', 'rejected'} for v in rep['tables'].values()), rep
+    assert snapshot() == before
 
 
 def test_rejects_name_the_row_and_reason_without_values(run, tmp_path):
@@ -221,3 +236,38 @@ def test_a_weekly_rerun_updates_in_place_and_refuses_to_change_approved_time(run
     rejects = {r['workday_id']: r['reason'] for r in csv.DictReader(open(tmp_path / 'out' / 'rejects.csv'))}
     assert 'approved time cannot be changed' in rejects['ee000000000000000000000000000001']
     assert q("select count(*) from external_ref where object = 'project'") == '2'
+
+
+def test_a_removed_target_row_and_a_rejected_customer_account_are_reported(run, tmp_path):
+    out, _ = run
+    load(out, tmp_path / 'first')
+    line = q("select id from psa.contract_line where line_number = 2")
+    q(f"delete from psa.contract_line where id = '{line}'")
+    rep = report(load(out, tmp_path / 'out'))
+    assert rep['tables']['contract_line'] == {'unchanged': 2, 'rejected': 1}
+    rejects = {r['staging_key']: r['reason'] for r in csv.DictReader(open(tmp_path / 'out' / 'rejects.csv'))}
+    assert 'no longer there' in rejects[line]
+    # a customer the database refuses takes its account, contracts and projects with it
+    payloads = tmp_path / 'payloads'
+    shutil.copytree(PAYLOADS, payloads)
+    c = json.loads((payloads / 'Get_Customers.json').read_text())
+    c['pages'][0]['Response_Data']['Customer'].append({
+        'Customer_Reference': {'ID': [{'type': 'WID', 'value': 'c5000000000000000000000000000003'}]},
+        'Customer_Data': {'Customer_ID': 'CUS-9001', 'Customer_Name': 'Duplicate number',     # party_number is taken
+                          'Customer_Status_Data': {'Customer_Status_Value_Reference': {'ID': [{'type': 'Customer_Status_ID', 'value': 'Active'}]}}}})
+    (payloads / 'Get_Customers.json').write_text(json.dumps(c))
+    p = json.loads((payloads / 'Get_Projects.json').read_text())
+    extra = json.loads(json.dumps(p['pages'][0]['Response_Data']['Project'][1]))
+    extra['Project_Reference']['ID'][0]['value'] = 'dd000000000000000000000000000003'
+    extra['Project_Data']['Workday_Project_ID'] = 'PRJ-9003'
+    extra['Project_Data']['Customer_Reference']['ID'][0]['value'] = 'c5000000000000000000000000000003'
+    p['pages'][0]['Response_Data']['Project'].append(extra)
+    (payloads / 'Get_Projects.json').write_text(json.dumps(p))
+    run2 = tmp_path / 'run2'
+    extract(payloads, run2, run_id='psa-load-bad-account')
+    rep = report(load(run2, tmp_path / 'out2', apply=False))
+    rejects = {(r['table'], r['workday_id']): r['reason'] for r in csv.DictReader(open(tmp_path / 'out2' / 'rejects.csv'))}
+    assert rejects[('party', 'c5000000000000000000000000000003')].startswith('23505')        # unique violation, values masked
+    assert 'CUS-9001' not in rejects[('party', 'c5000000000000000000000000000003')]
+    assert ('customer_account', 'c5000000000000000000000000000003') in rejects
+    assert 'customer_account' in rejects[('project', 'dd000000000000000000000000000003')]

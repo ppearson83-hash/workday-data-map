@@ -38,7 +38,7 @@ contract and `staging/validate.py` checks it. Its own rules, in one place in the
 |---|---|
 | A row's id is its Workday id (WID, printed as a uuid); a contract line, which has no reference of its own in `Get_Customer_Contracts`, gets a uuid5 of the contract WID and line number. | Stable ids across weekly runs. |
 | References hold the referenced WID. | The loader maps them through `external_ref`; a WID is never trusted as an id. |
-| Each row keeps `attributes.workday_id` and `attributes.workday_record` (file and element path), and `payloads.json` lists each payload's sha256. | Every loaded row traces back to the staged payload. |
+| Each row keeps `attributes.workday_id` and `attributes.workday_record` (file, row element and Workday id, never a position, so a reordered or re-paged pull changes nothing), and `payloads.json` lists each payload's sha256. | Every loaded row traces back to the staged payload. |
 | Text from a reference is its first non-WID ID, decoded by `values.csv`. | Workday IDs (`Net_30`, `Time_and_Materials`) are not PSA codes. |
 | Customers become core `party` rows with the customer role (Finance owns party). | PSA-021 keys customers on party. |
 | Contracts are requested with `Contract_Status = Approved` and load approved. | The response carries no status. |
@@ -56,7 +56,7 @@ Four source map rows were set by hand for this (`../source_map/overrides.csv`): 
 | Check | `staging/validate.py` (manifest, rows, sha256, columns). A run whose source is not `synthetic:` is refused: tenant runs load once a PSA loader login with only the rights it needs exists, as HR-028 gave HR. |
 | Batch | One transaction under an advisory lock, in a `load_batch` naming who ran it; every insert, update and new Workday id is listed in `load_batch_row`. |
 | Match | On the Workday id in `external_ref` (objects `customer`, `customer_contract`, `customer_contract_line`, `project`, `time_block`). A second run updates in place and never duplicates; a new row gets its `external_ref` row. |
-| References | Through `external_ref`: this run's rows, or `company`, `worker` (a person; a time block's worker books to that person's primary employment), `employment`, `project_task`, `project_role` already in the target. Not found rejects the row, and rows that need it fall out in load order: party, customer account, contract, project, contract line, time. |
+| References | Through `external_ref`: this run's rows, or `company`, `worker` (a person; a time block's worker books to that person's primary employment), `employment`, `project_task`, `project_role` already in the target. Not found rejects the row, and rows that need it fall out in load order: party, customer account, contract, project, contract line, time. A contract or project needs its customer's PSA account, so a rejected account rejects them. A Workday id whose target row was removed is rejected, never reported unchanged. |
 | Write | Only the columns the source map fills (plus the rule columns above); keys the application added to `attributes` are kept. Approved time is billed by the usual trigger (on hold until rates load). A row the database refuses is rejected with its SQLSTATE and message, values masked. Approved time that Workday later changes is refused this way: a correction is a new entry. |
 | Output | `rejects.csv` (table, staging key, Workday id, reason) and `load_report.json` (counts per table: inserted, updated, unchanged, rejected). Nothing is dropped silently. |
 

@@ -13,7 +13,9 @@ and is counted, then rolled back. The loader:
   - turns every reference into the target's id through external_ref: the run's own rows, or company, worker (a
     person; a time block's worker is that person's primary employment), employment, project_task, project_role
     already in the target. A reference it cannot find rejects the row, and rows that need a rejected row fall out
-    the same way, in load order: customer party, customer account, contract, project, contract line, time;
+    the same way, in load order: customer party, customer account, contract, project, contract line, time (a
+    contract or project needs its customer's account, so a rejected account rejects them); a Workday id whose
+    target row was removed is rejected, never reported unchanged;
   - writes only the columns the source map fills, keeps keys the application added to attributes, and lists every
     insert, update and new Workday id in load_batch_row. Approved time loads as source 'import' and is billed by the
     usual trigger; approved time Workday later changes is rejected, as the database refuses it (a correction is a
@@ -44,10 +46,10 @@ TABLES = {
     'party': ('party', 'id', 'customer', {}, ['party_number', 'name', 'status'], ['id', 'roles']),
     'customer_account': ('psa.customer_account', 'party_id', None, {'party_id': 'customer'}, ['attributes'], []),
     'customer_contract': ('psa.customer_contract', 'id', 'customer_contract',
-                          {'company_id': 'company', 'customer_id': 'customer', 'bill_to_customer_id': 'customer'},
+                          {'company_id': 'company', 'customer_id': 'customer_account', 'bill_to_customer_id': 'customer_account'},
                           ['status', 'attributes'], ['id']),
     'project': ('psa.project', 'id', 'project',
-                {'company_id': 'company', 'customer_id': 'customer', 'manager_person_id': 'worker'}, ['attributes'], ['id']),
+                {'company_id': 'company', 'customer_id': 'customer_account', 'manager_person_id': 'worker'}, ['attributes'], ['id']),
     'contract_line': ('psa.contract_line', 'id', 'customer_contract_line',
                       {'contract_id': 'customer_contract', 'project_id': 'project'}, ['attributes'], ['id']),
     'time_entry': ('psa.time_entry', 'id', 'time_block',
@@ -76,13 +78,16 @@ create temp table load_result (tbl text, row_key text, workday_id text, outcome 
 -- the target id of a Workday id: this run's rows first, then external_ref; a time block's worker is a person, whose
 -- primary employment the time is booked to
 create function pg_temp.wd(p_object text, p_wid text) returns uuid language sql stable as $f$
-  select coalesce(
+  select case when p_object = 'customer_account' then
+    -- a contract or project needs its customer's party and PSA account: a rejected account rejects them too
+    (select a.party_id from psa.customer_account a where a.party_id = pg_temp.wd('customer', p_wid))
+  else coalesce(
     (select internal from pg_temp.load_map where object = p_object and wid = p_wid),
     (select internal_id from external_ref where system = 'workday' and object = p_object and external_id = p_wid),
     case when p_object = 'employment' then
       (select e.id from external_ref x join employment e on e.person_id = x.internal_id
         where x.system = 'workday' and x.object = 'worker' and x.external_id = p_wid
-        order by e.is_primary desc, e.hire_date desc limit 1) end)
+        order by e.is_primary desc, e.hire_date desc limit 1) end) end
 $f$;
 
 do $do$
@@ -126,6 +131,14 @@ begin
         if c ->> 'own' is null then   -- customer_account: keyed by its party
           execute format('select %I from %s where %I = $1', key, qual, key) into existing using (r ->> key)::uuid;
         end if;
+        if existing is not null and c ->> 'own' is not null then
+          execute format('select %I from %s where %I = $1', key, qual, key) into v using existing;
+          if v is null then   -- the Workday id points at a row someone removed: say so, never report it unchanged
+            insert into pg_temp.load_result values (t, existing::text, wid, 'rejected',
+              'external_ref names a ' || t || ' row that is no longer there; restore the row or remove its Workday id');
+            continue;
+          end if;
+        end if;
         if existing is null then
           execute format('insert into %s (%s) select %s from jsonb_populate_record(null::%s, $1)',
                          qual, (select string_agg(distinct quote_ident(x), ', ') from unnest(ins_cols || array[key]) x),
@@ -144,10 +157,10 @@ begin
           r := jsonb_set(r, array[key], to_jsonb(existing));
           execute format('update %1$s t set %2$s from jsonb_populate_record(null::%1$s, $1) n where t.%3$I = $2 and (%4$s)',
                          qual,
-                         (select string_agg(case when x = 'attributes' then 'attributes = t.attributes || n.attributes'
+                         (select string_agg(case when x = 'attributes' then 'attributes = t.attributes || coalesce(n.attributes, ''{}'')'
                                                  else format('%1$I = n.%1$I', x) end, ', ') from unnest(cols) x),
                          key,
-                         (select string_agg(case when x = 'attributes' then 'not t.attributes @> n.attributes'
+                         (select string_agg(case when x = 'attributes' then 'not t.attributes @> coalesce(n.attributes, ''{}'')'
                                                  else format('t.%1$I is distinct from n.%1$I', x) end, ' or ') from unnest(cols) x))
             using r, existing;
           get diagnostics n = row_count;

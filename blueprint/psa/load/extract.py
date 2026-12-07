@@ -13,7 +13,8 @@ Rules on top of the source map, all here so a reviewer sees them in one place:
   - A row's id is its own Workday id (WID, printed as a uuid); a contract line has no reference of its own, so its
     id is a uuid5 of the contract WID and line number. A reference column holds the referenced WID; the loader turns
     it into the target's id through external_ref, never trusting it as an id.
-  - Each row keeps its Workday id and the payload record it came from in attributes (workday_id, workday_record),
+  - Each row keeps its Workday id and the payload record it came from in attributes (workday_id, workday_record:
+    file, row element and Workday id, never a position, so a reordered or re-paged pull changes nothing),
     and the run's payloads.json lists every payload file with its sha256, so every loaded row traces back.
   - Text read from a reference is its first non-WID ID, decoded through values.csv where the column has entries there.
   - Customers become core party rows (Finance owns party; the PSA source map does not cover it): party_number from
@@ -169,6 +170,30 @@ def cell(v, udt: str, table: str, column: str, decode: dict) -> str:
     return decode.get((table, column, v), v)
 
 
+def record(fname: str, row_path: str, wid: str) -> str:
+    """Where a row came from, by its Workday id rather than its position (Workday's order and paging move):
+    <file>#<row element>[<id>], and a contract line as <contract WID>/<line number>."""
+    return f'{fname}#{row_path}[{wid}]'
+
+
+def find_record(payloads: Path, rec: str):
+    """The payload element a workday_record names, or None (the tests check it carries that Workday id)."""
+    fname, rest = rec.split('#', 1)
+    row_path, wid = rest[:-1].rsplit('[', 1)
+    doc = json.loads((payloads / fname).read_text())
+    for row, anc, _ in rows_of(doc, row_path):
+        if row_path == 'Report_Entry':
+            own = str(row.get('Time_Block_ID') or '')
+        elif row_path.endswith('Line_Replacement_Data'):
+            c = anc['/Response_Data/Customer_Contract']
+            own = f"{ref_wid(c.get('Customer_Contract_Reference') or {}) or ''}/{row.get('Line_Number', '')}"
+        else:
+            own = ref_wid(row.get(row_path.rsplit('/', 1)[1] + '_Reference') or {}) or ''
+        if own == wid:
+            return row
+    return None
+
+
 def iso_ts(as_of: str) -> str:
     return f'{as_of}T00:00:00+00:00'
 
@@ -220,7 +245,7 @@ def extract(payloads: Path, out: Path, run_id: str, as_of: str, synthetic: bool 
             r[key] = tt.uuid_text(wid) if WID.fullmatch(wid) else (str(uuid.uuid5(LINE_NS, wid)) if '/' in wid else '')
             if 'attributes__workday_id' in r:
                 r['attributes__workday_id'] = wid
-                r['attributes__workday_record'] = f'{fname}#{loc}'
+                r['attributes__workday_record'] = record(fname, row_path, wid)
             if table == 'party':
                 r['roles'] = 'customer'
                 r['valid_during_from'] = as_of
