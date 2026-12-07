@@ -85,6 +85,17 @@ A map, a path through it, a destination. Use it at 22px in the header; never rec
 Page titles use `ds-title`; the eyebrow above starts with the section ("Check · Module usage"), then "Private" for
 signed-in pages ("Check · Private · read-only"). `tests/test_eyebrows.py` checks every page with a hero.
 
+**Buttons.** Three weights, all from the design system (`ds-btn`), so a reader always sees the next step:
+
+| Weight | Class | Looks like | Use for |
+|---|---|---|---|
+| Primary | `ds-btn ds-btn--primary` | Filled accent, white label, soft accent shadow, lifts on hover | The one next step on a view ("Open the full Workday solution", "Run checks"). At most one per card or view. |
+| Secondary | `ds-btn` | Accent outline and accent label on the surface, tints on hover | Other real actions beside the primary ("Export", "Expand all"). |
+| Ghost | `ds-btn ds-btn--ghost` | Accent text only, underlines on hover | Quiet moves: back, cancel, "All models". |
+
+Put the primary first in a row and the ghost last. Button labels start with a verb. Choices that switch what a view
+shows are a segmented control (`ds-segmented`), not buttons, and sit above the content they switch.
+
 **Light and dark.** Every page works in both and at 390px wide. Check all three before opening a pull request.
 
 ## 4. Voice
