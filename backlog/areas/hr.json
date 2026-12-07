@@ -228,7 +228,7 @@
     "HR-022"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-007",
@@ -1118,7 +1118,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-033",
@@ -1143,7 +1143,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-034",

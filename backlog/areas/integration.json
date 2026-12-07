@@ -895,7 +895,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-031",
@@ -1228,7 +1228,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "INT-044",
@@ -1253,6 +1253,32 @@
    "depends_on": [
     "INT-033"
    ],
+   "status": "done"
+  },
+  {
+   "id": "INT-045",
+   "title": "Stage supervisory organisations once so every connector can write departments",
+   "type": "build",
+   "problem": "Organisations were not staged, so the ServiceNow connector could not write departments and each connector would have had to fetch them itself.",
+   "outcome": "Supervisory organisations are staged once as the shared entity 'organization' and the ServiceNow connector writes them to departments with their parents.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Organisations are staged as one shared entity with stable ids and external references",
+    "The ServiceNow connector writes departments matched on department id, with each parent set",
+    "The connector's cannot list is updated",
+    "Synthetic tests cover it; no live system is touched"
+   ],
+   "depends_on": [
+    "INT-040"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
    "status": "done"
   }
  ]

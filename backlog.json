@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 418,
+  "items": 419,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2927,7 +2927,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2954,7 +2954,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -5502,7 +5502,7 @@
     "PSA-016"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -6363,7 +6363,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "in_progress",
+   "status": "proposed",
    "area": "ai-platform",
    "recommended": false
   },
@@ -7047,7 +7047,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7341,7 +7341,7 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv rows requisition_event, expense_report_event, supplier_invoice_event, budget_amendment_event (initiating_groups filled from workday_docs, approving_groups empty); backlog/INBOX.md entry of 2026-12-01; AI-017 acceptance criteria 1 and 4",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -7875,7 +7875,7 @@
     "HR-022"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -8948,7 +8948,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -9647,7 +9647,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress",
+   "status": "picked",
    "area": "industry",
    "recommended": false
   },
@@ -12079,7 +12079,35 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "picked",
+   "status": "done",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-045",
+   "title": "Stage supervisory organisations once so every connector can write departments",
+   "type": "build",
+   "problem": "Organisations were not staged, so the ServiceNow connector could not write departments and each connector would have had to fetch them itself.",
+   "outcome": "Supervisory organisations are staged once as the shared entity 'organization' and the ServiceNow connector writes them to departments with their parents.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Organisations are staged as one shared entity with stable ids and external references",
+    "The ServiceNow connector writes departments matched on department id, with each parent set",
+    "The connector's cannot list is updated",
+    "Synthetic tests cover it; no live system is touched"
+   ],
+   "depends_on": [
+    "INT-040"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -12269,7 +12297,7 @@
     "PSA-016"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "picked",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

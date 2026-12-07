@@ -386,7 +386,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "picked"
   },
   {
    "id": "IND-017",

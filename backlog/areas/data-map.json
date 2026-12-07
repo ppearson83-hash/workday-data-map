@@ -756,7 +756,7 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv rows requisition_event, expense_report_event, supplier_invoice_event, budget_amendment_event (initiating_groups filled from workday_docs, approving_groups empty); backlog/INBOX.md entry of 2026-12-01; AI-017 acceptance criteria 1 and 4",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-025",
