@@ -20,8 +20,17 @@ LOAD = ROOT / 'blueprint' / 'psa' / 'load'
 PAYLOADS = LOAD / 'fixture' / 'payloads'
 DB = f'psa_load_test_{os.getpid()}'
 AS_OF = '2026-11-30'
-sys.path.insert(0, str(LOAD))
 sys.path.insert(0, str(ROOT))
+
+
+def _module(name):
+    # by file, under a unique name: other areas have their own load.py (finance payroll), and a bare
+    # 'import load' would hand them this one through sys.modules in a shared pytest run
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f'psa_load_{name}', LOAD / f'{name}.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _server_answers():
@@ -97,7 +106,7 @@ def test_extract_builds_a_valid_staging_run_from_the_source_map(run):
 
 
 def test_every_column_the_load_writes_comes_from_the_source_map(run):
-    import load as loader
+    loader = _module('load')
     smap = {(r['table'], r['column']): r for r in csv.DictReader(open(ROOT / 'blueprint/psa/source_map/source_map.csv'))}
     for t in loader.ORDER:
         if t == 'party':
@@ -151,7 +160,7 @@ def test_every_loaded_row_keeps_its_workday_id_and_traces_to_its_payload(run):
     for line in rows:
         t, ext, wid, record = line.split('|')
         assert ext == wid and wid, line
-        from extract import find_record
+        find_record = _module('extract').find_record
         assert record.endswith(f'[{wid}]'), line          # named by Workday id, not by its place in the payload
         assert find_record(PAYLOADS, record) is not None, line   # and that record is in the staged payload
 
