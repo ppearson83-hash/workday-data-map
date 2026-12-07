@@ -283,6 +283,7 @@ SIMPLE = {'uuid', 'text', 'varchar', 'bpchar', 'citext', 'bool', 'int2', 'int4',
           'timestamp', 'timestamptz', 'numeric', 'daterange', 'tsrange', 'tstzrange'}
 UUID_SHAPE = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 TEXT_KEYS = {'text', 'varchar', 'bpchar', 'citext'}
+TEXT_ARRAYS = {'_text', '_varchar', '_uuid'}   # an array cell holds its values separated by | (core.party.roles: customer|supplier)
 
 
 def _text(v, field):
@@ -329,7 +330,9 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
     if [f['id'] for f in spec['records'][0]['fields']] != want:
         raise ValueError(f'spec fields do not match {area}.{table}: run python3 -m ie target {area} {table} again')
     keyed = {c['name'] for c in cols if json_keys().get((area, table, c['name']))}
-    odd = [f"{c['name']} ({c['udt']})" for c in cols if c['udt'] not in SIMPLE and c['name'] not in keyed]
+    arrays = {c['name'] for c in cols if c['udt'] in TEXT_ARRAYS}
+    uuid_arrays = {c['name'] for c in cols if c['udt'] == '_uuid'}
+    odd = [f"{c['name']} ({c['udt']})" for c in cols if c['udt'] not in SIMPLE and c['name'] not in keyed | arrays]
     if odd:   # writer.py writes these as to_jsonb(...)::text; only jsonb columns with configured keys are rebuilt here
         raise ValueError(f'{area}.{table}: the extractor does not write {", ".join(odd)} yet '
                          f'(a jsonb column needs its keys in knowledge/blueprint_json.yaml)')
@@ -338,7 +341,9 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
         raise ValueError(f'{area}.{table}: the extractor needs a primary key (writer.py sorts by it)')
     text_keys = [c['name'] for c in cols if c['pk'] and c['udt'] in TEXT_KEYS]
     uuids = {c['name'] for c in cols if c['udt'] == 'uuid'}
-    required = [f.name for c in cols if not c['nullable'] for f in fields if f.name in [n for n, _, _ in file_columns(c)]]
+    # a range's bounds may be null (open), so a NOT NULL range column requires neither file column
+    required = [f.name for c in cols if not c['nullable'] and not c['udt'].endswith('range')
+                for f in fields if f.name in [n for n, _, _ in file_columns(c)]]
     rows, rejected = [], []
     # one slot per staging file column: either one engine field, or a jsonb column's key fields joined into JSON text
     slots, pos = [], 0
@@ -360,6 +365,10 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
                 row[name] = wr.convert(pg_json_text(obj) if obj else None, f, None, None)
             else:
                 v = r[idx[0]] if idx[0] < len(r) else ''
+                if name in arrays:   # writer.py prints to_jsonb(<text[]>)::text
+                    items = [uuid_text(x) for x in v.split('|')] if name in uuid_arrays else v.split('|')
+                    row[name] = pg_json_text(items) if v != '' else None
+                    continue
                 row[name] = wr.convert(_text(uuid_text(v) if name in uuids else v, f), f, None, None)
         blank = [n for n in required if row.get(n) is None]
         nul = [n for n, v in row.items() if isinstance(v, str) and '\x00' in v]

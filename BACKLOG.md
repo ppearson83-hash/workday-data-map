@@ -1,8 +1,8 @@
 # Backlog
 
-Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-07 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+419 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -361,7 +361,7 @@ Personas: chro, employee, manager. From wishes: EMP-22, MGR-12, MGR-16, MGR-29. 
 
 ### MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks
 
-P1 · value 4 · effort M · research · status proposed
+P1 · value 4 · effort M · research · status done
 
 **Problem.** A manager asking who signs off the team's spend gets no answer for Finance: the approvers in the master knowledge base were read from one tenant and are rightly not published, and nobody has yet looked for them in documentation. Workday approval chains are set per tenant in the business process definition, so documentation can give the delivered default at best, and that has to be said on every row. Raised in backlog/INBOX.md by the thread 'Serve Finance from the map MCP'; it is the unmet half of AI-017 criterion 1 and what MAP-022's spend cards wait on.
 
@@ -1765,7 +1765,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status proposed
 
 **Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
 
@@ -4383,7 +4383,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-032 Pay-bearing HR corrections need approval and the pay-change guards
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.
 
@@ -4400,7 +4400,7 @@ Personas: chro, ciso, cfo. From wishes: . Depends on: HR-012. Evidence:
 
 ### HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Inbox tasks for single pay changes, job changes with pay and hires with pay show amounts, percentage, grade range and compa-ratio to a delegate who has no compensation grant, and the read is not logged. Merit tasks already hide this.
 
@@ -4560,7 +4560,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-19. Depends on: HR-002, HR-001, 
 
 ### HR-006 Ship Terminate with enforced onboarding and offboarding checklists
 
-P1 · value 4 · effort L · build · status in_progress
+P1 · value 4 · effort L · build · status done
 
 **Problem.** Workday 'To Do' steps are reminders it does not enforce, so starters arrive without equipment and leavers keep access and an approvals inbox. SEC-016 (role reassignment on leaver) consumes the termination event from this item.
 
@@ -4683,7 +4683,7 @@ Personas: cio, cfo, employee, chro. From wishes: CIO-11, CFO-12, EMP-07. Depends
 
 ### HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check. Needs SEC-005 compensation class grants and RLS, SEC-010 small-cell suppression and the FIN-014 merit budget by cost center.
 
@@ -4984,6 +4984,23 @@ P1 · value 4 · effort S · build · status done
 
 Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, HR-003. Evidence: backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004
 
+### PSA-023 Least-privilege loader login for PSA loads from a tenant
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** Tenant PSA loads are refused because no narrow loader login exists, so the PSA-016 loader only runs on recorded payloads.
+
+**Outcome.** A dedicated loader role can insert and update only the PSA load tables, every use is logged, and tenant PSA loads run under it.
+
+**Acceptance criteria**
+
+- [ ] A loader role exists with rights on only the PSA load targets, following the HR-028 pattern
+- [ ] A leak test proves the loader cannot read pay, people or other modules' tables
+- [ ] Tenant PSA loads refuse to run under any other login
+- [ ] Every load is logged with who, when and row counts
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
+
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
 P1 · value 3 · effort S · research · status done
@@ -5036,7 +5053,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
@@ -5103,6 +5120,23 @@ P2 · value 3 · effort S · build · status done
 
 Personas: cfo, manager. From wishes: . Depends on: PSA-020. Evidence: blueprint/psa migration 0007 (PSA-020)
 
+### PSA-025 Record tenant payloads for the PSA load
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The PSA loader runs on recorded payloads, but nothing records them from a tenant yet.
+
+**Outcome.** A recorder captures the PSA source payloads from a tenant into the private store, read-only, so loads can be replayed without the network.
+
+**Acceptance criteria**
+
+- [ ] The recorder is read-only and acts as the signed-in person or the approved read-only service account
+- [ ] Payloads land only in the private capture store, never in the repository or on the public site
+- [ ] A replay with no network reproduces the same load result
+- [ ] Each run is logged
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
+
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
 P2 · value 3 · effort M · build · status done
@@ -5119,6 +5153,24 @@ P2 · value 3 · effort M · build · status done
 - [ ] Calendar-derived entries are marked with their source and can be removed in one action.
 
 Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. Evidence: psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)
+
+### PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices
+
+P2 · value 3 · effort M · build · status done
+
+**Problem.** The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.
+
+**Outcome.** Rate cards, tasks, billable transactions and invoices load through the source map with rejects and a per-project reconciliation.
+
+**Acceptance criteria**
+
+- [ ] Each of the four record types loads from recorded payloads through the source map
+- [ ] Rows match on external reference so a rerun does not duplicate
+- [ ] Rejects are listed with a reason
+- [ ] Reconciliation per project compares billed and invoiced totals with the source
+- [ ] The Workday rate card stays private and off the public site
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
@@ -5139,7 +5191,7 @@ Personas: cfo, ceo, caio. From wishes: CAIO-07, CFO-07, CEO-03. Depends on: PSA-
 
 ### PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation
 
-P3 · value 4 · effort L · build · status proposed
+P3 · value 4 · effort L · build · status done
 
 **Problem.** Leadership will not commit to a cutover date without evidence that open contracts, work in progress and invoices arrive intact. Iteration 2 adds two constraints: the extracts should come from the integration engine, not a second mapping tool, and the first use is running PSA alongside Workday, not a cutover.
 
@@ -5586,7 +5638,7 @@ Personas: cfo, ceo, chro. From wishes: CFO-12, CEO-02, MGR-21. Depends on: FIN-0
 
 ### FIN-022 Show budget, actuals, commitments and remaining at the moment of approval
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** A cost centre manager approves requisitions, expense reports and spend authorizations without seeing the budget, and learns at month end that the cost centre overspent. FIN-014 reports budget against actuals after the fact and has no commitments, and the published schema has budget lines but no commitment record and no budget check.
 
@@ -7534,7 +7586,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's right
 
 ### INT-037 Define a prebuilt connector pack and list the connectors on one page
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.
 
@@ -7654,7 +7706,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence:
 
 ### INT-030 Migrate people into Business Central as employees
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
 
@@ -7919,7 +7971,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence:
 
 ### INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.
 
@@ -7935,7 +7987,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-037. Evidence: Asked for by t
 
 ### INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.
 
@@ -7951,7 +8003,7 @@ Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
 
@@ -7967,7 +8019,7 @@ Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status done
 
 **Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
 
@@ -7981,6 +8033,23 @@ P2 · value 3 · effort M · build · status picked
 - [ ] Synthetic data only in tests (SEC-003).
 
 Personas: cfo, cio. From wishes: . Depends on: INT-026. Evidence: 
+
+### INT-045 Stage supervisory organisations once so every connector can write departments
+
+P2 · value 3 · effort M · build · status done
+
+**Problem.** Organisations were not staged, so the ServiceNow connector could not write departments and each connector would have had to fetch them itself.
+
+**Outcome.** Supervisory organisations are staged once as the shared entity 'organization' and the ServiceNow connector writes them to departments with their parents.
+
+**Acceptance criteria**
+
+- [ ] Organisations are staged as one shared entity with stable ids and external references
+- [ ] The ServiceNow connector writes departments matched on department id, with each parent set
+- [ ] The connector's cannot list is updated
+- [ ] Synthetic tests cover it; no live system is touched
+
+Personas: cio, chro. From wishes: . Depends on: INT-040. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 
 ## Agents and activity
@@ -8217,7 +8286,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/
 
 ### TB-015 Show tenant writes that failed their read-back check
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status done
 
 **Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
 
@@ -8295,7 +8364,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/ca
 
 ### TB-014 Append each Tenant Build run ledger to the Worker's write ledger
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.
 
@@ -8993,7 +9062,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-016 Dry run an industry solution on the demo tenant with Tenant Build
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** A solution that has never been run against a tenant is unproven.
 
@@ -9041,7 +9110,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-017 Full Workday solution for professional services
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Professional services firms have no ready build to start from.
 
@@ -9073,7 +9142,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-006 Full Workday solution for insurance (parent of the sub-sector solutions)
 
-P3 · value 3 · effort L · build · status proposed
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in insurance have no ready build to start from.
 
@@ -9121,7 +9190,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-009 Full Workday solution for higher education
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in higher education have no ready build to start from.
 
@@ -9137,7 +9206,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-010 Full Workday solution for public sector
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in public sector have no ready build to start from.
 
@@ -9250,7 +9319,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-020 Full Workday solution for life insurance
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Life insurers have no ready build to start from; the insurance model covers them only as a sub-sector.
 

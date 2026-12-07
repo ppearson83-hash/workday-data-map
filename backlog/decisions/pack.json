@@ -9,39 +9,6 @@
   },
   "decisions": [
     {
-      "key": "hr#3",
-      "area": "hr",
-      "short": "Pay transparency: country and what 'pay' means",
-      "question": "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store.",
-      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "HR-012",
-        "HR-018"
-      ],
-      "blocks": [
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "HR-032",
-        "HR-033",
-        "HR-034",
-        "SEC-016"
-      ],
-      "blocks_count": 12
-    },
-    {
       "key": "ai-platform#1",
       "area": "ai-platform",
       "short": "Finance approvers in the published map",
@@ -55,8 +22,7 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "AI-017",
-        "MAP-024"
+        "AI-017"
       ],
       "blocks": [
         "AI-007",
@@ -64,10 +30,9 @@
         "AI-017",
         "AI-018",
         "AI-020",
-        "AI-023",
-        "MAP-024"
+        "AI-023"
       ],
-      "blocks_count": 7
+      "blocks_count": 6
     },
     {
       "key": "security#1",
@@ -113,12 +78,11 @@
         "SEC-016"
       ],
       "blocks": [
-        "HR-006",
         "HR-009",
         "HR-010",
         "SEC-016"
       ],
-      "blocks_count": 4
+      "blocks_count": 3
     },
     {
       "key": "integration#3",
@@ -140,10 +104,9 @@
       "blocks": [
         "INT-024",
         "INT-025",
-        "INT-040",
-        "INT-041"
+        "INT-040"
       ],
-      "blocks_count": 4
+      "blocks_count": 3
     },
     {
       "key": "assessment#1",
@@ -167,44 +130,23 @@
       "blocks_count": 1
     },
     {
-      "key": "data-map#3",
-      "area": "data-map",
-      "short": "Undocumented Finance approvers",
-      "question": "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first.",
-      "default": "Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Additive later.",
+      "key": "hr#3",
+      "area": "hr",
+      "short": "Pay transparency: country and what 'pay' means",
+      "question": "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store.",
+      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.",
       "status": "taken",
       "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
+      "taken_by": "owner",
       "owner_reason": null,
       "record": null,
       "direct": [
-        "MAP-024"
+        "HR-018"
       ],
       "blocks": [
-        "MAP-024"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "psa#2",
-      "area": "psa",
-      "short": "Real PSA data for migration tests",
-      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
-      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Consent to read later only adds a source.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "PSA-016"
-      ],
-      "blocks": [
-        "PSA-016"
+        "HR-018"
       ],
       "blocks_count": 1
     },
@@ -353,6 +295,23 @@
       "blocks_count": 0
     },
     {
+      "key": "data-map#3",
+      "area": "data-map",
+      "short": "Undocumented Finance approvers",
+      "question": "Where Workday documentation does not name an approver for a Finance process, do we publish 'not documented' permanently, or may approvers read from the demo tenant be published as a labelled example once SEC-003 has cleared them? MAP-023 and MAP-024 assume the first.",
+      "default": "Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Additive later.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
       "key": "finance#1",
       "area": "finance",
       "short": "Finance v1: one entity or many",
@@ -465,6 +424,23 @@
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "psa#2",
+      "area": "psa",
+      "short": "Real PSA data for migration tests",
+      "question": "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
+      "default": "Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Consent to read later only adds a source.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
       "owner_reason": null,
       "record": null,
       "direct": [],

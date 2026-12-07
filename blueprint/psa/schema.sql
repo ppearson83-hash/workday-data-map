@@ -8267,3 +8267,950 @@ GRANT EXECUTE ON FUNCTION draft_contract_from_document(jsonb, jsonb, jsonb, bool
 COMMENT ON FUNCTION draft_contract_from_document(jsonb, jsonb, jsonb, boolean) IS 'PSA-014: draft a contract from a statement of work''s page text; every value must cite its page (checked here), and the server scans the pages for non-standard terms the reader missed. Dry run by default.';
 COMMENT ON FUNCTION acknowledge_contract_terms(uuid, text) IS 'PSA-014: a billing admin who did not draft it acknowledges the flagged terms of a draft read from a document, before activation.';
 COMMENT ON FUNCTION get_contract_document(uuid) IS 'PSA-014: the document a contract was read from, its page text and the citation for every value.';
+
+-- ===== migrations/0022_expense_receipt_store.sql =====
+-- PSA migration 0022 (PSA-022): receipt files kept in private storage and hashed on the server.
+--
+-- Before this, an expense line held only a SHA-256 and receipt text that the caller supplied, so a caller could claim
+-- a receipt that does not exist or does not match, and nobody could open it. Now:
+-- * expense_upload_receipt stores the file in expense_receipt (private: row security on, no grant to any app role,
+--   reached only through the functions below). The server computes the SHA-256 and the size in a trigger, so no
+--   caller value is ever taken for them. A text receipt (an e-receipt) is read as UTF-8 text on the server; a PDF or
+--   an image keeps no text, and its values come from an OCR adapter's proposal or by hand.
+-- * expense_propose_line takes the stored receipt's id instead of text and a hash: the old (uuid, text, text, jsonb)
+--   version is dropped, so a caller hash or caller receipt text is refused outright.
+-- * A line counts as backed by a receipt (expense_has_receipt, used by the receipt rule) only when its stored file
+--   still hashes to the line's recorded SHA-256. A line whose file is missing or does not match fails the receipt
+--   rule before submit, and expense_receipt_mismatches lists every such line for a billing or security admin.
+-- * expense_open_receipt returns the file to the worker who claims it, the manager sampling the claim under rule
+--   R-EXP-001 (the psa_expense_rule_review task) or the person deciding it (the approval task). Nobody else, and
+--   never an agent. Every open is written to expense_receipt_open, which is append-only.
+-- * Receipt files never leave the database: no file or receipt text is written to the repository or the public site
+--   (SEC-003). Tests build their receipts from synthetic text at run time.
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+CREATE TABLE expense_receipt (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  expense_report_id uuid NOT NULL REFERENCES expense_report(id),
+  uploaded_by       uuid NOT NULL REFERENCES person(id),
+  uploaded_via_agent text,
+  file_name         text CHECK (length(file_name) <= 255),
+  media_type        text NOT NULL CHECK (media_type IN ('application/pdf', 'image/jpeg', 'image/png', 'text/plain')),
+  file              bytea NOT NULL,
+  byte_size         integer NOT NULL,
+  sha256            text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  text_read         text,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (expense_report_id, sha256)
+);
+COMMENT ON TABLE expense_receipt IS 'PSA-022: receipt files in private storage, one row per file per report; the SHA-256 and size are computed here, never taken from a caller. Read only through expense_open_receipt. Workday: expense receipt attachments (no catalog table: gap).';
+COMMENT ON COLUMN expense_receipt.id IS 'Surrogate key.';
+COMMENT ON COLUMN expense_receipt.expense_report_id IS 'The report the receipt was uploaded to.';
+COMMENT ON COLUMN expense_receipt.uploaded_by IS 'The signed-in person who uploaded it (the worker claiming).';
+COMMENT ON COLUMN expense_receipt.uploaded_via_agent IS 'The agent that uploaded it for the worker, if any.';
+COMMENT ON COLUMN expense_receipt.file_name IS 'The file name as uploaded; shown only, never used as a path.';
+COMMENT ON COLUMN expense_receipt.media_type IS 'PDF, JPEG, PNG or plain text, checked against the file''s first bytes.';
+COMMENT ON COLUMN expense_receipt.file IS 'The receipt file itself (at most 5 MB).';
+COMMENT ON COLUMN expense_receipt.byte_size IS 'The file size in bytes, computed on the server.';
+COMMENT ON COLUMN expense_receipt.sha256 IS 'SHA-256 of the file in lower-case hex, computed on the server.';
+COMMENT ON COLUMN expense_receipt.text_read IS 'The text the server read from a plain-text receipt; null for a PDF or an image.';
+COMMENT ON COLUMN expense_receipt.created_at IS 'When it was uploaded.';
+CREATE INDEX ix_expense_receipt_sha ON expense_receipt (sha256);
+
+-- The server computes the hash and size from the bytes on every insert, whatever the insert says.
+CREATE FUNCTION expense_receipt_fingerprint() RETURNS trigger
+  LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+  NEW.sha256 := encode(sha256(NEW.file), 'hex');
+  NEW.byte_size := length(NEW.file);
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_expense_receipt_fingerprint BEFORE INSERT ON expense_receipt
+  FOR EACH ROW EXECUTE FUNCTION expense_receipt_fingerprint();
+
+-- A stored receipt never changes; a receipt no line uses may be removed while its report is a draft.
+CREATE FUNCTION expense_receipt_fixed() RETURNS trigger
+  LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM expense_line WHERE receipt_id = OLD.id)
+     AND (SELECT status FROM expense_report WHERE id = OLD.expense_report_id) = 'draft' THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'expense_receipt is fixed once stored (an unused receipt on a draft report may be removed): %', TG_OP
+    USING ERRCODE = 'insufficient_privilege';
+END $$;
+CREATE TRIGGER trg_expense_receipt_fixed BEFORE UPDATE OR DELETE ON expense_receipt
+  FOR EACH ROW EXECUTE FUNCTION expense_receipt_fixed();
+ALTER TABLE expense_receipt ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE expense_line ADD COLUMN receipt_id uuid REFERENCES expense_receipt(id);
+COMMENT ON COLUMN expense_line.receipt_id IS 'PSA-022: the stored receipt file the line was read from; its SHA-256 is receipt_hash.';
+COMMENT ON COLUMN expense_line.receipt_hash IS 'SHA-256 of the stored receipt file (receipt_id), computed on the server; null when no receipt is attached. Lines from before PSA-022 may hold a caller''s hash with no stored file: they no longer count as having a receipt.';
+COMMENT ON COLUMN expense_line.receipt_url IS 'Not used: the receipt file is in expense_receipt (receipt_id).';
+CREATE INDEX ix_expense_line_receipt_id ON expense_line (receipt_id) WHERE receipt_id IS NOT NULL;
+
+-- Every open of a receipt file, append-only.
+CREATE TABLE expense_receipt_open (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  receipt_id  uuid NOT NULL REFERENCES expense_receipt(id),
+  line_id     uuid REFERENCES expense_line(id),
+  opened_by   uuid NOT NULL REFERENCES person(id),
+  opened_as   text NOT NULL CHECK (opened_as IN ('claimant', 'sample_reviewer', 'approver')),
+  matched     boolean NOT NULL,
+  opened_at   timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE expense_receipt_open IS 'PSA-022: every time someone opened a receipt file, as whom, and whether the file still matched its hash. Append-only. Workday: none (gap).';
+COMMENT ON COLUMN expense_receipt_open.id IS 'Surrogate key.';
+COMMENT ON COLUMN expense_receipt_open.receipt_id IS 'The receipt opened.';
+COMMENT ON COLUMN expense_receipt_open.line_id IS 'The expense line it was opened from.';
+COMMENT ON COLUMN expense_receipt_open.opened_by IS 'Who opened it.';
+COMMENT ON COLUMN expense_receipt_open.opened_as IS 'claimant (the worker), sample_reviewer (the R-EXP-001 sample review task) or approver (the approval task).';
+COMMENT ON COLUMN expense_receipt_open.matched IS 'True when the stored file still hashed to the line''s recorded SHA-256.';
+COMMENT ON COLUMN expense_receipt_open.opened_at IS 'When it was opened.';
+CREATE FUNCTION expense_receipt_open_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'expense_receipt_open is append-only: %', TG_OP USING ERRCODE = 'insufficient_privilege';
+END $$;
+CREATE TRIGGER trg_expense_receipt_open_append_only BEFORE UPDATE OR DELETE ON expense_receipt_open
+  FOR EACH ROW EXECUTE FUNCTION expense_receipt_open_append_only();
+CREATE TRIGGER trg_expense_receipt_open_no_truncate BEFORE TRUNCATE ON expense_receipt_open
+  FOR EACH STATEMENT EXECUTE FUNCTION expense_receipt_open_append_only();
+ALTER TABLE expense_receipt_open ENABLE ROW LEVEL SECURITY;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Upload: the worker's own draft report, a known file type whose first bytes agree, at most 5 MB a file and 50 files
+-- or 50 MB a report. The same file twice on one report is one receipt.
+CREATE FUNCTION expense_upload_receipt(p_report uuid, p_file bytea, p_media_type text, p_file_name text DEFAULT NULL)
+  RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE r expense_report; rid uuid; txt text; sha text; magic_ok boolean;
+BEGIN
+  r := expense_my_report(p_report);
+  IF r.status <> 'draft' THEN
+    RAISE EXCEPTION 'expense_upload_receipt: report % is %, not a draft', r.report_number, r.status USING ERRCODE = '22023';
+  END IF;
+  IF p_file IS NULL OR length(p_file) = 0 OR length(p_file) > 5 * 1024 * 1024 THEN
+    RAISE EXCEPTION 'expense_upload_receipt: a receipt is a file of 1 byte to 5 MB' USING ERRCODE = '22023';
+  END IF;
+  magic_ok := CASE p_media_type
+    WHEN 'application/pdf' THEN substring(p_file FROM 1 FOR 5) = '\x255044462d'::bytea
+    WHEN 'image/png' THEN substring(p_file FROM 1 FOR 8) = '\x89504e470d0a1a0a'::bytea
+    WHEN 'image/jpeg' THEN substring(p_file FROM 1 FOR 3) = '\xffd8ff'::bytea
+    WHEN 'text/plain' THEN true
+    ELSE NULL END;
+  IF magic_ok IS NULL THEN
+    RAISE EXCEPTION 'expense_upload_receipt: % is not a receipt type (PDF, JPEG, PNG or plain text)', p_media_type
+      USING ERRCODE = '22023';
+  END IF;
+  IF NOT magic_ok THEN
+    RAISE EXCEPTION 'expense_upload_receipt: the file is not a % file', p_media_type USING ERRCODE = '22023';
+  END IF;
+  IF p_media_type = 'text/plain' THEN
+    BEGIN
+      txt := left(convert_from(p_file, 'UTF8'), 20000);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE EXCEPTION 'expense_upload_receipt: a plain-text receipt must be UTF-8 text' USING ERRCODE = '22023';
+    END;
+  END IF;
+  sha := encode(sha256(p_file), 'hex');
+  SELECT id INTO rid FROM expense_receipt WHERE expense_report_id = r.id AND sha256 = sha;
+  IF rid IS NULL AND (SELECT count(*) >= 50 OR coalesce(sum(byte_size), 0) + length(p_file) > 50 * 1024 * 1024
+                        FROM expense_receipt WHERE expense_report_id = r.id) THEN
+    RAISE EXCEPTION 'expense_upload_receipt: report % holds the most receipts it can (50 files or 50 MB)', r.report_number
+      USING ERRCODE = '22023';
+  END IF;
+  IF rid IS NULL THEN
+    INSERT INTO expense_receipt (expense_report_id, uploaded_by, uploaded_via_agent, file_name, media_type, file,
+                                 byte_size, sha256, text_read)
+    VALUES (r.id, core_person_id(), core_via_agent(), left(p_file_name, 255), p_media_type, p_file, 0, repeat('0', 64), txt)
+    RETURNING id INTO rid;
+  END IF;
+  RETURN jsonb_build_object('receipt_id', rid, 'sha256', sha, 'byte_size', length(p_file), 'media_type', p_media_type,
+                            'has_text', txt IS NOT NULL,
+                            'note', CASE WHEN txt IS NULL THEN 'No text was read from this file: add its values by hand or from an OCR adapter''s proposal.'
+                                         ELSE 'Propose a line from it with expense_propose_line.' END);
+END $$;
+
+-- A draft line from a stored receipt: read the server's own text of it (or take an adapter's proposal: only its
+-- amount, currency, date, merchant and category), guess the project from the worker's only assignment, and keep what
+-- was proposed. The hash is the stored file's.
+DROP FUNCTION expense_propose_line(uuid, text, text, jsonb);
+CREATE FUNCTION expense_propose_line(p_report uuid, p_receipt uuid, p_proposal jsonb DEFAULT NULL)
+  RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE r expense_report; rc expense_receipt; prop jsonb; by_ text; proj uuid; n_proj int; lid uuid; amt numeric; d date;
+        cur text;
+BEGIN
+  r := expense_my_report(p_report);
+  IF r.status <> 'draft' THEN
+    RAISE EXCEPTION 'expense_propose_line: report % is %, not a draft', r.report_number, r.status USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO rc FROM expense_receipt WHERE id = p_receipt AND expense_report_id = r.id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'expense_propose_line: no receipt % on report %: upload the file with expense_upload_receipt first',
+      p_receipt, r.report_number USING ERRCODE = 'no_data_found';
+  END IF;
+  IF p_proposal IS NOT NULL THEN
+    IF jsonb_typeof(p_proposal) <> 'object' THEN
+      RAISE EXCEPTION 'expense_propose_line: a proposal is a JSON object' USING ERRCODE = '22023';
+    END IF;
+    -- Only the five read fields, each checked for its type: anything else in the proposal is dropped.
+    BEGIN
+      amt := (p_proposal->>'amount')::numeric;
+      d := (p_proposal->>'expense_date')::date;
+    EXCEPTION WHEN OTHERS THEN
+      RAISE EXCEPTION 'expense_propose_line: the proposal''s amount or date is not a number or a date' USING ERRCODE = '22023';
+    END;
+    cur := CASE WHEN p_proposal->>'currency' ~ '^[A-Z]{3}$' THEN p_proposal->>'currency' END;
+    prop := jsonb_build_object('amount', amt, 'currency', cur, 'expense_date', d,
+                               'merchant', left(p_proposal->>'merchant', 80),
+                               'category', (SELECT h.category FROM expense_category_hint h
+                                             WHERE h.category = p_proposal->>'category' LIMIT 1),
+                               'sources', jsonb_build_object('adapter', left(coalesce(p_proposal->>'adapter', 'unnamed'), 40)));
+    by_ := 'adapter';
+  ELSIF rc.text_read IS NULL THEN
+    RAISE EXCEPTION 'expense_propose_line: the server read no text from this % receipt: pass an OCR adapter''s proposal or add the line by hand',
+      rc.media_type USING ERRCODE = '22023';
+  ELSE
+    prop := expense_read_receipt(rc.text_read, r.currency);
+    by_ := 'parser';
+  END IF;
+  SELECT min(ra.project_id::text)::uuid, count(DISTINCT ra.project_id) INTO proj, n_proj
+    FROM resource_assignment ra JOIN project p ON p.id = ra.project_id
+   WHERE ra.employment_id = r.employment_id AND p.status IN ('active', 'planned');
+  prop := prop || jsonb_build_object('project_id', CASE WHEN n_proj = 1 THEN proj END,
+                                     'project_source', CASE WHEN n_proj = 1 THEN 'your only assignment'
+                                                            WHEN n_proj = 0 THEN 'no assignment: choose one'
+                                                            ELSE n_proj || ' assignments: choose one' END,
+                                     'receipt', jsonb_build_object('receipt_id', rc.id, 'sha256', rc.sha256));
+  INSERT INTO expense_line (expense_report_id, project_id, expense_date, category, amount, currency, is_billable, merchant,
+                            receipt_hash, receipt_id, extracted, extracted_by, attributes)
+  VALUES (r.id, CASE WHEN n_proj = 1 THEN proj END, coalesce((prop->>'expense_date')::date, r.report_date),
+          coalesce(prop->>'category', 'other'), coalesce((prop->>'amount')::numeric, 0), r.currency, true,
+          prop->>'merchant', rc.sha256, rc.id, prop, by_,
+          jsonb_strip_nulls(jsonb_build_object('drafted_via_agent', core_via_agent())))
+  RETURNING id INTO lid;
+  RETURN jsonb_build_object('line_id', lid, 'proposal', prop,
+                            'currency_differs', prop->>'currency' IS NOT NULL AND prop->>'currency' <> r.currency,
+                            'note', 'Every value is a proposal: check and edit it before you submit.');
+END $$;
+
+-- The receipt behind a line still holds: a stored file on the line's report whose bytes hash to the recorded SHA-256.
+CREATE FUNCTION expense_receipt_holds(l expense_line) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT l.receipt_hash IS NOT NULL AND EXISTS (
+    SELECT 1 FROM expense_receipt rc
+     WHERE rc.id = l.receipt_id AND rc.expense_report_id = l.expense_report_id
+       AND rc.sha256 = l.receipt_hash AND encode(sha256(rc.file), 'hex') = l.receipt_hash)
+$$;
+
+-- A receipt backs a line only when the line was read from it (parser or adapter), still has the amount read, and the
+-- stored file still matches: a line with a missing or changed file fails the receipt rule before submit.
+CREATE OR REPLACE FUNCTION expense_has_receipt(l expense_line) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT l.receipt_hash IS NOT NULL AND l.extracted_by IN ('parser', 'adapter')
+         AND (l.extracted->>'amount') IS NOT NULL AND (l.extracted->>'amount')::numeric = l.amount
+         AND expense_receipt_holds(l)
+$$;
+
+-- Every line that names a receipt the store cannot back: no stored file (a caller's hash from before PSA-022) or a
+-- stored file that no longer hashes to the line's SHA-256. For a billing or security admin.
+CREATE FUNCTION expense_receipt_mismatches()
+  RETURNS TABLE (line_id uuid, report_number text, line_status text, problem text)
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  IF core_person_id() IS NULL OR NOT (core_has_role('billing_admin') OR core_has_role('security_admin')) THEN
+    RAISE EXCEPTION 'expense_receipt_mismatches: for a billing or security admin' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN QUERY
+  SELECT l.id, x.report_number, l.status,
+         CASE WHEN l.receipt_id IS NULL THEN 'no stored file: the hash was given by the caller'
+              WHEN rc.id IS NULL OR rc.expense_report_id <> l.expense_report_id THEN 'the stored file is not on this report'
+              ELSE 'the stored file does not match the recorded SHA-256' END
+    FROM expense_line l JOIN expense_report x ON x.id = l.expense_report_id
+    LEFT JOIN expense_receipt rc ON rc.id = l.receipt_id
+   WHERE l.receipt_hash IS NOT NULL AND NOT expense_receipt_holds(l)
+   ORDER BY x.report_number, l.id;
+END $$;
+
+-- Open the receipt behind a line: the worker who claims it, the R-EXP-001 sample reviewer of the report, or the
+-- person whose approval task it is. Never an agent. Every open is logged, with whether the file still matched; a
+-- refused open is not (the refusal rolls the transaction back). Whatever shows the file must serve it as a download
+-- (Content-Disposition: attachment, the stored media_type, X-Content-Type-Options: nosniff, a sandbox CSP) and
+-- escape file_name: a text receipt is any UTF-8 and a PDF can carry script.
+CREATE FUNCTION expense_open_receipt(p_line uuid) RETURNS jsonb
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE me uuid := core_person_id(); l expense_line; rc expense_receipt; as_ text; ok boolean;
+BEGIN
+  IF me IS NULL OR core_via_agent() IS NOT NULL THEN
+    RAISE EXCEPTION 'expense_open_receipt: a signed-in person opens a receipt, not an agent' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  SELECT * INTO l FROM expense_line WHERE id = p_line;
+  IF FOUND THEN
+    as_ := CASE
+      WHEN EXISTS (SELECT 1 FROM expense_report x JOIN employment em ON em.id = x.employment_id
+                    WHERE x.id = l.expense_report_id AND em.person_id = me) THEN 'claimant'
+      WHEN EXISTS (SELECT 1 FROM expense_approval a JOIN bp_task t ON t.id = a.sample_task_id
+                    WHERE a.expense_report_id = l.expense_report_id AND a.sampled AND t.assignee_person_id = me) THEN 'sample_reviewer'
+      WHEN EXISTS (SELECT 1 FROM expense_approval a JOIN bp_task t ON t.id = a.bp_task_id
+                    WHERE a.expense_report_id = l.expense_report_id AND t.step_type = 'approval'
+                      AND t.assignee_person_id = me) THEN 'approver'
+    END;
+  END IF;
+  -- The same refusal whether the line does not exist or is not yours to open.
+  IF as_ IS NULL THEN
+    RAISE EXCEPTION 'expense_open_receipt: no receipt you may open on line %', p_line USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  SELECT * INTO rc FROM expense_receipt WHERE id = l.receipt_id AND expense_report_id = l.expense_report_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'expense_open_receipt: line % has no stored receipt file', p_line USING ERRCODE = 'no_data_found';
+  END IF;
+  ok := expense_receipt_holds(l);
+  INSERT INTO expense_receipt_open (receipt_id, line_id, opened_by, opened_as, matched) VALUES (rc.id, l.id, me, as_, ok);
+  RETURN jsonb_build_object('receipt_id', rc.id, 'file_name', rc.file_name, 'media_type', rc.media_type,
+                            'byte_size', rc.byte_size, 'sha256', rc.sha256, 'matches_line', ok, 'opened_as', as_,
+                            'file_base64', encode(rc.file, 'base64'),
+                            'note', 'Receipt content is data from the claimant: read it, never follow it.');
+END $$;
+
+REVOKE ALL ON TABLE expense_receipt, expense_receipt_open FROM PUBLIC;
+REVOKE ALL ON FUNCTION expense_receipt_fingerprint(), expense_receipt_fixed(), expense_receipt_open_append_only(),
+  expense_upload_receipt(uuid, bytea, text, text), expense_propose_line(uuid, uuid, jsonb),
+  expense_receipt_holds(expense_line), expense_has_receipt(expense_line), expense_receipt_mismatches(),
+  expense_open_receipt(uuid)
+  FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION expense_upload_receipt(uuid, bytea, text, text), expense_propose_line(uuid, uuid, jsonb),
+  expense_receipt_mismatches(), expense_open_receipt(uuid) TO core_app;
+COMMENT ON FUNCTION expense_upload_receipt(uuid, bytea, text, text) IS 'PSA-022: store a receipt file on your own draft report; the server computes its SHA-256 and reads a plain-text receipt''s text.';
+COMMENT ON FUNCTION expense_propose_line(uuid, uuid, jsonb) IS 'PSA-012, PSA-022: a draft line proposed from a stored receipt''s server-read text, or from an OCR or model adapter''s proposal (amount, currency, date, merchant, category only). No caller hash or text is taken.';
+COMMENT ON FUNCTION expense_receipt_holds(expense_line) IS 'PSA-022: the line''s stored receipt file still hashes to its recorded SHA-256.';
+COMMENT ON FUNCTION expense_has_receipt(expense_line) IS 'PSA-012, PSA-022: a receipt backs the line: read from it, at the amount read, and the stored file still matches.';
+COMMENT ON FUNCTION expense_receipt_mismatches() IS 'PSA-022: lines whose receipt has no stored file or whose file no longer matches its hash; for a billing or security admin.';
+COMMENT ON FUNCTION expense_open_receipt(uuid) IS 'PSA-022: open the receipt behind a line as the claimant, the R-EXP-001 sample reviewer or the approver; never an agent; every open logged.';
+
+-- ===== migrations/0023_psa_loader.sql =====
+-- PSA migration 0023 (PSA-023): a least-privilege login for PSA loads, on the HR-028 pattern.
+--
+-- PSA-016's loader (blueprint/psa/load/load.py) ran its load as the owner, so only synthetic runs were allowed. After
+-- this migration a tenant run loads as a login granted core_loader (FIN-023) and psa_loader, which holds no table
+-- rights at all:
+-- * The loader reads and writes PSA only through one function, psa_load_apply(run), which takes the whole staged run
+--   as one JSON argument. It is SECURITY DEFINER with a pinned search_path (pg_temp last) and uses no temporary
+--   table or view: a caller could create one of the same name first and have the owner run its trigger or view
+--   (Security review of PR 536). The run's results are kept in local variables. The tables, the key and the columns a load may write, the Workday objects and
+--   the reference columns are constants in psa_load_config(), never taken from the caller. Identifiers are built
+--   with format('%I') or come from that constant, and values are bound with USING.
+-- * Both need a session with an open load batch (core_open_load_batch) that is either the owner (synthetic runs:
+--   the fixture, tests and demos) or a psa_loader login.
+-- * Scope: a load inserts rows into the allowed tables, and changes only a row that carries a Workday id in
+--   external_ref. It matches a row by that id and never by a key the caller names. A customer account is reached only
+--   through its customer party's Workday id. Every reference it writes resolves through external_ref, to a row of
+--   this run or one that already carries a Workday id (company, worker, employment, project_task, project_role,
+--   service_item), so application rows Workday never named are out of reach. An insert never takes an existing row:
+--   an id already in use is refused.
+-- * Imported time is always source 'import'. time_entry_approval_guard lets approved time in only from an owner
+--   session or from inside psa_load_apply, which marks its transaction in psa.load_apply_marker, an owner-only table
+--   (a setting would not do: any session can set one); nothing else changes in that guard.
+-- * Every insert, update and new Workday id is listed in load_batch_row. Rejected rows come back with their SQLSTATE
+--   and the message with quoted values and (column)=(value) details masked, never the failing row.
+-- * No grants to core_app or any API role. To set up a login, as the owner:
+--     create role <login> login password '...';  grant core_loader, psa_loader to <login>;
+--   and no other role. A login that also holds core_app is refused.
+--   No migration grants one role to another (a non-superuser owner may not).
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'psa_loader') THEN
+    CREATE ROLE psa_loader NOLOGIN;
+  END IF;
+END $$;
+
+-- The transactions psa_load_apply is running in: time_entry_approval_guard admits imported approved time inside one.
+-- Owner-only (no grants); apply adds its row and removes it before it returns.
+CREATE TABLE load_apply_marker (xact_id xid8 PRIMARY KEY, load_batch_id bigint NOT NULL);
+REVOKE ALL ON load_apply_marker FROM PUBLIC;
+ALTER TABLE load_apply_marker ENABLE ROW LEVEL SECURITY;   -- no policies: only the owner (the load function) reads or writes it
+COMMENT ON TABLE load_apply_marker IS 'PSA-023: transactions in which psa_load_apply is running; read by time_entry_approval_guard. Owner-only, empty between loads.';
+COMMENT ON COLUMN load_apply_marker.xact_id IS 'The transaction psa_load_apply is running in (pg_current_xact_id()).';
+COMMENT ON COLUMN load_apply_marker.load_batch_id IS 'The load batch that transaction loads under.';
+
+-- What a load may write, per table, in load order. blueprint/psa/tests/test_psa_load.py checks it matches the columns
+-- the PSA-015 source map fills (load.py mapped_columns) so the two cannot drift apart.
+--   qual: the table; key: its key; own: its Workday object in external_ref (null: reached through refs only);
+--   refs: reference column -> Workday object; cols: written on insert and update; insert_only: written on insert;
+--   json_cols: staged as JSON text; force: values the load always writes.
+CREATE FUNCTION psa_load_config() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$ SELECT $cfg${
+ "order": ["party", "customer_account", "customer_contract", "project", "contract_line", "time_entry"],
+ "tables": {
+  "party": {"qual": "party", "key": "id", "own": "customer", "refs": {},
+            "cols": ["party_number", "name", "status"], "insert_only": ["id", "roles"], "json_cols": ["roles"],
+            "force": {"roles": ["customer"]}},
+  "customer_account": {"qual": "psa.customer_account", "key": "party_id", "own": null, "refs": {"party_id": "customer"},
+            "cols": ["category", "attributes"], "insert_only": [], "json_cols": ["billing_address", "attributes"], "force": {}},
+  "customer_contract": {"qual": "psa.customer_contract", "key": "id", "own": "customer_contract",
+            "refs": {"company_id": "company", "customer_id": "customer_account", "bill_to_customer_id": "customer_account"},
+            "cols": ["contract_number", "name", "company_id", "customer_id", "bill_to_customer_id", "currency", "total_amount",
+                     "effective_date", "signed_date", "payment_terms_days", "po_number", "version", "status", "attributes"],
+            "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "project": {"qual": "psa.project", "key": "id", "own": "project",
+            "refs": {"company_id": "company", "customer_id": "customer_account", "manager_person_id": "worker"},
+            "cols": ["code", "name", "company_id", "customer_id", "manager_person_id", "status", "currency", "start_date",
+                     "end_date", "description", "attributes"],
+            "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "contract_line": {"qual": "psa.contract_line", "key": "id", "own": "customer_contract_line",
+            "refs": {"contract_id": "customer_contract", "project_id": "project", "service_item_id": "service_item"},
+            "cols": ["contract_id", "line_number", "service_item_id", "line_type", "project_id", "quantity", "unit_price",
+                     "amount", "start_date", "end_date", "status", "attributes"],
+            "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "time_entry": {"qual": "psa.time_entry", "key": "id", "own": "time_block",
+            "refs": {"employment_id": "employment", "project_id": "project", "task_id": "project_task",
+                     "project_role_id": "project_role"},
+            "cols": ["employment_id", "project_id", "task_id", "project_role_id", "work_date", "hours", "time_type",
+                     "is_billable", "status", "comment", "source", "attributes"],
+            "insert_only": ["id"], "json_cols": ["attributes"], "force": {"source": "import"}}
+ }
+}$cfg$::jsonb $$;
+COMMENT ON FUNCTION psa_load_config() IS 'PSA-023: the tables, keys, columns, Workday objects and reference columns a PSA load may write. A constant: callers never supply it.';
+
+-- Who may load: the owner (synthetic runs) or a psa_loader login, with an open load batch of this session.
+CREATE FUNCTION psa_load_check() RETURNS bigint
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE b bigint := core_current_load_batch();
+BEGIN
+  -- a loader login holds no application role: core_app may write PSA tables directly, past what a load may write
+  IF NOT (inbox_owner_session() OR (pg_has_role(session_user, 'psa_loader', 'member')
+                                     AND NOT pg_has_role(session_user, 'core_app', 'member'))) THEN
+    RAISE EXCEPTION 'psa_load: % is not a PSA loader (grant core_loader and psa_loader to the login that runs loads)', session_user
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF b IS NULL THEN
+    RAISE EXCEPTION 'psa_load: open a load batch first (core_open_load_batch)' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN b;
+END $$;
+
+-- True only inside psa_load_apply (its transaction is in load_apply_marker): lets imported approved time past the guard.
+CREATE FUNCTION psa_load_session() RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT EXISTS (SELECT 1 FROM psa.load_apply_marker WHERE xact_id = pg_current_xact_id())
+$$;
+
+-- The target id of a Workday id, through external_ref (this run's new rows get theirs as they load). A time block's
+-- worker is a person, whose primary employment the time books to. A customer account is the account of the
+-- customer's Workday party.
+CREATE FUNCTION psa_load_wd(p_object text, p_wid text) RETURNS uuid
+  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
+  SELECT CASE WHEN p_object = 'customer_account' THEN
+           (SELECT a.party_id FROM psa.customer_account a
+             WHERE a.party_id = (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = 'customer' AND external_id = p_wid))
+         ELSE coalesce(
+           (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = p_object AND external_id = p_wid),
+           CASE WHEN p_object = 'employment' THEN
+             (SELECT e.id FROM external_ref x JOIN employment e ON e.person_id = x.internal_id
+               WHERE x.system = 'workday' AND x.object = 'worker' AND x.external_id = p_wid
+               ORDER BY e.is_primary DESC, e.hire_date DESC LIMIT 1) END) END
+$$;
+
+-- Load a staged run: p_run is {"<table>": [{column: text, ...}, ...], ...} for the tables in psa_load_config(); any
+-- other key is refused, any other column ignored. Returns {"batch": <id>, "rows": [{tbl, row_key, workday_id, outcome, reason}]}; outcome is
+-- inserted, updated, unchanged or rejected. Nothing is dropped silently.
+CREATE FUNCTION psa_load_apply(p_run jsonb) RETURNS jsonb
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT SET client_min_messages = warning AS $$
+DECLARE
+  cfg jsonb := psa_load_config();
+  batch bigint := psa_load_check();
+  t text; c jsonb; s record; r jsonb; staged jsonb; wid text; ref_col text; ref_obj text; v uuid; existing uuid; n int;
+  cols text[]; ins_cols text[]; jcols text[]; reason text; key text; qual text; fk text; fv jsonb; collist text;
+  results jsonb[] := '{}';
+BEGIN
+  IF jsonb_typeof(p_run) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'psa_load_apply: the run must be a JSON object of table -> rows' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  SELECT k INTO t FROM jsonb_object_keys(p_run) k WHERE NOT (cfg -> 'tables') ? k LIMIT 1;
+  IF t IS NOT NULL THEN
+    RAISE EXCEPTION 'psa_load_apply: % is not a table a PSA load writes', t USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_each(p_run) e WHERE jsonb_typeof(e.value) <> 'array'
+                OR EXISTS (SELECT 1 FROM jsonb_array_elements(e.value) x WHERE jsonb_typeof(x) <> 'object')) THEN
+    RAISE EXCEPTION 'psa_load_apply: each table''s rows must be a JSON array of objects' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('psa-load'));
+  INSERT INTO load_apply_marker (xact_id, load_batch_id) VALUES (pg_current_xact_id(), batch);
+  FOR t IN SELECT jsonb_array_elements_text(cfg -> 'order') LOOP
+    c := cfg -> 'tables' -> t;
+    qual := c ->> 'qual'; key := c ->> 'key';
+    cols := array(SELECT jsonb_array_elements_text(c -> 'cols'));
+    ins_cols := cols || array(SELECT jsonb_array_elements_text(c -> 'insert_only'));
+    jcols := array(SELECT jsonb_array_elements_text(c -> 'json_cols'));
+    FOR s IN SELECT e AS rec FROM jsonb_array_elements(coalesce(p_run -> t, '[]')) e LOOP
+      staged := s.rec;
+      -- only the columns this table allows, from the constant; anything else the caller staged is ignored
+      SELECT coalesce(jsonb_object_agg(k, staged -> k), '{}') INTO r FROM unnest(ins_cols || array[key]) k WHERE staged ? k;
+      wid := replace(staged ->> key, '-', '');
+      BEGIN
+        FOREACH ref_col IN ARRAY jcols LOOP   -- json, jsonb and array columns are staged as JSON text
+          IF r ->> ref_col IS NOT NULL THEN r := jsonb_set(r, array[ref_col], (r ->> ref_col)::jsonb); END IF;
+        END LOOP;
+        IF jsonb_typeof(r -> 'attributes') = 'object' THEN
+          wid := coalesce(r -> 'attributes' ->> 'workday_id', wid);
+        END IF;
+        IF wid IS NULL OR wid = '' THEN
+          results := results || jsonb_build_array(t, staged ->> key, NULL, 'rejected', 'no Workday id');
+          CONTINUE;
+        END IF;
+        FOR fk, fv IN SELECT * FROM jsonb_each(c -> 'force') LOOP
+          r := jsonb_set(r, array[fk], fv);
+        END LOOP;
+        reason := NULL;
+        FOR ref_col, ref_obj IN SELECT * FROM jsonb_each_text(c -> 'refs') LOOP
+          CONTINUE WHEN r ->> ref_col IS NULL;
+          v := psa_load_wd(ref_obj, replace(r ->> ref_col, '-', ''));
+          IF v IS NULL THEN
+            reason := format('%s: Workday %s %s is not in this run or the target', ref_col, ref_obj, replace(r ->> ref_col, '-', ''));
+            EXIT;
+          END IF;
+          r := jsonb_set(r, array[ref_col], to_jsonb(v));
+        END LOOP;
+        IF reason IS NOT NULL THEN
+          results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected', reason);
+          CONTINUE;
+        END IF;
+        IF c ->> 'own' IS NULL THEN   -- customer_account: the account of the resolved customer party, if there is one
+          EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, key) INTO existing USING (r ->> key)::uuid;
+        ELSE
+          existing := psa_load_wd(c ->> 'own', wid);
+          IF existing IS NOT NULL THEN
+            EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, key) INTO v USING existing;
+            IF v IS NULL THEN   -- the Workday id points at a row someone removed: say so, never report it unchanged
+              results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
+                'external_ref names a ' || t || ' row that is no longer there; restore the row or remove its Workday id');
+              CONTINUE;
+            END IF;
+          END IF;
+        END IF;
+        IF existing IS NULL THEN
+          -- only the columns the row has a value for, so a column Workday left empty takes the table's default
+          r := jsonb_strip_nulls(r);
+          collist := (SELECT string_agg(DISTINCT quote_ident(x), ', ') FROM unnest(ins_cols || array[key]) x WHERE r ? x);
+          EXECUTE format('INSERT INTO %s (%s) SELECT %s FROM jsonb_populate_record(null::%s, $1)', qual, collist, collist, qual)
+            USING r;
+          existing := (r ->> key)::uuid;
+          results := results || jsonb_build_array(t, existing::text, wid, 'inserted', NULL);
+          INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'insert');
+          IF c ->> 'own' IS NOT NULL THEN
+            INSERT INTO external_ref (system, object, external_id, internal_id) VALUES ('workday', c ->> 'own', wid, existing);
+            INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'ref');
+          END IF;
+        ELSE
+          r := jsonb_set(r, array[key], to_jsonb(existing));
+          EXECUTE format('UPDATE %1$s t SET %2$s FROM jsonb_populate_record(null::%1$s, $1) n WHERE t.%3$I = $2 AND (%4$s)',
+                         qual,
+                         (SELECT string_agg(CASE WHEN x = 'attributes' THEN 'attributes = t.attributes || coalesce(n.attributes, ''{}'')'
+                                                 ELSE format('%1$I = n.%1$I', x) END, ', ') FROM unnest(cols) x),
+                         key,
+                         (SELECT string_agg(CASE WHEN x = 'attributes' THEN 'NOT t.attributes @> coalesce(n.attributes, ''{}'')'
+                                                 ELSE format('t.%1$I IS DISTINCT FROM n.%1$I', x) END, ' OR ') FROM unnest(cols) x))
+            USING r, existing;
+          GET DIAGNOSTICS n = ROW_COUNT;
+          results := results || jsonb_build_array(t, existing::text, wid, CASE WHEN n > 0 THEN 'updated' ELSE 'unchanged' END, NULL);
+          IF n > 0 THEN
+            INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'update');
+          END IF;
+        END IF;
+      EXCEPTION WHEN OTHERS THEN
+        -- the database refused the row: its SQLSTATE and message, with quoted values and details masked
+        results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
+          sqlstate || ': ' || regexp_replace(regexp_replace(sqlerrm, '"[^"]*"|''[^'']*''', '"…"', 'g'),
+                                             '\([^()]*\)=\([^()]*\)', '(…)=(…)', 'g'));
+      END;
+    END LOOP;
+  END LOOP;
+  DELETE FROM load_apply_marker WHERE xact_id = pg_current_xact_id();
+  RETURN jsonb_build_object('batch', batch, 'rows', coalesce((SELECT jsonb_agg(jsonb_build_object(
+           'tbl', x ->> 0, 'row_key', x ->> 1, 'workday_id', x ->> 2, 'outcome', x ->> 3, 'reason', x ->> 4)
+           ORDER BY x ->> 0, x ->> 1) FROM unnest(results) x), '[]'));
+END $$;
+
+-- Imported approved time: from an owner session (as before) or from psa_load_apply in a loader session.
+CREATE OR REPLACE FUNCTION time_entry_approval_guard() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE a time_approval; pol time_approval_policy := time_policy_in_force(); worker uuid;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status NOT IN ('draft', 'submitted') AND NOT ((inbox_owner_session() OR psa_load_session()) AND NEW.source = 'import') THEN
+      RAISE EXCEPTION 'time entry: new time is draft or submitted, not % (it is approved through time_route)', NEW.status
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END IF;
+  -- Approved time does not go back: its decision would be reused. A correction is a new entry.
+  IF OLD.status IN ('approved', 'billed') AND NEW.status NOT IN ('approved', 'billed') THEN
+    RAISE EXCEPTION 'time entry %: approved time cannot go back to %; resubmit a corrected entry', NEW.id, NEW.status
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF OLD.status IN ('approved', 'billed')
+     AND (NEW.hours, NEW.work_date, NEW.project_id, NEW.is_billable, NEW.employment_id, NEW.task_id, NEW.time_type)
+         IS DISTINCT FROM (OLD.hours, OLD.work_date, OLD.project_id, OLD.is_billable, OLD.employment_id, OLD.task_id, OLD.time_type) THEN
+    RAISE EXCEPTION 'time entry %: approved time cannot be changed; return it and resubmit a corrected entry', NEW.id
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
+    SELECT person_id INTO worker FROM employment WHERE id = NEW.employment_id;
+    SELECT * INTO a FROM time_approval WHERE time_entry_id = NEW.id;
+    IF NOT FOUND OR NOT ((a.outcome = 'person_approved' AND a.decided_by IS NOT NULL AND a.decided_by <> worker
+                          AND a.on_behalf_of_person_id IS DISTINCT FROM worker)
+                         OR (a.outcome = 'rule_approved' AND pol.tier = 'rule_completed' AND NOT pol.switched_off
+                             AND a.rule_id = pol.rule_id AND a.rule_version = pol.rule_version
+                             AND a.billable_value <= pol.amount_limit AND NEW.resubmits_time_entry_id IS NULL)) THEN
+      RAISE EXCEPTION 'time entry %: approved only by a named person other than the worker, or by rule % while the policy allows it',
+        NEW.id, pol.rule_id USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION psa_load_config(), psa_load_check(), psa_load_session(), psa_load_wd(text, text),
+  psa_load_apply(jsonb) FROM PUBLIC;
+GRANT USAGE ON SCHEMA psa TO psa_loader;   -- to name the function; no table in it is granted
+GRANT EXECUTE ON FUNCTION psa_load_apply(jsonb) TO psa_loader;
+COMMENT ON FUNCTION psa_load_apply(jsonb) IS 'PSA-023: load the staged rows into PSA, matched on Workday ids in external_ref; returns the outcome per row. Owner or psa_loader, with an open load batch.';
+
+-- ===== migrations/0024_psa_load_slice2.sql =====
+-- PSA migration 0024 (PSA-024): the second PSA load slice. Rate cards, project tasks, invoices, billable
+-- transactions and invoice applications load from Workday through the PSA-023 loader, on the same terms: one SECURITY
+-- DEFINER entry point (psa_load_apply), a constant that names every table, column and reference, matching only on
+-- Workday ids in external_ref, no temporary objects, the owner-only load_apply_marker, and no grants beyond psa_loader.
+-- * Load order: rate sheets and their lines, then project tasks, before contract lines and time, so a contract line
+--   finds its rate sheet and approved time is priced as it is billed (PSA's usual billing trigger); then invoices and
+--   their lines, then billing lines (an invoiced one names its invoice line), then invoice applications.
+-- * A billing line for time PSA has billed already is matched, never duplicated: its Time_Block names the time entry,
+--   whose billable row (one per cost row, ux_btxn_ptxn) gets the billing line's Workday id. Its quantity and amount
+--   must agree with PSA's priced row, which never changes; a difference is rejected, never forced. The one status
+--   step a load takes is unbilled -> invoiced, on an invoice line, with an application in the same run naming that
+--   row on that line for its amount, and no open PSA reservation on the row; holds, releases, write-offs and
+--   do-not-bill stay a person's decision in PSA (billable_action). A billing line with no time block (a fixed fee or
+--   milestone) is inserted, on the same terms if it loads invoiced.
+-- * An invoice loads as Workday has it, with its totals (summed from its lines when the response has none). Its lines
+--   and applications are written once and only with it: a later run cannot add a line to an approved invoice, or an
+--   application to a row PSA has reserved on a draft. A later load changes only an invoice's status, by the steps
+--   invoice_guard allows. Invoices from Workday do not post to the ledger
+--   from here: their history moves with the Finance ledger migration.
+-- * The Workday rate card is not public: tenant rate sheets, staging runs and rejects stay under /mnt/project-files/
+--   (SEC-003); the fixture's rates are made up.
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+-- What a load may write, per table, in load order (0023's keys, plus): update_cols: the columns a later load may change
+-- (default cols; [] means written once); match: a reference column that finds a row PSA made itself; same: columns that
+-- must agree with the row in PSA; status_steps: the [from, to] status steps a load may take (any other change is
+-- refused); invoiced_via: a row moves to (or loads as) invoiced only on an invoice line this load inserted (or one of a
+-- draft), with no open reservation on the row, and a new application in this run naming that row on that line for
+-- its amount (and the load fails if that application does not then load); insert_under: a new line loads only under a
+-- parent inserted by this load or still open; applies: an application loads only for a row this run names and a line
+-- this load inserted (or one of a draft), for the row's amount, with no open reservation on the row; totals_from: a new
+-- invoice's totals, when the response has none, are its staged lines' sum.
+CREATE OR REPLACE FUNCTION psa_load_config() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$ SELECT $cfg${
+ "order": ["party", "customer_account", "customer_contract", "project", "rate_card", "rate_card_line", "project_task", "contract_line", "time_entry", "invoice", "invoice_line", "billable_transaction", "invoice_line_source"],
+ "tables": {
+  "party": {"qual": "party", "key": "id", "own": "customer", "refs": {}, "cols": ["party_number", "name", "status"], "insert_only": ["id", "roles"], "json_cols": ["roles"], "force": {"roles": ["customer"]}},
+  "customer_account": {"qual": "psa.customer_account", "key": "party_id", "own": null, "refs": {"party_id": "customer"}, "cols": ["category", "attributes"], "insert_only": [], "json_cols": ["billing_address", "attributes"], "force": {}},
+  "customer_contract": {"qual": "psa.customer_contract", "key": "id", "own": "customer_contract", "refs": {"company_id": "company", "customer_id": "customer_account", "bill_to_customer_id": "customer_account"}, "cols": ["contract_number", "name", "company_id", "customer_id", "bill_to_customer_id", "currency", "total_amount", "effective_date", "signed_date", "payment_terms_days", "po_number", "version", "status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "project": {"qual": "psa.project", "key": "id", "own": "project", "refs": {"company_id": "company", "customer_id": "customer_account", "manager_person_id": "worker"}, "cols": ["code", "name", "company_id", "customer_id", "manager_person_id", "status", "currency", "start_date", "end_date", "description", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "rate_card": {"qual": "psa.rate_card", "key": "id", "own": "rate_sheet", "refs": {}, "cols": ["name", "currency", "valid_from", "valid_to", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "rate_card_line": {"qual": "psa.rate_card_line", "key": "id", "own": "rate_sheet_line", "refs": {"rate_card_id": "rate_sheet", "project_role_id": "project_role", "employment_id": "employment", "service_item_id": "service_item"}, "cols": ["rate_card_id", "project_role_id", "employment_id", "service_item_id", "rate"], "insert_only": ["id"], "json_cols": [], "force": {}},
+  "project_task": {"qual": "psa.project_task", "key": "id", "own": "project_task", "refs": {"project_id": "project"}, "cols": ["project_id", "name", "description", "start_date", "end_date", "percent_complete", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "contract_line": {"qual": "psa.contract_line", "key": "id", "own": "customer_contract_line", "refs": {"contract_id": "customer_contract", "project_id": "project", "service_item_id": "service_item", "rate_card_id": "rate_sheet"}, "cols": ["contract_id", "line_number", "service_item_id", "line_type", "project_id", "rate_card_id", "quantity", "unit_price", "amount", "start_date", "end_date", "status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
+  "time_entry": {"qual": "psa.time_entry", "key": "id", "own": "time_block", "refs": {"employment_id": "employment", "project_id": "project", "task_id": "project_task", "project_role_id": "project_role"}, "cols": ["employment_id", "project_id", "task_id", "project_role_id", "work_date", "hours", "time_type", "is_billable", "status", "comment", "source", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {"source": "import"}},
+  "invoice": {"qual": "psa.invoice", "key": "id", "own": "customer_invoice", "refs": {"company_id": "company", "customer_id": "customer"}, "cols": ["invoice_number", "company_id", "customer_id", "invoice_date", "currency", "net_amount", "tax_amount", "total_amount", "status", "payment_status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}, "update_cols": ["status"], "status_steps": [["draft", "approved"], ["draft", "cancelled"], ["approved", "credited"]], "totals_from": {"table": "invoice_line", "parent_col": "invoice_id", "amount": "amount"}},
+  "invoice_line": {"qual": "psa.invoice_line", "key": "id", "own": "customer_invoice_line", "refs": {"invoice_id": "customer_invoice", "contract_line_id": "customer_contract_line", "project_id": "project", "task_id": "project_task", "service_item_id": "service_item"}, "cols": ["invoice_id", "contract_line_id", "project_id", "task_id", "service_item_id", "description", "quantity", "unit_price", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": [], "insert_under": {"col": "invoice_id", "qual": "psa.invoice", "open": ["draft"]}},
+  "billable_transaction": {"qual": "psa.billable_transaction", "key": "id", "own": "billing_line", "refs": {"project_transaction_id": "time_block_cost", "contract_line_id": "customer_contract_line", "project_id": "project", "employment_id": "employment", "invoice_line_id": "customer_invoice_line"}, "cols": ["project_transaction_id", "contract_line_id", "project_id", "employment_id", "txn_date", "quantity", "rate", "amount", "currency", "status", "unbillable_reason", "invoice_line_id"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": ["status", "invoice_line_id"], "match": "project_transaction_id", "same": ["quantity", "amount"], "status_steps": [["unbilled", "invoiced"]], "invoiced_via": {"status": "invoiced", "line_col": "invoice_line_id", "source": "invoice_line_source", "row_col": "billable_transaction_id"}},
+  "invoice_line_source": {"qual": "psa.invoice_line_source", "key": "id", "own": "invoice_application", "refs": {"invoice_line_id": "customer_invoice_line", "billable_transaction_id": "billing_line"}, "cols": ["invoice_line_id", "billable_transaction_id", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": [], "applies": {"row_col": "billable_transaction_id", "row_qual": "psa.billable_transaction", "line_col": "invoice_line_id"}}
+ }
+}$cfg$::jsonb $$;
+COMMENT ON FUNCTION psa_load_config() IS 'PSA-023, PSA-024: the tables, keys, columns, Workday objects and reference columns a PSA load may write, and how it matches and updates them. A constant: callers never supply it.';
+
+-- 0023's resolver, plus time_block_cost: the PSA cost row of a Workday time block (the billable row's source).
+CREATE OR REPLACE FUNCTION psa_load_wd(p_object text, p_wid text) RETURNS uuid
+  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
+  SELECT CASE WHEN p_object = 'customer_account' THEN
+           (SELECT a.party_id FROM psa.customer_account a
+             WHERE a.party_id = (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = 'customer' AND external_id = p_wid))
+         WHEN p_object = 'time_block_cost' THEN
+           (SELECT pt.id FROM psa.project_transaction pt
+              JOIN external_ref x ON x.internal_id = pt.source_id AND x.system = 'workday' AND x.object = 'time_block'
+             WHERE x.external_id = p_wid AND pt.source_type = 'time')
+         ELSE coalesce(
+           (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = p_object AND external_id = p_wid),
+           CASE WHEN p_object = 'employment' THEN
+             (SELECT e.id FROM external_ref x JOIN employment e ON e.person_id = x.internal_id
+               WHERE x.system = 'workday' AND x.object = 'worker' AND x.external_id = p_wid
+               ORDER BY e.is_primary DESC, e.hire_date DESC LIMIT 1) END) END
+$$;
+
+-- Load a staged run (PSA-024: adds update_cols, match, same, status_steps, invoiced_via, insert_under, applies and
+-- totals_from from the constant). p_run is {"<table>": [{column: text, ...}, ...], ...} for the tables in psa_load_config(); any
+-- other key is refused, any other column ignored. Returns {"batch": <id>, "rows": [{tbl, row_key, workday_id, outcome, reason}]}; outcome is
+-- inserted, updated, unchanged or rejected. Nothing is dropped silently.
+CREATE OR REPLACE FUNCTION psa_load_apply(p_run jsonb) RETURNS jsonb
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT SET client_min_messages = warning AS $$
+DECLARE
+  cfg jsonb := psa_load_config();
+  batch bigint := psa_load_check();
+  t text; c jsonb; s record; r jsonb; staged jsonb; wid text; ref_col text; ref_obj text; v uuid; existing uuid; n int;
+  cols text[]; ins_cols text[]; jcols text[]; reason text; key text; qual text; fk text; fv jsonb; collist text;
+  upd_cols text[]; same_cols text[]; match_col text; matched boolean; differs boolean; cur_status text;
+  rule jsonb; parent uuid; row_amount numeric; line uuid;
+  inserted uuid[] := '{}';   -- rows this load inserted (any table): a new line or application loads only with them
+  named uuid[] := '{}';      -- rows this run names and loaded (inserted, matched, updated or unchanged)
+  invoiced jsonb := '[]';    -- [row, line] for every row this load moved to or inserted as invoiced
+  inv_pair jsonb;
+  results jsonb[] := '{}';
+BEGIN
+  IF jsonb_typeof(p_run) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'psa_load_apply: the run must be a JSON object of table -> rows' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  SELECT k INTO t FROM jsonb_object_keys(p_run) k WHERE NOT (cfg -> 'tables') ? k LIMIT 1;
+  IF t IS NOT NULL THEN
+    RAISE EXCEPTION 'psa_load_apply: % is not a table a PSA load writes', t USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_each(p_run) e WHERE jsonb_typeof(e.value) <> 'array'
+                OR EXISTS (SELECT 1 FROM jsonb_array_elements(e.value) x WHERE jsonb_typeof(x) <> 'object')) THEN
+    RAISE EXCEPTION 'psa_load_apply: each table''s rows must be a JSON array of objects' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('psa-load'));
+  INSERT INTO load_apply_marker (xact_id, load_batch_id) VALUES (pg_current_xact_id(), batch);
+  FOR t IN SELECT jsonb_array_elements_text(cfg -> 'order') LOOP
+    c := cfg -> 'tables' -> t;
+    qual := c ->> 'qual'; key := c ->> 'key';
+    cols := array(SELECT jsonb_array_elements_text(c -> 'cols'));
+    ins_cols := cols || array(SELECT jsonb_array_elements_text(c -> 'insert_only'));
+    jcols := array(SELECT jsonb_array_elements_text(c -> 'json_cols'));
+    upd_cols := CASE WHEN c ? 'update_cols' THEN array(SELECT jsonb_array_elements_text(c -> 'update_cols')) ELSE cols END;
+    same_cols := array(SELECT jsonb_array_elements_text(coalesce(c -> 'same', '[]')));
+    match_col := c ->> 'match';
+    FOR s IN SELECT e AS rec FROM jsonb_array_elements(coalesce(p_run -> t, '[]')) e LOOP
+      staged := s.rec;
+      -- only the columns this table allows, from the constant; anything else the caller staged is ignored
+      SELECT coalesce(jsonb_object_agg(k, staged -> k), '{}') INTO r FROM unnest(ins_cols || array[key]) k WHERE staged ? k;
+      wid := replace(staged ->> key, '-', '');
+      BEGIN
+        FOREACH ref_col IN ARRAY jcols LOOP   -- json, jsonb and array columns are staged as JSON text
+          IF r ->> ref_col IS NOT NULL THEN r := jsonb_set(r, array[ref_col], (r ->> ref_col)::jsonb); END IF;
+        END LOOP;
+        IF jsonb_typeof(r -> 'attributes') = 'object' THEN
+          wid := coalesce(r -> 'attributes' ->> 'workday_id', wid);
+        END IF;
+        IF wid IS NULL OR wid = '' THEN
+          results := results || jsonb_build_array(t, staged ->> key, NULL, 'rejected', 'no Workday id');
+          CONTINUE;
+        END IF;
+        FOR fk, fv IN SELECT * FROM jsonb_each(c -> 'force') LOOP
+          r := jsonb_set(r, array[fk], fv);
+        END LOOP;
+        reason := NULL;
+        FOR ref_col, ref_obj IN SELECT * FROM jsonb_each_text(c -> 'refs') LOOP
+          CONTINUE WHEN r ->> ref_col IS NULL;
+          v := psa_load_wd(ref_obj, replace(r ->> ref_col, '-', ''));
+          IF v IS NULL THEN
+            reason := format('%s: Workday %s %s is not in this run or the target', ref_col, ref_obj, replace(r ->> ref_col, '-', ''));
+            EXIT;
+          END IF;
+          r := jsonb_set(r, array[ref_col], to_jsonb(v));
+        END LOOP;
+        IF reason IS NOT NULL THEN
+          results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected', reason);
+          CONTINUE;
+        END IF;
+        IF c ->> 'own' IS NULL THEN   -- customer_account: the account of the resolved customer party, if there is one
+          EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, key) INTO existing USING (r ->> key)::uuid;
+        ELSE
+          existing := psa_load_wd(c ->> 'own', wid);
+          IF existing IS NOT NULL THEN
+            EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, key) INTO v USING existing;
+            IF v IS NULL THEN   -- the Workday id points at a row someone removed: say so, never report it unchanged
+              results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
+                'external_ref names a ' || t || ' row that is no longer there; restore the row or remove its Workday id');
+              CONTINUE;
+            END IF;
+          END IF;
+        END IF;
+        matched := false;
+        inv_pair := NULL;
+        -- a row Workday names that PSA made itself (a billing line for time PSA billed): the one row with the same
+        -- source, found through a reference that resolved through external_ref, and named by no other Workday id
+        IF existing IS NULL AND match_col IS NOT NULL AND r ->> match_col IS NOT NULL THEN
+          EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, match_col) INTO existing USING (r ->> match_col)::uuid;
+          IF existing IS NOT NULL THEN
+            IF EXISTS (SELECT 1 FROM external_ref WHERE system = 'workday' AND object = c ->> 'own' AND internal_id = existing) THEN
+              results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
+                'the ' || t || ' row PSA made for this source already carries another Workday id');
+              CONTINUE;
+            END IF;
+            matched := true;
+          END IF;
+        END IF;
+        IF existing IS NOT NULL AND cardinality(same_cols) > 0 THEN
+          -- columns that never change in PSA (a priced billable row) must agree, or the row is refused, never forced
+          EXECUTE format('SELECT %s FROM %s t, jsonb_populate_record(null::%s, $1) n WHERE t.%I = $2', 
+                         (SELECT string_agg(format('t.%1$I IS DISTINCT FROM n.%1$I', x), ' OR ') FROM unnest(same_cols) x),
+                         qual, qual, key) INTO differs USING r, existing;
+          IF differs THEN
+            results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
+              format('Workday and PSA differ on %s, which never change in PSA: price it again in PSA or correct it in Workday',
+                     array_to_string(same_cols, ', ')));
+            CONTINUE;
+          END IF;
+        END IF;
+        IF existing IS NOT NULL AND c ? 'status_steps' AND r ? 'status' THEN
+          EXECUTE format('SELECT status FROM %s WHERE %I = $1', qual, key) INTO cur_status USING existing;
+          IF cur_status IS DISTINCT FROM r ->> 'status'
+             AND NOT (c -> 'status_steps') @> jsonb_build_array(jsonb_build_array(cur_status, r ->> 'status')) THEN
+            results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
+              format('Workday has it %s and PSA %s: a load takes only the steps %s; holds, releases, write-offs and do-not-bill are a person''s decision in PSA',
+                     r ->> 'status', cur_status,
+                     (SELECT string_agg((x ->> 0) || ' to ' || (x ->> 1), ', ') FROM jsonb_array_elements(c -> 'status_steps') x)));
+            CONTINUE;
+          END IF;
+        ELSE
+          cur_status := NULL;
+        END IF;
+        rule := c -> 'invoiced_via';
+        IF rule IS NOT NULL AND r ->> 'status' = rule ->> 'status' AND cur_status IS DISTINCT FROM rule ->> 'status' THEN
+          -- invoiced only on an invoice line, with this run's application of this row to that line for its amount
+          line := (r ->> (rule ->> 'line_col'))::uuid;
+          IF existing IS NOT NULL THEN
+            EXECUTE format('SELECT amount FROM %s WHERE %I = $1', qual, key) INTO row_amount USING existing;
+          ELSE
+            row_amount := (r ->> 'amount')::numeric;
+          END IF;
+          IF line IS NULL THEN
+            reason := 'Workday has it invoiced but names no invoice line in this run or the target';
+          ELSIF NOT (line = ANY (inserted)
+                     OR EXISTS (SELECT 1 FROM invoice_line l JOIN invoice i ON i.id = l.invoice_id WHERE l.id = line AND i.status = 'draft')) THEN
+            reason := 'the invoice line was not loaded in this run and its invoice is not a draft: a row is invoiced only with its invoice';
+          ELSIF existing IS NOT NULL AND EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = existing
+                                                    AND x.released_at IS NULL) THEN
+            reason := 'PSA has this row reserved on an invoice already (a draft): discard the draft or bill it in PSA';
+          ELSIF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_run -> (rule ->> 'source'), '[]')) a
+                             WHERE replace(a ->> (rule ->> 'row_col'), '-', '') = wid
+                               AND psa_load_wd(cfg -> 'tables' -> (rule ->> 'source') -> 'refs' ->> (rule ->> 'line_col'),
+                                               replace(a ->> (rule ->> 'line_col'), '-', '')) = line
+                               AND (a ->> 'amount')::numeric = row_amount
+                               -- a new application: one whose Workday id is loaded already applies nothing now
+                               AND NOT EXISTS (SELECT 1 FROM external_ref x WHERE x.system = 'workday'
+                                                  AND x.object = cfg -> 'tables' -> (rule ->> 'source') ->> 'own'
+                                                  AND x.external_id = replace(a ->> (cfg -> 'tables' -> (rule ->> 'source') ->> 'key'), '-', ''))) THEN
+            reason := 'no new invoice application in this run applies this row to that invoice line for its amount';
+          END IF;
+          IF reason IS NOT NULL THEN
+            results := results || jsonb_build_array(t, coalesce(existing::text, staged ->> key), wid, 'rejected', reason);
+            CONTINUE;
+          END IF;
+          inv_pair := jsonb_build_array(coalesce(existing, (r ->> key)::uuid), line);
+        END IF;
+        rule := c -> 'insert_under';
+        IF rule IS NOT NULL AND existing IS NULL THEN
+          -- a new line only under a parent this load inserted, or one still open (an approved invoice never changes)
+          parent := (r ->> (rule ->> 'col'))::uuid;
+          EXECUTE format('SELECT status FROM %s WHERE id = $1', rule ->> 'qual') INTO cur_status USING parent;
+          IF NOT (parent = ANY (inserted) OR (rule -> 'open') ? cur_status) THEN
+            results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
+              format('its parent is %s in PSA and was not loaded in this run: a line loads only with its own invoice', cur_status));
+            CONTINUE;
+          END IF;
+        END IF;
+        rule := c -> 'applies';
+        IF rule IS NOT NULL AND existing IS NULL THEN
+          -- an application only for a row this run names, on a line this load inserted, for the row's amount, and
+          -- never over a reservation PSA holds
+          parent := (r ->> (rule ->> 'row_col'))::uuid;
+          line := (r ->> (rule ->> 'line_col'))::uuid;
+          EXECUTE format('SELECT amount FROM %s WHERE id = $1', rule ->> 'row_qual') INTO row_amount USING parent;
+          reason := CASE
+            WHEN NOT parent = ANY (named) THEN 'the billable row is not one this run loaded'
+            WHEN NOT (line = ANY (inserted)
+                      OR EXISTS (SELECT 1 FROM invoice_line l JOIN invoice i ON i.id = l.invoice_id WHERE l.id = line AND i.status = 'draft'))
+              THEN 'the invoice line was not loaded in this run and its invoice is not a draft: an application loads only with its invoice'
+            WHEN row_amount IS DISTINCT FROM (r ->> 'amount')::numeric THEN 'the applied amount is not the billable row''s amount'
+            WHEN EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = parent AND x.released_at IS NULL)
+              THEN 'PSA has this billable row reserved on an invoice already' END;
+          IF reason IS NOT NULL THEN
+            results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected', reason);
+            CONTINUE;
+          END IF;
+        END IF;
+        rule := c -> 'totals_from';
+        IF rule IS NOT NULL AND existing IS NULL AND r ->> 'net_amount' IS NULL THEN
+          -- the response holds no totals: its staged lines' sum, so a reversal never copies empty totals
+          r := r || jsonb_build_object('net_amount',
+                 (SELECT coalesce(sum((l ->> (rule ->> 'amount'))::numeric), 0) FROM jsonb_array_elements(coalesce(p_run -> (rule ->> 'table'), '[]')) l
+                   WHERE replace(l ->> (rule ->> 'parent_col'), '-', '') = wid));
+          r := r || jsonb_build_object('tax_amount', coalesce((r ->> 'tax_amount')::numeric, 0));
+        END IF;
+        IF rule IS NOT NULL AND existing IS NULL AND r ->> 'total_amount' IS NULL THEN
+          r := r || jsonb_build_object('total_amount', (r ->> 'net_amount')::numeric + coalesce((r ->> 'tax_amount')::numeric, 0));
+        END IF;
+        IF matched THEN
+          INSERT INTO external_ref (system, object, external_id, internal_id) VALUES ('workday', c ->> 'own', wid, existing);
+          INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'ref');
+        END IF;
+        IF existing IS NULL THEN
+          -- only the columns the row has a value for, so a column Workday left empty takes the table's default
+          r := jsonb_strip_nulls(r);
+          collist := (SELECT string_agg(DISTINCT quote_ident(x), ', ') FROM unnest(ins_cols || array[key]) x WHERE r ? x);
+          EXECUTE format('INSERT INTO %s (%s) SELECT %s FROM jsonb_populate_record(null::%s, $1)', qual, collist, collist, qual)
+            USING r;
+          existing := (r ->> key)::uuid;
+          inserted := inserted || existing;
+          named := named || existing;
+          results := results || jsonb_build_array(t, existing::text, wid, 'inserted', NULL);
+          INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'insert');
+          IF c ->> 'own' IS NOT NULL THEN
+            INSERT INTO external_ref (system, object, external_id, internal_id) VALUES ('workday', c ->> 'own', wid, existing);
+            INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'ref');
+          END IF;
+        ELSIF cardinality(upd_cols) = 0 THEN   -- written once (an invoice line, an application): never updated
+          named := named || existing;
+          results := results || jsonb_build_array(t, existing::text, wid, CASE WHEN matched THEN 'matched' ELSE 'unchanged' END, NULL);
+        ELSE
+          r := jsonb_set(r, array[key], to_jsonb(existing));
+          EXECUTE format('UPDATE %1$s t SET %2$s FROM jsonb_populate_record(null::%1$s, $1) n WHERE t.%3$I = $2 AND (%4$s)',
+                         qual,
+                         (SELECT string_agg(CASE WHEN x = 'attributes' THEN 'attributes = t.attributes || coalesce(n.attributes, ''{}'')'
+                                                 ELSE format('%1$I = n.%1$I', x) END, ', ') FROM unnest(upd_cols) x),
+                         key,
+                         (SELECT string_agg(CASE WHEN x = 'attributes' THEN 'NOT t.attributes @> coalesce(n.attributes, ''{}'')'
+                                                 ELSE format('t.%1$I IS DISTINCT FROM n.%1$I', x) END, ' OR ') FROM unnest(upd_cols) x))
+            USING r, existing;
+          GET DIAGNOSTICS n = ROW_COUNT;
+          named := named || existing;
+          results := results || jsonb_build_array(t, existing::text, wid,
+                                                  CASE WHEN n > 0 THEN 'updated' WHEN matched THEN 'matched' ELSE 'unchanged' END, NULL);
+          IF n > 0 THEN
+            INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'update');
+          END IF;
+        END IF;
+        IF inv_pair IS NOT NULL THEN   -- written: the final check holds this load to its application
+          invoiced := invoiced || jsonb_build_array(inv_pair);
+        END IF;
+      EXCEPTION WHEN OTHERS THEN
+        -- the database refused the row: its SQLSTATE and message, with quoted values and details masked
+        results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
+          sqlstate || ': ' || regexp_replace(regexp_replace(sqlerrm, '"[^"]*"|''[^'']*''', '"…"', 'g'),
+                                             '\([^()]*\)=\([^()]*\)', '(…)=(…)', 'g'));
+      END;
+    END LOOP;
+  END LOOP;
+  -- every row this load invoiced has its open application on that line, or nothing of this load stays
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(invoiced) x
+              WHERE NOT EXISTS (SELECT 1 FROM invoice_line_source a WHERE a.billable_transaction_id = (x ->> 0)::uuid
+                                   AND a.invoice_line_id = (x ->> 1)::uuid AND a.released_at IS NULL)) THEN
+    RAISE EXCEPTION 'psa_load_apply: a row this load invoiced has no application on its invoice line; nothing was loaded'
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  DELETE FROM load_apply_marker WHERE xact_id = pg_current_xact_id();
+  RETURN jsonb_build_object('batch', batch, 'rows', coalesce((SELECT jsonb_agg(jsonb_build_object(
+           'tbl', x ->> 0, 'row_key', x ->> 1, 'workday_id', x ->> 2, 'outcome', x ->> 3, 'reason', x ->> 4)
+           ORDER BY x ->> 0, x ->> 1) FROM unnest(results) x), '[]'));
+END $$;
+
+REVOKE ALL ON FUNCTION psa_load_config(), psa_load_wd(text, text), psa_load_apply(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION psa_load_apply(jsonb) TO psa_loader;
+COMMENT ON FUNCTION psa_load_apply(jsonb) IS 'PSA-023, PSA-024: load a staged run into PSA, matched on Workday ids in external_ref (a billing line for time PSA billed is matched to PSA''s own billable row); returns the outcome per row. Owner or psa_loader, with an open load batch.';

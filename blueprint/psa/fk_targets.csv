@@ -162,3 +162,9 @@ expense_approval,sample_task_id,core.bp_task,core.bp_task.id (unchanged),PSA-012
 expense_approval,exception_person_id,core.person,core.person.id (unchanged),PSA-012
 expense_approval,decided_by,core.person,core.person.id (unchanged),PSA-012
 expense_approval,on_behalf_of_person_id,core.person,core.person.id (unchanged),PSA-012
+expense_receipt,expense_report_id,psa.expense_report,psa.expense_report.id (unchanged),PSA-022
+expense_receipt,uploaded_by,core.person,core.person.id (unchanged),PSA-022
+expense_receipt_open,receipt_id,psa.expense_receipt,psa.expense_receipt.id (unchanged),PSA-022
+expense_receipt_open,line_id,psa.expense_line,psa.expense_line.id (unchanged),PSA-022
+expense_receipt_open,opened_by,core.person,core.person.id (unchanged),PSA-022
+expense_line,receipt_id,psa.expense_receipt,psa.expense_receipt.id (unchanged),PSA-022

@@ -360,7 +360,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-015",
@@ -386,7 +386,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }

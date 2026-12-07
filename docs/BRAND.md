@@ -56,7 +56,7 @@ The list lives in one place, `SECTIONS` in `design/src/charts.mjs`, and every pa
 | Section | The job | Opens on | Pages and modules in it |
 |---|---|---|---|
 | **Map** | Understand Workday | `#overview` | Overview, Data map (with its Underground layer), Tables, Processes, Process map, Security, Integration types, Coverage, SQL. Module: data map and knowledge bases |
-| **Check** | Assess a tenant | `#check` | Overview, Health checks, private `/health`. Modules: tenant health, capture and snapshots, people assessment, usage and API forecast, agents and activity |
+| **Check** | Assess a tenant | `#check` | Overview, Health checks, Process scores and What-if planner (mock-ups on sample data), private `/health`. Modules: tenant health, capture and snapshots, people assessment, usage and API forecast, agents and activity |
 | **Build** | Blueprint a replacement | `#build` | Overview, Blueprint, Operating model. Modules: HR, Finance and PSA blueprints, operating model, integration engine, tenant build |
 | **Move** | Migrate off Workday | `#move` | Overview. Modules: Business Central migration, Microsoft Fabric, staging contract |
 | **Platform** | How it works and how to connect | `#platform` | Overview, Architecture, private `/connections`. Modules: explorer, plain-English SQL, map and live MCP, security controls, hosting and CI, backlog |
@@ -117,6 +117,18 @@ A map, a path through it, a destination. Use it at 22px in the header; never rec
 **Type.** Inter for text, JetBrains Mono for ids, SQL and code. Sentence case everywhere, including buttons and tabs.
 Page titles use `ds-title`; the eyebrow above starts with the section ("Check · Module usage"), then "Private" for
 signed-in pages ("Check · Private · read-only"). `tests/test_eyebrows.py` checks every page with a hero.
+
+**Buttons.** Three weights, all from the design system (`ds-btn`), so a reader always sees the next step:
+
+| Weight | Class | Looks like | Use for |
+|---|---|---|---|
+| Primary | `ds-btn ds-btn--primary` | Filled accent, on-accent label, soft accent shadow, lifts on hover | The one next step on a view ("Open the full Workday solution", "Run checks"). At most one per card or view. |
+| Secondary | `ds-btn` | Accent outline and accent label on the surface, tints on hover | Other real actions beside the primary ("Export", "Expand all"). |
+| Ghost | `ds-btn ds-btn--ghost` | Accent text only, underlines on hover | Quiet moves: back, cancel, "All models". |
+
+Put the primary first in a row and the ghost last. Primary and secondary labels start with a verb; a ghost link may
+name where it goes ("All models"). Choices that switch what a view
+shows are a segmented control (`ds-segmented`), not buttons, and sit above the content they switch.
 
 **Light and dark.** Every page works in both and at 390px wide. Check all three before opening a pull request.
 

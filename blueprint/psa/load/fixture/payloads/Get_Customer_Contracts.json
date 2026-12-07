@@ -1,0 +1,251 @@
+{
+ "note": "Synthetic recorded responses for the PSA-016 load fixture. Every name, id and amount is made up; nothing comes from a tenant.",
+ "operation": "Revenue_Management.Get_Customer_Contracts",
+ "request": {
+  "Contract_Status_Reference": "Approved"
+ },
+ "pages": [
+  {
+   "Response_Data": {
+    "Customer_Contract": [
+     {
+      "Customer_Contract_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "cc000000000000000000000000000001"
+        },
+        {
+         "type": "Customer_Contract_ID",
+         "value": "CON-9001"
+        }
+       ]
+      },
+      "Customer_Contract_Data": {
+       "Customer_Contract_ID": "CON-9001",
+       "Customer_Contract_Number": "CON-9001",
+       "Contract_Name": "Harbourline booking platform",
+       "Company_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c0a10000000000000000000000000002"
+         },
+         {
+          "type": "Company_Reference_ID",
+          "value": "DEMO-UK"
+         }
+        ]
+       },
+       "Bill_To_Customer_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c5000000000000000000000000000001"
+         }
+        ]
+       },
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Current_Contract_Amount": "120000.00",
+       "Customer_Contract_Effective_Date": "2026-09-01",
+       "Contract_Signed_Date": "2026-08-20",
+       "Payment_Terms_Reference": {
+        "ID": [
+         {
+          "type": "Payment_Terms_ID",
+          "value": "Net_30"
+         }
+        ]
+       },
+       "PO_Number": "PO-HF-77",
+       "Version": "1",
+       "Customer_Contract_Line_Replacement_Data": [
+        {
+         "Line_Number": "1",
+         "Contract_Line_Type_Reference": {
+          "ID": [
+           {
+            "type": "Contract_Line_Type_ID",
+            "value": "Time_and_Materials"
+           }
+          ]
+         },
+         "Billable_Project_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "dd000000000000000000000000000001"
+           }
+          ]
+         },
+         "Quantity": "600",
+         "Unit_Cost": "150.00",
+         "Extended_Amount": "90000.00",
+         "Customer_Contract_Line_Start_Date": "2026-09-01",
+         "Customer_Contract_Line_End_Date": "2027-03-31",
+         "Document_Status_Reference": {
+          "ID": [
+           {
+            "type": "Document_Status_ID",
+            "value": "Approved"
+           }
+          ]
+         },
+         "Contract_Rate_Sheet_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7a000000000000000000000000000001"
+           }
+          ]
+         }
+        },
+        {
+         "Line_Number": "2",
+         "Contract_Line_Type_Reference": {
+          "ID": [
+           {
+            "type": "Contract_Line_Type_ID",
+            "value": "Fixed_Fee"
+           }
+          ]
+         },
+         "Billable_Project_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "dd000000000000000000000000000001"
+           }
+          ]
+         },
+         "Quantity": "1",
+         "Unit_Cost": "30000.00",
+         "Extended_Amount": "30000.00",
+         "Customer_Contract_Line_Start_Date": "2026-09-01",
+         "Customer_Contract_Line_End_Date": "2027-03-31",
+         "Document_Status_Reference": {
+          "ID": [
+           {
+            "type": "Document_Status_ID",
+            "value": "Approved"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "Customer_Contract_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "cc000000000000000000000000000002"
+        },
+        {
+         "type": "Customer_Contract_ID",
+         "value": "CON-9002"
+        }
+       ]
+      },
+      "Customer_Contract_Data": {
+       "Customer_Contract_ID": "CON-9002",
+       "Customer_Contract_Number": "CON-9002",
+       "Contract_Name": "Juniper data migration",
+       "Company_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c0a10000000000000000000000000002"
+         },
+         {
+          "type": "Company_Reference_ID",
+          "value": "DEMO-UK"
+         }
+        ]
+       },
+       "Bill_To_Customer_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c5000000000000000000000000000002"
+         }
+        ]
+       },
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Current_Contract_Amount": "45000.00",
+       "Customer_Contract_Effective_Date": "2026-09-01",
+       "Contract_Signed_Date": "2026-08-20",
+       "Payment_Terms_Reference": {
+        "ID": [
+         {
+          "type": "Payment_Terms_ID",
+          "value": "Net_30"
+         }
+        ]
+       },
+       "PO_Number": "PO-JA-12",
+       "Version": "1",
+       "Customer_Contract_Line_Replacement_Data": [
+        {
+         "Line_Number": "1",
+         "Contract_Line_Type_Reference": {
+          "ID": [
+           {
+            "type": "Contract_Line_Type_ID",
+            "value": "Time_and_Materials"
+           }
+          ]
+         },
+         "Billable_Project_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "dd000000000000000000000000000002"
+           }
+          ]
+         },
+         "Quantity": "300",
+         "Unit_Cost": "150.00",
+         "Extended_Amount": "45000.00",
+         "Customer_Contract_Line_Start_Date": "2026-09-01",
+         "Customer_Contract_Line_End_Date": "2027-03-31",
+         "Document_Status_Reference": {
+          "ID": [
+           {
+            "type": "Document_Status_ID",
+            "value": "Approved"
+           }
+          ]
+         },
+         "Contract_Rate_Sheet_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7a000000000000000000000000000001"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

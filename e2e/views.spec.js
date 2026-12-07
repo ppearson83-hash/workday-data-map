@@ -61,7 +61,7 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'procscore', 'whatif', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'connectors', 'sitemap']);
   // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below.
   // Folded pages (#mydata, #cards; MAP-036) have none either: their parent view links to them, tested below.
   const folded = await page.evaluate(async () => Object.keys((await import('/design/dist/charts.mjs')).FOLDED));
@@ -196,13 +196,15 @@ test('industry models: decisions, a model and an insurance sub-sector', async ({
   await expect(page.locator('#v-industry .ind-recipe').first()).toContainText('RC-01');
   await page.goto('/#industry/insurance/pc');
   await expect(page.locator('#ind-detail h2')).toHaveText('P&C carrier');
+  // Choose the sub-sector first; the card below describes it and carries its solution button.
+  await expect(page.locator('#v-industry .ind-seg + #ind-detail')).toHaveCount(1);
   await expect(page.locator('#v-industry')).toContainText('Annual statement line');
 });
 
 test('industry solution: SaaS build plan with tables and load files', async ({ page }) => {
   await openExplorer(page, 'industry');
   await page.goto('/#industry/saas');
-  await page.locator('#v-industry a.ds-btn', { hasText: 'Full Workday solution' }).click();
+  await page.locator('#v-industry a.ds-btn--primary', { hasText: 'full Workday solution' }).click();
   await expect(page).toHaveURL(/#industry\/saas\/solution$/);
   await expect(page.locator('#v-industry .ind-comp').first()).toContainText('Fiscal schedule');
   await expect(page.locator('#sol-ledger_accounts')).toContainText('ledger_account');
@@ -472,4 +474,15 @@ test('early-start authority can expire or convert to a contracted baseline', asy
   await detail.locator('.journey-next').getByRole('link', { name: 'Check contractual authority' }).click();
   await detail.locator('.journey-next').getByRole('link', { name: 'Create the project' }).click();
   await expect(detail).toContainText('reconciles existing actuals and bookings');
+});
+
+test('the Move section lists every connector from the packs (INT-037)', async ({ page }) => {
+  await openExplorer(page, 'connectors');
+  // One card per connector in the generated list, so a new pack needs no change here.
+  const list = JSON.parse(fs.readFileSync(new URL('../migrate/connectors.json', import.meta.url), 'utf8'));
+  await expect(page.locator('#v-connectors .conn-card')).toHaveCount(list.connectors.length);
+  await expect(page.locator('#v-connectors .conn-card[data-id="servicenow"]')).toContainText('employee_number');
+  await expect(page.locator('#v-connectors .conn-card[data-id="business_central"] h3')).toContainText('Business Central');
+  await expect(page.locator('#v-connectors .conn-card[data-id="salesforce"]')).toContainText('Workday_Worker_Number__c');
+  await expect(page.locator('#v-connectors .conn-card[data-id="scim"]')).toContainText('Built, not yet loaded');
 });

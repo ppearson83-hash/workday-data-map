@@ -1,0 +1,81 @@
+{
+ "note": "Synthetic recorded responses for the PSA load fixture (PSA-024). Every name, id, rate and amount is made up; nothing comes from a tenant.",
+ "operation": "Resource_Management.Get_Project_Plans",
+ "request": {},
+ "pages": [
+  {
+   "Response_Data": {
+    "Project_Plan": [
+     {
+      "Project_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "dd000000000000000000000000000001"
+        }
+       ]
+      },
+      "Project_Plan_Data": {
+       "Project_Plan_Phase_Data": [
+        {
+         "Phase_Name": "Delivery",
+         "Project_Plan_Task_Data": [
+          {
+           "Project_Plan_Task_Reference": {
+            "ID": [
+             {
+              "type": "WID",
+              "value": "7b000000000000000000000000000001"
+             }
+            ]
+           },
+           "Project_Plan_Task_Name": "Discovery and design",
+           "Memo": "Workshops and booking flow design",
+           "Start_Date": "2026-09-01",
+           "End_Date": "2026-12-31",
+           "Percent_Complete": "40"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "Project_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "dd000000000000000000000000000002"
+        }
+       ]
+      },
+      "Project_Plan_Data": {
+       "Project_Plan_Phase_Data": [
+        {
+         "Phase_Name": "Delivery",
+         "Project_Plan_Task_Data": [
+          {
+           "Project_Plan_Task_Reference": {
+            "ID": [
+             {
+              "type": "WID",
+              "value": "7b000000000000000000000000000002"
+             }
+            ]
+           },
+           "Project_Plan_Task_Name": "Integration build",
+           "Memo": "Ticketing integration",
+           "Start_Date": "2026-10-01",
+           "End_Date": "2027-01-31",
+           "Percent_Complete": "25"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

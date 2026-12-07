@@ -128,3 +128,6 @@ expense_rule,,gap,GAP - PSA-012: expense policy rules as rows; Workday expense r
 expense_category_hint,,gap,GAP - PSA-012: merchant words that suggest an expense item; no catalog table.
 expense_approval_policy,,gap,GAP - PSA-012: the SEC-002 autonomy tier for approving expense reports; no catalog table.
 expense_approval,,gap,GAP - PSA-012: how each expense report was approved (rule or person); Workday keeps this in business process history.
+expense_receipt,,gap,PSA-022: Workday keeps receipts as expense attachments; the file store is PSA's own
+expense_receipt_open,,gap,PSA-022: PSA's own log of receipt opens
+load_apply_marker,,gap,PSA-023: PSA's own marker for a running load; no catalog table

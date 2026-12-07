@@ -1,0 +1,250 @@
+{
+ "note": "Synthetic recorded responses for the PSA load fixture (PSA-024). Every name, id, rate and amount is made up; nothing comes from a tenant.",
+ "report": "PSA_Billable_Transactions",
+ "prompts": {
+  "Company": "DEMO-UK",
+  "Last_Functionally_Updated_From": "2026-09-01",
+  "Last_Functionally_Updated_To": "2026-11-30"
+ },
+ "Report_Entry": [
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000001",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-02",
+   "Quantity": "7.5",
+   "Rate": "150.00",
+   "Extended_Amount": "1125.00",
+   "Currency": "GBP",
+   "Billing_Status": "Invoiced",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000001"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000001"
+     }
+    ]
+   },
+   "Customer_Invoice_Line": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7d000000000000000000000000000002"
+     }
+    ]
+   }
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000002",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-02",
+   "Quantity": "8",
+   "Rate": "150.00",
+   "Extended_Amount": "1200.00",
+   "Currency": "GBP",
+   "Billing_Status": "Unbilled",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000002"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000002"
+     }
+    ]
+   }
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000003",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-03",
+   "Quantity": "6",
+   "Rate": "150.00",
+   "Extended_Amount": "900.00",
+   "Currency": "GBP",
+   "Billing_Status": "Unbilled",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000003"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000003"
+     }
+    ]
+   }
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000004",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000002"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-03",
+   "Quantity": "7",
+   "Rate": "150.00",
+   "Extended_Amount": "1050.00",
+   "Currency": "GBP",
+   "Billing_Status": "Unbilled",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000004"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000002"
+     }
+    ]
+   }
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000005",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000002"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-04",
+   "Quantity": "4",
+   "Rate": "",
+   "Extended_Amount": "0",
+   "Currency": "GBP",
+   "Billing_Status": "Do_Not_Bill",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000005"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000003"
+     }
+    ]
+   },
+   "Unbillable_Reason": "Non-billable time"
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000007",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-05",
+   "Quantity": "5",
+   "Rate": "150.00",
+   "Extended_Amount": "750.00",
+   "Currency": "GBP",
+   "Billing_Status": "Unbilled",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Time_Block": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "ee000000000000000000000000000007"
+     }
+    ]
+   },
+   "Worker": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "b0b00000000000000000000000000009"
+     }
+    ]
+   }
+  },
+  {
+   "Billable_Transaction_ID": "7e000000000000000000000000000010",
+   "Project": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "dd000000000000000000000000000001"
+     }
+    ]
+   },
+   "Transaction_Date": "2026-11-10",
+   "Quantity": "1",
+   "Rate": "10000.00",
+   "Extended_Amount": "10000.00",
+   "Currency": "GBP",
+   "Billing_Status": "Invoiced",
+   "Last_Functionally_Updated": "2026-11-30",
+   "Customer_Invoice_Line": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7d000000000000000000000000000001"
+     }
+    ]
+   }
+  }
+ ]
+}

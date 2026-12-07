@@ -947,11 +947,14 @@
   {
     "type": "worker.terminated",
     "version": 1,
-    "emitted_by": "demo seed, loads",
+    "emitted_by": "demo seed, loads, core 0064 hr_term_apply (hr/termination process)",
     "subject_type": "employment",
-    "description": "A worker's employment ended.",
+    "description": "A worker's employment ended. The payload names the reason code and the last day; open tasks moved, processes cancelled and the offboarding checklist follow under the same event.",
     "example": {
-      "reason": "resignation"
+      "reason": "resignation",
+      "last_day": "2026-12-31",
+      "voluntary": true,
+      "warnings": []
     }
   },
   {
@@ -1170,6 +1173,70 @@
       "history_versions": 3,
       "change_requests": 1,
       "sent_codes": 1
+    }
+  },
+  {
+    "type": "person.erased",
+    "version": 1,
+    "emitted_by": "core 0067 core_erase (a privacy officer, after core_erase_plan)",
+    "subject_type": "person",
+    "description": "A person was erased (SEC-011): their details, history and pay rows went, the personal columns of every event and audit row about them were emptied and their salts destroyed, and the chain still verifies. Counts per store and the ids of the erased log rows (so the verifier can check every tombstone), never a value.",
+    "example": {
+      "counts": {
+        "person": 1,
+        "person_details": 3,
+        "bank_change_requests": 0,
+        "pay_rows": 4,
+        "event_details": 6,
+        "employments": 1,
+        "processes": 2,
+        "tasks": 3,
+        "events": 41,
+        "sod_audit": 0,
+        "outbox": 2,
+        "other_rows": 2,
+        "named_tasks": 1
+      },
+      "erased": {
+        "event_log": [
+          101,
+          102,
+          140
+        ],
+        "sod_audit": []
+      }
+    }
+  },
+  {
+    "type": "candidate.erased",
+    "version": 1,
+    "emitted_by": "core 0067 core_erase (a privacy officer, after core_erase_plan)",
+    "subject_type": "bp_instance",
+    "description": "A rejected candidate's denied, cancelled or rescinded hire process was erased (SEC-011), at least 6 months after the rejection: its input, task text and the personal columns of its events went. Counts per store and the ids of the erased log rows, never a value.",
+    "example": {
+      "counts": {
+        "person": 0,
+        "person_details": 0,
+        "bank_change_requests": 0,
+        "pay_rows": 0,
+        "event_details": 0,
+        "employments": 0,
+        "processes": 1,
+        "tasks": 1,
+        "events": 3,
+        "sod_audit": 0,
+        "outbox": 0,
+        "other_rows": 0,
+        "named_tasks": 0
+      },
+      "erased": {
+        "event_log": [
+          901,
+          902,
+          903
+        ],
+        "sod_audit": []
+      }
     }
   },
   {
@@ -1469,6 +1536,19 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "checklist.item_confirmed",
+    "version": 1,
+    "emitted_by": "core 0064 checklist_item_confirm (the item owner)",
+    "subject_type": "employment",
+    "description": "An onboarding or offboarding checklist item was confirmed by a named person (HR-006). The note is the event rationale.",
+    "example": {
+      "checklist_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "offboarding",
+      "item_key": "account",
+      "is_account": true
     }
   }
 ]

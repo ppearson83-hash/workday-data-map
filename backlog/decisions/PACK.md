@@ -10,14 +10,8 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 12** (2 directly: HR-012, HR-018)
-- **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
-
 ### Finance approvers in the published map (ai-platform#1)
-- **Blocks 7** (2 directly: AI-017, MAP-024)
+- **Blocks 6** (1 directly: AI-017)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
@@ -29,13 +23,13 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low before real data is loaded; high after.
 
 ### Identity and payroll targets (hr#2)
-- **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)
+- **Blocks 3** (3 directly: HR-009, HR-010, SEC-016)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
 ### What the Business Central route is for (integration#3)
-- **Blocks 4** (2 directly: INT-024, INT-025)
+- **Blocks 3** (2 directly: INT-024, INT-025)
 - **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
@@ -46,17 +40,11 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
-### Undocumented Finance approvers (data-map#3)
-- **Blocks 1** (1 directly: MAP-024)
-- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Additive later.
-
-### Real PSA data for migration tests (psa#2)
-- **Blocks 1** (1 directly: PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
+### Pay transparency: country and what 'pay' means (hr#3)
+- **Blocks 1** (1 directly: HR-018)
+- **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
@@ -106,6 +94,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
+### Undocumented Finance approvers (data-map#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Additive later.
+
 ### Finance v1: one entity or many (finance#1)
 - **Blocks 0** (0 directly: none)
 - **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 0** (0 directly: none)
