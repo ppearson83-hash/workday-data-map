@@ -305,3 +305,14 @@ custom reports the load needs (billable transactions, invoice proposals, utilisa
 with their proposed data source, prompts and fields. `python3 blueprint/psa/source_map/build.py --check` and
 `tests/test_psa_source_map.py` fail on a missing column, a duplicate, an operation the KB cannot resolve or a stale
 file. Report data source names and low-confidence fields are proposals to confirm in the tenant (see its README).
+
+## Receipt files in private storage (PSA-022)
+
+Migration 0022 keeps receipt files in `expense_receipt`. Row security is on and no app role has a grant, so the files are reached only through functions.
+- `expense_upload_receipt` stores the file on the worker's own draft report. It checks the type against the file's first bytes and rejects anything over 5 MB.
+- A trigger computes the SHA-256 and the size on every insert, so a value the caller supplies is never used. A plain-text receipt is read as text on the server. A PDF or an image gets no text, and its values come from an OCR adapter's proposal or are typed by hand.
+- `expense_propose_line` now takes the stored receipt's id. The PSA-012 version, which took caller text and a hash, is dropped.
+- A line counts as backed by a receipt only while its stored file still hashes to the line's SHA-256. If the file is missing or changed, the line fails the receipt rule before submit, and `expense_receipt_mismatches` lists it for a billing or security admin.
+- `expense_open_receipt` returns the file only to the worker claiming it, to the R-EXP-001 sample reviewer or to the approver. It is never returned to an agent. Every open is written to the append-only `expense_receipt_open`.
+- Receipt files and their text never reach the repository or the public site (SEC-003).
+- Known limit: the server does not read text out of PDFs or images yet.

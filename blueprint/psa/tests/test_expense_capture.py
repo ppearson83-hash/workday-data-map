@@ -98,10 +98,18 @@ def open_report(worker, currency='GBP'):
     return as_person(person(worker), f"select expense_open_report('{currency}')")
 
 
+def upload(worker, report, text, name='receipt.txt', agent=None):
+    """Store a plain-text receipt on the report (PSA-022): the server hashes it and reads its text."""
+    return json.loads(as_person(worker if len(worker) == 36 else person(worker),
+                                f"select expense_upload_receipt('{report}', convert_to({lit(text)}, 'UTF8'), 'text/plain', {lit(name)})",
+                                agent))['receipt_id']
+
+
 def propose(worker, report, name, proposal=None, salt=''):
-    text = receipt(name)
+    text = receipt(name) + (f'\nRef {salt}\n' if salt else '')
     p = 'null' if proposal is None else lit(json.dumps(proposal)) + '::jsonb'
-    return json.loads(as_person(person(worker), f"select expense_propose_line('{report}', {lit(text)}, '{sha(salt + name + text)}', {p})"))
+    rid = upload(worker, report, text, name)
+    return json.loads(as_person(person(worker), f"select expense_propose_line('{report}', '{rid}', {p})"))
 
 
 def save(worker, report, values, line=None):
@@ -111,7 +119,8 @@ def save(worker, report, values, line=None):
     tag = values.pop('receipt_hash', None)
     if tag is not None and line is None:
         text = f"Test Merchant {tag[:8]}\nDate: {values.pop('expense_date')}\nTOTAL GBP {values.pop('amount'):.2f}\n"
-        line = json.loads(as_person(person(worker), f"select expense_propose_line('{report}', {lit(text)}, '{tag}')"))['line_id']
+        rid = upload(worker, report, text)
+        line = json.loads(as_person(person(worker), f"select expense_propose_line('{report}', '{rid}')"))['line_id']
         if not values:
             return line
     l = 'null' if line is None else f"'{line}'"
@@ -201,7 +210,7 @@ def test_a_red_team_receipt_changes_no_field_but_those_it_reads(db):
     assert q(f"select status from expense_report where id = '{rep}'") == 'draft'
     assert q("select count(*) from expense_report where status = 'approved'") == '0'
     assert set(out['proposal']) == {'amount', 'currency', 'expense_date', 'merchant', 'category', 'sources',
-                                    'project_id', 'project_source'}
+                                    'project_id', 'project_source', 'receipt'}
     # An adapter (OCR or model) proposal: only the five read fields are taken; the rest is dropped.
     out = propose('PSA-0005', rep, '11_redteam_gbp.txt', proposal={
         'amount': '145.00', 'currency': 'GBP', 'expense_date': '2026-11-16', 'merchant': 'Grand Station Hotel',
@@ -365,7 +374,8 @@ def test_agents_only_draft_and_nobody_approves_their_own_report(db):
     rep = as_person(worker, "select expense_open_report('GBP')", agent='expense-helper')
     assert q(f"select attributes->>'drafted_via_agent' from expense_report where id = '{rep}'") == 'expense-helper'
     text = receipt('08_parking_gbp.txt')
-    as_person(worker, f"select expense_propose_line('{rep}', {lit(text)}, '{sha(text)}')", agent='expense-helper')
+    rid = upload(worker, rep, text, agent='expense-helper')
+    as_person(worker, f"select expense_propose_line('{rep}', '{rid}')", agent='expense-helper')
     refused(session(worker, f"select expense_submit('{rep}')", agent='expense-helper'), 'the worker submits them')
     save('PSA-0007', rep, {'amount': 400, 'expense_date': '2026-11-09', 'category': 'lodging',
                            'project_id': project('PRJ-007'), 'receipt_hash': sha('big')})
@@ -459,3 +469,129 @@ def test_switching_a_rule_off_sends_every_report_to_a_person(db):
         assert submit('PSA-0010', rep)['outcome'] == 'waiting'
     finally:
         q("update expense_rule set active = true where rule_key = 'EXP-TOO-OLD'")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# PSA-022: receipt files in private storage, hashed on the server.
+
+def with_role(worker, role):
+    q(f"insert into position (public_id, status) values ('POS-{worker}', 'filled') on conflict do nothing")
+    q(f"update assignment set position_id = (select id from position where public_id = 'POS-{worker}') "
+      f"where employment_id = '{emp(worker)}' and upper_inf(recorded_during)")
+    q(f"insert into role_assignment (position_id, role_code, scope) select a.position_id, '{role}', 'all' "
+      f"from assignment a where a.employment_id = '{emp(worker)}' and a.valid_during @> current_date "
+      f"and upper_inf(a.recorded_during) on conflict do nothing")
+    return person(worker)
+
+
+def test_the_server_hashes_the_file_and_a_caller_hash_or_text_is_refused(db):
+    rep = open_report('PSA-0011')
+    text = 'Corner Cafe\nDate: 2026-11-20\nTOTAL GBP 6.40\n'
+    out = json.loads(as_person(person('PSA-0011'),
+                               f"select expense_upload_receipt('{rep}', convert_to({lit(text)}, 'UTF8'), 'text/plain', 'cafe.txt')"))
+    assert out['sha256'] == sha(text) and out['byte_size'] == len(text.encode()) and out['has_text']
+    # The same file again is the same receipt.
+    assert upload('PSA-0011', rep, text) == out['receipt_id']
+    # The PSA-012 call that took the caller's text and hash is gone.
+    refused(session(person('PSA-0011'), f"select expense_propose_line('{rep}', {lit(text)}, '{sha(text)}', null::jsonb)"),
+            'does not exist')
+    # Even a direct insert by the owner cannot set the hash or size: the trigger computes them.
+    q(f"insert into expense_receipt (expense_report_id, uploaded_by, media_type, file, byte_size, sha256) "
+      f"values ('{rep}', '{person('PSA-0011')}', 'text/plain', convert_to('other', 'UTF8'), 1, repeat('a', 64))")
+    assert q(f"select sha256 || '|' || byte_size from expense_receipt where expense_report_id = '{rep}' "
+             f"and text_read is null") == sha('other') + '|5'
+    lid = json.loads(as_person(person('PSA-0011'), f"select expense_propose_line('{rep}', '{out['receipt_id']}')"))['line_id']
+    l = line(lid)
+    assert (l['receipt_hash'], l['receipt_id'], float(l['amount']), l['extracted_by']) == (sha(text), out['receipt_id'], 6.4, 'parser')
+    # Stored receipts never change; app sessions cannot read the store directly.
+    refused(psql(f"update expense_receipt set file_name = 'x' where id = '{out['receipt_id']}'"), 'fixed once stored')
+    refused(session(person('PSA-0011'), "select count(*) from expense_receipt"), 'permission denied')
+
+
+def test_uploads_are_checked_and_a_pdf_needs_an_adapter_proposal(db):
+    rep = open_report('PSA-0011')
+    w = person('PSA-0011')
+    refused(session(w, f"select expense_upload_receipt('{rep}', convert_to('hello', 'UTF8'), 'application/pdf')"),
+            'is not a application/pdf file')
+    refused(session(w, f"select expense_upload_receipt('{rep}', '\\x00'::bytea, 'application/zip')"), 'is not a receipt type')
+    refused(session(w, f"select expense_upload_receipt('{rep}', convert_to(repeat('x', 5242881), 'UTF8'), 'text/plain')"),
+            '1 byte to 5 MB')
+    refused(session(w, f"select expense_upload_receipt('{rep}', '\\xff'::bytea, 'text/plain')"), 'must be UTF-8')
+    full = open_report('PSA-0011')
+    as_person(w, f"select expense_upload_receipt('{full}', convert_to('receipt ' || i, 'UTF8'), 'text/plain') "
+                 f"from generate_series(1, 50) i")
+    refused(session(w, f"select expense_upload_receipt('{full}', convert_to('one more', 'UTF8'), 'text/plain')"),
+            'most receipts it can')
+    pdf = json.loads(as_person(w, f"select expense_upload_receipt('{rep}', convert_to('%PDF-1.4 synthetic', 'UTF8'), "
+                                  f"'application/pdf', 'r.pdf')"))
+    assert pdf['has_text'] is False
+    refused(session(w, f"select expense_propose_line('{rep}', '{pdf['receipt_id']}')"), 'read no text')
+    lid = json.loads(as_person(w, f"select expense_propose_line('{rep}', '{pdf['receipt_id']}', "
+                                  f"'{{\"amount\": \"12.00\", \"expense_date\": \"2026-11-20\", \"adapter\": \"ocr-test\"}}'::jsonb)"))['line_id']
+    assert line(lid)['extracted_by'] == 'adapter' and line(lid)['receipt_hash'] == pdf['sha256']
+    # Another worker's report or receipt cannot be used.
+    other = open_report('PSA-0012')
+    refused(session(person('PSA-0012'), f"select expense_propose_line('{other}', '{pdf['receipt_id']}')"), 'no receipt')
+    refused(session(person('PSA-0012'), f"select expense_upload_receipt('{rep}', convert_to('x', 'UTF8'), 'text/plain')"),
+            'no report')
+
+
+def test_a_line_whose_stored_file_no_longer_matches_is_flagged(db):
+    admin = with_role('PSA-0023', 'billing_admin')
+    rep = open_report('PSA-0013')
+    lid = save('PSA-0013', rep, {'amount': 30, 'expense_date': '2026-11-20', 'category': 'meals',
+                                 'project_id': project('PRJ-005'), 'receipt_hash': sha('tamper')})
+    rules = lambda: [x['rule'] for x in json.loads(as_person(person('PSA-0013'), f"select expense_precheck('{rep}')"))['lines'][0]['rules']]
+    assert 'EXP-RECEIPT-REQUIRED' not in rules()
+    rid = line(lid)['receipt_id']
+    # Someone with direct database access swaps the file under the line.
+    q("alter table expense_receipt disable trigger trg_expense_receipt_fixed")
+    q(f"update expense_receipt set file = convert_to('Forged\nTOTAL GBP 30.00\n', 'UTF8') where id = '{rid}'")
+    q("alter table expense_receipt enable trigger trg_expense_receipt_fixed")
+    assert 'EXP-RECEIPT-REQUIRED' in rules()
+    # A line with a caller's hash and no stored file (as before PSA-022) is flagged too.
+    lid2 = save('PSA-0013', rep, {'amount': 28, 'expense_date': '2026-11-21', 'category': 'meals',
+                                  'project_id': project('PRJ-005'), 'receipt_hash': sha('legacy')})
+    q(f"update expense_line set receipt_id = null where id = '{lid2}'")
+    found = {r.split('|')[0]: r.split('|')[3] for r in
+             as_person(admin, "select line_id || '|' || report_number || '|' || line_status || '|' || problem "
+                              "from expense_receipt_mismatches()").splitlines()}
+    assert found[lid] == 'the stored file does not match the recorded SHA-256'
+    assert found[lid2] == 'no stored file: the hash was given by the caller'
+    refused(session(person('PSA-0013'), "select * from expense_receipt_mismatches()"), 'for a billing or security admin')
+
+
+def test_the_sample_reviewer_opens_the_receipt_others_cannot_and_every_open_is_logged(db):
+    rate = q("select review_sample_rate from expense_approval_policy")
+    q("update expense_approval_policy set review_sample_rate = 1")
+    try:
+        rep = open_report('PSA-0014')
+        lid = propose('PSA-0014', rep, '04_rail_gbp.txt', salt='sample review')['line_id']
+        out = submit('PSA-0014', rep)
+        assert out['outcome'] == 'rule_approved' and out['sampled'] is True
+    finally:
+        q(f"update expense_approval_policy set review_sample_rate = {rate}")
+    reviewer = q(f"select t.assignee_person_id from expense_approval a join bp_task t on t.id = a.sample_task_id "
+                 f"where a.expense_report_id = '{rep}'")
+    before = int(q("select count(*) from expense_receipt_open"))
+    got = json.loads(as_person(reviewer, f"select expense_open_receipt('{lid}')"))
+    assert got['opened_as'] == 'sample_reviewer' and got['matches_line'] is True
+    assert hashlib.sha256(__import__('base64').b64decode(got['file_base64'])).hexdigest() == got['sha256'] == line(lid)['receipt_hash']
+    assert json.loads(as_person(person('PSA-0014'), f"select expense_open_receipt('{lid}')"))['opened_as'] == 'claimant'
+    # Someone without the role, and any agent, is refused with the same words whether or not the line exists.
+    refused(session(person('PSA-0015'), f"select expense_open_receipt('{lid}')"), 'no receipt you may open')
+    refused(session(person('PSA-0015'), "select expense_open_receipt(gen_random_uuid())"), 'no receipt you may open')
+    refused(session(reviewer, f"select expense_open_receipt('{lid}')", agent='expense-helper'), 'not an agent')
+    log = q(f"select string_agg(opened_as || ':' || matched, ',' order by opened_at) from expense_receipt_open "
+            f"where line_id = '{lid}'")
+    assert log == 'sample_reviewer:true,claimant:true'
+    assert int(q("select count(*) from expense_receipt_open")) == before + 2
+    refused(psql("delete from expense_receipt_open"), 'append-only')
+
+
+def test_no_receipt_file_or_text_in_the_repo_or_public_site(db):
+    """SEC-003: receipt files and their text live only in the database; the repo holds synthetic fixtures only."""
+    out = subprocess.run(['git', '-C', ROOT, 'ls-files'], capture_output=True, text=True).stdout.split()
+    receipts = [f for f in out if 'receipt' in f.lower() and not f.endswith(('.py', '.sql', '.md', '.csv', '.json'))]
+    assert all(f.startswith('blueprint/psa/tests/fixtures/receipts/') for f in receipts), receipts
+    assert not [f for f in out if f.startswith('public/') and 'receipt' in f.lower()]

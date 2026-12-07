@@ -1,6 +1,6 @@
 # Technical Design: Free-to-run blueprint schema interface
 
-Integration `INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound` · spec `blueprint-core-employment` · map `map-5158ae5021` (catalog export 2026-12-01) · DRAFT
+Integration `INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound` · spec `blueprint-core-employment` · map `map-0f006e56a5` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.

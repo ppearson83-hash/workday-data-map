@@ -1,6 +1,6 @@
 # Technical Design: Payroll bank credit file (UK, fixed width) interface
 
-Integration `INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound` · spec `payroll-bank-credit-fixed-1` · map `map-5158ae5021` (catalog export 2026-12-01) · DRAFT
+Integration `INT_PAYROLL_BANK_CREDIT_FIXED_1_Outbound` · spec `payroll-bank-credit-fixed-1` · map `map-0f006e56a5` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.

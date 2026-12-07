@@ -2,6 +2,7 @@
   "_about": "INT-038. Prebuilt Salesforce connector pack: what the Salesforce target adapter (src/targets/salesforce.js) writes, mapped from staged blueprint columns only, never from Workday fields. A pack is data; the adapter is the same five calls as every target (src/adapter.js).",
   "target": "salesforce",
   "name": "Salesforce",
+  "status": "live",
   "api": "Salesforce REST API (sObject upsert by external ID, SOQL read-back)",
   "api_version": "v62.0",
   "auth": {

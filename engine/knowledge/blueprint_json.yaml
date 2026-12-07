@@ -3,3 +3,10 @@
 # itself prints (to_jsonb(...)::text), so the staging file matches staging/writer.py byte for byte.
 # Keys agree with what the target adapters read (migrate/src/stage.js reads legal_name.given and .family).
 core.person.legal_name: [given, family]
+# PSA-016: the PSA load keeps each row's Workday id and the staged payload record it came from (blueprint/psa/load).
+psa.customer_account.attributes: [workday_id, workday_record]
+psa.customer_account.billing_address: [line1, line2, city, region, postal_code, country]
+psa.customer_contract.attributes: [workday_id, workday_record]
+psa.contract_line.attributes: [workday_id, workday_record]
+psa.project.attributes: [workday_id, workday_record]
+psa.time_entry.attributes: [workday_id, workday_record]
