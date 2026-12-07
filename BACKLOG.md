@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-07 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-418 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+419 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -8033,6 +8033,23 @@ P2 · value 3 · effort M · build · status picked
 - [ ] Synthetic data only in tests (SEC-003).
 
 Personas: cfo, cio. From wishes: . Depends on: INT-026. Evidence: 
+
+### INT-045 Stage supervisory organisations once so every connector can write departments
+
+P2 · value 3 · effort M · build · status done
+
+**Problem.** Organisations were not staged, so the ServiceNow connector could not write departments and each connector would have had to fetch them itself.
+
+**Outcome.** Supervisory organisations are staged once as the shared entity 'organization' and the ServiceNow connector writes them to departments with their parents.
+
+**Acceptance criteria**
+
+- [ ] Organisations are staged as one shared entity with stable ids and external references
+- [ ] The ServiceNow connector writes departments matched on department id, with each parent set
+- [ ] The connector's cannot list is updated
+- [ ] Synthetic tests cover it; no live system is touched
+
+Personas: cio, chro. From wishes: . Depends on: INT-040. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 
 ## Agents and activity
