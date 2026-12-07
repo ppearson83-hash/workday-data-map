@@ -24,10 +24,11 @@ DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search
 -- What a load may write, per table, in load order (0023's keys, plus): update_cols: the columns a later load may change
 -- (default cols; [] means written once); match: a reference column that finds a row PSA made itself; same: columns that
 -- must agree with the row in PSA; status_steps: the [from, to] status steps a load may take (any other change is
--- refused); invoiced_via: a row moves to (or loads as) invoiced only on an invoice line, with an application of this
--- run naming that row on that line for its amount, and no open reservation elsewhere; insert_under: a new line loads
--- only under a parent inserted by this load or still open; applies: an application loads only for a row this run names
--- and a line this load inserted, for the row's amount, with no open reservation on the row; totals_from: a new
+-- refused); invoiced_via: a row moves to (or loads as) invoiced only on an invoice line this load inserted (or one of a
+-- draft), with no open reservation on the row, and a new application in this run naming that row on that line for
+-- its amount (and the load fails if that application does not then load); insert_under: a new line loads only under a
+-- parent inserted by this load or still open; applies: an application loads only for a row this run names and a line
+-- this load inserted (or one of a draft), for the row's amount, with no open reservation on the row; totals_from: a new
 -- invoice's totals, when the response has none, are its staged lines' sum.
 CREATE OR REPLACE FUNCTION psa_load_config() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$ SELECT $cfg${
  "order": ["party", "customer_account", "customer_contract", "project", "rate_card", "rate_card_line", "project_task", "contract_line", "time_entry", "invoice", "invoice_line", "billable_transaction", "invoice_line_source"],
@@ -82,6 +83,8 @@ DECLARE
   rule jsonb; parent uuid; row_amount numeric; line uuid;
   inserted uuid[] := '{}';   -- rows this load inserted (any table): a new line or application loads only with them
   named uuid[] := '{}';      -- rows this run names and loaded (inserted, matched, updated or unchanged)
+  invoiced jsonb := '[]';    -- [row, line] for every row this load moved to or inserted as invoiced
+  inv_pair jsonb;
   results jsonb[] := '{}';
 BEGIN
   IF jsonb_typeof(p_run) IS DISTINCT FROM 'object' THEN
@@ -153,6 +156,7 @@ BEGIN
           END IF;
         END IF;
         matched := false;
+        inv_pair := NULL;
         -- a row Workday names that PSA made itself (a billing line for time PSA billed): the one row with the same
         -- source, found through a reference that resolved through external_ref, and named by no other Workday id
         IF existing IS NULL AND match_col IS NOT NULL AND r ->> match_col IS NOT NULL THEN
@@ -202,20 +206,28 @@ BEGIN
           END IF;
           IF line IS NULL THEN
             reason := 'Workday has it invoiced but names no invoice line in this run or the target';
+          ELSIF NOT (line = ANY (inserted)
+                     OR EXISTS (SELECT 1 FROM invoice_line l JOIN invoice i ON i.id = l.invoice_id WHERE l.id = line AND i.status = 'draft')) THEN
+            reason := 'the invoice line was not loaded in this run and its invoice is not a draft: a row is invoiced only with its invoice';
+          ELSIF existing IS NOT NULL AND EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = existing
+                                                    AND x.released_at IS NULL) THEN
+            reason := 'PSA has this row reserved on an invoice already (a draft): discard the draft or bill it in PSA';
           ELSIF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_run -> (rule ->> 'source'), '[]')) a
                              WHERE replace(a ->> (rule ->> 'row_col'), '-', '') = wid
                                AND psa_load_wd(cfg -> 'tables' -> (rule ->> 'source') -> 'refs' ->> (rule ->> 'line_col'),
                                                replace(a ->> (rule ->> 'line_col'), '-', '')) = line
-                               AND (a ->> 'amount')::numeric = row_amount) THEN
-            reason := 'no invoice application in this run applies this row to that invoice line for its amount';
-          ELSIF existing IS NOT NULL AND EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = existing
-                                                    AND x.released_at IS NULL AND x.invoice_line_id <> line) THEN
-            reason := 'PSA has this row reserved on another invoice (a draft): discard the draft or bill it in PSA';
+                               AND (a ->> 'amount')::numeric = row_amount
+                               -- a new application: one whose Workday id is loaded already applies nothing now
+                               AND NOT EXISTS (SELECT 1 FROM external_ref x WHERE x.system = 'workday'
+                                                  AND x.object = cfg -> 'tables' -> (rule ->> 'source') ->> 'own'
+                                                  AND x.external_id = replace(a ->> (cfg -> 'tables' -> (rule ->> 'source') ->> 'key'), '-', ''))) THEN
+            reason := 'no new invoice application in this run applies this row to that invoice line for its amount';
           END IF;
           IF reason IS NOT NULL THEN
             results := results || jsonb_build_array(t, coalesce(existing::text, staged ->> key), wid, 'rejected', reason);
             CONTINUE;
           END IF;
+          inv_pair := jsonb_build_array(coalesce(existing, (r ->> key)::uuid), line);
         END IF;
         rule := c -> 'insert_under';
         IF rule IS NOT NULL AND existing IS NULL THEN
@@ -237,7 +249,9 @@ BEGIN
           EXECUTE format('SELECT amount FROM %s WHERE id = $1', rule ->> 'row_qual') INTO row_amount USING parent;
           reason := CASE
             WHEN NOT parent = ANY (named) THEN 'the billable row is not one this run loaded'
-            WHEN NOT line = ANY (inserted) THEN 'the invoice line was not loaded in this run: an application loads only with its invoice'
+            WHEN NOT (line = ANY (inserted)
+                      OR EXISTS (SELECT 1 FROM invoice_line l JOIN invoice i ON i.id = l.invoice_id WHERE l.id = line AND i.status = 'draft'))
+              THEN 'the invoice line was not loaded in this run and its invoice is not a draft: an application loads only with its invoice'
             WHEN row_amount IS DISTINCT FROM (r ->> 'amount')::numeric THEN 'the applied amount is not the billable row''s amount'
             WHEN EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = parent AND x.released_at IS NULL)
               THEN 'PSA has this billable row reserved on an invoice already' END;
@@ -297,6 +311,9 @@ BEGIN
             INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'update');
           END IF;
         END IF;
+        IF inv_pair IS NOT NULL THEN   -- written: the final check holds this load to its application
+          invoiced := invoiced || jsonb_build_array(inv_pair);
+        END IF;
       EXCEPTION WHEN OTHERS THEN
         -- the database refused the row: its SQLSTATE and message, with quoted values and details masked
         results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
@@ -305,6 +322,13 @@ BEGIN
       END;
     END LOOP;
   END LOOP;
+  -- every row this load invoiced has its open application on that line, or nothing of this load stays
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(invoiced) x
+              WHERE NOT EXISTS (SELECT 1 FROM invoice_line_source a WHERE a.billable_transaction_id = (x ->> 0)::uuid
+                                   AND a.invoice_line_id = (x ->> 1)::uuid AND a.released_at IS NULL)) THEN
+    RAISE EXCEPTION 'psa_load_apply: a row this load invoiced has no application on its invoice line; nothing was loaded'
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
   DELETE FROM load_apply_marker WHERE xact_id = pg_current_xact_id();
   RETURN jsonb_build_object('batch', batch, 'rows', coalesce((SELECT jsonb_agg(jsonb_build_object(
            'tbl', x ->> 0, 'row_key', x ->> 1, 'workday_id', x ->> 2, 'outcome', x ->> 3, 'reason', x ->> 4)

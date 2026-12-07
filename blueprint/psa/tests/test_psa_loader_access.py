@@ -283,7 +283,7 @@ def test_invoiced_needs_a_line_and_an_application_naming_the_row(env):
     got = outcomes(env, invoice_run(3, line=False))
     assert got['billable_transaction'] == ('rejected', 'Workday has it invoiced but names no invoice line in this run or the target')
     got = outcomes(env, invoice_run(4, source_bt='7e000000000000000000000000000003'))   # the application names another row
-    assert got['billable_transaction'][0] == 'rejected' and 'no invoice application' in got['billable_transaction'][1], got
+    assert got['billable_transaction'][0] == 'rejected' and 'no new invoice application' in got['billable_transaction'][1], got
     assert got['invoice_line_source'][0] == 'rejected', got
     assert outcomes(env, invoice_run(5))['billable_transaction'][0] == 'updated'      # and with both, it is invoiced
 
@@ -318,3 +318,27 @@ def test_an_invoice_without_totals_takes_its_lines_sum(env):
         select psa.psa_load_apply('{json.dumps(run)}') is not null;
         select net_amount || ' ' || tax_amount || ' ' || total_amount from psa.invoice where invoice_number = 'INV-T-9'; rollback;""")
     assert out.splitlines()[-1] == '1200.00 0.00 1200.00'
+
+
+def test_a_later_run_cannot_invoice_a_row_on_an_approved_invoices_line(env):
+    """Re-review of PSA-024: a row moves to invoiced only on a line this load inserted (or a draft's), so a later run
+    cannot bill row 3 on line 1 of the approved invoice, with or without an application for it."""
+    row = billable_of('7e000000000000000000000000000003')
+    run = {'billable_transaction': [{'id': wid_uuid('7e000000000000000000000000000003'), 'project_id': P1,
+                                     'txn_date': '2026-11-03', 'quantity': '6', 'amount': '900.00', 'currency': 'GBP',
+                                     'status': 'invoiced', 'invoice_line_id': wid_uuid('7d000000000000000000000000000001')}],
+           'invoice_line_source': [{'id': str(uuid.uuid4()), 'invoice_line_id': wid_uuid('7d000000000000000000000000000001'),
+                                    'billable_transaction_id': wid_uuid('7e000000000000000000000000000003'), 'amount': '900.00'}]}
+    got = outcomes(env, run)
+    assert got['billable_transaction'][0] == 'rejected' and 'not a draft' in got['billable_transaction'][1], got
+    assert got['invoice_line_source'][0] == 'rejected', got
+    assert psql(env['db'], f"select status || ' ' || (invoice_line_id is null) from psa.billable_transaction where id = {row}") == 'unbilled true'
+
+
+def test_an_application_loaded_before_does_not_invoice_a_row_again(env):
+    # the variant: an application whose Workday id is loaded already would come back unchanged, and applies nothing
+    old = psql(env['db'], "select external_id from external_ref where object = 'invoice_application' limit 1")
+    run = invoice_run(10, bt='7e000000000000000000000000000003', qty='6', amount='900.00')
+    run['invoice_line_source'][0]['id'] = wid_uuid(old)
+    got = outcomes(env, run)
+    assert got['billable_transaction'][0] == 'rejected' and 'no new invoice application' in got['billable_transaction'][1], got
