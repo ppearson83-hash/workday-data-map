@@ -121,7 +121,7 @@ function renderPage() {
     hint();
   });
   for (const s of ['#wi-op', '#wi-group', '#wi-proc', '#wi-side', '#wi-persona']) $(s).addEventListener('change', hint);
-  $('#wi-form').addEventListener('submit', (e) => { e.preventDefault(); const c = formChange(); if (c) { changes.push(c); render(); } });
+  $('#wi-form').addEventListener('submit', (e) => { e.preventDefault(); const c = formChange(); if (noOp(c)) { hint(); return; } changes.push(c); render(); });
   $('#wi-changes').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) { changes.splice(Number(b.dataset.i), 1); render(); } });
   $('#wi-next').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (b) { changes.push(JSON.parse(b.dataset.c)); render(); } });
   $('#wi-discard').addEventListener('click', () => { changes = []; render(); });
@@ -136,6 +136,12 @@ function formChange() {
   const pol = $('#wi-kind button[aria-pressed="true"]').dataset.k === 'policy';
   const op = $('#wi-op').value, group = $('#wi-group').value;
   return pol ? { type: 'policy', proc: $('#wi-proc').value, side: $('#wi-side').value, group, op } : { type: 'persona', persona: $('#wi-persona').value, group, op };
+}
+// A change that would do nothing (remove a group that is not there, add one that is) is not added.
+function noOp(c) {
+  const { policy, personas } = apply(changes);
+  const has = c.type === 'policy' ? policy[c.proc][c.side].includes(c.group) : personas[c.persona].includes(c.group);
+  return c.op === 'remove' ? !has : has;
 }
 function hint() {
   const c = formChange(), { policy, personas } = apply(changes);
@@ -187,8 +193,8 @@ function render() {
   hint();
 }
 
-registerView({ id: 'whatif', init: async () => { renderPage(); render(); }, route: async (arg) => {
-  if (!arg || !POLICY[arg]) return;
+registerView({ id: 'whatif', label: 'What-if planner', init: async () => { renderPage(); render(); }, route: async (arg) => {
+  if (!arg || !Object.hasOwn(POLICY, arg)) return;
   $('#wi-kind button[data-k="policy"]').click();
   $('#wi-proc').value = arg;
   hint();

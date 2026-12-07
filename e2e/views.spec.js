@@ -61,7 +61,7 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'connectors', 'sitemap']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'procscore', 'whatif', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'connectors', 'sitemap']);
   // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below.
   // Folded pages (#mydata, #cards; MAP-036) have none either: their parent view links to them, tested below.
   const folded = await page.evaluate(async () => Object.keys((await import('/design/dist/charts.mjs')).FOLDED));

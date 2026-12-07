@@ -153,8 +153,8 @@ export function scoreChecks(checks) {
   const reds = top.filter((c) => c.status === 'red').map((c) => c.id), untested = top.filter((c) => !(c.status in CREDIT)).map((c) => c.id);
   let cap = 850;
   if (reds.length >= 3) cap = 579; else if (reds.length || untested.length) cap = 669;
-  const score = Math.min(raw, cap);
-  return { score, raw, band: bandOf(score).label, coverage, cap: cap < 850 ? cap : null, cappedBy: reds.length ? reds : untested, lost, missing: [] };
+  const score = Math.min(raw, cap), holds = raw > cap;  // a cap is reported only when it lowers the score
+  return { score, raw, band: bandOf(score).label, coverage, cap: holds ? cap : null, cappedBy: holds ? (reds.length ? reds : untested) : [], lost, missing: [] };
 }
 export const scoreProcess = (proc, policy = POLICY) => scoreChecks(processChecks(proc, policy));
 
@@ -253,22 +253,27 @@ function renderTable() {
   $('#ps-table').innerHTML = `<table class="ds-table ps-rows"><caption class="ds-sr">Process scores, worst first (sample data)</caption>
     <thead><tr><th scope="col">Process</th><th scope="col" class="ds-num">Score</th><th scope="col">Band</th><th scope="col" class="ds-num ps-hide">Since last run</th></tr></thead>
     <tbody>${list.map(({ p, s }) => {
-      const top = s.lost[0] ? CHECKS[s.lost[0].id].title : (s.missing.length ? `${s.missing.length} checks not tested` : 'Nothing losing points');
+      const top = s.score === null ? `Not scored: ${s.missing.length} checks not tested` : s.lost[0] ? CHECKS[s.lost[0].id].title : 'Nothing losing points';
       const move = s.score !== null && p.last !== null ? s.score - p.last : null;
       return `<tr data-p="${esc(p.name)}" tabindex="0" class="${p.name === sel ? 'sel' : ''}" aria-label="${esc(p.name)}, ${s.score ?? 'not scored'}">
-        <td><span class="ps-name">${esc(p.name)}</span><span class="ps-sub">${esc(p.chain)} · ${Math.round(s.coverage * 100)}% tested${s.cap ? ` · capped at ${s.cap}` : ''}</span><span class="ps-reason">${s.lost[0] ? 'Top reason: ' : ''}${esc(top)}</span></td>
+        <td><span class="ps-name">${esc(p.name)}</span><span class="ps-sub">${esc(p.chain)} · ${Math.round(s.coverage * 100)}% tested${s.cap ? ` · capped at ${s.cap}` : ''}</span><span class="ps-reason">${s.score !== null && s.lost[0] ? 'Top reason: ' : ''}${esc(top)}</span></td>
         <td class="ds-num"><b>${s.score ?? '–'}</b></td><td>${bandBadge(s.band)}</td>
         <td class="ds-num ps-hide">${move === null ? '<span class="desc">–</span>' : move === 0 ? 'No change' : `<span class="ds-delta ds-delta--${move > 0 ? 'good' : 'bad'}">${move > 0 ? '▲' : '▼'} ${Math.abs(move)}</span>`}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
 
 let open = null;
+function closeProcess() {
+  open = null; fixes.clear();
+  document.querySelectorAll('#ps-table tr[data-p]').forEach((tr) => { tr.classList.remove('sel'); tr.removeAttribute('aria-current'); });
+  const d = $('#ps-drawer'); if (d) d.innerHTML = '<p class="desc">Pick a process to open its score.</p>';
+}
 function openProcess(name) {
   const p = PROCESSES.find((x) => x.name === name);
   if (!p) { $('#ps-drawer').innerHTML = `<p>No sample process called ${esc(name)}.</p>`; return; }
   if (open !== name) fixes.clear();
   open = name;
-  document.querySelectorAll('#ps-table tr[data-p]').forEach((tr) => tr.classList.toggle('sel', tr.dataset.p === name));
+  document.querySelectorAll('#ps-table tr[data-p]').forEach((tr) => { const on = tr.dataset.p === name; tr.classList.toggle('sel', on); if (on) tr.setAttribute('aria-current', 'true'); else tr.removeAttribute('aria-current'); });
   const checks = processChecks(p, POLICY), s = scoreChecks(checks);
   const factor = (f) => {
     const cs = checks.filter((c) => c.factor === f.id);
@@ -278,12 +283,12 @@ function openProcess(name) {
   };
   const [handoffs, manual, approvals, noApi] = p.cx;
   $('#ps-drawer').innerHTML = `<div class="ps-dhead"><div><span class="ds-eyebrow">${esc(p.chain)} · sample</span><h3 class="ps-dtitle">${esc(p.name)}</h3></div>
-      <a class="ds-btn ds-btn--primary" href="#whatif/${encodeURIComponent(p.name)}">Plan a change</a></div>
+      ${POLICY[p.name] ? `<a class="ds-btn" href="#whatif/${encodeURIComponent(p.name)}">Plan a change</a>` : ''}</div>
     <div class="ps-gauge" id="ps-gauge"></div>
     <h4>Score factors</h4>
     <ul class="ps-factors">${FACTORS.map(factor).join('')}</ul>
     <h4>What is costing it points</h4>
-    <ol class="ps-reasons">${s.lost.slice(0, 4).map((l) => `<li><a href="#health/${encodeURIComponent(l.id)}" class="mono">${esc(l.id)}</a> ${esc(CHECKS[l.id].title)} <span class="desc">−${pts(l.points)} points</span></li>`).join('') || '<li class="desc">Nothing: every tested check is green.</li>'}</ol>
+    <ol class="ps-reasons">${s.lost.slice(0, 4).map((l) => `<li><a href="#health/${encodeURIComponent(l.id)}" class="mono">${esc(l.id)}</a> ${esc(CHECKS[l.id].title)} ${s.score === null ? '' : `<span class="desc">−${pts(l.points)} points</span>`}</li>`).join('') || '<li class="desc">Nothing: every tested check is green.</li>'}</ol>
     ${s.missing.length ? `<p class="ds-callout">Not scored: under 60% of this process's checks were tested. Missing: ${s.missing.map((m) => `<span class="mono">${esc(m)}</span>`).join(', ')}.</p>` : ''}
     <h4>Try a fix</h4>
     <p class="desc">Tick a check to see the score if it turned green. Nothing is changed anywhere.</p>
@@ -304,9 +309,9 @@ function renderSim() {
 }
 
 let first = true;
-registerView({ id: 'procscore', init: async () => renderPage(), route: async (arg) => {
+registerView({ id: 'procscore', label: 'Process scores', init: async () => renderPage(), route: async (arg) => {
   const wasFirst = first; first = false;
-  if (!arg) return;
+  if (!arg) { closeProcess(); return; }
   openProcess(arg);
   if (wasFirst || matchMedia('(max-width: 860px)').matches) $('#ps-drawer').scrollIntoView({ block: 'start' });
 } });
