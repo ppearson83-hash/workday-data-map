@@ -361,7 +361,7 @@ Personas: chro, employee, manager. From wishes: EMP-22, MGR-12, MGR-16, MGR-29. 
 
 ### MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks
 
-P1 · value 4 · effort M · research · status picked
+P1 · value 4 · effort M · research · status in_progress
 
 **Problem.** A manager asking who signs off the team's spend gets no answer for Finance: the approvers in the master knowledge base were read from one tenant and are rightly not published, and nobody has yet looked for them in documentation. Workday approval chains are set per tenant in the business process definition, so documentation can give the delivered default at best, and that has to be said on every row. Raised in backlog/INBOX.md by the thread 'Serve Finance from the map MCP'; it is the unmet half of AI-017 criterion 1 and what MAP-022's spend cards wait on.
 
