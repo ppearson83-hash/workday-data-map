@@ -558,7 +558,7 @@
     "INT-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-017",
@@ -726,6 +726,106 @@
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
    "status": "done"
+  },
+  {
+   "id": "PSA-023",
+   "title": "Least-privilege loader login for PSA loads from a tenant",
+   "type": "build",
+   "problem": "Tenant PSA loads are refused because no narrow loader login exists, so the PSA-016 loader only runs on recorded payloads.",
+   "outcome": "A dedicated loader role can insert and update only the PSA load tables, every use is logged, and tenant PSA loads run under it.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A loader role exists with rights on only the PSA load targets, following the HR-028 pattern",
+    "A leak test proves the loader cannot read pay, people or other modules' tables",
+    "Tenant PSA loads refuse to run under any other login",
+    "Every load is logged with who, when and row counts"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "in_progress"
+  },
+  {
+   "id": "PSA-024",
+   "title": "Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices",
+   "type": "build",
+   "problem": "The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.",
+   "outcome": "Rate cards, tasks, billable transactions and invoices load through the source map with rejects and a per-project reconciliation.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each of the four record types loads from recorded payloads through the source map",
+    "Rows match on external reference so a rerun does not duplicate",
+    "Rejects are listed with a reason",
+    "Reconciliation per project compares billed and invoiced totals with the source",
+    "The Workday rate card stays private and off the public site"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "picked"
+  },
+  {
+   "id": "PSA-025",
+   "title": "Record tenant payloads for the PSA load",
+   "type": "build",
+   "problem": "The PSA loader runs on recorded payloads, but nothing records them from a tenant yet.",
+   "outcome": "A recorder captures the PSA source payloads from a tenant into the private store, read-only, so loads can be replayed without the network.",
+   "personas": [
+    "cio",
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-07",
+    "CIO-02",
+    "CIO-15",
+    "CIO-19",
+    "CEO-16"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The recorder is read-only and acts as the signed-in person or the approved read-only service account",
+    "Payloads land only in the private capture store, never in the repository or on the public site",
+    "A replay with no network reproduces the same load result",
+    "Each run is logged"
+   ],
+   "depends_on": [
+    "PSA-016"
+   ],
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
+   "status": "proposed"
   }
  ]
 }

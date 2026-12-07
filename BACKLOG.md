@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-07 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+418 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4984,6 +4984,23 @@ P1 · value 4 · effort S · build · status done
 
 Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, HR-003. Evidence: backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004
 
+### PSA-023 Least-privilege loader login for PSA loads from a tenant
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** Tenant PSA loads are refused because no narrow loader login exists, so the PSA-016 loader only runs on recorded payloads.
+
+**Outcome.** A dedicated loader role can insert and update only the PSA load tables, every use is logged, and tenant PSA loads run under it.
+
+**Acceptance criteria**
+
+- [ ] A loader role exists with rights on only the PSA load targets, following the HR-028 pattern
+- [ ] A leak test proves the loader cannot read pay, people or other modules' tables
+- [ ] Tenant PSA loads refuse to run under any other login
+- [ ] Every load is logged with who, when and row counts
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
+
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
 P1 · value 3 · effort S · research · status done
@@ -5103,6 +5120,23 @@ P2 · value 3 · effort S · build · status done
 
 Personas: cfo, manager. From wishes: . Depends on: PSA-020. Evidence: blueprint/psa migration 0007 (PSA-020)
 
+### PSA-025 Record tenant payloads for the PSA load
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The PSA loader runs on recorded payloads, but nothing records them from a tenant yet.
+
+**Outcome.** A recorder captures the PSA source payloads from a tenant into the private store, read-only, so loads can be replayed without the network.
+
+**Acceptance criteria**
+
+- [ ] The recorder is read-only and acts as the signed-in person or the approved read-only service account
+- [ ] Payloads land only in the private capture store, never in the repository or on the public site
+- [ ] A replay with no network reproduces the same load result
+- [ ] Each run is logged
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
+
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
 P2 · value 3 · effort M · build · status done
@@ -5119,6 +5153,24 @@ P2 · value 3 · effort M · build · status done
 - [ ] Calendar-derived entries are marked with their source and can be removed in one action.
 
 Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. Evidence: psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)
+
+### PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices
+
+P2 · value 3 · effort M · build · status picked
+
+**Problem.** The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.
+
+**Outcome.** Rate cards, tasks, billable transactions and invoices load through the source map with rejects and a per-project reconciliation.
+
+**Acceptance criteria**
+
+- [ ] Each of the four record types loads from recorded payloads through the source map
+- [ ] Rows match on external reference so a rerun does not duplicate
+- [ ] Rejects are listed with a reason
+- [ ] Reconciliation per project compares billed and invoiced totals with the source
+- [ ] The Workday rate card stays private and off the public site
+
+Personas: cio, ceo, cfo. From wishes: CEO-07, CIO-02, CIO-15, CIO-19, CEO-16. Depends on: PSA-016. Evidence: psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)
 
 ### PSA-014 Draft contracts and rate cards, including from an uploaded SOW
 
@@ -5139,7 +5191,7 @@ Personas: cfo, ceo, caio. From wishes: CAIO-07, CFO-07, CEO-03. Depends on: PSA-
 
 ### PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation
 
-P3 · value 4 · effort L · build · status in_progress
+P3 · value 4 · effort L · build · status done
 
 **Problem.** Leadership will not commit to a cutover date without evidence that open contracts, work in progress and invoices arrive intact. Iteration 2 adds two constraints: the extracts should come from the integration engine, not a second mapping tool, and the first use is running PSA alongside Workday, not a cutover.
 

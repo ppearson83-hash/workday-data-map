@@ -85,7 +85,9 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | in_progress | yes |
+| 1 | PSA-023 Least-privilege loader login for PSA loads from a tenant | P1 | in_progress | yes |
+| 2 | PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices | P2 | picked | yes |
+| 3 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
 
 ## Tenant health
 

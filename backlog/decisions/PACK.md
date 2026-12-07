@@ -52,12 +52,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
-### Real PSA data for migration tests (psa#2)
-- **Blocks 1** (1 directly: PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
-
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 0** (0 directly: none)
