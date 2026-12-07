@@ -18,7 +18,7 @@ const sysId = () => (++seq).toString(16).padStart(32, 'a');
 function fakeInstance({ users = [], fail = {}, throttleOnce = false, capLimit = 0, expireOnce = false, noTotal = false } = {}) {
   const db = users.map(u => ({ sys_id: sysId(), active: 'true', ...u })), log = [];
   let throttled = !throttleOnce, tokens = 0, expired = !expireOnce;
-  const res = (status, body, headers = {}) => ({ ok: status < 400, status, headers: new Map(Object.entries(headers)), json: async () => body, text: async () => (body == null ? '' : JSON.stringify(body)) });
+  const res = (status, body, headers = {}) => ({ ok: status < 400, status, headers: new Headers(headers), json: async () => body, text: async () => (body == null ? '' : JSON.stringify(body)) });
   const asStrings = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null ? '' : String(v)]));
   const ours = r => r.employee_number != null && r.employee_number !== '';
   const fetch = async (url, init = {}) => {
@@ -194,4 +194,19 @@ test('a sys_id from the instance that is not 32 hex characters is never put in a
   assert.ok(!fake.log.some(l => l.startsWith('PATCH')));
   assert.deepEqual([plainSysId('a'.repeat(32)), plainSysId('A'.repeat(32)), plainSysId('a'.repeat(31))], [true, false, false]);
   assert.deepEqual(fromServiceNow({ sys_id: 'x', employee_number: '1', active: 'false', password: 'never' }), { employee_number: '1', user_name: undefined, first_name: undefined, last_name: undefined, email: undefined, title: undefined, active: false, id: 'x' });
+});
+
+test('a worker number on two users is refused, not written to one of them; keys read back are trimmed', async () => {
+  const fake = fakeInstance({ users: [
+    { user_name: 'a1', employee_number: '21001', last_name: 'Lin' }, { user_name: 'a2', employee_number: '21001', last_name: 'Lin' },
+    { user_name: 'kofi@example.test', employee_number: ' 21003', last_name: 'Mensah', email: 'kofi@example.test', active: 'true' }] });
+  const a = servicenow(client(fake));
+  const p = await a.plan(employee, [staged[0], staged[2]]);
+  assert.deepEqual(p.rejects.map(r => r.code), ['duplicate_in_target']);
+  assert.deepEqual([p.counts.reject, p.counts.create, p.actions.map(x => x.key)], [1, 0, ['21003']]);
+  assert.equal(p.actions[0].action, 'skip', 'the trimmed key matched, so no duplicate is created');
+  // With no X-Total-Count from a real Headers object, paging still walks past the first page.
+  const many = Array.from({ length: 5 }, (_, i) => ({ user_name: `u${i}`, employee_number: `9${i}` }));
+  assert.equal((await client(fakeInstance({ users: many, noTotal: true })).listUsers()).length, 5);
+  assert.equal(await client(fakeInstance({ users: many, noTotal: true })).countUsers(), null);
 });
