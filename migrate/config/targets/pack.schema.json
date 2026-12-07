@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "migrate/config/targets/pack.schema.json",
+  "title": "Prebuilt connector pack (INT-037)",
+  "description": "One file per target system. The adapter in migrate/src/targets/<target>.js reads it. migrate/src/packs.js validatePack checks this shape plus the rules a schema cannot: every source is a staged blueprint column of that entity, the key is a mapped field, and the people scope names this target.",
+  "type": "object",
+  "required": ["target", "name", "status", "api", "auth", "test_org", "entities", "cannot", "people_scope"],
+  "properties": {
+    "target": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$", "description": "The adapter's name, also people_scope.target" },
+    "name": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["built", "live"], "description": "live once a real test org has been loaded and reconciled" },
+    "api": { "type": "string", "minLength": 1 },
+    "auth": {
+      "type": "object", "required": ["kind", "settings", "secrets"],
+      "properties": { "kind": { "type": "string" }, "settings": { "type": "array", "items": { "type": "string" } }, "secrets": { "type": "array", "items": { "type": "string" } } }
+    },
+    "test_org": { "type": "string", "minLength": 1, "description": "The free org or server that proves the connector" },
+    "setup": { "type": "array", "items": { "type": "object", "required": ["object", "field", "why"] } },
+    "crosswalks": { "type": "object" },
+    "entities": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "label", "target", "staging_fields"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "target": { "type": "object", "required": ["resource", "key"] },
+          "staging_fields": {
+            "type": "array", "minItems": 1,
+            "items": { "type": "object", "required": ["dst", "src"], "properties": { "dst": { "type": "string" }, "src": { "type": "string" }, "ops": { "type": "array" }, "omit_empty": { "type": "boolean" } } }
+          }
+        }
+      }
+    },
+    "cannot": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "people_scope": { "type": "object", "required": ["target", "recipient", "purpose", "allowed_classes", "entities", "sign_off"] }
+  }
+}

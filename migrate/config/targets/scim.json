@@ -2,8 +2,20 @@
   "_about": "INT-041: the generic SCIM 2.0 connector. One pack for any app that provisions users over SCIM 2.0 (RFC 7643/7644): workers become SCIM Users, matched on externalId (the Workday worker number). The adapter is migrate/src/targets/scim.js; it writes only the attributes listed here.",
   "target": "scim",
   "name": "SCIM 2.0 app",
+  "status": "built",
   "api": "SCIM 2.0 /Users (RFC 7644): list with startIndex and count, POST to create, PATCH replace to update",
-  "auth": "A bearer token the app issues for SCIM provisioning (SCIM_TOKEN), sent only to hosts on SCIM_ALLOWED_HOSTS",
+  "auth": {
+    "kind": "bearer_token",
+    "app": "A provisioning token the app issues for SCIM",
+    "settings": [
+      "SCIM_BASE_URL",
+      "SCIM_ALLOWED_HOSTS"
+    ],
+    "secrets": [
+      "SCIM_TOKEN"
+    ]
+  },
+  "test_org": "Any app with SCIM 2.0 provisioning; the tests use a fake SCIM server",
   "page_size": 100,
   "entities": [
     {
