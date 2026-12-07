@@ -1,0 +1,94 @@
+# Load contracts, projects and time from Workday and reconcile them (PSA-016)
+
+One company's customers, contracts, contract lines, projects and approved time go from Workday into PSA, and a
+reconciliation shows per project that nothing was lost. It reruns weekly as a shadow of Workday until cutover.
+
+```
+recorded Workday responses ──(extract.py: engine, source map)──> staging run ──(load.py)──> PSA ──(reconcile.py)──> report
+Get_Customers, Get_Customer_Contracts,      manifest.json, payloads.json,
+Get_Projects, PSA_Project_Time (RaaS)        core/party, psa/*.parquet
+```
+
+## Run it
+
+```bash
+# 1. extract: recorded responses -> staging run (the fixture's, or a recording kept under /mnt/project-files/)
+python3 blueprint/psa/load/extract.py --payloads blueprint/psa/load/fixture/payloads --out /tmp/psa-load/run \
+    --run-id psa-load-demo --as-of 2026-11-30
+# 2. load: a dry run first (everything runs and is counted, then rolled back), then --apply
+python3 blueprint/psa/load/load.py --run /tmp/psa-load/run --out /tmp/psa-load/out --run-by "<your name>" -d <db>
+python3 blueprint/psa/load/load.py --run /tmp/psa-load/run --out /tmp/psa-load/out --run-by "<your name>" --apply -d <db>
+# 3. reconcile against Workday's totals for the same as-of date
+python3 blueprint/psa/load/reconcile.py --controls blueprint/psa/load/fixture/controls.csv --out /tmp/psa-load/out \
+    [--explained explained.csv] -d <db>
+```
+
+The database needs the core with its Workday ids for the company and workers (the HR load, HR-008, leaves them in
+`external_ref`) and the PSA migrations. For the fixture: `blueprint/core/migrate.sh`, `blueprint/core/seed.sh`,
+`blueprint/psa/migrate.sh`, then `psql -f blueprint/psa/load/fixture/workday_ids.sql`.
+
+## The extract
+
+`extract.py` reads each column's Workday field from the PSA-015 source map (`../source_map/source_map.csv`: a web
+service response path, or a custom report field) and writes each table with the integration engine's
+`write_staging` (`engine/ie/target_table.py`), the writer every migration extract uses, so the run meets the staging
+contract and `staging/validate.py` checks it. Its own rules, in one place in the file:
+
+| Rule | Why |
+|---|---|
+| A row's id is its Workday id (WID, printed as a uuid); a contract line, which has no reference of its own in `Get_Customer_Contracts`, gets a uuid5 of the contract WID and line number. | Stable ids across weekly runs. |
+| References hold the referenced WID. | The loader maps them through `external_ref`; a WID is never trusted as an id. |
+| Each row keeps `attributes.workday_id` and `attributes.workday_record` (file and element path), and `payloads.json` lists each payload's sha256. | Every loaded row traces back to the staged payload. |
+| Text from a reference is its first non-WID ID, decoded by `values.csv`. | Workday IDs (`Net_30`, `Time_and_Materials`) are not PSA codes. |
+| Customers become core `party` rows with the customer role (Finance owns party). | PSA-021 keys customers on party. |
+| Contracts are requested with `Contract_Status = Approved` and load approved. | The response carries no status. |
+| Only time Workday has approved loads (as `source = 'import'`); the rest is counted in `extract_summary.json` and loads the week after Workday approves it. | PSA must not run a second approval of Workday's time. |
+| A NOT NULL column with nothing from Workday takes the default the source map names. | |
+
+Four source map rows were set by hand for this (`../source_map/overrides.csv`): `project.code` from
+`Workday_Project_ID`, `contract_line.line_type` and `.project_id` from the line's type and billable project, and
+`customer_account.party_id` from the customer's own reference.
+
+## The loader
+
+| Step | What happens |
+|---|---|
+| Check | `staging/validate.py` (manifest, rows, sha256, columns). A run whose source is not `synthetic:` is refused: tenant runs load once a PSA loader login with only the rights it needs exists, as HR-028 gave HR. |
+| Batch | One transaction under an advisory lock, in a `load_batch` naming who ran it; every insert, update and new Workday id is listed in `load_batch_row`. |
+| Match | On the Workday id in `external_ref` (objects `customer`, `customer_contract`, `customer_contract_line`, `project`, `time_block`). A second run updates in place and never duplicates; a new row gets its `external_ref` row. |
+| References | Through `external_ref`: this run's rows, or `company`, `worker` (a person; a time block's worker books to that person's primary employment), `employment`, `project_task`, `project_role` already in the target. Not found rejects the row, and rows that need it fall out in load order: party, customer account, contract, project, contract line, time. |
+| Write | Only the columns the source map fills (plus the rule columns above); keys the application added to `attributes` are kept. Approved time is billed by the usual trigger (on hold until rates load). A row the database refuses is rejected with its SQLSTATE and message, values masked. Approved time that Workday later changes is refused this way: a correction is a new entry. |
+| Output | `rejects.csv` (table, staging key, Workday id, reason) and `load_report.json` (counts per table: inserted, updated, unchanged, rejected). Nothing is dropped silently. |
+
+## The reconciliation
+
+`controls.csv` is Workday's side, from a Workday report for the same as-of date (no header): `metric,key,value`,
+keyed by the project's WID, with `open_contract_value`, `unbilled_hours`, `unbilled_amount` and
+`open_invoice_amount`. The PSA side is read for every project with a Workday id. Every metric and project goes to
+`reconciliation.csv` with source, target and difference, and every non-zero difference is printed.
+`explained.csv` (`metric,key,reason`, one line per key, no wildcards) records the ones someone has investigated; the
+run exits 1 while any is unexplained. The report holds totals, WIDs and project codes, never names.
+
+On the fixture it finds three differences, on purpose: the 5 hours of a worker who is in no target (rejected), and
+the unbilled amounts, because rate cards are not in this slice, so loaded time is on hold at 0 until it is priced.
+
+## The fixture
+
+`fixture/payloads/` are made-up recorded responses (2 customers, 2 contracts, 3 lines, 2 projects, 7 time blocks:
+5 approved, 1 submitted, 1 for a worker in no target). `fixture/workday_ids.sql` gives the core seed's company and
+three workers the WIDs the payloads use. `fixture/controls.csv` is Workday's side for them. The tests are
+`blueprint/psa/tests/test_psa_load.py`.
+
+## Rules
+
+- A staging run, rejects file or report built from tenant data stays under `/mnt/project-files/`, never in this
+  repository (SEC-003). Reading from Workday is the engine's job, as the signed-in person (SEC-001); the loader never
+  talks to Workday.
+
+## Not in this slice
+
+- Rate cards, tasks, roles, budgets, billable transactions and invoices (the reconciliation already reports open
+  invoices, so a tenant with open invoices shows them as differences until they load).
+- A least-privilege PSA loader login; until then only synthetic runs load.
+- The recorder that writes these payload files from a live tenant session, and the RaaS report definitions in the
+  tenant (`../source_map/raas_reports.csv` has the proposals).

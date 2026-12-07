@@ -71,7 +71,7 @@
       "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
     },
     "blueprint/psa/": {
-      "sha256": "7a7f82fd84e5c86bf0950962f686cd71b2be7e8c786ceeb37ddd7fd60c293f4d",
+      "sha256": "6a617c249cf31f382fe3301fab43143086a0354d46fdb37a9565c9f5bcd69e1c",
       "note": "Rendered into data/blueprint/psa.json (pipeline/blueprint.py)"
     },
     "api_fields/": {
