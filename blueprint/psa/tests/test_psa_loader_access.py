@@ -1,0 +1,161 @@
+"""PSA-023: the least-privilege PSA loader login. A login granted core_loader and psa_loader loads a tenant run through
+psa_load_stage and psa_load_apply and nothing else: no table rights, no other tables or columns, no rows the
+application created, and approved time always as an import.
+
+    PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/psa/tests/test_psa_loader_access.py -q
+Skipped when no Postgres server answers.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+LOAD = ROOT / 'blueprint' / 'psa' / 'load'
+PASSWORD = 'psa023-test-only'
+
+
+def _server_answers():
+    try:
+        return subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', 'select 1'], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+pytestmark = pytest.mark.skipif(not _server_answers(), reason='needs a Postgres server (psql could not connect)')
+
+
+def as_login(user):
+    # Test logins get a password, so the tests also run where Postgres asks for one over TCP.
+    return {**os.environ, 'PGPASSWORD': PASSWORD} if user else None
+
+
+def psql(db, sql, user=None, check=True):
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *(['-U', user] if user else []),
+                        '-d', db, '-f', '-'], input=sql, capture_output=True, text=True, env=as_login(user))
+    if check:
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+    return r
+
+
+def refused(r, words='permission denied'):
+    assert r.returncode != 0 and words in r.stderr, r.stderr or r.stdout
+
+
+def load(env, run, out, user, apply=True):
+    return subprocess.run([sys.executable, str(LOAD / 'load.py'), '--run', str(run), '--out', str(out), '--run-by', 'test',
+                           *(['--apply'] if apply else []), *(['-U', user] if user else []), '-d', env['db']],
+                          capture_output=True, text=True, env=as_login(user))
+
+
+def in_batch(sql):
+    """sql run inside an open load batch, rolled back."""
+    return f"begin; select core_open_load_batch('test', 'psa-023 test') is not null;\n{sql};\nrollback;"
+
+
+@pytest.fixture(scope='module')
+def env(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp('psa023')
+    tag = uuid.uuid4().hex[:8]
+    db, loader, app = f'psa023_{tag}', f'psa023_load_{tag}', f'psa023_app_{tag}'
+    subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {db}'], check=True, capture_output=True)
+    try:
+        for script in ('core/migrate.sh', 'core/seed.sh', 'psa/migrate.sh'):
+            subprocess.run(['bash', str(ROOT / 'blueprint' / script), '-d', db], check=True, capture_output=True)
+        subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', str(LOAD / 'fixture' / 'workday_ids.sql')],
+                       check=True, capture_output=True)
+        psql(db, f"""create role {loader} login password '{PASSWORD}'; grant core_loader, psa_loader to {loader};
+                     create role {app} login password '{PASSWORD}'; grant core_app to {app};""")
+        # a copy of the fixture outside the repository reads as a recording: a tenant run, as far as the loader knows
+        payloads = tmp / 'payloads'
+        shutil.copytree(LOAD / 'fixture' / 'payloads', payloads)
+        r = subprocess.run([sys.executable, str(LOAD / 'extract.py'), '--payloads', str(payloads), '--out', str(tmp / 'run'),
+                            '--run-id', 'psa023', '--as-of', '2026-11-30'], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert json.loads((tmp / 'run' / 'manifest.json').read_text())['schemas']['psa']['source'].startswith('recorded:')
+        yield {'db': db, 'loader': loader, 'app': app, 'run': tmp / 'run', 'tmp': tmp}
+    finally:
+        subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {db} with (force)'], capture_output=True)
+        subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {loader}', '-c', f'drop role if exists {app}'],
+                       capture_output=True)
+
+
+def test_the_database_constant_matches_the_loader_and_the_source_map(env):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('psa_load_load_023', LOAD / 'load.py')
+    loader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loader)
+    cfg = json.loads(psql(env['db'], 'select psa.psa_load_config()'))
+    assert cfg['order'] == loader.ORDER
+    for t in loader.ORDER:
+        qual, key, own, refs, _, ins = loader.TABLES[t]
+        c = cfg['tables'][t]
+        assert (c['qual'], c['key'], c['own'], c['refs'], c['insert_only']) == (qual, key, own, refs, ins), t
+        assert c['cols'] == loader.mapped_columns(t), t
+
+
+def test_a_tenant_run_loads_as_the_loader_login_and_reruns_unchanged(env):
+    first = load(env, env['run'], env['tmp'] / 'one', env['loader'])
+    assert first.returncode == 0, first.stderr
+    rep = json.loads(first.stdout)
+    assert rep['tables']['project'] == {'inserted': 2} and rep['tables']['time_entry'] == {'inserted': 5, 'rejected': 1}
+    assert psql(env['db'], "select string_agg(distinct source, ',') from psa.time_entry") == 'import'
+    assert psql(env['db'], "select count(*) from psa.billable_transaction") == '5'
+    second = json.loads(load(env, env['run'], env['tmp'] / 'two', env['loader']).stdout)
+    assert all(set(v) <= {'unchanged', 'rejected'} for v in second['tables'].values()), second
+    # every write is listed against the loader's batch
+    assert psql(env['db'], f"""select count(*) from load_batch_row r join load_batch b on b.id = r.load_batch_id
+                               where b.db_login = '{env['loader']}' and r.op = 'insert'""") == '16'
+
+
+def test_the_owner_and_an_application_login_may_not_load_a_tenant_run(env):
+    for user in (None, env['app']):
+        r = load(env, env['run'], env['tmp'] / 'x', user)
+        assert r.returncode != 0 and 'not synthetic' in r.stderr, (user, r.stderr)
+
+
+def test_the_loader_has_no_table_rights(env):
+    for sql in ('select count(*) from psa.project', 'select count(*) from person', 'select count(*) from psa.customer_account',
+                "insert into psa.time_entry (employment_id, work_date, hours, status, source) "
+                "select id, current_date, 1, 'approved', 'import' from employment limit 1",
+                "update party set name = 'x'", "insert into external_ref (system, object, external_id, internal_id) "
+                "values ('workday', 'project', 'ff', gen_random_uuid())",
+                'select count(*) from load_batch_row', 'select psa.psa_load_wd(\'project\', \'x\')'):
+        refused(psql(env['db'], sql, user=env['loader'], check=False))
+
+
+def test_the_functions_need_a_loader_with_a_batch_and_an_allowed_table(env):
+    refused(psql(env['db'], "select psa.psa_load_apply()", user=env['loader'], check=False), 'open a load batch first')
+    refused(psql(env['db'], in_batch("select psa.psa_load_stage('person', '[]')"), user=env['loader'], check=False),
+            'not a table a PSA load writes')
+    refused(psql(env['db'], "select psa.psa_load_stage('project', '[]')", user=env['app'], check=False))
+    refused(psql(env['db'], "select psa.psa_load_apply()", user=env['app'], check=False))
+
+
+def test_a_load_cannot_take_or_change_a_row_the_application_created(env):
+    app_project = psql(env['db'], """insert into psa.project (code, name, company_id)
+        select 'APP-1', 'Application project', id from company where code = 'DEMO-UK' returning id""").splitlines()[0]
+    row = {'id': app_project, 'code': 'APP-1', 'name': 'Taken over', 'company_id': 'c0a10000-0000-0000-0000-000000000002',
+           'attributes': json.dumps({'workday_id': 'dd0000000000000000000000000000ff'})}
+    time = {'id': str(uuid.uuid4()), 'employment_id': 'b0b00000-0000-0000-0000-000000000001', 'work_date': '2026-11-06',
+            'hours': '2', 'status': 'approved', 'source': 'manual', 'time_type': 'project', 'is_billable': 'false',
+            'attributes': json.dumps({'workday_id': 'ee0000000000000000000000000000aa'}), 'created_at': '1999-01-01'}
+    # committed, as a real load would be; the owner then checks what landed
+    out = psql(env['db'], f"""begin; select core_open_load_batch('test', 'psa-023 test') is not null;
+                              select psa.psa_load_stage('project', '{json.dumps([row])}');
+                              select psa.psa_load_stage('time_entry', '{json.dumps([time])}');
+                              select psa.psa_load_apply();
+                              select core_close_load_batch() is not null; commit;""", user=env['loader'])
+    result = json.loads(next(x for x in out.splitlines() if x.startswith('{')))
+    by_table = {r['tbl']: r for r in result['rows']}
+    assert by_table['project']['outcome'] == 'rejected' and by_table['project']['reason'].startswith('23505')
+    assert by_table['time_entry']['outcome'] == 'inserted'
+    landed = psql(env['db'], f"select source || ' ' || created_at::date from psa.time_entry where id = '{time['id']}'")
+    assert landed.startswith('import ') and not landed.endswith('1999-01-01')   # source forced, stamps not taken
+    assert psql(env['db'], f"select name from psa.project where id = '{app_project}'") == 'Application project'
