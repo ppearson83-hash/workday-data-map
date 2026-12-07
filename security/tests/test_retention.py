@@ -37,3 +37,18 @@ def test_every_row_has_a_period_an_action_and_a_basis():
 
 def test_the_decision_record_names_the_schedule():
     assert 'security/privacy/retention.csv' in DECISION.read_text()
+
+
+def test_the_erasure_hold_uses_the_scheduled_employment_period():
+    """core 0067 holds a leaver for core_retention_employment_years(); it must match the schedule's employment row."""
+    years = {r['class']: r['period'] for r in rows() if r['subject'] == 'employee'}['employment']
+    sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0067_person_erasure.sql').read_text()
+    assert f"core_retention_employment_years() returns int language sql immutable as $$ select {years.split()[0]} $$" in sql
+
+
+def test_the_candidate_hold_uses_the_scheduled_candidate_period():
+    """core 0067 holds a rejected candidate for core_retention_candidate_months(); it must match the candidate row."""
+    period = {r['subject']: r['period'] for r in rows()}['candidate']
+    assert period.endswith(' months'), period
+    sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0067_person_erasure.sql').read_text()
+    assert f"core_retention_candidate_months() returns int language sql immutable as $$ select {period.split()[0]} $$" in sql

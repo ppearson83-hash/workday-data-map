@@ -5,7 +5,8 @@
 
 Each line is one link: seq, log, row_id, text_version, prev_hash, row_hash and the row's canonical text (the exact
 text the hash covers), so security/audit/verify_chain.py --export <dir> checks it with no database. The manifest
-(manifest.json) names the range, the hash before it (start_prev_hash), the head hash and each segment's sha256.
+(manifest.json) names the range, the hash before it (start_prev_hash), the head hash, each segment's sha256 and the
+erasure register (SEC-011: ids, dates and counts, so an erasure is on record outside the database).
 
 By default an export starts after the last one recorded in audit_export_mark; --full starts at seq 1. With --mark it
 records this export through core_audit_export_mark (execute: core_audit_export), which checks the head is the
@@ -20,7 +21,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from verify_chain import FORMAT, GENESIS, Walker, Broken, links_sql, psql_lines  # noqa: E402
+from verify_chain import FORMAT, GENESIS, REGISTER_SQL, Walker, Broken, ident, links_sql, psql_lines  # noqa: E402
 
 LAST_MARK_SQL = "select json_build_object('seq', m.through_seq, 'hash', encode(m.head_hash, 'hex')) " \
                 "from audit_export_mark m order by m.through_seq desc, m.id desc limit 1"
@@ -61,8 +62,12 @@ def export(db, out, full=False, segment_rows=50000, mark=False):
         seg['through_seq'] = link['seq']
     if f is not None:
         close()
+    # The erasure register goes with every export (ids, dates and counts, never a name), so an erasure is on record
+    # outside the database; the verifier checks it against the chained erasure events.
+    erasures = [json.loads(line)['register'] for line in psql_lines(db, REGISTER_SQL.format(s=ident('public')))]
+    w.finish(erasures)
     manifest = {'format': FORMAT, 'from_seq': after + 1, 'through_seq': w.seq, 'start_prev_hash': prev,
-                'head_hash': w.head, 'rows': w.count, 'segments': segments}
+                'head_hash': w.head, 'rows': w.count, 'segments': segments, 'erasures': erasures}
     body = json.dumps(manifest, indent=1, sort_keys=True) + '\n'
     with open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8') as g:
         g.write(body)
