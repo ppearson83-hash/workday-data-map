@@ -230,7 +230,11 @@ def test_an_approved_cycle_becomes_one_pay_change_event_per_changed_line(w):
     assert w.val(f"select hr_rebuildable('{emp(44)}')") == 't'
     ev44 = next(e['id'] for e in evs if e['subject_id'] == emp(44))
     assert 'that you may rescind' in w.as_(6, f"select hr_rescind({ev44}, 'test');").stderr
-    w.ok(7, f"select hr_rescind({ev44}, 'Entered against the wrong person', false);")
+    out = json.loads(w.ok(7, f"select hr_rescind({ev44}, 'Entered against the wrong person', false);"))
+    # HR-032: an HR partner other than the requester approves undoing pay.
+    who = out['route'][0]['assignee_person_id']
+    assert out['needs_approval'] and who != pid(7)
+    w.decide(next(k for k in range(1, 100) if pid(k) == who), w.task(out['bp_instance_id'], 'pay_review'))
     assert base_pay(w, 44).startswith('49500.00 ') and ', ' not in base_pay(w, 44)
 
 
