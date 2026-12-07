@@ -1,0 +1,77 @@
+{
+ "note": "Synthetic recorded responses for the PSA load fixture (PSA-024). Every name, id, rate and amount is made up; nothing comes from a tenant.",
+ "operation": "Revenue_Management.Get_Contract_Rate_Sheets",
+ "request": {},
+ "pages": [
+  {
+   "Response_Data": {
+    "Contract_Rate_Sheet": [
+     {
+      "Contract_Rate_Sheet_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "7a000000000000000000000000000001"
+        },
+        {
+         "type": "Contract_Rate_Sheet_ID",
+         "value": "RS-9001"
+        }
+       ]
+      },
+      "Contract_Rate_Sheet_Data": {
+       "Contract_Rate_Sheet_Name": "Harbourline time and materials rates (synthetic)",
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Effective_Date": "2026-09-01",
+       "Rate_Sheet_Line_Data": [
+        {
+         "Line_Number": "1",
+         "Worker_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "b0b00000000000000000000000000001"
+           }
+          ]
+         },
+         "Rate": "150.00"
+        },
+        {
+         "Line_Number": "2",
+         "Worker_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "b0b00000000000000000000000000002"
+           }
+          ]
+         },
+         "Rate": "150.00"
+        },
+        {
+         "Line_Number": "3",
+         "Worker_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "b0b00000000000000000000000000003"
+           }
+          ]
+         },
+         "Rate": "150.00"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

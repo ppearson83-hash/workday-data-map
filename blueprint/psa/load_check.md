@@ -58,9 +58,10 @@ applied 0020_expense_capture
 applied 0021_contract_from_document
 applied 0022_expense_receipt_store
 applied 0023_psa_loader
-psa migrations: 23 applied, 23 in total
+applied 0024_psa_load_slice2
+psa migrations: 24 applied, 24 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 23 in total
+psa migrations: 0 applied, 24 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -162,7 +163,7 @@ worker_number | preferred_name | project | role | bill_rate | cost_rate | margin
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-146 passed
+149 passed
 ```
 
 ```

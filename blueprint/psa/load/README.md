@@ -1,12 +1,15 @@
-# Load contracts, projects and time from Workday and reconcile them (PSA-016)
+# Load contracts, projects, time and billing from Workday and reconcile them (PSA-016, PSA-024)
 
-One company's customers, contracts, contract lines, projects and approved time go from Workday into PSA, and a
-reconciliation shows per project that nothing was lost. It reruns weekly as a shadow of Workday until cutover.
+One company's customers, contracts, contract lines, projects, rate cards, tasks, approved time, invoices and billable
+transactions go from Workday into PSA, and a reconciliation shows per project that nothing was lost. It reruns weekly as a shadow of Workday until cutover.
 
 ```
 recorded Workday responses ──(extract.py: engine, source map)──> staging run ──(load.py)──> PSA ──(reconcile.py)──> report
 Get_Customers, Get_Customer_Contracts,      manifest.json, payloads.json,
-Get_Projects, PSA_Project_Time (RaaS)        core/party, psa/*.parquet
+Get_Projects, Get_Contract_Rate_Sheets,     core/party, psa/*.parquet
+Get_Project_Plans, Get_Customer_Invoices,
+PSA_Project_Time, PSA_Billable_Transactions,
+PSA_Invoice_Proposals (RaaS)
 ```
 
 ## Run it
@@ -55,10 +58,27 @@ Four source map rows were set by hand for this (`../source_map/overrides.csv`): 
 |---|---|
 | Check | `staging/validate.py` (manifest, rows, sha256, columns). A run whose source is not `synthetic:` loads only as a PSA loader login (below); the owner may load synthetic runs. |
 | Batch | One transaction under an advisory lock, in a `load_batch` naming who ran it. The whole run goes to the database as one JSON argument of `psa_load_apply` (PSA migration 0023), which holds the tables, columns and references a load may write as a constant. Every insert, update and new Workday id is listed in `load_batch_row`. |
-| Match | On the Workday id in `external_ref` (objects `customer`, `customer_contract`, `customer_contract_line`, `project`, `time_block`). A second run updates in place and never duplicates; a new row gets its `external_ref` row. |
+| Match | On the Workday id in `external_ref` (objects `customer`, `customer_contract`, `customer_contract_line`, `project`, `rate_sheet`, `rate_sheet_line`, `project_task`, `time_block`, `customer_invoice`, `customer_invoice_line`, `billing_line`, `invoice_application`); a billing line for time is matched to PSA's own billable row (below). A second run updates in place and never duplicates; a new row gets its `external_ref` row. |
 | References | Through `external_ref`: this run's rows, or `company`, `worker` (a person; a time block's worker books to that person's primary employment), `employment`, `project_task`, `project_role` already in the target. Not found rejects the row, and rows that need it fall out in load order: party, customer account, contract, project, contract line, time. A contract or project needs its customer's PSA account, so a rejected account rejects them. A Workday id whose target row was removed is rejected, never reported unchanged. |
 | Write | Only the columns the source map fills (plus the rule columns above); keys the application added to `attributes` are kept. Approved time is billed by the usual trigger (on hold until rates load). A row the database refuses is rejected with its SQLSTATE and message, values masked. Approved time that Workday later changes is refused this way: a correction is a new entry. |
 | Output | `rejects.csv` (table, staging key, Workday id, reason) and `load_report.json` (counts per table: inserted, updated, unchanged, rejected). Nothing is dropped silently. |
+
+## Billing, rate cards and invoices (PSA-024, PSA migration 0024)
+
+| Rule | Why |
+|---|---|
+| Rate sheets and their lines load before contract lines and time; a time and materials line names its rate sheet. | Approved time is priced as PSA bills it (the usual trigger), and a priced billable row never changes, so the rate must be there first. |
+| A billing line for time (its `Time_Block`) is **matched** to the billable row PSA made for that time block and gets the billing line's Workday id; it is never inserted again. | One billable row per cost row (`ux_btxn_ptxn`); PSA is the billing record after cutover. |
+| A matched row's quantity and amount must agree with Workday's; a difference is rejected (`Workday and PSA differ on quantity, amount`), never forced. | The priced row never changes; a difference is a rate to check, not a value to overwrite. |
+| A load moves a billable row's status only to `invoiced`, with the invoice line Workday invoiced it on. Workday's holds and write-offs are rejected for a person to repeat in PSA. | Holds, releases and write-offs are a person's decision with a reason (`billable_action`). |
+| A billing line with no time block (a fixed fee or milestone) is inserted as Workday has it. | Nothing in PSA made it. |
+| Invoices load as Workday has them; their lines and the applications (invoice line to billing line) are written once. A later run changes only an invoice's status, within the steps `invoice_guard` allows. | Approved invoices never change in PSA. Invoices from Workday do not post to the ledger from here: the ledger history moves with the Finance migration. |
+| Contract line references on invoice and billing lines are left empty unless they resolve: Workday names a contract line by its own WID, which `Get_Customer_Contracts` does not return (PSA keys lines by contract and line number). | Confirm against a live response before go-live. |
+
+Hand-set source map rows for this slice are in `../source_map/overrides.csv` (PSA-024); the rate sheet and task field
+names are named for the fixture and marked to confirm against a live response. **The Workday rate card is not public**:
+a tenant's rate sheets, its staging run, rejects and reports stay under `/mnt/project-files/` (SEC-003). The
+fixture's rates are made up.
 
 ## The loader login (PSA-023)
 
@@ -88,13 +108,14 @@ keyed by the project's WID, with `open_contract_value`, `unbilled_hours`, `unbil
 `explained.csv` (`metric,key,reason`, one line per key, no wildcards) records the ones someone has investigated; the
 run exits 1 while any is unexplained. The report holds totals, WIDs and project codes, never names.
 
-On the fixture it finds three differences, on purpose: the 5 hours of a worker who is in no target (rejected), and
-the unbilled amounts, because rate cards are not in this slice, so loaded time is on hold at 0 until it is priced.
+On the fixture it finds two differences, on purpose: the 5 hours of a worker who is in no target (rejected), and
+their 750 unbilled. Everything else, priced time, the invoiced time and the invoiced fixed fee, agrees.
 
 ## The fixture
 
 `fixture/payloads/` are made-up recorded responses (2 customers, 2 contracts, 3 lines, 2 projects, 7 time blocks:
-5 approved, 1 submitted, 1 for a worker in no target). `fixture/workday_ids.sql` gives the core seed's company and
+5 approved, 1 submitted, 1 for a worker in no target; 1 rate sheet with 3 worker rates, 2 tasks, 1 approved invoice
+with 2 lines, 7 billing lines: 5 for time, 1 for the worker in no target, 1 fixed fee; 2 invoice applications). `fixture/workday_ids.sql` gives the core seed's company and
 three workers the WIDs the payloads use. `fixture/controls.csv` is Workday's side for them. The tests are
 `blueprint/psa/tests/test_psa_load.py`.
 
@@ -106,7 +127,9 @@ three workers the WIDs the payloads use. `fixture/controls.csv` is Workday's sid
 
 ## Not in this slice
 
-- Rate cards, tasks, roles, budgets, billable transactions and invoices (the reconciliation already reports open
-  invoices, so a tenant with open invoices shows them as differences until they load).
+- Project roles, phases, budgets, expenses and payments (an invoice's payment status loads once and follows Finance's
+  cash application after that).
+- Repricing time that an earlier run loaded on hold before its rate sheet existed (PSA-016 runs): a priced row never
+  changes, so those billing lines are rejected as priced differently until PSA can reprice held time.
 - The recorder that writes these payload files from a live tenant session, and the RaaS report definitions in the
   tenant (`../source_map/raas_reports.csv` has the proposals).

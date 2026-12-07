@@ -1,4 +1,4 @@
-"""PSA-023: the least-privilege PSA loader login. A login granted core_loader and psa_loader loads a tenant run through
+"""PSA-023, PSA-024: the least-privilege PSA loader login. A login granted core_loader and psa_loader loads a tenant run through
 psa_load_apply and nothing else: no table rights, no other tables or columns, no rows the
 application created, and approved time always as an import.
 
@@ -106,12 +106,12 @@ def test_a_tenant_run_loads_as_the_loader_login_and_reruns_unchanged(env):
     rep = json.loads(first.stdout)
     assert rep['tables']['project'] == {'inserted': 2} and rep['tables']['time_entry'] == {'inserted': 5, 'rejected': 1}
     assert psql(env['db'], "select string_agg(distinct source, ',') from psa.time_entry") == 'import'
-    assert psql(env['db'], "select count(*) from psa.billable_transaction") == '5'
+    assert psql(env['db'], "select count(*) from psa.billable_transaction") == '6'   # 5 billed time, 1 fixed fee (PSA-024)
     second = json.loads(load(env, env['run'], env['tmp'] / 'two', env['loader']).stdout)
     assert all(set(v) <= {'unchanged', 'rejected'} for v in second['tables'].values()), second
     # every write is listed against the loader's batch
     assert psql(env['db'], f"""select count(*) from load_batch_row r join load_batch b on b.id = r.load_batch_id
-                               where b.db_login = '{env['loader']}' and r.op = 'insert'""") == '16'
+                               where b.db_login = '{env['loader']}' and r.op = 'insert'""") == '28'
 
 
 def test_the_owner_and_an_application_login_may_not_load_a_tenant_run(env):
@@ -127,6 +127,11 @@ def test_the_loader_has_no_table_rights(env):
                 "update party set name = 'x'", "insert into external_ref (system, object, external_id, internal_id) "
                 "values ('workday', 'project', 'ff', gen_random_uuid())",
                 'select count(*) from load_batch_row', 'select count(*) from psa.load_apply_marker',
+                # PSA-024's tables: the rate card stays private, and billing and invoices move only through the load
+                'select count(*) from psa.rate_card', 'select count(*) from psa.rate_card_line', 'select count(*) from psa.invoice',
+                'select count(*) from psa.invoice_line', 'select count(*) from psa.invoice_line_source',
+                'select count(*) from psa.billable_transaction', 'select count(*) from psa.project_task',
+                "update psa.billable_transaction set status = 'invoiced'", "insert into psa.rate_card (name, currency) values ('x', 'GBP')",
                 "insert into psa.load_apply_marker values (pg_current_xact_id(), 1)",
                 'select psa.psa_load_wd(\'project\', \'x\')', 'select psa.psa_load_session()'):
         refused(psql(env['db'], sql, user=env['loader'], check=False))
@@ -205,3 +210,20 @@ def test_a_load_cannot_take_or_change_a_row_the_application_created(env):
     landed = psql(env['db'], f"select source || ' ' || created_at::date from psa.time_entry where id = '{time['id']}'")
     assert landed.startswith('import ') and not landed.endswith('1999-01-01')   # source forced, stamps not taken
     assert psql(env['db'], f"select name from psa.project where id = '{app_project}'") == 'Application project'
+
+
+def test_a_billing_line_cannot_reach_billing_the_application_made(env):
+    """PSA-024: a billing line finds PSA's billable row only through a time block's Workday id in external_ref. One
+    naming time Workday never sent, or taking the id of a row PSA made itself, is rejected and changes nothing."""
+    app_row = psql(env['db'], "select id from psa.billable_transaction where project_transaction_id is not null limit 1")
+    before = psql(env['db'], f"select status || amount from psa.billable_transaction where id = '{app_row}'")
+    lines = [{'id': app_row, 'project_id': 'dd000000-0000-0000-0000-000000000001', 'txn_date': '2026-11-02', 'quantity': '1',
+              'amount': '1', 'currency': 'GBP', 'status': 'invoiced'},
+             {'id': str(uuid.uuid4()), 'project_transaction_id': 'ee0000000000000000000000000000ff',
+              'project_id': 'dd000000-0000-0000-0000-000000000001', 'txn_date': '2026-11-02', 'quantity': '1',
+              'amount': '1', 'currency': 'GBP', 'status': 'invoiced'}]
+    out = psql(env['db'], in_batch(f"select psa.psa_load_apply('{json.dumps({'billable_transaction': lines})}')"), user=env['loader'])
+    rows = json.loads(next(x for x in out.splitlines() if x.startswith('{')))['rows']
+    assert [r['outcome'] for r in rows] == ['rejected', 'rejected'], rows
+    assert any(r['reason'].startswith('23505') for r in rows) and any('time_block_cost' in r['reason'] for r in rows)
+    assert psql(env['db'], f"select status || amount from psa.billable_transaction where id = '{app_row}'") == before
