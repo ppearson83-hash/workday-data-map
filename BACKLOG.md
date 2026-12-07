@@ -8019,7 +8019,7 @@ Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Aske
 
 ### INT-043 Carry draft finance documents through staging so in-flight finance items migrate
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** In-flight HR items now carry across in a migration, but in-flight finance items (draft journals, invoices awaiting approval) must be raised again by hand because staging does not hold draft finance documents.
 

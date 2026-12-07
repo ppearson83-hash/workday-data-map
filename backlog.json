@@ -12079,7 +12079,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },

@@ -1228,7 +1228,7 @@
    "depends_on": [
     "INT-026"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-044",
