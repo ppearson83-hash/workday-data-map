@@ -1,0 +1,8 @@
+Revenue category ID,Name,Hierarchy,Revenue account,Deferred revenue account
+PRO_RC_TM,Professional services - time and materials,Professional services,4000,
+PRO_RC_FIXED,Professional services - fixed fee,Professional services,4010,2100
+PRO_RC_RETAINER,Managed service retainer,Professional services,4020,2100
+PRO_RC_SUCCESS,Success fee,Professional services,4030,
+PRO_RC_EXPENSE,Billable expenses,Reimbursable,4200,
+PRO_RC_PASS,Pass-through third-party costs,Reimbursable,4210,
+PRO_RC_IC_DELIVERY,Intercompany delivery,Intercompany,4300,

@@ -1,0 +1,118 @@
+Account number,Name,Account type,Summary,Required worktags,Decision,Notes
+1000,Pooled cash and investments,Asset,PS_S_CASH,Fund,D6,One pooled bank account; each fund owns its share through the fund worktag and earns interest on it
+1010,Cash with fiscal agent,Asset,PS_S_CASH,Fund,D6,Bond payments sent to the paying agent before the due date
+1020,Petty cash and change funds,Asset,PS_S_CASH,Fund;Cost center,D6,"Counter cash at the treasurer, clerk and parks offices"
+1030,Restricted cash - bond proceeds,Asset,PS_S_CASH,Fund;Project,D6,Unspent bond proceeds held for the capital projects they were issued for
+1040,Investments held by trustee,Asset,PS_S_CASH,Fund,D6,Debt service reserve for the water revenue bonds
+1100,Property taxes receivable,Asset,PS_S_RECV,Fund,D1,"Levied, not yet collected; the property tax system posts the levy and collections"
+1105,Allowance for uncollectible property taxes,Asset,PS_S_RECV,Fund,D5,Set from five years of collection history
+1110,Accounts receivable - charges for services,Asset,PS_S_RECV,Fund;Cost center,D6,Invoices to other governments and agencies under interlocal agreements
+1112,Accounts receivable - utility billing,Asset,PS_S_RECV,Fund,D1,Water and sewer bills from the utility billing system
+1115,Allowance for doubtful accounts,Asset,PS_S_RECV,Fund,D5,Utility and ambulance-style charges older than 180 days
+1120,Due from other governments,Asset,PS_S_RECV,Fund,D1,State-shared sales and motor fuel tax remitted after the month
+1130,Grants receivable,Asset,PS_S_RECV,Fund;Grant,D6,Reimbursable grant cost spent but not yet drawn
+1140,Due from other funds,Asset,PS_S_RECV,Fund,D6,Interfund receivable; must net to zero against 2070 across all funds
+1150,Due from component unit,Asset,PS_S_RECV,Fund;Company,D6,Amounts the library district owes the county for shared services
+1160,Lease receivable,Asset,PS_S_RECV,Fund,D3,Cell tower and farmland leases where the county is the lessor
+1200,Prepaid items,Asset,PS_S_OTHERCUR,Fund,D3,Insurance and software paid ahead; nonspendable fund balance in the fund book
+1210,Inventory - road salt and supplies,Asset,PS_S_OTHERCUR,Fund;Cost center,D3,Consumption method: expensed as used
+1300,Land,Asset,PS_S_CAPITAL,Fund,D3,Full accrual book only for governmental funds
+1310,Buildings and improvements,Asset,PS_S_CAPITAL,Fund;Function,D3,Full accrual book only for governmental funds
+1320,Infrastructure - roads and bridges,Asset,PS_S_CAPITAL,Fund;Function,D3,Depreciated; full accrual book only for governmental funds
+1330,Machinery and equipment,Asset,PS_S_CAPITAL,Fund;Function,D3,"Capitalisation threshold 5,000 USD"
+1340,Vehicles,Asset,PS_S_CAPITAL,Fund;Function,D3,Owned by the fleet services fund
+1350,Construction in progress,Asset,PS_S_CAPITAL,Fund;Project,D3,Capital projects until they are placed in service
+1360,Right-to-use lease assets,Asset,PS_S_CAPITAL,Fund;Function,D3,Leased equipment and space where the county is the lessee
+1390,Accumulated depreciation - capital assets,Asset,PS_S_CAPITAL,Fund;Function,D3,
+1395,Accumulated amortisation - right-to-use assets,Asset,PS_S_CAPITAL,Fund;Function,D3,
+1400,Deferred outflows - pensions,Asset,PS_S_DOUT,Fund,D3,From the state retirement system actuarial report; full accrual book
+1410,Deferred outflows - other postemployment benefits,Asset,PS_S_DOUT,Fund,D3,Retiree health; full accrual book
+1420,Deferred outflows - loss on bond refunding,Asset,PS_S_DOUT,Fund,D3,
+2000,Accounts payable,Liability,PS_S_CURLIAB,Fund,D6,Control account for supplier invoices
+2010,Retainage payable,Liability,PS_S_CURLIAB,Fund;Project,D6,5% held on construction contracts until completion
+2020,Accrued liabilities,Liability,PS_S_CURLIAB,Fund,D3,Goods received not yet invoiced
+2030,Accrued salaries and wages,Liability,PS_S_CURLIAB,Fund;Cost center,D3,Days worked to year-end in a biweekly payroll
+2040,Payroll withholdings payable,Liability,PS_S_CURLIAB,Fund,D6,"Tax, pension contributions, union dues and 457 deferrals withheld"
+2050,Sales tax collected for the state,Liability,PS_S_CURLIAB,Fund,D6,"Sales tax on park concessions and rentals, paid to the state monthly"
+2060,Due to other governments,Liability,PS_S_CURLIAB,Fund,D6,Property tax collected for schools and townships in the custodial fund
+2070,Due to other funds,Liability,PS_S_CURLIAB,Fund,D6,Interfund payable; must net to zero against 1140
+2075,Due to primary government,Liability,PS_S_CURLIAB,Fund;Company,D6,Library district side of 1150
+2080,Unearned revenue - grants received in advance,Liability,PS_S_CURLIAB,Fund;Grant,D5,Advance-funded grants until the cost is incurred
+2085,"Unearned revenue - charges, licences and permits",Liability,PS_S_CURLIAB,Fund,D5,"Licences billed for the year ahead, permits paid before plan review, interlocal services billed in advance"
+2090,Deposits held - permit and developer bonds,Liability,PS_S_CURLIAB,Fund,D6,Returned when the inspection passes
+2200,Compensated absences payable,Liability,PS_S_LTLIAB,Fund,D3,"Vacation, comp time and sick leave expected to be paid out"
+2210,Claims and judgments payable,Liability,PS_S_LTLIAB,Fund,D5,Self-insured liability and workers compensation claims
+2300,Bonds payable - general obligation,Liability,PS_S_LTLIAB,Fund,D3,Full accrual book for governmental funds
+2310,Bonds payable - water revenue,Liability,PS_S_LTLIAB,Fund,D3,Water and sewer fund
+2320,Unamortised bond premium,Liability,PS_S_LTLIAB,Fund,D3,
+2330,Lease liability,Liability,PS_S_LTLIAB,Fund,D3,Lessee leases: in the full accrual book only for governmental funds (from 4730); proprietary funds book it directly
+2340,Net pension liability,Liability,PS_S_LTLIAB,Fund,D5,"County share of the state retirement system, from its actuarial report"
+2350,Total other postemployment benefit liability,Liability,PS_S_LTLIAB,Fund,D5,Retiree health subsidy
+2400,Deferred inflows - unavailable property tax revenue,Liability,PS_S_DIN,Fund,D3,Fund book: tax not collected within 60 days of year-end
+2405,Deferred inflows - property tax levied for next year,Liability,PS_S_DIN,Fund,D3,Levy that finances the next fiscal year
+2410,Deferred inflows - pensions,Liability,PS_S_DIN,Fund,D3,
+2420,Deferred inflows - leases,Liability,PS_S_DIN,Fund,D3,Lessor side of 1160
+3000,Fund balance - nonspendable,Equity,PS_S_FB,Fund,D3,Prepaid items and inventory
+3010,Fund balance - restricted,Equity,PS_S_FB,Fund,D3,"Grantor, bond covenant or law restricts it"
+3020,Fund balance - committed,Equity,PS_S_FB,Fund,D3,Board resolution commits it
+3030,Fund balance - assigned,Equity,PS_S_FB,Fund,D3,"Budget office assigns it, including next year's budgeted use"
+3035,Fund balance - assigned for encumbrances,Equity,PS_S_FB,Fund,D8,Open purchase orders carried into next year (recipe RC-07)
+3040,Fund balance - unassigned,Equity,PS_S_FB,Fund,D3,General fund only; policy floor is two months of expenditure
+3100,Net investment in capital assets,Equity,PS_S_FB,Fund,D3,Full accrual book
+3110,Net position - restricted,Equity,PS_S_FB,Fund,D3,Full accrual book
+3120,Unrestricted net position (proprietary retained earnings),Equity,PS_S_FB,Fund,D3,Proprietary funds close here; governmental funds close to fund balance (3040 and the other classes)
+3200,Currency translation adjustment,Equity,PS_S_FB,Fund,D8,Held at zero: the county has no foreign operations; kept so the chart matches the common baseline
+4000,Property tax revenue,Revenue,PS_S_TAX,Fund;Cost center;Function;Program,D1,Levy recognised when available (fund book) or when levied for the year (full accrual book)
+4010,Sales tax revenue,Revenue,PS_S_TAX,Fund;Cost center;Function;Program,D1,County share of state-collected sales tax
+4020,Hotel occupancy tax revenue,Revenue,PS_S_TAX,Fund;Cost center;Function;Program,D1,
+4030,Motor fuel tax revenue,Revenue,PS_S_TAX,Fund;Cost center;Function;Program,D1,State-shared; restricted to roads
+4100,Licences and permits revenue,Revenue,PS_S_LICPERM,Fund;Cost center;Function;Program,D1,Business licences and liquor licences
+4110,Building permit fee revenue,Revenue,PS_S_LICPERM,Fund;Cost center;Function;Program,D1,From the permit system
+4200,Intergovernmental revenue - federal grants,Revenue,PS_S_INTERGOV,Fund;Grant;Cost center;Function;Program,D1,Recognised as eligible cost is incurred
+4210,Intergovernmental revenue - state grants and shared revenue,Revenue,PS_S_INTERGOV,Fund;Grant;Cost center;Function;Program,D1,
+4300,Charges for services revenue,Revenue,PS_S_CHARGES,Fund;Cost center;Function;Program,D1,"Recording fees, park rentals, inmate housing for other agencies"
+4310,Water and sewer charges revenue,Revenue,PS_S_CHARGES,Fund;Cost center;Function;Program,D1,From the utility billing system
+4320,Interlocal service agreement revenue,Revenue,PS_S_CHARGES,Fund;Cost center;Function;Program,D1,Dispatch and road services sold to towns and the school district
+4330,Concession sales revenue,Revenue,PS_S_CHARGES,Fund;Cost center;Function;Program,D1,Park concession stands
+4400,Fines and forfeitures revenue,Revenue,PS_S_FINES,Fund;Cost center;Function;Program,D1,County share of court fines from the court case system
+4500,Investment earnings revenue,Revenue,PS_S_OTHERREV,Fund,D6,"Pooled cash interest, allocated to funds by average daily balance"
+4600,Miscellaneous revenue,Revenue,PS_S_OTHERREV,Fund;Cost center;Function;Program,D1,
+4700,Transfers in,Revenue,PS_S_OFS,Fund,D6,Other financing source; must equal 5950 across funds
+4710,Bond proceeds,Revenue,PS_S_OFS,Fund;Project,D3,Fund book only; the full accrual book moves it to 2300
+4730,Lease financing,Revenue,PS_S_OFS,Fund,D3,Other financing source when a lessee lease starts in a governmental fund; the full accrual book moves it to 2330
+4720,Proceeds from sale of capital assets,Revenue,PS_S_OFS,Fund,D3,
+5000,Salaries and wages - regular,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,"From the payroll provider, by position funding"
+5010,Overtime,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,Including FLSA 7(k) overtime for deputies and detention officers
+5020,"Shift differential, longevity and incentive pay",Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,
+5030,Compensatory time and leave payouts,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,Payouts on separation and comp time above the cap
+5100,Pension contributions - state retirement system,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,Employer rate set by the state system each year
+5110,Pension expense - actuarial adjustment,Expense,PS_S_NONCASH,Fund;Function,D5,Full accrual book only: moves contributions to the actuarially determined expense
+5120,Other postemployment benefit expense,Expense,PS_S_NONCASH,Fund;Function,D5,Full accrual book only
+5130,Health insurance - employer,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,
+5140,Social security and Medicare - employer,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,"Medicare for all staff; social security for temporary staff, who are not members of the state system"
+5150,Workers compensation premium,Expense,PS_S_PERS,Fund;Appropriation;Cost center;Function;Program,D1,
+5200,Office and operating supplies,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5210,Road salt and aggregates,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5220,Fuel,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5230,Uniforms and protective equipment,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5240,Library books and materials,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5300,Professional services,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5310,Contracted services,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,"Inmate medical and food service, engineering inspection"
+5320,Software subscriptions,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5400,Utilities,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5500,Repairs and maintenance,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5510,Insurance premiums,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,
+5520,Travel and training,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,Includes peace officer in-service training
+5600,Grants and aid to others,Expense,PS_S_OPS,Fund;Appropriation;Cost center;Function;Program,D1,Community services block grant pass-through
+5700,Capital outlay,Expense,PS_S_CAPOUT,Fund;Appropriation;Cost center;Function;Program;Project,D3,Governmental funds: every capital spend category posts here against the appropriation; the full accrual book moves it to capital assets
+5710,Debt service - principal,Expense,PS_S_DEBTSVC,Fund;Appropriation,D3,Fund book; the full accrual book moves it to 2300
+5720,Debt service - interest,Expense,PS_S_DEBTSVC,Fund;Appropriation,D3,
+5800,Depreciation expense,Expense,PS_S_NONCASH,Fund;Function,D3,Full accrual book for governmental funds
+5810,Amortisation expense - right-to-use assets,Expense,PS_S_NONCASH,Fund;Function,D3,
+5820,Cost of goods sold - park concessions,Expense,PS_S_OPS,Fund;Cost center;Function;Program,D1,Concession stock sold
+5900,Bad debt expense,Expense,PS_S_OPS,Fund;Cost center,D5,
+5910,Foreign exchange gain or loss,Expense,PS_S_OPS,Fund,D8,Rare: equipment bought in another currency
+5950,Transfers out,Expense,PS_S_OFS,Fund;Appropriation,D6,Other financing use; must equal 4700 across funds
+9000,Authorised positions (FTE),Statistical,PS_S_STAT,Fund;Cost center,D7,From the position budgets
+9010,Filled positions (FTE),Statistical,PS_S_STAT,Fund;Cost center,D7,From staffing each month
+9020,Population served,Statistical,PS_S_STAT,,D7,Per-resident measures in the annual report

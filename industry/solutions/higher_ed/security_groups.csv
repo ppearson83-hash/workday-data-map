@@ -1,0 +1,31 @@
+Group name,Type,Role,Comment
+HE Accountant,Role-based constrained,HE Accountant,"Posts journals, cost transfers and reconciliations for their companies"
+HE Controller,Role-based constrained,HE Controller,Approves journals and closes periods for their companies
+HE Grants Accountant,Role-based constrained,HE Grants Accountant,"Sets up award billing, runs F&A and closes awards"
+HE Principal Investigator,Role-based constrained,HE Principal Investigator,Approves spending and certifies effort on their own awards
+HE Gift Manager,Role-based constrained,HE Gift Manager,Approves spending from the restricted gifts they manage
+HE AP Specialist,Role-based constrained,HE AP Specialist,Enters supplier invoices and runs payments
+HE Cost Center Manager,Role-based constrained,HE Cost Center Manager,Approves spend and budget changes for their budget units
+HE Dean,Role-based constrained,HE Dean,"Approves faculty positions, appointments, sabbaticals and proposals for their college"
+HE Department Chair,Role-based constrained,HE Department Chair,"Starts faculty positions and appointments, approves proposals and leave for their department"
+HE Sponsored Programs Officer,User-based,,Pre-award office: approves proposals and sets up awards
+HE Gift Accountant,User-based,,"Advancement services: records gifts, pledges and restriction releases"
+HE Endowment Accountant,User-based,,Investment office: unitises the pools and posts payout
+HE Bursar,User-based,,"Student charges, refunds and student account write-offs"
+HE Provost,User-based,,"Final academic approver: tenure-track positions, tenure, sabbaticals"
+HE CFO,User-based,,Vice president for finance: final approver above the thresholds
+HE Finance Auditor,User-based,,Read-only access to accounting and awards for auditors
+HE Finance Setup Admin,User-based,,"Maintains accounts, funds, worktags, posting rules, books and budgets"
+HE Finance Integrations,Integration system,,"Integration accounts for the research administration, advancement, custodian, card, recharge and bank feeds"
+HE Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+HE Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+HE Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+HE HR Administrator,User-based,,"Keeps locations, organisations, the job catalogue, ranks and HR set-up after go-live"
+HE HR Partner,Role-based constrained,HE HR Partner,"Runs staff hires, job changes and terminations for the areas they support"
+HE Faculty Affairs Partner,Role-based constrained,HE Faculty Affairs Partner,"Runs academic appointments, tenure and promotion and faculty hires"
+HE Compensation Partner,Role-based constrained,HE Compensation Partner,"Approves pay outside the range, summer salary and the merit cycles"
+HE Absence Partner,Role-based constrained,HE Absence Partner,"Places workers on leave, including sabbaticals"
+HE Labor Relations,User-based,,Keeps unions and collective agreements and union membership
+HE Research Compliance,User-based,,Tracks research training and certifications; blocks protocols and access when one lapses
+HE Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+HE People Integrations,Integration system,,"Integration accounts for the payroll provider, retirement record keeper, identity provisioning, training provider and background checks"

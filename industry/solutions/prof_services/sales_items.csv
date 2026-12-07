@@ -1,0 +1,11 @@
+Sales item ID,Name,Sales item group,Revenue category,Practice,Unit,List price (USD),How revenue is earned
+PRO_SI_PARTNER_HR,Partner time (hourly rate),Time and materials,PRO_RC_TM,PRO_PR_ALL,Hour,450,As approved hours are billed
+PRO_SI_MANAGER_HR,Manager time (hourly rate),Time and materials,PRO_RC_TM,PRO_PR_ALL,Hour,300,As approved hours are billed
+PRO_SI_CONSULT_HR,Consultant time (hourly rate),Time and materials,PRO_RC_TM,PRO_PR_ALL,Hour,200,As approved hours are billed
+PRO_SI_OFFSHORE_HR,Delivery centre time (hourly rate),Time and materials,PRO_RC_TM,PRO_PR_TECH,Hour,60,As approved hours are billed
+PRO_SI_FIXED_PHASE,Fixed fee phase,Fixed fee,PRO_RC_FIXED,PRO_PR_ALL,Phase,0,On percent complete certified each month
+PRO_SI_RETAINER,Managed service retainer,Retainer,PRO_RC_RETAINER,PRO_PR_MANAGED,Month,0,Ratably over each month of service
+PRO_SI_SUCCESS,Success fee,Contingent,PRO_RC_SUCCESS,PRO_PR_STRATEGY,Outcome,0,When the agreed outcome is highly probable
+PRO_SI_EXPENSES,Rebilled travel and expenses,Reimbursable,PRO_RC_EXPENSE,PRO_PR_ALL,At cost,0,When the expense is billed
+PRO_SI_PASSTHRU,Third-party costs at cost,Reimbursable,PRO_RC_PASS,PRO_PR_ALL,At cost,0,When the cost is billed (agent: net presentation available)
+PRO_SI_IC_DELIVERY,Intercompany delivery hours (cost plus),Intercompany,PRO_RC_IC_DELIVERY,PRO_PR_TECH,Hour,0,Monthly: delivery centre cost plus a 10 percent mark-up; eliminated at consolidation

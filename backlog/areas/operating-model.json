@@ -223,6 +223,32 @@
    ],
    "evidence": "Asked for by the owner on 2026-12-05",
    "status": "done"
+  },
+  {
+   "id": "OPM-009",
+   "title": "Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "problem": "Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.",
+   "outcome": "Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.",
+   "acceptance_criteria": [
+    "Persona groups are in the catalogue and held by a team; the build fails otherwise",
+    "A persona that both proposes and releases payments shows the clash",
+    "Invented and role level: no person or company"
+   ],
+   "depends_on": [
+    "OPM-008"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 (persona views)",
+   "status": "done"
   }
  ]
 }

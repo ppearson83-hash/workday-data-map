@@ -1,0 +1,5 @@
+Benefit group ID,Name,Who,What they get
+PRO_BG_US,US employees,Regular and fixed-term employees in Example Advisory LLC,"Medical, dental and vision through the broker; 401(k) with 4% match; life and disability cover"
+PRO_BG_UK,UK employees,Employees in Example Advisory UK Ltd,Workplace pension auto-enrolment at 5% employer; private medical; life cover at 4x salary
+PRO_BG_IN,India employees,Employees in Example Advisory Delivery India Pvt Ltd,Provident fund and gratuity through payroll; group medical cover for the employee and family
+PRO_BG_NONE,Not eligible,Interns and contingent workers,Statutory cover only

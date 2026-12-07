@@ -1,0 +1,21 @@
+{
+ "_comment": "OPM-009: named personas for the operating model lenses. A persona is a job as people hold it, which often spans several Workday security groups and teams (a payroll manager holds payroll partner, administrator and settlement groups). Groups must be in the map's catalogue and held by a team in teams.json. Invented, role level: no person and no company.",
+ "personas": [
+  {"id": "payroll_manager", "name": "Payroll manager", "about": "Runs the monthly payroll end to end, from inputs to settlement, and keeps the pay calendar.", "groups": ["Payroll Partner", "Payroll Administrator", "Payroll Settlement Specialist"]},
+  {"id": "financial_controller", "name": "Financial controller", "about": "Owns the close: journals, reconciliations, the close pack and period status.", "groups": ["Controller", "Accounting Manager", "Accountant"]},
+  {"id": "ap_supervisor", "name": "Accounts payable supervisor", "about": "Leads invoice capture, matching, payment proposals and supplier tax forms.", "groups": ["Accounts Payable Specialist", "Accounts Payable Data Entry Specialist", "Accounts Payable Settlement Specialist", "1099 Specialist"]},
+  {"id": "treasury_manager", "name": "Treasury manager", "about": "Owns cash: bank statements, reconciliations, the cash forecast and payment release.", "groups": ["Treasurer", "Cash Manager", "Settlement Specialist"]},
+  {"id": "credit_controller", "name": "Credit controller", "about": "Applies cash, chases overdue customers and reviews bad debt.", "groups": ["Accounts Receivable Specialist", "Accounts Receivable Analyst", "Collector", "Customer Payment Specialist"]},
+  {"id": "fpa_manager", "name": "FP&A manager", "about": "Runs budgets, forecasts and budget-against-actual reviews with budget holders.", "groups": ["Budget Manager", "Budget Analyst"]},
+  {"id": "hr_operations_manager", "name": "HR operations manager", "about": "Keeps worker and organisation data right: hires, leavers, organisations and positions.", "groups": ["HR Administrator", "Organization / Position Administrator", "Onboarding Partner"]},
+  {"id": "hr_business_partner", "name": "HR business partner", "about": "Advises a part of the business: people reports, contract ends and job changes.", "groups": ["HR Partner"]},
+  {"id": "reward_manager", "name": "Reward manager", "about": "Owns pay ranges, merit and bonus cycles, benefits renewals and open enrolment.", "groups": ["Compensation Partner", "Compensation Administrator", "Benefits Partner", "Benefits Administrator"]},
+  {"id": "absence_manager", "name": "Absence and time manager", "about": "Owns leave plans, balances, carry-over and the leave year end.", "groups": ["Absence Partner", "Absence Administrator"]},
+  {"id": "line_manager", "name": "Line manager", "about": "Approves the team's time off, changes and expenses, and starts hires and leavers.", "groups": ["Manager"]},
+  {"id": "employee", "name": "Employee", "about": "Enters time, requests leave and keeps their own details up to date.", "groups": ["Employee As Self"]},
+  {"id": "project_manager", "name": "Project manager", "about": "Runs projects: time approval, staffing, budget and margin reviews and closing out.", "groups": ["Project Manager", "Project Owner", "Project Resource Manager"]},
+  {"id": "workday_admin", "name": "Workday administrator", "about": "Keeps the system running: security, business process set-up, integrations and releases.", "groups": ["Security Administrator", "Security Configurator", "Business Process Administrator", "Finance Integration Administrator"]},
+  {"id": "internal_auditor", "name": "Internal auditor", "about": "Reviews access, separation of duties and the year-end evidence, read only.", "groups": ["Auditor", "Security Auditor"]},
+  {"id": "small_finance_lead", "name": "Finance lead in a small company", "about": "One person covering ledger, payables, receivables and cash, as small finance teams often do. Shown to make the separation of duties gaps visible.", "groups": ["Accountant", "Accounts Payable Specialist", "Accounts Payable Settlement Specialist", "Accounts Receivable Specialist", "Cash Manager"]}
+ ]
+}

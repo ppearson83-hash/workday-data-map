@@ -1,0 +1,8 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+PS_WS_STD40,Standard 40 hours,40,"Monday to Friday, 8:00 to 16:30",Office staff
+PS_WS_PATROL,Patrol 10-hour 4 on 3 off,40,"Four 10-hour shifts, rotating days, three teams over 24 hours; 28-day FLSA 7(k) work period, overtime after 171 hours",Deputies and sergeants
+PS_WS_JAIL12,Detention 12-hour 2-2-3 rotation,42 (84 per 14 days),"Two on, two off, three on; day and night teams; 14-day FLSA 7(k) work period, overtime after 86 hours",Detention officers
+PS_WS_DISPATCH12,Dispatch 12-hour 2-2-3 rotation,36 and 48 in alternate weeks,"Two on, two off, three on; standard 40-hour workweek, so 8 hours of overtime in each 48-hour week",Emergency telecommunicators
+PS_WS_SUMMER410,Public works summer 4x10,40,"Monday to Thursday, 10 hours, May to September",Road and parks crews
+PS_WS_SNOW,Snow and ice standby rota,Variable,One crew on standby each week November to March; 12-hour plowing shifts during storms,Road maintenance workers and supervisors
+PS_WS_LIBRARY,Library rotating,37.5,Tuesday to Saturday with two evenings,Library district staff

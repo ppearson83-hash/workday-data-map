@@ -195,7 +195,8 @@ def profile(sol):
 
     Worktag value counts come from worktag_types.csv: each row's Type ID(s) count the data rows of its Values file.
     A Custom row whose Workday object starts "Custom worktag" or "Custom organization" is a custom worktag or custom
-    organisation, named by its Worktag column."""
+    organisation, named by its Worktag column. A books.csv row with Basis "Ledger" is a ledger type (commitment,
+    obligation) beside Actuals, not a book code."""
     D = {f: as_dicts(*sol['files'][f]) for f in sol['files']}
     wv, customs, orgs = {}, [], []
     for r in D.get('worktag_types.csv', []):
@@ -216,8 +217,8 @@ def profile(sol):
         'custom_worktags': [{'type': f'CUSTOM_WORKTAG_{i}', 'name': n, 'active': True} for i, n in enumerate(customs, 1)],
         'custom_organizations': [{'name': n, 'active': True} for n in orgs],
         'books': [b['Name'] for b in books if b['Basis'] == 'Primary'],
-        'book_codes': [b['Name'] for b in books if b['Basis'] != 'Primary'],
-        'ledger_types': ['Actuals'],
+        'book_codes': [b['Name'] for b in books if b['Basis'] not in ('Primary', 'Ledger')],
+        'ledger_types': ['Actuals'] + [b['Name'] for b in books if b['Basis'] == 'Ledger'],
         'journal_sources': [{'name': r['Name'], 'workday_source': False} for r in D.get('journal_sources.csv', [])],
         'posting_rules': sorted({r['Posting rule type'] for r in D.get('posting_rules.csv', [])}),
         'spend_categories': [r['Name'] for r in D.get('spend_categories.csv', [])],

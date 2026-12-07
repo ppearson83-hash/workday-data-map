@@ -113,7 +113,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 414,
+  "items": 415,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5434,7 +5434,7 @@
     "MAP-016"
    ],
    "evidence": "psa-kb/README key findings 1, 5 and 7; apis/apis.md extraction order; tool import_from_workday; psa_chain.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -8807,6 +8807,34 @@
    "recommended": false
   },
   {
+   "id": "OPM-009",
+   "title": "Operating model personas: named jobs that hold several security groups, as a fifth lens with their separation of duties clashes",
+   "type": "build",
+   "personas": [
+    "cfo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "problem": "Lenses showed teams, groups and roles, but people hold jobs that span several groups and teams, such as a payroll manager or a one-person finance team, and the clashes that creates were not visible.",
+   "outcome": "Named personas in opmodel/personas.json, each a bundle of catalogued groups. A persona lens and page show its tasks through the year, its process steps, its cycles and where it would approve its own work or hold both sides of a toxic pair, linked to every other lens and to the process map.",
+   "acceptance_criteria": [
+    "Persona groups are in the catalogue and held by a team; the build fails otherwise",
+    "A persona that both proposes and releases payments shows the clash",
+    "Invented and role level: no person or company"
+   ],
+   "depends_on": [
+    "OPM-008"
+   ],
+   "evidence": "Asked for by the owner on 2026-12-05 (persona views)",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "SEC-038",
    "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
    "type": "safeguard",
@@ -9654,7 +9682,7 @@
     "HR-008"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); HR-008 (current state only); blueprint/core/migrations (bp_instance, bp_task); the live tenant MCP reads open inbox items as the signed-in person",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -9905,7 +9933,7 @@
     "PSA-012"
    ],
    "evidence": "psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },

@@ -1,0 +1,8 @@
+Sponsor ID,Name,Sponsor type,Payment terms,Billing
+HE_SP_FSF,Federal Science Foundation (example),HE_ST_FEDERAL,HE_PT_LOC,"Letter of credit drawdown, weekly"
+HE_SP_FHRA,Federal Health Research Agency (example),HE_ST_FEDERAL,HE_PT_LOC,"Letter of credit drawdown, weekly"
+HE_SP_FERO,Federal Energy Research Office (example),HE_ST_FEDERAL,HE_PT_NET30,Monthly cost-reimbursable invoice
+HE_SP_STATEHE,State Higher Education Board (example),HE_ST_STATE,HE_PT_NET30,Quarterly invoice with expenditure report
+HE_SP_FAMFDN,Example Family Foundation,HE_ST_FOUNDATION,HE_PT_NET30,Paid in advance each year
+HE_SP_BIOTECH,Sample Biotech Inc (example),HE_ST_INDUSTRY,HE_PT_NET30,Milestone invoices
+HE_SP_PASSTHRU,"Placeholder State University (pass-through, example)",HE_ST_UNIVERSITY,HE_PT_NET30,Monthly invoice to the prime recipient

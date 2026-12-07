@@ -1,0 +1,16 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+HE_INT_RESADMIN,Both,Research administration system,"Proposals out to sponsors, award notices in; ethics and safety protocol approvals",Award proposal; award; worker certifications,"Web service (Submit_Award_Proposal, Submit_Award) after the sponsored programs office approves",Hourly
+HE_INT_ADVANCE,Inbound,Advancement donor system,"Gifts, pledges and pledge payments with donor restrictions",Accounting Center batch (journal source HE_JS_GIFTS); new gift worktag requests,Accounting Center import with control totals,Daily
+HE_INT_CUSTODIAN,Inbound,Investment custodian,"Market values, income and fees of the investment pools",Accounting Center batch (journal source HE_JS_INVEST),Statement file; unit values computed before posting,Monthly
+HE_INT_LOC,Both,Federal payment systems,Drawdown requests out; receipts in,Award billing; journal source HE_JS_SPONSOR_LOC,File through the integration engine,Weekly
+HE_INT_RECHARGE,Inbound,Core facility booking system,Instrument and service bookings at approved rates,Accounting Center batch (journal source HE_JS_RECHARGE),Accounting Center import; grant worktag checked against the award end date,Monthly
+HE_INT_CARD,Inbound,Campus card and dining system,"Meal plans, dining dollars and outlet sales",Accounting Center batch (journal source HE_JS_CARD),Accounting Center import,Daily
+HE_INT_STUDENT_CENSUS,Inbound,Student records census,Credit hours and enrolment by academic unit at each census date,Statistical journal on accounts 9010,Journal import,Each term
+HE_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
+HE_INT_BANK_OUT,Outbound,Banks,"Supplier, refund and student refund payments",Settlement run,pain.001 payment file through the integration engine (FIN-012),Each payment run
+HE_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+HE_INT_PAYROLL,Outbound,"Payroll providers (US, UK)","Worker, pay, period activity pay, leave and costing allocation changes each pay period",Worker; Pay group,Payroll interface (effective-dated changes); pay results come back for costing to grants,Each pay period
+HE_INT_RETIRE,Outbound,Retirement plan record keeper,"403(b) eligibility, contributions and employer match",Worker,Benefits connector,Each pay period
+HE_INT_TRAINING,Inbound,Research ethics training provider,"Course completions for research conduct, human subjects and animal care",Worker certifications,Web service (Put_Worker_Certification style load) by employee ID,Daily
+HE_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers, emeritus and visiting status for accounts and laboratory access",Worker,Web service (Get_Workers changes since last run),Every 15 minutes
+HE_INT_BGCHECK,Both,Background check vendor,Check requests on hire; results back to the worker,Background check,Vendor connector,On hire

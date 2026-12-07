@@ -1,0 +1,4 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+PRO_PG_US,US semi-monthly,PRO_CO_US,Semi-monthly,External payroll provider (US)
+PRO_PG_UK,UK monthly,PRO_CO_UK,Monthly,External payroll provider (UK)
+PRO_PG_IN,India monthly,PRO_CO_IN,Monthly,External payroll provider (India)

@@ -2180,6 +2180,27 @@ psa,expense_approval,sampled,employment,"How one worker's expense report was app
 psa,expense_approval,sample_task_id,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
 psa,expense_approval,created_at,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
 psa,expense_approval,updated_at,employment,"How one worker's expense report was approved, returned or rejected (total, rules, approver).",blueprint/psa/schema.sql
+finance,fin_commitment,id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,company_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,document_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,line_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,cost_center_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,fiscal_period_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,movement,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,amount,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,reason,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,caused_by_document_id,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_commitment,created_at,internal,"FIN-022 commitments: money promised per document line, cost center and period. Business data with no personal detail beyond work identity.",blueprint/finance/schema.sql
+finance,fin_budget_override,id,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,document_id,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,task_id,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,approved_by,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,on_behalf_of,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,cost_center_id,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,over_by,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,result,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,approved_at,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
+finance,fin_budget_override,recorded_at,internal,FIN-022 approvals given over budget: approver person ids and the amount over per cost center. Work identity and business amounts only.,blueprint/finance/schema.sql
 core,merit_budget_hook,id,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_budget_hook,handler,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_budget_hook,purpose,internal,HR-012 budget hook: which module function gives the merit budget; no personal data.,blueprint/core/migrations/0063_merit_cycle.sql

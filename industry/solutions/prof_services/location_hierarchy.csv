@@ -1,0 +1,5 @@
+Organisation ID,Name,Type,Subtype,Superior,Code,Primary location,Staffing model,Available from
+PRO_LH_GLOBAL,Example Advisory Global,Location hierarchy,Global region,,,,,
+PRO_LH_NA,Example Advisory North America,Location hierarchy,Region,PRO_LH_GLOBAL,,,,
+PRO_LH_EUR,Example Advisory Europe,Location hierarchy,Region,PRO_LH_GLOBAL,,,,
+PRO_LH_INDIA,Example Advisory India,Location hierarchy,Region,PRO_LH_GLOBAL,,,,

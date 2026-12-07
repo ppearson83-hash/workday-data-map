@@ -1,0 +1,8 @@
+Rule ID,Name,Condition
+PRO_ER_US,US delivery and operations,Company is Example Advisory LLC and job category is not Business development and the job level is not Partner and the employee type is not Intern
+PRO_ER_US_BD,US business development,Company is Example Advisory LLC and job category is Business development
+PRO_ER_PARTNER,US partners,Company is Example Advisory LLC and job level is Partner
+PRO_ER_PARTNER_UK,UK partners,Company is Example Advisory UK Ltd and job level is Partner
+PRO_ER_UK,UK employees,Company is Example Advisory UK Ltd and the job level is not Partner
+PRO_ER_IN,India delivery centre,Company is Example Advisory Delivery India Pvt Ltd
+PRO_ER_INTERN,US interns,Company is Example Advisory LLC and the employee type is Intern

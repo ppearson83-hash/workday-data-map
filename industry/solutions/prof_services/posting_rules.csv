@@ -1,0 +1,25 @@
+Rule set,Posting rule type,When,Ledger account
+PRO_PR_STANDARD,Revenue category to revenue,Revenue category is any PRO_RC_ value,Revenue account on revenue_categories.csv
+PRO_PR_STANDARD,Revenue category to deferred revenue,Fixed fee and retainer billings ahead of revenue,2100
+PRO_PR_STANDARD,Spend category to expense,Spend category is any PRO_SC_ value,Ledger account on spend_categories.csv
+PRO_PR_STANDARD,Receivables,Every customer invoice,1100
+PRO_PR_STANDARD,Unbilled receivable,Approved billable hours and expenses not yet invoiced,1200 for hours and 1220 for expenses
+PRO_PR_STANDARD,Contract asset,Percent complete revenue ahead of billing,1210
+PRO_PR_STANDARD,Retention,Retention withheld on a customer invoice,1120
+PRO_PR_STANDARD,Project labor cost,Approved hours on a project at the worker's standard cost rate,5000 debit and 5010 credit
+PRO_PR_STANDARD,Payables,Every supplier invoice,2000
+PRO_PR_STANDARD,Accrued subcontract cost,Approved contractor hours not yet invoiced,2010
+PRO_PR_STANDARD,Expense report payable,Every expense report,2050
+PRO_PR_STANDARD,Bank and cash,Settlement from each bank account,1000
+PRO_PR_STANDARD,Sales tax payable,Tax on customer invoices,2200
+PRO_PR_STANDARD,Tax recoverable,Recoverable tax on supplier invoices,1320
+PRO_PR_STANDARD,Intercompany receivable,Intercompany lines in the selling company,1500
+PRO_PR_STANDARD,Intercompany payable,Intercompany lines in the buying company,2400
+PRO_PR_STANDARD,Realised currency gain or loss,Settlement in a currency other than the company's,7020
+PRO_PR_STANDARD,Unrealised currency gain or loss,Period-end revaluation,7030
+PRO_PR_STANDARD,Translation adjustment,Translation of PRO_CO_UK and PRO_CO_IN,3200
+PRO_PR_STANDARD,Retained earnings,Year-end close,3100
+PRO_PR_STANDARD,Bad debt write-off,Customer write-off,6190
+PRO_PR_STANDARD,Payroll salaries,Pay results earnings,6000
+PRO_PR_STANDARD,Payroll employer taxes,Pay results employer taxes,6010
+PRO_PR_STANDARD,Billing write-down,Difference between standard value and billed value on an invoice,4100

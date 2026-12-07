@@ -1,0 +1,8 @@
+Project ID,Name,Company,Customer,Project hierarchy,Practice,Cost center,Contract,Billing type,Start,End
+PRO_PJ_LOGI_TM,Logistics platform rollout (example),PRO_CO_US,PRO_CU_001,PRO_PH_TECH,PRO_PR_TECH,PRO_CC_TECH,PRO_CT_001,Time and materials,2027-02-01,2027-07-31
+PRO_PJ_HEALTH_FF,Care pathway redesign (example),PRO_CO_US,PRO_CU_002,PRO_PH_STRATEGY,PRO_PR_STRATEGY,PRO_CC_STRATEGY,PRO_CT_002,Fixed fee,2027-03-01,2027-12-31
+PRO_PJ_RETAIL_MS,Retail data platform run (example),PRO_CO_UK,PRO_CU_003,PRO_PH_MANAGED,PRO_PR_MANAGED,PRO_CC_MANAGED,PRO_CT_003,Retainer,2027-01-01,2027-12-31
+PRO_PJ_ENG_TM,Engineering analytics build (example),PRO_CO_UK,PRO_CU_004,PRO_PH_DATA,PRO_PR_DATA,PRO_CC_DATA,PRO_CT_004,Time and materials,2027-04-01,2027-09-30
+PRO_PJ_COUNCIL_FF,Council case system (example),PRO_CO_UK,PRO_CU_005,PRO_PH_TECH,PRO_PR_TECH,PRO_CC_TECH,PRO_CT_005,Fixed fee,2027-05-01,2028-03-31
+PRO_PJ_BENCH,Bench and training,PRO_CO_US,,PRO_PH_INTERNAL,PRO_PR_FIRM,PRO_CC_RESOURCE,,Non-billable,2027-01-01,2027-12-31
+PRO_PJ_PROPOSALS,Proposals and pre-sales,PRO_CO_US,,PRO_PH_INTERNAL,PRO_PR_FIRM,PRO_CC_BD,,Non-billable,2027-01-01,2027-12-31

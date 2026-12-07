@@ -1,0 +1,5 @@
+Job category ID,Name,Description
+PS_JC_SWORN,Sworn public safety,"Peace officers: separate pension tier, 7(k) work period and certification rules"
+PS_JC_CIVILIAN,Civilian classified,Classified civil service jobs under the general union or non-represented
+PS_JC_MGMT,Management and confidential,Exempt managers and staff with access to bargaining strategy; excluded from units
+PS_JC_ELECTED,Elected and appointed,Officials elected by voters or appointed by the board

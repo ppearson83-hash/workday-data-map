@@ -1,0 +1,6 @@
+Company ID,Name,Code,Currency,Country,Fiscal schedule,Company hierarchy,Role
+HE_CO_UNIV,Example University,1000,USD,US,HE_FY_JUL,HE_CH_SYSTEM,"The university: teaching, sponsored research, student charges, auxiliaries and every employee in the US"
+HE_CO_FDN,Example University Foundation,2000,USD,US,HE_FY_JUL,HE_CH_SYSTEM,Separate charity that receives gifts and holds the long-term investment pool; transfers payout and gifts to the university
+HE_CO_RES,Example University Research Corporation,3000,USD,US,HE_FY_JUL,HE_CH_SYSTEM,Taxable subsidiary that licenses university patents and takes industry contract research
+HE_CO_UK,Example University London Study Centre Ltd,4000,GBP,GB,HE_FY_JUL,HE_CH_SYSTEM,UK company that runs the London study-abroad centre and employs its local staff
+HE_CO_ELIM,Example University Eliminations,9000,USD,US,HE_FY_JUL,HE_CH_SYSTEM,Elimination company: holds consolidation entries only and never transacts
