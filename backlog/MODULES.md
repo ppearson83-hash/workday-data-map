@@ -34,7 +34,7 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
-| 2 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | picked | waits on AI-017 |
+| 2 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | in_progress | waits on AI-017 |
 
 ## MCP and AI platform
 
@@ -85,8 +85,9 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | in_progress | yes |
-| 2 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | yes |
+| 1 | PSA-023 Least-privilege loader login for PSA loads from a tenant | P1 | in_progress | yes |
+| 2 | PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices | P2 | picked | yes |
+| 3 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
 
 ## Tenant health
 
@@ -126,10 +127,9 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | in_progress | yes |
-| 2 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
-| 3 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
-| 4 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 1 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | in_progress | yes |
+| 2 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | in_progress | waits on INT-025 |
+| 3 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
 
 ## Dynamics migration
 
@@ -169,8 +169,8 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
-| 2 | TB-015 Show tenant writes that failed their read-back check | P2 | proposed | yes |
+| 1 | TB-015 Show tenant writes that failed their read-back check | P2 | in_progress | yes |
+| 2 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 
 ## Module usage and API forecast
 
