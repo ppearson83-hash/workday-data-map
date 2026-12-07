@@ -243,3 +243,14 @@ def test_person_and_external_ref_match_the_staging_writer(db, tmp_path):
     a, b = eng['schemas']['core']['tables']['external_ref'], ref['schemas']['core']['tables']['external_ref']
     assert rejected == [] and a == b
     assert (tmp_path / 'x2' / a['file']).read_bytes() == (tmp_path / 'db2' / b['file']).read_bytes()
+
+
+def test_text_arrays_join_with_bars_and_open_range_bounds_are_allowed(tmp_path):
+    # PSA-016 writes customer parties: roles is text[] (writer.py prints to_jsonb(roles)::text) and valid_during is open
+    spec = tt.spec_for('core', 'party')
+    pid = 'abababab-abab-abab-abab-abababababab'
+    rendered = f'{pid},C-1,Customer One,customer|supplier,active,,,,,,,2026-01-01,,2026-01-01T00:00:00+00:00\n'
+    m, rejected = tt.write_staging(spec, rendered, str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
+    assert rejected == [] and m['schemas']['core']['tables']['party']['rows'] == 1
+    row = pq.read_table(tmp_path / 'core' / 'party.parquet').to_pylist()[0]
+    assert row['roles'] == '["customer", "supplier"]' and row['valid_during_to'] is None
