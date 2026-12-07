@@ -127,8 +127,8 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | in_progress | yes |
-| 2 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | in_progress | waits on INT-025 |
-| 3 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | picked | yes |
+| 2 | INT-043 Carry draft finance documents through staging so in-flight finance items migrate | P2 | in_progress | yes |
+| 3 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | in_progress | waits on INT-025 |
 
 ## Dynamics migration
 
