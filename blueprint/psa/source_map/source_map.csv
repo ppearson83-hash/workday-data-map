@@ -315,6 +315,8 @@ invoice_line_source,billable_transaction_id,raas,customer_contract_line_invoice_
 invoice_line_source,amount,raas,customer_contract_line_invoice_application,,Applied_Amount,PSA_Invoice_Proposals,medium,yes,,raas,
 invoice_line_source,released_at,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 invoice_line_source,created_at,none,,,,,high,no,set by the database at load time (now()),database,
+load_apply_marker,xact_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
+load_apply_marker,load_batch_id,none,,,,,high,no,PSA-native: no Workday source; starts empty and fills as people use PSA,native,
 note,id,none,,,,,high,no,"set by the database (gen_random_uuid); the Workday ID goes to the load key, not here",database,
 note,entity_type,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 note,entity_id,none,,,,,low,yes,manual step: required and not in Workday; the load review sets it before go-live,unmatched,no field found in the KB; Workday may still hold it: check before go-live

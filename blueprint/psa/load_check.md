@@ -162,13 +162,13 @@ worker_number | preferred_name | project | role | bill_rate | cost_rate | margin
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-143 passed
+146 passed
 ```
 
 ```
-psa schema: 68 tables, 13 views; PSA tables outside psa: 0
+psa schema: 69 tables, 13 views; PSA tables outside psa: 0
 foreign keys on psa tables: 169 (74 to the shared core)
-columns with a sensitivity class: 770 of 770
+columns with a sensitivity class: 772 of 772
 definitions of shared names (table count): company 1, event_log 1, org_unit 1
 result: pass
 ```

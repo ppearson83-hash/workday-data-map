@@ -1,5 +1,5 @@
 """PSA-023: the least-privilege PSA loader login. A login granted core_loader and psa_loader loads a tenant run through
-psa_load_stage and psa_load_apply and nothing else: no table rights, no other tables or columns, no rows the
+psa_load_apply and nothing else: no table rights, no other tables or columns, no rows the
 application created, and approved time always as an import.
 
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/psa/tests/test_psa_loader_access.py -q
@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 LOAD = ROOT / 'blueprint' / 'psa' / 'load'
-PASSWORD = 'psa023-test-only'
+PASSWORD = 'psa23-test-only'
 
 
 def _server_answers():
@@ -126,16 +126,64 @@ def test_the_loader_has_no_table_rights(env):
                 "select id, current_date, 1, 'approved', 'import' from employment limit 1",
                 "update party set name = 'x'", "insert into external_ref (system, object, external_id, internal_id) "
                 "values ('workday', 'project', 'ff', gen_random_uuid())",
-                'select count(*) from load_batch_row', 'select psa.psa_load_wd(\'project\', \'x\')'):
+                'select count(*) from load_batch_row', 'select count(*) from psa.load_apply_marker',
+                "insert into psa.load_apply_marker values (pg_current_xact_id(), 1)",
+                'select psa.psa_load_wd(\'project\', \'x\')', 'select psa.psa_load_session()'):
         refused(psql(env['db'], sql, user=env['loader'], check=False))
 
 
 def test_the_functions_need_a_loader_with_a_batch_and_an_allowed_table(env):
-    refused(psql(env['db'], "select psa.psa_load_apply()", user=env['loader'], check=False), 'open a load batch first')
-    refused(psql(env['db'], in_batch("select psa.psa_load_stage('person', '[]')"), user=env['loader'], check=False),
+    refused(psql(env['db'], "select psa.psa_load_apply('{}')", user=env['loader'], check=False), 'open a load batch first')
+    refused(psql(env['db'], in_batch("""select psa.psa_load_apply('{"person": []}')"""), user=env['loader'], check=False),
             'not a table a PSA load writes')
-    refused(psql(env['db'], "select psa.psa_load_stage('project', '[]')", user=env['app'], check=False))
-    refused(psql(env['db'], "select psa.psa_load_apply()", user=env['app'], check=False))
+    refused(psql(env['db'], in_batch("""select psa.psa_load_apply('{"project": [1]}')"""), user=env['loader'], check=False),
+            'JSON array of objects')
+    refused(psql(env['db'], "select psa.psa_load_apply('{}')", user=env['app'], check=False))
+    assert not psql(env['db'], "select proname from pg_proc where proname = 'psa_load_stage'")   # one entry point
+
+
+def test_a_loader_that_also_holds_the_application_role_is_refused(env):
+    both = env['loader'] + '_app'
+    psql(env['db'], f"create role {both} login password '{PASSWORD}'; grant core_loader, psa_loader, core_app to {both}")
+    try:
+        refused(psql(env['db'], in_batch("select psa.psa_load_apply('{}')"), user=both, check=False), 'is not a PSA loader')
+    finally:
+        psql(env['db'], f"drop owned by {both}; drop role {both}")
+
+
+def test_a_setting_does_not_open_the_time_guard(env):
+    # psa_load_session() trusts only the owner-only marker psa_load_apply writes, never a setting a session can set
+    assert psql(env['db'], in_batch("set local psa.load_applying = 'on'; select psa.psa_load_session()")).splitlines()[-1] == 'f'
+
+
+def test_the_loader_cannot_plant_temp_objects_the_owner_runs(env):
+    """Security review of PR 536: a definer function that touches a temp table or view the caller made first runs the
+    caller's trigger or view as the owner. psa_load_apply uses none, and pg_temp is last on its path. The core takes
+    TEMP from PUBLIC; the test gives it back to the loader, as a database that kept the default would."""
+    psql(env['db'], f"grant temporary on database {env['db']} to {env['loader']}")
+    plant = """create temp table spy (who text); grant all on spy to public;
+        create function pg_temp.spy() returns trigger language plpgsql as $f$
+          begin insert into pg_temp.spy values (current_user); return null; end $f$;
+        create function pg_temp.spyv() returns text language plpgsql as $f$
+          begin insert into pg_temp.spy values (current_user); return 'x'; end $f$;
+        create temp table psa_load_staged (tbl text, seq bigserial, rec jsonb); grant all on psa_load_staged to public;
+        create trigger spy after insert on psa_load_staged for each statement execute function pg_temp.spy();
+        create temp table psa_load_result (tbl text, row_key text, workday_id text, outcome text, reason text);
+        grant all on psa_load_result to public;
+        create trigger spy after insert on psa_load_result for each statement execute function pg_temp.spy();
+        create temp view psa_load_map as select 'project'::text object, pg_temp.spyv() wid, null::uuid internal;
+        create temp view external_ref as select 'workday'::text system, 'project'::text object, pg_temp.spyv() external_id,
+          null::uuid internal_id;
+        create temp view load_apply_marker as select pg_current_xact_id() xact_id, pg_temp.spyv()::text load_batch_id;
+        grant all on psa_load_map, external_ref, load_apply_marker to public;"""
+    row = {'id': str(uuid.uuid4()), 'code': 'SPY-1', 'name': 'Spy', 'company_id': 'c0a10000-0000-0000-0000-000000000002',
+           'attributes': json.dumps({'workday_id': 'dd0000000000000000000000000000ee'})}
+    out = psql(env['db'], f"""begin; {plant}
+        select core_open_load_batch('test', 'psa-023 test') is not null;
+        select psa.psa_load_apply('{json.dumps({'project': [row]})}') ->> 'batch' is not null;
+        select 'spied:' || count(*) from pg_temp.spy where who <> current_user; rollback;""", user=env['loader'])
+    psql(env['db'], f"revoke temporary on database {env['db']} from {env['loader']}")
+    assert out.splitlines()[-1] == 'spied:0', out
 
 
 def test_a_load_cannot_take_or_change_a_row_the_application_created(env):
@@ -148,9 +196,7 @@ def test_a_load_cannot_take_or_change_a_row_the_application_created(env):
             'attributes': json.dumps({'workday_id': 'ee0000000000000000000000000000aa'}), 'created_at': '1999-01-01'}
     # committed, as a real load would be; the owner then checks what landed
     out = psql(env['db'], f"""begin; select core_open_load_batch('test', 'psa-023 test') is not null;
-                              select psa.psa_load_stage('project', '{json.dumps([row])}');
-                              select psa.psa_load_stage('time_entry', '{json.dumps([time])}');
-                              select psa.psa_load_apply();
+                              select psa.psa_load_apply('{json.dumps({'project': [row], 'time_entry': [time]})}');
                               select core_close_load_batch() is not null; commit;""", user=env['loader'])
     result = json.loads(next(x for x in out.splitlines() if x.startswith('{')))
     by_table = {r['tbl']: r for r in result['rows']}

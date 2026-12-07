@@ -6,9 +6,9 @@ The run is what extract.py writes (or any source that writes the staging contrac
 and is counted, then rolled back. The loader:
   - validates the run (staging/validate.py: manifest, row counts, sha256, columns). A tenant run loads only as a
     login granted core_loader and psa_loader and nothing above them (PSA-023); the owner may load synthetic runs;
-  - opens a load batch naming who ran it, in one transaction, stages the rows through psa_load_stage and loads them
-    with psa_load_apply (PSA migration 0023): the database decides the tables, columns and references a load may
-    write, under an advisory lock, so the login needs no table rights;
+  - opens a load batch naming who ran it, in one transaction, and hands the whole run to psa_load_apply (PSA
+    migration 0023) as one JSON argument: the database decides the tables, columns and references a load may write,
+    under an advisory lock, so the login needs no table rights;
   - matches every row on its Workday id in external_ref (system workday; objects customer, customer_contract,
     customer_contract_line, project, time_block), so a second run updates in place and never duplicates; a new row
     takes the id the extract gave it and gets its external_ref row;
@@ -85,9 +85,6 @@ def text(v) -> str | None:
     return s if s != '' else None
 
 
-CHUNK = 500   # staged rows per psa_load_stage call
-
-
 def sql_literal(v: str) -> str:
     """A standard SQL string literal (standard_conforming_strings is on: only the quote is doubled)."""
     if '\x00' in v:
@@ -96,33 +93,33 @@ def sql_literal(v: str) -> str:
 
 
 def build_script(run: Path, manifest: dict, apply: bool) -> str:
-    """The psql script: open a batch, stage each table through psa_load_stage, load with psa_load_apply (PSA-023),
-    close the batch, commit or roll back. The tables, columns and references are the database's constant
-    (psa_load_config), not this script's."""
+    """The psql script: open a batch, load the run with psa_load_apply (PSA-023), close the batch, commit or roll
+    back. The tables, columns and references are the database's constant (psa_load_config), not this script's."""
     import pyarrow.parquet as pq
-    lines = [r'\set ON_ERROR_STOP 1', r'\pset tuples_only on', r'\pset format unaligned', 'begin;',
+    lines = [r'\set ON_ERROR_STOP 1', r'\pset tuples_only on', r'\pset format unaligned', 'set standard_conforming_strings = on;', 'begin;',
              'set local search_path = psa, public, pg_temp;',
              r"select core_open_load_batch(:'run_by', :'source') is not null as opened \gset"]
+    staged = {}
     for t in ORDER:
         area = AREA.get(t, 'psa')
         entry = manifest['schemas'].get(area, {}).get('tables', {}).get(t)
         if entry is None:
             continue
-        rows = [{n: text(v) for n, v in row.items()} for row in pq.read_table(run / entry['file']).to_pylist()]
-        for i in range(0, len(rows), CHUNK):
-            payload = json.dumps(rows[i:i + CHUNK], ensure_ascii=False, separators=(',', ':'))
-            lines.append(f"select psa_load_stage({sql_literal(t)}, {sql_literal(payload)}::jsonb) is not null as staged \\gset")
-    lines.append("select 'psa-load-result ' || psa_load_apply()::text;")
+        staged[t] = [{n: text(v) for n, v in row.items()} for row in pq.read_table(run / entry['file']).to_pylist()]
+    payload = json.dumps(staged, ensure_ascii=False, separators=(',', ':'))
+    lines.append(f"select 'psa-load-result ' || psa_load_apply({sql_literal(payload)}::jsonb)::text;")
     lines.append(r'select core_close_load_batch() is not null as closed \gset')
     lines.append('commit;' if apply else 'rollback;')
     return '\n'.join(lines) + '\n'
 
 
 def login_kind(psql_args: list[str]) -> str:
-    """psa_loader for a login that holds psa_loader and nothing above it (not a superuser, BYPASSRLS, the owner or
-    an application login); anything else is other."""
+    """psa_loader for a login that holds psa_loader and nothing above it (not a superuser, BYPASSRLS, CREATEROLE,
+    pg_read_all_data or pg_write_all_data, the owner or an application login); anything else is other."""
     return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *psql_args, '-c',
-                           """select case when r.rolsuper or r.rolbypassrls
+                           """select case when r.rolsuper or r.rolbypassrls or r.rolcreaterole
+                                            or pg_has_role(session_user, 'pg_write_all_data', 'member')
+                                            or pg_has_role(session_user, 'pg_read_all_data', 'member')
                                             or pg_has_role(session_user, (select relowner from pg_class where oid = 'psa.project'::regclass), 'usage')
                                             or pg_has_role(session_user, 'core_app', 'member') then 'other'
                                           when pg_has_role(session_user, 'psa_loader', 'member') then 'psa_loader'

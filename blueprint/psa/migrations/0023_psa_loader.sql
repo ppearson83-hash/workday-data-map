@@ -3,9 +3,10 @@
 -- PSA-016's loader (blueprint/psa/load/load.py) ran its load as the owner, so only synthetic runs were allowed. After
 -- this migration a tenant run loads as a login granted core_loader (FIN-023) and psa_loader, which holds no table
 -- rights at all:
--- * The loader reads and writes PSA only through two functions. psa_load_stage(table, rows) keeps staged rows in a
---   temporary table of its own for the transaction; psa_load_apply() loads them. Both are SECURITY DEFINER with a
---   pinned search_path (pg_temp last). The tables, the key and the columns a load may write, the Workday objects and
+-- * The loader reads and writes PSA only through one function, psa_load_apply(run), which takes the whole staged run
+--   as one JSON argument. It is SECURITY DEFINER with a pinned search_path (pg_temp last) and uses no temporary
+--   table or view: a caller could create one of the same name first and have the owner run its trigger or view
+--   (Security review of PR 536). The run's results are kept in local variables. The tables, the key and the columns a load may write, the Workday objects and
 --   the reference columns are constants in psa_load_config(), never taken from the caller. Identifiers are built
 --   with format('%I') or come from that constant, and values are bound with USING.
 -- * Both need a session with an open load batch (core_open_load_batch) that is either the owner (synthetic runs:
@@ -17,12 +18,13 @@
 --   service_item), so application rows Workday never named are out of reach. An insert never takes an existing row:
 --   an id already in use is refused.
 -- * Imported time is always source 'import'. time_entry_approval_guard lets approved time in only from an owner
---   session or from psa_load_apply in a loader session with an open batch (psa_load_session()); nothing else changes
---   in that guard.
+--   session or from inside psa_load_apply, which marks its transaction in psa.load_apply_marker, an owner-only table
+--   (a setting would not do: any session can set one); nothing else changes in that guard.
 -- * Every insert, update and new Workday id is listed in load_batch_row. Rejected rows come back with their SQLSTATE
 --   and the message with quoted values and (column)=(value) details masked, never the failing row.
 -- * No grants to core_app or any API role. To set up a login, as the owner:
 --     create role <login> login password '...';  grant core_loader, psa_loader to <login>;
+--   and no other role. A login that also holds core_app is refused.
 --   No migration grants one role to another (a non-superuser owner may not).
 DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
 
@@ -31,6 +33,15 @@ DO $$ BEGIN
     CREATE ROLE psa_loader NOLOGIN;
   END IF;
 END $$;
+
+-- The transactions psa_load_apply is running in: time_entry_approval_guard admits imported approved time inside one.
+-- Owner-only (no grants); apply adds its row and removes it before it returns.
+CREATE TABLE load_apply_marker (xact_id xid8 PRIMARY KEY, load_batch_id bigint NOT NULL);
+REVOKE ALL ON load_apply_marker FROM PUBLIC;
+ALTER TABLE load_apply_marker ENABLE ROW LEVEL SECURITY;   -- no policies: only the owner (the load function) reads or writes it
+COMMENT ON TABLE load_apply_marker IS 'PSA-023: transactions in which psa_load_apply is running; read by time_entry_approval_guard. Owner-only, empty between loads.';
+COMMENT ON COLUMN load_apply_marker.xact_id IS 'The transaction psa_load_apply is running in (pg_current_xact_id()).';
+COMMENT ON COLUMN load_apply_marker.load_batch_id IS 'The load batch that transaction loads under.';
 
 -- What a load may write, per table, in load order. blueprint/psa/tests/test_psa_load.py checks it matches the columns
 -- the PSA-015 source map fills (load.py mapped_columns) so the two cannot drift apart.
@@ -75,7 +86,9 @@ CREATE FUNCTION psa_load_check() RETURNS bigint
   LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE b bigint := core_current_load_batch();
 BEGIN
-  IF NOT (inbox_owner_session() OR pg_has_role(session_user, 'psa_loader', 'member')) THEN
+  -- a loader login holds no application role: core_app may write PSA tables directly, past what a load may write
+  IF NOT (inbox_owner_session() OR (pg_has_role(session_user, 'psa_loader', 'member')
+                                     AND NOT pg_has_role(session_user, 'core_app', 'member'))) THEN
     RAISE EXCEPTION 'psa_load: % is not a PSA loader (grant core_loader and psa_loader to the login that runs loads)', session_user
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -85,73 +98,60 @@ BEGIN
   RETURN b;
 END $$;
 
--- True only inside psa_load_apply in a loader session with an open batch: lets imported approved time past the guard.
+-- True only inside psa_load_apply (its transaction is in load_apply_marker): lets imported approved time past the guard.
 CREATE FUNCTION psa_load_session() RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
-  SELECT coalesce(current_setting('psa.load_applying', true), '') = 'on'
-     AND core_current_load_batch() IS NOT NULL
-     AND (inbox_owner_session() OR pg_has_role(session_user, 'psa_loader', 'member'))
+  SELECT EXISTS (SELECT 1 FROM psa.load_apply_marker WHERE xact_id = pg_current_xact_id())
 $$;
 
--- Keep staged rows for this transaction. rows: a JSON array of objects, column name -> text, as the staging run holds.
-CREATE FUNCTION psa_load_stage(p_table text, p_rows jsonb) RETURNS integer
-  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT SET client_min_messages = warning AS $$
-DECLARE n integer;
-BEGIN
-  PERFORM psa_load_check();
-  IF NOT (psa_load_config() -> 'tables') ? p_table THEN
-    RAISE EXCEPTION 'psa_load_stage: % is not a table a PSA load writes', p_table USING ERRCODE = 'insufficient_privilege';
-  END IF;
-  IF jsonb_typeof(p_rows) <> 'array' OR EXISTS (SELECT 1 FROM jsonb_array_elements(p_rows) e WHERE jsonb_typeof(e) <> 'object') THEN
-    RAISE EXCEPTION 'psa_load_stage: rows must be a JSON array of objects' USING ERRCODE = 'invalid_parameter_value';
-  END IF;
-  CREATE TEMP TABLE IF NOT EXISTS psa_load_staged (tbl text NOT NULL, seq bigserial, rec jsonb NOT NULL) ON COMMIT DROP;
-  INSERT INTO pg_temp.psa_load_staged (tbl, rec) SELECT p_table, e FROM jsonb_array_elements(p_rows) e;
-  GET DIAGNOSTICS n = ROW_COUNT;
-  RETURN n;
-END $$;
-
--- The target id of a Workday id: this run's rows first, then external_ref. A time block's worker is a person, whose
--- primary employment the time books to. A customer account is the account of the customer's Workday party.
+-- The target id of a Workday id, through external_ref (this run's new rows get theirs as they load). A time block's
+-- worker is a person, whose primary employment the time books to. A customer account is the account of the
+-- customer's Workday party.
 CREATE FUNCTION psa_load_wd(p_object text, p_wid text) RETURNS uuid
-  LANGUAGE plpgsql STABLE SET search_path FROM CURRENT AS $$
-BEGIN   -- plpgsql, not sql: the run's map is a temporary table psa_load_apply creates
-  IF p_object = 'customer_account' THEN
-    RETURN (SELECT a.party_id FROM psa.customer_account a WHERE a.party_id = psa_load_wd('customer', p_wid));
-  END IF;
-  RETURN coalesce(
-    (SELECT internal FROM pg_temp.psa_load_map WHERE object = p_object AND wid = p_wid),
-    (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = p_object AND external_id = p_wid),
-    CASE WHEN p_object = 'employment' THEN
-      (SELECT e.id FROM external_ref x JOIN employment e ON e.person_id = x.internal_id
-        WHERE x.system = 'workday' AND x.object = 'worker' AND x.external_id = p_wid
-        ORDER BY e.is_primary DESC, e.hire_date DESC LIMIT 1) END);
-END $$;
+  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
+  SELECT CASE WHEN p_object = 'customer_account' THEN
+           (SELECT a.party_id FROM psa.customer_account a
+             WHERE a.party_id = (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = 'customer' AND external_id = p_wid))
+         ELSE coalesce(
+           (SELECT internal_id FROM external_ref WHERE system = 'workday' AND object = p_object AND external_id = p_wid),
+           CASE WHEN p_object = 'employment' THEN
+             (SELECT e.id FROM external_ref x JOIN employment e ON e.person_id = x.internal_id
+               WHERE x.system = 'workday' AND x.object = 'worker' AND x.external_id = p_wid
+               ORDER BY e.is_primary DESC, e.hire_date DESC LIMIT 1) END) END
+$$;
 
--- Load the staged rows. Returns {"batch": <id>, "rows": [{tbl, row_key, workday_id, outcome, reason}]}; outcome is
+-- Load a staged run: p_run is {"<table>": [{column: text, ...}, ...], ...} for the tables in psa_load_config(); any
+-- other key is refused, any other column ignored. Returns {"batch": <id>, "rows": [{tbl, row_key, workday_id, outcome, reason}]}; outcome is
 -- inserted, updated, unchanged or rejected. Nothing is dropped silently.
-CREATE FUNCTION psa_load_apply() RETURNS jsonb
+CREATE FUNCTION psa_load_apply(p_run jsonb) RETURNS jsonb
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT SET client_min_messages = warning AS $$
 DECLARE
   cfg jsonb := psa_load_config();
   batch bigint := psa_load_check();
   t text; c jsonb; s record; r jsonb; staged jsonb; wid text; ref_col text; ref_obj text; v uuid; existing uuid; n int;
-  cols text[]; ins_cols text[]; jcols text[]; reason text; key text; qual text; fk text; fv jsonb; out jsonb; collist text;
+  cols text[]; ins_cols text[]; jcols text[]; reason text; key text; qual text; fk text; fv jsonb; collist text;
+  results jsonb[] := '{}';
 BEGIN
+  IF jsonb_typeof(p_run) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'psa_load_apply: the run must be a JSON object of table -> rows' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  SELECT k INTO t FROM jsonb_object_keys(p_run) k WHERE NOT (cfg -> 'tables') ? k LIMIT 1;
+  IF t IS NOT NULL THEN
+    RAISE EXCEPTION 'psa_load_apply: % is not a table a PSA load writes', t USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_each(p_run) e WHERE jsonb_typeof(e.value) <> 'array'
+                OR EXISTS (SELECT 1 FROM jsonb_array_elements(e.value) x WHERE jsonb_typeof(x) <> 'object')) THEN
+    RAISE EXCEPTION 'psa_load_apply: each table''s rows must be a JSON array of objects' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
   PERFORM pg_advisory_xact_lock(hashtext('psa-load'));
-  PERFORM set_config('psa.load_applying', 'on', true);
-  CREATE TEMP TABLE IF NOT EXISTS psa_load_staged (tbl text NOT NULL, seq bigserial, rec jsonb NOT NULL) ON COMMIT DROP;
-  DROP TABLE IF EXISTS pg_temp.psa_load_map;
-  DROP TABLE IF EXISTS pg_temp.psa_load_result;
-  CREATE TEMP TABLE psa_load_map (object text, wid text, internal uuid, PRIMARY KEY (object, wid)) ON COMMIT DROP;
-  CREATE TEMP TABLE psa_load_result (tbl text, row_key text, workday_id text, outcome text, reason text) ON COMMIT DROP;
+  INSERT INTO load_apply_marker (xact_id, load_batch_id) VALUES (pg_current_xact_id(), batch);
   FOR t IN SELECT jsonb_array_elements_text(cfg -> 'order') LOOP
     c := cfg -> 'tables' -> t;
     qual := c ->> 'qual'; key := c ->> 'key';
     cols := array(SELECT jsonb_array_elements_text(c -> 'cols'));
     ins_cols := cols || array(SELECT jsonb_array_elements_text(c -> 'insert_only'));
     jcols := array(SELECT jsonb_array_elements_text(c -> 'json_cols'));
-    FOR s IN SELECT rec FROM pg_temp.psa_load_staged WHERE tbl = t ORDER BY seq LOOP
+    FOR s IN SELECT e AS rec FROM jsonb_array_elements(coalesce(p_run -> t, '[]')) e LOOP
       staged := s.rec;
       -- only the columns this table allows, from the constant; anything else the caller staged is ignored
       SELECT coalesce(jsonb_object_agg(k, staged -> k), '{}') INTO r FROM unnest(ins_cols || array[key]) k WHERE staged ? k;
@@ -164,7 +164,7 @@ BEGIN
           wid := coalesce(r -> 'attributes' ->> 'workday_id', wid);
         END IF;
         IF wid IS NULL OR wid = '' THEN
-          INSERT INTO pg_temp.psa_load_result VALUES (t, staged ->> key, NULL, 'rejected', 'no Workday id');
+          results := results || jsonb_build_array(t, staged ->> key, NULL, 'rejected', 'no Workday id');
           CONTINUE;
         END IF;
         FOR fk, fv IN SELECT * FROM jsonb_each(c -> 'force') LOOP
@@ -181,7 +181,7 @@ BEGIN
           r := jsonb_set(r, array[ref_col], to_jsonb(v));
         END LOOP;
         IF reason IS NOT NULL THEN
-          INSERT INTO pg_temp.psa_load_result VALUES (t, staged ->> key, wid, 'rejected', reason);
+          results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected', reason);
           CONTINUE;
         END IF;
         IF c ->> 'own' IS NULL THEN   -- customer_account: the account of the resolved customer party, if there is one
@@ -191,7 +191,7 @@ BEGIN
           IF existing IS NOT NULL THEN
             EXECUTE format('SELECT %I FROM %s WHERE %I = $1', key, qual, key) INTO v USING existing;
             IF v IS NULL THEN   -- the Workday id points at a row someone removed: say so, never report it unchanged
-              INSERT INTO pg_temp.psa_load_result VALUES (t, existing::text, wid, 'rejected',
+              results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
                 'external_ref names a ' || t || ' row that is no longer there; restore the row or remove its Workday id');
               CONTINUE;
             END IF;
@@ -204,7 +204,7 @@ BEGIN
           EXECUTE format('INSERT INTO %s (%s) SELECT %s FROM jsonb_populate_record(null::%s, $1)', qual, collist, collist, qual)
             USING r;
           existing := (r ->> key)::uuid;
-          INSERT INTO pg_temp.psa_load_result VALUES (t, existing::text, wid, 'inserted', NULL);
+          results := results || jsonb_build_array(t, existing::text, wid, 'inserted', NULL);
           INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'insert');
           IF c ->> 'own' IS NOT NULL THEN
             INSERT INTO external_ref (system, object, external_id, internal_id) VALUES ('workday', c ->> 'own', wid, existing);
@@ -221,26 +221,23 @@ BEGIN
                                                  ELSE format('t.%1$I IS DISTINCT FROM n.%1$I', x) END, ' OR ') FROM unnest(cols) x))
             USING r, existing;
           GET DIAGNOSTICS n = ROW_COUNT;
-          INSERT INTO pg_temp.psa_load_result VALUES (t, existing::text, wid, CASE WHEN n > 0 THEN 'updated' ELSE 'unchanged' END, NULL);
+          results := results || jsonb_build_array(t, existing::text, wid, CASE WHEN n > 0 THEN 'updated' ELSE 'unchanged' END, NULL);
           IF n > 0 THEN
             INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'update');
           END IF;
         END IF;
-        IF c ->> 'own' IS NOT NULL THEN
-          INSERT INTO pg_temp.psa_load_map VALUES (c ->> 'own', wid, existing) ON CONFLICT DO NOTHING;
-        END IF;
       EXCEPTION WHEN OTHERS THEN
         -- the database refused the row: its SQLSTATE and message, with quoted values and details masked
-        INSERT INTO pg_temp.psa_load_result VALUES (t, staged ->> key, wid, 'rejected',
+        results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
           sqlstate || ': ' || regexp_replace(regexp_replace(sqlerrm, '"[^"]*"|''[^'']*''', '"…"', 'g'),
                                              '\([^()]*\)=\([^()]*\)', '(…)=(…)', 'g'));
       END;
     END LOOP;
   END LOOP;
-  PERFORM set_config('psa.load_applying', 'off', true);
-  SELECT jsonb_build_object('batch', batch, 'rows', coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.tbl, x.row_key), '[]'))
-    INTO out FROM pg_temp.psa_load_result x;
-  RETURN out;
+  DELETE FROM load_apply_marker WHERE xact_id = pg_current_xact_id();
+  RETURN jsonb_build_object('batch', batch, 'rows', coalesce((SELECT jsonb_agg(jsonb_build_object(
+           'tbl', x ->> 0, 'row_key', x ->> 1, 'workday_id', x ->> 2, 'outcome', x ->> 3, 'reason', x ->> 4)
+           ORDER BY x ->> 0, x ->> 1) FROM unnest(results) x), '[]'));
 END $$;
 
 -- Imported approved time: from an owner session (as before) or from psa_load_apply in a loader session.
@@ -281,9 +278,8 @@ BEGIN
   RETURN NEW;
 END $$;
 
-REVOKE ALL ON FUNCTION psa_load_config(), psa_load_check(), psa_load_session(), psa_load_stage(text, jsonb),
-  psa_load_wd(text, text), psa_load_apply() FROM PUBLIC;
-GRANT USAGE ON SCHEMA psa TO psa_loader;   -- to name the two functions; no table in it is granted
-GRANT EXECUTE ON FUNCTION psa_load_stage(text, jsonb), psa_load_apply() TO psa_loader;
-COMMENT ON FUNCTION psa_load_stage(text, jsonb) IS 'PSA-023: keep a PSA staging run''s rows for psa_load_apply, in this transaction. Owner or psa_loader, with an open load batch.';
-COMMENT ON FUNCTION psa_load_apply() IS 'PSA-023: load the staged rows into PSA, matched on Workday ids in external_ref; returns the outcome per row. Owner or psa_loader, with an open load batch.';
+REVOKE ALL ON FUNCTION psa_load_config(), psa_load_check(), psa_load_session(), psa_load_wd(text, text),
+  psa_load_apply(jsonb) FROM PUBLIC;
+GRANT USAGE ON SCHEMA psa TO psa_loader;   -- to name the function; no table in it is granted
+GRANT EXECUTE ON FUNCTION psa_load_apply(jsonb) TO psa_loader;
+COMMENT ON FUNCTION psa_load_apply(jsonb) IS 'PSA-023: load the staged rows into PSA, matched on Workday ids in external_ref; returns the outcome per row. Owner or psa_loader, with an open load batch.';
