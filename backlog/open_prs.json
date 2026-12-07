@@ -1,35 +1,5 @@
 [
  {
-  "number": 473,
-  "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
- },
- {
-  "number": 474,
-  "title": "TB-014: append each Tenant Build run's writes to the site's write ledger",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/474"
- },
- {
-  "number": 500,
-  "title": "IND-017: professional services industry solution",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/500"
- },
- {
-  "number": 502,
-  "title": "IND-009: higher education industry solution (funds, grants, gifts, academic appointments, sabbaticals)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/502"
- },
- {
-  "number": 517,
-  "title": "FIN-022: budget, actuals, commitments and remaining at the moment of approval",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/517"
- },
- {
   "number": 520,
   "title": "SEC-011 slice 2: erasure on the hash-chained log (core 0067)",
   "state": "Draft",
@@ -40,11 +10,5 @@
   "title": "PSA-022: expense receipts in private storage, hashed on the server",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/522"
- },
- {
-  "number": 524,
-  "title": "IND-010: public sector Workday solution (finance and HR)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/524"
  }
 ]
