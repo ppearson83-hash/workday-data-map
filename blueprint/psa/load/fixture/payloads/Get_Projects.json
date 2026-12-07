@@ -1,0 +1,143 @@
+{
+ "note": "Synthetic recorded responses for the PSA-016 load fixture. Every name, id and amount is made up; nothing comes from a tenant.",
+ "operation": "Resource_Management.Get_Projects",
+ "request": {},
+ "pages": [
+  {
+   "Response_Data": {
+    "Project": [
+     {
+      "Project_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "dd000000000000000000000000000001"
+        },
+        {
+         "type": "Project_ID",
+         "value": "PRJ-9001"
+        }
+       ]
+      },
+      "Project_Data": {
+       "Workday_Project_ID": "PRJ-9001",
+       "Project_Name": "Harbourline booking platform build",
+       "Company_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c0a10000000000000000000000000002"
+         },
+         {
+          "type": "Company_Reference_ID",
+          "value": "DEMO-UK"
+         }
+        ]
+       },
+       "Customer_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c5000000000000000000000000000001"
+         }
+        ]
+       },
+       "Project_Owner_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "b0b00000000000000000000000000001"
+         }
+        ]
+       },
+       "Project_Status_Reference": {
+        "ID": [
+         {
+          "type": "Project_Status_ID",
+          "value": "Active"
+         }
+        ]
+       },
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Start_Date": "2026-09-01",
+       "End_Date": "2027-03-31",
+       "Description": "Replace the ferry booking site and its payment flow."
+      }
+     },
+     {
+      "Project_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "dd000000000000000000000000000002"
+        },
+        {
+         "type": "Project_ID",
+         "value": "PRJ-9002"
+        }
+       ]
+      },
+      "Project_Data": {
+       "Workday_Project_ID": "PRJ-9002",
+       "Project_Name": "Juniper data migration",
+       "Company_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c0a10000000000000000000000000002"
+         },
+         {
+          "type": "Company_Reference_ID",
+          "value": "DEMO-UK"
+         }
+        ]
+       },
+       "Customer_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c5000000000000000000000000000002"
+         }
+        ]
+       },
+       "Project_Owner_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "b0b00000000000000000000000000002"
+         }
+        ]
+       },
+       "Project_Status_Reference": {
+        "ID": [
+         {
+          "type": "Project_Status_ID",
+          "value": "Active"
+         }
+        ]
+       },
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Start_Date": "2026-09-01",
+       "End_Date": "2027-03-31",
+       "Description": "Move reporting data to the new warehouse."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

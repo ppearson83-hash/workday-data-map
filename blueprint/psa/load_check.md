@@ -161,7 +161,7 @@ worker_number | preferred_name | project | role | bill_rate | cost_rate | margin
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-126 passed
+137 passed
 ```
 
 ```
