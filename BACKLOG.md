@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-05 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-07 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 415 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -361,7 +361,7 @@ Personas: chro, employee, manager. From wishes: EMP-22, MGR-12, MGR-16, MGR-29. 
 
 ### MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks
 
-P1 · value 4 · effort M · research · status proposed
+P1 · value 4 · effort M · research · status picked
 
 **Problem.** A manager asking who signs off the team's spend gets no answer for Finance: the approvers in the master knowledge base were read from one tenant and are rightly not published, and nobody has yet looked for them in documentation. Workday approval chains are set per tenant in the business process definition, so documentation can give the delivered default at best, and that has to be said on every row. Raised in backlog/INBOX.md by the thread 'Serve Finance from the map MCP'; it is the unmet half of AI-017 criterion 1 and what MAP-022's spend cards wait on.
 
@@ -4683,7 +4683,7 @@ Personas: cio, cfo, employee, chro. From wishes: CIO-11, CFO-12, EMP-07. Depends
 
 ### HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The annual pay review lives in a spreadsheet with no approver or reason per increase, and off-cycle changes have no grade check. Needs SEC-005 compensation class grants and RLS, SEC-010 small-cell suppression and the FIN-014 merit budget by cost center.
 
@@ -5586,7 +5586,7 @@ Personas: cfo, ceo, chro. From wishes: CFO-12, CEO-02, MGR-21. Depends on: FIN-0
 
 ### FIN-022 Show budget, actuals, commitments and remaining at the moment of approval
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** A cost centre manager approves requisitions, expense reports and spend authorizations without seeing the budget, and learns at month end that the cost centre overspent. FIN-014 reports budget against actuals after the fact and has no commitments, and the published schema has budget lines but no commitment record and no budget check.
 
@@ -8295,7 +8295,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/ca
 
 ### TB-014 Append each Tenant Build run ledger to the Worker's write ledger
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.
 
@@ -9041,7 +9041,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-017 Full Workday solution for professional services
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Professional services firms have no ready build to start from.
 
@@ -9121,7 +9121,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-009 Full Workday solution for higher education
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in higher education have no ready build to start from.
 
@@ -9137,7 +9137,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-010 Full Workday solution for public sector
 
-P3 · value 3 · effort L · build · status in_progress
+P3 · value 3 · effort L · build · status done
 
 **Problem.** Companies in public sector have no ready build to start from.
 

@@ -1,8 +1,7 @@
 [
  {
-  "title": "Release PR 473 (merit cycle)",
-  "note": "It has passed every review and is the next change in line for the shared database, so the four changes behind it are waiting on it. Auto mode stopped the thread from releasing it: tap the card in the merit cycle thread.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
+  "title": "Request the free demo tenant extension before 8 December 2026",
+  "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
   "title": "Run bash tenantbuild/inputs/new_key.sh once, before the first customer input file",
@@ -17,10 +16,6 @@
  {
   "title": "In the Fabric admin settings, turn off \"Publish to web\" and turn off \"People in your organization\" sharing links",
   "note": "The Workforce report is now live in the Fabric workspace. The deploy checks who each report is shared with, but it cannot see these two tenant-wide settings, and either one could expose a report to people outside the intended roles. Security asked for both. For Publish to web you can also limit it to an empty group."
- },
- {
-  "title": "Request the free demo tenant extension before 8 December 2026",
-  "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
   "title": "Lock the tenant-write environment to main, move the four tenant secrets into it, then delete the repository copies",
