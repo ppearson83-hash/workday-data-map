@@ -7,7 +7,7 @@
 | Frequency | per pay date |
 | Delivery | sftp |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-5158ae5021` |
+| Map version | `map-0f006e56a5` |
 
 ## Personal fields sent (4)
 

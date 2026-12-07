@@ -1,5 +1,5 @@
 {
-  "map_version": "map-5158ae5021",
+  "map_version": "map-0f006e56a5",
   "rows": 6,
   "runtime_vs_xslt": "n/a (no XSLT for this format)",
   "catalog_check": [],
@@ -13,7 +13,10 @@
     "format": "xml",
     "status": "pass",
     "records": 6,
-    "issues": []
+    "issues": [],
+    "notes": [
+      "schema iso20022/pain.001.001.09.xsd not fetched: schema checks skipped (run engine/schemas/iso20022/fetch.py)"
+    ]
   },
   "money": {
     "run_record": "test/run_record.json",
