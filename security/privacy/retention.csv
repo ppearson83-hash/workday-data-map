@@ -13,3 +13,6 @@ leaver,all classes,the longest period above for each class,end of employment,shr
 log,read_log,2 years,the read,delete,legitimate interests (security monitoring),placeholder,"SEC-008 read log: long enough for a yearly review and an investigation of it."
 log,agent_run,1 year,the run,delete,legitimate interests (operating and checking agents),placeholder,"Agent run metadata; no personal values."
 log,event_log metadata,life of the system,,keep,legitimate interests (audit trail) and legal obligation,placeholder,"Who did what to which record and when stays; the personal values in an erased event are shredded and its chain link still verifies."
+log,sod_override,6 years,the override ending,delete,legitimate interests (access control evidence),placeholder,"A segregation-of-duties override is evidence for access reviews and audits; it is about a role, and erasure empties its sod_audit rows about the person."
+log,role_assignment,6 years,the assignment ending,delete,legitimate interests (explaining past approvals),placeholder,"Who held which role explains who could approve what; it keys to a position, not a person."
+log,erasure_register,life of the system,,keep,legal obligation (showing an erasure was done),placeholder,"The id, date, officer and counts of each erasure, never a name; a restore re-applies it."

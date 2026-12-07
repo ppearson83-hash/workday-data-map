@@ -44,3 +44,11 @@ def test_the_erasure_hold_uses_the_scheduled_employment_period():
     years = {r['class']: r['period'] for r in rows() if r['subject'] == 'employee'}['employment']
     sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0067_person_erasure.sql').read_text()
     assert f"core_retention_employment_years() returns int language sql immutable as $$ select {years.split()[0]} $$" in sql
+
+
+def test_the_candidate_hold_uses_the_scheduled_candidate_period():
+    """core 0067 holds a rejected candidate for core_retention_candidate_months(); it must match the candidate row."""
+    period = {r['subject']: r['period'] for r in rows()}['candidate']
+    assert period.endswith(' months'), period
+    sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0067_person_erasure.sql').read_text()
+    assert f"core_retention_candidate_months() returns int language sql immutable as $$ select {period.split()[0]} $$" in sql

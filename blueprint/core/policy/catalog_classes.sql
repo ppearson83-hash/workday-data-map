@@ -1155,6 +1155,7 @@ do $catalog$ begin
 ["public", "environment_gate", "owner_role", "internal"],
 ["public", "environment_gate", "tier", "internal"],
 ["public", "environment_gate", "updated_at", "internal"],
+["public", "erasure_marker", "xact", "internal"],
 ["public", "erasure_register", "counts", "internal"],
 ["public", "erasure_register", "erased_at", "internal"],
 ["public", "erasure_register", "erased_by", "internal"],

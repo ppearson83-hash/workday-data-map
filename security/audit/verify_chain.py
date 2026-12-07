@@ -67,7 +67,8 @@ EVENT_TEXT_V2 = """pg_catalog.jsonb_build_object(
     'bp_instance_id', e.bp_instance_id, 'parent_event_id', e.parent_event_id,
     'corrects_event_id', e.corrects_event_id, 'rescinds_event_id', e.rescinds_event_id,
     'load_batch_id', e.load_batch_id, 'idempotency_key', e.idempotency_key, 'rule_id', e.rule_id,
-    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text)::text"""
+    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text,
+    'erasure', case when e.event_type in ('person.erased', 'candidate.erased') then e.payload end)::text"""
 SOD_TEXT_V2 = """pg_catalog.jsonb_build_object(
     'log', 'sod_audit', 'text_version', 2, 'id', s.id, 'table_name', s.table_name, 'op', s.op,
     'personal', pg_catalog.encode(c.personal_digest, 'hex'), 'actor_person_id', s.actor_person_id,
@@ -76,7 +77,8 @@ SOD_TEXT_V2 = """pg_catalog.jsonb_build_object(
 # The binding of a version 2 link's digest to the row's values: with the salt, the digest must be
 # sha256(salt || personal text); without it, the row must be erased (values replaced, a tombstone naming it).
 # Needs core_audit_verifier (the salt); the export never reads the salt and does not run this.
-EVENT_PERSONAL = "pg_catalog.jsonb_build_object('payload', e.payload, 'previous', e.previous, 'rationale', e.rationale)::text"
+EVENT_PERSONAL = ("pg_catalog.jsonb_build_object('payload', case when e.event_type in ('person.erased', 'candidate.erased') "
+                  "then null else e.payload end, 'previous', e.previous, 'rationale', e.rationale)::text")
 SOD_PERSONAL = "pg_catalog.jsonb_build_object('old_row', s.old_row, 'new_row', s.new_row)::text"
 BINDING = """case when c.text_version = 2 then
       case when sa.salt is not null then
@@ -153,13 +155,22 @@ select json_build_object(
                 when t.row_id is not null then null
                 when c.log = 'event_log' and e.id is not null then """ + EVENT_TEXT + """
                 when c.log = 'sod_audit' and s.id is not null then """ + SOD_TEXT + """ end,
-  'erased', t.row_id is not null and (e.id is not null or s.id is not null){binding})
+  'erased', t.row_id is not null and (e.id is not null or s.id is not null),
+  'erasure_event', r.event_id, 'erasure_subject', r.subject_id{binding})
 from only {s}.audit_chain c
 left join only {s}.event_log e on c.log = 'event_log' and e.id = c.row_id
 left join only {s}.sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
-left join only {s}.audit_erasure t on t.log = c.log and t.row_id = c.row_id{salt_join}
+left join only {s}.audit_erasure t on t.log = c.log and t.row_id = c.row_id
+left join only {s}.erasure_register r on r.id = t.erasure_id{salt_join}
 where c.seq > {after}
 order by c.seq
+"""
+# The erasure register (ids, dates, counts; never a name), checked against the chained erasure events and copied into
+# every export, so an erasure stays on record outside the database (a restore re-applies it, SEC-014).
+REGISTER_SQL = PIN + """
+select json_build_object('register', json_build_object('id', r.id, 'kind', r.kind, 'subject_id', r.subject_id,
+  'erased_at', r.erased_at, 'event_id', r.event_id, 'counts', r.counts))
+from only {s}.erasure_register r order by r.id
 """
 UNCHAINED_SQL = PIN + """
 select json_build_object('log', x.log, 'row_id', x.id) from (
@@ -236,13 +247,20 @@ def link_hash(prev_hex, canon):
     return hashlib.sha256(bytes.fromhex(prev_hex) + canon.encode('utf-8')).hexdigest()
 
 
+ERASURE_TYPES = ('person.erased', 'candidate.erased')
+
+
 class Walker:
-    """Checks links in seq order; remembers the head and every hash seen (for anchors)."""
+    """Checks links in seq order; remembers the head and every hash seen (for anchors). finish() then checks every
+    erased row against the chained erasure events and the erasure register."""
 
     def __init__(self, start_seq=0, start_prev=GENESIS, keep_hashes=False):
+        self.start = start_seq
         self.seq, self.head, self.count = start_seq, start_prev, 0
         self.hashes = set() if keep_hashes else None
         self.v2 = False
+        self.erased = []          # erased links: (link, the register's event id and subject)
+        self.erasures = {}        # event_log id of a chained erasure event -> seq, subject, the rows it lists
 
     def add(self, link):
         if link['seq'] != self.seq + 1:
@@ -255,10 +273,10 @@ class Walker:
         elif self.v2:
             raise Broken(link, 'a version 1 link after a version 2 link (the version boundary was reset)')
         if version == 1 and link.get('erased'):
-            # A version 1 row erased by SEC-011: its values are gone, so its own text cannot be rebuilt; its place in
-            # the chain (prev_hash, row_hash, seq) is still checked. Version 2 rows keep their full proof.
-            pass
-        elif link.get('text') is None:
+            # A version 1 row hashes its values in clear, so once they are gone nothing proves the rest of it: core
+            # 0067 never erases one (the v1_history hold), so a tombstone on one is a forgery.
+            raise Broken(link, 'a version 1 row carries a tombstone: version 1 rows are never erased (a forged erasure)')
+        if link.get('text') is None:
             raise Broken(link, 'the row it links is missing')
         elif link_hash(link['prev_hash'], link['text']) != link['row_hash']:
             raise Broken(link, 'the row does not match its hash (the row or the link was changed)')
@@ -267,9 +285,50 @@ class Walker:
             raise Broken(link, "the row's values do not match its personal digest (a value was changed)")
         if binding == 'no_salt':
             raise Broken(link, 'the salt is missing but the row was not erased (no tombstone, or values still there)')
+        if version == 2 and link['log'] == 'event_log':
+            t = json.loads(link['text'])
+            if t.get('event_type') in ERASURE_TYPES:
+                er = (t.get('erasure') or {}).get('erased') or {}
+                self.erasures[t['id']] = {'seq': link['seq'], 'subject': t.get('subject_id'),
+                                          'rows': {(log, int(i)) for log in ('event_log', 'sod_audit')
+                                                   for i in (er.get(log) or [])}}
+        if link.get('erased'):
+            self.erased.append(link)
         self.seq, self.head, self.count = link['seq'], link['row_hash'], self.count + 1
         if self.hashes is not None:
             self.hashes.add(link['row_hash'])
+
+    def finish(self, register=None):
+        """A tombstone counts only when the erasure it names was written by core_erase: its register row's event is a
+        chained person.erased or candidate.erased event, later in the chain, about the same subject, that lists this
+        exact row. A tombstone the owner inserted by hand fails here. register (the erasure_register rows) is checked
+        both ways when the walk starts at seq 1."""
+        for link in self.erased:
+            ev = self.erasures.get(link.get('erasure_event'))
+            key = (link['log'], link['row_id'])
+            if ev is None:
+                raise Broken(link, 'the row was erased, but its erasure names no chained erasure event (a forged tombstone)')
+            if ev['seq'] <= link['seq']:
+                raise Broken(link, 'the row was erased by an erasure event that comes before it in the chain')
+            if str(ev['subject']) != str(link.get('erasure_subject')):
+                raise Broken(link, "the row's erasure is recorded for another subject than its erasure event's")
+            if key not in ev['rows']:
+                raise Broken(link, 'the row was erased, but its erasure event does not list it (a forged tombstone)')
+        if register is None:
+            return
+        seen = set()
+        for r in register:
+            ev = self.erasures.get(r['event_id'])
+            if ev is None:
+                if self.start == 0:
+                    raise Broken(None, f"erasure {r['id']} names event {r['event_id']}, which is not a chained erasure event")
+                continue                    # its event is in an earlier export
+            if str(ev['subject']) != str(r['subject_id']):
+                raise Broken(None, f"erasure {r['id']} is for another subject than its event {r['event_id']}")
+            seen.add(r['event_id'])
+        missing = set(self.erasures) - seen
+        if missing:
+            raise Broken(None, f'erasure event(s) {sorted(missing)} have no row in erasure_register (the register was cut)')
 
 
 def verify_db(db, anchors=(), schema='public'):
@@ -281,8 +340,10 @@ def verify_db(db, anchors=(), schema='public'):
     # held, so DDL between the first check and the lock is caught too.
     script = (PIN + 'begin isolation level repeatable read read only;\n' + shape
               + f'lock table only {s}.event_log, only {s}.sod_audit, only {s}.audit_chain in access share mode;\n'
-              + shape + links_sql(0, schema, binding=True) + ';\n' + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
+              + shape + links_sql(0, schema, binding=True) + ';\n' + REGISTER_SQL.format(s=s) + ';\n'
+              + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
     w = Walker(keep_hashes=bool(anchors))
+    register = []
     lines = psql_lines(db, script)
     try:
         for _ in range(2):
@@ -292,11 +353,15 @@ def verify_db(db, anchors=(), schema='public'):
                 raise Broken(None, '; '.join(problems))
         for line in lines:
             row = json.loads(line)
-            if 'seq' not in row:
+            if 'register' in row:
+                register.append(row['register'])
+            elif 'seq' not in row:
                 raise Broken(row, 'the row has no link in the chain')
-            w.add(row)
+            else:
+                w.add(row)
     finally:
         lines.close()
+    w.finish(register)
     check_anchors(w, anchors)
     return w
 
@@ -324,6 +389,7 @@ def verify_export(export_dir, anchors=()):
                     w.add(json.loads(line))
     if w.seq != m['through_seq'] or w.head != m['head_hash'] or w.count != m['rows']:
         raise Broken(None, f"the segments end at seq {w.seq} with head {w.head}, the manifest says seq {m['through_seq']} with head {m['head_hash']}")
+    w.finish(m.get('erasures'))
     check_anchors(w, anchors)
     return w
 

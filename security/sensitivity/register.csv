@@ -1699,6 +1699,7 @@ core,erasure_register,counts,internal,"Erasure register (SEC-011): ids, dates an
 core,audit_erasure,log,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
 core,audit_erasure,row_id,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
 core,audit_erasure,erasure_id,internal,"Erasure tombstones (SEC-011): which log rows an erasure emptied, by id.",blueprint/core/migrations/0067_person_erasure.sql
+core,erasure_marker,xact,internal,"The transaction id of an erasure in progress (SEC-011); empty outside one.",blueprint/core/migrations/0067_person_erasure.sql
 core,audit_export_mark,id,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,through_seq,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,head_hash,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql

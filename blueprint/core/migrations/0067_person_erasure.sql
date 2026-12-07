@@ -24,29 +24,43 @@
 --   token. core_erase(kind, id, reason, token) runs it only with that token, so what runs is what was seen.
 --   kind 'person' erases a person; kind 'candidate' erases a hire process that was denied or cancelled (a rejected
 --   candidate, who never became a person row).
--- * Only a privacy_officer, as a person, never an agent, never on their own record, with a reason of 10 to 500
---   characters (the same gate as core_bank_erase, 0043).
+-- * Only a privacy_officer, as a person, never an agent, never on their own record, a hire they started, decided or
+--   were asked to decide, or records they acted in, with a reason of 10 to 500 characters that does not name the
+--   person (it is kept). The token is bound to the officer and the day.
 -- * Holds win over erasure: a live or pre-hire employment, an open process about the person, a one-time payment
---   not yet paid, and retention: employment and pay records are kept 6 years after the employment ends
---   (security/privacy/retention.csv), so a leaver is erasable only after that. A partial, class-by-class erasure
---   inside the retention period is a later slice.
+--   not yet paid, version 1 history, and retention: employment and pay records are kept 6 years after the employment
+--   ends, a rejected candidate 6 months after the rejection (security/privacy/retention.csv). A hire that names an
+--   existing person is not a candidate: it is erased with that person, under their holds. A partial, class-by-class
+--   erasure inside the retention period is a later slice.
 -- * What goes. The person row stays as a stub so every id that points at it (other people's events, approvals,
 --   assignments) still resolves: names become 'Erased person', the legal name {}, work email and sign-in link null.
 --   Their contact, identity, pronouns, relationships, special-category, statutory and bank rows go, with every
 --   history version of them and of the person row, and their bank change requests. Pay rows (compensation,
---   one_time_payment, merit_line) and event_detail rows of their employments go. Employment, assignment, status and org rows
---   stay (job facts under an id that now names nobody) without the business title. The personal columns of every
---   event about them (subject the person, an employment or a process about them) and of every sod_audit row about
---   them are erased and their salts deleted. Outbox rows about them lose their payload. Processes about them lose
---   their input, their tasks lose the summary, diff, context, comment and recommendation, and the idempotency rows
---   of those processes lose the input hash. Leave requests lose the reason and ledger lines the note. read_log rows
---   about them keep who read what class when, and lose the free-text purpose and task.
+--   one_time_payment, merit_line) and event_detail rows of their employments go. Employment, assignment, status and
+--   org rows stay (job facts under an id that now names nobody) without the business title. Their leave idempotency
+--   rows go; their manager-source exception reasons, their questions about reads of their data (read_query.note), a
+--   party record that is them (name and tax id) and their agent runs' case references are blanked. Other people's
+--   tasks that name them (a merit cycle's checks) keep the task with the name replaced.
+-- * Which log rows. Events are about the person when their subject is the person, an employment, a process about
+--   them, or any row of their own stores, found from the schema (every table with a person_id or employment_id
+--   foreign key to person or employment: leave requests, bank change requests, agent runs and later tables), or when
+--   they belong to such a process. The personal columns of those events, and of sod_audit rows on their records, are
+--   erased and their salts deleted; outbox rows about them lose their payload; processes about them lose their input,
+--   their tasks the summary, diff, context, comment and recommendation, and their idempotency rows the input hash.
+--   Leave requests lose the reason and ledger lines the note.
+-- * Kept on purpose: control records (sod_override, role_assignment) with their sod_audit rows, as evidence of a
+--   control exception; read_log rows whole, since who read the person's data, why and when is the readers'
+--   accountability; erasure events themselves, whose payload is counts and row ids only. Rows linked before this
+--   migration (chain text version 1) hash their values in clear, so a person with any in scope is held (v1_history);
+--   SEC-014 starts production empty, so only demo and test data has them.
+-- * reason_code is hashed in clear and never erased, so it must be a code: free text a command passes there is moved
+--   to rationale (a personal column) on insert, and a check holds new rows to it.
 -- * Each erased log row gets a tombstone in audit_erasure; erasure_register keeps the person or process id, the
 --   date and the counts, never a name, and is what a restore re-applies (docs/PRODUCTION_GATE.md, SEC-014).
 -- * The append-only guards of the tables erasure touches allow an UPDATE of exactly the erasable columns (or a
---   DELETE where the store is deleted) only to the table's owner inside an erasure transaction, marked by
---   core.erasing = the transaction id (set and cleared by core_erase, which runs as the owner). Every other UPDATE,
---   DELETE or TRUNCATE is refused as before.
+--   DELETE where the store is deleted) only to the table's owner inside an erasure transaction, marked by a row in
+--   erasure_marker that only core_erase (running as the owner) writes and removes; no session setting can open it.
+--   Every other UPDATE, DELETE or TRUNCATE is refused as before.
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ begin
@@ -117,14 +131,28 @@ create trigger audit_erasure_append_only before update or delete or truncate on 
   for each statement execute function core_audit_refuse();
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Is this the table owner, inside an erasure transaction? Security invoker: a core_app session is never the owner.
-create function core_erasing(p_rel oid) returns boolean language sql stable
-set search_path = pg_catalog, pg_temp as $$
+-- An erasure is marked by a row only the owner can write (core_erase inserts its transaction id and deletes it at the
+-- end), never by a setting a session could set itself. No role but the owner has any right on it.
+create table erasure_marker (xact xid8 primary key);
+comment on table erasure_marker is
+  'SEC-011: the transaction id of an erasure in progress, written and removed by core_erase. Owner only; no grants.';
+comment on column erasure_marker.xact is 'The erasure''s transaction id.';
+revoke all on erasure_marker from public;
+create function core_erasure_marked() returns boolean language sql stable security definer as $$
+  select exists (select 1 from erasure_marker m where m.xact = pg_catalog.pg_current_xact_id())
+$$;
+comment on function core_erasure_marked() is
+  'SEC-011: true inside the transaction of a running core_erase (its marker row exists). Owner''s rights, so any guard can ask.';
+
+-- Is this the table owner, inside an erasure transaction? Security invoker, so the owner check is the caller's: a
+-- core_app session is never the owner. In a SECURITY DEFINER guard the owner check always holds, so the marker,
+-- which only core_erase can write, is what decides.
+create function core_erasing(p_rel oid) returns boolean language sql stable as $$
   select pg_catalog.pg_has_role(current_user, (select c.relowner from pg_catalog.pg_class c where c.oid = p_rel), 'usage')
-     and pg_catalog.current_setting('core.erasing', true) = pg_catalog.txid_current()::text
+     and core_erasure_marked()
 $$;
 comment on function core_erasing(oid) is
-  'SEC-011: true only for the table''s owner inside an erasure transaction (core.erasing set to the transaction id by core_erase).';
+  'SEC-011: true only for the table''s owner inside an erasure transaction (marked in erasure_marker by core_erase).';
 
 -- The salt delete: only inside an erasure.
 create function core_audit_salt_guard() returns trigger language plpgsql as $$
@@ -139,8 +167,13 @@ create trigger audit_salt_delete_only_erasing before delete on audit_salt
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Version 2 row text. Built-ins only, like version 1, so the verifier can build the same text from raw columns.
+-- An erasure's own event (person.erased, candidate.erased) has no personal payload: counts and the ids of the rows it
+-- erased. Its payload is hashed in clear (the 'erasure' key of the row text), so the verifier, live or from an export,
+-- can check every tombstone against it.
 create function core_audit_personal_event(e event_log) returns text language sql stable as $$
-  select pg_catalog.jsonb_build_object('payload', e.payload, 'previous', e.previous, 'rationale', e.rationale)::text
+  select pg_catalog.jsonb_build_object(
+    'payload', case when e.event_type in ('person.erased', 'candidate.erased') then null else e.payload end,
+    'previous', e.previous, 'rationale', e.rationale)::text
 $$;
 create function core_audit_personal_sod(s sod_audit) returns text language sql stable as $$
   select pg_catalog.jsonb_build_object('old_row', s.old_row, 'new_row', s.new_row)::text
@@ -160,7 +193,8 @@ create function core_audit_text_event_v2(e event_log, d bytea) returns text lang
     'corrects_event_id', e.corrects_event_id, 'rescinds_event_id', e.rescinds_event_id)
     || pg_catalog.jsonb_build_object(
     'load_batch_id', e.load_batch_id, 'idempotency_key', e.idempotency_key, 'rule_id', e.rule_id,
-    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text))::text
+    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text,
+    'erasure', case when e.event_type in ('person.erased', 'candidate.erased') then e.payload end))::text
 $$;
 create function core_audit_text_sod_v2(s sod_audit, d bytea) returns text language sql stable as $$
   select pg_catalog.jsonb_build_object(
@@ -170,7 +204,7 @@ create function core_audit_text_sod_v2(s sod_audit, d bytea) returns text langua
     'at', case when pg_catalog.isfinite(s.at) then pg_catalog.to_char(s.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC')
                else s.at::text end)::text
 $$;
-comment on function core_audit_personal_event(event_log) is 'SEC-011: the personal text of an event_log row (payload, previous, rationale) that its salted digest covers.';
+comment on function core_audit_personal_event(event_log) is 'SEC-011: the personal text of an event_log row (payload, previous, rationale; an erasure event''s payload is hashed in clear instead) that its salted digest covers.';
 comment on function core_audit_personal_sod(sod_audit) is 'SEC-011: the personal text of a sod_audit row (old_row, new_row) that its salted digest covers.';
 comment on function core_audit_text_event_v2(event_log, bytea) is 'SEC-011: the row text of an event_log row for chain text version 2: version 1 without the personal columns, with the personal digest.';
 comment on function core_audit_text_sod_v2(sod_audit, bytea) is 'SEC-011: the row text of a sod_audit row for chain text version 2.';
@@ -239,6 +273,7 @@ create trigger audit_chain_version_order before insert on audit_chain
 create or replace function event_log_append_only() returns trigger language plpgsql as $$
 begin
   if tg_level = 'ROW' and tg_op = 'UPDATE' and core_erasing(tg_relid)
+     and old.event_type not in ('person.erased', 'candidate.erased')
      and new.payload = '{"erased": true}'::jsonb and new.previous is null and new.rationale is null
      and (to_jsonb(new) - array['payload', 'previous', 'rationale']) = (to_jsonb(old) - array['payload', 'previous', 'rationale']) then
     return new;
@@ -308,9 +343,10 @@ begin
      and old.at < now() - interval '2 years' then
     return old;
   end if;
-  if tg_level = 'ROW' and tg_op = 'UPDATE' and tg_table_name = 'read_log' and core_erasing(tg_relid)
-     and new.purpose is null and new.task is null
-     and (to_jsonb(new) - array['purpose', 'task']) = (to_jsonb(old) - array['purpose', 'task']) then
+  -- read_log rows are kept whole (who read the person's data, why and when: the readers' accountability outlives the
+  -- erasure). The person's own questions about those reads (read_query.note) are theirs and are erased.
+  if tg_level = 'ROW' and tg_op = 'UPDATE' and tg_table_name = 'read_query' and core_erasing(tg_relid)
+     and new.note = 'erased' and (to_jsonb(new) - 'note') = (to_jsonb(old) - 'note') then
     return new;
   end if;
   raise exception '%: append-only (SEC-008)', tg_table_name using errcode = 'insufficient_privilege';
@@ -336,6 +372,24 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- reason_code is a code, hashed in clear in the chain text and never erased. Free text a command passed there (such
+-- as leave_cancel's reason) is moved to rationale, which is personal and erasable, and reason_code becomes
+-- 'free_text'. The check holds every new row to that; rows written before this migration are not checked (NOT VALID).
+create function event_log_reason_is_code() returns trigger language plpgsql as $$
+begin
+  if new.reason_code is not null and new.reason_code !~ '^[A-Za-z0-9_.:-]{1,64}$' then
+    new.rationale := case when new.rationale is null then new.reason_code
+                          else new.rationale || E'\n' || new.reason_code end;
+    new.reason_code := 'free_text';
+  end if;
+  return new;
+end $$;
+create trigger event_log_reason_is_code before insert on event_log
+  for each row execute function event_log_reason_is_code();
+alter table event_log add constraint event_log_reason_code_is_code
+  check (reason_code is null or reason_code ~ '^[A-Za-z0-9_.:-]{1,64}$') not valid;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Retention: employment and pay records are kept 6 years after the employment ends (security/privacy/retention.csv,
 -- employee employment and compensation rows). Changing the period here needs the CSV changed with it
 -- (security/tests/test_retention.py checks both).
@@ -343,24 +397,66 @@ create function core_retention_employment_years() returns int language sql immut
 comment on function core_retention_employment_years() is
   'SEC-011: years employment and pay records are kept after an employment ends (security/privacy/retention.csv).';
 
+-- Candidates: kept 6 months after the rejection (security/privacy/retention.csv, candidate row), to answer a claim.
+create function core_retention_candidate_months() returns int language sql immutable as $$ select 6 $$;
+comment on function core_retention_candidate_months() is
+  'SEC-011: months a rejected candidate''s hire process is kept after the rejection (security/privacy/retention.csv).';
+
+-- The person's own stores, found from the schema: the id of every row, in any schema, whose person_id or
+-- employment_id column is a foreign key to this schema's person or employment (leave requests, bank change requests,
+-- agent runs and the like, and any table a later migration adds). Events and processes about those rows are about the
+-- person. The control record sod_override is left out: it is kept (see core_erase_scope).
+create function core_erase_owned_ids(p_people uuid[], p_employments uuid[]) returns uuid[]
+language plpgsql stable security definer as $$
+declare r record; ids uuid[] := '{}'; got uuid[];
+begin
+  for r in
+    select n.nspname as sch, c.relname as tbl, a.attname as col, ref.relname as target
+      from pg_constraint k
+      join pg_class c on c.oid = k.conrelid
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_class ref on ref.oid = k.confrelid
+      join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+     where k.contype = 'f' and cardinality(k.conkey) = 1
+       and ref.relnamespace = current_schema()::regnamespace and ref.relname in ('person', 'employment')
+       and a.attname in ('person_id', 'employment_id')
+       and not (n.oid = current_schema()::regnamespace and c.relname in ('employment', 'sod_override'))
+       and exists (select 1 from pg_attribute i where i.attrelid = c.oid and i.attname = 'id' and not i.attisdropped
+                     and i.atttypid = 'uuid'::regtype)
+     order by 1, 2, 3
+  loop
+    execute format('select coalesce(array_agg(t.id), ''{}'') from %I.%I t where t.%I = any ($1)', r.sch, r.tbl, r.col)
+      into got using case r.target when 'person' then p_people else p_employments end;
+    ids := ids || got;
+  end loop;
+  return ids;
+end $$;
+comment on function core_erase_owned_ids(uuid[], uuid[]) is
+  'SEC-011: ids of the rows in the person''s own stores, found from the foreign keys to person and employment. Internal to core_erase_scope.';
+
 -- What an erasure would touch, store by store, and what holds it. Owner's rights; the caller gate is in core_erase_plan.
 create function core_erase_scope(p_kind text, p_id uuid, out holds jsonb, out counts jsonb, out people uuid[],
-                                 out employments uuid[], out instances uuid[], out events bigint[], out sods bigint[])
+                                 out employments uuid[], out instances uuid[], out events bigint[], out sods bigint[],
+                                 out subjects uuid[], out names text[])
 language plpgsql stable security definer as $$
-declare i bp_instance;
+declare i bp_instance; owned uuid[] := '{}'; p person; rejected timestamptz;
 begin
   holds := '[]';
-  people := '{}'; employments := '{}'; instances := '{}';
+  people := '{}'; employments := '{}'; instances := '{}'; names := '{}';
   if p_kind = 'person' then
-    if not exists (select 1 from person where id = p_id) then
+    select * into p from person where id = p_id;
+    if not found then
       raise exception 'erase: no person %', p_id using errcode = 'no_data_found';
     end if;
     people := array[p_id];
+    names := array[p.preferred_name, p.preferred_given_name, p.preferred_family_name,
+                   p.legal_name ->> 'given', p.legal_name ->> 'family'];
     select coalesce(array_agg(e.id), '{}') into employments from employment e where e.person_id = p_id;
+    owned := core_erase_owned_ids(people, employments);
     select coalesce(array_agg(b.id), '{}') into instances from bp_instance b
-     where b.subject_id = any (people || employments)
+     where b.subject_id = any (people || employments || owned)
         or b.input -> 'request' ->> 'employment_id' = any (employments::text[])
-        or b.input -> 'person' ->> 'person_id' = p_id::text;
+        or b.input -> 'request' -> 'person' ->> 'person_id' = p_id::text;
     if exists (select 1 from employment e where e.person_id = p_id and e.status in ('pre_hire', 'active', 'on_leave')) then
       holds := holds || jsonb_build_object('hold', 'live_employment', 'why', 'The person has a live or pre-hire employment.');
     end if;
@@ -382,25 +478,52 @@ begin
     if i.bp_type <> 'hire' then
       raise exception 'erase: a candidate is erased through their hire process, not a %', i.bp_type using errcode = 'invalid_parameter_value';
     end if;
+    if i.input -> 'request' -> 'person' ->> 'person_id' is not null then
+      raise exception 'erase: this hire names an existing person; erase the person instead (kind person), under their holds'
+        using errcode = 'invalid_parameter_value';
+    end if;
     instances := array[p_id];
-    if i.status not in ('denied', 'cancelled') then
-      holds := holds || jsonb_build_object('hold', 'not_rejected', 'why', format('The hire is %s: only a denied or cancelled hire is a rejected candidate.', i.status));
+    names := array[i.input -> 'request' -> 'person' ->> 'given', i.input -> 'request' -> 'person' ->> 'family'];
+    if i.status not in ('denied', 'cancelled', 'rescinded') then
+      holds := holds || jsonb_build_object('hold', 'not_rejected', 'why', format('The hire is %s: only a denied, cancelled or rescinded hire is a rejected candidate.', i.status));
+    else
+      rejected := coalesce((select max(t.decided_at) from bp_task t where t.bp_instance_id = p_id), i.created_at);
+      if rejected > now() - make_interval(months => core_retention_candidate_months()) then
+        holds := holds || jsonb_build_object('hold', 'retention',
+          'why', format('A rejected candidate''s data is kept %s months after the rejection (security/privacy/retention.csv).',
+                        core_retention_candidate_months()));
+      end if;
     end if;
   else
     raise exception 'erase: kind is person or candidate' using errcode = 'invalid_parameter_value';
   end if;
+  subjects := people || employments || owned || instances;
+  names := array(select n from unnest(names) n where length(btrim(n)) >= 3 and n <> 'Erased person');
   if exists (select 1 from bp_instance b where b.id = any (instances) and b.status in ('draft', 'in_progress')) then
     holds := holds || jsonb_build_object('hold', 'open_process', 'why', 'A process about them is still open.');
   end if;
   if exists (select 1 from erasure_register r where r.kind = p_kind and r.subject_id = p_id) then
     holds := holds || jsonb_build_object('hold', 'already_erased', 'why', 'This was erased already.');
   end if;
+  -- Every event about them (their person, employments, own rows or processes), except erasure events.
   select coalesce(array_agg(e.id order by e.id), '{}') into events from event_log e
-   where (e.subject_id = any (people || employments || instances) or e.bp_instance_id = any (instances))
+   where (e.subject_id = any (subjects) or e.bp_instance_id = any (instances))
+     and e.event_type not in ('person.erased', 'candidate.erased')
      and not exists (select 1 from audit_erasure t where t.log = 'event_log' and t.row_id = e.id);
+  -- sod_audit rows on their records. Control records (sod_override, role_assignment) are kept with their audit rows:
+  -- they are the evidence of a control exception (the event_log metadata and legal-obligation row of retention.csv).
   select coalesce(array_agg(s.id order by s.id), '{}') into sods from sod_audit s
-   where (s.old_row ->> 'person_id' = any (people::text[]) or s.new_row ->> 'person_id' = any (people::text[]))
+   where (s.old_row ->> 'person_id' = any (people::text[]) or s.new_row ->> 'person_id' = any (people::text[])
+          or s.old_row ->> 'employment_id' = any (employments::text[]) or s.new_row ->> 'employment_id' = any (employments::text[]))
+     and s.table_name not in ('sod_override', 'role_assignment')
      and not exists (select 1 from audit_erasure t where t.log = 'sod_audit' and t.row_id = s.id);
+  -- A row linked before 0067 (chain text version 1) hashes its values in clear, so it cannot be erased with the
+  -- chain still proving it. Before production these are demo and test rows only (SEC-014 starts production empty).
+  if exists (select 1 from audit_chain a where a.text_version = 1
+               and ((a.log = 'event_log' and a.row_id = any (events)) or (a.log = 'sod_audit' and a.row_id = any (sods)))) then
+    holds := holds || jsonb_build_object('hold', 'v1_history',
+      'why', 'Some of their events were written before chain text version 2 (0067) and cannot be erased without breaking the chain.');
+  end if;
   counts := jsonb_build_object(
     'person', cardinality(people),
     'person_details', (select count(*) from person_contact where person_id = any (people))
@@ -420,9 +543,16 @@ begin
     'tasks', (select count(*) from bp_task where bp_instance_id = any (instances)),
     'events', cardinality(events),
     'sod_audit', cardinality(sods),
-    'outbox', (select count(*) from outbox o where (o.subject_id = any (people || employments || instances) or o.event_id = any (events))
+    'outbox', (select count(*) from outbox o where (o.subject_id = any (subjects) or o.event_id = any (events))
                                                and o.payload <> '{"erased": true}'::jsonb),
-    'read_log', (select count(*) from read_log r where r.subject_person_id = any (people)));
+    'other_rows', (select count(*) from leave_idempotency where person_id = any (people))
+                + (select count(*) from manager_source_exception where employment_id = any (employments) and reason <> 'erased')
+                + (select count(*) from read_query where person_id = any (people) and note <> 'erased')
+                + (select count(*) from party where person_id = any (people) and name <> 'Erased person')
+                + (select count(*) from agent_run where person_id = any (people) and case_ref is not null),
+    'named_tasks', (select count(*) from bp_task t where not (t.bp_instance_id = any (instances))
+                      and exists (select 1 from unnest(names) n
+                                   where strpos(coalesce(t.summary, '') || coalesce(t.diff::text, '') || coalesce(t.context::text, ''), n) > 0)));
 end $$;
 comment on function core_erase_scope(text, uuid) is
   'SEC-011: what an erasure of a person or a rejected candidate''s hire process would touch, and the holds that refuse it. Internal to core_erase_plan and core_erase.';
@@ -445,26 +575,38 @@ begin
   if p_kind = 'candidate' and exists (select 1 from bp_instance b where b.id = p_id and b.initiator_person_id = me) then
     raise exception 'erase: another privacy officer erases a hire you started' using errcode = 'insufficient_privilege';
   end if;
+  if p_kind = 'candidate' and exists (select 1 from bp_task t where t.bp_instance_id = p_id
+                                        and me in (t.assignee_person_id, t.decided_by, t.on_behalf_of_person_id)) then
+    raise exception 'erase: another privacy officer erases a hire you decided or were asked to decide'
+      using errcode = 'insufficient_privilege';
+  end if;
 end $$;
 
 create function core_erase_plan(p_kind text, p_id uuid) returns jsonb language plpgsql stable security definer as $$
-declare s record;
+declare s record; me uuid := core_person_id();
 begin
   perform core_erase_gate(p_kind, p_id);
   s := core_erase_scope(p_kind, p_id);
+  -- An officer who acted in what would be erased (a decision, a change about the person) leaves it to another. (Once
+  -- erased, the erasure's own detail events name the officer; the already_erased hold answers then.)
+  if not s.holds @> '[{"hold": "already_erased"}]'
+     and exists (select 1 from event_log e where e.id = any (s.events) and e.actor_person_id = me) then
+    raise exception 'erase: you acted in records about this person; another privacy officer erases them'
+      using errcode = 'insufficient_privilege';
+  end if;
   return jsonb_build_object('kind', p_kind, 'id', p_id, 'holds', s.holds, 'counts', s.counts,
     'erasable', jsonb_array_length(s.holds) = 0,
     'token', pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
                jsonb_build_object('kind', p_kind, 'id', p_id, 'counts', s.counts, 'events', to_jsonb(s.events),
-                                  'sod', to_jsonb(s.sods))::text, 'UTF8')), 'hex'));
+                                  'sod', to_jsonb(s.sods), 'officer', me, 'on', current_date)::text, 'UTF8')), 'hex'));
 end $$;
 comment on function core_erase_plan(text, uuid) is
-  'SEC-011: the dry run of an erasure (privacy_officer, a person, never an agent, never their own record): counts per store, holds, and the token core_erase needs. Writes nothing.';
+  'SEC-011: the dry run of an erasure (privacy_officer, a person, never an agent, never their own record or one they acted in): counts per store, holds, and the token core_erase needs, bound to the officer and the day. Writes nothing.';
 
 create function core_erase(p_kind text, p_id uuid, p_reason text, p_token text) returns jsonb
 language plpgsql volatile security definer as $$
 declare me uuid := core_person_id(); why text := nullif(btrim(p_reason), ''); plan jsonb; s record;
-        reg bigint; ev bigint; n int; done jsonb := '{}';
+        reg bigint; ev bigint; n text;
 begin
   plan := core_erase_plan(p_kind, p_id);
   if why is null or length(why) not between 10 and 500 then
@@ -475,10 +617,27 @@ begin
       using errcode = 'check_violation';
   end if;
   if p_token is distinct from plan ->> 'token' then
-    raise exception 'erase: the plan changed since the dry run; run core_erase_plan again' using errcode = 'invalid_parameter_value';
+    raise exception 'erase: the plan changed since the dry run, or it was another officer''s or another day''s; run core_erase_plan again'
+      using errcode = 'invalid_parameter_value';
   end if;
   s := core_erase_scope(p_kind, p_id);
-  perform set_config('core.erasing', txid_current()::text, true);
+  -- The reason is kept for good, so it must not name the person.
+  foreach n in array s.names loop
+    if strpos(lower(why), lower(n)) > 0 then
+      raise exception 'erase: the reason must not name the person (it is kept after the erasure)'
+        using errcode = 'invalid_parameter_value';
+    end if;
+  end loop;
+  insert into erasure_marker (xact) values (pg_current_xact_id());
+
+  -- Other people's tasks that name them (a merit cycle's checks): the name goes, the task stays.
+  foreach n in array s.names loop
+    update bp_task t set summary = replace(t.summary, n, 'Erased person'),
+                         diff = replace(t.diff::text, substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2), 'Erased person')::jsonb,
+                         context = replace(t.context::text, substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2), 'Erased person')::jsonb
+     where not (t.bp_instance_id = any (s.instances))
+       and strpos(coalesce(t.summary, '') || coalesce(t.diff::text, '') || coalesce(t.context::text, ''), n) > 0;
+  end loop;
 
   -- People: details and their history go, the person row becomes a stub.
   delete from person_contact where person_id = any (s.people);
@@ -500,6 +659,12 @@ begin
   delete from person_statutory_history where person_id = any (s.people);
   delete from person_bank_account_history where person_id = any (s.people);
   delete from person_history where person_id = any (s.people);
+  -- Their other rows: replayable requests, notes and questions, a party record that is them, agent case references.
+  delete from leave_idempotency where person_id = any (s.people);
+  update manager_source_exception set reason = 'erased' where employment_id = any (s.employments) and reason <> 'erased';
+  update read_query set note = 'erased' where person_id = any (s.people) and note <> 'erased';
+  update party set name = 'Erased person', tax_id = null where person_id = any (s.people) and name <> 'Erased person';
+  update agent_run set case_ref = null where person_id = any (s.people) and case_ref is not null;
 
   -- Employments: pay rows and recorded values go; job facts stay under an id that names nobody.
   delete from event_detail where employment_id = any (s.employments);
@@ -517,16 +682,20 @@ begin
    where bp_instance_id = any (s.instances);
   update hr_event_request set input_hash = 'erased' where bp_instance_id = any (s.instances);
 
-  -- The erasure's own event first (counts only), then the register naming it, then the logs.
+  -- The erasure's own event first (counts and the ids of the log rows it erases, hashed in clear so the verifier can
+  -- check every tombstone), then the register naming it, then the logs.
   ev := core_append_event(case p_kind when 'person' then 'person.erased' else 'candidate.erased' end,
                           case p_kind when 'person' then 'person' else 'bp_instance' end, p_id, current_date,
-                          jsonb_build_object('counts', s.counts), null, 'erasure', why);
+                          jsonb_build_object('counts', s.counts,
+                                             'erased', jsonb_build_object('event_log', to_jsonb(s.events),
+                                                                          'sod_audit', to_jsonb(s.sods))),
+                          null, 'erasure', why);
   insert into erasure_register (kind, subject_id, erased_by, event_id, counts)
   values (p_kind, p_id, me, ev, s.counts) returning id into reg;
 
   -- The logs: values out, salts out, a tombstone each.
   update outbox set payload = '{"erased": true}'::jsonb
-   where (subject_id = any (s.people || s.employments || s.instances) or event_id = any (s.events))
+   where (subject_id = any (s.subjects) or event_id = any (s.events))
      and payload <> '{"erased": true}'::jsonb;
   update event_log set payload = '{"erased": true}'::jsonb, previous = null, rationale = null where id = any (s.events);
   update sod_audit set old_row = null, new_row = null where id = any (s.sods);
@@ -534,16 +703,14 @@ begin
   insert into audit_erasure (log, row_id, erasure_id)
   select 'event_log', x, reg from unnest(s.events) x
   union all select 'sod_audit', x, reg from unnest(s.sods) x;
-  update read_log set purpose = null, task = null
-   where subject_person_id = any (s.people) and (purpose is not null or task is not null);
 
   -- The events the deletions above wrote (person.detail.changed: which table and key changed, never a value) and
   -- the erasure's own event are not erased: they record that the erasure happened.
-  perform set_config('core.erasing', '', true);
+  delete from erasure_marker where xact = pg_current_xact_id();
   return jsonb_build_object('erasure_id', reg, 'event_id', ev, 'counts', s.counts);
 end $$;
 comment on function core_erase(text, uuid, text, text) is
-  'SEC-011: erases a person, or a rejected candidate''s hire process, after core_erase_plan: a privacy officer, as a person, never an agent, never their own record, with a reason and the plan''s token; refused while any hold stands. Writes person.erased or candidate.erased with the counts and a row in erasure_register.';
+  'SEC-011: erases a person, or a rejected candidate''s hire process, after core_erase_plan: a privacy officer, as a person, never an agent, never their own record or one they acted in, with a reason that does not name them and the plan''s token; refused while any hold stands. Writes person.erased or candidate.erased with the counts and the erased log rows, and a row in erasure_register.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Grants. The salt: the owner and core_audit_verifier only. The register and the tombstones: the auditor and the
@@ -565,24 +732,22 @@ create policy erasure_register_privacy_read on erasure_register for select to co
   using (core_has_role('privacy_officer') and core_via_agent() is null);
 
 do $$ declare f text; begin
-  foreach f in array array['core_erasing(oid)', 'core_audit_salt_guard()', 'core_audit_personal_event(event_log)',
+  foreach f in array array['core_erasure_marked()', 'core_erasing(oid)', 'core_audit_salt_guard()', 'core_audit_personal_event(event_log)',
                            'core_audit_personal_sod(sod_audit)', 'core_audit_text_event_v2(event_log, bytea)',
                            'core_audit_text_sod_v2(sod_audit, bytea)', 'core_audit_salt()',
                            'core_audit_chain_link_v2(text, bigint, text)', 'core_audit_chain_event()', 'core_audit_chain_sod()',
                            'core_audit_chain_version_order()', 'event_log_append_only()', 'sod_audit_refuse()',
                            'core_detail_history_guard()', 'core_history_append_only()', 'core_bank_history_guard()',
-                           'core_read_log_append_only()', 'core_self_described_guard()', 'core_retention_employment_years()',
-                           'core_erase_scope(text, uuid)', 'core_erase_gate(text, uuid)', 'core_erase_plan(text, uuid)',
+                           'core_read_log_append_only()', 'core_self_described_guard()', 'core_retention_employment_years()', 'event_log_reason_is_code()',
+                           'core_retention_candidate_months()', 'core_erase_owned_ids(uuid[], uuid[])', 'core_erase_scope(text, uuid)', 'core_erase_gate(text, uuid)', 'core_erase_plan(text, uuid)',
                            'core_erase(text, uuid, text, text)'] loop
-    if f <> 'core_erasing(oid)' then
-      execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
-    end if;
+    execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
 end $$;
--- core_erasing stays executable by everyone: the guards run as the caller inside triggers and call it, and it answers
--- false for anyone but a table's owner inside an erasure.
-grant execute on function core_erasing(oid) to public;
+-- core_erasing (and the marker check it calls) stay executable by everyone: the guards run as the caller inside
+-- triggers and call them, and they answer false for anyone but a table's owner inside a running core_erase.
+grant execute on function core_erasing(oid), core_erasure_marked() to public;
 grant execute on function core_erase_plan(text, uuid), core_erase(text, uuid, text, text) to core_app;
 grant execute on function core_audit_text_event_v2(event_log, bytea), core_audit_text_sod_v2(sod_audit, bytea),
   core_audit_personal_event(event_log), core_audit_personal_sod(sod_audit) to core_auditor, core_audit_export;
