@@ -20,7 +20,7 @@ import { checkRead, RuleError, READ_TOOLS as SHARED_READ_TOOLS } from '../tenant
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TOOLS as MAP_TOOLS, callTool, loadMap, rateLimited, RATE_LIMIT } from './server.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from './write_allowlist.js';
-import { pseudonym, toEventLog, EVENT_LOG_COLUMNS } from './ledger.js';
+import { pseudonym, toEventLog, EVENT_LOG_COLUMNS, EVENT_TYPES } from './ledger.js';
 import { ATLAS_TOOLS, ATLAS_NAMES, AtlasError, route as atlasRoute, historyCall, provenance, apiOf, historyStub } from './atlas.js';
 
 export const LIVE_SIZE_LIMIT = 48_000; // bytes of one HTTP response body on /live/mcp
@@ -259,8 +259,8 @@ LIVE_TOOLS.push(
 );
 LIVE_TOOLS.push(
   { name: 'tenant_write_records', title: 'Records of live tenant writes',
-    description: 'Your receipts for live tenant writes (SEC-025, AI-025): one record per write preview, refusal, send and outcome made in your name, with the agent it came through, the operation, the reason given, what it touched and the Workday event reference, never the request body. Each record has a one-line receipt. You see only your own records; the owner role (AUDIT_READERS) sees all. Search by worker reference, or by Workday event reference to reconcile with Workday\'s own audit trail. format "event_log" returns the rows in the core event_log shape.',
-    inputSchema: { type: 'object', properties: { subject: { type: 'string', maxLength: 80, description: 'Part of a worker or supplier reference, e.g. "Employee_ID=21001".' }, event_ref: { type: 'string', maxLength: 64, description: 'A Workday event reference (WID) from an accepted write.' }, format: { type: 'string', enum: ['receipts', 'event_log'], maxLength: 9, description: 'receipts (default) or event_log rows (blueprint/core event_log columns).' }, all_people: { type: 'boolean', description: 'Owner role only: records of every account, not just yours.' }, since: { type: 'string', maxLength: 30, description: 'ISO date or time, e.g. 2026-12-01.' }, limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Records to return (default 50), newest first.' } }, additionalProperties: false },
+    description: 'Your receipts for live tenant writes (SEC-025, AI-025): one record per write preview, refusal, send and outcome made in your name, with the agent it came through, the operation, the reason given, what it touched and the Workday event reference, never the request body. Each record has a one-line receipt. You see only your own records; the owner role (AUDIT_READERS) sees all. Search by worker reference, or by Workday event reference to reconcile with Workday\'s own audit trail. Tenant Build\'s writes (TB-014) carry no person (actor_service names the integration system user), so the owner role sees them with all_people; event_type "tenant_write.verify_failed" lists the writes that did not read back as written (TB-015). format "event_log" returns the rows in the core event_log shape.',
+    inputSchema: { type: 'object', properties: { subject: { type: 'string', maxLength: 80, description: 'Part of a worker or supplier reference, e.g. "Employee_ID=21001".' }, event_ref: { type: 'string', maxLength: 64, description: 'A Workday event reference (WID) from an accepted write.' }, format: { type: 'string', enum: ['receipts', 'event_log'], maxLength: 9, description: 'receipts (default) or event_log rows (blueprint/core event_log columns).' }, all_people: { type: 'boolean', description: 'Owner role only: records of every account, not just yours.' }, since: { type: 'string', maxLength: 30, description: 'ISO date or time, e.g. 2026-12-01.' }, event_type: { type: 'string', enum: EVENT_TYPES, maxLength: 40, description: 'Only records of this kind, e.g. tenant_write.verify_failed.' }, limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Records to return (default 50), newest first.' } }, additionalProperties: false },
     annotations: { title: 'Write records', ...liveAnn, openWorldHint: false } },
 );
 LIVE_TOOLS.push(
@@ -448,7 +448,8 @@ async function liveCall(name, a, ctx) {
     if (a.all_people === true && !reader) throw new ToolError('all_people is for the owner role (AUDIT_READERS). You can read your own records.');
     if (a.since && !/^\d{4}-\d{2}-\d{2}([T ][\d:.]+Z?)?$/.test(a.since)) throw new ToolError('since must be an ISO date or time.');
     if (a.event_ref && !safeRef(a.event_ref)) throw new ToolError('event_ref must be a Workday reference of letters, digits, _ or -.');
-    const recs = await ledgerStub(cfg).find({ actor_person_id: a.all_people === true ? undefined : mine, subject: a.subject, since: a.since && a.since.replace(' ', 'T'), event_ref: a.event_ref, limit: a.limit || 50 });
+    if (a.event_type && !EVENT_TYPES.includes(a.event_type)) throw new ToolError(`event_type must be one of ${EVENT_TYPES.join(', ')}.`);
+    const recs = await ledgerStub(cfg).find({ actor_person_id: a.all_people === true ? undefined : mine, subject: a.subject, since: a.since && a.since.replace(' ', 'T'), event_ref: a.event_ref, event_type: a.event_type, limit: a.limit || 50 });
     const out = { tool: name, source: 'write_ledger', tenant: T, you: mine, scope: a.all_people === true ? 'all accounts' : 'your records', returned: recs.length,
       note: 'actor_person_id is a pseudonym of the Workday account; the owner resolves it as described in mcp/LIVE.md. No request bodies are kept.' };
     if (a.format === 'event_log') return { ...out, format: 'event_log', columns: EVENT_LOG_COLUMNS, rows: recs.map(toEventLog) };
