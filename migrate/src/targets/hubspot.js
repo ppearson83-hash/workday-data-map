@@ -85,7 +85,12 @@ export class HubSpotClient {
       // A 429 is refused before anything is done, so any call may wait and resend it. A gateway error is retried for
       // reads only: a write that failed at the gateway may have been committed.
       const retry = res.status === 429 || (method === 'GET' && [502, 503, 504].includes(res.status));
-      if (retry && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); continue; }
+      if (retry && attempt < this.maxRetries) {
+        // Retry-After, when HubSpot sends it, says how long; a daily limit asks for longer than a run should wait.
+        const ra = Number(res.headers?.get?.('retry-after'));
+        if (Number.isFinite(ra) && ra > 60) throw Object.assign(new Error(`HubSpot ${method} rate limited for ${ra}s`), { status: 429, bcCode: 'RATE_LIMITS' });
+        await this.sleep(Number.isFinite(ra) && ra > 0 ? ra * 1000 : Math.min(30_000, 1000 * 2 ** attempt)); continue;
+      }
       if (method !== 'GET') this.writes++;
       if (res.status === 204) return { status: 204, body: null };
       const text = await res.text();
@@ -104,9 +109,13 @@ export class HubSpotClient {
     let after;
     for (let page = 0; page < this.maxPages; page++) {
       const { body } = await this.request('GET', `/crm/v3/objects/${objectPath(object)}`, { query: { limit: this.cfg.pageSize, after, properties: properties.join(','), archived: 'false' } });
-      out.push(...(Array.isArray(body?.results) ? body.results : []));
-      after = body?.paging?.next?.after;
-      if (!after) return out;
+      // A page without a results list, or a cursor that does not move, would end in a partial list: stop instead.
+      if (!Array.isArray(body?.results)) throw fail('hubspot_bad_page', `HubSpot ${object} list returned no results list`);
+      out.push(...body.results);
+      const next = body.paging?.next?.after;
+      if (!next) return out;
+      if (next === after) throw fail('hubspot_bad_page', `HubSpot ${object} list cursor did not move`);
+      after = next;
     }
     throw fail('hubspot_too_many_pages', `HubSpot ${object} list did not end within ${this.maxPages} pages`);
   }
@@ -118,9 +127,18 @@ export class HubSpotClient {
   // Create or update by the unique Workday id property: one record per key however often it is sent.
   async upsert(object, idProperty, key, properties) {
     if (!NAME.test(idProperty)) throw fail('bad_pack', `not a HubSpot property name: ${idProperty}`);
-    return this.request('POST', `/crm/v3/objects/${objectPath(object)}/batch/upsert`, { body: { inputs: [{ idProperty, id: String(key), properties }] } });
+    const r = await this.request('POST', `/crm/v3/objects/${objectPath(object)}/batch/upsert`, { body: { inputs: [{ idProperty, id: String(key), properties }] } });
+    if (!Array.isArray(r.body?.results) || r.body.results.length !== 1) throw Object.assign(new Error('HubSpot upsert did not return one record'), { status: r.status, bcCode: 'batch_error' });
+    return r;
   }
-  async update(object, id, properties) { return this.request('PATCH', `/crm/v3/objects/${objectPath(object)}/${idPath(id)}`, { body: { properties } }); }
+  // Update by the Workday id, not the internal id read at plan time: if someone cleared or changed the record's
+  // Workday id since, the write finds no record and fails, instead of changing a record that is no longer ours.
+  // The internal id is still checked, so a plan holding a bad one is refused before any call.
+  async update(object, id, properties, { idProperty, key } = {}) {
+    idPath(id);
+    if (!NAME.test(idProperty || '') || key == null || key === '') throw fail('bad_pack', 'a HubSpot update needs the Workday id property and key');
+    return this.request('PATCH', `/crm/v3/objects/${objectPath(object)}/${encodeURIComponent(String(key))}`, { body: { properties }, query: { idProperty } });
+  }
 }
 
 function packEntity(pack, id) {
@@ -135,19 +153,21 @@ function packEntity(pack, id) {
 // string, which the planner's comparison already treats the same as the staged value.
 function view(hs, e, cache) {
   const t = e.target, names = [...new Set([t.key, ...e.fields.map(f => f.dst)])];
+  const keyOf = cache.keyOf ||= new Map();
   const pick = p => Object.fromEntries(Object.entries(p).filter(([k]) => names.includes(k)).map(([k, v]) => [k, v == null ? '' : String(v)]));
   return {
     async list() {
       cache.rows ||= (await hs.list(t.resource, names))
         .map(r => ({ ...Object.fromEntries(names.map(n => [n, r.properties?.[n] ?? undefined])), id: r.id }))
         .filter(r => r[t.key] != null && r[t.key] !== '');
+      for (const r of cache.rows) keyOf.set(r.id, String(r[t.key]));
       return cache.rows;
     },
     create: (_resource, payload) => {
       const props = pick(payload); delete props[t.key];
       return hs.upsert(t.resource, t.key, payload[t.key], props);
     },
-    update: (_resource, id, _etag, payload) => hs.update(t.resource, id, pick(payload)),
+    update: (_resource, id, _etag, payload) => hs.update(t.resource, id, pick(payload), { idProperty: t.key, key: keyOf.get(id) }),
   };
 }
 
@@ -181,7 +201,9 @@ export function hubspot(client, pack = loadHubSpotPack()) {
       return p;
     },
     async apply(entity, plan) {
-      const e = packEntity(pack, entity.id), done = await applyPlan(e, plan, view(client, e, {}));
+      const e = packEntity(pack, entity.id);
+      // Each update is addressed by the Workday key the plan matched, not by the internal id alone.
+      const done = await applyPlan(e, plan, view(client, e, { keyOf: new Map(plan.actions.filter(a => a.id).map(a => [a.id, String(a.key)])) }));
       done.failed = done.failed.map(f => ({ key: f.key, action: f.action, status: f.status, code: f.code || null }));
       return done;
     },
@@ -200,8 +222,12 @@ export function hubspotRunConfig(cfg, pack = loadHubSpotPack(), only) {
   const ids = pack.entities.map(e => e.id);
   const unknown = (only || []).filter(id => !ids.includes(id));
   if (unknown.length) throw fail('not_in_connector', `the HubSpot connector has no mapping for ${unknown.join(', ')}`);
-  const v = { entities: cfg.entities.filter(e => ids.includes(e.id)).map(e => ({ ...e, fields: [], staging_fields: pack.entities.find(p => p.id === e.id).staging_fields })) };
+  // Whether an entity carries people is decided by the HubSpot object the pack writes, not by the Business Central
+  // config: an entity mapped to contacts is checked and held to the sign-off like workers, whatever its id.
+  const people = new Set((pack.people_scope?.person_resources || []).map(r => r.toLowerCase()));
+  const mark = e => { const p = pack.entities.find(x => x.id === e.id); return p && people.has(p.target.resource.toLowerCase()) ? { ...e, person_data: true } : e; };
+  const v = { entities: cfg.entities.filter(e => ids.includes(e.id)).map(e => ({ ...mark(e), fields: [], staging_fields: pack.entities.find(p => p.id === e.id).staging_fields })) };
   const outside = scopeProblems(v, pack.people_scope, loadRegister(), STAGER_READS);
   if (outside.length) throw fail('people_scope_problem', `HubSpot people scope: ${outside.join('; ')}`);
-  return { cfg: { ...cfg, people_scope: pack.people_scope }, entities: only?.length ? only : ids };
+  return { cfg: { ...cfg, entities: cfg.entities.map(mark), people_scope: pack.people_scope }, entities: only?.length ? only : ids };
 }

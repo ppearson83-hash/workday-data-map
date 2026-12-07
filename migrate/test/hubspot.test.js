@@ -49,7 +49,9 @@ function fakeHubSpot({ records = {}, props = null, fail = {}, throttleOnce = fal
       return res(200, { status: 'COMPLETE', results: [{ id: rec.id, new: true }] });
     }
     if ((m = /^\/crm\/v3\/objects\/(\w+)\/([^/]+)$/.exec(u.pathname)) && method === 'PATCH') {
-      const cur = db[m[1]].find(r => r.id === m[2]);
+      const by = u.searchParams.get('idProperty'), key = decodeURIComponent(m[2]);
+      assert.ok(by, 'updates are addressed by the Workday id property');
+      const cur = db[m[1]].find(r => r.properties[by] === key);
       if (!cur) return err(404, 'OBJECT_NOT_FOUND');
       Object.assign(cur.properties, JSON.parse(init.body).properties);
       return res(200, { id: cur.id, properties: str(cur.properties) });
@@ -176,4 +178,43 @@ test('writes are spaced to stay under the rate limit', async () => {
   await a.apply(customer, await a.plan(customer, customers));
   assert.equal(waits.length >= 2, true, 'the second and third writes waited');
   assert.ok(waits.every(ms => ms > 0 && ms <= 120));
+});
+
+test('an update finds its record by the Workday id, so a record whose id was cleared since the plan is not changed', async () => {
+  const fake = fakeHubSpot({ records: { companies: [{ name: 'Old name', workday_customer_number: 'C-1' }] } });
+  const a = hubspot(client(fake));
+  const p = await a.plan(customer, customers.slice(0, 1));
+  assert.equal(p.actions[0].action, 'update');
+  fake.db.companies[0].properties.workday_customer_number = '';
+  const d = await a.apply(customer, p);
+  assert.deepEqual(d.failed, [{ key: 'C-1', action: 'update', status: 404, code: 'OBJECT_NOT_FOUND' }]);
+  assert.equal(fake.db.companies[0].properties.name, 'Old name');
+});
+
+test('a page with no results list or a cursor that does not move stops the list; a long rate limit is not waited out', async () => {
+  const page = body => async () => ({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(body) });
+  const hs = f => new HubSpotClient(hubspotConfig(env), { fetch: f, sleep: async () => {} });
+  await assert.rejects(hs(page({ oops: 1 })).list('companies', ['name']), e => e.code === 'hubspot_bad_page');
+  assert.equal((await hs(page({ results: [{ id: '1', properties: {} }] })).list('companies', ['name'])).length, 1);
+  let calls = 0;
+  const same = async () => ({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ results: [{ id: String(++calls), properties: {} }], paging: { next: { after: 'X' } } }) });
+  await assert.rejects(hs(same).list('companies', ['name']), e => e.code === 'hubspot_bad_page');
+  assert.equal(calls, 2);
+  const daily = async () => ({ ok: false, status: 429, headers: new Headers({ 'retry-after': '3600' }), text: async () => '{}' });
+  await assert.rejects(hs(daily).list('companies', ['name']), e => e.status === 429 && e.bcCode === 'RATE_LIMITS');
+  // An upsert that does not answer with exactly one record is a failure.
+  const empty = async () => ({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ status: 'COMPLETE', results: [] }) });
+  const w = new HubSpotClient(hubspotConfig(env), { fetch: empty, readOnly: false, sleep: async () => {} });
+  await assert.rejects(w.upsert('companies', 'workday_customer_number', 'C-1', {}), e => e.bcCode === 'batch_error');
+});
+
+test('an entity the pack writes to contacts is held to the people scope, whatever its id', async () => {
+  const { loadConfig } = await import('../src/run.js');
+  const { isPersonEntity } = await import('../src/peoplescope.js');
+  const pack = loadHubSpotPack();
+  const odd = { ...pack, entities: pack.entities.map(e => (e.id === 'customer' ? { ...e, target: { ...e.target, resource: 'contacts' } } : e)) };
+  // Mapped to contacts, customer is checked against the people scope, which does not list it: refused.
+  assert.throws(() => hubspotRunConfig(loadConfig(), odd), e => e.code === 'people_scope_problem' && /entity customer/.test(e.message));
+  const { cfg: normal } = hubspotRunConfig(loadConfig(), pack);
+  assert.equal(isPersonEntity(normal.entities.find(e => e.id === 'customer'), pack.people_scope), false);
 });

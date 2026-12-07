@@ -450,7 +450,8 @@ Contacts through the CRM v3 API. Same five calls, same rules.
 
 - Customers are matched on `workday_customer_number` and workers on `workday_worker_number`: custom properties with
   "unique value" set, made once in the account. A new record is a batch upsert on that property, so a create sent twice
-  still makes one record. A changed record is one PATCH with only the properties that changed.
+  still makes one record. A changed record is one PATCH with only the properties that changed, addressed by the
+  Workday id, so a record whose id was cleared since the plan is not changed.
 - A leaver is marked `workday_active: false`. Nothing is deleted or archived. Records without the Workday id are never
   matched or changed. Contacts are not associated with companies (workers are staff, not the customers' people).
 - HubSpot holds contact email unique: a worker whose work email another contact already has is refused as `CONFLICT`.
