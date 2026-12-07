@@ -127,7 +127,7 @@ def test_only_the_cutover_loader_may_call_it(db):
     assert r.returncode != 0 and 'open a load batch' in r.stderr   # the owner may, with a batch
     assert db.run(f"select has_function_privilege('core_app', 'fin_load_inflight(jsonb)', 'execute')") == 'f'
     assert db.run(f"select has_function_privilege('core_cutover_loader', 'fin_load_inflight(jsonb)', 'execute')") == 't'
-    assert db.run(f"select has_function_privilege('core_cutover_loader', 'fin_submit_document(uuid, uuid, text)', 'execute')") == 'f'
+    assert db.run(f"select has_function_privilege('core_cutover_loader', 'fin_submit_document(uuid, uuid, text, jsonb)', 'execute')") == 'f'
 
 
 def test_carried_documents_are_submitted_through_the_blueprints_routing_or_re_raised(db):
@@ -148,6 +148,7 @@ def test_carried_documents_are_submitted_through_the_blueprints_routing_or_re_ra
                             (select actor_type || ':' || (actor = '{pid('acct')}')::text from workflow_event w where w.document_id = d.id)
                        from document d where d.id = '{doc}'""")
     assert row == f"submitted|integration|true|{pid('m200')}|system:true"
+    assert db.run(f"select detail->>'carried_from' from workflow_event where document_id = '{doc}' and action = 'submit'") == 'INV-OK'
     # The approver decides it in the inbox as any other submission, and it is approved.
     task = db.run(f"select t.id from bp_task t join fin_document_approval b on b.bp_instance_id = t.bp_instance_id where b.document_id = '{doc}'")
     db.decide('m200', task)

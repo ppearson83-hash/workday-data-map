@@ -1765,7 +1765,7 @@ insert into bp_definition (bp_type, version, active, input_schema, steps) values
 -- Submit a draft document for approval: one inbox task per approver, listing only that approver's lines, resolved for
 -- today. The process is about the person the document is for (its subject), so the inbox and SEC-009 refuse them as
 -- approver even through a delegation. The document is approved when every task is approved.
-create function fin_submit_document(p_document uuid, p_submitter uuid, p_actor_type text) returns jsonb
+create function fin_submit_document(p_document uuid, p_submitter uuid, p_actor_type text, p_detail jsonb) returns jsonb
 language plpgsql volatile security definer as $$
 declare
   me uuid := p_submitter; d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
@@ -1850,10 +1850,10 @@ begin
           case when jsonb_array_length(fallbacks) > 0 then 'fallback approver used for ' || jsonb_array_length(fallbacks) || ' value(s)' end,
           jsonb_build_object('bp_instance_id', inst, 'routed_on', current_date, 'doc_date', d.doc_date,
                              'routed_hash', fin_document_hash(d.id), 'tasks', tasks, 'fallbacks', fallbacks,
-                             'budget_check', bc));
+                             'budget_check', bc) || coalesce(p_detail, '{}'));
   return jsonb_build_object('document_id', d.id, 'bp_instance_id', inst, 'tasks', tasks, 'fallbacks', fallbacks);
 end $$;
-comment on function fin_submit_document(uuid, uuid, text) is 'FIN-021: the submission itself, for a submitter the caller has already checked: fin_submit_for_approval for the signed-in person, fin_load_inflight for a requester carried over at cutover (INT-043). Granted to nobody.';
+comment on function fin_submit_document(uuid, uuid, text, jsonb) is 'FIN-021: the submission itself, for a submitter the caller has already checked: fin_submit_for_approval for the signed-in person, fin_load_inflight for a requester carried over at cutover (INT-043). Granted to nobody.';
 
 create function fin_submit_for_approval(p_document uuid) returns jsonb
 language plpgsql volatile security definer as $$
@@ -1867,7 +1867,7 @@ begin
   end if;
   select company_id into c from document where id = p_document for update;
   perform fin_require_finance_role(c, 'submit for approval');
-  return fin_submit_document(p_document, me, 'human');
+  return fin_submit_document(p_document, me, 'human', '{}');
 end $$;
 comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft finance document; posts one inbox task per approver with only their lines, resolved from the lines'' dimensions as of today.';
 
@@ -2033,7 +2033,7 @@ revoke execute on function fin_document_hash(uuid), fin_document_frozen(), fin_v
   fin_dimension_role_holder(text, uuid, date), fin_company_controller(uuid, date, uuid[]),
   fin_route_value(text, uuid, uuid, date, uuid[]), fin_document_people(uuid), fin_resolve_approvers(uuid, date, uuid[]),
   fin_require_finance_role(uuid, text), fin_document_approvers(uuid, date), fin_approval_vacancies(date),
-  fin_submit_for_approval(uuid), fin_submit_document(uuid, uuid, text), fin_sync_document_approval_core(uuid),
+  fin_submit_for_approval(uuid), fin_submit_document(uuid, uuid, text, jsonb), fin_sync_document_approval_core(uuid),
   fin_sync_document_approval(uuid), fin_decide(uuid, text, text) from public;
 grant execute on function fin_document_approvers(uuid, date), fin_approval_vacancies(date), fin_submit_for_approval(uuid),
   fin_sync_document_approval(uuid), fin_decide(uuid, text, text) to core_app;
@@ -2046,7 +2046,7 @@ begin
                            'fin_route_value(text, uuid, uuid, date, uuid[])', 'fin_document_people(uuid)',
                            'fin_resolve_approvers(uuid, date, uuid[])', 'fin_require_finance_role(uuid, text)',
                            'fin_document_approvers(uuid, date)', 'fin_approval_vacancies(date)', 'fin_submit_for_approval(uuid)',
-                           'fin_submit_document(uuid, uuid, text)',
+                           'fin_submit_document(uuid, uuid, text, jsonb)',
                            'fin_sync_document_approval_core(uuid)', 'fin_sync_document_approval(uuid)',
                            'fin_decide(uuid, text, text)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
@@ -7141,9 +7141,11 @@ end $$;
 -- Workday requester as submitter. The loader never chooses who raised a document or who approves it:
 -- * the requester must be loaded, a current employee, and hold finance_accountant or finance_controller for the
 --   document's company (the role fin_submit_for_approval asks of a signed-in submitter);
--- * the blueprint routes the lines itself (fin_resolve_approvers, FIN-021); the document is carried only when every
---   routed line has an approver and the approvers are exactly the people Workday is waiting on. Any other routing is
---   a difference, and the item is re-raised.
+-- * the blueprint routes the lines itself on submit (FIN-021); the document is carried only when every routed line
+--   has its normal approver (no fallback) and the tasks posted are exactly for the people Workday is waiting on. Any
+--   other routing is a difference, and the item is re-raised. Expect many requisitions and expense reports to be
+--   re-raised: in Workday the requester is often an employee with no finance role, and the blueprint asks one of a
+--   submitter.
 -- Anything that refuses (a party, account or dimension value that was not loaded, an unmatched supplier invoice, a
 -- check the submission makes) rolls that item back and re-raises it with the reason; other items still load.
 
@@ -7177,7 +7179,7 @@ language plpgsql volatile security definer as $f$
 declare
   b bigint := cutover_load_batch();
   r jsonb; doc jsonb; l jsonb; x jsonb; out jsonb := '[]'; wid text; why text;
-  co uuid; pty uuid; init uuid; did uuid; lid uuid; acc uuid; dv uuid; want uuid[]; routed uuid[]; res jsonb; gap boolean;
+  co uuid; pty uuid; init uuid; did uuid; lid uuid; acc uuid; dv uuid; want uuid[]; routed uuid[]; res jsonb;
 begin
   if jsonb_typeof(p) is distinct from 'object' then
     raise exception 'fin_load_inflight: the plan is not an object' using errcode = 'invalid_parameter_value';
@@ -7245,8 +7247,10 @@ begin
           values (did, (l->>'line_no')::int, left(l->>'description', 500), (l->>'amount')::numeric, acc)
           returning id into lid;
           for x in select * from jsonb_array_elements(coalesce(l->'dimensions', '[]')) loop
+            -- A company's own value wins over a shared value with the same code.
             dv := (select v.id from dimension_value v where v.dimension_type = x->>'dimension_type' and v.code = x->>'value_code'
-                      and (v.company_id is null or v.company_id = co));
+                      and (v.company_id is null or v.company_id = co)
+                    order by v.company_id is null limit 1);
             if dv is null then
               raise exception using errcode = 'P0001', message = 'carry: a dimension value it names was not loaded';
             end if;
@@ -7254,17 +7258,15 @@ begin
             values (lid, x->>'dimension_type', dv, coalesce((x->>'share')::numeric, 1));
           end loop;
         end loop;
-        -- The blueprint's own routing, as on submit: the approvers must be exactly those Workday is waiting on.
-        select array_agg(distinct z.approver_person_id), bool_or(z.approver_person_id is null) into routed, gap
-          from fin_resolve_approvers(did, current_date, array[init]) z;
-        if routed is null then
-          raise exception using errcode = 'P0001', message = 'carry: no line has a dimension the blueprint routes for approval';
-        elsif coalesce(gap, false) or array_position(routed, null) is not null then
-          raise exception using errcode = 'P0001', message = 'carry: the blueprint finds no approver for a line';
-        elsif not (routed @> want and want @> routed) then
+        -- Submit through the blueprint's own routing, then check the tasks it posted, so the set checked is the set
+        -- posted (one resolver pass, FIN-033): the approvers must be exactly those Workday is waiting on, with no
+        -- fallback. A difference rolls the submission back with the item.
+        res := fin_submit_document(did, init, 'system', jsonb_build_object('carried_from', wid));
+        select array_agg(distinct (t->>'approver_person_id')::uuid) into routed from jsonb_array_elements(res->'tasks') t;
+        if jsonb_array_length(coalesce(res->'fallbacks', '[]')) > 0 or routed is null or array_position(routed, null) is not null
+           or not (routed @> want and want @> routed) then
           raise exception using errcode = 'P0001', message = 'carry: the blueprint routes it to other approvers than Workday';
         end if;
-        res := fin_submit_document(did, init, 'system');
         insert into external_ref (system, object, external_id, internal_id) values ('workday', 'document', wid, did);
         insert into load_batch_row (load_batch_id, table_name, row_key, op) values
           (b, 'document', did::text, 'insert'), (b, 'document', did::text, 'ref'), (b, 'bp_instance', res->>'bp_instance_id', 'insert');
@@ -7276,7 +7278,10 @@ begin
       -- The item's rows roll back with this block. Our own reasons are passed on; any other refusal by the blueprint's
       -- checks (an unmatched supplier invoice, a closed period) is named only as such, never with a row.
       out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise', 'reason',
-        case when sqlerrm like 'carry: %' then substr(sqlerrm, 8) else 'the blueprint''s checks refuse it as it stands' end);
+        case when sqlerrm like 'carry: %' then substr(sqlerrm, 8)
+             when sqlerrm like 'submit for approval: no line of % has a routed dimension%' then 'no line has a dimension the blueprint routes for approval'
+             when sqlerrm like 'submit for approval: no approver for %' then 'the blueprint finds no approver for a line'
+             else 'the blueprint''s checks refuse it as it stands' end);
     end;
   end loop;
   return jsonb_build_object('results', out);
