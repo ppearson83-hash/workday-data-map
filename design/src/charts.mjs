@@ -425,7 +425,7 @@ export const SECTIONS = [
   { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'lineage', 'security', 'mydata', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
   { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
-  { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
+  { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move', 'connectors'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
 // MAP-036: pages folded under a parent page. They keep their section and URL and are listed in Find a page and All
@@ -462,6 +462,7 @@ export const PAGES = {
   opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation task calendar sop month end close payroll cycle' },
   industry: { label: 'Industry models', blurb: 'Which financial data model fits each industry: eight decisions, signature accounts, worktags and recipe cards.', keys: 'industry fdm financial data model insurance banking saas worktags accounts recipes accelerators' },
   move: { label: 'Overview', blurb: 'What Move does: leave Workday with your data and processes.', keys: 'migrate migration' },
+  connectors: { label: 'Connectors', blurb: 'Every system the migration can load, what it writes and what it cannot carry.', keys: 'salesforce scim slack business central target adapter prebuilt connector crm' },
   platform: { label: 'Overview', blurb: 'How the pieces fit, how agents connect and how sign-in works.', keys: '' },
   arch: { label: 'Architecture', blurb: 'Every module, how they connect and which AI models they use.', keys: 'modules diagram ai models system design' },
 };
