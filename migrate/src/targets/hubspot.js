@@ -137,6 +137,8 @@ export class HubSpotClient {
   async update(object, id, properties, { idProperty, key } = {}) {
     idPath(id);
     if (!NAME.test(idProperty || '') || key == null || key === '') throw fail('bad_pack', 'a HubSpot update needs the Workday id property and key');
+    // A key of only dots would be resolved as a path step by the URL, so it is never put in one.
+    if (/^\.+$/.test(String(key))) throw Object.assign(new Error('a Workday key of only dots cannot be addressed'), { code: 'key_not_addressable', bcCode: 'key_not_addressable' });
     return this.request('PATCH', `/crm/v3/objects/${objectPath(object)}/${encodeURIComponent(String(key))}`, { body: { properties }, query: { idProperty } });
   }
 }

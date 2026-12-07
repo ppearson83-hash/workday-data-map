@@ -165,6 +165,7 @@ test('the client is read-only unless asked, writes need MIGRATE_WRITE_ENABLED, a
   const w = client(fake);
   await assert.rejects(w.update('companies', '../../properties/companies', {}), e => e.code === 'bad_target_id');
   await assert.rejects(w.list('deals', ['x']), e => e.code === 'bad_pack');
+  await assert.rejects(w.update('companies', '101', {}, { idProperty: 'workday_customer_number', key: '..' }), e => e.code === 'key_not_addressable');
   await assert.rejects(w.upsert('companies', 'bad name', 'C-1', {}), e => e.code === 'bad_pack');
   assert.ok(!fake.log.some(l => l.includes('deals') || l.includes('properties/companies')));
   assert.deepEqual([plainHsId('123'), plainHsId('12a'), plainHsId('')], [true, false, false]);
