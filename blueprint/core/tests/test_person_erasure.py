@@ -23,6 +23,7 @@ AUDIT = os.path.join(ROOT, 'security', 'audit')
 PRIV, HRP, LEAVER, ACTIVE, RECENT = 5, 7, 46, 45, 47
 TOKEN = 'Qzvxerasetoken'          # planted in the leaver's record
 CAND = 'Wqxcandidatetoken'        # planted in the rejected candidate's hire
+ONEWORD = 'Zqonewordtoken'        # a one-word reason, shaped like a code but free text
 REASON = 'subject asked for erasure; retention period has ended'
 TAG = uuid.uuid4().hex[:8]
 AUD = f'sec011_aud_{TAG}'
@@ -56,6 +57,10 @@ def w():
         req = json.loads(w.ok(LEAVER, f"select leave_submit('ANNUAL', '{start}', '{start}', 'hospital appointment {TOKEN}', "
                                       f"'{uuid.uuid4()}');"))['leave_request_id']
         w.ok(LEAVER, f"select leave_cancel('{req}', 'cancel {TOKEN} again', false);")
+        # One-word reasons look like codes but are free text: a leave cancel and an HR partner's note about them.
+        req = json.loads(w.ok(LEAVER, f"select leave_submit('ANNUAL', '{start}', '{start}', null, '{uuid.uuid4()}');"))['leave_request_id']
+        w.ok(LEAVER, f"select leave_cancel('{req}', '{ONEWORD}', false);")
+        w.ok(HRP, f"select core_append_event('note.hr', 'person', '{pid(LEAVER)}', current_date, '{{}}', null, '{ONEWORD}-note', null);")
         w.sql(f"""
           -- The leaver left over 7 years ago; another left last year. Both have personal details with the token.
           update employment set hire_date = current_date - interval '12 years', original_hire_date = current_date - interval '12 years'
@@ -96,6 +101,7 @@ def found(w, needle):
       for t in select format('%I.%I', c.relnamespace::regnamespace, c.relname) from pg_class c
                 where c.relkind in ('r', 'p') and c.relnamespace not in ('pg_catalog'::regnamespace, 'information_schema'::regnamespace)
                   and c.relnamespace::regnamespace::text not like 'pg_toast%'
+                  and c.relname not in ('audit_chain', 'audit_salt')   -- hashes and salts only; random hex can hold digits
                order by 1 loop
         execute format('select count(*) from %s x where x::text ilike %L', t, '%{needle}%') into n;
         if n > 0 then hits := hits || t || ':' || n || ' '; end if;
@@ -163,10 +169,24 @@ def test_holds_win_over_erasure(w):
 
 def test_a_leaver_past_retention_is_erased_and_the_chain_still_verifies(w):
     assert found(w, TOKEN)                           # planted: person, history, contact
+    assert 'event_log' in found(w, ONEWORD)
+    assert w.val(f"select count(*) from event_log where reason_code ilike '%{ONEWORD}%'") == '0'   # moved to rationale
+    # Another process's tasks: one refers to the leaver by id and names them; one only shares letters with a name.
+    other = w.val(f"""insert into bp_instance (bp_type, bp_version, input, status) values ('change_job', 1, '{{}}', 'approved')
+                       returning id""")
+    w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, summary, context) values
+               ('{other}', 'check', 'todo', 'open', 'Check {TOKEN} pay before the Leaverage review',
+                '{{"label": "{TOKEN} Leaver", "figures": [{{"label": "Employment", "value": "{emp(LEAVER)}"}}], "result": "ok"}}'),
+               ('{other}', 'note', 'todo', 'open', 'Leavers{TOKEN}x Leaverage review', null)""")
     events_before = int(w.val('select count(*) from event_log'))
     p = plan(w, PRIV, 'person', pid(LEAVER))
     out = json.loads(w.last(erase(w, PRIV, 'person', pid(LEAVER), p['token'])))
     assert out['counts'] == p['counts']
+    assert found(w, ONEWORD) == '', found(w, ONEWORD)
+    assert w.val(f"select summary || '|' || (context ->> 'label') from bp_task where step_key = 'check' and bp_instance_id = '{other}'") \
+        == 'Check Erased person pay before the Leaverage review|Erased person'
+    assert w.val(f"select summary from bp_task where step_key = 'note' and bp_instance_id = '{other}'") == f'Leavers{TOKEN}x Leaverage review'
+    w.sql(f"delete from bp_task where bp_instance_id = '{other}' and step_key = 'note'")
     assert found(w, TOKEN) == '', found(w, TOKEN)
     assert w.val(f"select preferred_name || '|' || legal_name::text || '|' || coalesce(work_email, '-') from person where id = '{pid(LEAVER)}'") \
         == 'Erased person|{}|-'
@@ -205,7 +225,8 @@ def test_a_rejected_candidate_is_erased_with_nothing_left(w):
     # A rejected candidate is kept for the scheduled period after the rejection (security/privacy/retention.csv).
     p = plan(w, PRIV, 'candidate', inst)
     assert not p['erasable'] and [h['hold'] for h in p['holds']] == ['retention'], p
-    w.sql(f"update bp_task set decided_at = decided_at - interval '7 months' where bp_instance_id = '{inst}'")
+    # The log cannot be backdated, so the period is shortened to 0 for the rest of the test (restored below).
+    w.sql("create or replace function core_retention_candidate_months() returns int language sql immutable as $$ select 0 $$")
     # The manager who decided the hire cannot erase it, even as a privacy officer.
     w.sql(f"""insert into role_assignment (position_id, role_code, scope)
               select a.position_id, 'privacy_officer', 'all' from assignment a join employment e on e.id = a.employment_id
@@ -223,6 +244,8 @@ def test_a_rejected_candidate_is_erased_with_nothing_left(w):
     r = erase(w, PRIV, 'candidate', inst, p['token'], reason=f'asked by {CAND} by email')
     assert r.returncode and 'must not name the person' in r.stderr, r.stderr
     w.last(erase(w, PRIV, 'candidate', inst, p['token']))
+    w.sql("create or replace function core_retention_candidate_months() returns int language sql immutable as $$ select 6 $$; "
+          "alter function core_retention_candidate_months() set search_path = public, pg_temp")
     assert found(w, CAND) == '', found(w, CAND)
     assert found(w, '45111') == '', found(w, '45111')
     r = verify(w.name)
@@ -301,14 +324,14 @@ def test_a_rehire_is_erased_as_the_person_not_as_a_candidate(w):
     assert r.returncode and 'erase the person instead' in r.stderr, r.stderr
 
 
-def forged(w, sql):
-    """Runs sql as the owner on a copy of the test database, with triggers off (a forger with the owner's rights),
-    and returns the verifier's result on the copy."""
+def forged(w, sql, triggers_off=True):
+    """Runs sql as the owner on a copy of the test database, with triggers off unless asked (a forger with the owner's
+    rights), and returns the verifier's result on the copy."""
     name = f'{w.name}_f{uuid.uuid4().hex[:6]}'
     run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name} template {w.name}')
     try:
         run('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-c',
-            f'begin; set local session_replication_role = replica; {sql}; commit;')
+            f"begin; {'set local session_replication_role = replica;' if triggers_off else ''} {sql}; commit;")
         return verify(name)
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
@@ -343,3 +366,28 @@ def test_a_tombstone_naming_another_subjects_erasure_breaks_the_chain(w):
     # A register row moved to another subject than its event's breaks it too.
     r = forged(w, f"update erasure_register set subject_id = '{pid(RECENT)}' where id = {reg}")
     assert r.returncode == 1 and 'another subject' in r.stdout, r.stdout + r.stderr
+
+
+def test_an_owner_written_erasure_of_rows_outside_its_scope_breaks_the_chain(w):
+    """The owner can open the guards (the marker) and write a chained erasure event, with every trigger on. An event
+    for one person that lists another person's row, or one with no officer, does not pass the verifier."""
+    row = v2_row(w, ACTIVE)
+    def forge(actor):
+        return f"""insert into erasure_marker values (pg_current_xact_id());
+          with ev as (insert into event_log (event_type, subject_type, subject_id, effective_date, payload, reason_code,
+                                             actor_person_id, actor_service)
+                      values ('person.erased', 'person', '{pid(RECENT)}', current_date,
+                              jsonb_build_object('counts', '{{}}'::jsonb, 'erased', jsonb_build_object(
+                                'event_log', jsonb_build_array({row}), 'sod_audit', '[]'::jsonb,
+                                'subjects', jsonb_build_array('{pid(RECENT)}'))),
+                              'erasure', {actor}, {'null' if actor != 'null' else "'seed'"}) returning id),
+               reg as (insert into erasure_register (kind, subject_id, erased_by, event_id, counts)
+                       select 'person', '{pid(RECENT)}', '{pid(PRIV)}', id, '{{}}' from ev returning id)
+          insert into audit_erasure select 'event_log', {row}, id from reg;
+          update event_log set payload = '{{"erased": true}}', previous = null, rationale = null where id = {row};
+          delete from audit_salt where log = 'event_log' and row_id = {row};
+          delete from erasure_marker"""
+    r = forged(w, forge(f"'{pid(PRIV)}'"), triggers_off=False)
+    assert r.returncode == 1 and "not about anyone in its erasure's scope" in r.stdout, r.stdout + r.stderr
+    r = forged(w, forge('null'), triggers_off=False)
+    assert r.returncode == 1 and 'core_erase did not write' in r.stdout, r.stdout + r.stderr

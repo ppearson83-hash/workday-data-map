@@ -169,7 +169,7 @@ order by c.seq
 # every export, so an erasure stays on record outside the database (a restore re-applies it, SEC-014).
 REGISTER_SQL = PIN + """
 select json_build_object('register', json_build_object('id', r.id, 'kind', r.kind, 'subject_id', r.subject_id,
-  'erased_at', r.erased_at, 'event_id', r.event_id, 'counts', r.counts))
+  'erased_at', r.erased_at, 'erased_by', r.erased_by, 'event_id', r.event_id, 'counts', r.counts))
 from only {s}.erasure_register r order by r.id
 """
 UNCHAINED_SQL = PIN + """
@@ -289,7 +289,12 @@ class Walker:
             t = json.loads(link['text'])
             if t.get('event_type') in ERASURE_TYPES:
                 er = (t.get('erasure') or {}).get('erased') or {}
+                # Only core_erase writes one: a signed-in person (the officer) with reason erasure.
+                if not t.get('actor_person_id') or t.get('reason_code') != 'erasure':
+                    raise Broken(link, 'an erasure event that core_erase did not write (no officer, or not reason erasure)')
                 self.erasures[t['id']] = {'seq': link['seq'], 'subject': t.get('subject_id'),
+                                          'actor': t.get('actor_person_id'),
+                                          'scope': {str(x) for x in (er.get('subjects') or [])},
                                           'rows': {(log, int(i)) for log in ('event_log', 'sod_audit')
                                                    for i in (er.get(log) or [])}}
         if link.get('erased'):
@@ -314,6 +319,10 @@ class Walker:
                 raise Broken(link, "the row's erasure is recorded for another subject than its erasure event's")
             if key not in ev['rows']:
                 raise Broken(link, 'the row was erased, but its erasure event does not list it (a forged tombstone)')
+            if link['log'] == 'event_log':
+                t = json.loads(link['text'])
+                if str(t.get('subject_id')) not in ev['scope'] and str(t.get('bp_instance_id')) not in ev['scope']:
+                    raise Broken(link, "the row was erased, but it is not about anyone in its erasure's scope")
         if register is None:
             return
         seen = set()
@@ -325,6 +334,8 @@ class Walker:
                 continue                    # its event is in an earlier export
             if str(ev['subject']) != str(r['subject_id']):
                 raise Broken(None, f"erasure {r['id']} is for another subject than its event {r['event_id']}")
+            if r.get('erased_by') is not None and str(r['erased_by']) != str(ev['actor']):
+                raise Broken(None, f"erasure {r['id']} names another officer than its event {r['event_id']}")
             seen.add(r['event_id'])
         missing = set(self.erasures) - seen
         if missing:

@@ -372,12 +372,78 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- reason_code is a code, hashed in clear in the chain text and never erased. Free text a command passed there (such
--- as leave_cancel's reason) is moved to rationale, which is personal and erasable, and reason_code becomes
--- 'free_text'. The check holds every new row to that; rows written before this migration are not checked (NOT VALID).
-create function event_log_reason_is_code() returns trigger language plpgsql as $$
+-- reason_code is a code, hashed in clear in the chain text and never erased, so only a known code may stay there: a
+-- row of event_reason_code (core and module codes), a pay change reason (0058) or a termination reason (0064, when
+-- present). Anything else a command passed there (leave_cancel's reason, a hire's or job change's reason, a session's
+-- note reason, an HR-019 override reason) is moved to rationale, which is personal and erasable, and reason_code
+-- becomes 'free_text'. A one-word reason such as a diagnosis is free text too: the shape of a code is not enough.
+create table event_reason_code (
+  code text primary key check (code ~ '^[a-z][a-z0-9_]{1,40}$'),
+  source text not null check (btrim(source) <> ''),
+  label text not null check (btrim(label) <> '')
+);
+comment on table event_reason_code is
+  'SEC-011: the reason codes an event may carry in reason_code, besides pay change and termination reasons. Any other value is free text and is moved to rationale. Owner (migrations) adds rows; never a person''s words.';
+comment on column event_reason_code.code is 'The code, lower case with underscores.';
+comment on column event_reason_code.source is 'Which part of the system writes it.';
+comment on column event_reason_code.label is 'The code in words.';
+insert into event_reason_code (code, source, label) values
+  ('free_text', 'core 0067', 'The reason was free text; it is in rationale'),
+  ('erasure', 'core 0067', 'Erasure by a privacy officer'),
+  ('urgent', 'core 0043', 'Urgent bank change past the hold'),
+  ('cancelled', 'core 0030', 'Leave cancelled'),
+  ('correction', 'core 0027', 'Correction'),
+  ('rescind', 'core 0027', 'Rescinded'),
+  ('merit', 'core 0063', 'Merit cycle'),
+  ('override', 'core 0067', 'Submitted past a people-rule warning'),
+  ('note', 'core 0043', 'A note (its words are in rationale)'),
+  ('demo_load', 'demo seed', 'Demo data load'),
+  ('new_hire', 'core 0026', 'New hire'),
+  ('rehire', 'core 0026', 'Rehire'),
+  ('promotion', 'core 0026', 'Promotion'),
+  ('demotion', 'core 0026', 'Demotion'),
+  ('transfer', 'core 0026', 'Transfer'),
+  ('lateral_move', 'core 0026', 'Lateral move'),
+  ('reorganisation', 'core 0049', 'Reorganisation'),
+  ('data_change', 'core 0026', 'Data change'),
+  ('conversion', 'core 0026', 'Contingent to employee conversion'),
+  ('ok', 'mcp/ledger.js', 'Tenant write succeeded'),
+  ('failed', 'mcp/ledger.js', 'Tenant write failed'),
+  ('refused', 'mcp/ledger.js', 'Tenant write refused'),
+  ('previewed', 'mcp/ledger.js', 'Tenant write previewed'),
+  ('sending', 'mcp/ledger.js', 'Tenant write sending'),
+  ('create', 'mcp/ledger.js', 'Tenant build create'),
+  ('update', 'mcp/ledger.js', 'Tenant build update'),
+  ('mismatched', 'mcp/ledger.js', 'Tenant build read-back mismatch'),
+  ('awaiting_process', 'mcp/ledger.js', 'Tenant build awaiting a process'),
+  ('unrecognised', 'mcp/ledger.js', 'Tenant write outcome not recognised');
+alter table event_reason_code enable row level security;
+alter table event_reason_code force row level security;
+revoke all on event_reason_code from public;
+grant select on event_reason_code to core_app;
+create policy event_reason_code_read on event_reason_code for select to core_app using (core_person_id() is not null);
+
+create function core_reason_code_known(p_code text) returns boolean language plpgsql stable security definer as $$
+declare ok boolean;
 begin
-  if new.reason_code is not null and new.reason_code !~ '^[A-Za-z0-9_.:-]{1,64}$' then
+  if p_code is null then
+    return true;
+  end if;
+  if exists (select 1 from event_reason_code where code = p_code) or exists (select 1 from pay_change_reason where code = p_code) then
+    return true;
+  end if;
+  if to_regclass(format('%I.termination_reason', current_schema())) is not null then
+    execute format('select exists (select 1 from %I.termination_reason where code = $1)', current_schema()) into ok using p_code;
+    return ok;
+  end if;
+  return false;
+end $$;
+comment on function core_reason_code_known(text) is
+  'SEC-011: true for a known reason code (event_reason_code, pay_change_reason, termination_reason). Anything else in an event''s reason_code is free text.';
+
+create function event_log_reason_is_code() returns trigger language plpgsql security definer as $$
+begin
+  if not core_reason_code_known(new.reason_code) then
     new.rationale := case when new.rationale is null then new.reason_code
                           else new.rationale || E'\n' || new.reason_code end;
     new.reason_code := 'free_text';
@@ -435,6 +501,27 @@ comment on function core_erase_owned_ids(uuid[], uuid[]) is
   'SEC-011: ids of the rows in the person''s own stores, found from the foreign keys to person and employment. Internal to core_erase_scope.';
 
 -- What an erasure would touch, store by store, and what holds it. Owner's rights; the caller gate is in core_erase_plan.
+-- A whole name in text: not inside a longer word ('Ann' never matches 'Annual'). Case-sensitive, as names are.
+create function core_erase_name_re(p_name text) returns text language sql immutable as $$
+  select '(^|[^[:alnum:]_])(?:' || regexp_replace(p_name, '([.^$*+?(){}|\\[\]-])', '\\\1', 'g') || ')(?=$|[^[:alnum:]_])'
+$$;
+comment on function core_erase_name_re(text) is 'SEC-011: a regular expression matching the name as a whole word (group 1 is the character before it).';
+
+-- Another process's task names the erased person when it refers to them by id (its diff or context carries one of
+-- their ids, as a merit cycle's checks do) and shows one of their names as a whole word.
+create function core_erase_task_names(t bp_task, p_instances uuid[], p_subjects uuid[], p_names text[]) returns boolean
+language sql stable as $$
+  select not (t.bp_instance_id = any (p_instances))
+     and exists (select 1 from unnest(p_subjects) x
+                  where strpos(coalesce(t.diff::text, '') || coalesce(t.context::text, ''), x::text) > 0)
+     and exists (select 1 from unnest(p_names) n
+                  where coalesce(t.summary, '') ~ core_erase_name_re(n)
+                     or coalesce(t.diff::text, '') || ' ' || coalesce(t.context::text, '')
+                        ~ core_erase_name_re(substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2)))
+$$;
+comment on function core_erase_task_names(bp_task, uuid[], uuid[], text[]) is
+  'SEC-011: true when another process''s task refers to an erased person by id and shows one of their names as a whole word.';
+
 create function core_erase_scope(p_kind text, p_id uuid, out holds jsonb, out counts jsonb, out people uuid[],
                                  out employments uuid[], out instances uuid[], out events bigint[], out sods bigint[],
                                  out subjects uuid[], out names text[])
@@ -487,7 +574,9 @@ begin
     if i.status not in ('denied', 'cancelled', 'rescinded') then
       holds := holds || jsonb_build_object('hold', 'not_rejected', 'why', format('The hire is %s: only a denied, cancelled or rescinded hire is a rejected candidate.', i.status));
     else
-      rejected := coalesce((select max(t.decided_at) from bp_task t where t.bp_instance_id = p_id), i.created_at);
+      -- The rejection: the last decision or the last event of the process (a cancel), whichever is later.
+      rejected := coalesce(greatest((select max(t.decided_at) from bp_task t where t.bp_instance_id = p_id),
+                                    (select max(e.recorded_at) from event_log e where e.bp_instance_id = p_id)), i.created_at);
       if rejected > now() - make_interval(months => core_retention_candidate_months()) then
         holds := holds || jsonb_build_object('hold', 'retention',
           'why', format('A rejected candidate''s data is kept %s months after the rejection (security/privacy/retention.csv).',
@@ -550,9 +639,7 @@ begin
                 + (select count(*) from read_query where person_id = any (people) and note <> 'erased')
                 + (select count(*) from party where person_id = any (people) and name <> 'Erased person')
                 + (select count(*) from agent_run where person_id = any (people) and case_ref is not null),
-    'named_tasks', (select count(*) from bp_task t where not (t.bp_instance_id = any (instances))
-                      and exists (select 1 from unnest(names) n
-                                   where strpos(coalesce(t.summary, '') || coalesce(t.diff::text, '') || coalesce(t.context::text, ''), n) > 0)));
+    'named_tasks', (select count(*) from bp_task t where core_erase_task_names(t, instances, subjects, names)));
 end $$;
 comment on function core_erase_scope(text, uuid) is
   'SEC-011: what an erasure of a person or a rejected candidate''s hire process would touch, and the holds that refuse it. Internal to core_erase_plan and core_erase.';
@@ -631,12 +718,14 @@ begin
   insert into erasure_marker (xact) values (pg_current_xact_id());
 
   -- Other people's tasks that name them (a merit cycle's checks): the name goes, the task stays.
+  -- Only a task that refers to them by id (its diff or context names one of their ids), and only whole names.
   foreach n in array s.names loop
-    update bp_task t set summary = replace(t.summary, n, 'Erased person'),
-                         diff = replace(t.diff::text, substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2), 'Erased person')::jsonb,
-                         context = replace(t.context::text, substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2), 'Erased person')::jsonb
-     where not (t.bp_instance_id = any (s.instances))
-       and strpos(coalesce(t.summary, '') || coalesce(t.diff::text, '') || coalesce(t.context::text, ''), n) > 0;
+    update bp_task t set summary = regexp_replace(t.summary, core_erase_name_re(n), '\1Erased person', 'g'),
+                         diff = regexp_replace(t.diff::text, core_erase_name_re(substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2)),
+                                               '\1Erased person', 'g')::jsonb,
+                         context = regexp_replace(t.context::text, core_erase_name_re(substr(to_jsonb(n)::text, 2, length(to_jsonb(n)::text) - 2)),
+                                                  '\1Erased person', 'g')::jsonb
+     where core_erase_task_names(t, s.instances, s.subjects, array[n]);
   end loop;
 
   -- People: details and their history go, the person row becomes a stub.
@@ -688,7 +777,8 @@ begin
                           case p_kind when 'person' then 'person' else 'bp_instance' end, p_id, current_date,
                           jsonb_build_object('counts', s.counts,
                                              'erased', jsonb_build_object('event_log', to_jsonb(s.events),
-                                                                          'sod_audit', to_jsonb(s.sods))),
+                                                                          'sod_audit', to_jsonb(s.sods),
+                                                                          'subjects', to_jsonb(s.subjects))),
                           null, 'erasure', why);
   insert into erasure_register (kind, subject_id, erased_by, event_id, counts)
   values (p_kind, p_id, me, ev, s.counts) returning id into reg;
@@ -739,6 +829,7 @@ do $$ declare f text; begin
                            'core_audit_chain_version_order()', 'event_log_append_only()', 'sod_audit_refuse()',
                            'core_detail_history_guard()', 'core_history_append_only()', 'core_bank_history_guard()',
                            'core_read_log_append_only()', 'core_self_described_guard()', 'core_retention_employment_years()', 'event_log_reason_is_code()',
+                           'core_reason_code_known(text)', 'core_erase_name_re(text)', 'core_erase_task_names(bp_task, uuid[], uuid[], text[])',
                            'core_retention_candidate_months()', 'core_erase_owned_ids(uuid[], uuid[])', 'core_erase_scope(text, uuid)', 'core_erase_gate(text, uuid)', 'core_erase_plan(text, uuid)',
                            'core_erase(text, uuid, text, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
