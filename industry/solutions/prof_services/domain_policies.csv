@@ -1,0 +1,181 @@
+Domain,Group name,Report and task access,Integration access
+Set Up: Accounts,PRO Finance Setup Admin,View and modify,None
+Set Up: Accounts,PRO Controller,View only,None
+Set Up: Accounting Rules,PRO Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,PRO Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,PRO Finance Setup Admin,View and modify,None
+Set Up: Currencies,PRO Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,PRO Finance Setup Admin,View and modify,Get and put
+Set Up: Company Accounting,PRO Finance Setup Admin,View and modify,None
+Set Up: Maintain Custom Worktags,PRO Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,PRO Finance Setup Admin,View and modify,None
+Set Up: Sale Item,PRO Finance Setup Admin,View and modify,None
+Set Up: Sale Item,PRO Finance Integrations,None,Get only
+Set Up: Customer Contracts - Templates and Types,PRO Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Price Lists,PRO Engagement Desk,View and modify,None
+Set Up: Advanced Revenue Allocations,PRO Revenue Accountant,View and modify,None
+Set Up: Account Certifications,PRO Controller,View and modify,None
+Set Up: Bank Reconciliation,PRO Controller,View and modify,None
+Set Up: Consolidation,PRO Controller,View and modify,None
+Set Up: Tax,PRO Finance Setup Admin,View and modify,None
+Process: Customer Contract - View,PRO Revenue Accountant,View only,None
+Process: Customer Contract - View,PRO Engagement Desk,View only,None
+Process: Customer Contract - View,PRO Finance Integrations,None,Get and put
+Process: Revenue Schedule - View,PRO Revenue Accountant,View only,None
+Process: Revenue Schedule - View,PRO Finance Auditor,View only,None
+Process: Billing Schedule - View,PRO Billing Specialist,View only,None
+Process: Customer Invoice - View,PRO Billing Specialist,View only,None
+Process: Customer Invoice - View,PRO Collections Specialist,View only,None
+Process: Customer Invoice - Collections,PRO Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,PRO Collections Specialist,View and modify,None
+Process: Customer Invoice Payment,PRO Finance Integrations,None,Get and put
+Process: Customer Payment Auto-Application,PRO Collections Specialist,View and modify,None
+Process: Supplier Invoice,PRO AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,PRO AP Specialist,View and modify,None
+Process: Bank Reconciliation,PRO Accountant,View and modify,None
+Process: Bank Statement - View,PRO Accountant,View only,None
+Process: Accounting Center,PRO Finance Integrations,None,Get and put
+Process: Accounting Center,PRO Accountant,View only,None
+Process: Intercompany,PRO Accountant,View and modify,None
+Process: Accounting Adjustment - View,PRO Accountant,View only,None
+Process: Business Asset Accounting,PRO Accountant,View and modify,None
+Reports: Financial Accounting,PRO Accountant,View only,None
+Reports: Financial Accounting,PRO Controller,View only,None
+Reports: Financial Accounting,PRO CFO,View only,None
+Reports: Financial Accounting,PRO Finance Auditor,View only,None
+Reports: Revenue,PRO Revenue Accountant,View only,None
+Reports: Revenue,PRO CFO,View only,None
+Reports: Billing,PRO Billing Specialist,View only,None
+Reports: Customer,PRO Collections Specialist,View only,None
+Reports: Organization Customer Contract,PRO Revenue Accountant,View only,None
+Reports: Banking,PRO Controller,View only,None
+Reports: Currency Rates,PRO Accountant,View only,None
+Customer Central Webservice,PRO Finance Integrations,None,Get and put
+Manage: Company,PRO Tenant Build Team,View and modify,None
+Manage: Location,PRO Tenant Build Team,View and modify,None
+Manage: Cost Center,PRO Tenant Build Team,View and modify,None
+Maintain: Org Designs,PRO Tenant Build Team,View and modify,None
+Manage: Supervisory Organization,PRO Tenant Build Team,View and modify,None
+Manage: Region,PRO Tenant Build Team,View and modify,None
+Manage: Custom Organization,PRO Tenant Build Team,View and modify,None
+Set Up: Spend Categories,PRO Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,PRO Tenant Build Team,View and modify,None
+Set Up: Customer Categories,PRO Tenant Build Team,View and modify,None
+Job Information,PRO Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,PRO Tenant Build Team,View and modify,None
+Security Configuration,PRO Tenant Build Team,View and modify,None
+Business Process Administration,PRO Tenant Build Team,View and modify,None
+Custom Field Management,PRO Tenant Build Team,View and modify,None
+Custom Report Creation,PRO Tenant Build Team,View and modify,None
+Integration Configuration,PRO Tenant Build Team,View and modify,None
+Manage: Project,PRO Tenant Build Team,View and modify,None
+Manage: Project,PRO Accountant,View and modify,None
+Manage: Project,PRO Controller,View only,None
+Manage: Company,PRO Finance Setup Admin,View and modify,None
+Manage: Cost Center,PRO Finance Setup Admin,View and modify,None
+Maintain: Org Designs,PRO Finance Setup Admin,View and modify,None
+Manage: Region,PRO Finance Setup Admin,View and modify,None
+Manage: Custom Organization,PRO Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,PRO Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,PRO Finance Setup Admin,View and modify,None
+Set Up: Customer Categories,PRO Finance Setup Admin,View and modify,None
+Set Up: Customer Contracts - Templates and Types,PRO Tenant Build Team,View and modify,None
+Security Configuration,PRO Security Administrator,View and modify,None
+Set Up: Assignable Roles,PRO Security Administrator,View and modify,None
+Business Process Administration,PRO Security Administrator,View and modify,None
+Integration Configuration,PRO Security Administrator,View and modify,None
+Custom Report Creation,PRO Report Writer,View and modify,None
+Custom Field Management,PRO Report Writer,View and modify,None
+Manage: Location,PRO HR Administrator,View and modify,None
+Manage: Supervisory Organization,PRO HR Administrator,View and modify,None
+Job Information,PRO HR Administrator,View and modify,None
+Set Up: Job,PRO HR Administrator,View and modify,None
+Set Up: Job,PRO Tenant Build Team,View and modify,None
+Set Up: Compensation General,PRO Compensation Partner,View only,None
+Set Up: Compensation General,PRO HR Administrator,View and modify,None
+Set Up: Compensation General,PRO Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,PRO HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,PRO Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,PRO HR Administrator,View and modify,None
+Set Up: Compensation Packages,PRO Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,PRO HR Administrator,View and modify,None
+Set Up: Merit and Bonus,PRO Tenant Build Team,View and modify,None
+Set Up: Stock,PRO HR Administrator,View and modify,None
+Set Up: Stock,PRO Tenant Build Team,View and modify,None
+Set Up: Time Tracking,PRO HR Administrator,View and modify,None
+Set Up: Time Tracking,PRO Tenant Build Team,View and modify,None
+Set Up: Calendar,PRO HR Administrator,View and modify,None
+Set Up: Calendar,PRO Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),PRO Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),PRO HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),PRO Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,PRO HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,PRO Tenant Build Team,View and modify,None
+Set Up: Onboarding,PRO HR Administrator,View and modify,None
+Set Up: Onboarding,PRO Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,PRO HR Administrator,View and modify,None
+Set Up: Skills and Experience,PRO Tenant Build Team,View and modify,None
+Set Up: Goals,PRO HR Administrator,View and modify,None
+Set Up: Goals,PRO Tenant Build Team,View and modify,None
+Worker Data: Terminations,PRO HR Partner,View and modify,None
+Worker Data: Terminations,PRO HR Administrator,View and modify,None
+Worker Data: Terminations,PRO Tenant Build Team,View and modify,None
+Worker Data: Probation Periods,PRO HR Partner,View and modify,None
+Worker Data: Probation Periods,PRO HR Administrator,View and modify,None
+Worker Data: Leave of Absence,PRO Absence Partner,View and modify,None
+Worker Data: Leave of Absence,PRO HR Administrator,View and modify,None
+Worker Data: Leave of Absence,PRO Tenant Build Team,View and modify,None
+Worker Data: All Positions,PRO HR Partner,View and modify,None
+Worker Data: All Positions,PRO Manager,View only,None
+Worker Data: All Positions,PRO Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,PRO HR Partner,View and modify,None
+Worker Data: Current Staffing Information,PRO Manager,View only,None
+Worker Data: Current Staffing Information,PRO Tenant Build Team,View and modify,Get and put
+Worker Data: Current Staffing Information,PRO People Integrations,None,Get only
+Worker Data: Compensation Pay Range,PRO Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,PRO Manager,View only,None
+Worker Data: Compensation Management,PRO Compensation Partner,View and modify,None
+Worker Data: Compensation Management,PRO People Integrations,None,Get only
+Worker Data: Time Off (Time Off Manager View),PRO Manager,View only,None
+Worker Data: Time Off (Time Off Balances),PRO Absence Partner,View only,None
+Worker Data: Skills and Experience,PRO Manager,View only,None
+Worker Data: Skills and Experience,PRO HR Partner,View and modify,None
+Worker Data: Performance Reviews,PRO Manager,View and modify,None
+Worker Data: Performance Reviews,PRO HR Partner,View only,None
+Worker Data: Employee Goals,PRO Manager,View and modify,None
+Worker Data: Onboarding,PRO HR Partner,View only,None
+Worker Data: Background Check Status,PRO HR Partner,View only,None
+Worker Data: Background Check Status,PRO People Integrations,None,Get and put
+Worker Data: Payroll Interface (Pay Group Specific),PRO People Integrations,None,Get only
+Worker Data: Benefit Eligibility,PRO HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,PRO Tenant Build Team,View and modify,None
+Worker Data: Benefit Eligibility,PRO HR Partner,View only,None
+Set Up: Project Hierarchy,PRO Tenant Build Team,View and modify,None
+Set Up: Project,PRO Tenant Build Team,View and modify,None
+Set Up: Project Details,PRO Tenant Build Team,View and modify,None
+Process: Billing - Rate Sheet,PRO Tenant Build Team,View and modify,None
+Manage: Project Plan,PRO Tenant Build Team,View and modify,None
+Manage: Project Resources,PRO Tenant Build Team,View and modify,None
+Manage: Billable Projects,PRO Tenant Build Team,View and modify,None
+Process: Project Billing - Invoicing,PRO Tenant Build Team,View and modify,None
+Manage: Project Labor Cost Accounting,PRO Tenant Build Team,View and modify,None
+Set Up: Project Hierarchy,PRO Project Accountant,View and modify,None
+Set Up: Project,PRO Project Accountant,View and modify,None
+Set Up: Project Details,PRO Project Accountant,View and modify,None
+Process: Billing - Rate Sheet,PRO Project Accountant,View and modify,None
+Manage: Project,PRO Project Accountant,View and modify,None
+Manage: Billable Projects,PRO Project Accountant,View and modify,None
+Process: Project Billing - Invoicing,PRO Project Accountant,View and modify,None
+Manage: Project Labor Cost Accounting,PRO Project Accountant,View and modify,None
+Manage: Project Plan,PRO Project Manager,View and modify,None
+Manage: Project Resources,PRO Project Manager,View and modify,None
+Worker Data: Project Tracking,PRO Project Manager,View and modify,None
+Manage: Project Resources,PRO Resource Manager,View and modify,None
+Manage: Project Resource Requests,PRO Resource Manager,View and modify,None
+Reports: Projects,PRO Project Manager,View only,None
+Reports: Projects,PRO Project Accountant,View only,None
+Reports: Time Tracking,PRO Project Manager,View only,None
+Reports: Time Tracking,PRO Project Accountant,View only,None
+Reports: Project Billing,PRO Project Manager,View only,None
+Reports: Project Billing,PRO Project Accountant,View only,None
+Manage: Project,PRO Finance Integrations,None,Get and put

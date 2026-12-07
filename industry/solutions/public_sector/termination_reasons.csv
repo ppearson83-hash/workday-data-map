@@ -1,0 +1,12 @@
+Reason ID,Name,Voluntary,Regretted by default
+PS_TR_RESIGN,Resignation,Yes,Yes
+PS_TR_RETIRE_SERVICE,Service retirement,Yes,No
+PS_TR_RETIRE_DISABILITY,Disability retirement,No,No
+PS_TR_LAYOFF,Layoff (reduction in force by seniority),No,Yes
+PS_TR_DISMISS,Dismissal for cause after pre-disciplinary hearing,No,No
+PS_TR_PROBATION,Did not pass probation,No,No
+PS_TR_DECERT,Loss of required certification,No,No
+PS_TR_SEASON,End of seasonal or temporary appointment,No,No
+PS_TR_TERM,End of term of office,No,No
+PS_TR_GRANTEND,End of grant funding,No,Yes
+PS_TR_DEATH,Death,No,No

@@ -1,0 +1,7 @@
+Type ID,Worker type,Name,Who,Notes
+HE_ET_REGULAR,Employee,Regular,"Tenured, tenure-track and continuing staff",
+HE_ET_FIXED,Employee,Fixed term,"Lecturers, clinical, research and visiting faculty, and postdoctoral scholars",End date required; renewal is a new appointment
+HE_ET_TEMP,Employee,Temporary,"Adjuncts paid per course, graduate assistants and student workers",Appointment follows the academic term; enrolment checked for students
+HE_CWT_EMERITUS,Contingent worker,Emeritus (unpaid),"Retired faculty who keep library, email and laboratory access","No pay, benefits or payroll feed; the emeritus academic appointment carries the title"
+HE_CWT_VISITING,Contingent worker,Visiting scholar,Researchers paid by their home institution or a fellowship,Host department and end date required; research compliance training still applies
+HE_CWT_CONTRACTOR,Contingent worker,Contractor,"Construction managers, consultants and agency temps",Supplier and contract end date required

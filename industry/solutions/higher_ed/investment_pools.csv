@@ -1,0 +1,4 @@
+Investment pool ID,Name,Company,Unit value at start,Valued,Payout rule
+HE_IP_LTP,Long-term investment pool,HE_CO_FDN,100.00,Monthly from the custodian statement,"4.5% of the average unit value over the last 12 quarters, paid quarterly"
+HE_IP_STP,Short-term investment pool,HE_CO_UNIV,1.00,Monthly,Interest distributed monthly to funds with positive balances
+HE_IP_SEP,Separately invested assets,HE_CO_FDN,,Quarterly,"Income as earned, under each gift agreement"

@@ -1,0 +1,7 @@
+Gift ID,Name,Company,Fund,Gift type,Purpose,Hierarchy,Investment pool,Program,Academic unit,Established,Principal (USD),Restriction
+HE_GF_0001,Example Family Scholarship Endowment,HE_CO_FDN,HE_FD_300,HE_GT_ENDOW,HE_GP_SCHOLAR,HE_GFH_ENDOW,HE_IP_LTP,HE_PG_AID,HE_AU_UNIV,2026-07-01,2500000,Need-based scholarships for undergraduates from the home state
+HE_GF_0002,Sample Endowed Chair in Plant Biology,HE_CO_FDN,HE_FD_300,HE_GT_ENDOW,HE_GP_CHAIR,HE_GFH_ENDOW,HE_IP_LTP,HE_PG_INSTR,HE_AU_BIO,2026-07-01,3000000,Salary supplement and research support for the chair holder in biology
+HE_GF_0003,Placeholder Library Acquisitions Fund,HE_CO_FDN,HE_FD_310,HE_GT_TERM,HE_GP_LIBRARY,HE_GFH_ENDOW,HE_IP_LTP,HE_PG_ACADSUP,HE_AU_UNIV,2026-07-01,500000,Rare books and archives; released after 20 years
+HE_GF_0004,Integrated Science Building Campaign,HE_CO_FDN,HE_FD_200,HE_GT_EXPEND,HE_GP_CAPITAL,HE_GFH_EXPEND,,HE_PG_RESEARCH,HE_AU_CAS,2026-07-01,0,Construction of the integrated science building only
+HE_GF_0005,Engineering Design Competition Pledge,HE_CO_FDN,HE_FD_210,HE_GT_PLEDGE,HE_GP_RESEARCH,HE_GFH_EXPEND,,HE_PG_INSTR,HE_AU_ENG,2026-07-01,0,Five annual instalments for student design teams
+HE_GF_0006,Board Strategic Reserve,HE_CO_FDN,HE_FD_150,HE_GT_QUASI,HE_GP_UNRESTRICTED,HE_GFH_ENDOW,HE_IP_LTP,HE_PG_INSTSUP,HE_AU_UNIV,2026-07-01,10000000,"None: board-designated, the board may release it"

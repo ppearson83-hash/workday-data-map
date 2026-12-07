@@ -58,7 +58,13 @@ def w():
            where id = '{pid(LEAVER)}';
           insert into person_contact (person_id, personal_email, phone)
           values ('{pid(LEAVER)}', '{TOKEN.lower()}@home.example', '+44 7700 900046')
-          on conflict (person_id) do update set personal_email = excluded.personal_email;""")
+          on conflict (person_id) do update set personal_email = excluded.personal_email;
+          -- A merit line from an old cycle (0063), with the token in its note.
+          with c as (insert into merit_cycle (org_unit_id, effective_date, currency, opened_by, status)
+                     select id, current_date - interval '8 years', 'GBP', '{pid(HRP)}', 'cancelled' from org_unit limit 1
+                     returning id)
+          insert into merit_line (cycle_id, employment_id, proposed_amount, note)
+          select c.id, '{emp(LEAVER)}', 50001, '{TOKEN} merit note' from c;""")
         yield w
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)

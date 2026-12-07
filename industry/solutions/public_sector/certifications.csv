@@ -1,0 +1,12 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+PS_CERT_POST,Peace officer certification,PS_CI_POST,24,Deputy Sheriff; Sheriff Sergeant; Sheriff,"Law: no arrest powers or firearm without it; 24 in-service hours each year keep it active. Lapsed: assigned to non-enforcement duty, then dismissal (Loss of required certification)"
+PS_CERT_FIREARM,Firearms qualification,PS_CI_COUNTY,12,Deputy Sheriff; Sheriff Sergeant,Policy: must pass the range course yearly; lapsed means no firearm on duty
+PS_CERT_DETENTION,Detention officer certification,PS_CI_POST,24,Detention Officer,State jail standards; must hold within 6 months of hire
+PS_CERT_TELECOM,Emergency telecommunicator certification,PS_CI_911,24,Emergency Telecommunicator,State 911 rules; within 6 months of hire; lapsed means no call answering
+PS_CERT_CJIS,Criminal justice information security awareness,PS_CI_COUNTY,24,Deputy Sheriff; Sheriff Sergeant; Detention Officer; Emergency Telecommunicator; IT Analyst,Access to state and federal criminal justice systems; lapsed account is locked
+PS_CERT_CDL,Commercial driver licence class B with air brakes,PS_CI_DMV,48,Road Maintenance Worker; Road Crew Supervisor,Plow trucks need it; drug and alcohol testing applies; lapsed means off the snow rota
+PS_CERT_WATEROP,Water treatment operator licence,PS_CI_ENV,36,Water Treatment Operator,The plant must have a licensed operator in charge every shift
+PS_CERT_ETHICS,Ethics and public records training,PS_CI_COUNTY,24,All job profiles,State ethics law and open records act
+PS_CERT_HARASS,Harassment prevention training,PS_CI_COUNTY,12,All job profiles,State law for public employers
+PS_CERT_FIRSTAID,First aid and CPR,PS_CI_FIRSTAID,24,Deputy Sheriff; Detention Officer; Seasonal Park Aide,Policy for staff who respond to emergencies
+PS_CERT_CPFO,Certified public finance officer,PS_CI_FINANCE,36,Comptroller; Budget Director,Professional qualification preferred for the posts; continuing education credits each cycle

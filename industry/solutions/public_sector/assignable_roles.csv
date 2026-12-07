@@ -1,0 +1,12 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+PS Accountant,PS Accountant,Company,Accountants for the company whose funds they keep,no
+PS Comptroller,PS Comptroller,Company,The comptroller for the county and for the library district,no
+PS Budget Analyst,PS Budget Analyst,Cost center,Analysts for the departments whose appropriations they watch,no
+PS Department Head,PS Department Head,Cost center,Head of each department; approves requisitions and budget transfers for it,no
+PS Grants Accountant,PS Grants Accountant,Company,"Grant set-up, billing and reporting",no
+PS AP Specialist,PS AP Specialist,Company,Supplier invoices,no
+PS Revenue Specialist,PS Revenue Specialist,Company,Interlocal billing and payments,no
+PS HR Partner,PS HR Partner,Supervisory organization,Human resources analysts for the departments they support,no
+PS Compensation Partner,PS Compensation Partner,Supervisory organization,Checks step placement and pay outside the scale,no
+PS Absence Partner,PS Absence Partner,Supervisory organization,Leave of absence and time off corrections,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

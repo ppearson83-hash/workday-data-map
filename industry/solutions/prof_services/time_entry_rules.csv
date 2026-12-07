@@ -1,0 +1,4 @@
+Time profile ID,Name,Who,Rule
+PRO_TP_CONSULT,Consultant timesheet,Client-facing employees and contractors,"Enter time weekly against a project task by Friday 5pm; standard hours come from the work schedule (40 in the US, 37.5 in the UK); every hour on a project or an internal task"
+PRO_TP_DELIVERY_IN,Delivery centre timesheet,India delivery centre,Daily entry against project tasks; 45 standard hours; client approval for billable hours above the plan
+PRO_TP_SUPPORT,Firm operations timesheet,Finance people and operations staff,Weekly entry of exceptions only; time goes to internal projects

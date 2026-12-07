@@ -1,0 +1,11 @@
+Program ID,Name,Hierarchy,What goes here
+HE_PG_INSTR,Instruction,HE_PH_PROGRAM,"Teaching, departmental research and course delivery"
+HE_PG_RESEARCH,Research,HE_PH_PROGRAM,"Organised research, sponsored or separately budgeted"
+HE_PG_PUBSVC,Public service,HE_PH_PROGRAM,"Outreach, clinics and extension"
+HE_PG_ACADSUP,Academic support,HE_PH_PROGRAM,"Library, academic computing and deans offices"
+HE_PG_STUSVC,Student services,HE_PH_PROGRAM,"Admissions, registrar, counselling and student life"
+HE_PG_AID,Scholarships and fellowships,HE_PH_PROGRAM,Aid paid beyond student charges
+HE_PG_AUX,Auxiliary enterprises,HE_PH_PROGRAM,"Housing, dining, bookstore and athletics"
+HE_PG_INSTSUP,Institutional support,HE_PH_SUPPORT,"Executive, finance, HR and administrative IT"
+HE_PG_FUNDRAISE,Fundraising,HE_PH_SUPPORT,"Advancement costs, shown separately in the functional expense note"
+HE_PG_PLANT,Operation and maintenance of plant,HE_PH_SUPPORT,"Facilities and utilities, allocated to functions by square footage"

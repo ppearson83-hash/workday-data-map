@@ -41,9 +41,9 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
       sql="select count(*) from event_log where event_type not in ('person.detail.changed', 'leave.accrued', 'worker_category.changed', 'job_profile.category_changed')" ;;
     seed_bp_definitions)
       # The seed's process definitions and 0010's leave. Later migrations add their own (HR-002's hire v2 and
-      # change_job, HR-014's reorganization, HR-012's two pay processes), and tests seed part-way through the migrations,
+      # change_job, HR-014's reorganization, HR-012's pay processes and merit cycle), and tests seed part-way through the migrations,
       # so those are not counted here.
-      sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1), ('reorganization', 1), ('request_compensation_change', 1), ('request_one_time_payment', 1))" ;;
+      sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1), ('reorganization', 1), ('request_compensation_change', 1), ('request_one_time_payment', 1), ('compensation_review', 1))" ;;
     *)
       # A table a later migration adds (HR-017's worker_category) is skipped on a database built part-way.
       if [ "$("${PSQL[@]}" -A -t -c "select to_regclass('$name') is null")" = t ]; then continue; fi

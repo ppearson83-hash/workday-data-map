@@ -1,0 +1,7 @@
+Grant ID,Name,Hierarchy,Grantor,Fund,Award amount,Period,Match required,Basis of payment
+PS_GR_HWY,Rural highway resurfacing (example),PS_GH_FEDPASS,Federal highway program through the state transport department (example),PS_FD_400,2400000,2027-07-01 to 2029-12-31,20% local match from the road and bridge fund,Reimbursement: draw after the cost is paid
+PS_GR_JUSTICE,Justice assistance equipment grant (example),PS_GH_FEDDIRECT,Federal justice grant program (example),PS_FD_210,180000,2027-10-01 to 2029-09-30,None,Advance: unspent cash earns interest that is returned
+PS_GR_EMPG,Emergency management performance grant (example),PS_GH_FEDPASS,Federal emergency management program through the state (example),PS_FD_210,95000,2027-10-01 to 2028-09-30,50% match from the general fund,"Reimbursement, quarterly"
+PS_GR_CSBG,Community services block grant (example),PS_GH_FEDPASS,Federal community services program through the state (example),PS_FD_210,410000,2027-07-01 to 2028-06-30,None,"Reimbursement, monthly"
+PS_GR_LIBAID,State library per-capita aid (example),PS_GH_STATE,State library agency (example),PS_FD_800,62000,2027-07-01 to 2028-06-30,None,Paid once a year in advance
+PS_GR_WATERLOAN,Drinking water revolving loan with principal forgiveness (example),PS_GH_STATE,State environmental finance authority (example),PS_FD_500,3100000,2027-09-01 to 2030-06-30,None,Reimbursement on approved pay requests

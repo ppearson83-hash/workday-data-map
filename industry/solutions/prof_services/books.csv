@@ -1,0 +1,6 @@
+Book code ID,Name,Basis,Companies,What goes in it
+PRO_BK_PRIMARY,Primary (US GAAP),Primary,PRO_CO_US;PRO_CO_UK;PRO_CO_IN;PRO_CO_ELIM,Every operational transaction; group reporting basis
+PRO_BK_LOCAL,Local GAAP adjustments,Adjustment,PRO_CO_UK;PRO_CO_IN,UK and Indian statutory differences
+PRO_BK_TAX,Tax adjustments,Adjustment,PRO_CO_US;PRO_CO_UK;PRO_CO_IN,Book-to-tax differences
+PRO_BK_IFRS,IFRS adjustments,Adjustment,PRO_CO_UK;PRO_CO_IN,"Differences for IFRS statutory accounts (leases, contract costs)"
+PRO_BK_MGMT,Management adjustments,Adjustment,PRO_CO_US;PRO_CO_UK;PRO_CO_IN;PRO_CO_ELIM,Reclassifications for the partners' engagement margin view that never reach statutory accounts

@@ -1,0 +1,4 @@
+Customer category ID,Name,What it drives
+PRO_CC_ENT,Enterprise,Purchase order number on every invoice; named collections owner; partner sponsor
+PRO_CC_MID,Mid-market,Collections from 15 days overdue
+PRO_CC_PUBLIC,Public sector,Invoices through the client's portal; retention held until acceptance

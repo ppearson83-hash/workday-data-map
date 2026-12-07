@@ -1,0 +1,4 @@
+Probation period ID,Country,Length,Notes
+PRO_PB_US,US,None (at-will employment),
+PRO_PB_UK,GB,6 months,One week notice either side during probation
+PRO_PB_IN,IN,6 months,Confirmation letter at the end; 30 days notice during probation

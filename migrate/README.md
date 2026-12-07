@@ -366,3 +366,31 @@ In GitHub Actions a Salesforce run is a request file like `{"command": "inspect"
 It runs in `migrate-run` with the `tenant-write` environment: add `SF_LOGIN_URL`, `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` and
 `SF_CLIENT_SECRET` there as four secrets of their own (a secret can't be read back, so editing the `MIGRATE_SETTINGS` JSON
 would mean retyping it). The mask step masks the hosts and labels in the first three, as it does for `MIGRATE_SETTINGS`.
+
+## Prebuilt connectors: any SCIM 2.0 app (INT-041)
+
+`src/targets/scim.js` with `config/targets/scim.json` loads workers into any app that provisions users over SCIM 2.0
+(RFC 7643 and 7644): identity providers, chat and ticketing tools, and the many SaaS apps that offer SCIM and nothing else.
+It is the same five calls and the same rules as Salesforce.
+
+- Workers become SCIM Users, matched on `externalId` (the Workday worker number). `userName` is the work email, so a
+  worker with none is rejected. A new user is a POST; a changed one is one PATCH with only the attributes that changed.
+  A leaver is set `active: false`; nothing is ever deleted. Users the app already has without an `externalId` are not
+  matched or changed.
+- Attributes: externalId, userName, name.givenName, name.familyName, emails (one work address), title and active.
+  Groups, roles and the enterprise extension are not written.
+- The pack's own `people_scope` (target `scim`) ships unsigned. The customer's HR owner signs it for the app they name
+  before any real load.
+- `inspect` reports user counts, how many carry an `externalId`, and whether the app takes PATCH.
+
+```bash
+node migrate/cli.mjs inspect --target scim             # read only
+node migrate/cli.mjs masters --target scim             # dry run
+node migrate/cli.mjs masters --target scim --apply     # load, then read back every key
+node --test migrate/test/scim.test.js                  # against a fake SCIM server, no network
+```
+
+Settings: `SCIM_BASE_URL` (the app's SCIM base, https, ending before `/Users`), `SCIM_ALLOWED_HOSTS` (its host) and
+the secret `SCIM_TOKEN` (the provisioning token the app issues). Optional `SCIM_PAGE_SIZE` (default 100). In GitHub
+Actions they are three secrets of their own in `tenant-write`. The mask step masks the host in the first two. The
+token goes only to a listed host, redirects are refused, and writes also need `--apply` and `MIGRATE_WRITE_ENABLED`.

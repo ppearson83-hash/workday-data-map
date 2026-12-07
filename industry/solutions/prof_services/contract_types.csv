@@ -1,0 +1,5 @@
+Contract type ID,Name,Used for
+PRO_CTT_TM,Statement of work - time and materials,Hours billed at the rate card for the role
+PRO_CTT_FIXED,Statement of work - fixed fee,Fixed price per phase; revenue on percent complete
+PRO_CTT_MANAGED,Managed service agreement,Monthly retainer for run and support
+PRO_CTT_IC,Intercompany delivery agreement,The India delivery centre staffing US and UK projects at cost plus

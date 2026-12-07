@@ -1,0 +1,8 @@
+Hierarchy ID,Name,Superior,Cost centers,P&L line
+HE_CCH_ALL,All budget units,,,
+HE_CCH_ACAD,Academic affairs,HE_CCH_ALL,HE_CC_CAS;HE_CC_ENG;HE_CC_HS;HE_CC_BUS;HE_CC_LONDON;HE_CC_LIB;HE_CC_ACADIT,Provost budget
+HE_CCH_RES,Research,HE_CCH_ALL,HE_CC_OSP;HE_CC_CORES;HE_CC_COMPLY;HE_CC_TECHXFER,Vice president for research budget
+HE_CCH_STU,Student affairs and enrolment,HE_CCH_ALL,HE_CC_REG;HE_CC_FINAID;HE_CC_ADMIT;HE_CC_STULIFE,Student affairs budget
+HE_CCH_AUX,Auxiliary enterprises,HE_CCH_ALL,HE_CC_HOUSING;HE_CC_ATH;HE_CC_BOOK,Self-supporting: must break even
+HE_CCH_ADMIN,Finance and administration,HE_CCH_ALL,HE_CC_FACOPS;HE_CC_SAFETY;HE_CC_PRES;HE_CC_FIN;HE_CC_HR;HE_CC_ADMIT_IT,Administration budget
+HE_CCH_ADV,Advancement and investments,HE_CCH_ALL,HE_CC_ADV;HE_CC_INVEST,"Advancement budget, largely paid by the foundation"

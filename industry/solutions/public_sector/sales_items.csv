@@ -1,0 +1,12 @@
+Sales item ID,Name,Sales item group,Revenue category,Fund,Program,Unit,List price (USD),How revenue is earned
+PS_SI_DISPATCH,911 dispatch services for a town,Interlocal services,PS_RC_INTERLOCAL,PS_FD_100,PS_PG_911,Month,4200,Monthly as the service is given
+PS_SI_INMATEDAY,Inmate housing for another agency,Interlocal services,PS_RC_SERVICES,PS_FD_100,PS_PG_DETENTION,Inmate day,68,Each day an inmate is held
+PS_SI_ROADMAINT,Road maintenance for a township,Interlocal services,PS_RC_INTERLOCAL,PS_FD_200,PS_PG_ROADMAINT,Lane mile,3100,When the work is done
+PS_SI_SNOWPLOW,Snow plowing for the school district,Interlocal services,PS_RC_INTERLOCAL,PS_FD_200,PS_PG_SNOW,Event,950,Each storm event plowed
+PS_SI_PERMIT,Building permit,Permits and licences,PS_RC_PERMIT,PS_FD_100,PS_PG_ADMIN,Permit,350,When the permit is issued
+PS_SI_PLANREVIEW,Plan review fee,Permits and licences,PS_RC_PERMIT,PS_FD_100,PS_PG_ADMIN,Review,180,When the review is done
+PS_SI_LIQUOR,Liquor licence,Permits and licences,PS_RC_LICENCE,PS_FD_100,PS_PG_ADMIN,Licence year,600,Over the licence year
+PS_SI_PAVILION,Park pavilion rental,Facility rentals,PS_RC_SERVICES,PS_FD_100,PS_PG_PARKS,Day,120,On the rental date
+PS_SI_RECORDING,Document recording fee,Recording fees,PS_RC_SERVICES,PS_FD_100,PS_PG_ELECTIONS,Document,25,When recorded
+PS_SI_WATER,Water service,Utility charges,PS_RC_UTILITY,PS_FD_500,PS_PG_WATER,Thousand gallons,6.40,As water is used (billed by the utility billing system)
+PS_SI_LIBROOM,Library meeting room rental,Facility rentals,PS_RC_SERVICES,PS_FD_800,PS_PG_LIBRARY,Hour,30,On the rental date

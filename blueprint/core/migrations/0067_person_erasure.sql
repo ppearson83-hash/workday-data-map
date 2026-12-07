@@ -34,7 +34,7 @@
 --   assignments) still resolves: names become 'Erased person', the legal name {}, work email and sign-in link null.
 --   Their contact, identity, pronouns, relationships, special-category, statutory and bank rows go, with every
 --   history version of them and of the person row, and their bank change requests. Pay rows (compensation,
---   one_time_payment) and event_detail rows of their employments go. Employment, assignment, status and org rows
+--   one_time_payment, merit_line) and event_detail rows of their employments go. Employment, assignment, status and org rows
 --   stay (job facts under an id that now names nobody) without the business title. The personal columns of every
 --   event about them (subject the person, an employment or a process about them) and of every sod_audit row about
 --   them are erased and their salts deleted. Outbox rows about them lose their payload. Processes about them lose
@@ -412,7 +412,8 @@ begin
                     + (select count(*) from person_bank_account where person_id = any (people)),
     'bank_change_requests', (select count(*) from bank_change_request where person_id = any (people)),
     'pay_rows', (select count(*) from compensation where employment_id = any (employments))
-              + (select count(*) from one_time_payment where employment_id = any (employments)),
+              + (select count(*) from one_time_payment where employment_id = any (employments))
+              + (select count(*) from merit_line where employment_id = any (employments)),
     'event_details', (select count(*) from event_detail where employment_id = any (employments)),
     'employments', cardinality(employments),
     'processes', cardinality(instances),
@@ -504,6 +505,7 @@ begin
   delete from event_detail where employment_id = any (s.employments);
   delete from compensation where employment_id = any (s.employments);
   delete from one_time_payment where employment_id = any (s.employments);
+  delete from merit_line where employment_id = any (s.employments);
   update employment set business_title = null where id = any (s.employments) and business_title is not null;
   update leave_request set reason = null where employment_id = any (s.employments) and reason is not null;
   update leave_ledger set note = null where employment_id = any (s.employments) and note is not null;

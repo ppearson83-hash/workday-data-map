@@ -1,0 +1,6 @@
+Benefit group ID,Name,Who,What they get
+PS_BG_GENERAL,General employees,"Regular, unclassified and fixed-term employees not in a sworn job","State retirement system general tier, county health plan, 457(b) deferred compensation, retiree health subsidy after 20 years"
+PS_BG_SWORN,Sworn public safety,"Deputies and sergeants, and the sheriff if the sheriff chooses the public safety tier","State retirement system public safety tier, county health plan, line-of-duty disability and death cover, 457(b)"
+PS_BG_ELECTED,Elected officials,"Sheriff, treasurer and clerk",State retirement system elected officials tier or opt out; county health plan
+PS_BG_TEMP,Temporary and seasonal,"Temporary employees under 1,000 hours",No pension membership; covered by social security instead; no health plan unless the hours rule applies
+PS_BG_LIBRARY,Library district employees,Library district staff,State retirement system general tier through the districts own employer account; district health plan

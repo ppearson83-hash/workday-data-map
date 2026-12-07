@@ -1172,3 +1172,104 @@ test('a connection\'s tenant has no audit readers from the Worker\'s own list', 
   assert.equal(config({ ...ENV, AUDIT_READERS: 'w1' }).auditReaders.has('w1'), true);
   assert.equal(config({ ...ENV, AUDIT_READERS: 'w1', LIVE_CONNECTION: 'c_0123456789ab' }).auditReaders.size, 0);
 });
+
+// TB-014: a Tenant Build run's ledger, appended to the write ledger by the tenant-build workflow on main only.
+test('tb ledger: only tenant-build on main appends, records hold no values, reposts are skipped, attempts kept', async () => {
+  const L = await import('../ledger.js');
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'b1', alg: 'RS256', use: 'sig' };
+  const NOW = Date.UTC(2026, 11, 5, 12), t = Math.floor(NOW / 1000);
+  const b64u = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+  const WFREF = `${EVAL_REPOSITORY}/${L.TB_LEDGER_WORKFLOW}@refs/heads/main`;
+  const token = (over = {}) => {
+    const h = b64u({ alg: 'RS256', typ: 'JWT', kid: 'b1' });
+    const p = b64u({ iss: 'https://token.actions.githubusercontent.com', aud: L.TB_LEDGER_AUDIENCE, exp: t + 300, nbf: t - 5,
+      repository: EVAL_REPOSITORY, repository_id: EVAL_REPOSITORY_ID, repository_owner_id: EVAL_OWNER_ID, ref: 'refs/heads/main',
+      workflow_ref: WFREF, job_workflow_ref: WFREF, event_name: 'workflow_run', environment: 'tenant-write', run_id: '777', run_attempt: '1', ...over });
+    return `${h}.${p}.${createSign('RSA-SHA256').update(`${h}.${p}`).sign(privateKey).toString('base64url')}`;
+  };
+  const fetchImpl = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  const verify = async (tok) => L.tbClaimsOk(await verifyGithubOidc(tok, { fetchImpl, now: NOW, workflow: L.TB_LEDGER_WORKFLOW, audience: L.TB_LEDGER_AUDIENCE }));
+  resetJwksCache();
+  const ns = memoryLedgerNamespace();
+  const FP = L.tenantFingerprint('acme');
+  const h = (i) => createHash('sha256').update('line' + i).digest('hex');
+  const line = (i, over = {}) => ({ recorded_at: '2026-12-05T10:00:00Z', event: 'sent', operation: 'Human_Resources.Put_Location', key: `TB_LOC_${i}`,
+    request_sha256: 'b'.repeat(64), outcome: 200, workday_ref: '0123456789abcdef0123456789abcdef', rule: 'R-SETUP-001', tier: 'rule_completed', hash: h(i), ...over });
+  const ask = (tok, body, cfg = { ledger: ns, tenant: 'acme', owner: 'Integration owner' }, method = 'POST') =>
+    L.handleTbLedger({ method, headers: { authorization: `Bearer ${tok}` }, body: JSON.stringify(body) }, cfg, verify);
+
+  const secret = 'Jane Example Salary 99999';
+  let r = await ask(token(), { tenant: FP, lines: [line(1), line(2, { event: 'verify_failed', mismatched: ['name', 'bad field!'] }),
+    line(3, { event: 'previewed' }), line(4, { key: '<script>' }), line(5, { name: secret, value: secret })] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(r.body), { ok: true, appended: 3, skipped: 0, ignored: 2 });
+  const core = ns._core('tenant:acme');
+  const recs = core.find({ limit: 10 });
+  assert.equal(recs.length, 3);
+  assert.ok(!JSON.stringify(recs).includes(secret) && !JSON.stringify(recs).includes('bad field'));
+  const sent = recs.find(x => x.subject_refs[0] === 'Location TB_LOC_1');
+  assert.equal(sent.event_type, 'tenant_write.sent');
+  assert.equal(sent.actor_person_id, 'unknown');
+  assert.equal(sent.actor_service, `${L.TB_ACTOR_SERVICE}, owner Integration owner`);
+  assert.equal(sent.idempotency_key, `tb:777:1:${h(1).slice(0, 16)}`);
+  assert.equal(sent.tier, 'rule_completed');
+  assert.equal(recs.find(x => x.event_type === 'tenant_write.verify_failed').outcome, 'mismatched: name');
+  assert.equal(L.tbRecord(line(60, { event: 'failed', outcome: 'Invalid ID value Jane' }), { tenant: 'acme', runId: '1' }).outcome, 'unrecognised');
+  assert.equal(L.tbRecord(line(62, { event: 'sent', outcome: undefined }), { tenant: 'acme', runId: '1' }).outcome, 'unrecognised');
+  // free text in the key or the operation is refused outright
+  assert.equal(L.tbRecord(line(63, { key: secret }), { tenant: 'acme', runId: '1' }), null);
+  assert.equal(L.tbRecord(line(64, { operation: 'Jane_Doe.Earns_Ninety_Thousand' }), { tenant: 'acme', runId: '1' }), null);
+  assert.equal(L.tbRecord(line(61, { event: 'failed', outcome: 'error' }), { tenant: 'acme', runId: '1' }).outcome, 'error');
+  assert.equal(core.verify().ok, true);                                   // same append path, same chain (SEC-007)
+  // a repost of the same run and attempt is skipped; a re-run attempt's real writes are kept
+  r = await ask(token(), { tenant: FP, lines: [line(1)] });
+  assert.deepEqual(JSON.parse(r.body), { ok: true, appended: 0, skipped: 1, ignored: 0 });
+  r = await ask(token({ run_attempt: '2' }), { tenant: FP, lines: [line(1)] });
+  assert.deepEqual(JSON.parse(r.body), { ok: true, appended: 1, skipped: 0, ignored: 0 });
+  // the per-post cap and the per-attempt cap
+  assert.equal((await ask(token(), { tenant: FP, lines: Array.from({ length: L.TB_LEDGER_MAX + 1 }, (_, i) => line(i)) })).status, 413);
+  const many = (await import('../ledger.js')).LedgerCore;
+  const c2 = new many(memoryExec());
+  const out = c2.appendMany(Array.from({ length: 5 }, (_, i) => L.tbRecord(line(100 + i), { tenant: 'acme', runId: '9', attempt: '1' })), { prefix: 'tb:9:1:', cap: 3 });
+  assert.deepEqual(out, { appended: 3, skipped: 0, capped: true });
+  // the handler's own per-attempt cap
+  const ns2 = memoryLedgerNamespace(), cfg2 = { ledger: ns2, tenant: 'acme' };
+  for (let k = 0; k < L.TB_LEDGER_RUN_MAX / L.TB_LEDGER_MAX; k++) {
+    const rr = await ask(token({ run_id: '888' }), { tenant: FP, lines: Array.from({ length: L.TB_LEDGER_MAX }, (_, i) => line(`c${k}-${i}`)) }, cfg2);
+    assert.equal(rr.status, 200);
+  }
+  assert.equal((await ask(token({ run_id: '888' }), { tenant: FP, lines: [line('over')] }, cfg2)).status, 413);
+  assert.equal((await ask(token({ run_id: '889' }), { tenant: FP, lines: [line('over')] }, cfg2)).status, 200);
+  // the two lists of write operations stay the same
+  assert.deepEqual([...L.TB_OPERATIONS].sort(), JSON.parse(readFileSync(new URL('../../tenantbuild/ops.json', import.meta.url))).operations.map(o => o.operation).sort());
+  // a wrong tenant: 409 with no detail
+  r = await ask(token(), { tenant: L.tenantFingerprint('other'), lines: [line(9)] });
+  assert.equal(r.status, 409);
+  assert.ok(!r.body.includes(FP) && !r.body.includes(L.tenantFingerprint('other')));
+  // everyone else is refused before the store is touched
+  const before = core.find({ limit: 200 }).length;
+  for (const [why, tok] of Object.entries({
+    'the evals workflow': token({ workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main`, job_workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main` }),
+    'a reusable workflow standing in': token({ job_workflow_ref: `${EVAL_REPOSITORY}/.github/workflows/other.yml@refs/heads/main` }),
+    'the anchor audience': token({ aud: ANCHOR_AUDIENCE }),
+    'a branch': token({ ref: 'refs/heads/feature', workflow_ref: `${EVAL_REPOSITORY}/${L.TB_LEDGER_WORKFLOW}@refs/heads/feature` }),
+    'a fork repository': token({ repository_id: '1' }),
+    'a fork owner': token({ repository_owner_id: '1' }),
+    'a pull_request event': token({ event_name: 'pull_request' }),
+    'a push event': token({ event_name: 'push' }),
+    'a dispatched run': token({ event_name: 'workflow_dispatch' }),
+    'another environment': token({ environment: 'audit' }),
+    'no environment': token({ environment: undefined }),
+    'no run id': token({ run_id: undefined }),
+    'expired': token({ exp: t - 1 }),
+  })) {
+    const o = await ask(tok, { tenant: FP, lines: [line(50)] });
+    assert.equal(o.status, 401, why);
+  }
+  assert.equal(core.find({ limit: 200 }).length, before);
+  assert.equal((await L.handleTbLedger({ method: 'POST', headers: {}, body: '{}' }, { ledger: ns, tenant: 'acme' }, verify)).status, 401);
+  assert.equal((await ask(token(), { tenant: FP, lines: [] }, { ledger: ns, tenant: 'acme' }, 'GET')).status, 405);
+  assert.equal((await ask(token(), { tenant: FP, lines: [] }, { ledger: null, tenant: 'acme' })).status, 501);
+  assert.equal((await ask(token(), { tenant: FP })).status, 400);
+});

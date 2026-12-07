@@ -1,0 +1,11 @@
+Field name,Business object,Kind,What it works out,Used by
+PS CF Appropriation Available,Appropriation,Arithmetic,"Budget minus commitments, obligations and actuals",PS Budget to actual by appropriation
+PS CF Encumbrance Age Days,Purchase order,Date difference,Days since the purchase order was issued,PS Open encumbrances
+PS CF Fund Balance Class,Ledger account,Evaluate expression,"Nonspendable, restricted, committed, assigned or unassigned from the 3000 accounts",PS Fund balance by fund and class
+PS CF Months to Grant End,Grant,Date difference,Months from today to the grant end date,PS Grant draw status
+PS CF Interfund Net,Ledger account,Arithmetic,1140 minus 2070 across all funds (must be zero),PS Interfund balances
+PS CF Years of Service,Worker,Date difference,"Years since the continuous service date; drives vacation accrual, longevity pay and pension vesting","PS Headcount, attrition and retirement eligibility"
+PS CF Next Step Date,Worker,Date difference,Anniversary date when the next step is due,PS Pay by grade and step
+PS CF Days to Certification Expiry,Worker certification,Date difference,Days until a required certification lapses,PS Certifications due or lapsed
+PS CF Comp Time Over Cap,Worker,Arithmetic,Comp time balance minus the cap for the worker's bargaining unit,PS Comp time and leave balances
+PS CF Funded Vacancy,Position,True or false,"True when the position is unfilled, not frozen and has a position budget",PS Establishment vacancies
