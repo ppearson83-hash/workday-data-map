@@ -7586,7 +7586,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's right
 
 ### INT-037 Define a prebuilt connector pack and list the connectors on one page
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.
 
@@ -7971,7 +7971,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence:
 
 ### INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.
 
@@ -7987,7 +7987,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-037. Evidence: Asked for by t
 
 ### INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.
 
