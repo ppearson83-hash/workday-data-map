@@ -49,5 +49,9 @@
   "title": "Lock and open the Connections page (after pull request 286 merges)",
   "note": "Zero Trust is not used. Sign-in to /connections is by your GitHub account instead, which is free. 1. Create a GitHub OAuth App with the callback https://workday-data-map.wdmap.workers.dev/connections/github/callback and generate a client secret. 2. Add these Worker settings: GITHUB_OAUTH_CLIENT_ID (Text); GITHUB_OAUTH_CLIENT_SECRET (Secret, which you paste yourself); CONNECTIONS_GITHUB_OWNERS (your numeric GitHub id); CONNECTIONS_SEALING_KEY (Secret, 32 or more random characters, which you create and paste yourself). Steps are in connections/README.md.",
   "link": "https://github.com/settings/developers"
+ },
+ {
+  "title": "Optional: free HubSpot account token and ServiceNow developer instance for live connector dry runs",
+  "note": "Both connectors are built and pass synthetic tests. A live dry run needs your secrets and a signed people scope. Nothing is blocked without it."
  }
 ]
