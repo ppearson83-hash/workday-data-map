@@ -32,6 +32,8 @@ function fakeInstance({ users = [], fail = {}, throttleOnce = false, capLimit = 
     }
     if (!/^Bearer tok\d+$/.test(init.headers?.Authorization || '')) return res(401, { error: { message: 'User Not Authenticated' } });
     if (!expired) { expired = true; return res(401, { error: { message: 'token expired' } }); }
+    // Departments (INT-045) have their own tests; here the instance has none.
+    if (method === 'GET' && u.pathname === '/api/now/table/cmn_department') return res(200, { result: [] }, { 'x-total-count': '0' });
     assert.equal(u.pathname.startsWith('/api/now/table/sys_user'), true);
     const id = u.pathname.slice('/api/now/table/sys_user/'.length);
     if (method === 'GET' && !id) {
@@ -94,7 +96,7 @@ test('the ServiceNow people scope passes the sensitivity register and ships unsi
   assert.equal(signedOff(pack.people_scope), false);
   assert.notEqual(scopeHash(pack.people_scope), cfg.people_scope.sign_off.scope);
   const { cfg: run, entities } = servicenowRunConfig(cfg, pack);
-  assert.deepEqual([run.people_scope.target, entities], ['servicenow', ['employee']]);
+  assert.deepEqual([run.people_scope.target, entities], ['servicenow', ['organization', 'employee']]);
   assert.throws(() => servicenowRunConfig(cfg, pack, ['customer']), e => e.code === 'not_in_connector');
 });
 

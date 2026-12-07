@@ -347,7 +347,7 @@
       "name": "ServiceNow",
       "kind": "prebuilt connector",
       "status": "built",
-      "api": "ServiceNow Table API on sys_user: GET with sysparm_offset paging, POST to create, PATCH to update",
+      "api": "ServiceNow Table API on sys_user and cmn_department: GET with sysparm_offset paging, POST to create, PATCH to update",
       "auth": "oauth2_client_credentials",
       "test_org": "Free ServiceNow Personal Developer Instance (developer.servicenow.com); the tests use a fake instance",
       "code": "migrate/config/targets/servicenow.json",
@@ -387,13 +387,35 @@
               "from": "status"
             }
           ]
+        },
+        {
+          "id": "organization",
+          "label": "Organisations to ServiceNow departments",
+          "writes": "cmn_department",
+          "key": "id",
+          "fields": [
+            {
+              "field": "id",
+              "from": "org_code"
+            },
+            {
+              "field": "name",
+              "from": "name"
+            },
+            {
+              "field": "parent",
+              "from": "parent_code"
+            }
+          ]
         }
       ],
       "setup": [],
       "cannot": [
         "Deleting users: a leaver is set active=false, never removed, so tickets and approvals keep their history",
         "Roles and groups: no sys_user_has_role or sys_user_grmember rows are written; access stays the instance's own decision",
-        "Manager, department and location: they are reference fields that need the target records first, and are not in the staged worker rows yet",
+        "Manager, department and location on a user: they are reference fields, and the staged worker rows do not carry them yet (departments themselves are written, from the staged organisations)",
+        "Department heads, companies and cost centres on a department: a head is a person, and those references are not staged yet; a department whose parent is not on the instance as one of ours fails with parent_not_found",
+        "Removing departments: an organisation that is no longer staged is left on the instance, so tickets that name it keep their history",
         "Passwords and sign-in: users sign in through the customer's own single sign-on, set up in the instance",
         "A worker with no work email: the user ID is the work email, so the row is rejected",
         "Users the instance already has without an employee number: they are not matched or changed; add the number in the instance first"
