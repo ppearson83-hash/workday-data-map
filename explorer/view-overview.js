@@ -1,6 +1,6 @@
 // MAP-013: Overview tab.
 import { insight, barList, statTile } from '../design/dist/charts.mjs';
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn } from './core.js';
+import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, registerView } from './core.js';
 
 async function renderOverview() {
   const rows = await q(`select area, subarea, count(*)::int n, sum(n_columns)::int c from tbl group by all order by area, n desc`);
@@ -11,12 +11,8 @@ async function renderOverview() {
     const subs = by[a], tot = subs.reduce((s,r)=>s+r.n,0), cols = subs.reduce((s,r)=>s+r.c,0);
     return `<div class="card"><h3><span class="area-dot" style="background:${AREA_COLOR[a]}"></span>${a}</h3>
       <div class="big">${tot}</div><div class="desc">tables · ${cols.toLocaleString()} columns<br>${AREA_BLURB[a]}</div>
-      <ul class="sublist">${subs.map(s=>`<li data-a="${esc(a)}" data-s="${esc(s.subarea)}"><span>${esc(s.subarea)}</span><span>${s.n}</span></li>`).join('')}</ul></div>`;
+      <ul class="sublist">${subs.map(s=>`<li><a href="#tables/area/${encodeURIComponent(a + '|' + s.subarea)}"><span>${esc(s.subarea)}</span><span>${s.n}</span></a></li>`).join('')}</ul></div>`;
   }).join('');
-  $('#areas').addEventListener('click', e => {
-    const li = e.target.closest('li'); if (!li) return;
-    $('#tarea').value = li.dataset.a + '|' + li.dataset.s; location.hash = 'tables'; $('#tarea').dispatchEvent(new Event('change'));
-  });
   const hubs = await q(`select table_name, business_object, area, subarea, inbound, outbound, n_columns from tbl order by inbound desc limit 25`);
   await renderOverviewInsights(hubs);
   $('#hubs').innerHTML = dataTable(hubs, {table_name: tableLink});
@@ -39,18 +35,18 @@ async function renderOverviewInsights(hubs) {
     statTile({ label: 'Tables', value: cov.n, note: 'Every table in the Core Workday Catalog, grouped into HR, Finance, PSA, Student, Platform and Shared.' }) +
     statTile({ label: 'Columns', value: k.cols, note: 'The fields a replacement system has to hold, with their types and descriptions.' }) +
     statTile({ label: 'Business processes', value: k.bps, note: `Researched HR, Finance and PSA processes; together they touch ${k.touched.toLocaleString()} tables.` }) +
-    statTile({ label: 'Tables with a way in or out', value: Math.round(100 * mapped / cov.core), unit: '%',
+    statTile({ label: 'Tables linked to an API or mapped process', value: Math.round(100 * mapped / cov.core), unit: '%',
       note: `${mapped.toLocaleString()} of ${cov.core.toLocaleString()} non-Student tables are named by one of ${k.ops.toLocaleString()} API operations or touched by a mapped process.` });
   $('#ovinsights').innerHTML =
-    insight({ status: 'warning', title: `${cov.blind} tables outside Student have no API and no process`,
+    insight({ status: 'warning', title: 'No API or process link found in Atlas',
       found: `${cov.blind} of ${cov.core} HR, Finance, PSA, Platform and Shared tables (${Math.round(100 * cov.blind / cov.core)}%) are not named by any API operation and not touched by any mapped business process.`,
-      why: 'For these tables we cannot say how data gets in, who changes it or how to move it out, so a replacement system would have to guess.',
+      why: 'Coverage describes the links recorded in Atlas. Verify available interfaces and tenant configuration before planning an integration or migration.',
       todo: 'Open the Map tab, colour it by Coverage gaps, and take the red blocks in HR, Finance and PSA as the next knowledge base work.',
       evidence: { href: '#map', label: 'Open the map' } }) +
     insight({ status: 'info', title: `${top.business_object || top.table_name} is the busiest junction`,
       found: `${top.table_name} has ${top.inbound} relationships pointing at it, more than any other table. The 25 busiest are listed below.`,
-      why: 'Every module depends on these tables, so they have to be built first in a replacement and changed with the most care.',
-      todo: 'Use the list below as the build order for the shared core, starting at the top.',
+      why: 'Highly connected tables are starting points for investigating the impact of a change.',
+      todo: 'Open a table to see which objects reference it and which objects it depends on.',
       evidence: { href: '#map/' + encodeURIComponent(top.table_name), label: 'Show it on the map' } });
   $('#ovcharts').innerHTML =
     barList({ title: 'Tables by area', takeaway: `${byArea[0].area} and ${byArea[1].area} hold ${Math.round(100 * (byArea[0].n + byArea[1].n) / cov.n)}% of the ${cov.n.toLocaleString()} tables.`,

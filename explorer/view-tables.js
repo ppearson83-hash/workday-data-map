@@ -1,5 +1,5 @@
 // MAP-013: Tables tab. #tables/<table> opens a table.
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn, loadApps } from './core.js';
+import { $, revealRecord, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn, loadApps } from './core.js';
 
 async function initTables() {
   const subs = await q(`select area, subarea from tbl group by all order by area, subarea`);
@@ -7,7 +7,6 @@ async function initTables() {
   $('#tarea').innerHTML += areas.map(a => `<option value="${a}">${a}</option>` + subs.filter(s=>s.area===a).map(s=>`<option value="${a}|${esc(s.subarea)}">&nbsp;&nbsp;${esc(s.subarea)}</option>`).join('')).join('');
   let tm; $('#tq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadTableList, 150); });
   $('#tarea').addEventListener('change', loadTableList);
-  $('#tlist').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) location.hash = 'tables/' + r.dataset.t; });
   await loadTableList();
 }
 async function loadTableList() {
@@ -24,7 +23,7 @@ async function loadTableList() {
      order by ${text ? `(lower(table_name) = '${text.replace(/'/g,"''")}') desc, (lower(table_name) like '${text.replace(/'/g,"''")}%') desc,` : ''} inbound desc, table_name limit 400`, params.length ? params : undefined);
   $('#tcount').textContent = `${rows.length}${rows.length===400?'+':''} tables`;
   const sel = decodeURIComponent(location.hash).split('/')[1];
-  $('#tlist').innerHTML = rows.map(r => `<div class="row ${r.table_name===sel?'sel':''}" data-t="${esc(r.table_name)}"><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.business_object)}<br><small class="mono">${esc(r.table_name)}</small></span><small>${r.n_columns} cols</small></div>`).join('');
+  $('#tlist').innerHTML = rows.map(r => `<a href="#tables/${encodeURIComponent(r.table_name)}" class="row ${r.table_name===sel?'sel':''}" data-t="${esc(r.table_name)}"><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.business_object)}<br><small class="mono">${esc(r.table_name)}</small></span><small>${r.n_columns} cols</small></a>`).join('');
 }
 
 let tabState = 'columns';
@@ -43,6 +42,7 @@ async function openTable(t) {
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
     <div class="meta"><span class="mono">${esc(t)}</span> · <span class="area-dot" style="background:${AREA_COLOR[m.area]}"></span>${esc(m.area)} / ${esc(m.subarea)} · ${m.n_columns} columns · referenced by ${m.inbound} tables · points to ${m.outbound}</div>
     <div>${m.domains.map(d=>`<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`).join('')}</div>
+    ${t === 'customer_invoice_line' ? '<p><a href="#lineage/o2c/customer_invoice_line">Back to the customer invoice line in Money trail</a></p>' : ''}
     ${t === 'worker' ? '<a class="card-link mydata-entry" href="#mydata"><b>Data about you</b><span class="desc">Who can see a worker\'s pay, bank details, address and other personal data, in plain words.</span></a>' : ''}
     <div class="tabs2" id="ttabs">
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
@@ -54,6 +54,7 @@ async function openTable(t) {
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
   renderTab(t);
+  revealRecord($('#tdetail'));
 }
 // MAP-032: the public data carries our own column summaries. The local viewer (npm run local with
 // PIPELINE_SOURCE_DIR set) also serves Workday's text from the private store, shown under each summary.
@@ -69,7 +70,7 @@ async function renderTab(t) {
     const rows = await q(`select column_name, field, data_type, key, ref_tables, description from col where table_name = ? order by key='PK' desc, ordinal`, [t]);
     const orig = await catalogText();
     if (orig) rows.forEach(r => { r.description = [r.description, orig[`${t}.${r.column_name}`]]; });
-    el.innerHTML = `<div class="tablewrap">${dataTable(rows, {
+    el.innerHTML = `<div class="tablewrap" tabindex="0" role="region" aria-label="Table columns">${dataTable(rows, {
       column_name: v => `<span class="mono">${esc(v)}</span>`,
       key: v => v ? `<span class="pill k">${esc(v)}</span>` : '',
       ref_tables: v => (v||[]).map(tableLink).join('<br>'),
@@ -122,4 +123,20 @@ async function egoGraph(t) {
     <circle cx="${cx}" cy="${cy}" r="9" fill="${AREA_COLOR[me?.area]||'var(--accent)'}"/><text x="${cx}" y="${cy-14}" text-anchor="middle" style="font-weight:700">${esc(t)}</text></svg>`;
 }
 
-registerView({ id: 'tables', init: initTables, route: arg => { if (arg) openTable(arg); } });
+const AREA_ROUTE = 'tables/area/';
+let areaFromRoute = false;
+registerView({ id: 'tables', init: initTables, route: (arg, hash) => {
+  if (hash.startsWith(AREA_ROUTE)) {
+    $('#tarea').value = hash.slice(AREA_ROUTE.length);
+    $('#tq').value = '';
+    $('#tdetail').textContent = 'Pick a table to see its columns, relationships and processes.';
+    areaFromRoute = true;
+    loadTableList();
+  } else if (arg) {
+    openTable(arg);
+  } else if (areaFromRoute) {
+    $('#tarea').value = '';
+    areaFromRoute = false;
+    loadTableList();
+  }
+} });

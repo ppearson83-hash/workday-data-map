@@ -642,9 +642,9 @@ test('page: on the shared design system (AI-030): its CSS and ui.js inline, gaug
   assert.doesNotMatch(style.slice(css.length), /#[0-9a-f]{3,8}\b|rgba?\(|:root/i, 'page-only rules use tokens, never a colour of their own');
   assert.ok(html.includes('<body class="ds">') && html.includes('data-theme-toggle') && script.includes("'ds-theme'") && script.includes('data-tip'), 'ui.js: theme toggle and tooltips');
   // what the script fills in: the gauge and the stat tiles the builders drew when the module loaded
-  for (const id of ['gsvg', 'gextra', 'gneedle', 'gval', 'gband', ...['cov', 'unc', 'cap', 'lost', 'p-config', 'p-data', 'p-integration'].flatMap((k) => [`sv-${k}`, `sn-${k}`]), 'p-config', 'p-data', 'p-integration'])
+  for (const id of ['gsvg', 'gextra', 'gneedle', 'gval', 'gband', ...['scored', 'attention', 'cov', 'unc', 'cap', 'lost', 'p-config', 'p-data', 'p-integration'].flatMap((k) => [`sv-${k}`, `sn-${k}`]), 'p-config', 'p-data', 'p-integration'])
     assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
-  assert.equal((html.match(/class="ds-stat"/g) || []).length, 7);
+  assert.equal((html.match(/class="ds-stat"/g) || []).length, 9);
   assert.match(script, /GEO = \{"cx":130,"cy":130,"r":96\}/, 'needle geometry read back from scoreGauge()');
   assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   // findings are built in the browser with the same classes insight() and checkRow() emit
@@ -867,4 +867,23 @@ test('a connection\'s health page signs in under its own prefix, and its cookie 
   const out = await CH('signout', { method: 'POST', headers: { cookie, origin: 'https://map.test' } });
   assert.match(cookieOf(out, SESSION_COOKIE), new RegExp(`Path=/t/${CONN}/health;`));
   assert.ok(out.body.includes(`href="/t/${CONN}/health"`));
+});
+
+test('the public example uses the six fixture outcomes and the same score as a tenant run', async () => {
+  const { sampleHealthReport } = await import('../../explorer/view-health-example.js');
+  const html = sampleHealthReport();
+  const ids = [...html.matchAll(/<div data-outcome="(\w+)"><details[\s\S]*?href="#health\/(HC-[A-Z]-\d+)"/g)];
+  assert.equal(ids.length, 6);
+  const expected = {};
+  for (const pack of ['people_data', 'access_change', 'integration']) {
+    Object.assign(expected, JSON.parse(fs.readFileSync(new URL('../../health/fixtures/' + pack + '.json', import.meta.url))).expected);
+  }
+  const results = Object.fromEntries(ids.map(([, outcome, id]) => {
+    assert.equal(outcome, { red: 'critical', amber: 'warning', green: 'good' }[expected[id].status]);
+    return [id, expected[id]];
+  }));
+  const catalogue = JSON.parse(fs.readFileSync(new URL('../../health/catalogue.json', import.meta.url))).checks;
+  const actual = score(catalogue.filter(c => results[c.id]), { results });
+  assert.ok(html.includes('class="ds-score__value">' + actual.score + '</div>'));
+  assert.deepEqual(actual.reason_codes, ids.slice(0, 2).map(match => match[2]));
 });

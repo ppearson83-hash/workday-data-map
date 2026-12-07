@@ -4,6 +4,8 @@
 // opmodel/build.py. Public page (SEC-003): roles and team names only, never people or tenant names.
 // #opmodel/<HR|Finance|PSA> filters the team grid to one function. #opmodel/calendar opens the role task calendar
 // (OPM-005): each team's recurring tasks, dated from assumptions a reader can change (explorer/view-opmodel-calendar.js).
+import { guidedJourney } from './view-journeys.js';
+import { landscapeForChain } from './view-business-systems.js';
 import { $, esc, registerView } from './core.js';
 import { insight, barList, statTile, badge } from '../design/dist/charts.mjs';
 import { isWorkingDay, occurrences, when, cycleLayout, cycleBpmn, wrap } from './view-opmodel-calendar.js';
@@ -360,16 +362,17 @@ function sopTable(a, tasks = M.calendar.tasks.filter(inFn)) {
     <tbody>${tasks.map(row).join('')}</tbody></table></div>`;
 }
 
-function taskDetail(id, a) {
+function taskDetail(id, a, inline = false) {
   const t = M.calendar.tasks.find(x => x.id === id);
   if (!t) return '';
   const li = xs => xs.length ? `<ul>${xs.join('')}</ul>` : '<p class="desc">None</p>';
   return `<article class="ds-card opm-detail" id="opm-task"><span class="ds-eyebrow">${esc(tname(t.team))} · ${esc(when(t, a))}</span>
-    <h2>${esc(t.title)}</h2>
+    ${inline ? '' : `<h2>${esc(t.title)}</h2>`}
     <p><b>Why.</b> ${esc(t.why)}</p>
     <p><b>Personas.</b> ${personasOf(p => p.tasks.includes(t.id)).map(personaLink).join(' ') || '<span class="desc">None of the named personas</span>'}</p>
     <p><b>Who.</b> ${roleLink(t)} in <a href="#opmodel/team:${esc(t.team)}">${esc(tname(t.team))}</a>, through the Workday security groups ${t.groups.map(groupLink).join(' ')}</p>
     ${t.cycles.length ? `<p><b>Part of.</b> ${t.cycles.map(c => `<a href="#opmodel/cycle:${esc(c)}">${esc(M.calendar.cycles.find(x => x.id === c)?.name || c)}</a>`).join(', ')}</p>` : ''}
+    ${t.id === 'integration_watch' ? '<p><a href="#flows/integrations">Explore integration steps and runs</a> · <a href="#health/HC-I-001">Review the integration failure check</a></p>' : ''}
     <h3>Activities</h3>
     <ol class="opm-acts">${[
       ...(t.mode !== 'human_only' ? [`<li><span class="opm-where opm-w-agent">Agent</span> ${esc(t.agent)}</li>`] : []),
@@ -395,7 +398,7 @@ function taskDetail(id, a) {
       ...(t.close_check ? [`<li>Close checklist task: ${esc(t.close_check.title)}</li>`] : [])])}
     <h3>In the blueprint</h3>
     ${li(t.blueprint.map(b => `<li><b>${esc(b.id)}</b> ${esc(b.title)} <small class="desc">${esc(b.status.replace('_', ' '))}</small></li>`))}
-    <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
+    ${inline ? '' : '<p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p>'}</article>`;
 }
 
 // ---- End-to-end cycles (OPM-006): swimlane by team, SIPOC, RACI ----
@@ -439,15 +442,35 @@ function cycleRaci(c, ids = byId()) {
     <tbody>${ts.map(t => `<tr><td><a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a></td>${cols.map(tm => `<td class="mono">${cell(t, tm)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="desc">R: the team that does it. A: the team that signs it off (the doer when no one else is named). C and I: teams the map's business process steps consult or notify.</p>`;
 }
+function cycleActions(c) {
+  const tasks = byId();
+  const rows = c.tasks.map(id => {
+    const t = tasks[id];
+    const processes = t.processes.map(p => `<li>Business process · <a href="#flows/bp:${esc(p.bp_id)}">${esc(p.name)}</a></li>`);
+    const workday = t.workday.map(w => `<li>${esc(WD_KIND[w.kind])} · ${esc(w.name)}</li>`);
+    return `<tr><th scope="row"><a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a><small class="opm-why">${esc(t.role)}</small></th>
+      <td>${t.manual.length ? `<ul>${t.manual.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : 'No outside activity listed.'}</td>
+      <td><ul>${[...processes, ...workday].join('')}</ul></td></tr>`;
+  });
+  return `<h3 id="opm-action-heading">Business and Workday actions</h3>
+    <p class="desc">Rows follow the swimlane order. Open a task for its SOP or select a business process to see its mapped steps. Actions in the same row belong to the same task. Confirm their sequence and configuration in your tenant.</p>
+    <div class="ds-table-wrap" role="region" aria-labelledby="opm-action-heading" tabindex="0"><table class="ds-table opm-actions"><thead><tr>
+      <th scope="col">Business task and owner</th><th scope="col">Work outside Workday</th><th scope="col">Workday processes, tasks and reports</th>
+    </tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
 function cycleDetail(id) {
   const c = M.calendar.cycles.find(x => x.id === id);
   if (!c) return '';
+  const architecture = c.id === 'payroll_cycle' ? 'payroll' : landscapeForChain[c.value_chain];
   return `<article class="ds-card opm-detail" id="opm-cycle"><span class="ds-eyebrow">End-to-end cycle · ${esc(c.apqc)}</span>
     <h2>${esc(c.name)}</h2>
     <p><b>Starts when</b> ${esc(c.trigger.charAt(0).toLowerCase() + c.trigger.slice(1))}. <b>Ends with</b> ${esc(c.outcome.charAt(0).toLowerCase() + c.outcome.slice(1))}. ${c.tasks.length} tasks across ${c.lanes.length} teams, ${c.handoffs} hand-offs, ${c.workday_steps} steps in Workday and ${c.manual_steps} outside it.
     ${c.value_chain ? `In the process map: <a href="#flows/l1:${esc(c.value_chain)}">${esc(c.value_chain_name)}</a>.` : ''}</p>
     <p><button class="ds-btn ds-btn--ghost" type="button" id="opm-bpmn" data-c="${esc(c.id)}">Download BPMN 2.0</button></p>
-    <h3>Swimlane by team</h3>${swimlane(c)}
+    ${architecture ? `<p><a href="#flows/systems:${esc(architecture)}">See the systems and interface hand-offs for this cycle</a></p>` : ''}
+    <h3>Swimlane by team</h3><p class="desc">Follow the numbered tasks across teams. Select any task to open its standard operating procedure.</p>${swimlane(c)}
+    ${cycleActions(c)}
     <h3>SIPOC</h3>${sipoc(c)}
     <h3>RACI</h3>${cycleRaci(c)}
     <p><a class="ds-btn ds-btn--ghost" href="#opmodel/calendar">Close</a></p></article>`;
@@ -461,7 +484,10 @@ function cycleCards() {
 function calendarSection(a) {
   const C = M.calendar, s = C.summary;
   return `<h2 id="opm-calendar">Role task calendar</h2>
-    <p class="desc">What each team does every day, week, month, quarter and year: when in the period, why, which Workday business processes, tasks and reports it touches, which blueprint items rebuild it, and where an agent can help. Read it as standard operating procedures tied to Workday, and as the list of places to put agents or redesign the work. ${esc(C.note)}</p>
+    <p class="desc">Select a scheduled task to see who owns it, what they do in Workday and what happens outside it.</p>
+    <nav class="ds-row" aria-label="Calendar guides"><a class="ds-btn ds-btn--primary" href="#opmodel/cycles">View cycle swimlanes</a>
+    <a class="ds-btn" href="#opmodel/sops">Browse task SOPs</a></nav>
+    <details class="opm-more"><summary>How to interpret this calendar</summary><p>${esc(C.note)}</p></details>
     <div class="ds-grid ds-grid--stats">
       ${statTile({ label: 'Recurring tasks', value: s.tasks, note: `${Object.keys(s.by_team).length} teams` })}
       ${statTile({ label: 'Automate', value: s.by_mode.automate, note: 'rule completed, exceptions to a person' })}
@@ -474,7 +500,7 @@ function calendarSection(a) {
     ${lens === 'month' ? monthCalendar(a) : yearGrid(a)}
     <h3 id="opm-cycles">End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
     ${cycleCards()}
-    <details class="opm-more"><summary>Every task as a standard operating procedure</summary>${sopTable(a)}</details>`;
+    <details class="opm-more" id="opm-sops"><summary>Every task as a standard operating procedure</summary>${sopTable(a)}</details>`;
 }
 
 function teamDetail(id) {
@@ -493,6 +519,14 @@ function teamDetail(id) {
 
 function render(arg = '') {
   const el = $('#v-opmodel');
+  if (arg.startsWith('journey:') || arg === 'task:onboarding') {
+    const stageHadFocus = el.querySelector('.journey')?.contains(document.activeElement);
+    const route = arg === 'task:onboarding' ? 'journey:onboarding:hire' : arg;
+    el.innerHTML = guidedJourney(route, M.calendar.tasks, id => taskDetail(id, assumptions(), true));
+    if (stageHadFocus) el.querySelector('#journey-stage-title')?.focus();
+    else el.scrollIntoView({ block: 'start' });
+    return;
+  }
   if (FUNCS.includes(arg)) fn = arg;
   if (arg === 'lenses' && lens === 'month') lens = 'persona';
   const b = M.basis;
@@ -531,6 +565,12 @@ function render(arg = '') {
     a.download = `${c.id}.bpmn`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   if (arg === 'calendar') el.querySelector('#opm-calendar')?.scrollIntoView({ block: 'start' });
+  if (arg === 'sops') {
+    const directory = el.querySelector('#opm-sops');
+    directory.open = true;
+    directory.querySelector('summary').focus({ preventScroll: true });
+    directory.scrollIntoView({ block: 'start' });
+  }
   if (arg === 'cycles') el.querySelector('#opm-cycles')?.scrollIntoView({ block: 'start' });
   if (arg === 'lenses') el.querySelector('#opm-lenses')?.scrollIntoView({ block: 'start' });
 }

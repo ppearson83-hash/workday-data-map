@@ -2,7 +2,7 @@
 // Lists every process in processes.parquet, grouped by lifecycle stage (the L1 value chain and L2 group from
 // data/process_model.json) or sorted flat. A process shows its steps, tables, launching operation, security domains,
 // the blueprint table it lands in (data/target_map.parquet) and, for every value, where it came from.
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, prov, withProv, RAW_SOURCE, gradeBadge, registerView } from './core.js';
+import { $, revealRecord, esc, q, dataTable, tableLink, AREA_COLOR, prov, withProv, RAW_SOURCE, gradeBadge, registerView } from './core.js';
 import { insight } from '../design/dist/charts.mjs';
 
 let model = null;   // { l1: {id: {name, order}}, l2: {id: {name, order, l1}}, bp: {bp_id: {l1, l2}} }
@@ -34,13 +34,12 @@ async function initProcesses() {
   let tm; $('#pq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadProcList, 150); });
   $('#parea').addEventListener('change', loadProcList);
   $('#psort').addEventListener('change', loadProcList);
-  $('#plist').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) location.hash = 'processes/' + encodeURIComponent(r.dataset.p); });
   await loadProcList();
   await renderProcIntro();
 }
 
 function rowHtml(r, stage = '') {
-  return `<div class="row" data-p="${esc(r.bp_id)}" data-grade="${esc(r.evidence_grade)}" data-area="${esc(r.area)}"${stage ? ` data-stage="${esc(stage)}"` : ''}><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.name)}<br><small>${esc(r.subarea)}</small></span><small>${r.n_tables} tables · ${r.n_apis} APIs ${gradeBadge(r.evidence_grade)}</small></div>`;
+  return `<a href="#processes/${encodeURIComponent(r.bp_id)}" class="row" data-p="${esc(r.bp_id)}" data-grade="${esc(r.evidence_grade)}" data-area="${esc(r.area)}"${stage ? ` data-stage="${esc(stage)}"` : ''}><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.name)}<br><small>${esc(r.subarea)}</small></span><small>${r.n_tables} tables · ${r.n_apis} APIs ${gradeBadge(r.evidence_grade)}</small></a>`;
 }
 
 async function loadProcList() {
@@ -192,6 +191,7 @@ async function openProcess(bp) {
       ? `<button class="pill k mono opf" data-op="${esc(a.op_id)}" title="Show its request and response fields">${esc(a.op_id)} · ${a.n_fields} fields${prov(a.source, a.confidence)}</button>`
       : `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>
     <div id="opfields"></div>`;
+  revealRecord($('#pdetail'));
   $('#pdetail').querySelectorAll('.opf').forEach(b => b.addEventListener('click', () => showOpFields(b.dataset.op)));
 }
 

@@ -1,17 +1,52 @@
 # Brand and site structure (BRAND-001)
 
 The product grew from one data map into about twenty modules. This page sets how it is named, organised and
-presented, so every new page lands in the right place and looks like the rest. Decided 2026-12-02.
+presented, so every new page lands in the right place and looks like the rest. Updated 2026-12-06.
 The design system (`design/`, see `design/README.md`) implements it; this page says why and when.
 
 ## 1. Name
 
-**Tenant Atlas**: *the open map of Workday, and the tools to check it, rebuild it and move off it.*
+**Tenant Atlas**: *Explore Workday processes, understand the data behind them and plan changes to your tenant.*
 
 - The umbrella brand is Tenant Atlas. "Workday data map" now names one part of it: the Map section and its data.
 - Use "Workday" only to say what the tools work with ("for Workday tenants"), never as part of our name, logo or colours.
 - Every page carries the footer from `siteFooter()`: an independent open-source project, not affiliated with or endorsed by Workday, Inc.
 - The repository, domain and file names keep `workday-data-map`. Renaming them would break links for little gain.
+
+### Who we design for
+
+Picture a functional consultant in a workshop. A finance lead asks why project hours appear on a customer invoice. The consultant needs an answer they can explain, the source they can point to and a specific check to take back to the tenant. Use that conversation as the test for a public page.
+
+A tenant owner comes back to check configuration or assign work. An employee may arrive directly on a personal-data answer. An integration specialist may arrive on a table or SQL query. Each should be able to use a direct link without learning Atlas terminology first.
+
+### How a visit should flow
+
+| Visitor's question | Entry | Next action | Useful stopping point |
+|---|---|---|---|
+| Where did this invoice come from? | Map → Money trail | Select the customer invoice line and open its table | Identify the linked record and the point that needs tenant evidence |
+| Who approves a task? | Map → Processes | Search for a process and inspect its actors and sources | Name the approver or identify the missing evidence |
+| What should we check? | Check → Health checks | Inspect a check, then decide whether to sign in | Take a defined check to the tenant owner |
+| Who owns month-end work? | Build → Role task calendar | Follow a cycle and inspect a role's tasks | Identify a handover and its timing |
+| What could we migrate? | Move → Review migration coverage | Inspect mapped fields and gaps by target table | Take an unmatched field to the source owner |
+| How do we integrate Atlas? | Platform → Architecture | Select a component and inspect its connections | Identify the interface or project documentation |
+
+### Page patterns
+
+| Page | Opening | Main interaction | Detail and exit |
+|---|---|---|---|
+| Section overview | Name the outcome in one sentence | One primary action and at most one secondary action | Tool directory below, implementation notes expandable |
+| Catalogue or lookup | Name what the visitor can find | Search or filter, choose a result | Show sources by the result and offer a related task |
+| Guided explanation | Start with a recognisable example | Select one step or role at a time | Label gaps beside the claim, link to the underlying record |
+| Map or calendar | Preserve room for the visual | Find a record or choose a date, role or step | Keep the selected item in context when showing its detail |
+| Private check or report | State whose data is in scope and what access is needed | Run the check or inspect a finding | Explain the evidence, owner and follow-up action |
+
+### Visual and editorial decisions
+
+Use the route-and-pin mark at the site entrance. Reserve the spacious tinted hero for section entrances and guided stories. Inside the catalogue, use a compact, left-aligned title and a one-sentence instruction above the working area. The canvas and controls get priority on a map. Inter carries the explanation. JetBrains Mono is for field names, queries and other text a reader might copy. Keep prose within the shared reading measure and contain wide tables in their own scroll region.
+
+Use blue for the next action, a section colour for location and a named severity for a finding. Give source limitations the same prominence as the claim they qualify. Keep calculation methods, file paths, build versions and implementation notes available under a descriptive disclosure. Use everyday actions such as “See who approves an expense report”. Keep the precise Workday term beside its explanation when a practitioner will need it in their tenant.
+
+Review a change from a direct link and from a section entrance. In each case, check whether a first-time visitor can name the page's purpose, take the main action, explain the evidence and continue or return. Try the same journey by keyboard, on a phone and in both themes.
 
 ## 2. Structure: five sections, named for the job
 
@@ -33,7 +68,7 @@ Rules:
    under the header that opens the same list; on phones the five sections are a second header row). A breadcrumb
    above the page says where you are (Section › parent page › page). A third level lives inside the page (a list and
    a detail, or segmented tabs), never in the header. No hover menus: nothing opens over the page until it is clicked.
-2. **Every section opens on an Overview.** The Map overview is the data overview; the other four list their modules
+2. **Every section opens on an Overview.** The Map overview starts with search and a guided example. The other four open with a task and list their modules
    as cards, built from `architecture/modules.json`. A module appears there when its entry has `"section"`.
 3. **Every module belongs to exactly one section.** Pick the section by the job a person does with it, not by where the
    code lives. `tests/test_architecture.py` fails if a module has no section.
@@ -60,9 +95,7 @@ Rules:
 8. **Long pages say what is on them; every page says what is next** (NAV-003). A page with three or more `h2`
    parts gets **On this page**: a right-hand column from 1280px, a folded list above the page below that. It is built
    from the page's own `h2` headings, so give each part an `h2` with a plain name (headings inside cards, insights,
-   charts and task cards are left out). Every explorer page ends with **Previous** and **Next**, which walk every
-   page in `SECTIONS` order across sections, so a first-time reader can go through the product page by page. Nothing
-   to add for a new page.
+   charts and task cards are left out). Detail pages offer a named next action and a route back to the section. A calendar should lead to work by role, and migration coverage should return to Move. Section entrances already contain their primary action. Keep the full-height map free of a page-end panel.
 
 ## 3. Look
 

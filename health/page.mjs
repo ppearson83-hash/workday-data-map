@@ -33,7 +33,8 @@ const GAUGE = withId(withId(scoreGauge({ score: 300 }), 'ds-score__value', 'gval
   .replace('>300</div>', '>–</div>').replace('>Poor</div>', '>Not run yet</div>');
 
 const tile = (key, label) => withId(withId(statTile({ label, value: '–', note: '–' }), 'ds-stat__value', `sv-${key}`), 'ds-stat__note', `sn-${key}`);
-const TILES = [['cov', 'Coverage'], ['unc', 'Uncapped score'], ['cap', 'Cap'], ['lost', 'Points lost']].map(([k, l]) => tile(k, l)).join('\n');
+const RUN_TILES = [['scored', 'Checks scored'], ['attention', 'Need attention'], ['cov', 'Coverage']].map(([k, l]) => tile(k, l)).join('\n');
+const TILES = [['unc', 'Uncapped score'], ['cap', 'Cap'], ['lost', 'Points lost']].map(([k, l]) => tile(k, l)).join('\n');
 const PILLAR_TILES = Object.entries(PILLAR).map(([k, p]) => withId(tile(`p-${k}`, `${p.label} · ${p.weight}% of the score`), 'ds-stat', `p-${k}`)).join('\n');
 
 // Page-only rules. Colours, sizes and fonts come from the design system's tokens.
@@ -41,12 +42,14 @@ const PAGE_CSS = String.raw`
 [hidden]{display:none!important}
 .h-small{font-size:var(--fs-sm)}.h-tiny{font-size:var(--fs-xs)}.h-muted{color:var(--ink-2)}
 .h-actions form{margin:0}
+.h-analysis>summary{cursor:pointer;font-weight:var(--fw-semibold);color:var(--accent-ink)}
+.h-analysis[open]>summary{margin-bottom:var(--space-4)}
 .ds-btn:disabled{opacity:.5;cursor:default}
 .h-field{font:inherit;font-size:var(--fs-sm);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:7px 10px;min-width:0}
 #status{min-height:1.5em}
-.h-top{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:var(--space-4);align-items:start}
+
 #frameworks .ds-table th,#frameworks .ds-table td{padding:8px 10px}
-@media (max-width:860px){.h-top{grid-template-columns:minmax(0,1fr)}}
+
 .h-wrap{overflow-wrap:anywhere}
 .ds-stat__note,.ds-stat__value{overflow-wrap:anywhere}
 .h-word .ds-stat__value,.ds-stat__value.h-word{font-size:var(--fs-xl);line-height:1.4}
@@ -182,7 +185,7 @@ const BODY = String.raw`
 <body class="ds">${siteHeader({ section: 'check', page: 'Tenant health', toggle: false })}<main class="ds-page">
 <header class="ds-hero">
  <div class="ds-row ds-row--between">
-  <div class="ds-stack ds-stack--tight"><span class="ds-eyebrow">Check · Private · read-only</span><h1>Tenant health</h1><p class="ds-meta">Private to your Workday sign-in. Read-only checks; snapshots stay in this browser.</p></div>
+  <div class="ds-stack ds-stack--tight"><span class="ds-eyebrow">Check · Private · read-only</span><h1 class="ds-title">Tenant health</h1><p class="ds-lede">See what needs attention, why it matters and what to fix first.</p><p class="ds-meta">Checks use your Workday access. Snapshots stay in this browser.</p></div>
   <div class="ds-row h-actions"><button id="run" class="ds-btn ds-btn--primary">Run checks</button><button id="dl" class="ds-btn" disabled>Download snapshot JSON</button><button id="clear" class="ds-btn">Clear history</button>
   <button class="ds-theme-toggle" data-theme-toggle aria-label="Colour theme">Theme: system</button>
   <form method="post" action="/health/signout"><button type="submit" class="ds-btn ds-btn--ghost">Sign out</button></form></div>
@@ -200,40 +203,53 @@ const BODY = String.raw`
 </section>
 
 <section class="ds-card" id="intro">
- <span class="ds-eyebrow">What you get</span>
- <h2>A credit-style score for your tenant, and what to do about it</h2>
+ <h2>Ready for your first results</h2>
  <p class="ds-card__sub" id="introhist"></p>
- <div class="ds-grid">
-  <div class="ds-card ds-card--sunken"><h3>Score, 300 to 850</h3><p class="ds-card__sub">One number in five bands, with a sub-score for configuration, data and integrations.</p></div>
-  <div class="ds-card ds-card--sunken"><h3>Why each result matters</h3><p class="ds-card__sub">Top risks, the three fixes worth the most points, and plain words on caps and coverage.</p></div>
-  <div class="ds-card ds-card--sunken"><h3>Every check, explained</h3><p class="ds-card__sub">Open any check for what we found, why it matters, what to do, and the result against its thresholds.</p></div>
- </div>
+ <p>After a run you can review your score, open the highest-priority findings and filter the individual checks.</p>
+ <a href="/#check">Explore an example report</a>
 </section>
 
 <div id="results" class="ds-stack ds-stack--loose" hidden>
-<section class="h-top">
- <div class="ds-card" id="gaugecard">
-  <span class="ds-eyebrow">Health score</span>
-  <div id="gauge">__GAUGE__</div>
-  <ul class="h-bands" id="bands"></ul>
-  <div id="nextband" class="ds-stack ds-stack--tight"></div>
-  <p class="ds-card__sub" id="gaugenote"></p>
-  <div id="facts" class="h-facts"></div>
-  <p class="ds-meta" id="disclaimer"></p>
- </div>
- <div class="ds-card" id="riskcard">
-  <span class="ds-eyebrow">Insights</span>
-  <p class="h-headline" id="headline"></p>
-  <h2 id="riskh">Top risks</h2>
-  <p class="ds-card__sub">The checks that cost this score the most points: what we found, why it matters to the business and what to do.</p>
-  <div id="risks" class="ds-stack"></div>
+<section class="ds-stack" aria-labelledby="glanceh">
+ <h2 id="glanceh">Tenant health at a glance</h2>
+ <div class="ds-health-overview">
+  <div class="ds-card" id="gaugecard">
+   <h3 class="ds-card__title">Health score</h3><div id="gauge">__GAUGE__</div>
+   <p class="ds-card__sub" id="headline"></p>
+   <details class="ds-reference"><summary>Understand this score</summary>
+    <ul class="h-bands" id="bands"></ul><div id="nextband" class="ds-stack ds-stack--tight"></div>
+    <p class="ds-card__sub" id="gaugenote"></p><div id="facts" class="h-facts"></div><p class="ds-meta" id="disclaimer"></p>
+   </details>
+  </div>
+  <div class="ds-stack"><div class="ds-health-stats">__RUN_TILES__</div>
+   <div class="ds-card"><h3 class="ds-card__title">Check results</h3><div id="runmix"></div></div>
+  </div>
  </div>
 </section>
 
-<section class="ds-grid ds-grid--stats" aria-label="Score in numbers">
-__TILES__
+<section class="ds-stack" id="riskcard" aria-labelledby="riskh">
+ <div class="ds-section__head"><h2 id="riskh">Fix these first</h2><p>Ranked by points lost in this run.</p></div>
+ <div id="risks" class="ds-stack"></div>
 </section>
 
+<section class="ds-card" id="checkscard">
+ <h2>All checks</h2>
+ <p class="ds-card__sub">Grouped by pillar and severity. Each line says why the check matters; open it for what we found, what to do and the result against the thresholds.</p>
+ <div class="h-toolbar">
+  <input type="search" class="h-field" id="fq" placeholder="Search checks" aria-label="Search checks">
+  <select class="h-field" id="fpillar" aria-label="Pillar"><option value="">All pillars</option><option value="config">Configuration</option><option value="data">Data</option><option value="integration">Integration</option></select>
+  <select class="h-field" id="fgroup" aria-label="Group by"><option value="pillar">Group: pillar and severity</option><option value="status">Group: status</option><option value="none">No grouping</option></select>
+  <select class="h-field" id="fsort" aria-label="Sort by"><option value="impact">Sort: points lost</option><option value="severity">Sort: severity</option><option value="status">Sort: status</option><option value="id">Sort: check id</option></select>
+  <button id="expand" class="ds-btn">Expand all</button>
+ </div>
+ <div class="h-chips" id="fstatus" role="group" aria-label="Filter by status"></div>
+ <div class="ds-meta" id="fcount" role="status"></div>
+ <div id="rows"></div>
+ <p class="ds-meta" id="checksnote">Error and skipped checks are not scored; they lower coverage, and a severity-5 check that was not tested caps the score at 669. Evidence is kept as hashed ids only.</p>
+</section>
+<details class="ds-card h-analysis"><summary>Score breakdown, trends and planning tools</summary>
+<div class="ds-stack">
+<section class="ds-grid ds-grid--stats" aria-label="Score in numbers">__TILES__</section>
 <section class="ds-card" id="faccard">
  <span class="ds-eyebrow">What moves the score</span>
  <h2>Score factors</h2>
@@ -294,25 +310,10 @@ __PILLARS__
   <div class="h-imp"><label class="h-small" for="imp">Add runs from a snapshot file</label><input type="file" id="imp" accept="application/json,.json" disabled><span class="ds-meta" id="impnote"></span></div></div>
  <div class="ds-card" id="movedcard"><h2>What moved since the last run</h2><p class="ds-card__sub" id="movedlede"></p><div id="moved" class="ds-stack ds-stack--tight"></div></div>
 </section>
-
-<section class="ds-card" id="checkscard">
- <h2>All checks</h2>
- <p class="ds-card__sub">Grouped by pillar and severity. Each line says why the check matters; open it for what we found, what to do and the result against the thresholds.</p>
- <div class="h-toolbar">
-  <input type="search" class="h-field" id="fq" placeholder="Search checks" aria-label="Search checks">
-  <select class="h-field" id="fpillar" aria-label="Pillar"><option value="">All pillars</option><option value="config">Configuration</option><option value="data">Data</option><option value="integration">Integration</option></select>
-  <select class="h-field" id="fgroup" aria-label="Group by"><option value="pillar">Group: pillar and severity</option><option value="status">Group: status</option><option value="none">No grouping</option></select>
-  <select class="h-field" id="fsort" aria-label="Sort by"><option value="impact">Sort: points lost</option><option value="severity">Sort: severity</option><option value="status">Sort: status</option><option value="id">Sort: check id</option></select>
-  <button id="expand" class="ds-btn">Expand all</button>
- </div>
- <div class="h-chips" id="fstatus" role="group" aria-label="Filter by status"></div>
- <div class="ds-meta" id="fcount" role="status"></div>
- <div id="rows"></div>
- <p class="ds-meta" id="checksnote">Error and skipped checks are not scored; they lower coverage, and a severity-5 check that was not tested caps the score at 669. Evidence is kept as hashed ids only.</p>
-</section>
+</div></details>
 </div>
 <footer class="ds-footer">Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server. The score is a diagnostic of the checks that ran. It is not an audit opinion.</footer>
-</main>${siteFooter({ local: true })}`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
+</main>${siteFooter({ local: true })}`.replace('__GAUGE__', () => GAUGE).replace('__RUN_TILES__', () => RUN_TILES).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
 
 // The DOM builders go into the page script as source (Function.prototype.toString), in their own scope. They lean on
 // three small private helpers in design/dist/charts.mjs; these are copies of them, word for word, and
@@ -682,7 +683,9 @@ const SCRIPT = String.raw`
     $('headline').textContent = head;
 
     var rk = $('risks'); rk.replaceChildren();
-    if (!s.reason_codes.length) add(rk, callout('good', 'No scored check lost points in this run.'));
+    if (!s.reason_codes.length) add(rk, s.score === null
+      ? callout('info', 'There is too little evidence to rank findings. Review the checks that could not run.')
+      : callout('good', 'No scored check lost points in this run.'));
     s.reason_codes.forEach(function (id) { rk.appendChild(riskCard(data, id)); });
 
     var fb = $('fixes'); fb.replaceChildren();
@@ -717,6 +720,13 @@ const SCRIPT = String.raw`
   function kv(parent, k, v) { var d = el('div', 'h-kv'); add(d, el('span', null, k), el('span', null, v)); parent.appendChild(d); }
   function renderFacts(data) {
     var s = data.score, snap = data.snapshot, f = $('facts'), lost = losers(s), total = lost.reduce(function (t, id) { return t - s.contributions[id]; }, 0);
+    var count = counts(data);
+    stat('scored', count.red + count.amber + count.green, 'Of ' + count.total + ' checks in this run');
+    stat('attention', count.red + count.amber, 'Red or amber results');
+    var mix = $('runmix');
+    mix.replaceChildren();
+    if (count.total) add(mix, mixBar(count), mixLegend(count));
+    else mix.appendChild(el('p', 'ds-empty', 'No checks returned a result.'));
     stat('cov', pct(s.coverage), s.score === null ? 'Under the 60% a score needs, so no number is shown.' : 'Of the runnable checks, by weight. A score needs 60%.');
     stat('unc', s.uncapped === null ? 'Not scored' : s.uncapped, s.uncapped === null ? 'No number until coverage reaches 60%.' : s.cap && s.uncapped > s.score ? (s.uncapped - s.score) + ' points held back by the cap.' : 'No points held back by a cap.');
     stat('cap', s.cap || 'None', s.cap ? s.capped_by.map(function (id) { return id + ' red'; }).concat(untested(s).map(function (id) { return id + ' not tested'; })).join(', ') : 'No severity-5 check is red or untested.');

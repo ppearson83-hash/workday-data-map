@@ -11,7 +11,7 @@ const who = v => v.groups ? `${v.groups.map(g => `<b>${esc(g)}</b>`).join(', ')}
 
 function cardHtml(c) {
   return `<article class="task-card" data-card="${esc(c.id)}">
-    <header><h2>${esc(c.title)}</h2><p class="desc">${esc(c.question)}</p>
+    <header><h1>${esc(c.title)}</h1><p class="desc">${esc(c.question)}</p>
       ${c.banner ? `<p class="card-banner">${esc(c.banner)}</p>` : ''}</header>
     ${c.processes.map(p => `<section class="card-proc" data-bp="${esc(p.bp_id)}">
       <h3><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.name)} ${src(p)}
@@ -32,7 +32,7 @@ function cardHtml(c) {
 function renderIndex() {
   const steps = deck.cards.flatMap(c => c.processes.flatMap(p => p.steps));
   const undocumented = steps.filter(s => s.approver?.not_documented).length;
-  $('#v-cards').innerHTML = `<div class="note">One card per everyday manager task: the steps in order, who approves, what you will be asked for and what is probably outside your access. Every line says where it came from. Print a card from its page.</div>` +
+  $('#v-cards').innerHTML = `<header class="ds-page-intro"><h1>Find a manager task card</h1><p>Choose a task to see its steps, approvals and information to have ready. You can print the card to use with your team.</p></header>` +
     insight({ status: undocumented ? 'warning' : 'info', title: `${undocumented} approval steps on these cards have no documented approver`,
       found: `${undocumented} of ${steps.filter(s => s.approver).length} approval steps across ${deck.cards.length} cards print "approver not documented" with the reason, instead of a guessed group.`,
       why: 'A manager who reads a guessed approver will chase the wrong person, and a reviewer may sign off a control that does not exist.',

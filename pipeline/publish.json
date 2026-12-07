@@ -9,6 +9,7 @@
     "nl2sql/guard.mjs",
     "architecture/arch.js",
     "architecture/modules.json",
+    "architecture/process-workshops.json",
     "migrate/connectors.json",
     "opmodel/operating_model.json",
     "integrations/families.json",

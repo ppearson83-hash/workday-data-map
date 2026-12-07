@@ -266,10 +266,11 @@ const center = (o) => o.c || { x: o.r.x + o.r.w / 2, y: o.r.y + o.r.h / 2 };
 function buildDom() {
   const v = $('#v-map');
   v.innerHTML = `
+  <h1 class="ds-sr">Explore the Workday data map</h1>
   <div class="map-bar">
     <div class="seg" id="mlayout"><button data-l="city" class="on">Street plan</button><button data-l="galaxy">Universe</button></div>
-    <div class="msearch"><input type="search" id="mq" placeholder="Find a table, column or process" title="Fly to a table, column, process, security group or domain" autocomplete="off"><div id="mres" class="mres"></div></div>
-    <select id="mover">${Object.entries(OVERLAYS).map(([k, o]) => `<option value="${k}">Colour: ${o.label}</option>`).join('')}</select>
+    <div class="msearch"><input type="search" id="mq" aria-label="Search the data map" placeholder="Find a table, column or process" title="Fly to a table, column, process, security group or domain" autocomplete="off"><div id="mres" class="mres"></div></div>
+    <select id="mover" aria-label="Colour the map by">${Object.entries(OVERLAYS).map(([k, o]) => `<option value="${k}">Colour: ${o.label}</option>`).join('')}</select>
     <label class="mchk"><input type="checkbox" id="mroads" checked> Roads</label>
     <label class="mchk"><input type="checkbox" id="munder" checked> Underground</label>
   </div>

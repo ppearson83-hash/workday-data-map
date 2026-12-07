@@ -228,6 +228,15 @@ async function loadCoverage() {
 }
 
 registerView({ id: 'coverage', init: initCoverage, route: arg => {
+  if (arg === 'migration') {
+    showModule('');
+    $('#covmore').open = true;
+    const target = $('#covmig');
+    if (!target.hasChildNodes()) target.textContent = 'Migration field coverage is unavailable in this catalogue.';
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+    return;
+  }
   const [a, k] = (arg || '').split(':');
   showModule(a || '', k || '');
 } });

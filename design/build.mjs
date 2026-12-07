@@ -62,7 +62,9 @@ const outputs = {
   'design.mjs': designMjs,
   'tokens.json': tokensOut,
   'chrome.json': chromeOut,
-  'example.html': src('example.html'),
+  'example.html': src('example.html')
+    .replace('<!-- shared site header -->', () => charts.siteHeader({ section: 'platform', page: 'Brand and page patterns' }))
+    .replace('<!-- shared site footer -->', () => charts.siteFooter()),
   'example.mjs': src('example.mjs'),
 };
 

@@ -10,9 +10,6 @@ const LAYER_SLOT = { people: 1, surfaces: 2, products: 3, foundation: 4, externa
 
 const CSS = `
 ${Object.entries(LAYER_SLOT).map(([l, n]) => `#v-arch .ar-l-${l}{--ar-c:var(--series-${n})}`).join('\n')}
-#v-arch .ar-hero{margin:4px 0 16px;max-width:var(--measure, 72ch)}
-#v-arch .ar-hero h2{font-size:var(--fs-2xl);margin:0 0 6px;letter-spacing:var(--tracking-tight)}
-#v-arch .ar-hero p{color:var(--ink-2);margin:0}
 #v-arch .ar-stats{margin:0 0 16px}
 #v-arch .ar-diagram{position:relative;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);padding:12px}
 #v-arch .ar-layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:14px 0;border-bottom:1px dashed var(--line)}
@@ -124,7 +121,7 @@ function render() {
   const rt = A.ai.filter(a => /run time/.test(a.phase) && a.phase !== 'run time, client side');
   const wfs = new Set(A.modules.flatMap(m => m.workflows || []));
   sec.innerHTML = `
-    <div class="ar-hero"><h2>${esc(A.title)}</h2><p>${esc(A.lede)}</p></div>
+    <header class="ds-page-intro"><h1>How Tenant Atlas works</h1><p>Select a tool in the diagram to see what it reads, what depends on it and where to find its documentation.</p><p><a href="#flows/systems">Explore the business systems architecture</a></p></header>
     <div class="ds-grid ds-grid--stats ar-stats">
       ${statTile({ label: 'Modules', value: mods.length, note: `${live} on main, ${mods.length - live} in review` })}
       ${statTile({ label: 'Connections drawn', value: A.edges.length, note: 'Arrows point from the caller to what it reads or writes' })}

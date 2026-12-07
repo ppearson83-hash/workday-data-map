@@ -187,12 +187,11 @@ main .view h2{scroll-margin-top:calc(var(--hdr) + 16px)}
 .pager[hidden]{display:none}
 .pager a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);text-decoration:none;color:var(--ink)}
 .pager a:hover{border-color:var(--accent);background:var(--accent-soft)}
-.pager .next{grid-column:2;text-align:right;align-items:flex-end}
 .pager small{font-size:var(--fs-xs);color:var(--ink-3)}
 .pager b{font-weight:var(--fw-semibold);color:var(--accent-ink)}
 .pager span{font-size:var(--fs-sm);color:var(--ink-2)}
 @media (max-width:960px){.shell{grid-template-areas:"rail" "toc" "main" "pager";grid-template-rows:auto}}
-@media (max-width:560px){.pager{grid-template-columns:1fr}.pager .next{grid-column:1}.pager span{display:none}}
+@media (max-width:560px){.pager{grid-template-columns:1fr}.pager span{display:none}}
 @media (max-width:960px){
   .shell{grid-template-columns:minmax(0,1fr);padding:0 16px}
   .rail{position:static;max-height:none;overflow:visible;padding:0;margin:0 -16px;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -218,13 +217,20 @@ main .view h2{scroll-margin-top:calc(var(--hdr) + 16px)}
 .card .big{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .area-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .sublist{list-style:none;padding:0;margin:8px 0 0}
-.sublist li{display:flex;justify-content:space-between;padding:3px 0;border-top:1px dashed var(--line);cursor:pointer}
-.sublist li:hover{color:var(--accent)}
-.split{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
-@media (max-width:860px){.split{grid-template-columns:1fr}}
+.sublist li{border-top:1px dashed var(--line)}
+.sublist a{display:flex;justify-content:space-between;gap:8px;padding:5px 0;text-decoration:underline;text-underline-offset:2px}
+.split{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.split>*{min-width:0}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+#v-tables .controls select,#tdetail .pill{max-width:100%}
+#tdetail .pill{white-space:normal;overflow-wrap:anywhere}
 .list{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 200px);overflow:auto}
 .list .row{padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
 .list .row:hover,.list .row.sel{background:var(--accent-soft)}
+.list a.row,.list button.row{color:var(--ink);text-decoration:none;text-align:left}
+.list button.row{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit}
+.list .row:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.detail h2{scroll-margin-top:calc(var(--hdr) + 20px)}
 .list .row small{color:var(--muted)}
 .controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
@@ -280,19 +286,18 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 .card-link{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-decoration:none;color:var(--ink)}
 .mydata-entry{margin:0 0 12px;max-width:520px}
 .lin-tabs{display:flex;gap:8px;margin:12px 0}.lin-tabs a{text-decoration:none}.lin-tabs a.on{outline:2px solid var(--accent)}
-.lin-wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:800px){.lin-wrap{grid-template-columns:minmax(0,1fr)}}
 .lin{list-style:none;padding:0;margin:0}.lin-node{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow-wrap:anywhere}
 .lin-node.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.lin-pick{float:right;font-size:12px}.lin-procs{margin:6px 0;padding-left:18px;font-size:13px}
 .lin-hop{margin:0 0 0 20px;padding:8px 0 8px 14px;border-left:3px solid var(--accent);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .lin-hop--broken{border-left:3px dashed var(--bad,#c0392b);color:var(--bad,#c0392b)}.lin-hop--api{border-left:3px dotted var(--muted)}
-.lin-side{position:sticky;top:12px;overflow-wrap:anywhere;min-width:0}.lin-sel{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px}.lin-gaps{padding-left:18px;font-size:13px}.fold-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:1060px}.fold-entries .mydata-entry{max-width:none}
+.lin-sel{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px}.lin-gaps{padding-left:18px;font-size:13px}.fold-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:1060px}.fold-entries .mydata-entry{max-width:none}
 .mydata-groups{list-style:none;padding:0;display:grid;gap:8px}.mydata-groups li{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .mydata-locks{width:100%;border-collapse:collapse;font-size:13px}.mydata-locks th,.mydata-locks td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .mydata-glossary{margin:20px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px}.mydata-glossary dt{font-weight:600}.mydata-glossary dd{margin:0 0 6px}
 .mydata-should{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0}.mydata-should dt{font-weight:600}.mydata-should dd{margin:0}@media (max-width:520px){.mydata-should{grid-template-columns:1fr}}
 @media(max-width:600px){.mydata-locks{display:block;overflow-x:auto}}
 .task-card{max-width:800px;border:1px solid var(--line);border-radius:8px;padding:14px 18px;background:var(--panel)}
-.task-card h2{margin:0}.task-card h3{font-size:14px;margin:12px 0 4px}.task-card h4{font-size:12px;margin:8px 0 2px}
+.task-card h1{margin:0;font-size:1.5em}.task-card h3{font-size:14px;margin:12px 0 4px}.task-card h4{font-size:12px;margin:8px 0 2px}
 .card-banner{border-left:3px solid var(--warning);padding:4px 8px;font-size:12px;background:var(--warning-soft, transparent)}
 .card-steps{padding-left:20px;margin:6px 0}.card-steps li{margin:3px 0;font-size:13px}.step-who{font-size:12px;color:var(--muted)}
 .card-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card-cols ul{margin:0;padding-left:18px;font-size:12.5px}
@@ -529,6 +534,100 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
   #ovstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
   #ovstats .ds-stat{padding:var(--space-3)}
 }
+
+/* Public landing page and guided trail use the shared palette with room for a first visit. */
+.shell:has(#v-overview.on){grid-template-columns:minmax(0,1fr);grid-template-areas:"main";grid-template-rows:auto;max-width:1240px}
+.shell:has(#v-overview.on) > :is(.rail,.page-crumbs,.toc,.pager){display:none}
+.shell:has(#v-overview.on) > .rail:has(.is-error){display:block;grid-area:main;position:static;align-self:end;z-index:1}
+.home-hero{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,.83fr);gap:clamp(24px,5vw,60px);align-items:center;margin:20px 0 0;padding:clamp(24px,5vw,64px);border:1px solid var(--line);border-radius:28px;background:linear-gradient(120deg,var(--surface) 35%,var(--accent-soft))}
+.home-hero h1{margin:0;font-size:clamp(2.45rem,5.1vw,4.55rem);line-height:1.02;letter-spacing:-.058em;max-width:11ch;color:var(--ink)}
+.home-hero p{margin:20px 0 0;max-width:38ch;color:var(--ink-2);font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.55}
+.home-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:26px}
+.home-actions .ds-btn{min-height:46px;border-radius:12px}
+.home-actions a:not(.ds-btn){font-weight:var(--fw-semibold);color:var(--accent-ink);text-underline-offset:4px}
+.home-preview{padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-2)}
+.home-preview h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+.home-preview ol{list-style:none;padding:0;margin:15px 0 0;display:grid;gap:9px}
+.home-preview a{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;color:var(--ink);text-decoration:none;font-weight:var(--fw-semibold);background:var(--surface-2)}
+.home-preview a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.home-preview a:hover,.home-preview a:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.home-preview a small{color:var(--ink-2);font-size:.72rem;font-weight:var(--fw-medium)}
+.home-preview a[data-evidence="api"]::before{background:var(--warning)}
+.home-section{margin:clamp(30px,5vw,58px) 0}
+.home-section h2{margin:0 0 16px;font-size:clamp(1.4rem,2.8vw,2.1rem);letter-spacing:-.035em}
+.home-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.home-cards a{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:126px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none}
+.home-cards a:hover,.home-cards a:focus-visible{border-color:var(--accent);box-shadow:var(--shadow-1)}
+.home-cards strong{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.05rem}
+.home-cards strong span{color:var(--accent-ink)}
+.home-cards p{margin:0;color:var(--ink-2);font-size:.93rem;line-height:1.5}
+.home-reference{padding-top:26px;border-top:1px solid var(--line)}
+.home-reference #hubs{margin-top:12px}
+.home-technical{margin-top:18px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.home-technical summary{cursor:pointer;font-weight:var(--fw-semibold);padding:4px 0}
+.home-technical h3{margin:18px 0 8px}
+.trail-hero{padding:clamp(20px,4vw,38px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,var(--surface) 40%,var(--accent-soft));margin:12px 0 20px}
+.trail-hero h1{max-width:24ch;margin:0;font-size:clamp(1.9rem,4vw,3.4rem);line-height:1.05;letter-spacing:-.045em}
+.trail-hero p{margin:12px 0 0;color:var(--ink-2);font-size:1rem;max-width:65ch}
+.trail-steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;padding:0;margin:0 0 16px}
+.trail-steps a{display:block;height:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:var(--fw-medium)}
+.trail-steps a:hover,.trail-steps a[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.trail-selected{margin:0 0 18px}
+.trail-selected .lin-sel{padding:18px 20px;background:var(--surface);border-radius:14px}
+.trail-selected .lin-sel h3{font-size:1.25rem;margin:0 0 8px}
+.trail-selected p{margin:8px 0;overflow-wrap:anywhere}
+.trail-selected .trail-share{color:var(--accent-ink);text-underline-offset:3px}
+.trail-evidence{margin-top:18px}
+.trail-evidence summary{cursor:pointer;font-weight:var(--fw-semibold);padding:12px 0}
+.hub-intro-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hub-section-title{font-size:1.25rem;margin:22px 0 12px}
+@media(max-width:650px){
+  .home-hero{grid-template-columns:minmax(0,1fr);border-radius:20px}
+  .home-cards{grid-template-columns:minmax(0,1fr)}
+  .home-cards a{min-height:0}
+  .home-preview{padding:14px}
+}
+@media(max-width:950px){.home-preview a{grid-template-columns:10px minmax(0,1fr);row-gap:2px}.home-preview a small{grid-column:2}}
+#covmig{scroll-margin-top:calc(var(--hdr) + 18px)}
+.runtime-details summary{cursor:pointer;color:var(--ink-2);font-size:var(--fs-xs)}
+.runtime-details:not(:has(#runtime:not([hidden]))){display:none}
+.view .hub-hero{max-width:none;padding:var(--space-4) 0 var(--space-5);border-bottom:1px solid var(--line)}
+.view .hub-hero .ds-title{max-width:28ch;line-height:var(--lh-tight)}
+.opm-actions th[scope="row"]{text-align:left;font-weight:var(--fw-medium)}
+.opm-actions td,.opm-actions th{vertical-align:top}
+.opm-actions ul{margin:0;padding-left:1.1em}
+#opm-sops{scroll-margin-top:calc(var(--hdr) + 16px)}
+.pm-calendar-entry{margin:var(--space-3) 0}.pm-calendar-entry h3{margin:0 0 var(--space-2)}
+.ws-fields{display:grid;grid-template-columns:minmax(8rem,1fr) 3fr;gap:.5rem 1rem}.ws-fields dt{font-weight:600}.ws-fields dd{margin:0}
+.ws-group,.ws-step{margin:.65rem 0}.ws-group summary,.ws-step summary,.ws-handoffs summary{cursor:pointer}
+.ws-process-list{columns:2 18rem}.ws-process-list li{break-inside:avoid;padding:.2rem 0}.ws-step,#pm-body{scroll-margin-top:calc(var(--hdr) + 1rem)}
+@media(max-width:620px){.ws-fields{display:block}.ws-fields dd{margin:.2rem 0 .65rem}}
+.journey{max-width:64rem;margin-inline:auto}
+.journey h1{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.12;max-width:24ch;margin:.6em 0 .35em}
+.journey header p{max-width:65ch;color:var(--ink-2)}
+.journey-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-5)}
+.journey-phase{display:grid;align-content:start;gap:.45rem;position:relative;min-width:0}
+.journey-phase-note{margin:0;font-size:var(--fs-sm);color:var(--ink-2);line-height:1.45}
+.journey-phase>span,.journey-loop>span,.journey-stage small{color:var(--ink-2);font-size:var(--fs-sm)}
+.journey-phase:not(:last-child)::after{content:"›";position:absolute;right:calc(var(--space-4) * -.76);top:2.15rem;color:var(--ink-2)}
+.journey-stage{display:grid;gap:.25rem;padding:.75rem .9rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);text-decoration:none;color:var(--ink)}
+.journey-stage[aria-current=step],.journey-stage:hover{border-color:var(--accent);background:var(--accent-soft)}
+.journey-stage[aria-current=step]{box-shadow:inset 3px 0 var(--accent)}
+.journey-loop,.journey-next{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.journey-loop{margin:.75rem 0;padding:.65rem .9rem;border:1px dashed var(--line);border-radius:var(--radius-md)}
+.journey-detail{margin:var(--space-4) 0}.journey-detail>h2{margin-top:0}
+.journey-rows{display:grid;grid-template-columns:minmax(8rem,1fr) 4fr;margin:0}
+.journey-rows dt,.journey-rows dd{border-top:1px solid var(--line);padding:.7rem 0;margin:0}.journey-rows dt{font-weight:600;padding-right:.75rem}
+.journey-exception{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.75rem 1rem;margin:1rem 0}
+.journey summary{cursor:pointer}.journey-next{margin-top:1rem}.journey-method{margin:1rem 0}.journey-method li{margin:.45rem 0}
+@media(max-width:620px){.journey-path{grid-template-columns:1fr;gap:.75rem}.journey-phase:not(:last-child)::after{display:none}.journey-phase{padding-left:.8rem;border-left:2px solid var(--line)}.journey-rows{display:block}.journey-rows dt{padding-bottom:.2rem}.journey-rows dd{border:0;padding-top:0}}
+.system-map{list-style:none;padding:0;display:flex;gap:var(--space-2);align-items:stretch;flex-wrap:wrap}
+.system-map li{display:flex;align-items:center;gap:var(--space-2);flex:1 1 100px}
+.system-map li>div{display:grid;gap:var(--space-2);flex:1}
+.system-map strong{display:block;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--accent-soft);color:var(--ink);padding:var(--space-3);text-align:center}
+@media(max-width:600px){.system-map{display:grid}.system-map li{flex-direction:column}.system-map li>div{width:100%}.system-map li>span{transform:rotate(90deg)}}
+.system-returns{display:flex;flex-wrap:wrap;gap:var(--space-2);border-inline-start:3px solid var(--accent);padding-inline-start:var(--space-3)}
+.system-returns button{white-space:normal;text-align:left}
 </style>
 </head>
 <body class="ds">
@@ -537,7 +636,7 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
   <div class="site-top">
     <a class="ds-brand" href="#overview" id="brand"><span class="ds-brand__mark" aria-hidden="true"></span><span>Tenant Atlas</span></a>
     <nav id="sections" class="ds-nav ds-nav--sections" aria-label="Sections"></nav>
-    <button class="find-btn" id="findbtn" type="button" aria-haspopup="dialog" aria-controls="find"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="find-btn__wide">Find a page</span><span class="find-btn__narrow">Find</span><kbd>/</kbd></button>
+    <button class="find-btn" id="findbtn" type="button" aria-haspopup="dialog" aria-controls="find"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="find-btn__wide">Find</span><span class="find-btn__narrow">Find</span><kbd>/</kbd></button>
     <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
   </div>
 </header>
@@ -565,11 +664,11 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
   </div>
   <div class="rail-foot">
     <div class="sub" id="status" role="status">Loading DuckDB…</div>
-    <span class="ds-badge" id="runtime" hidden title="How this page reads the data: the format, the published data version and the DuckDB-WASM build, all served from this site"></span>
+    <details class="runtime-details"><summary>Catalogue version</summary><span class="ds-badge" id="runtime" hidden title="How this page reads the data: the format, the published data version and the DuckDB-WASM build, all served from this site"></span></details>
   </div>
 </div>
-<dialog id="find" class="find" aria-label="Find a page">
-  <div class="find-head"><input id="findq" type="search" placeholder="Find a page, module or table" autocomplete="off" aria-controls="findlist"><button type="button" class="find-close" aria-label="Close">Esc</button></div>
+<dialog id="find" class="find" aria-label="Find a page, object or process">
+  <div class="find-head"><input id="findq" type="search" placeholder="Find a page, table or process" aria-label="Find a page, table or process" autocomplete="off" aria-controls="findlist"><button type="button" class="find-close" aria-label="Close">Esc</button></div>
   <ul id="findlist" class="find-list" tabindex="-1"></ul>
   <p class="find-foot"><a href="#sitemap">All pages</a> · <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open</p>
 </dialog>
@@ -578,71 +677,109 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
 <details class="toc" id="toc" hidden><summary>On this page</summary><ol id="toclist"></ol></details>
 <main id="main" tabindex="-1">
   <section class="view on" id="v-overview">
-    <a class="card-link mydata-entry" href="#coverage"><b>Coverage</b><span class="desc">How much of the catalogue the knowledge bases explain, and the gaps.</span></a>
-    <div class="ds-grid ds-grid--stats" id="ovstats" aria-label="Headline numbers"></div>
-    <div class="note">Built from the Workday Data Cloud "Core Workday Catalog" (1,250 tables, about 19k columns). Each table is grouped into an area (HR, Finance, PSA, Student, Platform, Shared) by matching its security domains and name; the grouping is a heuristic and can be refined. Click a sub-area to browse its tables.</div>
-    <div class="ds-grid ds-grid--2" id="ovinsights"></div>
-    <div class="ds-grid ds-grid--2" id="ovcharts"></div>
-    <div class="grid" id="areas"></div>
-    <h3 style="margin-top:24px">Most connected tables</h3>
-    <p class="desc">Tables other tables point at most often. These are the backbone of any replacement system.</p>
-    <div class="tablewrap" id="hubs"></div>
+    <header class="home-hero">
+      <div>
+        <h1>See how Workday fits together</h1>
+        <p>Find a process, follow the data it touches, and see what to verify in your own Workday tenant.</p>
+        <div class="home-actions">
+          <button type="button" class="ds-btn ds-btn--primary" id="overview-find" aria-haspopup="dialog" aria-controls="find">Find a Workday object or process</button>
+          <a href="#lineage/o2c/time_block">Trace project time to the ledger</a>
+        </div>
+      </div>
+      <section class="home-preview" aria-labelledby="home-preview-title">
+        <h2 id="home-preview-title">From project hours to the ledger</h2>
+        <ol>
+          <li><a href="#lineage/o2c/time_block">Project hours <small>Time recorded</small></a></li>
+          <li><a href="#lineage/o2c/billing_line">Billable work <small>Billing line</small></a></li>
+          <li><a href="#lineage/o2c/customer_invoice_line">Customer invoice <small>Catalogue link</small></a></li>
+          <li><a href="#lineage/o2c/ledger" data-evidence="api">General ledger <small>API-only link</small></a></li>
+        </ol>
+      </section>
+    </header>
+    <section class="home-section" aria-labelledby="home-start-title">
+      <h2 id="home-start-title">What are you working on?</h2>
+      <div class="home-cards">
+        <a href="#processes"><strong>Explore business processes <span aria-hidden="true">↗</span></strong><p>See who starts and approves a process, what it changes, and where to check the evidence.</p></a>
+        <a href="#map"><strong>Explore the data map <span aria-hidden="true">↗</span></strong><p>Find an object and see how it relates to other tables, processes and APIs.</p></a>
+        <a href="#check"><strong>Explore tenant health <span aria-hidden="true">↗</span></strong><p>See an example health score, explore the findings and run checks on your tenant.</p></a>
+      </div>
+    </section>
+    <section class="home-section home-reference" aria-labelledby="home-reference-title">
+      <h2 id="home-reference-title">Browse the Workday catalogue</h2>
+      <div class="ds-grid ds-grid--stats" id="ovstats" aria-label="Headline numbers"></div>
+      <p><a href="#coverage">See coverage and gaps in the evidence</a></p>
+      <div class="grid" id="areas"></div>
+      <details class="home-technical">
+        <summary>Catalogue coverage and connections</summary>
+        <div class="ds-grid ds-grid--2" id="ovinsights"></div>
+        <div class="ds-grid ds-grid--2" id="ovcharts"></div>
+        <h3>Most connected tables</h3>
+        <p class="desc">Start here to investigate dependencies shared across business areas.</p>
+        <div class="tablewrap" id="hubs"></div>
+      </details>
+    </section>
   </section>
 
   <section class="view" id="v-map"></section>
 
   <section class="view" id="v-tables">
+    <header class="ds-page-intro"><h1>Find a Workday table</h1><p>Search for a business object or field, then open its table to see what links to it.</p></header>
     <div class="split">
       <div>
         <div class="controls">
-          <input type="search" id="tq" placeholder="Search tables, fields, descriptions">
-          <select id="tarea"><option value="">All areas</option></select>
+          <input type="search" id="tq" aria-label="Search tables, fields and descriptions" placeholder="Search tables, fields, descriptions">
+          <select id="tarea" aria-label="Filter tables by area"><option value="">All areas</option></select>
         </div>
         <div class="status" id="tcount"></div>
         <div class="list" id="tlist"></div>
       </div>
-      <div class="detail" id="tdetail"><p class="desc">Pick a table on the left.</p></div>
+      <div class="detail" id="tdetail"><p class="desc">Select a table to explore its fields and relationships.</p></div>
     </div>
   </section>
 
   <section class="view" id="v-processes">
-    <div class="fold-entries"><a class="card-link mydata-entry" href="#flows"><b>Process map</b><span class="desc">One process drawn end to end: steps, approvals and data.</span></a>
-    <a class="card-link mydata-entry" href="#cards"><b>Task cards</b><span class="desc">One printable card per everyday manager task: steps, who approves and what you are asked for.</span></a>
-    <a class="card-link mydata-entry" href="#lineage"><b>Money trail</b><span class="desc">Follow an invoice line back to the hours or order behind it and forward to payment and the ledger.</span></a></div>
-    <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Every row and link shows its source (catalog, workday_docs, public_api_directory, tenant or inferred) and confidence, and each process an evidence grade: A every link documented, B its operation link documented, C operation link inferred, D no operation. Security groups read from a Workday tenant are never published here.</div>
+    <header class="ds-page-intro"><h1>Explore a business process</h1><p>Choose a process to see who takes part, what changes and which records it touches.</p></header>
+
+    <details class="ds-reference"><summary>Sources and evidence grades</summary><div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Every row and link shows its source (catalog, workday_docs, public_api_directory, tenant or inferred) and confidence, and each process an evidence grade: A every link documented, B its operation link documented, C operation link inferred, D no operation. Security groups read from a Workday tenant are never published here.</div></details>
     <div class="split">
       <div>
         <div class="controls">
-          <input type="search" id="pq" placeholder="Search processes, groups">
-          <select id="parea"><option value="">All areas</option><option>HR</option><option>Finance</option><option>PSA</option></select>
+          <input type="search" id="pq" aria-label="Search processes and groups" placeholder="Search processes, groups">
+          <select id="parea" aria-label="Filter processes by area"><option value="">All areas</option><option>HR</option><option>Finance</option><option>PSA</option></select>
           <select id="psort" aria-label="Group or sort processes"><option value="lifecycle">Group by lifecycle stage</option><option value="area">Sort by area</option><option value="grade">Sort by evidence grade</option></select>
         </div>
         <div class="status" id="pcount"></div>
         <div class="status" id="pareacount"></div>
         <div class="list" id="plist"></div>
       </div>
-      <div class="detail" id="pdetail"><p class="desc">Pick a process on the left.</p></div>
+      <div class="detail" id="pdetail"><p class="desc">Select a process to see its steps and linked records.</p></div>
     </div>
+    <h2>Other ways to explore a process</h2>
+    <div class="fold-entries"><a class="card-link mydata-entry" href="#flows"><b>Process map</b><span class="desc">One process drawn end to end: steps, approvals and data.</span></a>
+    <a class="card-link mydata-entry" href="#cards"><b>Task cards</b><span class="desc">One printable card per everyday manager task: steps, who approves and what you are asked for.</span></a>
+    <a class="card-link mydata-entry" href="#lineage"><b>Money trail</b><span class="desc">Follow an invoice line back to the hours or order behind it and forward to payment and the ledger.</span></a></div>
   </section>
 
   <section class="view" id="v-security">
+    <header class="ds-page-intro"><h1>Find who can access Workday data</h1><p>Choose a domain to see what it protects, or switch to security groups to explore who can take part in a process.</p></header>
     <a class="card-link mydata-entry" href="#mydata"><b>Data about you</b><span class="desc">Who can see your pay, bank details, address and other personal data, in plain words.</span></a>
-    <div class="note">Security domains from the catalog. "Process:" domains secure business process data, "Set Up:" secure configuration, "Manage:"/"Self-Service:"/"Reports:" secure tasks and reporting. Switch the dropdown to "Security groups" to see the HR, Finance and PSA groups from the research knowledge bases and the processes they initiate or approve.</div>
+    <details class="ds-reference"><summary>How Workday names security domains</summary><div class="note">Security domains from the catalog. "Process:" domains secure business process data, "Set Up:" secure configuration, "Manage:"/"Self-Service:"/"Reports:" secure tasks and reporting. Switch the dropdown to "Security groups" to see the HR, Finance and PSA groups from the research knowledge bases and the processes they initiate or approve.</div></details>
     <div class="split">
       <div>
         <div class="controls">
-          <input type="search" id="dq" placeholder="Search domains">
-          <select id="dkind"><option value="">All domain kinds</option><option value="__groups">Security groups</option><option value="__unmapped">Domains with no target mapping</option></select>
+          <input type="search" id="dq" aria-label="Search security domains" placeholder="Search domains">
+          <select id="dkind" aria-label="Filter security domains or show groups"><option value="">All domain kinds</option><option value="__groups">Security groups</option><option value="__unmapped">Domains with no target mapping</option></select>
         </div>
         <div class="status" id="dcount"></div>
         <div class="list" id="dlist"></div>
       </div>
-      <div class="detail" id="ddetail"><p class="desc">Pick a domain on the left.</p></div>
+      <div class="detail" id="ddetail"><p class="desc">Select a domain to see the records it protects.</p></div>
     </div>
   </section>
 
   <section class="view" id="v-coverage">
-    <div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. Not read from a live Workday system: HR and PSA security group mappings and business process step flows are inferred from Workday documentation; Finance's business process rows read from a demo system are counted separately and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
+    <header class="ds-page-intro"><h1>See where the map has evidence</h1><p>Choose a business area to see which tables have documented links and where you need to check your tenant.</p></header>
+    <details class="ds-reference"><summary>How coverage is calculated</summary><div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. Not read from a live Workday system: HR and PSA security group mappings and business process step flows are inferred from Workday documentation; Finance's business process rows read from a demo system are counted separately and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div></details>
     <div id="covsummary" aria-label="Coverage summary"></div>
     <div id="covmods" aria-label="Coverage by module"></div>
     <div id="covdrill" hidden>
@@ -657,7 +794,7 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
     </div>
     <details class="card covmore" id="covmore"><summary><strong>Assessment checks and migration feeds in detail</strong> <span class="desc">the setup layer, and percent covered per target table</span></summary>
       <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
-      <div id="covmig" aria-label="Migration field coverage"></div>
+      <div id="covmig" role="region" tabindex="-1" aria-label="Migration field coverage"></div>
     </details>
     <h3 style="margin-top:24px">API operations with no table link</h3>
     <p class="desc">The worklist from the operation to table map: operations no knowledge base links to a table and whose name names no table, or only weakly. Pick a segment to list them. Every other operation has at least one link in data/op_table_map.parquet, with its source and confidence. <span id="opworkcount"></span></p>
@@ -715,24 +852,26 @@ table.hc-rows td:last-child{text-align:right;white-space:nowrap;padding-left:0}
   </section>
 
   <section class="view" id="v-blueprint">
+    <header class="ds-page-intro"><h1>Explore the target data model</h1><p>Start with the shared model, then choose HR, Finance or PSA to see the records each area needs.</p></header>
     <div id="bp"></div>
   </section>
 
   <section class="view" id="v-sql">
-    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks), <span class="mono">setup</span> (the setup layer each check needs).</p>
+    <header class="ds-page-intro"><h1>Ask a question with SQL</h1><p>Edit the example query and run it against the public catalogue in your browser.</p></header>
+    <details class="ds-reference"><summary>Available SQL tables</summary><p class="desc"><span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks), <span class="mono">setup</span> (the setup layer each check needs).</p></details>
     <div id="nlbox" class="nlbox" hidden>
       <label for="nlq" class="nlhead">Ask in plain English</label>
       <div class="controls"><input type="search" id="nlq" maxlength="500" placeholder="e.g. Which business processes write to the worker table?" autocomplete="off"><button class="primary" id="nlgo">Write SQL</button><span class="status" id="nlstat" role="status"></span></div>
       <div class="nlex" id="nlex"></div>
       <p class="nlnote">Your question and the list of views (no data) go to an AI model, which writes SQL into the editor below. Check it before you trust the answer: DuckDB checks it is a read-only query on the map's views, then runs it here in your browser.</p>
     </div>
-    <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
+    <textarea id="sqlq" aria-label="SQL query">select area, subarea, count(*) as tables, sum(n_columns) as columns
 from tbl group by all order by area, tables desc;</textarea>
     <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>
     <div class="tablewrap" id="sqlout"></div>
   </section>
 </main>
-<nav class="pager" id="pager" aria-label="Previous and next page" hidden></nav>
+<nav class="pager" id="pager" aria-label="Continue exploring" hidden></nav>
 </div>
 <script type="module" src="app.js"></script>
 <script type="module" src="procmap.js"></script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design system reference</title>
+<title>Brand and page patterns · Tenant Atlas</title>
 <meta name="description" content="Reference page for the shared design system: tokens, charts and the insight pattern. All numbers on this page are made up.">
 <link rel="stylesheet" href="../../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="./design.css">
@@ -17,60 +17,33 @@
   .type-scale { display: flex; flex-direction: column; gap: 10px; }
   .type-scale div { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   .type-scale code { min-width: 96px; }
-  .hero-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: stretch; }
-  @media (max-width: 760px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body class="ds">
-<header class="ds-topbar">
-  <div class="ds-topbar__inner">
-    <a class="ds-brand" href="/#overview"><span class="ds-brand__mark" aria-hidden="true"></span>Tenant Atlas</a>
-    <nav class="ds-nav" aria-label="Sections">
-      <a href="#health" aria-current="page">Health example</a>
-      <a href="#charts">Charts</a>
-      <a href="#foundations">Foundations</a>
-    </nav>
-    <button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>
-  </div>
-</header>
+<!-- shared site header -->
 
 <main class="ds-page">
   <section class="ds-hero">
-    <span class="ds-eyebrow">Design system · reference page</span>
-    <h1 class="ds-title">Insight first, then the data</h1>
-    <p class="ds-lede">Every page leads with what we found, why it matters and what to do. Charts back the story up. The numbers below are made up to show the components.</p>
+    <span class="ds-eyebrow">Platform · Design system</span>
+    <h1 class="ds-title">Tenant Atlas brand and page patterns</h1>
+    <p class="ds-lede">Design for the consultant answering a Workday question with a process owner. Give them a clear way in, evidence they can explain and a useful next action.</p>
     <p class="ds-meta">Sample data · not from any tenant</p>
   </section>
 
-  <!-- 1. A tenant-health style page built only from the shared components -->
-  <section class="ds-section" id="health" aria-labelledby="h-health">
-    <div class="ds-section__head"><h2 id="h-health">Tenant health at a glance</h2><p>Example of a module page.</p></div>
-    <div class="hero-grid">
-      <div class="ds-card" id="score"></div>
-      <div class="ds-stack">
-        <div class="ds-grid ds-grid--stats" id="stats"></div>
-        <div class="ds-card" id="checks-split"></div>
-      </div>
+  <section class="ds-section" id="patterns" aria-labelledby="h-patterns">
+    <h2 id="h-patterns">Choose a pattern for the job</h2>
+    <div class="ds-grid ds-grid--2">
+      <article class="ds-card"><h3>Guide someone through a process</h3><p>Start with a familiar example. Let the visitor select one step, see its source and follow it into a record.</p><a href="/#lineage">Follow an invoice</a></article>
+      <article class="ds-card"><h3>Help someone find a record</h3><p>Keep the introduction short so search and filters are easy to reach. Explain the selected record alongside the results.</p><a href="/#tables">Find a Workday table</a></article>
+      <article class="ds-card"><h3>Support a decision</h3><p>Show what a check measures, why it matters and what the owner can do. Identify private actions before sign-in.</p><a href="/#check">Explore the tenant health report</a></article>
+      <article class="ds-card"><h3>Show a handover</h3><p>Keep dates, tasks and owners together. Link the cycle to the work each person needs to do.</p><a href="/#opmodel/calendar">Explore the role task calendar</a></article>
     </div>
   </section>
 
-  <section class="ds-section" aria-labelledby="h-top">
-    <div class="ds-section__head"><h2 id="h-top">Fix these first</h2><p>Ranked by risk. Each one says why it matters.</p></div>
-    <div class="ds-stack" id="insights"></div>
-  </section>
+  <nav class="ds-row" aria-label="Design reference"><a href="#health">Health example</a><a href="#charts">Charts</a><a href="#foundations">Foundations</a></nav>
 
-  <section class="ds-section" aria-labelledby="h-all">
-    <div class="ds-section__head">
-      <h2 id="h-all">All checks</h2>
-      <div class="ds-segmented" role="group" aria-label="Filter checks">
-        <button type="button" value="all" aria-pressed="true">All</button>
-        <button type="button" value="critical" aria-pressed="false">Critical</button>
-        <button type="button" value="warning" aria-pressed="false">Warning</button>
-        <button type="button" value="good" aria-pressed="false">Passed</button>
-      </div>
-    </div>
-    <div class="ds-checklist" id="checklist"></div>
-  </section>
+  <div id="health"></div>
+  <p><a href="/#check">Open tenant health</a></p>
 
   <!-- 2. Chart gallery -->
   <section class="ds-section" id="charts" aria-labelledby="h-charts">
@@ -112,8 +85,8 @@
     </div>
   </section>
 
-  <footer class="ds-footer">Shared design system, <code>design/</code>. Usage: <code>design/README.md</code>.</footer>
 </main>
+<!-- shared site footer -->
 
 <script type="module" src="./example.mjs"></script>
 </body>

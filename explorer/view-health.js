@@ -1,5 +1,5 @@
 // MAP-013: Health checks tab. #health/<check id> opens a check.
-import { $, esc, q, registerView } from './core.js';
+import { $, esc, q, hostedHealth, tenantHealthHref, registerView } from './core.js';
 import { badge, segmentedBar, scoreGauge, statTile } from '../design/dist/charts.mjs';
 
 // The public catalogue of check definitions (data/health_checks.parquet). Definitions only: no tenant result is ever
@@ -56,7 +56,7 @@ async function renderHero() {
   $('#hchero').innerHTML = `<section class="ds-hero hub-hero ds-sec--check"><span class="ds-eyebrow">Check · Health checks</span>
     <h1 class="ds-title">What a tenant health check looks for</h1>
     <p class="ds-lede">${n} checks across configuration, data and integration. Each says why it matters, who it affects and what to do, and sets the line between green, amber and red. These are the definitions: no tenant's results are published here.</p>
-    <div class="ds-row"><a class="ds-btn ds-btn--primary" href="/health">Run checks on your tenant</a><a class="ds-btn" href="#check">What Check does</a></div></section>`;
+    <div class="ds-row"><a class="ds-btn ds-btn--primary" href="${tenantHealthHref}">${hostedHealth ? 'Sign in on the hosted site' : 'Run checks on your tenant'}</a><a class="ds-btn" href="#check">See an example health report</a></div></section>`;
 }
 
 // The severity-5 checks lead, as insight cards: what the check looks at, why it matters, what to do.
