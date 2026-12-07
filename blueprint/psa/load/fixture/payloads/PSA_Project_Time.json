@@ -30,7 +30,15 @@
    "Status": "Approved",
    "Time_Type": "Project",
    "Billable": "1",
-   "Comment": "Booking flow design"
+   "Comment": "Booking flow design",
+   "Project_Plan_Task": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7b000000000000000000000000000001"
+     }
+    ]
+   }
   },
   {
    "Time_Block_ID": "ee000000000000000000000000000002",

@@ -82,7 +82,14 @@ def env(tmp_path_factory):
                     select 'workday', 'position', 'WD-POS-12', p.id from position p where p.public_id = 'POS-000012';
                   insert into role_assignment (position_id, role_code, scope)
                     select a.position_id, 'manager', 'all' from assignment a join employment e on e.id = a.employment_id
-                    where e.worker_number = 'W00005' and upper_inf(a.recorded_during);""")
+                    where e.worker_number = 'W00005' and upper_inf(a.recorded_during);
+                  -- No HR partner is seeded, so an HR step falls to the HR owner: give them an HR partner role, with its
+                  -- compensation grant, or a pay step outside the grade could not be decided (HR-033) and is re-raised.
+                  insert into role_assignment (position_id, role_code, scope)
+                    select a.position_id, 'hr_partner', 'all' from assignment a join employment e on e.id = a.employment_id
+                    join person p on p.id = e.person_id
+                    join approval_setting s on s.key = 'hr_owner_public_id' and s.value = p.public_id
+                    where upper_inf(a.recorded_during);""")
         out = {}
         for source in ('synthetic:int026', 'workday:open_items'):
             d = tmp / source.split(':')[0]
@@ -131,6 +138,19 @@ def test_the_dry_run_writes_nothing_and_says_what_would_load(env):
     assert r.returncode == 0, r.stderr
     got, rep = outcomes(env['workday'])
     assert rep['mode'] == 'dry_run' and got['JOB-OK'][0] == 'loaded' and rep['balanced']
+    assert got['JOB-PAYOUT'][0] == 'loaded'
+    # Without anyone who may read the pay over the worker, the change with pay outside the grade would wait forever on
+    # its grade review: it is re-raised instead (HR-033).
+    hr = "role_code = 'hr_partner' and scope = 'all'"
+    psql(env['db'], f"update role_assignment set valid_during = daterange(lower(valid_during), current_date) where {hr}")
+    try:
+        r = load(env, env['workday'], env['loader'], apply=False)
+        assert r.returncode == 0, r.stderr
+        got, _ = outcomes(env['workday'])
+        assert got['JOB-PAYOUT'] == ('re_raise', "the blueprint's checks refuse the change as it stands")
+        assert got['JOB-OK'][0] == 'loaded'
+    finally:
+        psql(env['db'], f"update role_assignment set valid_during = daterange(lower(valid_during), null) where {hr}")
     assert psql(env['db'], "select count(*) from external_ref where object = 'bp_instance'") == '0'
     assert psql(env['db'], "select count(*) from load_batch where source like 'cutover:%'") == '0'
 

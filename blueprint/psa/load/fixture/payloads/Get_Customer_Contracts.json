@@ -97,6 +97,14 @@
             "value": "Approved"
            }
           ]
+         },
+         "Contract_Rate_Sheet_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7a000000000000000000000000000001"
+           }
+          ]
          }
         },
         {
@@ -221,6 +229,14 @@
            {
             "type": "Document_Status_ID",
             "value": "Approved"
+           }
+          ]
+         },
+         "Contract_Rate_Sheet_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7a000000000000000000000000000001"
            }
           ]
          }
