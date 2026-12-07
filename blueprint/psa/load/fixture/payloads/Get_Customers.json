@@ -1,0 +1,85 @@
+{
+ "note": "Synthetic recorded responses for the PSA-016 load fixture. Every name, id and amount is made up; nothing comes from a tenant.",
+ "operation": "Revenue_Management.Get_Customers",
+ "request": {},
+ "pages": [
+  {
+   "Response_Data": {
+    "Customer": [
+     {
+      "Customer_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "c5000000000000000000000000000001"
+        },
+        {
+         "type": "Customer_ID",
+         "value": "CUS-9001"
+        }
+       ]
+      },
+      "Customer_Data": {
+       "Customer_ID": "CUS-9001",
+       "Customer_Name": "Harbourline Ferries",
+       "Customer_Category_Reference": {
+        "ID": [
+         {
+          "type": "Customer_Category_ID",
+          "value": "Transport"
+         }
+        ]
+       },
+       "Customer_Status_Data": {
+        "Customer_Status_Value_Reference": {
+         "ID": [
+          {
+           "type": "Customer_Status_ID",
+           "value": "Active"
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "Customer_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "c5000000000000000000000000000002"
+        },
+        {
+         "type": "Customer_ID",
+         "value": "CUS-9002"
+        }
+       ]
+      },
+      "Customer_Data": {
+       "Customer_ID": "CUS-9002",
+       "Customer_Name": "Juniper Analytics",
+       "Customer_Category_Reference": {
+        "ID": [
+         {
+          "type": "Customer_Category_ID",
+          "value": "Technology"
+         }
+        ]
+       },
+       "Customer_Status_Data": {
+        "Customer_Status_Value_Reference": {
+         "ID": [
+          {
+           "type": "Customer_Status_ID",
+           "value": "Active"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

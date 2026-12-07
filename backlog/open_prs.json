@@ -1,11 +1,5 @@
 [
  {
-  "number": 473,
-  "title": "HR-012: merit worksheet with Finance budget and pay-gap summary (core 0063)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/473"
- },
- {
   "number": 520,
   "title": "SEC-011 slice 2: erasure on the hash-chained log (core 0067)",
   "state": "Draft",
@@ -16,11 +10,5 @@
   "title": "PSA-022: expense receipts in private storage, hashed on the server",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/522"
- },
- {
-  "number": 525,
-  "title": "Backlog status: running updates",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/525"
  }
 ]

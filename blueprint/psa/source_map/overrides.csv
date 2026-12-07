@@ -1,1 +1,5 @@
 table,column,source_type,workday_table,op_id,field_path,raas_report,confidence,inferred,default_or_step,note
+contract_line,line_type,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Contract_Line_Type_Reference,,high,no,,"PSA-016: the contract line type ID, decoded by blueprint/psa/load/values.csv"
+contract_line,project_id,wws,customer_contract_line,Revenue_Management.Get_Customer_Contracts,/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data/Billable_Project_Reference,,high,no,,PSA-016: the project the line bills
+customer_account,party_id,wws,customer,Revenue_Management.Get_Customers,/Response_Data/Customer/Customer_Reference,,high,no,,PSA-016: the customer's own reference; the load makes or finds the core party with the customer role
+project,code,wws,project,Resource_Management.Get_Projects,/Response_Data/Project/Project_Data/Workday_Project_ID,,high,no,,PSA-016: the project ID people see in Workday

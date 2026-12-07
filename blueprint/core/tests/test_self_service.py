@@ -77,10 +77,8 @@ def test_the_page_shows_my_own_record_and_another_id_returns_nothing(t):
 
 
 def test_open_requests_name_who_each_is_waiting_on(t):
-    # A leave request: it waits on the requester's manager, by name. Monday and Tuesday on or after day 40,
-    # so the dates always cover working days whatever today is.
-    d = "(current_date + 40 + (8 - extract(isodow from current_date + 40)::int) % 7)"
-    r = t.as_(ME, f"select leave_submit('ANNUAL', {d}, {d} + 1, 'trip', 'hr011-open-request');")
+    # A leave request: it waits on the requester's manager, by name.
+    r = t.as_(ME, f"select leave_submit('ANNUAL', date_trunc('week', current_date + 47)::date, date_trunc('week', current_date + 47)::date + 1, 'trip', 'hr011-open-request');")
     assert r.returncode == 0, r.stderr
     o = t.js(ME, 'select me_overview();')
     req = [x for x in o['open_requests'] if 'leave' in x['process']]
