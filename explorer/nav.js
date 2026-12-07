@@ -331,6 +331,7 @@ export function initFind() {
     refreshFind();
   });
   window.addEventListener('atlas:catalogue-unavailable', () => {
+    if (catalogue) return; // a later start-up error, after the catalogue loaded: search still works
     catalogueUnavailable = true;
     refreshFind();
   });
