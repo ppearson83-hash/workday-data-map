@@ -567,7 +567,7 @@ test('ledger: preview, sending and sent are recorded with a pseudonym, the agent
   assert.equal(env(await call(tk, 'tenant_write_records', { event_type: 'tenant_write.sent' })).returned, 1);
   assert.equal(env(await call(tk, 'tenant_write_records', { event_type: 'tenant_write.verify_failed' })).returned, 0);
   const bad = await call(tk, 'tenant_write_records', { event_type: 'tenant_write.everything' });
-  assert.equal(bad.isError, true);
+  assert.equal(bad.isError, true); assert.match(bad.content[0].text, /event_type/);
 });
 
 test('ledger: refused writes are recorded without a Workday call; failed sends record the status only', async () => {

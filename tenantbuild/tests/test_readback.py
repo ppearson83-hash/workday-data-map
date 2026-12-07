@@ -71,3 +71,38 @@ def test_cli_prints_counts_only(tmp_path, capsys):
     assert "TB_LON" not in printed and "London" not in printed
     assert json.load(open(out / "readback_failures.json"))["count"] == 2
     assert R.main(["readback"]) == 2 and R.main(["readback", str(tmp_path), "--since"]) == 2
+
+
+def test_a_key_reused_by_another_object_gets_its_own_step_and_values(tmp_path):
+    d = tmp_path / "201"; d.mkdir()
+    (d / "ledger.jsonl").write_text(json.dumps({"event": "verify_failed", "operation": "Human_Resources.Submit_Job_Profile", "key": "FIN",
+                                                "mismatched": ["title"], "hash": "f" * 64, "recorded_at": "2026-12-08T10:00:00Z"}) + "\n" + "null\n")
+    (d / "report.json").write_text(json.dumps({"steps": [
+        {"step": "job_families", "items": [{"key": "FIN", "readback_mismatch": {"summary": {"from": "a", "to": "b"}}}]},
+        {"step": "job_profiles", "items": [{"key": "FIN", "readback_mismatch": {"title": {"from": "Old", "to": "Finance Lead"}}}]}]}))
+    [e] = R.from_runs(str(tmp_path))
+    assert e["step"] == "job_profiles" and e["fields"] == [{"field": "title", "written": "Finance Lead", "read_back": "Old"}]
+    assert e["values_known"] is True
+
+
+def test_bad_since_and_bad_ledger_exports_are_refused(tmp_path, capsys):
+    two_failures(tmp_path / "runs")
+    for bad in ("2026-W49-1", "2026-13-01", "yesterday"):
+        assert R.main(["readback", str(tmp_path / "runs"), "--since", bad]) == 2
+    led = tmp_path / "l.json"
+    led.write_text(json.dumps({"format": "event_log", "rows": []}))
+    assert R.main(["readback", str(tmp_path / "runs"), "--ledger", str(led), "--out", str(tmp_path / "o")]) == 2
+    led.write_text(json.dumps({"content": [{"type": "text", "text": json.dumps({"returned": 1, "records": [
+        {"event_type": "tenant_write.verify_failed", "idempotency_key": f"tb:101:1:{'b' * 16}", "subject_refs": ["Location TB_LON"]}]})}]}))
+    assert R.main(["readback", str(tmp_path / "runs"), "--ledger", str(led), "--out", str(tmp_path / "o")]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1]) == {"failed_readbacks": 2, "missing_from_write_ledger": 1}
+
+
+def test_an_earlier_attempt_is_named_and_pipes_stay_in_their_cell(tmp_path):
+    two_failures(tmp_path)
+    recs = [{"event_type": "tenant_write.verify_failed", "idempotency_key": f"tb:101:1:{'9' * 16}", "operation": "Human_Resources.Put_Location",
+             "subject_refs": ["Location TB_X"], "outcome": "mismatched: name", "recorded_at": "2026-12-01T08:00:00Z"}]
+    e = R.join_ledger(R.from_runs(str(tmp_path)), recs, since="2026-11-30")
+    assert "from attempt 1" in next(x for x in e if x["key"] == "TB_X")["note"]
+    e[0]["fields"] = [{"field": "name", "written": "a|b", "read_back": "c"}]
+    assert '"a\\|b"' in R.markdown(e[:1])

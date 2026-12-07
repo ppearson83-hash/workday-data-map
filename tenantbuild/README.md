@@ -21,7 +21,7 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 `python3 -m tb.readback <runs store> [--since YYYY-MM-DD] [--ledger <records.json>] [--out <dir>]` lists every write
 whose read-back differed from what was sent: the object, when, each field as written and as read back, and why it
 matters. Values come from the fetched runs' sealed reports; `--ledger` takes an export of the live
-`tenant_write_records` tool (owner role, `all_people`, `event_type: tenant_write.verify_failed`) and marks each failure
+`tenant_write_records` tool (owner role, `all_people`, `event_type: tenant_write.verify_failed`, `since` the review's start, `limit: 200`; at most 200 come back, so a full page means a shorter period is needed) and marks each failure
 recorded or missing in the write ledger, and lists ledger failures whose run was never fetched. The output holds tenant
 values, so it stays in the private store; the command prints counts only, which is what the status page shows.
 
