@@ -13,7 +13,7 @@
 // record values.
 import { readFileSync } from 'node:fs';
 import { checkAdapter } from '../adapter.js';
-import { planEntity, applyPlan } from '../plan.js';
+import { planEntity, applyPlan, planHash } from '../plan.js';
 import { loadRegister, scopeProblems } from '../peoplescope.js';
 import { STAGER_READS } from '../stage.js';
 
@@ -195,7 +195,7 @@ export function servicenow(client, pack = loadServiceNowPack()) {
       const seen = new Set(), dup = new Set();
       for (const u of cache.users) (seen.has(u.employee_number) ? dup : seen).add(u.employee_number);
       const bad = p.actions.filter(x => dup.has(x.key));
-      if (bad.length) { p.actions = p.actions.filter(x => !dup.has(x.key)); for (const x of bad) { p.counts[x.action]--; p.counts.reject++; p.rejects.push({ code: 'duplicate_in_target', detail: x.key }); } }
+      if (bad.length) { p.actions = p.actions.filter(x => !dup.has(x.key)); for (const x of bad) { p.counts[x.action]--; p.counts.reject++; p.rejects.push({ code: 'duplicate_in_target', detail: x.key }); } p.hash = planHash(p.entity, p.actions); }
       p.counts.in_target = p.counts.in_bc; delete p.counts.in_bc;
       return p;
     },
