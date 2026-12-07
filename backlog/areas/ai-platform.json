@@ -1333,7 +1333,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "in_progress"
+   "status": "proposed"
   },
   {
    "id": "CI-006",

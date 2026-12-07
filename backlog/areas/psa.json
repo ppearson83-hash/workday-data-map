@@ -758,7 +758,7 @@
     "PSA-016"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-024",
@@ -792,7 +792,7 @@
     "PSA-016"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "PSA-025",

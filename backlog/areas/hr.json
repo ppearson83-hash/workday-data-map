@@ -1118,7 +1118,7 @@
    "depends_on": [
     "HR-012"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-033",

@@ -11,7 +11,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### Finance approvers in the published map (ai-platform#1)
-- **Blocks 7** (2 directly: AI-017, MAP-024)
+- **Blocks 6** (1 directly: AI-017)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
@@ -39,12 +39,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
-
-### Undocumented Finance approvers (data-map#3)
-- **Blocks 1** (1 directly: MAP-024)
-- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Additive later.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 1** (1 directly: HR-018)
@@ -99,6 +93,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### Undocumented Finance approvers (data-map#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Additive later.
 
 ### Finance v1: one entity or many (finance#1)
 - **Blocks 0** (0 directly: none)

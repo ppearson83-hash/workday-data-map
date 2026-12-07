@@ -34,7 +34,6 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
-| 2 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | in_progress | waits on AI-017 |
 
 ## MCP and AI platform
 
@@ -44,14 +43,14 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | in_progress | waits on AI-043 |
-| 4 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
-| 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 3 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
+| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
+| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 10 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | proposed | waits on AI-043 |
 | 11 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
@@ -60,16 +59,15 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-032 Pay-bearing HR corrections need approval and the pay-change guards | P1 | in_progress | yes |
-| 2 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | in_progress | yes |
-| 3 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | yes |
-| 5 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | yes |
-| 6 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | yes |
-| 7 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on SEC-016 |
-| 8 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | waits on HR-033 |
-| 9 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on SEC-011 |
-| 10 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | yes |
+| 1 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | in_progress | yes |
+| 2 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
+| 3 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | yes |
+| 4 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | yes |
+| 5 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | yes |
+| 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on SEC-016 |
+| 7 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | waits on HR-033 |
+| 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on SEC-011 |
+| 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | yes |
 
 ## Finance app
 
@@ -84,9 +82,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-023 Least-privilege loader login for PSA loads from a tenant | P1 | in_progress | yes |
-| 2 | PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices | P2 | picked | yes |
-| 3 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
+| 1 | PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices | P2 | in_progress | yes |
+| 2 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
 
 ## Tenant health
 
@@ -138,7 +135,6 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 |---|---|---|---|---|
 | 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | yes |
 | 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
-| 3 | INT-030 Migrate people into Business Central as employees | P1 | in_progress | yes |
 
 ## Fabric and analytics
 
@@ -168,8 +164,7 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TB-015 Show tenant writes that failed their read-back check | P2 | in_progress | yes |
-| 2 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
+| 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 
 ## Module usage and API forecast
 
@@ -200,4 +195,4 @@ Owns: `industry/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | in_progress | yes |
+| 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | picked | yes |

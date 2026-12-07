@@ -361,7 +361,7 @@ Personas: chro, employee, manager. From wishes: EMP-22, MGR-12, MGR-16, MGR-29. 
 
 ### MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks
 
-P1 · value 4 · effort M · research · status in_progress
+P1 · value 4 · effort M · research · status done
 
 **Problem.** A manager asking who signs off the team's spend gets no answer for Finance: the approvers in the master knowledge base were read from one tenant and are rightly not published, and nobody has yet looked for them in documentation. Workday approval chains are set per tenant in the business process definition, so documentation can give the delivered default at best, and that has to be said on every row. Raised in backlog/INBOX.md by the thread 'Serve Finance from the map MCP'; it is the unmet half of AI-017 criterion 1 and what MAP-022's spend cards wait on.
 
@@ -1765,7 +1765,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status proposed
 
 **Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
 
@@ -4383,7 +4383,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-032 Pay-bearing HR corrections need approval and the pay-change guards
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** An HR correction can change someone's pay straight away, backdated, with no approval and no check that two people are not approving each other's pay. In a review test, one person raised another's hire pay this way and it applied.
 
@@ -4986,7 +4986,7 @@ Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, H
 
 ### PSA-023 Least-privilege loader login for PSA loads from a tenant
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Tenant PSA loads are refused because no narrow loader login exists, so the PSA-016 loader only runs on recorded payloads.
 
@@ -5156,7 +5156,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.
 
@@ -7706,7 +7706,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence:
 
 ### INT-030 Migrate people into Business Central as employees
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
 
@@ -8286,7 +8286,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/
 
 ### TB-015 Show tenant writes that failed their read-back check
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
 
@@ -9062,7 +9062,7 @@ Personas: cfo, cio. From wishes: . Depends on: IND-003. Evidence:
 
 ### IND-016 Dry run an industry solution on the demo tenant with Tenant Build
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** A solution that has never been run against a tenant is unproven.
 
