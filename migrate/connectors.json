@@ -115,6 +115,91 @@
       "people_scope_signed": true
     },
     {
+      "id": "hubspot",
+      "name": "HubSpot CRM",
+      "kind": "prebuilt connector",
+      "status": "built",
+      "api": "HubSpot CRM v3 objects API: list with after paging, batch upsert by a unique property to create, PATCH to update",
+      "auth": "private_app_token",
+      "test_org": "Free HubSpot CRM account; the tests use a fake HubSpot",
+      "code": "migrate/config/targets/hubspot.json",
+      "entities": [
+        {
+          "id": "customer",
+          "label": "Customers to Companies",
+          "writes": "companies",
+          "key": "workday_customer_number",
+          "fields": [
+            {
+              "field": "workday_customer_number",
+              "from": "party_number"
+            },
+            {
+              "field": "name",
+              "from": "name"
+            }
+          ]
+        },
+        {
+          "id": "employee",
+          "label": "Workers to Contacts",
+          "writes": "contacts",
+          "key": "workday_worker_number",
+          "fields": [
+            {
+              "field": "workday_worker_number",
+              "from": "worker_number"
+            },
+            {
+              "field": "firstname",
+              "from": "given"
+            },
+            {
+              "field": "lastname",
+              "from": "family"
+            },
+            {
+              "field": "email",
+              "from": "work_email"
+            },
+            {
+              "field": "jobtitle",
+              "from": "business_title"
+            },
+            {
+              "field": "workday_active",
+              "from": "status"
+            }
+          ]
+        }
+      ],
+      "setup": [
+        {
+          "object": "companies",
+          "field": "workday_customer_number",
+          "why": "Matches each customer to one company, so a rerun updates instead of duplicating"
+        },
+        {
+          "object": "contacts",
+          "field": "workday_worker_number",
+          "why": "Matches each worker to one contact"
+        },
+        {
+          "object": "contacts",
+          "field": "workday_active",
+          "why": "A leaver is marked inactive, never deleted"
+        }
+      ],
+      "cannot": [
+        "Deleting or archiving records: a leaver is marked workday_active=false, never removed",
+        "Associations: contacts are not linked to companies, because workers are staff, not the customers' people",
+        "Deals, tickets, owners and teams: not in the staged rows",
+        "A contact whose work email another contact already has: HubSpot holds email unique, so the write is refused with CONFLICT; merge them in HubSpot first",
+        "Records the account already has without the Workday id: they are not matched or changed; add the id in HubSpot first"
+      ],
+      "people_scope_signed": false
+    },
+    {
       "id": "salesforce",
       "name": "Salesforce",
       "kind": "prebuilt connector",
