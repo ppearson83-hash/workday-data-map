@@ -63,19 +63,19 @@ function detail(id, subId, third) {
   if (subId === 'solution') return solutionView(ind, null);
   const sub = ind.sub_sectors.find(s => s.id === subId);
   if (sub && third === 'solution') return solutionView(ind, sub);
-  const subNav = ind.sub_sectors.length ? `<h2>${esc(ind.name)} sub-sector models</h2><div class="ds-segmented ind-seg" role="group" aria-label="Sub-sector">
+  const subNav = ind.sub_sectors.length ? `<h2 id="ind-subnav">${esc(ind.name)} sub-sector models</h2><div class="ds-segmented ind-seg" role="group" aria-label="Sub-sector">
     <a class="${sub ? '' : 'on'}" href="#industry/${esc(ind.id)}"${sub ? '' : ' aria-current="true"'}>Common to all</a>${ind.sub_sectors.map(s => `<a class="${s === sub ? 'on' : ''}" href="#industry/${esc(ind.id)}/${esc(s.id)}"${s === sub ? ' aria-current="true"' : ''}>${esc(s.name)}</a>`).join('')}</div>` : '';
   const head = `<article class="ds-card ind-head" id="ind-detail"><span class="ds-eyebrow">${esc(ind.group)}${sub ? ' · ' + esc(ind.name) : ''}</span>
     <h2>${esc(sub ? sub.name : ind.name)}</h2><p>${esc(sub ? sub.summary : ind.summary)}</p><p class="desc"><b>Fits.</b> ${esc(ind.fits)}</p>
-    <p><a class="ds-btn ds-btn--ghost" href="#industry">All models</a> ${has(solKey(ind.id, sub?.id)) ? `<a class="ds-btn" href="#industry/${esc(ind.id)}${sub ? '/' + esc(sub.id) : ''}/solution">Full Workday solution</a>` : '<span class="desc">Full Workday solution: being built, one industry at a time.</span>'}</p></article>`;
+    <p class="ds-row">${has(solKey(ind.id, sub?.id)) ? `<a class="ds-btn ds-btn--primary" href="#industry/${esc(ind.id)}${sub ? '/' + esc(sub.id) : ''}/solution">Open the full Workday solution</a>` : '<span class="desc">Full Workday solution: being built, one industry at a time.</span>'} <a class="ds-btn ds-btn--ghost" href="#industry">All models</a></p></article>`;
   if (sub) {
-    return `${head}${subNav}
+    return `${subNav}${head}
       <h2>What ${esc(sub.name)} adds</h2><p class="desc">On top of the ${esc(ind.name.toLowerCase())} accounts, worktags, books and recipes, which still apply.</p>
       ${sub.accounts.length ? table(['Signature account', 'Decision'], sub.accounts.map(a => `<tr><td>${esc(a.name)}</td><td>${dpill(a.d)} ${esc(dname(a.d))}</td></tr>`)) : ''}
       <h3>Signature worktags</h3>${spine(sub.worktags)}
       <h3>Recipe cards</h3>${recipes(sub.recipes)}`;
   }
-  return `${head}${subNav}
+  return `${subNav}${head}
     <h2>How ${esc(ind.name.toLowerCase())} answers the eight decisions</h2>${decisionsGrid(ind.decisions)}
     <h2>Foundation data model</h2>
     <div class="ind-fdm"><div><h3>Signature accounts</h3>${table(['Account', 'Decision'], ind.accounts.map(a => `<tr><td>${esc(a.name)}</td><td>${dpill(a.d)} ${esc(dname(a.d))}</td></tr>`))}</div>
@@ -164,7 +164,8 @@ function render(arg = '') {
     <h2>Eight decisions every finance team answers</h2><p class="desc">The questions are the same in every industry; the answers differ. Numbers on accounts, worktags and recipe cards show which decision they serve.</p>
     ${decisionsGrid(null)}
     <h2>Industry models</h2>${cards()}`;
-  if (id) el.querySelector('#ind-detail')?.scrollIntoView({ block: 'start' });
+  // Scroll to the sub-sector choices when there are some, so switching sub-sector keeps them in view.
+  if (id) (el.querySelector('#ind-subnav') || el.querySelector('#ind-detail'))?.scrollIntoView({ block: 'start' });
   else if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
 }
 
