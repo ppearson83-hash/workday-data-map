@@ -74,7 +74,8 @@ test('every tab has a URL that restores it on reload', async ({ page }) => {
     // BRAND-001: the section that owns the view is current, and only its pages show in the second row
     const sec = await page.evaluate(async v => (await import('/design/dist/charts.mjs')).sectionOf(v), id);
     await expect(page.locator(`#sections button[data-s="${sec}"]`)).toHaveClass(/\bon\b/);
-    await expect(page.locator(`#nav button[data-v="${id}"]`)).toBeVisible();
+    // The Overview is a full-width landing page with no side rail (its nav button is hidden there).
+    if (id !== 'overview') await expect(page.locator(`#nav button[data-v="${id}"]`)).toBeVisible();
   }
   // A folded page (and a deep link into it) restores on reload with its parent's tab lit (MAP-036)
   const parents = await page.evaluate(async () => (await import('/design/dist/charts.mjs')).FOLDED);
@@ -442,7 +443,7 @@ test('a starter missing from payroll can be traced back to the same journey stag
   await journey.getByRole('navigation', { name: 'Journey stages' }).getByRole('link', { name: /Set up pay/ }).click();
   await journey.getByText('What if it fails?', { exact: true }).click();
   await expect(journey.locator('.journey-exception')).toContainText('Recovery owner: Payroll administrator');
-  await expect(journey.locator('.journey-rows')).toContainText('receiving payroll register');
+  await expect(journey.locator('.journey-detail > .journey-rows')).toContainText('receiving payroll register');
   await journey.getByText('Systems, process and evidence links').click();
   await journey.getByRole('link', { name: 'Integration runs and monitoring SOP' }).click();
   await page.getByRole('link', { name: 'Return to Set up pay' }).click();
@@ -466,11 +467,11 @@ test('early-start authority can expire or convert to a contracted baseline', asy
   await page.goto('/#opmodel/journey:delivery:project');
   const detail = page.locator('.journey-detail');
   await detail.getByRole('link', { name: 'approved work at risk', exact: true }).click();
-  await expect(detail.getByRole('heading')).toHaveText('Assess work at risk');
+  await expect(detail.locator('#journey-stage-title')).toHaveText('Assess work at risk');
   await detail.getByText('What if it fails?', { exact: true }).click();
   await expect(detail.locator('.journey-exception')).toContainText('remaining £1,000');
   await detail.locator('.journey-next').getByRole('link', { name: 'Hold or stop work' }).click();
-  await expect(detail.getByRole('heading')).toHaveText('Hold or stop work');
+  await expect(detail.locator('#journey-stage-title')).toHaveText('Hold or stop work');
   await detail.locator('.journey-next').getByRole('link', { name: 'Check contractual authority' }).click();
   await detail.locator('.journey-next').getByRole('link', { name: 'Create the project' }).click();
   await expect(detail).toContainText('reconciles existing actuals and bookings');

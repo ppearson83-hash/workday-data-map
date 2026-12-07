@@ -37,6 +37,6 @@ test('the design reference page renders under the CSP (no inline script)', async
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/design/dist/example.html');
-  await expect(page.locator('#score > *').first()).toBeVisible();
+  await expect(page.locator('#health > *').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

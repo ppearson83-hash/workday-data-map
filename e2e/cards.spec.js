@@ -39,7 +39,7 @@ test('a card fits one printed page', async ({ page }) => {
     await openExplorer(page, 'cards/' + id);
     await page.emulateMedia({ media: 'print' });
     // the page header and nav go, but the card keeps its own title and banner
-    await expect(page.locator(`.task-card[data-card="${id}"] h2`)).toBeVisible();
+    await expect(page.locator(`.task-card[data-card="${id}"] h1`)).toBeVisible();
     await expect(page.locator(`.task-card[data-card="${id}"] .card-banner`)).toBeVisible();
     await expect(page.locator('#nav')).toBeHidden();
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
