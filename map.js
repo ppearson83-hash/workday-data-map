@@ -268,35 +268,37 @@ function buildDom() {
   v.innerHTML = `
   <div class="map-bar">
     <div class="seg" id="mlayout"><button data-l="city" class="on">Street plan</button><button data-l="galaxy">Universe</button></div>
-    <div class="msearch"><input type="search" id="mq" placeholder="Fly to a table, column, process, security group or domain" autocomplete="off"><div id="mres" class="mres"></div></div>
+    <div class="msearch"><input type="search" id="mq" placeholder="Find a table, column or process" title="Fly to a table, column, process, security group or domain" autocomplete="off"><div id="mres" class="mres"></div></div>
     <select id="mover">${Object.entries(OVERLAYS).map(([k, o]) => `<option value="${k}">Colour: ${o.label}</option>`).join('')}</select>
     <label class="mchk"><input type="checkbox" id="mroads" checked> Roads</label>
     <label class="mchk"><input type="checkbox" id="munder" checked> Underground</label>
-    <button id="mhome" title="Zoom out to everything">Whole map</button>
   </div>
-  <div class="map-wrap">
-    <canvas id="mcanvas"></canvas>
-    <div class="crumbs" id="mcrumbs"></div>
-    <div class="mlevel" id="mlevel"></div>
-    <div class="mlegend" id="mlegend"></div>
-    <div class="minsight" id="minsight"></div>
-    <div class="mtip" id="mtip"></div>
-    <aside class="mpanel" id="mpanel"></aside>
+  <div class="map-nav"><nav class="crumbs" id="mcrumbs" aria-label="Where you are on the map"></nav><div class="mlevel" id="mlevel"></div></div>
+  <div class="map-body">
+    <div class="map-wrap">
+      <canvas id="mcanvas"></canvas>
+      <div class="mtip" id="mtip"></div>
+    </div>
+    <div class="mside">
+      <aside class="mpanel" id="mpanel"></aside>
+      <section class="minsight" id="minsight"></section>
+      <section class="mlegend" id="mlegend"></section>
+    </div>
   </div>`;
   S.canvas = $('#mcanvas'); S.ctx = S.canvas.getContext('2d');
   $('#mlayout').addEventListener('click', (e) => {
     const l = e.target.dataset.l; if (!l || l === S.layout) return;
     setLayout(l); if (S.sel) flyTo(S.sel.r, 0.5); else fit(true);
   });
-  $('#minsight').addEventListener('click', () => { S.hideInsight = true; $('#minsight').style.visibility = 'hidden'; });
   $('#mover').addEventListener('change', (e) => { S.overlay = e.target.value; legend(); S.dirty = true; });
   $('#mroads').addEventListener('change', (e) => { S.roads = e.target.checked; S.dirty = true; });
   $('#munder').addEventListener('change', (e) => {
     S.showUnder = e.target.checked; if (!S.showUnder && S.focus?.kind === 'station') { S.focus = null; panel(); }
     legend(); fit(true);
   });
-  $('#mhome').addEventListener('click', () => { S.sel = null; S.focus = null; panel(); fit(true); });
   window.addEventListener('resize', resize);
+  // the map shares the row with the side column, so follow its own box, not only the window
+  if (window.ResizeObserver) new ResizeObserver(resize).observe($('#v-map .map-wrap'));
   wireSearch(); wirePointer(); legend();
 }
 
@@ -366,12 +368,13 @@ function legend() {
   const o = OVERLAYS[S.overlay];
   if (S.tables.length) {
     const [found, why, next] = insight();
-    S.hideInsight = false; $('#minsight').style.visibility = S.sel || S.focus ? 'hidden' : '';
-    $('#minsight').innerHTML = `<b>What this shows</b> ${esc(found)}<br><b>Why it matters</b> ${esc(why)}${next ? `<br><b>Next</b> ${esc(next)}` : ''}`;
+    $('#minsight').style.display = S.sel || S.focus ? 'none' : '';
+    $('#minsight').innerHTML = `<h4>What this shows</h4><p>${esc(found)}</p><h4>Why it matters</h4><p>${esc(why)}</p>${next ? `<h4>Next</h4><p>${esc(next)}</p>` : ''}`;
   }
-  $('#mlegend').innerHTML = `<b>${o.label}</b>` + o.legend().map(([c, l]) => `<div><i style="background:${c}"></i>${esc(l)}</div>`).join('') +
-    `<div class="lk"><i style="background:${keyColor('PK')}"></i>key <i style="background:${keyColor('FK')}"></i>link <i style="background:${keyColor('FK[]')}"></i>multi-link</div>` +
-    (underOn() ? `<div class="lk">Underground ${S.levels.map((l) => `<i style="background:${levelColor(l)}" title="${esc(l.name)}"></i>`).join('')} open → implementer-only</div>` : '');
+  const row = ([c, l]) => `<li><i style="background:${c}"></i>${esc(l)}</li>`;
+  $('#mlegend').innerHTML = `<h4>Colour: ${o.label}</h4><ul>${o.legend().map(row).join('')}</ul>` +
+    `<h4>Rooms (columns)</h4><ul class="inline">${[['PK', 'key'], ['FK', 'link'], ['FK[]', 'multi-link']].map(([k, l]) => row([keyColor(k), l])).join('')}</ul>` +
+    (underOn() ? `<h4>Underground, most open first</h4><ul>${S.levels.map((l) => row([levelColor(l), `${l.depth}. ${l.name}`])).join('')}</ul>` : '');
 }
 
 /* ---------- camera ---------- */
@@ -385,6 +388,8 @@ function camFor(r, pad = 0.9) {
   const k = Math.min((S.W || 1000) / r.w, (S.H || 700) / r.h) * pad;
   return { k, x: r.x + r.w / 2 - (S.W || 1000) / 2 / k, y: r.y + r.h / 2 - (S.H || 700) / 2 / k };
 }
+// Whole map: the breadcrumb's first link, the one control that zooms out and clears a selection.
+function home() { S.sel = null; S.focus = null; panel(); fit(true); }
 function fit(animate) { const c = camFor(worldBounds(), 0.96); if (animate) animateTo(c); else S.cam = c; S.dirty = true; }
 function flyTo(r, pad = 0.6) { animateTo(camFor(r, pad)); }
 function animateTo(to) {
@@ -772,10 +777,10 @@ function underground(ctx) {
     const c = levelColor(l), [x, y] = toScreen(l.r.x, l.r.y), w = l.r.w * k, h = l.r.h * k;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h);
     ctx.fillStyle = alpha(theme.surface, theme.dark ? 0.55 : 0.85); ctx.fill(); ctx.strokeStyle = alpha(c, 0.6); ctx.lineWidth = 1.5; ctx.stroke();
-    const fs = Math.min(16, Math.max(10, h / 9));
-    if (w > 200 && h > 18) {
-      plate(ctx, `Level ${l.depth}: ${l.name} · ${l.stations.length}`, x + 10, y + fs * 1.3, fs, 700, theme.ink, 'left', w - 20);
-      if (h > 120) label(ctx, l.who, x + 14, y + fs * 2.55, w - 28, fs * 0.72, 400, theme.muted);
+    // the level's name sits in the strip above its stations: shown once it fits there, never over a station
+    const head = UG.head * k, fs = Math.min(16, head * 0.5);
+    if (w > 200 && fs >= 9) {
+      plate(ctx, `Level ${l.depth}: ${l.name} · ${l.stations.length}`, x + 12, y + head / 2 + fs * 0.4, fs, 700, theme.ink, 'left', w - 24);
     }
   }
   const dimSt = f ? (s) => s !== f.st : S.sel ? (s) => !s.reach.has(S.sel.name) : null;
@@ -788,7 +793,7 @@ function underground(ctx) {
     if (w > 160 && h > 90 && st.ops?.length) { platforms(ctx, st, c, x, y, w, h); ctx.globalAlpha = 1; continue; }
     ctx.fillStyle = c; ctx.fill();
     if (w > 6) { ctx.strokeStyle = alpha(theme.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
-    if (w > 34 && h > 16) {
+    if (w > 56 && h > 20) {
       const ink = readableOn(c), fs2 = Math.min(14, Math.max(8.5, w / 10));
       // names run up the station when it is tall and narrow
       if (h > w * 1.6 && w < 70) { ctx.save(); ctx.translate(x + w / 2 + fs2 / 3, y + h - 6); ctx.rotate(-Math.PI / 2); label(ctx, st.name, 0, 0, h - 12, fs2, 600, ink); ctx.restore(); }
@@ -882,19 +887,19 @@ function underHud(wx, wy) {
   const html = parts.join(' › '), el = $('#mcrumbs');
   if (el._h !== html) {
     el._h = html; el.innerHTML = html;
-    el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') fit(true); if (c === 'u') flyTo(boundsOf(S.levels), 0.95); if (c === 'l') flyTo(l.r, 0.95); };
+    el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') home(); if (c === 'u') flyTo(boundsOf(S.levels), 0.95); if (c === 'l') flyTo(l.r, 0.95); };
   }
   const hint = st && st._grid ? `Each platform is ${st.kind === 'implementer' ? 'a component' : 'an operation'}: blue reads, orange changes data. Click one to see its tables.`
     : st ? 'Click the station to light up the buildings it reaches.'
     : l ? `${l.who} Click a station to light up the buildings it reaches.` : 'Each level is a kind of access, most open at the top.';
-  const lv = `<b>${st ? 'Station' : l ? 'Level ' + l.depth : 'Underground'}</b> · ${esc(hint)}`;
+  const lv = esc(hint); // the breadcrumb beside it already says where you are
   if ($('#mlevel')._h !== lv) { $('#mlevel')._h = lv; $('#mlevel').innerHTML = lv; }
 }
 
 /* ---------- side panel ---------- */
 function panel() {
   const el = $('#mpanel'), t = S.sel, f = S.focus;
-  $('#minsight').style.visibility = t || f || S.hideInsight ? 'hidden' : '';
+  $('#minsight').style.display = t || f ? 'none' : '';
   if (!t && !f) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   if (t) {
@@ -973,6 +978,40 @@ function plate(ctx, text, x, y, size, weight, color, align = 'left', maxW = 400)
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - size * 1.05, w, h, h / 2) : ctx.rect(x0, y - size * 1.05, w, h); ctx.fill();
   label(ctx, text, x, y, maxW, size, weight, color, align);
 }
+// The box a plate takes, so a lower-priority label can step aside instead of being drawn over a higher one.
+function plateBox(ctx, text, x, y, size, weight, align = 'left') {
+  ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + size * 0.8, h = size * 1.45;
+  return { x: align === 'center' ? x - w / 2 : x - size * 0.4, y: y - size * 1.05, w, h };
+}
+const overlaps = (a, list) => list.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+// Map labels, highest priority first: area names, then neighbourhood names. A label is shown whole or not at all
+// (zoom in and it appears), and one that would cover a higher label is left out.
+function mapLabels(ctx, galaxy) {
+  const k = S.cam.k, muted = galaxy ? N('ink-2') : theme.muted, out = [], boxes = [];
+  const put = (text, x, y, size, weight, color, align, room) => {
+    const b = plateBox(ctx, text, x, y, size, weight, align);
+    if (b.w > room || overlaps(b, boxes)) return false;
+    boxes.push(b); out.push([text, x, y, size, weight, color, align, room]); return true;
+  };
+  for (const d of S.districts) {
+    if (!visible(d.r)) continue;
+    const w = d.r.w * k, n = d.subs.reduce((a, s) => a + s.tables.length, 0), fs = Math.min(34, Math.max(12, w / 12));
+    const [text1, text2] = [`${d.name} · ${n} tables`, d.name];
+    if (galaxy) { const [x, y] = toScreen(d.c.x, d.r.y), f = Math.min(18, fs); put(text1, x, y + fs * 0.6, f, 700, col(d.name), 'center', 400) || put(text2, x, y + fs * 0.6, f, 700, col(d.name), 'center', 400); }
+    else { const [x, y] = toScreen(d.r.x, d.r.y), f = Math.min(16, Math.max(12, (CITY.W * k) / 50)); put(text1, x + 14, y + 22, f, 700, col(d.name), 'left', w - 20) || put(text2, x + 14, y + 22, f, 700, col(d.name), 'left', w - 20); }
+  }
+  const subs = [];
+  for (const s of S.subs) {
+    if (!visible(s.r) || lone(s)) continue; // a one-neighbourhood area already carries its name
+    const sw = s.r.w * k;
+    if (sw < 70) continue;
+    const fs = Math.min(16, Math.max(10, sw / 16));
+    if (galaxy) { if (sw > 120) { const [x, y] = toScreen(s.c.x, s.r.y); put(s.name, x, y - 4, Math.min(13, fs), 600, muted, 'center', sw * 1.4) && subs.push(out.at(-1)); } }
+    else { const [x, y] = toScreen(s.r.x, s.r.y); put(s.name, x + 8, y + 14, Math.min(11, fs), 600, theme.muted, 'left', sw - 10) && subs.push(out.at(-1)); }
+  }
+  return { areas: out.filter((o) => !subs.includes(o)), subs, boxes };
+}
 function curve(ctx, a, b, bend = 0.18) {
   const [x1, y1] = toScreen(a.x, a.y), [x2, y2] = toScreen(b.x, b.y);
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
@@ -1005,10 +1044,10 @@ function draw() {
   if (S.roads && hwAlpha > 0.02 && !S.sel) {
     const max = S.highways.at(-1)?.n || 1;
     for (const h of S.highways) {
-      if (h.n < max * 0.02) continue;
+      if (h.n < max * (galaxy ? 0.02 : 0.05)) continue; // the street plan keeps only the main roads
       ctx.beginPath(); curve(ctx, center(h.a), center(h.b));
-      ctx.strokeStyle = alpha(galaxy ? N('ink-2') : theme['ink-3'], (galaxy ? 0.3 : 0.22) * hwAlpha);
-      ctx.lineWidth = Math.max(0.6, Math.sqrt(h.n / max) * 9 * Math.min(1, k * 2.5)); ctx.stroke();
+      ctx.strokeStyle = alpha(galaxy ? N('ink-2') : theme['ink-3'], (galaxy ? 0.3 : 0.12) * hwAlpha);
+      ctx.lineWidth = Math.max(0.5, Math.sqrt(h.n / max) * (galaxy ? 9 : 5) * Math.min(1, k * 2.5)); ctx.stroke();
     }
   }
   // neighbourhoods (sub-areas)
@@ -1039,6 +1078,7 @@ function draw() {
       ctx.globalAlpha = 1;
     }
   }
+  const labels = mapLabels(ctx, galaxy);
   // building labels and rooms (columns)
   for (const s of S.subs) {
     if (!visible(s.r)) continue;
@@ -1047,8 +1087,9 @@ function draw() {
       if (!visible(t.r)) continue;
       const w = t.r.w * k, h = t.r.h * k;
       if (w > 170 && h > 110 && S.columns) { rooms(ctx, t, galaxy); continue; }
-      if (w > 46 && h > 16) {
+      if (w > 64 && h > 20) {
         const [x, y] = toScreen(t.r.x, t.r.y), fs = Math.min(15, Math.max(9, w / 12));
+        if (overlaps({ x, y, w, h: Math.min(h, fs * 2.6 + 5) }, labels.boxes)) continue; // an area or neighbourhood name sits here
         const faded = dim && !dim.has(t.name);
         ctx.globalAlpha = faded ? 0.3 : 1;
         const tc = galaxy ? N('ink') : readableOn(fillFor(t));
@@ -1059,26 +1100,12 @@ function draw() {
     }
   }
   // neighbourhood labels
-  for (const s of S.subs) {
-    if (!visible(s.r)) continue;
-    const sw = s.r.w * k;
-    if (sw < 70) continue;
-    const fs = Math.min(16, Math.max(10, sw / 16));
-    if (galaxy) { if (s.r.w * k > 120 && !lone(s)) { const [x, y] = toScreen(s.c.x, s.r.y); plate(ctx, s.name, x, y - 4, Math.min(13, fs), 600, muted, 'center', sw * 1.4); } }
-    else { const [x, y] = toScreen(s.r.x, s.r.y); plate(ctx, s.name, x + 6, y + 12, Math.min(11, fs), 600, theme.muted, 'left', sw - 12); }
-  }
+  for (const a of labels.subs) plate(ctx, ...a);
   roads(ctx);
   transit(ctx);
   if (underOn()) underground(ctx);
-  // district labels: big when zoomed out, fade as you go in
-  for (const d of S.districts) {
-    if (!visible(d.r)) continue;
-    const w = d.r.w * k, n = d.subs.reduce((a, s) => a + s.tables.length, 0);
-    const fs = Math.min(34, Math.max(12, w / 12));
-    const txt = `${d.name} · ${n} tables`;
-    if (galaxy) { const [x, y] = toScreen(d.c.x, d.r.y); plate(ctx, txt, x, y + fs * 0.6, Math.min(18, fs), 700, col(d.name), 'center', 400); }
-    else { const [x, y] = toScreen(d.r.x, d.r.y); plate(ctx, txt, x + 14, y + 22, Math.min(16, Math.max(12, fs * 0.6)), 700, col(d.name), 'left', w - 28); }
-  }
+  // district labels, on top of everything
+  for (const a of labels.areas) plate(ctx, ...a);
   // hover and selection outlines
   for (const [t, c, lw] of [[S.hover, theme.accent, 1.5], [S.sel, theme.accent, 3], [underOn() && S.hoverSt, theme.accent, 1.5], [underOn() && S.focus?.kind === 'station' && S.focus.st, theme.accent, 3]]) {
     if (!t) continue; shape(ctx, t, 2); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke();
@@ -1202,12 +1229,12 @@ function hud() {
   const el = $('#mcrumbs');
   if (el._h !== html) {
     el._h = html; el.innerHTML = html;
-    el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') fit(true); if (c === 'd') flyTo(d.r, 0.95); if (c === 's') flyTo(s.r, 0.9); };
+    el.onclick = (e) => { const c = e.target.dataset.c; if (c === 'home') home(); if (c === 'd') flyTo(d.r, 0.95); if (c === 's') flyTo(s.r, 0.9); };
   }
   const lvl = t && t.r.w * k > 170 ? 4 : t ? 3 : parts.length - 1;
   const hint = (galaxy
     ? ['Scroll or pinch to zoom, drag to pan, search to fly.', 'Zoom into a star system.', 'Each planet is a table, sized by its columns.', 'Keep zooming to see the columns on its surface.', 'Each tile is a column. Gold is the key, blue links to another table.']
     : ['Scroll or pinch to zoom, drag to pan, search to fly.', 'Zoom into a neighbourhood.', 'Each block is a table, sized by its columns.', 'Keep zooming to see the columns inside.', 'Rooms are columns. Gold is the key, blue links to another table.'])[lvl];
-  const lv = `<b>${names[lvl]}</b> · ${hint}`;
+  const lv = hint; // the breadcrumb beside it already says where you are
   if ($('#mlevel')._h !== lv) { $('#mlevel')._h = lv; $('#mlevel').innerHTML = lv; }
 }
