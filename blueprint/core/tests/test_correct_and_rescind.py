@@ -70,7 +70,7 @@ def w():
           where e.person_id in (select md5('person:' || n)::uuid from generate_series(1, 41) n) and upper_inf(a.recorded_during);
           insert into role_assignment (position_id, role_code, scope)
           select a.position_id, 'hr_partner', 'all' from assignment a join employment e on e.id = a.employment_id
-          where e.person_id in ('{pid(7)}', '{pid(8)}') and upper_inf(a.recorded_during);
+          where e.person_id in ('{pid(7)}', '{pid(8)}', '{pid(9)}') and upper_inf(a.recorded_during);
           insert into position (id, public_id, job_profile_id, supervisory_org_id, location_id, status, valid_during)
           values ('{uid('position', 9001)}', 'POS-HR004', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}',
                   'open', daterange('2020-01-01', null));""")
@@ -125,8 +125,13 @@ def test_correcting_pay_and_the_preview(w):
     # Exported periods are for those who may correct, not every colleague.
     assert w.ok(7, 'select count(*) from payroll_export;') == '1'
     assert w.ok(43, 'select count(*) from payroll_export;') == '0'
-    w.correct(7, ev, {'pay': {'amount': 48000}}, dry_run=False)
-    assert w.val(f"select amount from compensation where employment_id = '{emp(48)}' and upper_inf(recorded_during) and valid_during @> date '{d}'") == '48000.00'
+    assert p['needs_approval'] is True
+    # A correction of pay is not applied when asked for (HR-032): an HR partner other than the requester approves it.
+    r = w.correct(7, ev, {'pay': {'amount': 48000}}, dry_run=False)
+    pay = f"select amount from compensation where employment_id = '{emp(48)}' and upper_inf(recorded_during) and valid_during @> date '{d}'"
+    assert r['needs_approval'] and r['bp_instance_id'] and w.val(pay) == '47000.00'
+    w.decide(8, w.task(r['bp_instance_id'], 'pay_review'))
+    assert w.val(pay) == '48000.00'
     # Pay never goes into the general log.
     assert '48000' not in w.val(f"select string_agg(payload::text || coalesce(previous::text, ''), '') from event_log where subject_id = '{emp(48)}'")
     w.sql('delete from payroll_export')
@@ -141,9 +146,13 @@ def test_rescinding_a_hire_reverses_it_and_deletes_nothing(w):
     n_events = int(w.val('select count(*) from event_log'))
     p = w.rescind(8, ev)
     assert p['dry_run'] and not p['blocked']
+    # A hire with pay that has started is pay already due: rescinding it waits for a second HR partner (HR-032).
     out = w.rescind(8, ev, dry_run=False)
-    assert out['rescinds_event_id'] == int(ev)
-    assert int(w.val('select count(*) from event_log')) == n_events + 1
+    assert out['needs_approval'] and int(w.val('select count(*) from event_log')) == n_events
+    assert w.decide(9, w.task(out['bp_instance_id'], 'pay_review'))['ok']
+    # One rescind event for the worker (the review's decision is the other new event).
+    assert w.val(f"select count(*) from event_log where rescinds_event_id = {ev}") == '1'
+    assert int(w.val('select count(*) from event_log')) == n_events + 2
     assert w.val(f"select status from event_log_status where id = {ev}") == 'rescinded'
     assert w.val(f"select count(*) from assignment where employment_id = '{e_id}' and upper_inf(recorded_during)") == '0'
     assert w.val(f"select count(*) from compensation where employment_id = '{e_id}' and upper_inf(recorded_during)") == '0'
@@ -251,7 +260,10 @@ def test_a_correction_stays_within_reach_and_the_manager_follows_the_org(w):
 def test_correcting_a_hire_date_moves_the_status(w):
     hired, e = w.hire('Lou', w.position(9004))
     assert w.val(f"select status from employment where id = '{e}'") == 'active'
-    w.correct(7, hired, {'effective_date': (TODAY + datetime.timedelta(days=40)).isoformat()}, dry_run=False)
+    out = w.correct(7, hired, {'effective_date': (TODAY + datetime.timedelta(days=40)).isoformat()}, dry_run=False)
+    # Moving a hire with pay moves when pay starts: an HR partner other than the requester approves it (HR-032).
+    assert out['needs_approval']
+    w.decide(next(k for k in (8, 9) if pid(k) == out['route'][0]['assignee_person_id']), w.task(out['bp_instance_id'], 'pay_review'))
     assert w.val(f"select status || ' ' || hire_date from employment where id = '{e}'") == f"pre_hire {TODAY + datetime.timedelta(days=40)}"
     assert w.held(e, TODAY) in (None, '')
 

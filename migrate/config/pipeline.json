@@ -519,6 +519,14 @@
         "verified": false,
         "note": "The field aliases are not yet checked against a tenant: look each one up with tenant_wql_fields before the first live run (WQL display names are not aliases). Rows need code, name and parent_code (blank at the top)."
       }
+    },
+    "draft_document": {
+      "source": {
+        "kind": "wql",
+        "query": "SELECT documentID AS document_id, documentType AS document_type, documentNumber AS document_number, company AS company_id, supplier AS supplier_id, worker AS worker_id, documentDate AS document_date, dueDate AS due_date, currency, lineNumber AS line_number, lineAmount AS line_amount, memo AS line_memo, ledgerAccount AS ledger_account, costCenter AS dim_cost_center FROM financialDocumentLinesAwaitingApproval WHERE company = '{company}'",
+        "verified": false,
+        "note": "INT-043. The data source and field aliases are placeholders until checked against a tenant (tenant_wql_data_sources, tenant_wql_fields); a custom report (RaaS) is the fallback. One row per line of each supplier invoice, expense report or requisition in approval; worktags beyond cost centre are added as dim_<dimension type> columns. Who raised each document and who it waits on come from the cutover extract."
+      }
     }
   },
   "setup": {
