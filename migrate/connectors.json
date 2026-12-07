@@ -256,6 +256,64 @@
         "Apps that do not take PATCH: new users load, changes are refused (inspect reports patch_supported)"
       ],
       "people_scope_signed": false
+    },
+    {
+      "id": "servicenow",
+      "name": "ServiceNow",
+      "kind": "prebuilt connector",
+      "status": "built",
+      "api": "ServiceNow Table API on sys_user: GET with sysparm_offset paging, POST to create, PATCH to update",
+      "auth": "oauth2_client_credentials",
+      "test_org": "Free ServiceNow Personal Developer Instance (developer.servicenow.com); the tests use a fake instance",
+      "code": "migrate/config/targets/servicenow.json",
+      "entities": [
+        {
+          "id": "employee",
+          "label": "Workers to ServiceNow users",
+          "writes": "sys_user",
+          "key": "employee_number",
+          "fields": [
+            {
+              "field": "employee_number",
+              "from": "worker_number"
+            },
+            {
+              "field": "user_name",
+              "from": "work_email"
+            },
+            {
+              "field": "first_name",
+              "from": "given"
+            },
+            {
+              "field": "last_name",
+              "from": "family"
+            },
+            {
+              "field": "email",
+              "from": "work_email"
+            },
+            {
+              "field": "title",
+              "from": "business_title"
+            },
+            {
+              "field": "active",
+              "from": "status"
+            }
+          ]
+        }
+      ],
+      "setup": [],
+      "cannot": [
+        "Deleting users: a leaver is set active=false, never removed, so tickets and approvals keep their history",
+        "Roles and groups: no sys_user_has_role or sys_user_grmember rows are written; access stays the instance's own decision",
+        "Manager, department and location: they are reference fields that need the target records first, and are not in the staged worker rows yet",
+        "Passwords and sign-in: users sign in through the customer's own single sign-on, set up in the instance",
+        "A worker with no work email: the user ID is the work email, so the row is rejected",
+        "Users the instance already has without an employee number: they are not matched or changed; add the number in the instance first"
+      ],
+      "people_scope_signed": false
     }
   ]
 }

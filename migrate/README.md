@@ -408,3 +408,37 @@ Settings: `SCIM_BASE_URL` (the app's SCIM base, https, ending before `/Users`), 
 the secret `SCIM_TOKEN` (the provisioning token the app issues). Optional `SCIM_PAGE_SIZE` (default 100). In GitHub
 Actions they are three secrets of their own in `tenant-write`. The mask step masks the host in the first two. The
 token goes only to a listed host, redirects are refused, and writes also need `--apply` and `MIGRATE_WRITE_ENABLED`.
+
+## Prebuilt connectors: ServiceNow (INT-040)
+
+`src/targets/servicenow.js` with `config/targets/servicenow.json` loads workers into ServiceNow as users (the `sys_user`
+table) through the Table API, so tickets, approvals and assets name the right person. Same five calls, same rules.
+
+- Workers are matched on `employee_number` (the Workday worker number). `user_name` is the work email, so a worker with
+  none is rejected. A new user is a POST; a changed one is one PATCH with only the fields that changed. A leaver is set
+  `active: false`; nothing is ever deleted. Users without an employee number are not listed, matched or changed.
+- Fields: employee_number, user_name, first_name, last_name, email, title and active. Roles, groups, manager,
+  department, location and passwords are not written.
+- A sys_id from the instance goes into a URL only when it is 32 hex characters. A refused write is reported as its
+  HTTP status only, because the Table API's error message can quote a record value.
+- The pack's own `people_scope` (target `servicenow`) ships unsigned. The customer's HR owner signs it first.
+
+```bash
+node migrate/cli.mjs inspect --target servicenow             # read only: user counts
+node migrate/cli.mjs masters --target servicenow             # dry run
+node migrate/cli.mjs masters --target servicenow --apply     # load, then read back every key
+node --test migrate/test/servicenow.test.js                  # against a fake instance, no network
+```
+
+Settings: `SN_INSTANCE_URL` (the instance root, like `https://dev12345.service-now.com`), `SN_ALLOWED_HOSTS` (its host),
+`SN_CLIENT_ID` and the secret `SN_CLIENT_SECRET`. Optional `SN_PAGE_SIZE` (default 200). In GitHub Actions they are four
+secrets of their own in `tenant-write`; the mask step masks the first three.
+
+To set up a free test instance:
+
+1. Request a Personal Developer Instance at developer.servicenow.com (free; it sleeps when idle and is reclaimed after
+   about ten days without use).
+2. Set the system property `glide.oauth.inbound.client.credential.grant_type.enabled` to `true`.
+3. Make an integration user with the `user_admin` role, then under System OAuth, Application Registry, add an
+   "OAuth API endpoint for external clients" with the client credentials grant and that user as its OAuth
+   application user. Its client ID and secret are the two `SN_CLIENT_*` values.
