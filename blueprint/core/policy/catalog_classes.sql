@@ -319,6 +319,8 @@ do $catalog$ begin
 ["psa", "invoice_line_source", "id", "internal"],
 ["psa", "invoice_line_source", "invoice_line_id", "internal"],
 ["psa", "invoice_line_source", "released_at", "internal"],
+["psa", "load_apply_marker", "load_batch_id", "internal"],
+["psa", "load_apply_marker", "xact_id", "internal"],
 ["psa", "note", "author_person_id", "internal"],
 ["psa", "note", "body", "internal"],
 ["psa", "note", "created_at", "internal"],
