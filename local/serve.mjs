@@ -120,6 +120,10 @@ http.createServer(async (req, res) => {
     res.writeHead(out.status, out.headers); return res.end(out.body);
   }
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type }); res.end(body); };
+  if (url.pathname === '/health' || url.pathname === '/health/') {
+    res.writeHead(302, { Location: 'https://workday-data-map.wdmap.workers.dev/health', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
   if (url.pathname === '/hub' || url.pathname === '/hub/') return send(200, TYPES['.html'], hub());
   if (url.pathname === '/private/activity' || url.pathname === '/private/activity/') return activityPage(res);
   // MAP-032: Workday's own column text, from the private store only (pipeline/run.sh writes it beside the exports).

@@ -14,26 +14,26 @@ export const CHAINS = {
   o2c: {
     kb: 'psa', title: 'Quote to cash', short: 'PSA: from hours worked to the customer invoice, its payment and the ledger',
     steps: [
-      { table: 'time_block', what: 'Hours a consultant records against a project' },
-      { table: 'billing_line', what: 'The billable transaction made from those hours' },
-      { table: 'customer_invoice_line', what: 'The line on the customer invoice' },
-      { table: 'customer_invoice_document', what: 'The customer invoice' },
-      { table: 'customer_payment_application', what: 'The customer payment applied to the invoice' },
+      { table: 'time_block', label: 'Project hours', what: 'Hours a consultant records against a project' },
+      { table: 'billing_line', label: 'Billable work', what: 'The billable transaction made from those hours' },
+      { table: 'customer_invoice_line', label: 'Customer invoice line', what: 'The line on the customer invoice' },
+      { table: 'customer_invoice_document', label: 'Customer invoice', what: 'The customer invoice' },
+      { table: 'customer_payment_application', label: 'Customer payment', what: 'The customer payment applied to the invoice' },
       { ledger: true },
     ],
   },
   p2p: {
     kb: 'finance', title: 'Procure to pay', short: 'Finance: from a requisition to the supplier invoice, its payment and the ledger',
     steps: [
-      { table: 'requisition', what: 'The request to buy something' },
-      { table: 'purchase_order', what: 'The order sent to the supplier' },
-      { table: 'purchase_order_line', what: 'One line on the order' },
-      { table: 'receipt_line', what: 'What was received against that line' },
-      { table: 'supplier_invoice_line', what: 'The line on the supplier invoice' },
-      { table: 'supplier_invoice_document', what: 'The supplier invoice' },
-      { table: 'supplier_payment_application', what: 'The payment applied to the invoice' },
-      { table: 'supplier_payment', what: 'The payment to the supplier' },
-      { table: 'settlement_run', what: 'The payment run that settles it' },
+      { table: 'requisition', label: 'Purchase request', what: 'The request to buy something' },
+      { table: 'purchase_order', label: 'Purchase order', what: 'The order sent to the supplier' },
+      { table: 'purchase_order_line', label: 'Order line', what: 'One line on the order' },
+      { table: 'receipt_line', label: 'Receipt line', what: 'What was received against that line' },
+      { table: 'supplier_invoice_line', label: 'Supplier invoice line', what: 'The line on the supplier invoice' },
+      { table: 'supplier_invoice_document', label: 'Supplier invoice', what: 'The supplier invoice' },
+      { table: 'supplier_payment_application', label: 'Payment application', what: 'The payment applied to the invoice' },
+      { table: 'supplier_payment', label: 'Supplier payment', what: 'The payment to the supplier' },
+      { table: 'settlement_run', label: 'Settlement', what: 'The payment run that settles it' },
       { ledger: true },
     ],
   },
@@ -97,7 +97,7 @@ function nodeHtml(chainId, s, n, selected) {
     : '<p class="desc lin-none" data-none="domains">Security domains: none known</p>';
   const key = s.ledger ? 'ledger' : s.table;
   return `<li class="lin-node${selected ? ' on' : ''}" data-table="${esc(key)}">
-    <a class="lin-pick" href="#lineage/${chainId}/${encodeURIComponent(key)}" aria-current="${selected ? 'true' : 'false'}">Select</a>
+    <a class="lin-pick" href="#lineage/${chainId}/${encodeURIComponent(key)}" aria-current="${selected ? 'true' : 'false'}" aria-label="Inspect raw links for ${esc(s.label || LEDGER.label)}">Select</a>
     ${name}<div class="desc">${esc(s.ledger ? LEDGER.what : s.what)}</div>
     ${s.ledger ? `<p class="desc">Posted by <span class="mono">${esc(LEDGER_OP)}</span>.</p>` : ''}${procs}${doms}</li>`;
 }
@@ -108,17 +108,23 @@ function hopHtml(h) {
   return `<li class="lin-hop" data-kind="fk">Joined by ${h.keys.map(k => `${keyText(k)} ${prov(k.source, k.confidence)}`).join('; ')}</li>`;
 }
 
-function selectedHtml(c, i) {
+function selectedHtml(c, i, href) {
   const s = c.steps[i];
   const side = (j, h, dir) => {
-    if (j < 0 || j >= c.steps.length) return `<p class="desc">${dir}: nothing, this is the ${dir === 'Upstream' ? 'start' : 'end'} of the trail.</p>`;
+    if (j < 0 || j >= c.steps.length) return '';
     const t = c.steps[j];
     const what = t.ledger ? esc(LEDGER.label) : tableLink(t.table);
-    const how = h.ledger ? 'by an API call only (no catalog table)' : h.broken ? '<b>with no foreign key</b> (a gap in the audit trail)' : `by ${h.keys.map(keyText).join('; ')}`;
+    const how = h.ledger ? 'by an API call only (no catalog table)' : h.broken ? '<b>with no foreign key</b> (a gap in the audit trail)' : `by ${h.keys.map(k => keyText(k) + ' ' + prov(k.source, k.confidence)).join('; ')}`;
     return `<p data-dir="${dir.toLowerCase()}">${dir}: ${what}, joined ${how}</p>`;
   };
-  return `<div class="lin-sel" data-table="${esc(s.ledger ? 'ledger' : s.table)}"><h3>${s.ledger ? esc(LEDGER.label) : esc(s.table)}</h3>
-    ${side(i - 1, c.hops[i - 1] || {}, 'Upstream')}${side(i + 1, c.hops[i] || {}, 'Downstream')}</div>`;
+  return `<div class="lin-sel" data-table="${esc(s.ledger ? 'ledger' : s.table)}"><h3 tabindex="-1">${esc(s.label || LEDGER.label)}</h3>
+    <p>${esc(s.ledger ? LEDGER.what : s.what)}.</p>
+    ${side(i - 1, c.hops[i - 1] || {}, 'Upstream')}${side(i + 1, c.hops[i] || {}, 'Downstream')}
+    ${s.table === 'customer_invoice_line' ? '<p><a class="ds-btn" href="#tables/customer_invoice_line">Open the Customer Invoice Line table</a></p>' : ''}
+    <p><b>Verify in your tenant.</b> ${s.ledger
+      ? 'Match the posting reference and journal lines to the source transaction.'
+      : 'Check the join against a known transaction and confirm access to both objects.'}</p>
+    <a class="trail-share" href="${href}">Link to this step</a></div>`;
 }
 
 let token = 0;
@@ -126,6 +132,7 @@ async function render(chainId = 'o2c', pick = '') {
   const el = $('#v-lineage');
   if (!CHAINS[chainId]) chainId = 'o2c';
   const ch = CHAINS[chainId];
+  const focusDetails = el.contains(document.activeElement) && document.activeElement.matches('.lin-pick, .trail-steps a');
   const mine = ++token;  // a later route wins: an older render that finishes after it does not overwrite it
   el.innerHTML = '<p class="desc">Loading the money trail…</p>';
   let c;
@@ -136,20 +143,28 @@ async function render(chainId = 'o2c', pick = '') {
   const unknown = pick && picked < 0 ? `<p class="note lin-unknown">${esc(pick)} is not a step on the ${esc(ch.title.toLowerCase())} trail, so the invoice line is selected instead.</p>` : '';
   const fk = c.hops.filter(h => h.keys.length).length, broken = c.hops.filter(h => h.broken), api = c.hops.filter(h => h.ledger).length;
   const gaps = c.hops.map((h, i) => ({ h, a: c.steps[i], b: c.steps[i + 1] })).filter(x => x.h.broken || x.h.ledger);
-  el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Money trail</span>
-      <h1 class="ds-title">Follow an invoice from its source to the ledger</h1>
-      <p class="ds-lede">Pick a step to see what joins it to the step before and after, which business processes touch it and which security domains guard it.</p></section>
+  const stepHref = step => '#lineage/' + chainId + '/' + encodeURIComponent(step.table || 'ledger');
+  el.innerHTML = `<header class="trail-hero ds-sec--map"><span class="ds-eyebrow">Map · Money trail</span>
+      <h1>Follow an invoice from its source to the ledger</h1>
+      <p>${chainId === 'o2c' ? 'Follow project time through billing, invoicing, payment and the ledger.' : 'Follow a purchase from requisition to payment and the ledger.'} Select a step to see how it connects.</p></header>
     <div class="lin-tabs" role="tablist">${Object.entries(CHAINS).map(([id, x]) => `<a role="tab" class="ds-tag${id === chainId ? ' on' : ''}" aria-selected="${id === chainId}" href="#lineage/${id}">${esc(x.title)}</a>`).join(' ')}</div>
     ${unknown}
+    <ol class="trail-steps" aria-label="Steps in the money trail">${c.steps.map((step, i) => `<li><a href="${stepHref(step)}" aria-label="Select ${esc(step.label || LEDGER.label)}"${i === sel ? ' aria-current="step"' : ''}>${esc(step.label || 'General ledger')}</a></li>`).join('')}</ol>
+    <div class="trail-selected">${selectedHtml(c, sel, stepHref(c.steps[sel]))}</div>
     ${insight({ status: gaps.length ? 'warning' : 'info', title: `${ch.title}: ${gaps.length ? `${gaps.length} ${gaps.length === 1 ? 'gap' : 'gaps'} in the audit trail` : 'no gaps in the audit trail'}`,
       found: `${c.hops.length} hops. ${fk} ${fk === 1 ? 'is' : 'are'} joined by a foreign key in Workday's catalog, ${broken.length} ${broken.length === 1 ? 'has' : 'have'} none, and ${api} ${api === 1 ? 'reaches' : 'reach'} the ledger only through an API call.`,
       why: 'An auditor follows each amount from the invoice back to its source and forward to the ledger. Every hop without a key is a place where the trail can break, so a reconciliation report, an audit sample or a migration has to fill it another way.',
       todo: broken.length || api ? 'For each gap below, decide how you will prove the link: a report that matches on another field, a reference kept on the document, or the journal lines read through the API.' : 'Use these keys to build the reconciliation report.' })}
-    <p class="note">${esc(ch.short)}. From Workday's data catalog and the process chain: nothing here is read from a company's Workday.</p>
-    <div class="lin-wrap"><ol class="lin">${c.steps.map((s, i) => nodeHtml(chainId, s, c.nodes[i], i === sel) + (i < c.hops.length ? hopHtml(c.hops[i]) : '')).join('')}</ol>
-    <aside class="lin-side">${selectedHtml(c, sel)}
+    <div class="trail-evidence">
       <h3>Gaps in the audit trail <span class="ds-tag" data-count="${gaps.length}">${gaps.length}</span></h3>
-      <ul class="lin-gaps">${gaps.length ? gaps.map(g => `<li data-kind="${g.h.ledger ? 'api' : 'broken'}">${g.a.ledger ? esc(LEDGER.label) : esc(g.a.table)} → ${g.b.ledger ? esc(LEDGER.label) : esc(g.b.table)}: ${g.h.ledger ? 'API-only, no catalog table' : 'no foreign key'}</li>`).join('') : '<li class="desc">None</li>'}</ul></aside></div>`;
+      <ul class="lin-gaps">${gaps.length ? gaps.map(g => `<li data-kind="${g.h.ledger ? 'api' : 'broken'}">${esc(g.a.label || LEDGER.label)} → ${esc(g.b.label || LEDGER.label)}: ${g.h.ledger ? 'API-only, no catalog table' : 'no foreign key'}</li>`).join('') : '<li class="desc">None</li>'}</ul>
+      <details class="home-technical" id="trail-catalogue">
+        <summary>Catalogue links, operations and security domains</summary>
+        <p class="note">${esc(ch.short)}. The trail uses Workday catalogue and process references.</p>
+        <ol class="lin">${c.steps.map((step, i) => nodeHtml(chainId, step, c.nodes[i], i === sel) + (i < c.hops.length ? hopHtml(c.hops[i]) : '')).join('')}</ol>
+      </details>
+    </div>`;
+  if (focusDetails) el.querySelector('.lin-sel h3').focus();
 }
 
 registerView({ id: 'lineage', init: () => {},

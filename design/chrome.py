@@ -20,7 +20,7 @@ DIST = Path(__file__).resolve().parent / "dist"
 CHROME = DIST / "chrome.json"
 SITE = "https://workday-data-map.wdmap.workers.dev"
 # Rules chrome_css() keeps from design.css: the header, its menus, the crumb and the footer.
-_CHROME_RULE = re.compile(r"\.ds-(?:topbar|brand|mark|sec|nav|secwrap|menu|crumb|site-footer|theme-toggle)(?![a-z])")
+_CHROME_RULE = re.compile(r"\.ds-(?:topbar|brand|mark|sec|nav|secwrap|menu|crumb|site-footer|footer-main|theme-toggle)(?![a-z])")
 _chrome = None
 
 

@@ -77,6 +77,7 @@ async function init() {
     await conn.insertArrowFromIPCStream(buf, {name: t});
   }
   window.HAS_API = true;
+  window.dispatchEvent(new Event('atlas:catalogue-ready'));
   // Demo-tenant example rows live in kb/samples/ only on a local copy (gitignored, SEC-044). The public site never serves kb/,
   // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
@@ -143,4 +144,4 @@ async function init() {
   route();
 }
 
-init().catch(e => { status('Failed to load: ' + e.message); console.error(e); });
+init().catch(e => { status('Failed to load: ' + e.message); window.dispatchEvent(new Event('atlas:catalogue-unavailable')); console.error(e); });

@@ -4,6 +4,9 @@
 
 import { SECTIONS, FOLDED, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
 
+// The laptop viewer serves files; the hosted Worker handles Workday sign-in and private runs.
+export const hostedHealth = ['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '4000';
+export const tenantHealthHref = hostedHealth ? 'https://workday-data-map.wdmap.workers.dev/health' : '/health';
 export const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 export const AREA_BLURB = {
   HR:'People, positions, jobs, organizations, pay, time off, recruiting, talent.',
@@ -41,6 +44,14 @@ export function dataTable(rows, fmt = {}) {
   return `<table class="data"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
     rows.map(r => `<tr>${cols.map(c => `<td>${fmt[c] ? fmt[c](r[c], r) : esc(Array.isArray(r[c]) ? r[c].join(', ') : r[c])}</td>`).join('')}</tr>`).join('')
   }</tbody></table>`;
+}
+// The two catalogue panes stack on a phone. Bring the answer into view when it is ready.
+export function revealRecord(panel) {
+  const heading = panel.querySelector('h2');
+  if (!heading || !panel.closest('.view.on') || !matchMedia('(max-width: 860px)').matches) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start' });
 }
 export const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
 
@@ -129,8 +140,10 @@ export function syncSections(v) {
 }
 // Views that other modules own (procmap.js 'flows', architecture/arch.js 'arch') still get shown here and route themselves.
 export function route() {
-  const hash = decodeURIComponent(location.hash.slice(1));
-  const [v, arg] = hash.split('/');
+  const raw = location.hash.slice(1);
+  const hash = decodeURIComponent(raw);
+  const [v, encodedArg] = raw.split('/');
+  const arg = encodedArg === undefined ? undefined : decodeURIComponent(encodedArg);
   const view = v || 'overview';
   show(view);
   const r = VIEWS.get(view)?.route;

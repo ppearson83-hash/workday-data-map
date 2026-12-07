@@ -41,7 +41,8 @@ def test_folded_pages_keep_section_page_line_and_parent_link():
     html = (ROOT / 'index.html').read_text()
     for child, parent in M['folded'].items():
         start = re.search(rf'<section class="view(?: on)?" id="v-{parent}">', html).start()
-        body = html[start:html.index('</section>', start)]
+        next_view = re.search(r'<section class="view(?: on)?" id="v-', html[start + 1:])
+        body = html[start:start + 1 + next_view.start()] if next_view else html[start:]
         assert f'href="#{child}"' in body, f'#v-{parent} has no link to #{child}'
 
 

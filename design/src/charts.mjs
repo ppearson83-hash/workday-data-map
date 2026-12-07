@@ -306,7 +306,7 @@ const prose = (v) => (Array.isArray(v) ? `<ul>${v.map((x) => `<li>${esc(x)}</li>
  *   found: what we saw (with the number). why: the risk or cost in plain words. todo: the next step.
  * why and todo are required. That is the definition of done for every module.
  */
-export function insight({ id: iid, status = 'info', title, found, why, todo, evidence, owner, effort, tags = [], headingLevel = 3 }) {
+export function insight({ id: iid, status = 'info', statusLabel, title, found, why, todo, evidence, owner, effort, tags = [], headingLevel = 3 }) {
   if (!title) throw new Error('design/insight: title is required');
   const missing = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
   if (missing(found)) throw new Error(`design/insight "${title}": "found" (what we saw) is required`);
@@ -316,7 +316,7 @@ export function insight({ id: iid, status = 'info', title, found, why, todo, evi
   const foot = [owner && `<span>Owner <b>${esc(owner)}</b></span>`, effort && `<span>Effort <b>${esc(effort)}</b></span>`,
     evidence && (evidence.href && safeHref(evidence.href) ? `<a href="${esc(evidence.href)}">${esc(evidence.label || 'Evidence')}</a>` : `<span>${esc(evidence.label || evidence)}</span>`)].filter(Boolean);
   return `<article class="ds-insight ds-insight--${esc(status)}">
-<div class="ds-insight__head">${badge(status)}${tags.filter(Boolean).map((t) => `<span class="ds-tag ds-tag--${esc(t)}">${esc(t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1))}</span>`).join('')}${iid ? `<span class="ds-insight__id">${esc(iid)}</span>` : ''}
+<div class="ds-insight__head">${badge(status, statusLabel)}${tags.filter(Boolean).map((t) => `<span class="ds-tag ds-tag--${esc(t)}">${esc(t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1))}</span>`).join('')}${iid ? `<span class="ds-insight__id">${esc(iid)}</span>` : ''}
 <${h} class="ds-insight__title">${esc(title)}</${h}></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part ds-insight__part--found"><span class="ds-insight__label">What we found</span>${prose(found)}</div>
@@ -333,7 +333,7 @@ export function checkRow(opts) {
   const { title, why, status = 'info', side = '' } = opts;
   const oneLine = Array.isArray(why) ? why[0] : why;
   return `<details class="ds-check"><summary><span class="ds-check__title">${esc(title)}<span class="ds-check__why">${esc(oneLine)}</span></span>
-<span class="ds-check__side">${side}${badge(status)}<svg class="ds-check__chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+<span class="ds-check__side">${side}${badge(status, opts.statusLabel)}<svg class="ds-check__chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
 ${insight({ ...opts, headingLevel: 4 })}</details>`;
 }
 
@@ -420,13 +420,13 @@ export function checkRowNode(doc, opts) {
 // One list of sections for every page: the explorer's two-row nav, the Worker pages' header and docs/BRAND.md.
 // Sections follow the job a person comes to do, not the module that does it. Each section opens on its own
 // "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
-export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
+export const BRAND = { name: 'Tenant Atlas', tagline: 'Explore Workday processes, understand the data behind them and plan changes to your tenant.' };
 export const SECTIONS = [
   { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'lineage', 'security', 'mydata', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
-  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
-  { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
-  { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
+  { id: 'build', label: 'Build', job: 'Design how work will run', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
+  { id: 'move', label: 'Move', job: 'Plan a migration', href: '/#move', views: ['move'] },
+  { id: 'platform', label: 'Platform', job: 'Understand the platform', href: '/#platform', views: ['platform', 'arch'] },
 ];
 // MAP-036: pages folded under a parent page. They keep their section and URL and are listed in Find a page and All
 // pages, but they have no entry of their own in the section drop-down or in row two: their parent view links to them.
@@ -443,7 +443,7 @@ export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?
 // can say it. Keys are explorer views (#<id>) or site paths. `keys` are extra words people search with.
 // `extras` are the things people look for that live inside a page (a map layer, a private sign-in page).
 export const PAGES = {
-  overview: { label: 'Overview', blurb: 'The data map in numbers, with what to look at first.', keys: 'home start summary' },
+  overview: { label: 'Overview', blurb: 'Find a Workday object, follow an invoice or explore a business area.', keys: 'home start summary' },
   map: { label: 'Data map', blurb: 'Every table as a street plan or a galaxy, with processes as transit lines.', keys: 'street plan galaxy universe city visual' },
   tables: { label: 'Tables', blurb: 'All 1,250 tables and their columns, relationships and APIs.', keys: 'columns fields schema catalogue' },
   processes: { label: 'Processes', blurb: 'Business processes by lifecycle stage, with the tables they touch.', keys: 'business process bp lifecycle steps approvals' },
@@ -472,7 +472,7 @@ export const EXTRAS = [
   { section: 'build', label: 'Role task calendar', href: '/#opmodel/calendar', blurb: 'Every team\'s recurring tasks, dated from your close, payroll and HR calendar, and joined into end-to-end cycles.', keys: 'calendar sop month end close payroll cut-off tasks schedule cycles swimlane bpmn sipoc raci apqc workflow' },
   { section: 'build', label: 'Work by persona, team or group', href: '/#opmodel/lenses', blurb: 'The same tasks by persona, team, security group or business role, from the year view down to each process step.', keys: 'lens persona payroll manager controller security group role department year drill down l1 l5 separation of duties' },
   { section: 'platform', label: 'Tenant connections', href: '/connections', blurb: 'Connect a Workday tenant for the live tools.', keys: 'connect sign in oauth credentials', private: true },
-  { section: 'platform', label: 'Design system', href: '/design/dist/example.html', blurb: 'Colours, type, charts and components every page uses.', keys: 'brand style tokens components' },
+  { section: 'platform', label: 'Design system', href: '/design/dist/example.html', blurb: 'Brand guidelines, page patterns, colours and type for Tenant Atlas.', keys: 'brand style tokens components' },
 ];
 /** Every page and extra, grouped by section, in menu order: [{ section, label, href, blurb, keys, private }]. */
 export function siteIndex({ base = '' } = {}) {
@@ -530,6 +530,8 @@ export const FOOTER_DATA_NOTE = {
 /** The footer every page ends with: what this is, that it is independent of Workday, and what data the page holds.
  *  local: true for a page that shows tenant data (signed in, or generated from a capture). */
 export function siteFooter({ base = '', local = false } = {}) {
-  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)} <a href="${esc(base + '/#sitemap')}">All pages</a></p>`
+  const jobs = SECTIONS.map(s => `<a href="${esc(base + s.href)}">${esc(s.job)}</a>`).join('');
+  return `<footer class="ds-site-footer"><div class="ds-footer-main"><div><b>${esc(BRAND.name)}</b><p>${esc(BRAND.tagline)}</p></div>`
+    + `<nav aria-label="Explore Tenant Atlas">${jobs}<a href="${esc(base + '/#sitemap')}">All pages</a></nav></div>`
     + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. ${esc(FOOTER_DATA_NOTE[local ? 'local' : 'public'])}</p></footer>`;
 }

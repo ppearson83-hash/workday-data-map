@@ -1,12 +1,12 @@
 // MAP-013: Security tab. #security/<domain> opens a domain.
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn } from './core.js';
+import { $, revealRecord, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn } from './core.js';
 
 async function initSecurity() {
   const kinds = await q(`select kind, count(distinct domain) n from dom group by 1 order by n desc`);
   $('#dkind').innerHTML += kinds.map(k => `<option value="${esc(k.kind)}">${esc(k.kind)} (${k.n})</option>`).join('');
   let tm; $('#dq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadDomList, 150); });
   $('#dkind').addEventListener('change', loadDomList);
-  $('#dlist').addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) return; if (r.dataset.g) openGroup(...r.dataset.g.split('|')); else location.hash = 'security/' + encodeURIComponent(r.dataset.d); });
+  $('#dlist').addEventListener('click', e => { const row = e.target.closest('button[data-g]'); if (row) openGroup(...row.dataset.g.split('|')); });
   await loadDomList();
 }
 async function loadDomList() {
@@ -14,7 +14,7 @@ async function loadDomList() {
     const t = `%${$('#dq').value.trim().toLowerCase()}%`;
     const rows = await q(`select group_name, area, group_type from sgroup where lower(group_name) like ? order by area, group_name`, [t]);
     $('#dcount').textContent = `${rows.length} security groups`;
-    $('#dlist').innerHTML = rows.map(r => `<div class="row" data-g="${esc(r.group_name)}|${esc(r.area)}"><span>${esc(r.group_name)}</span><small>${esc(r.area)}</small></div>`).join('');
+    $('#dlist').innerHTML = rows.map(r => `<button type="button" class="row" data-g="${esc(r.group_name)}|${esc(r.area)}"><span>${esc(r.group_name)}</span><small>${esc(r.area)}</small></button>`).join('');
     return;
   }
   if ($('#dkind').value === '__unmapped') {
@@ -24,13 +24,13 @@ async function loadDomList() {
     const rows = await q(`select domain, count(distinct table_name)::int t from dom anti join xwalk using (domain) where lower(domain) like ? group by 1 order by t desc, domain`, [t]);
     const [{n}] = await q(`select count(distinct domain)::int n from dom anti join xwalk using (domain)`);
     $('#dcount').textContent = `${rows.length} of ${n} domains with no target mapping · SQL: select distinct domain from dom anti join xwalk using (domain)`;
-    $('#dlist').innerHTML = rows.map(r => `<div class="row" data-d="${esc(r.domain)}"><span>${esc(r.domain)}</span><small>${r.t} tables</small></div>`).join('');
+    $('#dlist').innerHTML = rows.map(r => `<a href="#security/${encodeURIComponent(r.domain)}" class="row" data-d="${esc(r.domain)}"><span>${esc(r.domain)}</span><small>${r.t} tables</small></a>`).join('');
     return;
   }
   const text = `%${$('#dq').value.trim().toLowerCase()}%`, kind = $('#dkind').value;
   const rows = await q(`select domain, count(distinct table_name) t, count(column_name) c from dom where lower(domain) like ? and (? = '' or kind = ?) group by 1 order by t desc, domain limit 500`, [text, kind, kind]);
   $('#dcount').textContent = `${rows.length} domains`;
-  $('#dlist').innerHTML = rows.map(r => `<div class="row" data-d="${esc(r.domain)}"><span>${esc(r.domain)}</span><small>${r.t} tables</small></div>`).join('');
+  $('#dlist').innerHTML = rows.map(r => `<a href="#security/${encodeURIComponent(r.domain)}" class="row" data-d="${esc(r.domain)}"><span>${esc(r.domain)}</span><small>${r.t} tables</small></a>`).join('');
 }
 async function openDomain(d) {
   const tabs = await q(`select d.table_name, t.business_object, t.area, t.subarea, string_agg(d.column_name, ', ') filter (where d.level='column') secured_columns, bool_or(d.level='table') whole_table
@@ -39,6 +39,7 @@ async function openDomain(d) {
   $('#ddetail').innerHTML = `<h2>${esc(d)}</h2><div class="meta">${tabs.length} tables · ${Object.entries(areas).map(([a,n])=>`<span class="area-dot" style="background:${AREA_COLOR[a]}"></span>${a} ${n}`).join(' &nbsp; ')}</div>
     ${await targetMapping(d)}
     <h3>Tables it secures</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink, secured_columns: v => `<span class="mono">${esc(v||'')}</span>`})}</div>`;
+  revealRecord($('#ddetail'));
 }
 
 // MAP-012: the domain's sensitivity class in the target schema and the roles that may read or change it (SEC-004, SEC-005).
@@ -66,6 +67,7 @@ async function openGroup(g, area) {
     <p class="desc">${esc(r.typical_processes)}</p>
     <h3>Processes this group initiates or approves (${procs.length})</h3>
     <div class="tablewrap">${dataTable(procs, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
+  revealRecord($('#ddetail'));
 }
 
 registerView({ id: 'security', init: initSecurity, route: arg => { if (arg) openDomain(arg); } });

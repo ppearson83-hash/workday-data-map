@@ -7,6 +7,7 @@ test('overview shows area cards and the most connected tables', async ({ page })
   expect(n).toBeGreaterThan(15_000);
   await expect(page.locator('#areas .card')).toHaveCount(6);
   for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#areas .card h3', { hasText: area })).toBeVisible();
+  await page.getByText('Catalogue coverage and connections', { exact: true }).click();
   await expect(page.locator('#hubs tbody tr').nth(5)).toBeVisible();
   // shared design system: insights with why and what to do, and charts with a takeaway
   await expect(page.locator('#ovinsights .ds-insight')).toHaveCount(2);
@@ -16,6 +17,7 @@ test('overview shows area cards and the most connected tables', async ({ page })
 
 test('tables tab searches and opens a table with its columns', async ({ page }) => {
   await openExplorer(page);
+  await page.getByRole('link', { name: /Projects & Resourcing/ }).click();
   await page.locator('#nav button[data-v="tables"]').click();
   await expect(page.locator('#v-tables')).toBeVisible();
   await expect(page.locator('#tcount')).toHaveText('400+ tables');
@@ -33,7 +35,7 @@ test('tables tab searches and opens a table with its columns', async ({ page }) 
 
 test('processes tab lists HR, Finance and PSA processes and opens one', async ({ page }) => {
   await openExplorer(page);
-  await page.locator('#nav button[data-v="processes"]').click();
+  await page.getByRole('link', { name: /Explore business processes/ }).click();
   const count = async () => Number((await page.locator('#pcount').textContent()).match(/^(\d+)/)[1]);
   await expect(page.locator('#pcount')).toHaveText(/^\d+ processes$/);
   const all = await count();
@@ -81,6 +83,7 @@ test('MAP-023: a Finance process with no documented approver says why instead of
 
 test('security tab lists domains and security groups', async ({ page }) => {
   await openExplorer(page);
+  await page.getByRole('link', { name: /Explore the data map/ }).click();
   await page.locator('#nav button[data-v="security"]').click();
   await expect(page.locator('#dlist .row').first()).toBeVisible();
   const dom = await page.locator('#dlist .row').first().getAttribute('data-d');
@@ -251,7 +254,7 @@ test('needs no DuckDB extension host: loads with extensions.duckdb.org blocked',
 
 test('map tab draws the whole map, searches, and zooms from districts down to columns', async ({ page }) => {
   await openExplorer(page);
-  await page.locator('#nav button[data-v="map"]').click();
+  await page.getByRole('link', { name: /Explore the data map/ }).click();
   await expect(page.locator('#v-map canvas')).toBeVisible();
   await expect(page.locator('#mcrumbs')).toContainText('Whole map');
   const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
@@ -293,7 +296,7 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
 
 test('MAP-040: the underground holds the ways in, most open first, linked up to the buildings', async ({ page }) => {
   await openExplorer(page);
-  await page.locator('#nav button[data-v="map"]').click();
+  await page.getByRole('link', { name: /Explore the data map/ }).click();
   const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
   await expect.poll(async () => (await state()).underground).toBeGreaterThan(50);
   expect((await state()).levels).toEqual(['Public REST APIs', 'Public SOAP web services', 'Reports and delivered connectors', 'Custom builds', 'Implementer-only services']);

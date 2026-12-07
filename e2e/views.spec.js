@@ -99,7 +99,8 @@ test('sections: each opens its overview, lists its modules and hides other secti
   await expect(page.locator('#v-move .ds-module[data-id="migrate"]')).toBeVisible();
   await page.locator('#sections button[data-s="map"]').click();
   await expect(page).toHaveURL(/#overview$/);
-  await expect(page.locator('#nav button[data-v="tables"]')).toBeVisible();
+  await expect(page.locator('#rail')).toBeHidden();
+  await expect(page.getByRole('link', { name: /Explore the data map/ })).toBeVisible();
   await expect(page.locator('.ds-site-footer')).toContainText('not affiliated');
   // arch.js adds its own tab in Platform; the process map is folded under Processes (MAP-036) and has none
   await expect(page.locator('#nav button[data-v="flows"]')).toHaveCount(0);
@@ -117,7 +118,7 @@ test('section overviews render without waiting for the data', async ({ page }) =
 });
 
 test('MAP-036: the Map rail shows seven pages; folded pages sit under their parent', async ({ page }) => {
-  await openExplorer(page);
+  await openExplorer(page, 'map');
   // NAV-002: seven pages in the rail, each folded page indented under its parent, then the section's extra links
   await expect(page.locator('#nav button[data-v]:visible')).toHaveCount(7);
   await expect(page.locator('#nav .rail-subs[data-parent="processes"] a')).toHaveText(['Process map', 'Task cards', 'Money trail']);
@@ -162,7 +163,7 @@ test('a selected table, process, domain and check survive a reload', async ({ pa
 });
 
 test('a new view needs one file and one registry line: the core adds its tab and section', async ({ page }) => {
-  await openExplorer(page);
+  await openExplorer(page, 'map');
   await page.evaluate(async () => {
     const { registerView, q } = await import('/explorer/core.js');
     registerView({ id: 'stubview', label: 'Stub', route: async () => {
@@ -341,12 +342,15 @@ test('on this page and previous/next', async ({ page }) => {
   await expect(page).toHaveURL(/#opmodel$/);
   await expect(page.locator('#' + target)).toBeFocused();
   await expect(page.locator('#toclist a').nth(2)).toHaveAttribute('aria-current', 'true');
-  // Previous and next: Blueprint before, Industry models after, then across into the next section
-  await expect(page.locator('#pager a.prev')).toHaveAttribute('href', '#blueprint');
-  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#industry');
-  await openExplorer(page, 'industry');
+  // Continue from responsibility to timing and then to tasks by role.
+  await page.locator('#pager a.next').click();
+  await expect(page).toHaveURL(/#opmodel\/calendar$/);
+  await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#opmodel/lenses');
+  await openExplorer(page, 'move');
+  await page.getByRole('link', { name: 'Review migration coverage' }).click();
+  await expect(page.locator('#covmore')).toHaveAttribute('open', '');
+  await expect(page.locator('#covmig')).toBeFocused();
   await expect(page.locator('#pager a.next')).toHaveAttribute('href', '#move');
-  await expect(page.locator('#pager a.next')).toContainText('Move overview');
   // A view that switches its own tabs (Blueprint hides panes) gets a list of what is now showing
   await openExplorer(page, 'blueprint');
   const before = await page.locator('#toclist a').allTextContents();
@@ -369,4 +373,103 @@ test('on this page and previous/next', async ({ page }) => {
   await expect(toc).not.toHaveAttribute('open', '');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+test('global Find opens an expense report process by name or approval intent', async ({ page }) => {
+  await openExplorer(page);
+  const find = page.getByRole('button', { name: 'Find a Workday object or process' });
+  await find.focus();
+  await page.keyboard.press('Enter');
+  const input = page.locator('#findq');
+  for (const query of ['Expense Report Event', 'expense report approval']) {
+    await input.fill(query);
+    await expect(page.locator('#findlist a.sel')).toHaveAttribute('href', '#processes/expense_report_event');
+    await expect(page.locator('#findlist a.sel')).toContainText('Process');
+  }
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#processes\/expense_report_event$/);
+  const table = page.locator('#pdetail a[href="#tables/expense_report"]').first();
+  await expect(table).toBeVisible();
+  await table.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Expense Report', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(table).toBeVisible();
+});
+
+test('overview sub-area is a keyboard link with a reloadable filter', async ({ page }) => {
+  await openExplorer(page);
+  const link = page.locator('#areas').getByRole('link', { name: /Projects & Resourcing/ });
+  await link.focus();
+  await page.keyboard.press('Enter');
+  const areas = page.locator('#tarea');
+  await expect(areas).toHaveValue('PSA|Projects & Resourcing');
+  await page.reload();
+  await expect(areas).toHaveValue('PSA|Projects & Resourcing');
+});
+
+test('a phone user can open an invoice result from the keyboard and read its fields', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'tables');
+  await page.getByRole('searchbox', { name: 'Search tables, fields and descriptions' }).fill('customer_invoice_line');
+  const result = page.locator('#tlist a[data-t="customer_invoice_line"]');
+  await result.focus();
+  await result.press('Enter');
+  const heading = page.locator('#tdetail h2');
+  await expect(heading).toHaveText('Customer Invoice Line');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
+test('tenant health opens on a report and a finding leads to its definition', async ({ page }) => {
+  await openExplorer(page, 'check');
+  const report = page.locator('#v-check');
+  await expect(report.locator('.ds-score__value')).toHaveText('635');
+  await report.getByRole('button', { name: 'Amber', exact: true }).click();
+  const match = report.locator('[data-sample-list] details:visible');
+  await expect(match).toHaveCount(1);
+  await match.locator('summary').press('Enter');
+  await match.getByRole('link', { name: 'See check definition' }).click();
+  await expect(page).toHaveURL(/#health\/HC-C-002$/);
+  await expect(page.locator('#hdetail')).toContainText('HC-C-002');
+});
+
+test('a starter missing from payroll can be traced back to the same journey stage', async ({ page }) => {
+  await page.goto('/#opmodel/task:onboarding');
+  const journey = page.locator('.journey');
+  await journey.getByRole('navigation', { name: 'Journey stages' }).getByRole('link', { name: /Set up pay/ }).click();
+  await journey.getByText('What if it fails?', { exact: true }).click();
+  await expect(journey.locator('.journey-exception')).toContainText('Recovery owner: Payroll administrator');
+  await expect(journey.locator('.journey-rows')).toContainText('receiving payroll register');
+  await journey.getByText('Systems, process and evidence links').click();
+  await journey.getByRole('link', { name: 'Integration runs and monitoring SOP' }).click();
+  await page.getByRole('link', { name: 'Return to Set up pay' }).click();
+  await expect(journey.locator('[aria-current="step"]')).toContainText('Set up pay');
+});
+
+test('a signed deal with a staffing gap returns to Sales and the project baseline', async ({ page }) => {
+  await page.goto('/#build');
+  await page.getByRole('link', { name: 'From opportunity to an authorised, staffed start' }).click();
+  const journey = page.locator('.journey');
+  await journey.getByRole('navigation', { name: 'Journey stages' }).getByRole('link', { name: /Confirm staffing/ }).click();
+  await journey.getByText('What if it fails?', { exact: true }).click();
+  await expect(journey.locator('.journey-exception')).toContainText('Recovery owner: Resource manager');
+  await journey.locator('.journey-next').getByRole('link', { name: 'Review a commercial change' }).click();
+  await journey.locator('.journey-next').getByRole('link', { name: 'Create the project' }).click();
+  await expect(journey.locator('[aria-current="step"]')).toContainText('Create the project');
+});
+
+
+test('early-start authority can expire or convert to a contracted baseline', async ({ page }) => {
+  await page.goto('/#opmodel/journey:delivery:project');
+  const detail = page.locator('.journey-detail');
+  await detail.getByRole('link', { name: 'approved work at risk', exact: true }).click();
+  await expect(detail.getByRole('heading')).toHaveText('Assess work at risk');
+  await detail.getByText('What if it fails?', { exact: true }).click();
+  await expect(detail.locator('.journey-exception')).toContainText('remaining £1,000');
+  await detail.locator('.journey-next').getByRole('link', { name: 'Hold or stop work' }).click();
+  await expect(detail.getByRole('heading')).toHaveText('Hold or stop work');
+  await detail.locator('.journey-next').getByRole('link', { name: 'Check contractual authority' }).click();
+  await detail.locator('.journey-next').getByRole('link', { name: 'Create the project' }).click();
+  await expect(detail).toContainText('reconciles existing actuals and bookings');
 });

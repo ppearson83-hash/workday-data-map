@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design system reference</title>
+<title>Brand and page patterns · Tenant Atlas</title>
 <meta name="description" content="Reference page for the shared design system: tokens, charts and the insight pattern. All numbers on this page are made up.">
 <link rel="stylesheet" href="../../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="./design.css">
@@ -17,60 +17,33 @@
   .type-scale { display: flex; flex-direction: column; gap: 10px; }
   .type-scale div { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   .type-scale code { min-width: 96px; }
-  .hero-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: stretch; }
-  @media (max-width: 760px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body class="ds">
-<header class="ds-topbar">
-  <div class="ds-topbar__inner">
-    <a class="ds-brand" href="/#overview"><span class="ds-brand__mark" aria-hidden="true"></span>Tenant Atlas</a>
-    <nav class="ds-nav" aria-label="Sections">
-      <a href="#health" aria-current="page">Health example</a>
-      <a href="#charts">Charts</a>
-      <a href="#foundations">Foundations</a>
-    </nav>
-    <button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>
-  </div>
-</header>
+<header class="ds-topbar"><div class="ds-topbar__inner"><a class="ds-brand" href="/#overview"><svg class="ds-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="ds-mark__tile" x="0" y="0" width="24" height="24" rx="6"/><g class="ds-mark__dots"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></g><path class="ds-mark__route" d="M6 18 L12 12 L18 12 L18 6"/><circle class="ds-mark__pin" cx="18" cy="6" r="2.6"/></svg><span>Tenant Atlas</span></a><span class="ds-crumb"><a href="/#platform">Platform</a><span aria-hidden="true">/</span>Brand and page patterns</span><nav class="ds-nav ds-nav--sections" aria-label="Sections"><span class="ds-secwrap"><a class="ds-sec ds-sec--map" href="/#overview">Map</a><div class="ds-menu" data-menu="map"><p class="ds-menu__job">Understand Workday</p><ul><li><a href="/#overview" data-v="overview"><span class="ds-menu__label">Overview</span><span class="ds-menu__blurb">Find a Workday object, follow an invoice or explore a business area.</span></a></li><li><a href="/#map" data-v="map"><span class="ds-menu__label">Data map</span><span class="ds-menu__blurb">Every table as a street plan or a galaxy, with processes as transit lines.</span></a></li><li><a href="/#tables" data-v="tables"><span class="ds-menu__label">Tables</span><span class="ds-menu__blurb">All 1,250 tables and their columns, relationships and APIs.</span></a></li><li><a href="/#processes" data-v="processes"><span class="ds-menu__label">Processes</span><span class="ds-menu__blurb">Business processes by lifecycle stage, with the tables they touch.</span></a></li><li><a href="/#security" data-v="security"><span class="ds-menu__label">Security</span><span class="ds-menu__blurb">Security domains and groups, and who can see which tables.</span></a></li><li><a href="/#integrations" data-v="integrations"><span class="ds-menu__label">Integration types</span><span class="ds-menu__blurb">Each kind of Workday integration, how to spot it and what it maps to.</span></a></li><li><a href="/#sql" data-v="sql"><span class="ds-menu__label">SQL</span><span class="ds-menu__blurb">Query the map in SQL, or ask in plain English.</span></a></li><li><a href="/#integrations/apps"><span class="ds-menu__label">Apps built on Workday</span><span class="ds-menu__blurb">Extend and integration apps, the operations they call and the tables they reach.</span></a></li><li><a href="/#map/underground"><span class="ds-menu__label">Underground</span><span class="ds-menu__blurb">The map layer under the streets: APIs, connectors and services by access level.</span></a></li></ul></div></span><span class="ds-secwrap"><a class="ds-sec ds-sec--check" href="/#check">Check</a><div class="ds-menu" data-menu="check"><p class="ds-menu__job">Assess a tenant</p><ul><li><a href="/#check" data-v="check"><span class="ds-menu__label">Overview</span><span class="ds-menu__blurb">What Check does: read a tenant and say what is healthy and risky.</span></a></li><li><a href="/#health" data-v="health"><span class="ds-menu__label">Health checks</span><span class="ds-menu__blurb">The catalogue of checks a tenant health run makes.</span></a></li><li><a href="/health"><span class="ds-menu__label">Run checks on your tenant <span class="ds-menu__lock">Sign-in</span></span><span class="ds-menu__blurb">Sign in and check a tenant. Results stay private to you.</span></a></li></ul></div></span><span class="ds-secwrap"><a class="ds-sec ds-sec--build" href="/#build">Build</a><div class="ds-menu" data-menu="build"><p class="ds-menu__job">Design how work will run</p><ul><li><a href="/#build" data-v="build"><span class="ds-menu__label">Overview</span><span class="ds-menu__blurb">What Build does: blueprints for a free-to-run replacement.</span></a></li><li><a href="/#blueprint" data-v="blueprint"><span class="ds-menu__label">Blueprint</span><span class="ds-menu__blurb">The HR, Finance and PSA target schema built from the map.</span></a></li><li><a href="/#opmodel" data-v="opmodel"><span class="ds-menu__label">Operating model</span><span class="ds-menu__blurb">Which teams and agents run each process, and how much is automated.</span></a></li><li><a href="/#industry" data-v="industry"><span class="ds-menu__label">Industry models</span><span class="ds-menu__blurb">Which financial data model fits each industry: eight decisions, signature accounts, worktags and recipe cards.</span></a></li><li><a href="/#opmodel/calendar"><span class="ds-menu__label">Role task calendar</span><span class="ds-menu__blurb">Every team&#39;s recurring tasks, dated from your close, payroll and HR calendar, and joined into end-to-end cycles.</span></a></li><li><a href="/#opmodel/lenses"><span class="ds-menu__label">Work by persona, team or group</span><span class="ds-menu__blurb">The same tasks by persona, team, security group or business role, from the year view down to each process step.</span></a></li></ul></div></span><span class="ds-secwrap"><a class="ds-sec ds-sec--move" href="/#move">Move</a><div class="ds-menu" data-menu="move"><p class="ds-menu__job">Plan a migration</p><ul><li><a href="/#move" data-v="move"><span class="ds-menu__label">Overview</span><span class="ds-menu__blurb">What Move does: leave Workday with your data and processes.</span></a></li></ul></div></span><span class="ds-secwrap"><a class="ds-sec ds-sec--platform" href="/#platform" aria-current="true">Platform</a><div class="ds-menu" data-menu="platform"><p class="ds-menu__job">Understand the platform</p><ul><li><a href="/#platform" data-v="platform"><span class="ds-menu__label">Overview</span><span class="ds-menu__blurb">How the pieces fit, how agents connect and how sign-in works.</span></a></li><li><a href="/#arch" data-v="arch"><span class="ds-menu__label">Architecture</span><span class="ds-menu__blurb">Every module, how they connect and which AI models they use.</span></a></li><li><a href="/connections"><span class="ds-menu__label">Tenant connections <span class="ds-menu__lock">Sign-in</span></span><span class="ds-menu__blurb">Connect a Workday tenant for the live tools.</span></a></li><li><a href="/design/dist/example.html"><span class="ds-menu__label">Design system</span><span class="ds-menu__blurb">Brand guidelines, page patterns, colours and type for Tenant Atlas.</span></a></li></ul></div></span></nav><button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button></div></header>
 
 <main class="ds-page">
   <section class="ds-hero">
-    <span class="ds-eyebrow">Design system · reference page</span>
-    <h1 class="ds-title">Insight first, then the data</h1>
-    <p class="ds-lede">Every page leads with what we found, why it matters and what to do. Charts back the story up. The numbers below are made up to show the components.</p>
+    <span class="ds-eyebrow">Platform · Design system</span>
+    <h1 class="ds-title">Tenant Atlas brand and page patterns</h1>
+    <p class="ds-lede">Design for the consultant answering a Workday question with a process owner. Give them a clear way in, evidence they can explain and a useful next action.</p>
     <p class="ds-meta">Sample data · not from any tenant</p>
   </section>
 
-  <!-- 1. A tenant-health style page built only from the shared components -->
-  <section class="ds-section" id="health" aria-labelledby="h-health">
-    <div class="ds-section__head"><h2 id="h-health">Tenant health at a glance</h2><p>Example of a module page.</p></div>
-    <div class="hero-grid">
-      <div class="ds-card" id="score"></div>
-      <div class="ds-stack">
-        <div class="ds-grid ds-grid--stats" id="stats"></div>
-        <div class="ds-card" id="checks-split"></div>
-      </div>
+  <section class="ds-section" id="patterns" aria-labelledby="h-patterns">
+    <h2 id="h-patterns">Choose a pattern for the job</h2>
+    <div class="ds-grid ds-grid--2">
+      <article class="ds-card"><h3>Guide someone through a process</h3><p>Start with a familiar example. Let the visitor select one step, see its source and follow it into a record.</p><a href="/#lineage">Follow an invoice</a></article>
+      <article class="ds-card"><h3>Help someone find a record</h3><p>Keep the introduction short so search and filters are easy to reach. Explain the selected record alongside the results.</p><a href="/#tables">Find a Workday table</a></article>
+      <article class="ds-card"><h3>Support a decision</h3><p>Show what a check measures, why it matters and what the owner can do. Identify private actions before sign-in.</p><a href="/#check">Explore the tenant health report</a></article>
+      <article class="ds-card"><h3>Show a handover</h3><p>Keep dates, tasks and owners together. Link the cycle to the work each person needs to do.</p><a href="/#opmodel/calendar">Explore the role task calendar</a></article>
     </div>
   </section>
 
-  <section class="ds-section" aria-labelledby="h-top">
-    <div class="ds-section__head"><h2 id="h-top">Fix these first</h2><p>Ranked by risk. Each one says why it matters.</p></div>
-    <div class="ds-stack" id="insights"></div>
-  </section>
+  <nav class="ds-row" aria-label="Design reference"><a href="#health">Health example</a><a href="#charts">Charts</a><a href="#foundations">Foundations</a></nav>
 
-  <section class="ds-section" aria-labelledby="h-all">
-    <div class="ds-section__head">
-      <h2 id="h-all">All checks</h2>
-      <div class="ds-segmented" role="group" aria-label="Filter checks">
-        <button type="button" value="all" aria-pressed="true">All</button>
-        <button type="button" value="critical" aria-pressed="false">Critical</button>
-        <button type="button" value="warning" aria-pressed="false">Warning</button>
-        <button type="button" value="good" aria-pressed="false">Passed</button>
-      </div>
-    </div>
-    <div class="ds-checklist" id="checklist"></div>
-  </section>
+  <div id="health"></div>
+  <p><a href="/#check">Open tenant health</a></p>
 
   <!-- 2. Chart gallery -->
   <section class="ds-section" id="charts" aria-labelledby="h-charts">
@@ -112,8 +85,8 @@
     </div>
   </section>
 
-  <footer class="ds-footer">Shared design system, <code>design/</code>. Usage: <code>design/README.md</code>.</footer>
 </main>
+<footer class="ds-site-footer"><div class="ds-footer-main"><div><b>Tenant Atlas</b><p>Explore Workday processes, understand the data behind them and plan changes to your tenant.</p></div><nav aria-label="Explore Tenant Atlas"><a href="/#overview">Understand Workday</a><a href="/#check">Assess a tenant</a><a href="/#build">Design how work will run</a><a href="/#move">Plan a migration</a><a href="/#platform">Understand the platform</a><a href="/#sitemap">All pages</a></nav></div><p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer&#39;s tenant data.</p></footer>
 
 <script type="module" src="./example.mjs"></script>
 </body>

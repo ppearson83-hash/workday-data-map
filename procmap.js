@@ -1,3 +1,5 @@
+import { workshopPage } from './explorer/view-process-workshops.js';
+import { LANDSCAPES, landscapeForChain, chainExchanges } from './explorer/view-business-systems.js';
 // Process map tab: L1 value chains > L2 process groups > L3 business processes > L4 BPMN-style swimlanes > L5 task cards.
 // Self-registering: adds its own nav button, view and styles, so app.js and index.html only load it.
 // Data: data/process_model.json (pipeline/process_model.py). Public, tenant-free: lanes are standard security group names.
@@ -90,7 +92,7 @@ function setup() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   // MAP-036: the process map is folded under Processes (no tab of its own); Processes links to it.
   const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-flows';
-  sec.innerHTML = `<div class="pm-top"><div class="pm-crumbs" id="pm-crumbs"></div>
+  sec.innerHTML = `<h1 class="ds-sr">Explore the business process map</h1><div class="pm-top"><div class="pm-crumbs" id="pm-crumbs"></div>
     <input class="pm-search" id="pm-q" list="pm-dl" placeholder="Jump to a business process…" aria-label="Find a business process"><datalist id="pm-dl"></datalist></div>
     <div id="pm-body"><p class="pm-sub">Loading process model…</p></div>`;
   $('main').appendChild(sec);
@@ -118,15 +120,44 @@ async function fetchModel() {
   $('#pm-dl').innerHTML = M.bps.map(b => `<option value="${esc(b.name)}">${esc(byL1[b.l1]?.name)} · ${esc(byL2[b.l2]?.name)}</option>`).join('');
 }
 
+let workshopLoad;
+async function loadWorkshops() {
+  const response = await fetch('architecture/process-workshops.json');
+  if (!response.ok) throw new Error('Workshop material could not be loaded (HTTP ' + response.status + ')');
+  return response.json();
+}
+
 async function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h.startsWith('flows')) return;
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-flows'));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === 'processes'));
   try { await load(); } catch (e) { $('#pm-body').innerHTML = `<p class="pm-sub">Couldn't load the process model (${esc(e.message)}). Reload the page to try again.</p>`; return; }
+  if (decodeURIComponent(location.hash.slice(1)) !== h) return;
   const arg = h.split('/')[1] || '';
   const [kind, id, step] = arg.split(':');
   const body = $('#pm-body');
+  if (kind === 'workshop') {
+    let rooms;
+    try {
+      rooms = await (workshopLoad ||= loadWorkshops().catch(error => { workshopLoad = null; throw error; }));
+    } catch (error) {
+      if (decodeURIComponent(location.hash.slice(1)) === h) body.innerHTML = `<p>${esc(error.message)}. Reload to try again.</p>`;
+      return;
+    }
+    if (decodeURIComponent(location.hash.slice(1)) !== h) return;
+    const stepId = arg.split(':')[3];
+    const parts = [['', 'Process workshops', byL1[id] ? 'workshop' : null]];
+    if (byL1[id]) parts.push(['L1', byL1[id].name, byBp[step]?.l1 === id ? 'workshop:' + id : null]);
+    if (byBp[step]?.l1 === id && byL1[id]) parts.push(['L3', byBp[step].name, null]);
+    crumbs(parts);
+    body.innerHTML = workshopPage(rooms, M, id, step, stepId);
+    const target = stepId && document.getElementById('ws-step-' + stepId);
+    (target || body).scrollIntoView({block: 'start'});
+    return;
+  }
+  if (kind === 'systems') return renderSystems(body, id);
+  if (kind === 'integrations') return renderIntegrations(body);
   if (kind === 'l1' && byL1[id]) return renderL1(body, byL1[id]);
   if (kind === 'l2' && byL2[id]) return renderL2(body, byL2[id]);
   if (kind === 'bp' && byBp[id]) return renderBP(body, byBp[id], step);
@@ -134,8 +165,8 @@ async function route() {
 }
 const go = h => { location.hash = 'flows/' + h; };
 function crumbs(parts) {
-  $('#pm-crumbs').innerHTML = [`<a data-h="">All value chains</a>`, ...parts.map(([lv, name, h]) =>
-    h != null ? `<a data-h="${esc(h)}"><span class="pm-lv">${lv}</span>${esc(name)}</a>` : `<span><span class="pm-lv">${lv}</span><b>${esc(name)}</b></span>`)]
+  $('#pm-crumbs').innerHTML = [`<a href="#flows" data-h="">All value chains</a>`, ...parts.map(([lv, name, h]) =>
+    h != null ? `<a href="#flows/${esc(h)}" data-h="${esc(h)}"><span class="pm-lv">${lv}</span>${esc(name)}</a>` : `<span><span class="pm-lv">${lv}</span><b>${esc(name)}</b></span>`)]
     .join('<span class="sep">›</span>');
   $('#pm-crumbs').querySelectorAll('a').forEach(a => a.onclick = () => go(a.dataset.h));
 }
@@ -173,6 +204,117 @@ const tspans = (lines, x, y, lh = 14) => lines.map((l, i) => `<tspan x="${x}" y=
 
 /* ------------------------------------------------------------------ L0: architecture map */
 const CHAIN_ORDER = ['p2perf', 'h2r', 'p2p', 'p2pr', 'q2c', 'a2r', 'r2r'];
+function solutionExamples(selected) {
+  const evidence = LANDSCAPES[selected].evidence;
+  if (evidence) return `<h3>Software examples and sources</h3><div class="ds-grid ds-grid--2">${evidence.map(([name, summary, url]) =>
+    `<article class="ds-card"><h4>${esc(name)}</h4><p>${esc(summary)}</p><a href="${esc(url)}">Read the ${esc(name)} documentation</a></article>`).join('')}</div>`;
+  if (selected === 'payroll') return `<h3>Payroll solution examples</h3><p>Workday Payroll can calculate pay in a supported country. Another deployment keeps HR in Workday and uses an external provider such as ADP or CloudPay. Confirm the country, payroll engine and connector in your architecture. <a href="https://www.workday.com/en-gb/products/payroll/global-payroll.html">Workday global payroll</a> · <a href="https://forms.workday.com/content/dam/web/en-us/documents/datasheets/workday-global-payroll.pdf">Partner coverage</a></p>`;
+  return `<div class="ds-card"><h3>Where CRM and PSA overlap</h3>
+    <p><b>Before signature · CRM → PSA → CRM and CPQ.</b> Sales supplies scope and timing. Delivery returns a feasible team, start date and cost. A change to the promise goes back through estimating and pricing.</p>
+    <p><b>During delivery · PSA → CRM → PSA.</b> The project manager flags a delay, scope change or expansion. The account owner updates the opportunity. An approved change returns to PSA as a revised project baseline.</p>
+    <p><b>Finance hand-off.</b> PSA owns approved delivery actuals in this example. Billing applies the contract terms, and Finance owns the posted invoice and journal.</p></div>
+    <h3>Commercial software examples</h3><p class="ds-meta">Published product capabilities. Select the system of record, integration method and direction for each field during design.</p>
+    <div class="ds-grid ds-grid--2">
+      <article class="ds-card"><h4>Salesforce and Certinia</h4><p>Build a services estimate from the Salesforce opportunity and use its detail in a Certinia PSA project. Certinia documents an integration with Salesforce CPQ for working on estimates alongside quotes.</p><a href="https://help.certinia.com/main/2025.1/Content/ServicesEstimator/Overview.htm">Certinia Services Estimator</a></article>
+      <article class="ds-card"><h4>Workday Services CPQ and Workday PSA</h4><p>Services CPQ connects opportunity data from CRM with services quoting. Workday PSA covers project planning, resources, time, expenses and project billing.</p><a href="https://www.workday.com/en-gb/products/professional-services-automation/overview.html">Workday PSA capabilities</a></article>
+      <article class="ds-card"><h4>Dynamics 365 Sales and Project Operations</h4><p>Project Operations extends the Sales opportunity. A project quote can become a project contract for delivery. Project actuals can feed Finance through the ERP integration.</p><a href="https://learn.microsoft.com/en-us/dynamics365/project-operations/sales/manage-project-based-opportunities">Microsoft opportunity flow</a><a href="https://learn.microsoft.com/en-us/dynamics365/project-operations/environment/resource-dual-write-estimates-actuals">Estimates and actuals</a></article>
+      <article class="ds-card"><h4>Salesforce Agentforce Revenue Management</h4><p>A commercial quoting option with CPQ capabilities. Assign a separate owner for the delivery estimate and confirm how the approved quote reaches the project baseline.</p><a href="https://www.salesforce.com/sales/revenue-lifecycle-management/pricing">Salesforce CPQ capabilities</a></article>
+    </div>`;
+}
+
+function architectureIndex(body) {
+  crumbs([['', 'Business systems architecture', null]]);
+  body.innerHTML = `<header class="ds-page-intro"><h2 class="pm-h">Business systems architecture</h2>
+    <p>Choose a value chain to see which systems own the work, what they exchange and who confirms the outcome.</p></header>
+    <p><a href="#flows/workshop">See the role workshops and proposed hand-offs</a></p>
+    <div class="ds-grid ds-grid--2">${CHAIN_ORDER.map(id => {
+      const key = landscapeForChain[id], model = LANDSCAPES[key];
+      return `<article class="ds-card"><h3><a href="#flows/systems:${key}">${esc(byL1[id].name)}</a></h3>
+        <p>${esc(model.label)}</p><p class="ds-meta">${esc(model.stages.join(' → '))}</p>
+        ${id === 'h2r' ? '<a href="#flows/systems:payroll">Follow payroll through to payment</a>' : ''}</article>`;
+    }).join('')}</div>
+    <h3>How the chains connect</h3><div class="ds-table-wrap"><table class="ds-table">
+    <thead><tr><th>From</th><th>What crosses the boundary</th><th>To</th></tr></thead><tbody>
+    ${chainExchanges.map(([from, to, data]) => `<tr><td>${systemLink(from)}</td><td>${esc(data)}</td><td>${systemLink(to)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <section><h3>Where industry changes the picture</h3><p>The seven chains follow this Workday catalogue. APQC offers a broader process taxonomy and industry-specific variants. Microsoft also distinguishes prospecting, customer service, manufacturing and distribution as end-to-end processes.</p>
+    <p><a href="https://www.apqc.org/process-frameworks">APQC process frameworks</a> · <a href="https://learn.microsoft.com/en-us/dynamics365/guidance/business-processes/">Microsoft business process catalogue</a></p>
+    <ul><li><b>Professional services.</b> Start with the <a href="#flows/systems:revenue">sales and delivery loop</a>. Test how an estimate becomes a staffing request and how a change to scope returns to the account team.</li>
+    <li><b>Financial services.</b> The product ledger sits upstream of Finance. For a bank, trace lending and deposit events to the ledger. For an insurer, trace premiums and claim payments. <a href="https://www.temenos.com/press_release/temenos-launches-composable-retail-deposits-and-composable-retail-lending-to-enable-progressive-core-modernization/">Temenos lending and deposits</a> · <a href="https://docs.guidewire.com/cloud/is/202603/cloudapibf/cloudAPI/Framework/activities.html">Guidewire policy, billing and claims</a> · <a href="#industry">Industry finance models</a></li>
+    <li><b>Service and product businesses.</b> Map customer cases into service delivery and disputed invoices. For physical goods, add production, warehouse fulfilment and inventory movements between order and billing. <a href="https://learn.microsoft.com/en-us/dynamics365/guidance/business-processes/case-to-resolution-overview">Case to resolution</a> · <a href="https://learn.microsoft.com/en-us/dynamics365/guidance/business-processes/inventory-to-deliver-overview">Inventory to deliver</a></li></ul></section>
+    <section><h3>From a reference flow to an integration run</h3><p>For each exchange, record the sending and receiving applications, business key, event or schedule, and accountable owner. A payroll file might run at cut-off while a hire triggers provisioning. Match the receiving acknowledgement to the originating record and give rejected items an owner.</p>
+      <p><a href="#flows/integrations">Explore mapped integration steps and the monitoring SOP</a> · <a href="https://learn.microsoft.com/en-us/azure/architecture/integration/integration-start-here">Microsoft integration architecture patterns</a></p></section>`;
+}
+
+function systemLink(key) {
+  return `<a href="#flows/systems:${esc(key)}">${esc(LANDSCAPES[key].label)}</a>`;
+}
+
+function renderSystems(body, selected) {
+  if (!Object.hasOwn(LANDSCAPES, selected)) return architectureIndex(body);
+  const model = LANDSCAPES[selected];
+  const chain = byL1[Object.keys(landscapeForChain).find(id => landscapeForChain[id] === selected) || 'h2r'];
+  crumbs([['', 'Business systems architecture', 'systems'], ['', model.label, null]]);
+  const columns = model.stages ? model.stages.map(s => [s]) : [model.sources, [model.core], model.destinations];
+  const diagram = columns.map((group, i) => `<li><div>${group.map(system => `<strong>${esc(system)}</strong>`).join('')}</div>
+    ${i < columns.length - 1 ? '<span aria-hidden="true">→</span>' : ''}</li>`).join('');
+  body.innerHTML = `<header class="ds-page-intro"><h2 class="pm-h">Business systems architecture</h2>
+    <p>Follow a business hand-off across applications, then open the related Workday process or operating procedure.</p></header>
+    <nav class="ds-row" aria-label="System landscapes"><a class="ds-btn" href="#flows/systems">All system architectures</a>
+      <a class="ds-btn" href="#flows/l1:${esc(chain.id)}">${esc(chain.name)} processes</a></nav>
+    <section class="ds-section"><h3>${esc(model.label)}</h3><p>${esc(model.description)}</p>
+      ${selected === 'people' || selected === 'payroll' ? '<p><a href="#opmodel/journey:onboarding">Follow a new starter from hire to day one</a></p>' : ''}
+      ${selected === 'revenue' || selected === 'projects' ? '<p><a href="#opmodel/journey:delivery">Trace staffing, authority to start and work at risk</a></p>' : ''}
+      <ol class="system-map" aria-label="Systems in the reference flow">${diagram}</ol>
+      ${selected === 'revenue' ? `<div class="system-returns" role="group" aria-label="Return flows into CRM">
+        <button class="ds-btn" type="button" data-return="PSA estimating">↶ PSA estimate to CRM and CPQ · revise the deal</button>
+        <button class="ds-btn" type="button" data-return="PSA project">↶ PSA project to CRM · review account changes</button>
+      </div>` : ''}
+      <p class="ds-meta">Reference architecture · confirm application names, interface IDs, triggers and owners in your tenant.</p>
+      ${solutionExamples(selected)}
+      <h3>Interface hand-offs</h3><div class="ds-checklist">${model.exchanges.map(([from,to,data,trigger,owner,verify,bp,task]) =>
+        `<details class="ds-check" data-source="${esc(from)}" data-destination="${esc(to)}"><summary><span class="ds-check__title">${esc(from)} → ${esc(to)}<span class="ds-check__why">${esc(data)}</span></span></summary>
+          <div class="ds-card"><p><b>Trigger</b> · ${esc(trigger)}</p><p><b>Example owner</b> · ${esc(owner)}</p><p><b>Confirm receipt</b> · ${esc(verify)}</p>
+            <div class="ds-row"><a href="#flows/bp:${esc(bp)}">Related process · ${esc(byBp[bp].name)}</a>
+            ${task ? `<a href="#opmodel/task:${esc(task)}">Open related task SOP</a>` : ''}</div></div></details>`).join('')}</div>
+      <h3>Connections to other systems</h3><ul>${chainExchanges.filter(([from,to]) => from === selected || to === selected).map(([from,to,data]) =>
+        `<li>${from === selected ? 'Sends to' : 'Receives from'} ${systemLink(from === selected ? to : from)} · ${esc(data)}</li>`).join('')}</ul>
+      <div class="ds-row"><a href="#opmodel/cycle:${esc(model.cycle)}">View the ${esc(model.cycleName.toLowerCase())} swimlane</a>
+      <a href="#flows/integrations">Explore integration steps and run monitoring</a></div>
+    </section>`;
+  for (const link of body.querySelectorAll('[data-return]')) {
+    link.addEventListener('click', () => {
+      const exchange = [...body.querySelectorAll('details[data-source]')].find(d =>
+        d.dataset.source === link.dataset.return && d.dataset.destination.startsWith('CRM'));
+      if (exchange) {
+        exchange.open = true;
+        exchange.querySelector('summary').focus({ preventScroll: true });
+        exchange.scrollIntoView({ block: 'center' });
+      }
+    });
+  }
+}
+
+function renderIntegrations(body) {
+  crumbs([['', 'Integration steps and runs', null]]);
+  const groups = M.bps.map(bp => ({ bp, steps: bp.steps.filter(step => step.kind === 'integration') }))
+    .filter(group => group.steps.length).sort((a, b) => a.bp.name.localeCompare(b.bp.name));
+  const count = groups.reduce((total, group) => total + group.steps.length, 0);
+  body.innerHTML = `<header class="ds-page-intro"><h2 class="pm-h">Integration steps and runs</h2>
+    <p>Find where a process hands work to a system, then see who checks the outcome in Workday.</p></header>
+    <div class="ds-grid ds-grid--2">
+      <article class="ds-card"><h3>Review overnight runs</h3><p>The integration administrator reviews Integration Events and Business Process Errors each day and contacts the receiving system owner when a feed fails.</p>
+        <a href="#opmodel/task:integration_watch">Open the daily monitoring SOP</a></article>
+      <article class="ds-card"><h3>Investigate failures and warnings</h3><p>Use the Integration Events report in your tenant to see a particular execution. Tenant Health provides checks for event failures and warnings.</p>
+        <a href="#health/HC-I-001">Inspect the failure check</a><a href="#health/HC-I-011">Inspect the warning check</a></article>
+    </div>
+    <p><a href="#flows/systems">Explore the business systems and interface hand-offs</a></p>
+    <h3>Integration steps in the process map</h3><p class="pm-sub">${count} steps across ${groups.length} processes carry the integration label in this model. Select a step to open its swimlane. Actual schedules, run statuses and downstream acknowledgements need tenant evidence.</p>
+    <div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Business process</th><th>System step</th></tr></thead><tbody>
+      ${groups.map(({ bp, steps }) => `<tr><th scope="row"><a href="#flows/bp:${esc(bp.id)}">${esc(bp.name)}</a></th><td><ul>${steps.map(step => `<li><a href="#flows/bp:${esc(bp.id)}:${esc(step.id)}">${esc(step.name)}</a></li>`).join('')}</ul></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
 function renderHome(body) {
   crumbs([]);
   const chains = CHAIN_ORDER.map(i => byL1[i]).filter(Boolean);
@@ -230,8 +372,11 @@ function renderHome(body) {
       return `<td style="background:color-mix(in srgb, ${dcol(d)} ${n ? Math.round(12 + 70 * n / max) : 0}%, transparent);color:${n / max > .55 ? '#fff' : 'var(--ink)'}" title="${esc(deptOf[d])} does ${n} human steps in ${esc(c.name)}">${n || ''}</td>`; }).join('')}</tr>`).join('')}</table>`;
   const T = M.bps.reduce((a, b) => (a.steps += b.metrics.steps, a.auto += b.metrics.auto, a.hand += b.metrics.handoffs, a.off += b.metrics.offline, a.now += b.metrics.write_apis ? 0 : 1, a), {steps: 0, auto: 0, hand: 0, off: 0, now: 0});
   body.innerHTML = `<div>
-      <h2 class="pm-h">Business architecture map</h2>
+      <h2 class="pm-h">Business architecture map</h2><p><a class="ds-btn" href="#flows/workshop">Explore the role workshops</a></p>
       <p class="pm-sub">Seven value chains (L1) and their process groups (L2), with every hand-off between them. Solid blue lines are process triggers and sub-processes; dashed grey lines are shared data objects. Hover a group to trace its hand-offs, click to drill down to L3, L4 swimlanes and L5 tasks.</p>
+      <div class="pm-card pm-calendar-entry"><h3>Where calendar tasks fit</h3>
+        <p class="pm-sub">A calendar SOP describes work owned by a role. Open a linked business process for its Workday swimlane and step instructions.</p>
+        <div class="ds-row"><a href="#flows/bp:payroll_input">See the Payroll Input process</a><a href="#opmodel/sops">Browse calendar SOPs</a><a href="#flows/systems">Business systems architecture</a><a href="#flows/integrations">Explore integration steps and runs</a></div></div>
       ${tiles([[M.bps.length, 'business processes (L3)'], [T.steps, 'steps (L4)'], [Math.round(100 * T.auto / T.steps) + '%', 'steps automated', 'good'], [T.hand, 'hand-offs between people', 'bad'], [T.off, 'manual to-do steps', 'bad'], [T.now, 'processes with no write API']])}
       <div class="pm-canvas">${svg}</div>
       <div class="pm-legend"><span><i style="background:var(--accent)"></i>Process trigger or sub-process</span><span><i style="background:var(--muted)"></i>Shared data object</span><span>✋ manual to-do steps</span><span>% = steps automated</span><span>Bar under each group: who does the human work</span></div>
@@ -272,7 +417,7 @@ function renderL1(body, c) {
   }).join('');
   const m = c.metrics;
   body.innerHTML = `<div class="pm-grid"><div>
-    <h2 class="pm-h">${esc(c.name)}</h2><p class="pm-sub"><b>Why it matters.</b> ${esc(c.why)} <span class="pm-note">(${esc(c.pcf)})</span></p>
+    <h2 class="pm-h">${esc(c.name)}</h2><p class="pm-sub"><b>Why it matters.</b> ${esc(c.why)} <span class="pm-note">(${esc(c.pcf)})</span></p><p><a href="#flows/systems:${esc(landscapeForChain[c.id])}">See systems and hand-offs for ${esc(c.name)}</a> · <a href="#flows/workshop:${esc(c.id)}">Open the role workshop</a></p>
     ${tiles([[m.bps, 'business processes'], [m.steps, 'steps'], [Math.round(100 * m.auto / Math.max(1, m.steps)) + '%', 'automated', 'good'], [m.handoffs, 'hand-offs', 'bad'], [m.approvals, 'approvals'], [m.offline, 'manual to-dos', m.offline ? 'bad' : '']])}
     <div class="pm-canvas" style="padding:10px"><svg id="pm-chev" viewBox="-2 -2 ${W + 14} ${h + 4}" width="100%" style="min-width:640px" role="img" aria-label="${esc(c.name)} process groups in sequence">${chev}</svg></div>
     ${groups.map(g => `<h4 style="margin-top:18px"><span class="pm-lv">L2</span>${esc(g.name)} <a class="pm-chip" style="margin-left:6px;text-transform:none;letter-spacing:0;font-weight:500" data-l2="${g.id}">Open flow ›</a></h4><div class="pm-list">${g.bps.map(id => bpCard(byBp[id])).join('')}</div>`).join('')}
@@ -325,7 +470,8 @@ function renderL2(body, g) {
     <h4>Hand-offs in from</h4><div class="pm-chips">${ext('in')}</div>
     <h4>Hand-offs out to</h4><div class="pm-chips">${ext('out')}</div>
     <h4>Processes</h4><div class="pm-list">${g.bps.map(id => bpCard(byBp[id])).join('')}</div>
-  </div><aside><div class="pm-card"><h4 style="margin-top:0">Insights</h4>${insights(g.insights)}</div></aside></div>`;
+  </div><aside><div class="pm-card" id="pm-opm" hidden></div><div class="pm-card"><h4 style="margin-top:0">Insights</h4>${insights(g.insights)}</div></aside></div>`;
+  opmLinks($('#pm-opm'), C => calendarForProcesses(C, g.bps));
   wireCards(body);
   body.querySelectorAll('#pm-l2 .node').forEach(n => n.onclick = () => go('bp:' + n.dataset.bp));
   body.querySelectorAll('[data-l2]').forEach(a => a.onclick = () => go('l2:' + a.dataset.l2));
@@ -416,6 +562,7 @@ function renderBP(body, b, sel) {
     ${tiles([[m.steps, 'steps'], [m.human, 'need a person'], [m.auto, 'automated', 'good'], [m.handoffs, 'hand-offs', m.handoffs >= 3 ? 'bad' : ''], [m.departments, 'departments'], [m.approvals, 'approvals'], [m.offline, 'manual to-dos', m.offline ? 'bad' : ''], [m.write_apis, 'write APIs', m.write_apis ? 'good' : 'bad']])}
     ${(flowIn[b.id] || []).length ? `<h4>Triggered by</h4><div class="pm-chips">${chips(flowIn[b.id], 's')}</div>` : ''}
   </div><aside class="pm-card"><h4 style="margin-top:0">Why it matters</h4>${insights(b.insights.filter(i => i.level === 'risk').slice(0, 2).concat(b.insights.filter(i => i.level !== 'risk')).slice(0, 2))}<p class="pm-note">All insights are below the diagram.</p></aside></div>
+    <p><a href="#flows/workshop:${esc(c.id)}:${esc(b.id)}${st ? ':'+esc(st.id) : ''}">Review this ${st ? 'step' : 'process'} with the workshop team</a></p>
     <h4><span class="pm-lv">L4</span>Process flow (BPMN swimlane)</h4>
     <div class="pm-tools" style="margin-bottom:8px"><button class="pm-btn" id="pm-bpmn">Download BPMN 2.0</button><button class="pm-btn" id="pm-svg">Download SVG</button><span class="pm-note" style="margin:6px 0 0">Click a step for its L5 task card. Red numbers mark hand-offs between people.</span></div>
     <div class="pm-canvas">${svg}</div>
@@ -430,10 +577,7 @@ function renderBP(body, b, sel) {
     ${st ? `<div class="pm-card" style="margin-top:12px"><h4 style="margin-top:0">Insights for this process</h4>${insights(b.insights)}</div>` : ''}
     <div class="pm-card" id="pm-opm" style="margin-top:12px" hidden></div>
   </aside></div>`;
-  opmLinks($('#pm-opm'), C => {
-    const tasks = C.tasks.filter(t => t.bps.includes(b.id));
-    return {tasks, cycles: C.cycles.filter(c => c.tasks.some(id => tasks.some(t => t.id === id)))};
-  });
+  opmLinks($('#pm-opm'), C => calendarForProcesses(C, [b.id]));
   if (st) $('#pm-side').scrollIntoView({block: 'nearest', behavior: 'smooth'});
   body.querySelectorAll('#pm-lane .task').forEach(n => n.onclick = () => go(`bp:${b.id}${n.dataset.step === sel ? '' : ':' + n.dataset.step}`));
   body.querySelectorAll('.pm-chip[data-bp]').forEach(a => a.onclick = () => go('bp:' + a.dataset.bp));
@@ -447,14 +591,20 @@ function renderBP(body, b, sel) {
 let opm = null;
 const loadOpm = () => opm ||= fetch('opmodel/operating_model.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(m => m.calendar || null).catch(() => { opm = null; return null; }); // a failed fetch is tried again on the next page
+function calendarForProcesses(calendar, bpIds) {
+  const processes = new Set(bpIds);
+  const tasks = calendar.tasks.filter(t => t.processes.some(p => processes.has(p.bp_id)));
+  const related = new Set(tasks.map(t => t.id));
+  return { tasks, cycles: calendar.cycles.filter(c => c.tasks.some(id => related.has(id))) };
+}
 async function opmLinks(el, pick) {
   const C = await loadOpm();
   if (!C || !el.isConnected) return;
   const {tasks, cycles} = pick(C);
   if (!tasks.length && !cycles.length) return;
-  el.innerHTML = `<h4 style="margin-top:0">In the operating model</h4>
+  el.innerHTML = `<h4 style="margin-top:0">Calendar SOPs and cycles</h4>
     ${cycles.length ? `<p class="pm-note" style="margin-top:0">End-to-end cycles</p><div class="pm-chips">${cycles.map(c => `<a class="pm-chip" href="#opmodel/cycle:${esc(c.id)}">${esc(c.name)}<small>${c.tasks.length} tasks</small></a>`).join('')}</div>` : ''}
-    ${tasks.length ? `<p class="pm-note">Recurring tasks that use it</p><div class="pm-chips">${tasks.map(t => `<a class="pm-chip" href="#opmodel/task:${esc(t.id)}">${esc(t.title)}<small>${esc(t.role)}</small></a>`).join('')}</div>` : ''}`;
+    ${tasks.length ? `<p class="pm-note">Task SOPs linked to this process or group</p><div class="pm-chips">${tasks.map(t => `<a class="pm-chip" href="#opmodel/task:${esc(t.id)}">${esc(t.title)}<small>${esc(t.role)}</small></a>`).join('')}</div>` : ''}`;
   el.hidden = false;
 }
 

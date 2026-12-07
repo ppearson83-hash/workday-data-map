@@ -2,14 +2,14 @@
 // FOLDED, EXTRAS), so a new page shows up in every one of them:
 //   1. Side rail and breadcrumb: the current section's pages beside the page (a "pages" bar on phones), folded pages
 //      under their parent, the section's extra links after them; a breadcrumb above the page says where you are.
-//   2. "Find a page" (press / or Ctrl+K): search pages, map layers, modules and table names.
+//   2. "Find" (press / or Ctrl+K): search pages, modules, tables and business processes.
 //   3. All pages (#sitemap): every section and page on one screen, linked from the footer and the find box.
-// Public page (SEC-003): page names and descriptions only. Table names come from the public catalogue in DuckDB.
-import { $, esc, q, getConn, registerView, onNav } from './core.js';
+// Public page (SEC-003): page names and descriptions only. Tables and processes come from the public catalogue in DuckDB.
+import { $, esc, q, registerView, onNav, tenantHealthHref } from './core.js';
 import { SECTIONS, PAGES, FOLDED, siteIndex, sectionOf } from '../design/dist/charts.mjs';
 
 // Explorer pages are hash links on this document; other pages keep their path.
-const localHref = (p) => (p.view ? '#' + p.view : p.href.replace(/^\/#/, '#'));
+const localHref = (p) => p.href === '/health' ? tenantHealthHref : (p.view ? '#' + p.view : p.href.replace(/^\/#/, '#'));
 const INDEX = siteIndex().map((p) => ({ ...p, href: localHref(p) }));
 const secOf = (id) => SECTIONS.find((s) => s.id === id);
 
@@ -116,7 +116,7 @@ export function markCurrent(view) {
 /* ---------- 4. on this page, previous and next (NAV-003) ---------- */
 // "On this page" lists the open page's h2 headings, so a long page (Operating model, Industry models, a section
 // overview) can be read in parts. It is built from whatever the view renders, so a new view gets it with no edit.
-// Previous and next walk every page in SECTIONS order, across sections, so a first-time reader can go page by page.
+// A related action leads into the next part of the same job.
 const SKIP_HEADINGS = '.ds-module, .ds-insight, figure, .task-card, dialog, .ds-chart, .toc, [hidden]';
 const slug = (t) => norm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'part';
 let tocSig = '', spy = null, markNow = null;
@@ -164,21 +164,39 @@ function syncTocOpen() {
 let tocTimer = 0;
 const queueToc = () => { clearTimeout(tocTimer); tocTimer = setTimeout(buildToc, 120); };
 
-// Views sized to fill the screen (the data map) end at the screen's edge, with no pager under them
-const FULL_HEIGHT = new Set(['map']);
+// Continue the task the reader chose. The section overview and full index remain available in the rail.
+const CONTINUE = {
+  processes: ['#flows', 'Follow a process step by step'],
+  flows: ['#cards', 'Find a printable manager task'],
+  cards: ['#processes', 'Look up a related process'],
+  lineage: ['#coverage', 'Check the limits of the evidence'],
+  tables: ['#processes', 'Explore the processes behind the data'],
+  security: ['#mydata', 'See who can access personal data'],
+  mydata: ['#security', 'Look up a security domain'],
+  integrations: ['#integrations/apps', 'Explore apps and their dependencies'],
+  coverage: ['#tables', 'Look up the fields in a table'],
+  sql: ['#tables', 'Explore the tables behind a query'],
+  health: [tenantHealthHref, 'Sign in to run tenant checks'],
+  blueprint: ['#opmodel', 'See who runs the work'],
+  opmodel: ['#opmodel/calendar', 'See when each team does the work'],
+  industry: ['#blueprint', 'Explore the target data model'],
+  arch: ['#sql', 'Query the catalogue behind the map'],
+};
+const SUBROUTE_CONTINUE = {
+  'opmodel/calendar': ['#opmodel/lenses', 'Explore the tasks by role'],
+  'integrations/apps': ['#integrations', 'Compare integration types'],
+  'coverage/migration': ['#move', 'Return to migration planning'],
+};
 function buildPager(v) {
   const el = $('#pager');
   if (!el) return;
-  const order = SECTIONS.flatMap((s) => s.views);
-  const i = order.indexOf(v);
-  if (i < 0 || FULL_HEIGHT.has(v)) { el.hidden = true; el.innerHTML = ''; return; }
-  const link = (w, cls, dir) => {
-    const s = secOf(sectionOf(w));
-    const name = w === s.views[0] ? `${s.label} overview` : pageLabel(w);
-    return `<a class="${cls}" href="#${esc(w)}" rel="${cls}"><small>${dir} · ${esc(s.label)}</small><b>${esc(name)}</b><span>${esc(PAGES[w]?.blurb || '')}</span></a>`;
-  };
-  el.innerHTML = (i > 0 ? link(order[i - 1], 'prev', 'Previous') : '') + (i < order.length - 1 ? link(order[i + 1], 'next', 'Next') : '');
-  el.hidden = false;
+  const route = location.hash.slice(1);
+  const next = SUBROUTE_CONTINUE[route] || CONTINUE[v];
+  el.hidden = !next;
+  if (!next) { el.replaceChildren(); return; }
+  const sec = secOf(sectionOf(v));
+  el.innerHTML = `<a class="next" href="${esc(next[0])}"><small>Continue exploring</small><b>${esc(next[1])} →</b></a>
+    <a href="#${esc(sec.views[0])}"><small>${esc(sec.label)}</small><b>${esc(sec.job)}</b></a>`;
 }
 
 function initToc() {
@@ -210,17 +228,36 @@ const loadModules = () => modules ||= fetch(new URL('../architecture/modules.jso
     href: (m.open || []).map((o) => o.href).find((h) => /^(#|\/(?!\/))/.test(h)) || '#' + m.section,
   }))).catch(() => []);
 
-const norm = (s) => String(s || '').toLowerCase();
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+const wordsOf = (s) => norm(s).split(/\s+/).filter(Boolean);
 function score(item, words) {
-  const label = norm(item.label), rest = norm(`${item.blurb} ${item.keys} ${secOf(item.section)?.label || ''}`);
+  const label = norm(item.label), keys = norm(item.keys);
+  const phrase = words.join(' ');
+  if (label === phrase || keys === phrase) return 100;
+  const rest = norm([item.blurb, keys, secOf(item.section)?.label].join(' '));
+  const nameWords = item.kind === 'Process' && words.length >= 3 && /^approv(e|al|als)$/.test(words.at(-1))
+    ? words.slice(0, -1) : words;
   let total = 0;
-  for (const w of words) {
+  for (const w of nameWords) {
     if (label.startsWith(w)) total += 6;
     else if (label.includes(w)) total += 4;
     else if (rest.includes(w)) total += 1;
-    else return 0; // every word has to match somewhere
+    else return 0;
   }
-  return total + (item.kind ? 0 : 0.5); // pages first on a tie
+  if (label.startsWith(nameWords.join(' ') + ' ')) total += 5;
+  return total + (item.kind ? 0 : 0.5);
+}
+let catalogue, catalogueUnavailable = false;
+function loadCatalogue() {
+  return Promise.all([
+    q('select table_name, business_object, area from tbl order by table_name'),
+    q('select bp_id, name, area from proc order by length(name), name, bp_id')
+  ]).then(([tables, processes]) => [
+    ...tables.map(t => ({ section: 'map', label: t.business_object || t.table_name, keys: t.table_name,
+      blurb: t.area + ' · ' + t.table_name, kind: 'Table', href: '#tables/' + encodeURIComponent(t.table_name) })),
+    ...processes.map(p => ({ section: 'map', label: p.name, keys: p.bp_id, blurb: p.area,
+      kind: 'Process', href: '#processes/' + encodeURIComponent(p.bp_id) }))
+  ]);
 }
 
 const row = (p, i) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''} class="ds-sec--${esc(p.section)}" data-i="${i}">
@@ -236,25 +273,29 @@ function grouped() {
 let seq = 0;
 async function search(text) {
   const list = $('#findlist');
-  const words = norm(text).split(/\s+/).filter(Boolean);
+  const words = wordsOf(text);
   const my = ++seq; // a slower earlier search must not overwrite this one
   if (!words.length) { list.innerHTML = grouped(); list.dataset.mode = 'all'; return pick(-1); }
-  const pool = [...INDEX, ...(await loadModules())];
-  let hits = pool.map((p) => [score(p, words), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([, p]) => p);
-  // A module whose link is a page already listed adds nothing: keep the page.
-  const seen = new Set();
-  hits = hits.filter((p) => { const k = p.href.split('/')[0] + '|' + norm(p.label); if (seen.has(k)) return false; seen.add(k); return true; });
-  // Table names, once the data has loaded: "worker" goes straight to that table.
-  if (getConn() && words.join('').length >= 3) {
-    try {
-      const t = await q(`select table_name, area from tbl where table_name ilike ? order by length(table_name) limit 6`, ['%' + words.join('_') + '%']);
-      hits = hits.concat(t.map((r) => ({ section: 'map', label: r.table_name, blurb: `${r.area} table`, kind: 'Table', href: '#tables/' + encodeURIComponent(r.table_name) })));
-    } catch { /* tables not loaded yet */ }
-  }
+  list.innerHTML = '<li class="find-none" role="status">Searching…</li>';
+  pick(-1);
+  const [moduleResults, dataResults] = await Promise.all([loadModules(), catalogue ?? []]);
   if (my !== seq) return;
+  const pool = [...INDEX, ...moduleResults, ...dataResults];
+  const ranked = pool.map(p => ({ points: score(p, words), item: p }))
+    .filter(hit => hit.points > 0).sort((a, b) => b.points - a.points);
+  const seen = new Set();
+  const hits = ranked.map(hit => hit.item).filter(p => {
+    const key = p.kind === 'Table' || p.kind === 'Process' ? p.href : p.href.split('/')[0] + '|' + norm(p.label);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const notice = catalogueUnavailable ? 'Table and process search is unavailable.'
+    : catalogue ? '' : 'Table and process results are still loading.';
   list.dataset.mode = 'search';
-  list.innerHTML = hits.length ? hits.slice(0, 14).map(row).join('')
-    : `<li class="find-none">Nothing matches "${esc(text)}". <a href="#sitemap">See all pages</a></li>`;
+  list.innerHTML = (hits.length ? hits.slice(0, 14).map(row).join('')
+    : notice ? '' : '<li class="find-none">Nothing matches “' + esc(text) + '”. <a href="#sitemap">See all pages</a>.</li>')
+    + (notice ? '<li class="find-none" role="status">' + notice + '</li>' : '');
   pick(hits.length ? 0 : -1);
 }
 let sel = -1;
@@ -279,6 +320,20 @@ export function initFind() {
   const d = $('#find');
   if (!d) return;
   $('#findbtn')?.addEventListener('click', openFind);
+  $('#overview-find')?.addEventListener('click', openFind);
+  const refreshFind = () => { if (d.open && $('#findq').value) search($('#findq').value); };
+  window.addEventListener('atlas:catalogue-ready', () => {
+    catalogue = loadCatalogue().catch(error => {
+      catalogueUnavailable = true;
+      console.error('Could not load table and process search', error);
+      return [];
+    });
+    refreshFind();
+  });
+  window.addEventListener('atlas:catalogue-unavailable', () => {
+    catalogueUnavailable = true;
+    refreshFind();
+  });
   $('#findq').addEventListener('input', (e) => search(e.target.value));
   $('#findq').addEventListener('keydown', (e) => {
     const links = [...document.querySelectorAll('#findlist a[data-i]')];
@@ -288,7 +343,12 @@ export function initFind() {
     else if (e.key === 'Escape') { e.preventDefault(); d.close(); } // a search box would only clear itself
   });
   window.addEventListener('hashchange', () => { if (d.open) d.close(); });
-  $('#findlist').addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });
+  $('#findlist').addEventListener('click', (e) => {
+    const link = e.target.closest('a');
+    if (!link) return;
+    d.close();
+    if (link.hash) requestAnimationFrame(() => $('#main').focus());
+  });
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.find-close, .find-foot a')) d.close(); }); // backdrop, Esc button, All pages
   document.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
@@ -323,8 +383,18 @@ function labelButtons() {
   }
 }
 // The footer's All pages link stays on this page (a full /#sitemap path would reload it when opened as /index.html).
-const localFooter = () => { for (const a of document.querySelectorAll('.ds-site-footer a[href="/#sitemap"]')) a.setAttribute('href', '#sitemap'); };
-onNav((v) => { labelButtons(); buildRail(v); crumbs(v); markCurrent(v); localFooter(); buildPager(v); queueToc(); });
+const localFooter = () => { for (const a of document.querySelectorAll('.ds-site-footer a[href^="/#"]')) a.setAttribute('href', a.hash); };
+let lastView;
+onNav((v) => {
+  const section = secOf(sectionOf(v));
+  const name = v === 'sitemap' ? 'All pages' : section?.views[0] === v ? section.job : pageLabel(v);
+  document.title = v === 'overview' ? 'Tenant Atlas' : name + ' · Tenant Atlas';
+  if (lastView && lastView !== v && !location.hash.includes('/')) {
+    $('#main')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  lastView = v;
+  labelButtons(); buildRail(v); crumbs(v); markCurrent(v); localFooter(); buildPager(v); queueToc(); });
 initRail();
 initToc();
 initFind();

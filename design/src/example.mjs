@@ -1,48 +1,9 @@
+import { filterExample, sampleHealthReport } from '../../explorer/view-health-example.js';
 import * as ds from './charts.mjs';
 const $ = (id) => document.getElementById(id);
 
-$('score').innerHTML = `<h3 class="ds-card__title">Health score</h3>${ds.scoreGauge({ score: 684 })}
-<p class="ds-card__sub">Capped at 669 until the 2 critical findings are fixed. Fixing them is worth about 70 points.</p>`;
-
-$('stats').innerHTML = [
-  ds.statTile({ label: 'Checks run', value: 87, delta: 6, trend: [61, 64, 70, 72, 80, 81, 87], note: 'Coverage 92% of the catalogue' }),
-  ds.statTile({ label: 'Critical findings', value: 2, delta: -1, deltaGood: false, trend: [5, 4, 4, 3, 3, 3, 2], color: 'critical', note: 'Down from 3 last run' }),
-  ds.statTile({ label: 'Est. hours to fix', value: 14, unit: 'h', delta: 0, note: 'Mostly security config' }),
-].join('');
-
-$('checks-split').innerHTML = ds.segmentedBar({
-  title: 'Check results', sub: '87 checks across 6 pillars',
-  parts: [{ label: 'Passed', value: 61, color: 'good' }, { label: 'Warning', value: 17, color: 'warning' }, { label: 'Serious', value: 7, color: 'serious' }, { label: 'Critical', value: 2, color: 'critical' }],
-});
-
-const findings = [
-  { id: 'TH-SEC-004', status: 'critical', tags: ['hr'], title: '3 integration users can also sign in to the UI',
-    found: '3 of 41 integration system users have a password and no "web services only" flag.',
-    why: 'A leaked integration password becomes a full interactive login with that user\'s security groups, including payroll data.',
-    todo: ['Set "Require web services only" on the 3 users.', 'Rotate their passwords after the change.'],
-    owner: 'Security admin', effort: '30 min', evidence: { label: 'See the 3 users' } },
-  { id: 'TH-FIN-012', status: 'serious', tags: ['finance'], title: 'Supplier invoices skip approval under $5,000',
-    found: '1,240 invoices last quarter (38%) went through with no approval step.',
-    why: 'Small invoices are the usual route for duplicate or fraudulent payments, and auditors test this control first.',
-    todo: 'Add a manager approval for invoices without a matching purchase order, whatever the amount.',
-    owner: 'Finance process owner', effort: '2 h' },
-];
-$('insights').innerHTML = findings.map(ds.insight).join('');
-
-const checks = [
-  ...findings,
-  { id: 'TH-HR-021', status: 'warning', tags: ['hr'], title: '112 workers have no manager',
-    found: '112 active workers sit in organisations with no manager assigned.',
-    why: 'Their time off, expenses and changes route to nobody and stall, and managers miss their reviews.',
-    todo: 'Assign managers to the 9 organisations listed in the evidence.', owner: 'HR admin', effort: '1 h' },
-  { id: 'TH-PLT-003', status: 'good', tags: ['platform'], title: 'All API clients have token expiry set',
-    found: 'All 14 API clients expire refresh tokens within 90 days.',
-    why: 'Long-lived tokens are the most common way integrations get abused after someone leaves.',
-    todo: 'Nothing to do. Keep the 90 day rule for new clients.' },
-];
-const renderChecks = (f) => { $('checklist').innerHTML = checks.filter((c) => f === 'all' || c.status === f || (f === 'critical' && c.status === 'serious')).map(ds.checkRow).join('') || '<p class="ds-empty">Nothing in this filter.</p>'; };
-renderChecks('all');
-document.querySelector('.ds-segmented').addEventListener('ds-change', (e) => renderChecks(e.detail.value));
+$('health').innerHTML = sampleHealthReport('/');
+$('health').addEventListener('click', filterExample);
 
 $('c-line').innerHTML = ds.lineChart({
   title: 'Open findings by pillar', sub: 'Last 8 weekly runs',
