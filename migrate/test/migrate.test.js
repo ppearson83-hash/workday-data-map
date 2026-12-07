@@ -1007,7 +1007,7 @@ test('INT-023: setup from a staged copy never asks Workday and reports the share
 });
 
 test('INT-023: stage takes only a shared entity and a plain run id, and keeps nothing when the extract is rejected', async () => {
-  assert.deepEqual(Object.keys(SHARED_ENTITIES), ['account', 'organization']);
+  assert.deepEqual(Object.keys(SHARED_ENTITIES), ['account', 'organization', 'draft_document']);
   await assert.rejects(stageEntity({ wd: null }, {}, { entity: 'worker', runId: 'r1' }), /no shared staged entity/);
   await assert.rejects(stageEntity({ wd: null }, { setup: { accounts: { source: { kind: 'inline', rows: [] } } } }, { entity: 'account', runId: '../x' }), /run id/);
   let kept = 0;
