@@ -1199,7 +1199,7 @@ export function checkRowNode(doc, opts) {
 export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
 export const SECTIONS = [
   { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'lineage', 'security', 'mydata', 'integrations', 'coverage', 'sql'] },
-  { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
+  { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health', 'procscore', 'whatif'] },
   { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move', 'connectors'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
@@ -1233,6 +1233,8 @@ export const PAGES = {
   sql: { label: 'SQL', blurb: 'Query the map in SQL, or ask in plain English.', keys: 'query duckdb ask question plain english nl2sql' },
   check: { label: 'Overview', blurb: 'What Check does: read a tenant and say what is healthy and risky.', keys: '' },
   health: { label: 'Health checks', blurb: 'The catalogue of checks a tenant health run makes.', keys: 'checks assessment audit controls' },
+  procscore: { label: 'Process scores', blurb: 'Mock-up: the health score for each business process, with sample data.', keys: 'per process score business process health factors reason codes mock-up' },
+  whatif: { label: 'What-if planner', blurb: 'Mock-up: stage a security group change and see conflicts and scores move, with sample data.', keys: 'what if scenario plan predict simulate sod segregation of duties persona clash security group mock-up' },
   build: { label: 'Overview', blurb: 'What Build does: blueprints for a free-to-run replacement.', keys: '' },
   blueprint: { label: 'Blueprint', blurb: 'The HR, Finance and PSA target schema built from the map.', keys: 'schema target core design replacement' },
   opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation task calendar sop month end close payroll cycle' },

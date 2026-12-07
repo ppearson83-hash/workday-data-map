@@ -21,7 +21,7 @@ The list lives in one place, `SECTIONS` in `design/src/charts.mjs`, and every pa
 | Section | The job | Opens on | Pages and modules in it |
 |---|---|---|---|
 | **Map** | Understand Workday | `#overview` | Overview, Data map (with its Underground layer), Tables, Processes, Process map, Security, Integration types, Coverage, SQL. Module: data map and knowledge bases |
-| **Check** | Assess a tenant | `#check` | Overview, Health checks, private `/health`. Modules: tenant health, capture and snapshots, people assessment, usage and API forecast, agents and activity |
+| **Check** | Assess a tenant | `#check` | Overview, Health checks, Process scores and What-if planner (mock-ups on sample data), private `/health`. Modules: tenant health, capture and snapshots, people assessment, usage and API forecast, agents and activity |
 | **Build** | Blueprint a replacement | `#build` | Overview, Blueprint, Operating model. Modules: HR, Finance and PSA blueprints, operating model, integration engine, tenant build |
 | **Move** | Migrate off Workday | `#move` | Overview. Modules: Business Central migration, Microsoft Fabric, staging contract |
 | **Platform** | How it works and how to connect | `#platform` | Overview, Architecture, private `/connections`. Modules: explorer, plain-English SQL, map and live MCP, security controls, hosting and CI, backlog |
