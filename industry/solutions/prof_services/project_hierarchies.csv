@@ -1,0 +1,8 @@
+Project hierarchy ID,Name,Superior,Used for
+PRO_PH_ALL,All projects,,Top of the tree: every project rolls up here
+PRO_PH_CLIENT,Client engagements,PRO_PH_ALL,Billable work for clients; security and reporting by practice below it
+PRO_PH_STRATEGY,Strategy and transformation engagements,PRO_PH_CLIENT,
+PRO_PH_TECH,Technology implementation engagements,PRO_PH_CLIENT,
+PRO_PH_DATA,Data and analytics engagements,PRO_PH_CLIENT,
+PRO_PH_MANAGED,Managed service contracts,PRO_PH_CLIENT,
+PRO_PH_INTERNAL,Internal and investment,PRO_PH_ALL,"Proposals, training, bench and internal tools: non-billable time"

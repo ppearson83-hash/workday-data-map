@@ -1,0 +1,4 @@
+Hierarchy ID,Name,Superior
+HE_GH_ALL,All sponsored awards,
+HE_GH_FEDERAL,Federal awards,HE_GH_ALL
+HE_GH_NONFED,Non-federal awards,HE_GH_ALL

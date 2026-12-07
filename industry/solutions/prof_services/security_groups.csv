@@ -1,0 +1,25 @@
+Group name,Type,Role,Comment
+PRO Accountant,Role-based constrained,PRO Accountant,Posts journals and reconciles accounts for the companies they are assigned to
+PRO Controller,Role-based constrained,PRO Controller,Approves journals and closes periods for their companies
+PRO Revenue Accountant,Role-based constrained,PRO Revenue Accountant,Sets up customer contracts and runs revenue recognition for their companies
+PRO Billing Specialist,Role-based constrained,PRO Billing Specialist,Creates customer invoices and credit notes for their companies
+PRO Collections Specialist,Role-based constrained,PRO Collections Specialist,Applies customer payments and works overdue accounts
+PRO AP Specialist,Role-based constrained,PRO AP Specialist,Enters supplier invoices and runs payments for their companies
+PRO Cost Center Manager,Role-based constrained,PRO Cost Center Manager,Approves spend for their cost centers
+PRO Engagement Desk,User-based,,Commercial team that checks each statement of work against the rate card and margin floor before it is signed
+PRO CFO,User-based,,Final approver above the thresholds on the business processes
+PRO Finance Auditor,User-based,,Read-only access to accounting for auditors
+PRO Finance Setup Admin,User-based,,"Maintains accounts, worktags, posting rules and books"
+PRO Finance Integrations,Integration system,,"Integration accounts for the CRM, banks, exchange rates, invoice portal and the estimate-to-complete feed"
+PRO Tenant Build Team,User-based,,The implementation team: holds the set-up domains while the tenant is built and is emptied at go-live
+PRO Security Administrator,User-based,,"Keeps security groups, domain policies, roles, business process definitions and integrations after go-live"
+PRO Report Writer,User-based,,Builds and maintains custom reports and calculated fields
+PRO HR Administrator,User-based,,"Keeps locations, supervisory organisations and the job catalogue after go-live"
+PRO HR Partner,Role-based constrained,PRO HR Partner,"Runs hires, job changes, leave and terminations for the organisations they support"
+PRO Compensation Partner,Role-based constrained,PRO Compensation Partner,Approves pay outside the range and runs the merit cycle for their organisations
+PRO Absence Partner,Role-based constrained,PRO Absence Partner,Approves leave of absence and corrects time off for their organisations
+PRO Manager,Role-based constrained,Manager,"Managers act for their own teams: propose changes, approve time off, write reviews"
+PRO People Integrations,Integration system,,"Integration accounts for payroll providers, identity provisioning and the background check vendor"
+PRO Project Manager,Role-based constrained,PRO Project Manager,"Engagement managers: plan, staff, approve time and certify percent complete on their own projects"
+PRO Resource Manager,Role-based constrained,PRO Resource Manager,Staffs people onto projects and manages the bench for the organisations they support
+PRO Project Accountant,Role-based constrained,PRO Project Accountant,"Sets up projects, rate sheets and billing for their companies and reviews unbilled work at month end"

@@ -1,0 +1,9 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+PRO_SAL_US,Salary,US base salary,USD,Pay range of the grade,Regular and fixed-term employees in Example Advisory LLC
+PRO_SAL_UK,Salary,UK base salary,GBP,Pay range of the grade,Employees in Example Advisory UK Ltd
+PRO_SAL_IN,Salary,India base salary,INR,Pay range of the grade,Employees in Example Advisory Delivery India Pvt Ltd
+PRO_HR_INTERN,Hourly,Intern hourly rate,USD,35 per hour,Interns
+PRO_COM_BD,Commission,Business development commission (USD),USD,3% of first-year contract value booked,Business development managers in Example Advisory LLC
+PRO_COM_BD_UK,Commission,Business development commission (GBP),GBP,3% of first-year contract value booked,Business development managers in Example Advisory UK Ltd
+PRO_ALW_TRAVEL,Allowance,Client site allowance,USD,60 per night away,Client-facing employees staffed away from their home location
+PRO_ALW_ONCALL,Allowance,Managed service on-call allowance,GBP,400 per on-call week,Managed services engineers on the rota

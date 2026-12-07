@@ -1,0 +1,8 @@
+Certification ID,Name,Issuer,Renew every (months),Required for,Why
+PRO_CERT_INDEPENDENCE,Independence and conflicts declaration,PRO_CI_INTERNAL,12,All job profiles,Client contracts and audit independence: everyone declares interests yearly and before joining an engagement
+PRO_CERT_DATAPROT,Client data protection,PRO_CI_INTERNAL,12,All job profiles,GDPR and client confidentiality: anyone who sees client data
+PRO_CERT_SECAWARE,Security awareness,PRO_CI_INTERNAL,12,All job profiles,ISO 27001: every worker on hire and yearly; client system access is removed when it lapses
+PRO_CERT_PM,Project management professional,PRO_CI_PM,36,PRO_JP_MANAGER;PRO_JP_DIRECTOR,Engagement managers on fixed fee work must hold it; renewal needs continuing education credits
+PRO_CERT_CLOUDARCH,Cloud architect (professional),PRO_CI_CLOUD,36,PRO_JP_ARCHITECT;PRO_JP_DATAENG,The firm's cloud partner tier needs a set number of certified staff
+PRO_CERT_VENDOR,Implementation partner certification,PRO_CI_VENDOR,24,PRO_JP_SENIOR;PRO_JP_CONSULT;PRO_JP_DEVELOPER,The vendor allows only certified consultants to configure its product on client projects
+PRO_CERT_CPA,Professional accountant qualification,PRO_CI_ACCOUNTING,12,PRO_JP_CONTROLLER;PRO_JP_CFO,Statutory accounts sign-off; renewal confirms continuing professional development

@@ -1,0 +1,10 @@
+Project task ID,Name,Description
+PRO_TASK_WORKSHOPS,Workshops,Client workshops and interviews
+PRO_TASK_ANALYSIS,Analysis,Analysis and documentation
+PRO_TASK_CONFIG,Configuration,Product configuration
+PRO_TASK_DEV,Development,Custom code and integrations
+PRO_TASK_TESTING,Testing,Test scripts and defect fixing
+PRO_TASK_PMO,Project management,Planning status reporting and governance
+PRO_TASK_TRAVEL,Travel time,Billable travel where the contract allows it
+PRO_TASK_BENCH,Bench and training,Time between engagements spent on training
+PRO_TASK_PROPOSAL,Proposal,Pre-sales and proposal writing

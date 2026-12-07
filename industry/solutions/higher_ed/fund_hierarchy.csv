@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Superior
+HE_FH_ALL,All funds,
+HE_FH_WITHOUT,Net assets without donor restrictions,HE_FH_ALL
+HE_FH_WITH,Net assets with donor restrictions,HE_FH_ALL
+HE_FH_CUSTODY,Funds held for others,HE_FH_ALL

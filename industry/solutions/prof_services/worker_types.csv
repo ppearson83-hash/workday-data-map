@@ -1,0 +1,6 @@
+Type ID,Worker type,Name,Who,Notes
+PRO_ET_REGULAR,Employee,Regular,Permanent staff in every company,
+PRO_ET_FIXED,Employee,Fixed term,Cover for parental leave and staff hired for one long engagement; end date required,UK and Indian fixed-term rules apply
+PRO_ET_INTERN,Employee,Intern,"Analyst interns, 10 to 12 weeks on a client engagement",Paid hourly; non-exempt in the US
+PRO_CWT_CONTRACTOR,Contingent worker,Independent contractor,Specialists engaged through their own company or an agency to fill a role on a project,"Supplier, purchase order and contract end date required; time entered in Workday and charged to the project; invoices matched to approved hours"
+PRO_CWT_SUBCON,Contingent worker,Subcontractor consultant,Staff of a partner firm delivering part of an engagement,Billed to the project at the partner's rate sheet; access ends with the contract

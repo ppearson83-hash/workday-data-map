@@ -47,6 +47,15 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Verify saved snapshots (TH-011)
+
+Run `python3 health/snapshot_proof.py <first.json> <second.json>` on existing files in append order.
+The command prints the run id and a SHA-256 checkpoint for each snapshot. Keep those checkpoints separately
+from the snapshots. To verify the files later, add one `--expect <sha256>` per snapshot, in the same order.
+Verification stops at the first mismatch and reports the run id. The checkpoint covers the preceding
+checkpoint and the whole document, including results, evidence and score. JSON formatting can change without
+affecting it. The command reads the files in place and returns checkpoints on standard output.
+
 ## Live, through the one tenant access layer (`live.py`, TH-020)
 
 `python3 health/live.py run run.json granted.csv <store> --log <file>` reads every pack check from a tenant through

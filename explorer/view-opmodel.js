@@ -6,7 +6,7 @@
 // (OPM-005): each team's recurring tasks, dated from assumptions a reader can change (explorer/view-opmodel-calendar.js).
 import { $, esc, registerView } from './core.js';
 import { insight, barList, statTile, badge } from '../design/dist/charts.mjs';
-import { occurrences, when, cycleLayout, cycleBpmn, wrap } from './view-opmodel-calendar.js';
+import { isWorkingDay, occurrences, when, cycleLayout, cycleBpmn, wrap } from './view-opmodel-calendar.js';
 
 const STREAMS = ['Hire to retire', 'Reward', 'Procure to pay', 'Order to cash', 'Record to report', 'Treasury', 'Plan to perform', 'Project to profit', 'Other'];
 const FUNCS = ['All', 'HR', 'Finance', 'PSA'];
@@ -118,7 +118,8 @@ const modeBadge = m => badge(...MODE[m]);
 const STORE = 'opm-assumptions';
 const today = new Date();
 let cal = { y: today.getUTCFullYear(), m: today.getUTCMonth() + 1 };
-let lens = 'month'; // OPM-008: month, team, group or role
+let lens = 'month'; // OPM-008: month, team, persona, group or role
+let monthView = 'timeline', monthScope = '';
 function assumptions() {
   const a = Object.fromEntries(Object.entries(M.calendar.assumptions).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v.value]));
   try { Object.assign(a, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* ignore a bad saved value */ }
@@ -147,9 +148,7 @@ function assumptionForm(a) {
     <p class="desc" id="opm-assume-note" role="status"></p></details>`;
 }
 
-function agenda(a) {
-  const tasks = M.calendar.tasks.filter(inFn);
-  const occ = occurrences(tasks, a, cal.y, cal.m);
+function agenda(occ) {
   const byDay = new Map();
   const first = `${cal.y}-${String(cal.m).padStart(2, '0')}-01`;
   for (const o of occ) { const k = o.task.at.anchor === 'month' ? 'month' : (o.start < first ? first : o.start); byDay.set(k, [...(byDay.get(k) || []), o]); }
@@ -157,11 +156,79 @@ function agenda(a) {
   const rows = [...byDay.entries()].sort(([p], [q]) => (p === 'month' ? -1 : q === 'month' ? 1 : 0)).map(([d, os]) => `<tr><th scope="row" class="opm-day">${esc(fmtDay(d))}</th><td><ul class="opm-agenda">${os.map(o => `<li>
     <a href="#opmodel/task:${esc(o.task.id)}">${esc(o.task.title)}</a> ${modeBadge(o.task.mode)}
     <small>${esc(tname(o.task.team))}${o.end !== o.start && o.task.at.anchor !== 'month' ? ` · until ${esc(fmtDay(o.end))}` : ''}${o.period !== `${cal.y}-${String(cal.m).padStart(2, '0')}` ? ` · for ${esc(o.period)}` : ''}</small></li>`).join('')}</ul></td></tr>`).join('');
+  return `<div class="ds-table-wrap"><table class="ds-table opm-cal"><tbody>${rows || '<tr><td>No dated tasks match this selection.</td></tr>'}</tbody></table></div>
+    <p class="desc">Daily tasks show on the first working day only.</p>`;
+}
+
+function monthCalendar(a) {
+  const allTasks = M.calendar.tasks.filter(inFn);
+  const [kind, id] = monthScope.split(':');
+  const personaTasks = kind === 'persona' ? per(id)?.tasks : null;
+  const matching = allTasks.filter(t => kind === 'team' ? t.team === id : !personaTasks || personaTasks.includes(t.id));
+  if (!matching.length) monthScope = '';
+  const tasks = monthScope ? matching : allTasks;
+  const occ = occurrences(tasks, a, cal.y, cal.m);
+  const options = (kind, entries) => entries.map(([key, name]) => {
+    const value = `${kind}:${key}`;
+    return `<option value="${esc(value)}"${value === monthScope ? ' selected' : ''}>${esc(name)}</option>`;
+  }).join('');
+  const teams = [...new Set(allTasks.map(t => t.team))].map(id => [id, tname(id)]).sort((p, q) => p[1].localeCompare(q[1]));
+  const taskIds = new Set(allTasks.map(t => t.id));
+  const personas = M.calendar.lenses.personas.filter(p => p.tasks.some(id => taskIds.has(id))).map(p => [p.id, p.name]);
   const events = tasks.filter(t => t.at.anchor === 'event');
-  return `<div class="opm-cal-head"><label>Month <select id="opm-month">${MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === cal.m ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label>Year <input id="opm-year" type="number" min="2000" max="2100" value="${cal.y}"></label></div>
-    <div class="ds-table-wrap"><table class="ds-table opm-cal"><tbody>${rows || '<tr><td>No dated tasks this month for this function.</td></tr>'}</tbody></table></div>
-    <p class="desc">Daily tasks show on the first working day only. Also when something happens: ${events.map(t => `<a href="#opmodel/task:${esc(t.id)}">${esc(t.title)}</a>`).join(', ')}.</p>`;
+  return `<h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>
+    <div class="opm-cal-head">
+      <div class="ds-segmented opm-month-view" role="group" aria-label="Monthly calendar view">
+        ${[['timeline', 'Timeline'], ['agenda', 'Agenda']].map(([key, name]) => `<button type="button" data-month-view="${key}" aria-pressed="${monthView === key}">${name}</button>`).join('')}
+      </div>
+      <label>Month <select id="opm-month">${MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === cal.m ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Year <input id="opm-year" type="number" min="2000" max="2100" value="${cal.y}"></label>
+      <label>Show <select id="opm-month-scope"><option value="">All teams and personas</option><optgroup label="Teams">${options('team', teams)}</optgroup><optgroup label="Personas">${options('persona', personas)}</optgroup></select></label>
+    </div>
+    ${monthView === 'timeline' ? timeline(occ, a) : agenda(occ)}
+    ${events.length ? `<details class="opm-more"><summary>Tasks triggered by an event (${events.length})</summary><ul>${events.map(t => `<li>${taskLink(t)} · ${esc(tname(t.team))}</li>`).join('')}</ul></details>` : ''}`;
+}
+
+/** Date columns show the visible portion of each occurrence, including either end of a month boundary. */
+function timeline(occ, a) {
+  const days = new Date(Date.UTC(cal.y, cal.m, 0)).getUTCDate();
+  const period = `${cal.y}-${String(cal.m).padStart(2, '0')}`;
+  const day = (date, edge) => date.slice(0, 7) === period ? Number(date.slice(-2)) : edge;
+  const formatDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const daily = occ.filter(o => o.task.at.anchor === 'daily');
+  const dated = occ.filter(o => o.task.at.anchor !== 'daily');
+  const listed = new Set(M.calendar.cycles.map(c => c.id));
+  const lanes = M.calendar.cycles.map(c => ({ name: c.name, id: c.id, items: dated.filter(o => o.task.cycles.includes(c.id)) }));
+  lanes.push({ name: 'Other scheduled work', items: dated.filter(o => !o.task.cycles.some(id => listed.has(id))) });
+  const dates = Array.from({ length: days }, (_, i) => new Date(Date.UTC(cal.y, cal.m - 1, i + 1)));
+  const background = dates.map((d, i) => `<span class="opm-time-day${isWorkingDay(d, a.holidays) ? '' : ' opm-time-off'}" style="grid-column:${i + 1}" aria-hidden="true"></span>`).join('');
+  const rangeLabel = o => o.start === o.end ? formatDate(o.start) : `${formatDate(o.start)} to ${formatDate(o.end)}`;
+  const row = ({ name, id, items }) => {
+    const trackEnds = [];
+    const entries = items.map(o => {
+      const start = day(o.start, 1), end = day(o.end, days);
+      const track = trackEnds.findIndex(last => last < start);
+      const index = track < 0 ? trackEnds.length : track;
+      trackEnds[index] = end;
+      const t = o.task, human = t.mode === 'human_only';
+      const label = `${t.title} · ${tname(t.team)} · ${rangeLabel(o)} · ${MODE[t.mode][1]}`;
+      return `<a class="opm-time-task opm-time-task--${esc(t.mode)}" href="#opmodel/task:${esc(t.id)}" style="grid-column:${start}/${end + 1};grid-row:${index + 1}" title="${esc(label)}" aria-label="${esc(label)}">${start === end ? `<span aria-hidden="true">${human ? '◆' : '•'}</span>` : `<span>${human ? '◆ ' : ''}${esc(t.title)}</span>`}</a>`;
+    }).join('');
+    return `<div class="opm-time-row">
+      <h4>${id ? `<a href="#opmodel/cycle:${esc(id)}">${esc(name)}</a>` : esc(name)}</h4>
+      <div class="opm-time-track" style="--tracks:${trackEnds.length}">${background}${entries}</div></div>`;
+  };
+  return `
+    ${dated.length ? `<p class="opm-time-legend"><span>• One day</span><span>━ Date range</span><span>◆ Human only</span><span>Shading shows non-working days.</span></p>
+    <div class="opm-time-scroll" role="region" aria-label="Monthly timeline by operating cycle" tabindex="0">
+      <div class="opm-time" style="--days:${days}">
+        <div class="opm-time-row opm-time-header" aria-hidden="true"><span>Operating cycle</span><div class="opm-time-track">
+          ${dates.map(d => `<span${isWorkingDay(d, a.holidays) ? '' : ' class="opm-time-off"'}>${d.getUTCDate()}</span>`).join('')}
+        </div></div>
+        ${lanes.filter(l => l.items.length).map(row).join('')}
+      </div>
+    </div>` : '<p class="desc">No dated cycle tasks match this selection.</p>'}
+    ${daily.length ? `<details class="opm-more"><summary>Daily tasks (${daily.length})</summary><ul>${daily.map(({ task }) => `<li>${taskLink(task)} ${modeBadge(task.mode)} · ${esc(tname(task.team))}</li>`).join('')}</ul></details>` : ''}`;
 }
 
 // ---- Lenses (OPM-008): one set of tasks seen by month, team, security group or business role ----
@@ -194,7 +261,7 @@ function lensRows(tasks) {
 /** The macro view: one row per team, group or role, one column per month, the number of tasks that fall in it. */
 function yearGrid(a) {
   const tasks = M.calendar.tasks.filter(inFn), mo = monthsOf(tasks, a), rows = lensRows(tasks);
-  const cell = (r, m) => { const n = r.tasks.filter(t => mo.get(t.id)?.has(m)).length; return `<td class="opm-yr${m === cal.m ? ' opm-yr-now' : ''}">${n ? `<button type="button" class="opm-yr-n" data-m="${m}" style="--n:${Math.min(1, n / 8)}" title="${esc(r.name)}: ${n} tasks in ${esc(MONTHS[m - 1])}">${n}</button>` : ''}</td>`; };
+  const cell = (r, m) => { const n = r.tasks.filter(t => mo.get(t.id)?.has(m)).length; return `<td class="opm-yr${m === cal.m ? ' opm-yr-now' : ''}">${n ? `<button type="button" class="opm-yr-n" data-m="${m}" data-scope="${lens}" data-key="${esc(r.key)}" style="--n:${Math.min(1, n / 8)}" title="${esc(r.name)}: ${n} tasks in ${esc(MONTHS[m - 1])}">${n}</button>` : ''}</td>`; };
   const head = `<tr><th scope="col">${esc(LENSES.find(l => l[0] === lens)[1].replace('By ', ''))}</th>${MONTHS.map((n, i) => `<th scope="col" class="opm-yr${i + 1 === cal.m ? ' opm-yr-now' : ''}">${esc(n.slice(0, 3))}</th>`).join('')}<th scope="col">On an event</th></tr>`;
   const body = rows.map(r => `<tr><th scope="row"><a href="${esc(r.href)}">${esc(r.name)}</a><small>${esc(r.sub)}</small></th>${MONTHS.map((_, i) => cell(r, i + 1)).join('')}
     <td class="opm-yr">${r.tasks.filter(t => mo.get(t.id) === null).length || ''}</td></tr>`).join('');
@@ -403,10 +470,10 @@ function calendarSection(a) {
       ${statTile({ label: 'Workday tasks', value: s.workday_items.task + s.workday_items.setup, note: `${s.workday_items.setup} set-up tasks; ${s.outside_bps} recurring tasks run with no business process` })}
     </div>
     ${assumptionForm(a)}
+    <h3 id="opm-lenses">Look at the work</h3>${lensBar()}
+    ${lens === 'month' ? monthCalendar(a) : yearGrid(a)}
     <h3 id="opm-cycles">End-to-end cycles</h3><p class="desc">The tasks joined into the cycles they belong to, each drawn as a swimlane by team with its SIPOC and RACI, and linked to the value chain in the <a href="#flows">process map</a>. Grouped by APQC Process Classification Framework category.</p>
     ${cycleCards()}
-    <h3 id="opm-lenses">Look at the work</h3>${lensBar()}
-    ${lens === 'month' ? `<h3>${esc(MONTHS[cal.m - 1])} ${cal.y}</h3>${agenda(a)}` : yearGrid(a)}
     <details class="opm-more"><summary>Every task as a standard operating procedure</summary>${sopTable(a)}</details>`;
 }
 
@@ -470,10 +537,22 @@ function render(arg = '') {
 
 function wireCalendar(el) {
   const wrap = el.querySelector('#opm-calwrap');
-  const redraw = (keepOpen) => { wrap.innerHTML = calendarSection(assumptions()); if (keepOpen) wrap.querySelector('#opm-assume').open = true; wireCalendar(el); };
+  const redraw = (keepOpen = wrap.querySelector('#opm-assume')?.open) => { wrap.innerHTML = calendarSection(assumptions()); if (keepOpen) wrap.querySelector('#opm-assume').open = true; wireCalendar(el); };
+  wrap.querySelector('.opm-month-view')?.addEventListener('click', e => {
+    const view = e.target.closest('button')?.dataset.monthView;
+    if (!view || view === monthView) return;
+    monthView = view;
+    redraw();
+    wrap.querySelector(`[data-month-view="${view}"]`)?.focus();
+  });
+  wrap.querySelector('#opm-month-scope')?.addEventListener('change', e => {
+    monthScope = e.target.value;
+    redraw();
+    wrap.querySelector('#opm-month-scope')?.focus();
+  });
   wrap.querySelector('#opm-month')?.addEventListener('change', e => { cal.m = +e.target.value; redraw(); });
   wrap.querySelector('.opm-lens')?.addEventListener('click', e => { const k = e.target.closest('button')?.dataset.lens; if (k) { lens = k; redraw(); wrap.querySelector(`[data-lens="${k}"]`)?.focus(); } });
-  wrap.querySelectorAll('.opm-yr-n').forEach(b => b.addEventListener('click', () => { cal.m = +b.dataset.m; lens = 'month'; redraw(); wrap.querySelector('#opm-lenses')?.scrollIntoView({ block: 'start' }); }));
+  wrap.querySelectorAll('.opm-yr-n').forEach(b => b.addEventListener('click', () => { cal.m = +b.dataset.m; lens = 'month'; monthScope = ['team', 'persona'].includes(b.dataset.scope) ? `${b.dataset.scope}:${b.dataset.key}` : ''; redraw(); wrap.querySelector('#opm-lenses')?.scrollIntoView({ block: 'start' }); }));
   wrap.querySelector('#opm-year')?.addEventListener('change', e => { const y = +e.target.value; if (y >= 2000 && y <= 2100) { cal.y = y; redraw(); } });
   wrap.querySelector('#opm-reset')?.addEventListener('click', () => { localStorage.removeItem(STORE); redraw(true); });
   wrap.querySelectorAll('#opm-assume [data-k]').forEach(inp => inp.addEventListener('change', () => {

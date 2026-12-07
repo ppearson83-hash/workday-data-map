@@ -1,0 +1,5 @@
+Work schedule ID,Name,Hours per week,Pattern,Used by
+PRO_WS_US40,US standard 40 hours,40,"Monday to Friday, 8 hours a day",US employees
+PRO_WS_UK375,UK standard 37.5 hours,37.5,"Monday to Friday, 7.5 hours a day",UK employees
+PRO_WS_IN45,India standard 45 hours,45,"Monday to Friday, 9 hours a day, shifted to overlap US or UK client hours",India delivery centre
+PRO_WS_ONCALL,Managed service on-call rota,37.5,Standard week plus one on-call week in five across the UK and India teams,Managed services engineers

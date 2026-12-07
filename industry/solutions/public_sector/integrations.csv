@@ -1,0 +1,17 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+PS_INT_PROPTAX,Inbound,Property tax system,"Levy, collections and distributions to other governments",Accounting Center batch (journal source PS_JS_PROPTAX),Accounting Center import with control totals by taxing district,Daily
+PS_INT_PERMITS,Inbound,Permit and licensing system,Permits and licences issued and paid,Accounting Center batch (PS_JS_PERMITS),Accounting Center import,Daily
+PS_INT_COURT,Inbound,Court case system,County share of fines,Accounting Center batch (PS_JS_COURT),Accounting Center import,Monthly
+PS_INT_UTILITY,Inbound,Utility billing system,Water and sewer billing summary and payments,Accounting Center batch (PS_JS_UTILITY),Accounting Center import with cycle control totals,Each billing cycle
+PS_INT_INVEST,Inbound,Treasury investment system,Interest and fair value changes,Accounting Center batch (PS_JS_INVEST),Accounting Center import,Monthly
+PS_INT_BANK,Inbound and outbound,Depository bank,"Statements, positive pay files and payments",Bank statement; payment,Bank statement load and payment file,Daily
+PS_INT_GRANTPORTAL,Outbound,Grantor payment portals,Drawdown requests built from grant billing,Award billing; customer invoice,Report extract keyed into each portal by the grants accountant,Monthly or quarterly
+PS_INT_ACTUARY,Inbound,Actuarial reports (pension and retiree health),"Net pension liability, deferred inflows and outflows, OPEB liability",Accounting Center batch (PS_JS_CONVERSION),Spreadsheet import reviewed by the comptroller,Yearly
+PS_INT_PAYROLL,Outbound and inbound,Payroll provider,"Worker, position funding, pay and deductions out; payroll journal back",Worker; pay group; Accounting Center batch (PS_JS_PAYROLL),Payroll interface and Accounting Center import,Every pay period
+PS_INT_PENSION,Outbound,State retirement system,"Enrolments, tier, pensionable pay, service credit and contributions",Worker; retirement plan election,Contribution file in the state system format,Every pay period
+PS_INT_DEFCOMP,Outbound,457(b) deferred compensation provider,Deferral elections and contributions,Worker,Provider file,Every pay period
+PS_INT_TIMECLOCK,Inbound,Time clock and scheduling system,"Shift hours, overtime and comp time earned for 24/7 staff",Time entry,Time entry import,Daily
+PS_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers for accounts and criminal justice system access",Worker,Event-driven provisioning,Hourly
+PS_INT_BACKGROUND,Outbound and inbound,Fingerprint background check vendor,"Pre-hire checks and results for sworn, detention, dispatch and IT staff",Pre-hire; background check status,Vendor integration,On each hire
+PS_INT_POST,Inbound,State peace officer standards and training commission (example),Certification status and in-service training hours,Worker certification,File import,Monthly
+PS_INT_NONE,None,None (entered in Workday),Manual journals,Journal,Entered by accountants,As needed

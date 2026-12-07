@@ -1,0 +1,11 @@
+Skill ID,Name,Category,Job families
+HE_SK_GRANTWRITE,Grant proposal writing,Research,HE_JF_TT;HE_JF_RESFAC;HE_JF_SPONS
+HE_SK_CURRIC,Curriculum and course design,Teaching,HE_JF_TT;HE_JF_NTT
+HE_SK_ONLINE,Online and hybrid course delivery,Teaching,HE_JF_TT;HE_JF_NTT;HE_JF_GRAD
+HE_SK_MENTOR,Student mentoring and advising,Teaching,HE_JF_TT;HE_JF_NTT;HE_JF_STUSVC
+HE_SK_STATS,Statistical analysis,Research,HE_JF_TT;HE_JF_RESFAC;HE_JF_GRAD
+HE_SK_LABTECH,Molecular biology laboratory techniques,Research,HE_JF_RESFAC;HE_JF_GRAD
+HE_SK_COSTPRIN,Federal award cost principles,Finance,HE_JF_SPONS;HE_JF_FIN
+HE_SK_FUNDACCT,Fund accounting,Finance,HE_JF_FIN
+HE_SK_DONOR,Donor relations,Advancement,HE_JF_ADV
+HE_SK_HVAC,Building controls and HVAC,Trades,HE_JF_FACOPS

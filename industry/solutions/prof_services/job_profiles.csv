@@ -1,0 +1,20 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+PRO_JP_PARTNER,PRO_JP_PARTNER,Partner,Owns client relationships and signs engagements.,PRO_JF_PARTNER,Vice president,PRO_JC_LEAD,no,2000-01-01,no
+PRO_JP_DIRECTOR,PRO_JP_DIRECTOR,Engagement Director,Leads several engagements and certifies percent complete.,PRO_JF_CONSULT,Director,PRO_JC_LEAD,yes,2000-01-01,no
+PRO_JP_MANAGER,PRO_JP_MANAGER,Engagement Manager,Runs one engagement day to day and approves time.,PRO_JF_CONSULT,Manager,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_SENIOR,PRO_JP_SENIOR,Senior Consultant,Leads workstreams on client projects.,PRO_JF_CONSULT,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_CONSULT,PRO_JP_CONSULT,Consultant,Delivers project work.,PRO_JF_CONSULT,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_ARCHITECT,PRO_JP_ARCHITECT,Solution Architect,Designs client technology solutions.,PRO_JF_TECH,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_DEVELOPER,PRO_JP_DEVELOPER,Developer,Builds client solutions.,PRO_JF_TECH,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_DATAENG,PRO_JP_DATAENG,Data Engineer,Builds data pipelines and models.,PRO_JF_TECH,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
+PRO_JP_RESOURCE,PRO_JP_RESOURCE,Resource Manager,Staffs projects and tracks utilisation.,PRO_JF_RESOURCE,Manager,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_PROJACCT,PRO_JP_PROJACCT,Project Accountant,Sets up projects and contracts and runs revenue.,PRO_JF_FINANCE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_BILLING,PRO_JP_BILLING,Billing Specialist,Prepares and sends client invoices.,PRO_JF_FINANCE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_COLLECT,PRO_JP_COLLECT,Collections Specialist,Chases overdue invoices and applies cash.,PRO_JF_FINANCE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_GLACCT,PRO_JP_GLACCT,General Ledger Accountant,Posts journals and reconciles accounts.,PRO_JF_FINANCE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_AP,PRO_JP_AP,Accounts Payable Specialist,Processes supplier and contractor invoices.,PRO_JF_FINANCE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_CONTROLLER,PRO_JP_CONTROLLER,Financial Controller,Owns the close and revenue policies.,PRO_JF_FINANCE,Director,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_CFO,PRO_JP_CFO,Chief Financial Officer,Leads finance and operations.,PRO_JF_FINANCE,Executive vice president,PRO_JC_OPS,no,2000-01-01,no
+PRO_JP_HRBP,PRO_JP_HRBP,People Partner,Advises practice leaders on people matters.,PRO_JF_PEOPLE,Individual contributor,PRO_JC_OPS,yes,2000-01-01,no
+PRO_JP_BD,PRO_JP_BD,Business Development Manager,Builds the pipeline of new engagements.,PRO_JF_BD,Manager,PRO_JC_BD,yes,2000-01-01,no
+PRO_JP_INTERN,PRO_JP_INTERN,Analyst Intern,Works on a client engagement with a mentor for 10 to 12 weeks; paid hourly.,PRO_JF_TECH,Individual contributor,PRO_JC_DELIVERY,yes,2000-01-01,no
