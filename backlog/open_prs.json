@@ -4,23 +4,5 @@
   "title": "SEC-011 slice 2: erasure on the hash-chained log (core 0067)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/520"
- },
- {
-  "number": 541,
-  "title": "INT-043: carry finance documents still in approval through staging",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/541"
- },
- {
-  "number": 542,
-  "title": "PSA-024: second PSA load slice: rate cards, tasks, billing and invoices (PSA migration 0024)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/542"
- },
- {
-  "number": 543,
-  "title": "HR-033: pay in inbox tasks shows only to a reader of that pay (core 0066)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/543"
  }
 ]
