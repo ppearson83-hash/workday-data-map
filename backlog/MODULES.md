@@ -82,8 +82,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices | P2 | in_progress | yes |
-| 2 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
+| 1 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
 
 ## Tenant health
 

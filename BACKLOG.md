@@ -5156,7 +5156,7 @@ Personas: manager, employee. From wishes: MGR-09, EMP-01. Depends on: PSA-002. E
 
 ### PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The first slice loads contracts, projects and time only, so billing history and rates are still missing after a load.
 
