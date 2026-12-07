@@ -2225,6 +2225,25 @@ core,merit_line,note,compensation,HR-012 merit worksheet line: the proposed base
 core,merit_line,set_by,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_line,set_at,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
 core,merit_line,event_id,compensation,HR-012 merit worksheet line: the proposed base pay for one person.,blueprint/core/migrations/0063_merit_cycle.sql
+psa,expense_receipt,id,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,expense_report_id,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,uploaded_by,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,uploaded_via_agent,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,file_name,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,media_type,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,file,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,byte_size,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,sha256,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,text_read,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt,created_at,employment,"Receipt files a worker claims expenses with: their spending, merchants and sometimes travel and personal details.",blueprint/psa/schema.sql
+psa,expense_receipt_open,id,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,receipt_id,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,line_id,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,opened_by,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,opened_as,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,matched,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_receipt_open,opened_at,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
+psa,expense_line,receipt_id,employment,Worker expenses.,blueprint/psa/schema.sql
 core,checklist,id,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,checklist,employment_id,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,checklist,kind,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql

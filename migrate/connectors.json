@@ -1,0 +1,319 @@
+{
+  "_about": "Built by node migrate/tools/build_connectors.mjs from migrate/config/targets/*.json and migrate/config/pipeline.json (INT-037). Types and field names only, no tenant data.",
+  "connectors": [
+    {
+      "id": "business_central",
+      "name": "Dynamics 365 Business Central",
+      "kind": "migration target",
+      "status": "live",
+      "api": "Business Central API v2.0, plus RapidStart packages for setup",
+      "auth": "oauth2_client_credentials",
+      "test_org": "Business Central sandbox environment",
+      "code": "migrate/src/adapter.js",
+      "entities": [
+        {
+          "id": "currency",
+          "writes": "currencies",
+          "key": "code",
+          "fields": [
+            {
+              "field": "code",
+              "from": "code"
+            },
+            {
+              "field": "displayName",
+              "from": "name"
+            }
+          ]
+        },
+        {
+          "id": "customer",
+          "writes": "customers",
+          "key": "number",
+          "fields": [
+            {
+              "field": "number",
+              "from": "party_number"
+            },
+            {
+              "field": "displayName",
+              "from": "name"
+            }
+          ]
+        },
+        {
+          "id": "vendor",
+          "writes": "vendors",
+          "key": "number",
+          "fields": [
+            {
+              "field": "number",
+              "from": "party_number"
+            },
+            {
+              "field": "displayName",
+              "from": "name"
+            }
+          ]
+        },
+        {
+          "id": "vendor_ledger",
+          "writes": "vendors",
+          "key": "number",
+          "fields": [
+            {
+              "field": "number",
+              "from": "party_number"
+            },
+            {
+              "field": "displayName",
+              "from": "name"
+            }
+          ]
+        },
+        {
+          "id": "employee",
+          "writes": "employees",
+          "key": "number",
+          "fields": [
+            {
+              "field": "number",
+              "from": "worker_number"
+            },
+            {
+              "field": "givenName",
+              "from": "given"
+            },
+            {
+              "field": "surname",
+              "from": "family"
+            },
+            {
+              "field": "email",
+              "from": "work_email"
+            },
+            {
+              "field": "employmentDate",
+              "from": "hire_date"
+            },
+            {
+              "field": "terminationDate",
+              "from": "termination_date"
+            },
+            {
+              "field": "status",
+              "from": "status"
+            }
+          ]
+        }
+      ],
+      "cannot": [
+        "Line memos on ledger history",
+        "Invoice totals and payments on open items",
+        "Approval workflows: mapped to a build list for a person, not created"
+      ],
+      "people_scope_signed": true
+    },
+    {
+      "id": "salesforce",
+      "name": "Salesforce",
+      "kind": "prebuilt connector",
+      "status": "live",
+      "api": "Salesforce REST API (sObject upsert by external ID, SOQL read-back)",
+      "auth": "oauth2_client_credentials",
+      "test_org": "Salesforce Developer Edition (free): https://developer.salesforce.com/signup",
+      "code": "migrate/config/targets/salesforce.json",
+      "entities": [
+        {
+          "id": "employee",
+          "label": "Workers to Contacts",
+          "writes": "Contact",
+          "key": "Workday_Worker_Number__c",
+          "fields": [
+            {
+              "field": "Workday_Worker_Number__c",
+              "from": "worker_number"
+            },
+            {
+              "field": "FirstName",
+              "from": "given"
+            },
+            {
+              "field": "LastName",
+              "from": "family"
+            },
+            {
+              "field": "Email",
+              "from": "work_email"
+            },
+            {
+              "field": "Title",
+              "from": "business_title"
+            },
+            {
+              "field": "Workday_Active__c",
+              "from": "status"
+            }
+          ]
+        },
+        {
+          "id": "customer",
+          "label": "Customers to Accounts",
+          "writes": "Account",
+          "key": "Workday_Customer_Number__c",
+          "fields": [
+            {
+              "field": "Workday_Customer_Number__c",
+              "from": "party_number"
+            },
+            {
+              "field": "Name",
+              "from": "name"
+            }
+          ]
+        }
+      ],
+      "setup": [
+        {
+          "object": "Contact",
+          "field": "Workday_Worker_Number__c",
+          "why": "Matches each worker to one contact, so a rerun updates instead of duplicating"
+        },
+        {
+          "object": "Contact",
+          "field": "Workday_Active__c",
+          "why": "A leaver is marked inactive, never deleted"
+        },
+        {
+          "object": "Account",
+          "field": "Workday_Customer_Number__c",
+          "why": "Matches each customer to one account"
+        }
+      ],
+      "cannot": [
+        "Salesforce users and licences: workers become contacts, not users",
+        "Manager and department: not in the staged worker rows yet",
+        "Deleting records: a leaver or a closed customer is updated, never removed",
+        "Opportunities, cases and anything Salesforce owns",
+        "Account links for workers: contacts load without an Account, so they are private to their owner and admins until the org shares them or a person assigns an Account"
+      ],
+      "people_scope_signed": true
+    },
+    {
+      "id": "scim",
+      "name": "SCIM 2.0 app",
+      "kind": "prebuilt connector",
+      "status": "built",
+      "api": "SCIM 2.0 /Users (RFC 7644): list with startIndex and count, POST to create, PATCH replace to update",
+      "auth": "bearer_token",
+      "test_org": "Any app with SCIM 2.0 provisioning; the tests use a fake SCIM server",
+      "code": "migrate/config/targets/scim.json",
+      "entities": [
+        {
+          "id": "employee",
+          "label": "Workers to SCIM Users",
+          "writes": "User",
+          "key": "externalId",
+          "fields": [
+            {
+              "field": "externalId",
+              "from": "worker_number"
+            },
+            {
+              "field": "userName",
+              "from": "work_email"
+            },
+            {
+              "field": "givenName",
+              "from": "given"
+            },
+            {
+              "field": "familyName",
+              "from": "family"
+            },
+            {
+              "field": "email",
+              "from": "work_email"
+            },
+            {
+              "field": "title",
+              "from": "business_title"
+            },
+            {
+              "field": "active",
+              "from": "status"
+            }
+          ]
+        }
+      ],
+      "setup": [],
+      "cannot": [
+        "Deleting users: a leaver is set active=false, never removed, so the app keeps its own history",
+        "Groups and roles: SCIM Groups are not written; access in the app stays the app's own decision",
+        "Manager and department (the enterprise extension): not in the staged worker rows yet",
+        "A worker with no work email: the SCIM userName is the work email, so the row is rejected",
+        "Users the app already has without an externalId: they are not matched or changed; link them in the app first",
+        "Apps that do not take PATCH: new users load, changes are refused (inspect reports patch_supported)"
+      ],
+      "people_scope_signed": false
+    },
+    {
+      "id": "servicenow",
+      "name": "ServiceNow",
+      "kind": "prebuilt connector",
+      "status": "built",
+      "api": "ServiceNow Table API on sys_user: GET with sysparm_offset paging, POST to create, PATCH to update",
+      "auth": "oauth2_client_credentials",
+      "test_org": "Free ServiceNow Personal Developer Instance (developer.servicenow.com); the tests use a fake instance",
+      "code": "migrate/config/targets/servicenow.json",
+      "entities": [
+        {
+          "id": "employee",
+          "label": "Workers to ServiceNow users",
+          "writes": "sys_user",
+          "key": "employee_number",
+          "fields": [
+            {
+              "field": "employee_number",
+              "from": "worker_number"
+            },
+            {
+              "field": "user_name",
+              "from": "work_email"
+            },
+            {
+              "field": "first_name",
+              "from": "given"
+            },
+            {
+              "field": "last_name",
+              "from": "family"
+            },
+            {
+              "field": "email",
+              "from": "work_email"
+            },
+            {
+              "field": "title",
+              "from": "business_title"
+            },
+            {
+              "field": "active",
+              "from": "status"
+            }
+          ]
+        }
+      ],
+      "setup": [],
+      "cannot": [
+        "Deleting users: a leaver is set active=false, never removed, so tickets and approvals keep their history",
+        "Roles and groups: no sys_user_has_role or sys_user_grmember rows are written; access stays the instance's own decision",
+        "Manager, department and location: they are reference fields that need the target records first, and are not in the staged worker rows yet",
+        "Passwords and sign-in: users sign in through the customer's own single sign-on, set up in the instance",
+        "A worker with no work email: the user ID is the work email, so the row is rejected",
+        "Users the instance already has without an employee number: they are not matched or changed; add the number in the instance first"
+      ],
+      "people_scope_signed": false
+    }
+  ]
+}

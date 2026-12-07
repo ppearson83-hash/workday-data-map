@@ -154,6 +154,26 @@ test('Finance: who_can_see for a Finance business process returns its groups and
   assert.ok(!env.rows.some(r => r.group === 'none documented'), "'none documented' is not a group");
 });
 
+test('MAP-024: the four spend processes return documented approve and view groups labelled as delivered defaults, with citations', () => {
+  const sec = csv('kb/snapshot/finance/security/bp_security.csv');
+  for (const bp of ['requisition_event', 'expense_report_event', 'supplier_invoice_event', 'budget_amendment_event']) {
+    const row = sec.find(r => r.bp_id === bp);
+    const rows = pageAll('who_can_see', { target: bp, kb: 'finance' });
+    for (const [role, col, url] of [['approve', 'approving_groups', 'approving_source_url'], ['view', 'view_groups', 'view_source_url']]) {
+      const want = row[col].split(' | ').filter(g => g && g !== 'none documented').sort();
+      const got = rows.filter(r => r.role === role && r.kind === 'security_group');
+      if (!want.length) { assert.ok(rows.some(r => r.role === role && r.status === 'not_known' && r.reason), `${bp} ${role}: explicit gap`); continue; }
+      assert.deepEqual(got.map(r => r.group).sort(), want, `${bp} ${role} groups`);
+      for (const r of got) {
+        assert.equal(r.label, 'delivered default, your tenant may differ');
+        assert.equal(r.source, 'workday_docs');
+        assert.ok(r.citation.length && r.citation.every(u => /^https:\/\/doc\.workday\.com\//.test(u)), `${bp} ${role} cites Workday docs`);
+        assert.deepEqual(r.citation, row[url].split(' | ').filter(Boolean));
+      }
+    }
+  }
+});
+
 test('chain rows per knowledge base equal the rows of its chain file, as read through the manifests', () => {
   const meta = m.B.meta.kb_chain_rows;
   for (const [kb, file] of [['hr', 'data/bp_op_links.csv'], ['psa', 'psa_chain.csv'], ['finance', 'finance_chain.csv']]) {

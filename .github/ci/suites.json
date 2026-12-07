@@ -44,6 +44,7 @@
       "industry/**",
       "pipeline/publish.mjs",
       "pipeline/publish.json",
+      "migrate/connectors.json",
       "worker/**",
       "wrangler.jsonc",
       "mcp/**",

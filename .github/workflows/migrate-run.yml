@@ -81,6 +81,9 @@ jobs:
           SF_CLIENT_ID: ${{ secrets.SF_CLIENT_ID }}
           SCIM_BASE_URL: ${{ secrets.SCIM_BASE_URL }}
           SCIM_ALLOWED_HOSTS: ${{ secrets.SCIM_ALLOWED_HOSTS }}
+          SN_INSTANCE_URL: ${{ secrets.SN_INSTANCE_URL }}
+          SN_ALLOWED_HOSTS: ${{ secrets.SN_ALLOWED_HOSTS }}
+          SN_CLIENT_ID: ${{ secrets.SN_CLIENT_ID }}
         run: python3 .github/scripts/mask_settings.py
       # A push that added no new request hands nothing over: stop quietly.
       - id: dl
@@ -128,6 +131,11 @@ jobs:
           SCIM_BASE_URL: ${{ secrets.SCIM_BASE_URL }}
           SCIM_ALLOWED_HOSTS: ${{ secrets.SCIM_ALLOWED_HOSTS }}
           SCIM_TOKEN: ${{ secrets.SCIM_TOKEN }}
+          # INT-040: only for --target servicenow requests, four secrets of their own in tenant-write, same reason.
+          SN_INSTANCE_URL: ${{ secrets.SN_INSTANCE_URL }}
+          SN_ALLOWED_HOSTS: ${{ secrets.SN_ALLOWED_HOSTS }}
+          SN_CLIENT_ID: ${{ secrets.SN_CLIENT_ID }}
+          SN_CLIENT_SECRET: ${{ secrets.SN_CLIENT_SECRET }}
         run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
       - name: Seal
         if: always() && steps.req.outputs.file != ''
