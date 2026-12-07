@@ -59,15 +59,14 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-033 Hide pay amounts in inbox tasks from delegates without a compensation grant, and log pay reads | P1 | in_progress | yes |
-| 2 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 3 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | yes |
-| 4 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | yes |
-| 5 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | yes |
+| 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
+| 2 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | yes |
+| 3 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | yes |
+| 4 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | yes |
+| 5 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | yes |
 | 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on SEC-016 |
-| 7 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | waits on HR-033 |
-| 8 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on SEC-011 |
-| 9 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | yes |
+| 7 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on SEC-011 |
+| 8 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | yes |
 
 ## Finance app
 
