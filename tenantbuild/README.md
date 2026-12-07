@@ -16,6 +16,15 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
 | Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
 
+## Writes that failed their read-back (TB-015)
+
+`python3 -m tb.readback <runs store> [--since YYYY-MM-DD] [--ledger <records.json>] [--out <dir>]` lists every write
+whose read-back differed from what was sent: the object, when, each field as written and as read back, and why it
+matters. Values come from the fetched runs' sealed reports; `--ledger` takes an export of the live
+`tenant_write_records` tool (owner role, `all_people`, `event_type: tenant_write.verify_failed`) and marks each failure
+recorded or missing in the write ledger, and lists ledger failures whose run was never fetched. The output holds tenant
+values, so it stays in the private store; the command prints counts only, which is what the status page shows.
+
 ## Write ledger (TB-014)
 
 Every apply also appends its run ledger to the site's write ledger (SEC-025), so one store holds every write to the
