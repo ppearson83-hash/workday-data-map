@@ -339,6 +339,7 @@ def test_invoices_load_as_workday_has_them_and_their_lines_never_change(run, tmp
     load(out, tmp_path / 'first')
     assert q("select invoice_number || ' ' || status || ' ' || (select sum(amount) from psa.invoice_line l where l.invoice_id = i.id) "
              "from psa.invoice i") == 'INV-W-1001 approved 11125.00'
+    assert q("select net_amount || ' ' || total_amount from psa.invoice") == '11125.00 11125.00'   # a reversal copies these
     assert q("select count(*) from psa.invoice_line_source where released_at is null") == '2'
     payloads = tmp_path / 'payloads'
     shutil.copytree(PAYLOADS, payloads)

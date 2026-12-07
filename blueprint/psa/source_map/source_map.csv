@@ -276,9 +276,9 @@ invoice,contract_id,none,,,,,low,yes,left null,unmatched,no field found in the K
 invoice,invoice_date,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Invoice_Date,,high,no,,exact,
 invoice,due_date,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
 invoice,currency,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Currency_Reference,,medium,yes,,synonym,
-invoice,net_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
-invoice,tax_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
-invoice,total_amount,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live
+invoice,net_amount,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Total_Before_Tax,,low,yes,,override,"PSA-024: the invoice total Workday holds; when the response has none, the load sums the lines (a reversal copies these); field named for the fixture: confirm against a live response"
+invoice,tax_amount,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Total_Tax_Amount,,low,yes,,override,"PSA-024: the invoice total Workday holds; when the response has none, the load sums the lines (a reversal copies these); field named for the fixture: confirm against a live response"
+invoice,total_amount,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Total_Invoice_Amount,,low,yes,,override,"PSA-024: the invoice total Workday holds; when the response has none, the load sums the lines (a reversal copies these); field named for the fixture: confirm against a live response"
 invoice,status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Document_Status,,high,no,,exact,
 invoice,payment_status,wws,customer_invoice_document,Revenue_Management.Get_Customer_Invoices,/Response_Data/Customer_Invoice/Customer_Invoice_Data/Payment_Status,,high,no,,exact,
 invoice,po_number,none,,,,,low,yes,left null,unmatched,no field found in the KB; Workday may still hold it: check before go-live

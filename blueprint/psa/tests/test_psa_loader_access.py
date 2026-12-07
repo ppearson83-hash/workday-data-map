@@ -218,12 +218,103 @@ def test_a_billing_line_cannot_reach_billing_the_application_made(env):
     app_row = psql(env['db'], "select id from psa.billable_transaction where project_transaction_id is not null limit 1")
     before = psql(env['db'], f"select status || amount from psa.billable_transaction where id = '{app_row}'")
     lines = [{'id': app_row, 'project_id': 'dd000000-0000-0000-0000-000000000001', 'txn_date': '2026-11-02', 'quantity': '1',
-              'amount': '1', 'currency': 'GBP', 'status': 'invoiced'},
+              'amount': '1', 'currency': 'GBP', 'status': 'unbilled'},
              {'id': str(uuid.uuid4()), 'project_transaction_id': 'ee0000000000000000000000000000ff',
               'project_id': 'dd000000-0000-0000-0000-000000000001', 'txn_date': '2026-11-02', 'quantity': '1',
-              'amount': '1', 'currency': 'GBP', 'status': 'invoiced'}]
+              'amount': '1', 'currency': 'GBP', 'status': 'unbilled'}]
     out = psql(env['db'], in_batch(f"select psa.psa_load_apply('{json.dumps({'billable_transaction': lines})}')"), user=env['loader'])
     rows = json.loads(next(x for x in out.splitlines() if x.startswith('{')))['rows']
     assert [r['outcome'] for r in rows] == ['rejected', 'rejected'], rows
     assert any(r['reason'].startswith('23505') for r in rows) and any('time_block_cost' in r['reason'] for r in rows)
     assert psql(env['db'], f"select status || amount from psa.billable_transaction where id = '{app_row}'") == before
+
+
+# PSA-024 review: what a later run may do to billing and invoices. Each scenario runs as the owner (the function's
+# rules are the same for any caller) in a transaction that is rolled back.
+P1, CUS, CO = 'dd000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001', 'c0a10000-0000-0000-0000-000000000002'
+
+
+def wid_uuid(w):
+    return str(uuid.UUID(w))
+
+
+def invoice_run(n, bt='7e000000000000000000000000000002', qty='8', amount='1200.00', status='invoiced', line=True,
+                source_bt=None, source_amount=None, invoice=True, line_invoice=None):
+    inv, ln = f'7c0000000000000000000000000009{n:02d}', f'7d0000000000000000000000000009{n:02d}'
+    run = {'billable_transaction': [{'id': wid_uuid(bt), 'project_id': P1, 'txn_date': '2026-11-02', 'quantity': qty,
+                                     'amount': amount, 'currency': 'GBP', 'status': status,
+                                     **({'invoice_line_id': wid_uuid(ln)} if line else {})}],
+           'invoice_line': [{'id': wid_uuid(ln), 'invoice_id': wid_uuid(line_invoice or inv), 'project_id': P1, 'amount': amount}],
+           'invoice_line_source': [{'id': str(uuid.uuid4()), 'invoice_line_id': wid_uuid(ln),
+                                    'billable_transaction_id': wid_uuid(source_bt or bt), 'amount': source_amount or amount}]}
+    if invoice:
+        run['invoice'] = [{'id': wid_uuid(inv), 'invoice_number': f'INV-T-{n}', 'company_id': CO, 'customer_id': CUS,
+                           'invoice_date': '2026-11-20', 'currency': 'GBP', 'status': 'approved',
+                           'attributes': json.dumps({'workday_id': inv})}]
+    return run
+
+
+def outcomes(env, run, before=''):
+    out = psql(env['db'], f"begin; {before}; select core_open_load_batch('test', 'psa-024 test') is not null;"
+                          f"select psa.psa_load_apply('{json.dumps(run)}'); rollback;")
+    rows = json.loads(next(x for x in out.splitlines() if x.startswith('{')))['rows']
+    return {r['tbl']: (r['outcome'], r['reason']) for r in rows}
+
+
+def billable_of(wid):
+    return f"(select internal_id from external_ref where object = 'billing_line' and external_id = '{wid}')"
+
+
+@pytest.mark.parametrize('status', ['on_hold', 'written_off', 'do_not_bill'])
+def test_a_load_invoices_only_unbilled_rows(env, status):
+    before = f"update psa.billable_transaction set status = '{status}' where id = {billable_of('7e000000000000000000000000000002')}"
+    got = outcomes(env, invoice_run(1), before)
+    assert got['billable_transaction'][0] == 'rejected' and 'unbilled to invoiced' in got['billable_transaction'][1], got
+    assert got['invoice_line_source'][0] == 'rejected', got
+
+
+def test_a_zero_amount_do_not_bill_row_is_not_invoiced(env):
+    # block 5's billable row is do_not_bill at 0: a Workday line at 0 agrees on amount, and still is not invoiced
+    got = outcomes(env, invoice_run(2, bt='7e000000000000000000000000000005', qty='4', amount='0'))
+    assert got['billable_transaction'][0] == 'rejected' and 'do_not_bill' in got['billable_transaction'][1], got
+
+
+def test_invoiced_needs_a_line_and_an_application_naming_the_row(env):
+    got = outcomes(env, invoice_run(3, line=False))
+    assert got['billable_transaction'] == ('rejected', 'Workday has it invoiced but names no invoice line in this run or the target')
+    got = outcomes(env, invoice_run(4, source_bt='7e000000000000000000000000000003'))   # the application names another row
+    assert got['billable_transaction'][0] == 'rejected' and 'no invoice application' in got['billable_transaction'][1], got
+    assert got['invoice_line_source'][0] == 'rejected', got
+    assert outcomes(env, invoice_run(5))['billable_transaction'][0] == 'updated'      # and with both, it is invoiced
+
+
+def test_a_later_run_cannot_add_a_line_to_an_approved_invoice(env):
+    got = outcomes(env, invoice_run(6, invoice=False, line_invoice='7c000000000000000000000000000001', status='unbilled'))
+    assert got['invoice_line'][0] == 'rejected' and 'only with its own invoice' in got['invoice_line'][1], got
+
+
+def test_an_application_must_be_for_the_rows_amount(env):
+    got = outcomes(env, invoice_run(7, status='unbilled', line=False, source_amount='1100.00'))
+    assert got['invoice_line_source'] == ('rejected', "the applied amount is not the billable row's amount"), got
+
+
+def test_a_load_cannot_invoice_a_row_psa_reserved_on_a_draft(env):
+    row = billable_of('7e000000000000000000000000000002')
+    draft = f"""insert into psa.invoice (id, company_id, customer_id, currency, status)
+                  select '00000000-0000-0000-0000-00000000d001', id, '{CUS}', 'GBP', 'draft' from company where code = 'DEMO-UK';
+                insert into psa.invoice_line (id, invoice_id, amount)
+                  values ('00000000-0000-0000-0000-00000000d002', '00000000-0000-0000-0000-00000000d001', 1200);
+                insert into psa.invoice_line_source (invoice_line_id, billable_transaction_id, amount)
+                  select '00000000-0000-0000-0000-00000000d002', {row}, 1200"""
+    got = outcomes(env, invoice_run(8), draft)
+    assert got['billable_transaction'][0] == 'rejected' and 'reserved' in got['billable_transaction'][1], got
+    assert got['invoice_line_source'][0] == 'rejected', got
+
+
+def test_an_invoice_without_totals_takes_its_lines_sum(env):
+    run = invoice_run(9, status='unbilled', line=False)
+    run.pop('invoice_line_source')
+    out = psql(env['db'], f"""begin; select core_open_load_batch('test', 'psa-024 test') is not null;
+        select psa.psa_load_apply('{json.dumps(run)}') is not null;
+        select net_amount || ' ' || tax_amount || ' ' || total_amount from psa.invoice where invoice_number = 'INV-T-9'; rollback;""")
+    assert out.splitlines()[-1] == '1200.00 0.00 1200.00'

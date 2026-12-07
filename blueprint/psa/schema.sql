@@ -8883,12 +8883,15 @@ COMMENT ON FUNCTION psa_load_apply(jsonb) IS 'PSA-023: load the staged rows into
 --   their lines, then billing lines (an invoiced one names its invoice line), then invoice applications.
 -- * A billing line for time PSA has billed already is matched, never duplicated: its Time_Block names the time entry,
 --   whose billable row (one per cost row, ux_btxn_ptxn) gets the billing line's Workday id. Its quantity and amount
---   must agree with PSA's priced row, which never changes; a difference is rejected, never forced. A load moves a
---   billable row's status only to invoiced, with the invoice line Workday invoiced it on; holds, releases and
---   write-offs stay a person's decision in PSA (billable_action). A billing line with no time block (a fixed fee or
---   milestone) is inserted.
--- * An invoice loads as Workday has it and its lines are written once (invoice_line never changes); a later load
---   changes only its status, within the steps invoice_guard allows. Invoices from Workday do not post to the ledger
+--   must agree with PSA's priced row, which never changes; a difference is rejected, never forced. The one status
+--   step a load takes is unbilled -> invoiced, on an invoice line, with an application in the same run naming that
+--   row on that line for its amount, and no open PSA reservation on the row; holds, releases, write-offs and
+--   do-not-bill stay a person's decision in PSA (billable_action). A billing line with no time block (a fixed fee or
+--   milestone) is inserted, on the same terms if it loads invoiced.
+-- * An invoice loads as Workday has it, with its totals (summed from its lines when the response has none). Its lines
+--   and applications are written once and only with it: a later run cannot add a line to an approved invoice, or an
+--   application to a row PSA has reserved on a draft. A later load changes only an invoice's status, by the steps
+--   invoice_guard allows. Invoices from Workday do not post to the ledger
 --   from here: their history moves with the Finance ledger migration.
 -- * The Workday rate card is not public: tenant rate sheets, staging runs and rejects stay under /mnt/project-files/
 --   (SEC-003); the fixture's rates are made up.
@@ -8896,7 +8899,12 @@ DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search
 
 -- What a load may write, per table, in load order (0023's keys, plus): update_cols: the columns a later load may change
 -- (default cols; [] means written once); match: a reference column that finds a row PSA made itself; same: columns that
--- must agree with the row in PSA; status_to: the statuses a load may move a row to.
+-- must agree with the row in PSA; status_steps: the [from, to] status steps a load may take (any other change is
+-- refused); invoiced_via: a row moves to (or loads as) invoiced only on an invoice line, with an application of this
+-- run naming that row on that line for its amount, and no open reservation elsewhere; insert_under: a new line loads
+-- only under a parent inserted by this load or still open; applies: an application loads only for a row this run names
+-- and a line this load inserted, for the row's amount, with no open reservation on the row; totals_from: a new
+-- invoice's totals, when the response has none, are its staged lines' sum.
 CREATE OR REPLACE FUNCTION psa_load_config() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$ SELECT $cfg${
  "order": ["party", "customer_account", "customer_contract", "project", "rate_card", "rate_card_line", "project_task", "contract_line", "time_entry", "invoice", "invoice_line", "billable_transaction", "invoice_line_source"],
  "tables": {
@@ -8909,10 +8917,10 @@ CREATE OR REPLACE FUNCTION psa_load_config() RETURNS jsonb LANGUAGE sql IMMUTABL
   "project_task": {"qual": "psa.project_task", "key": "id", "own": "project_task", "refs": {"project_id": "project"}, "cols": ["project_id", "name", "description", "start_date", "end_date", "percent_complete", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
   "contract_line": {"qual": "psa.contract_line", "key": "id", "own": "customer_contract_line", "refs": {"contract_id": "customer_contract", "project_id": "project", "service_item_id": "service_item", "rate_card_id": "rate_sheet"}, "cols": ["contract_id", "line_number", "service_item_id", "line_type", "project_id", "rate_card_id", "quantity", "unit_price", "amount", "start_date", "end_date", "status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}},
   "time_entry": {"qual": "psa.time_entry", "key": "id", "own": "time_block", "refs": {"employment_id": "employment", "project_id": "project", "task_id": "project_task", "project_role_id": "project_role"}, "cols": ["employment_id", "project_id", "task_id", "project_role_id", "work_date", "hours", "time_type", "is_billable", "status", "comment", "source", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {"source": "import"}},
-  "invoice": {"qual": "psa.invoice", "key": "id", "own": "customer_invoice", "refs": {"company_id": "company", "customer_id": "customer"}, "cols": ["invoice_number", "company_id", "customer_id", "invoice_date", "currency", "status", "payment_status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}, "update_cols": ["status"]},
-  "invoice_line": {"qual": "psa.invoice_line", "key": "id", "own": "customer_invoice_line", "refs": {"invoice_id": "customer_invoice", "contract_line_id": "customer_contract_line", "project_id": "project", "task_id": "project_task", "service_item_id": "service_item"}, "cols": ["invoice_id", "contract_line_id", "project_id", "task_id", "service_item_id", "description", "quantity", "unit_price", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": []},
-  "billable_transaction": {"qual": "psa.billable_transaction", "key": "id", "own": "billing_line", "refs": {"project_transaction_id": "time_block_cost", "contract_line_id": "customer_contract_line", "project_id": "project", "employment_id": "employment", "invoice_line_id": "customer_invoice_line"}, "cols": ["project_transaction_id", "contract_line_id", "project_id", "employment_id", "txn_date", "quantity", "rate", "amount", "currency", "status", "unbillable_reason", "invoice_line_id"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": ["status", "invoice_line_id"], "match": "project_transaction_id", "same": ["quantity", "amount"], "status_to": ["invoiced"]},
-  "invoice_line_source": {"qual": "psa.invoice_line_source", "key": "id", "own": "invoice_application", "refs": {"invoice_line_id": "customer_invoice_line", "billable_transaction_id": "billing_line"}, "cols": ["invoice_line_id", "billable_transaction_id", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": []}
+  "invoice": {"qual": "psa.invoice", "key": "id", "own": "customer_invoice", "refs": {"company_id": "company", "customer_id": "customer"}, "cols": ["invoice_number", "company_id", "customer_id", "invoice_date", "currency", "net_amount", "tax_amount", "total_amount", "status", "payment_status", "attributes"], "insert_only": ["id"], "json_cols": ["attributes"], "force": {}, "update_cols": ["status"], "status_steps": [["draft", "approved"], ["draft", "cancelled"], ["approved", "credited"]], "totals_from": {"table": "invoice_line", "parent_col": "invoice_id", "amount": "amount"}},
+  "invoice_line": {"qual": "psa.invoice_line", "key": "id", "own": "customer_invoice_line", "refs": {"invoice_id": "customer_invoice", "contract_line_id": "customer_contract_line", "project_id": "project", "task_id": "project_task", "service_item_id": "service_item"}, "cols": ["invoice_id", "contract_line_id", "project_id", "task_id", "service_item_id", "description", "quantity", "unit_price", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": [], "insert_under": {"col": "invoice_id", "qual": "psa.invoice", "open": ["draft"]}},
+  "billable_transaction": {"qual": "psa.billable_transaction", "key": "id", "own": "billing_line", "refs": {"project_transaction_id": "time_block_cost", "contract_line_id": "customer_contract_line", "project_id": "project", "employment_id": "employment", "invoice_line_id": "customer_invoice_line"}, "cols": ["project_transaction_id", "contract_line_id", "project_id", "employment_id", "txn_date", "quantity", "rate", "amount", "currency", "status", "unbillable_reason", "invoice_line_id"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": ["status", "invoice_line_id"], "match": "project_transaction_id", "same": ["quantity", "amount"], "status_steps": [["unbilled", "invoiced"]], "invoiced_via": {"status": "invoiced", "line_col": "invoice_line_id", "source": "invoice_line_source", "row_col": "billable_transaction_id"}},
+  "invoice_line_source": {"qual": "psa.invoice_line_source", "key": "id", "own": "invoice_application", "refs": {"invoice_line_id": "customer_invoice_line", "billable_transaction_id": "billing_line"}, "cols": ["invoice_line_id", "billable_transaction_id", "amount"], "insert_only": ["id"], "json_cols": [], "force": {}, "update_cols": [], "applies": {"row_col": "billable_transaction_id", "row_qual": "psa.billable_transaction", "line_col": "invoice_line_id"}}
  }
 }$cfg$::jsonb $$;
 COMMENT ON FUNCTION psa_load_config() IS 'PSA-023, PSA-024: the tables, keys, columns, Workday objects and reference columns a PSA load may write, and how it matches and updates them. A constant: callers never supply it.';
@@ -8935,7 +8943,8 @@ CREATE OR REPLACE FUNCTION psa_load_wd(p_object text, p_wid text) RETURNS uuid
                ORDER BY e.is_primary DESC, e.hire_date DESC LIMIT 1) END) END
 $$;
 
--- Load a staged run (PSA-024: adds update_cols, match, same and status_to from the constant). p_run is {"<table>": [{column: text, ...}, ...], ...} for the tables in psa_load_config(); any
+-- Load a staged run (PSA-024: adds update_cols, match, same, status_steps, invoiced_via, insert_under, applies and
+-- totals_from from the constant). p_run is {"<table>": [{column: text, ...}, ...], ...} for the tables in psa_load_config(); any
 -- other key is refused, any other column ignored. Returns {"batch": <id>, "rows": [{tbl, row_key, workday_id, outcome, reason}]}; outcome is
 -- inserted, updated, unchanged or rejected. Nothing is dropped silently.
 CREATE OR REPLACE FUNCTION psa_load_apply(p_run jsonb) RETURNS jsonb
@@ -8946,6 +8955,9 @@ DECLARE
   t text; c jsonb; s record; r jsonb; staged jsonb; wid text; ref_col text; ref_obj text; v uuid; existing uuid; n int;
   cols text[]; ins_cols text[]; jcols text[]; reason text; key text; qual text; fk text; fv jsonb; collist text;
   upd_cols text[]; same_cols text[]; match_col text; matched boolean; differs boolean; cur_status text;
+  rule jsonb; parent uuid; row_amount numeric; line uuid;
+  inserted uuid[] := '{}';   -- rows this load inserted (any table): a new line or application loads only with them
+  named uuid[] := '{}';      -- rows this run names and loaded (inserted, matched, updated or unchanged)
   results jsonb[] := '{}';
 BEGIN
   IF jsonb_typeof(p_run) IS DISTINCT FROM 'object' THEN
@@ -9042,14 +9054,84 @@ BEGIN
             CONTINUE;
           END IF;
         END IF;
-        IF existing IS NOT NULL AND c ? 'status_to' AND r ? 'status' THEN
+        IF existing IS NOT NULL AND c ? 'status_steps' AND r ? 'status' THEN
           EXECUTE format('SELECT status FROM %s WHERE %I = $1', qual, key) INTO cur_status USING existing;
-          IF cur_status IS DISTINCT FROM r ->> 'status' AND NOT (c -> 'status_to') ? (r ->> 'status') THEN
+          IF cur_status IS DISTINCT FROM r ->> 'status'
+             AND NOT (c -> 'status_steps') @> jsonb_build_array(jsonb_build_array(cur_status, r ->> 'status')) THEN
             results := results || jsonb_build_array(t, existing::text, wid, 'rejected',
-              format('Workday has it %s and PSA %s: a load moves it only to %s; holds, releases and write-offs are a person''s decision in PSA',
-                     r ->> 'status', cur_status, (SELECT string_agg(x, ', ') FROM jsonb_array_elements_text(c -> 'status_to') x)));
+              format('Workday has it %s and PSA %s: a load takes only the steps %s; holds, releases, write-offs and do-not-bill are a person''s decision in PSA',
+                     r ->> 'status', cur_status,
+                     (SELECT string_agg((x ->> 0) || ' to ' || (x ->> 1), ', ') FROM jsonb_array_elements(c -> 'status_steps') x)));
             CONTINUE;
           END IF;
+        ELSE
+          cur_status := NULL;
+        END IF;
+        rule := c -> 'invoiced_via';
+        IF rule IS NOT NULL AND r ->> 'status' = rule ->> 'status' AND cur_status IS DISTINCT FROM rule ->> 'status' THEN
+          -- invoiced only on an invoice line, with this run's application of this row to that line for its amount
+          line := (r ->> (rule ->> 'line_col'))::uuid;
+          IF existing IS NOT NULL THEN
+            EXECUTE format('SELECT amount FROM %s WHERE %I = $1', qual, key) INTO row_amount USING existing;
+          ELSE
+            row_amount := (r ->> 'amount')::numeric;
+          END IF;
+          IF line IS NULL THEN
+            reason := 'Workday has it invoiced but names no invoice line in this run or the target';
+          ELSIF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_run -> (rule ->> 'source'), '[]')) a
+                             WHERE replace(a ->> (rule ->> 'row_col'), '-', '') = wid
+                               AND psa_load_wd(cfg -> 'tables' -> (rule ->> 'source') -> 'refs' ->> (rule ->> 'line_col'),
+                                               replace(a ->> (rule ->> 'line_col'), '-', '')) = line
+                               AND (a ->> 'amount')::numeric = row_amount) THEN
+            reason := 'no invoice application in this run applies this row to that invoice line for its amount';
+          ELSIF existing IS NOT NULL AND EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = existing
+                                                    AND x.released_at IS NULL AND x.invoice_line_id <> line) THEN
+            reason := 'PSA has this row reserved on another invoice (a draft): discard the draft or bill it in PSA';
+          END IF;
+          IF reason IS NOT NULL THEN
+            results := results || jsonb_build_array(t, coalesce(existing::text, staged ->> key), wid, 'rejected', reason);
+            CONTINUE;
+          END IF;
+        END IF;
+        rule := c -> 'insert_under';
+        IF rule IS NOT NULL AND existing IS NULL THEN
+          -- a new line only under a parent this load inserted, or one still open (an approved invoice never changes)
+          parent := (r ->> (rule ->> 'col'))::uuid;
+          EXECUTE format('SELECT status FROM %s WHERE id = $1', rule ->> 'qual') INTO cur_status USING parent;
+          IF NOT (parent = ANY (inserted) OR (rule -> 'open') ? cur_status) THEN
+            results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected',
+              format('its parent is %s in PSA and was not loaded in this run: a line loads only with its own invoice', cur_status));
+            CONTINUE;
+          END IF;
+        END IF;
+        rule := c -> 'applies';
+        IF rule IS NOT NULL AND existing IS NULL THEN
+          -- an application only for a row this run names, on a line this load inserted, for the row's amount, and
+          -- never over a reservation PSA holds
+          parent := (r ->> (rule ->> 'row_col'))::uuid;
+          line := (r ->> (rule ->> 'line_col'))::uuid;
+          EXECUTE format('SELECT amount FROM %s WHERE id = $1', rule ->> 'row_qual') INTO row_amount USING parent;
+          reason := CASE
+            WHEN NOT parent = ANY (named) THEN 'the billable row is not one this run loaded'
+            WHEN NOT line = ANY (inserted) THEN 'the invoice line was not loaded in this run: an application loads only with its invoice'
+            WHEN row_amount IS DISTINCT FROM (r ->> 'amount')::numeric THEN 'the applied amount is not the billable row''s amount'
+            WHEN EXISTS (SELECT 1 FROM invoice_line_source x WHERE x.billable_transaction_id = parent AND x.released_at IS NULL)
+              THEN 'PSA has this billable row reserved on an invoice already' END;
+          IF reason IS NOT NULL THEN
+            results := results || jsonb_build_array(t, staged ->> key, wid, 'rejected', reason);
+            CONTINUE;
+          END IF;
+        END IF;
+        rule := c -> 'totals_from';
+        IF rule IS NOT NULL AND existing IS NULL AND r ->> 'net_amount' IS NULL THEN
+          -- the response holds no totals: its staged lines' sum, so a reversal never copies empty totals
+          r := r || jsonb_build_object('net_amount',
+                 (SELECT coalesce(sum((l ->> (rule ->> 'amount'))::numeric), 0) FROM jsonb_array_elements(coalesce(p_run -> (rule ->> 'table'), '[]')) l
+                   WHERE replace(l ->> (rule ->> 'parent_col'), '-', '') = wid));
+          r := r || jsonb_build_object('tax_amount', coalesce((r ->> 'tax_amount')::numeric, 0));
+        END IF;
+        IF rule IS NOT NULL AND existing IS NULL AND r ->> 'total_amount' IS NULL THEN
+          r := r || jsonb_build_object('total_amount', (r ->> 'net_amount')::numeric + coalesce((r ->> 'tax_amount')::numeric, 0));
         END IF;
         IF matched THEN
           INSERT INTO external_ref (system, object, external_id, internal_id) VALUES ('workday', c ->> 'own', wid, existing);
@@ -9062,6 +9144,8 @@ BEGIN
           EXECUTE format('INSERT INTO %s (%s) SELECT %s FROM jsonb_populate_record(null::%s, $1)', qual, collist, collist, qual)
             USING r;
           existing := (r ->> key)::uuid;
+          inserted := inserted || existing;
+          named := named || existing;
           results := results || jsonb_build_array(t, existing::text, wid, 'inserted', NULL);
           INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'insert');
           IF c ->> 'own' IS NOT NULL THEN
@@ -9069,6 +9153,7 @@ BEGIN
             INSERT INTO load_batch_row (load_batch_id, table_name, row_key, op) VALUES (batch, qual, existing::text, 'ref');
           END IF;
         ELSIF cardinality(upd_cols) = 0 THEN   -- written once (an invoice line, an application): never updated
+          named := named || existing;
           results := results || jsonb_build_array(t, existing::text, wid, CASE WHEN matched THEN 'matched' ELSE 'unchanged' END, NULL);
         ELSE
           r := jsonb_set(r, array[key], to_jsonb(existing));
@@ -9081,6 +9166,7 @@ BEGIN
                                                  ELSE format('t.%1$I IS DISTINCT FROM n.%1$I', x) END, ' OR ') FROM unnest(upd_cols) x))
             USING r, existing;
           GET DIAGNOSTICS n = ROW_COUNT;
+          named := named || existing;
           results := results || jsonb_build_array(t, existing::text, wid,
                                                   CASE WHEN n > 0 THEN 'updated' WHEN matched THEN 'matched' ELSE 'unchanged' END, NULL);
           IF n > 0 THEN

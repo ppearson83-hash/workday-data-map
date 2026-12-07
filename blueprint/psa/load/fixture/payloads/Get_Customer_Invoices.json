@@ -59,6 +59,9 @@
         ]
        },
        "Payment_Status": "Unpaid",
+       "Total_Before_Tax": "11125.00",
+       "Total_Tax_Amount": "0.00",
+       "Total_Invoice_Amount": "11125.00",
        "Customer_Invoice_Line_Replacement_Data": [
         {
          "Customer_Invoice_Line_Reference": {
