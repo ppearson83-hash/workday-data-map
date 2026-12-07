@@ -373,7 +373,10 @@ test('on this page and previous/next', async ({ page }) => {
 
 test('the Move section lists every connector from the packs (INT-037)', async ({ page }) => {
   await openExplorer(page, 'connectors');
-  await expect(page.locator('#v-connectors .conn-card')).toHaveCount(3);
+  // One card per connector in the generated list, so a new pack needs no change here.
+  const list = JSON.parse(fs.readFileSync(new URL('../migrate/connectors.json', import.meta.url), 'utf8'));
+  await expect(page.locator('#v-connectors .conn-card')).toHaveCount(list.connectors.length);
+  await expect(page.locator('#v-connectors .conn-card[data-id="servicenow"]')).toContainText('employee_number');
   await expect(page.locator('#v-connectors .conn-card[data-id="business_central"] h3')).toContainText('Business Central');
   await expect(page.locator('#v-connectors .conn-card[data-id="salesforce"]')).toContainText('Workday_Worker_Number__c');
   await expect(page.locator('#v-connectors .conn-card[data-id="scim"]')).toContainText('Built, not yet loaded');
