@@ -8913,7 +8913,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },

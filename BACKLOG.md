@@ -8217,7 +8217,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/
 
 ### TB-015 Show tenant writes that failed their read-back check
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** A Tenant Build write that fails its read-back is recorded in the write ledger as tenant_write.verify_failed, but nothing shows it to anyone, so a wrong tenant change can sit unnoticed.
 
