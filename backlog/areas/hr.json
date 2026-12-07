@@ -462,7 +462,7 @@
     "FIN-014"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.6 (compensation) and roadmap phase 3; hr-kb/docs/business-processes.md Compensation Review, Request Compensation Change, Request One-Time Payment",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-013",

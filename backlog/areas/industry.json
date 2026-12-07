@@ -145,7 +145,7 @@
     "IND-023",
     "IND-025"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "IND-007",
@@ -218,7 +218,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-010",
@@ -242,7 +242,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-011",
@@ -410,7 +410,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-018",
@@ -483,7 +483,7 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "IND-021",
