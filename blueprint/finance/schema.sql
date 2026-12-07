@@ -1765,20 +1765,13 @@ insert into bp_definition (bp_type, version, active, input_schema, steps) values
 -- Submit a draft document for approval: one inbox task per approver, listing only that approver's lines, resolved for
 -- today. The process is about the person the document is for (its subject), so the inbox and SEC-009 refuse them as
 -- approver even through a delegation. The document is approved when every task is approved.
-create function fin_submit_for_approval(p_document uuid) returns jsonb
+create function fin_submit_document(p_document uuid, p_submitter uuid, p_actor_type text, p_detail jsonb) returns jsonb
 language plpgsql volatile security definer as $$
 declare
-  me uuid := core_person_id(); d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
+  me uuid := p_submitter; d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
   people uuid[]; subj uuid; bad text; rr jsonb; bc jsonb; ctx jsonb;
 begin
-  if me is null then
-    raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
-  end if;
-  if core_via_agent() is not null then
-    raise exception 'submit for approval: an agent can draft a document but a person submits it' using errcode = 'insufficient_privilege';
-  end if;
   select * into d from document where id = p_document for update;
-  perform fin_require_finance_role(d.company_id, 'submit for approval');
   if d.state <> 'draft' then
     raise exception 'submit for approval: document % is %, not draft', coalesce(d.number, d.id::text), d.state using errcode = 'check_violation';
   end if;
@@ -1853,12 +1846,28 @@ begin
                                           submitted_on = excluded.submitted_on, routed = excluded.routed;
   update document set state = 'submitted' where id = d.id;
   insert into workflow_event (document_id, from_state, to_state, action, actor, actor_type, comment, detail)
-  values (d.id, 'draft', 'submitted', 'submit', me, 'human',
+  values (d.id, 'draft', 'submitted', 'submit', me, p_actor_type,
           case when jsonb_array_length(fallbacks) > 0 then 'fallback approver used for ' || jsonb_array_length(fallbacks) || ' value(s)' end,
           jsonb_build_object('bp_instance_id', inst, 'routed_on', current_date, 'doc_date', d.doc_date,
                              'routed_hash', fin_document_hash(d.id), 'tasks', tasks, 'fallbacks', fallbacks,
-                             'budget_check', bc));
+                             'budget_check', bc) || coalesce(p_detail, '{}'));
   return jsonb_build_object('document_id', d.id, 'bp_instance_id', inst, 'tasks', tasks, 'fallbacks', fallbacks);
+end $$;
+comment on function fin_submit_document(uuid, uuid, text, jsonb) is 'FIN-021: the submission itself, for a submitter the caller has already checked: fin_submit_for_approval for the signed-in person, fin_load_inflight for a requester carried over at cutover (INT-043). Granted to nobody.';
+
+create function fin_submit_for_approval(p_document uuid) returns jsonb
+language plpgsql volatile security definer as $$
+declare me uuid := core_person_id(); c uuid;
+begin
+  if me is null then
+    raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'submit for approval: an agent can draft a document but a person submits it' using errcode = 'insufficient_privilege';
+  end if;
+  select company_id into c from document where id = p_document for update;
+  perform fin_require_finance_role(c, 'submit for approval');
+  return fin_submit_document(p_document, me, 'human', '{}');
 end $$;
 comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft finance document; posts one inbox task per approver with only their lines, resolved from the lines'' dimensions as of today.';
 
@@ -2024,8 +2033,8 @@ revoke execute on function fin_document_hash(uuid), fin_document_frozen(), fin_v
   fin_dimension_role_holder(text, uuid, date), fin_company_controller(uuid, date, uuid[]),
   fin_route_value(text, uuid, uuid, date, uuid[]), fin_document_people(uuid), fin_resolve_approvers(uuid, date, uuid[]),
   fin_require_finance_role(uuid, text), fin_document_approvers(uuid, date), fin_approval_vacancies(date),
-  fin_submit_for_approval(uuid), fin_sync_document_approval_core(uuid), fin_sync_document_approval(uuid),
-  fin_decide(uuid, text, text) from public;
+  fin_submit_for_approval(uuid), fin_submit_document(uuid, uuid, text, jsonb), fin_sync_document_approval_core(uuid),
+  fin_sync_document_approval(uuid), fin_decide(uuid, text, text) from public;
 grant execute on function fin_document_approvers(uuid, date), fin_approval_vacancies(date), fin_submit_for_approval(uuid),
   fin_sync_document_approval(uuid), fin_decide(uuid, text, text) to core_app;
 do $$
@@ -2037,6 +2046,7 @@ begin
                            'fin_route_value(text, uuid, uuid, date, uuid[])', 'fin_document_people(uuid)',
                            'fin_resolve_approvers(uuid, date, uuid[])', 'fin_require_finance_role(uuid, text)',
                            'fin_document_approvers(uuid, date)', 'fin_approval_vacancies(date)', 'fin_submit_for_approval(uuid)',
+                           'fin_submit_document(uuid, uuid, text, jsonb)',
                            'fin_sync_document_approval_core(uuid)', 'fin_sync_document_approval(uuid)',
                            'fin_decide(uuid, text, text)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
@@ -7121,4 +7131,169 @@ begin
   grant select on fin_commitment, fin_budget_override to core_auditor;
   create policy fin_commitment_auditor_read on fin_commitment for select to core_auditor using (true);
   create policy fin_budget_override_auditor_read on fin_budget_override for select to core_auditor using (true);
+end $$;
+
+-- ---------- INT-043: finance documents still in approval in Workday at cutover ----------
+-- cutover/load.py hands each finance item that cutover/inflight.py carries, with the draft document staging holds for
+-- it, to fin_load_inflight(), through the same least-privilege login as the job changes (core 0062: a member of
+-- core_cutover_loader with an open load batch it owns). For each item it writes the document as a draft, under the
+-- Workday ids of the rows the migration loaded, and submits it exactly as fin_submit_for_approval does, with the
+-- Workday requester as submitter. The loader never chooses who raised a document or who approves it:
+-- * the requester must be loaded, a current employee, and hold finance_accountant or finance_controller for the
+--   document's company (the role fin_submit_for_approval asks of a signed-in submitter);
+-- * the blueprint routes the lines itself on submit (FIN-021); the document is carried only when every routed line
+--   has its normal approver (no fallback) and the tasks posted are exactly for the people Workday is waiting on. Any
+--   other routing is a difference, and the item is re-raised. Expect many requisitions and expense reports to be
+--   re-raised: in Workday the requester is often an employee with no finance role, and the blueprint asks one of a
+--   submitter.
+-- Anything that refuses (a party, account or dimension value that was not loaded, an unmatched supplier invoice, a
+-- check the submission makes) rolls that item back and re-raises it with the reason; other items still load.
+
+-- Does this person hold p_role for the company? fin_controls_company (FIN-021) for a named person instead of the
+-- signed-in one: a role held through a position they hold today, whose scope reaches the company's org unit.
+create function fin_person_controls_company(p_person uuid, p_company uuid, p_role text) returns boolean
+language sql stable security definer as $f$
+  select exists (
+    select 1 from employment e
+    join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+    join position h on h.id = a.position_id
+    join role_assignment ra on ra.position_id = a.position_id and ra.valid_during @> current_date and ra.scope <> 'segment'
+    where e.person_id = p_person and e.status in ('active', 'on_leave') and ra.role_code = p_role
+      and (ra.scope = 'all'
+           or (ra.scope = 'org' and exists (select 1 from org_unit o where o.id = coalesce(ra.org_unit_id, h.supervisory_org_id)
+                                              and o.org_type = 'company' and o.company_id = p_company))
+           or (ra.scope = 'org_subtree' and exists (
+                 select 1 from org_unit o
+                  where o.org_type = 'company' and o.company_id = p_company
+                    and (o.id = coalesce(ra.org_unit_id, h.supervisory_org_id)
+                         or exists (select 1 from org_closure c where c.ancestor_id = coalesce(ra.org_unit_id, h.supervisory_org_id)
+                                                                 and c.descendant_id = o.id))))))
+$f$;
+
+-- p: {"items": [{workday_id, initiator_workday_id, approver_workday_ids: [..], document: {doc_type, company_workday_id,
+--   party_workday_id (the supplier, or the worker an expense report is for), number, doc_date, due_date, currency, lines: [{line_no, amount, description, account_code,
+--   dimensions: [{dimension_type, value_code, share}]}]}}]}
+-- Returns {"results": [{workday_id, outcome: loaded | already_loaded | re_raise, reason}]}.
+create function fin_load_inflight(p jsonb) returns jsonb
+language plpgsql volatile security definer as $f$
+declare
+  b bigint := cutover_load_batch();
+  r jsonb; doc jsonb; l jsonb; x jsonb; out jsonb := '[]'; wid text; why text;
+  co uuid; pty uuid; init uuid; did uuid; lid uuid; acc uuid; dv uuid; want uuid[]; routed uuid[]; res jsonb;
+begin
+  if jsonb_typeof(p) is distinct from 'object' then
+    raise exception 'fin_load_inflight: the plan is not an object' using errcode = 'invalid_parameter_value';
+  end if;
+  for r in select * from jsonb_array_elements(coalesce(p->'items', '[]')) loop
+    wid := r->>'workday_id'; doc := r->'document'; why := null;
+    if coalesce(wid, '') = '' or jsonb_typeof(doc) is distinct from 'object' then
+      raise exception 'fin_load_inflight: an item needs its Workday id and its document' using errcode = 'invalid_parameter_value';
+    end if;
+    if doc->>'doc_type' is null or doc->>'doc_type' not in ('requisition', 'expense_report', 'supplier_invoice') then
+      raise exception 'fin_load_inflight: only requisitions, expense reports and supplier invoices are carried here'
+        using errcode = 'invalid_parameter_value';
+    end if;
+    if exists (select 1 from external_ref e where e.system = 'workday' and e.object = 'document' and e.external_id = wid) then
+      out := out || jsonb_build_object('workday_id', wid, 'outcome', 'already_loaded');
+      continue;
+    end if;
+    begin
+      -- Who raised it, and who Workday is waiting on.
+      init := cutover_ref('worker', r->>'initiator_workday_id');
+      if r->>'initiator_workday_id' is null then why := 'the extract does not name who raised it';
+      elsif init is null then why := 'the requester was not loaded';
+      elsif not exists (select 1 from employment e where e.person_id = init and e.status in ('active', 'on_leave')) then
+        why := 'the requester has left';
+      end if;
+      if why is null then
+        select array_agg(distinct cutover_ref('worker', a)) into want from jsonb_array_elements_text(coalesce(r->'approver_workday_ids', '[]')) a;
+        if want is null or array_position(want, null) is not null then why := 'an approver Workday is waiting on was not loaded'; end if;
+      end if;
+      -- The rows the document names, by the Workday ids the migration loaded them under.
+      if why is null then
+        co := cutover_ref('company', doc->>'company_workday_id');
+        if co is null or not exists (select 1 from company c where c.id = co) then why := 'the company was not loaded';
+        elsif not (fin_person_controls_company(init, co, 'finance_accountant') or fin_person_controls_company(init, co, 'finance_controller')) then
+          why := 'whoever raised it holds no finance role that could submit it for this company';
+        end if;
+      end if;
+      if why is null then
+        pty := case doc->>'doc_type'
+                 when 'supplier_invoice' then (select x2.id from party x2 where x2.id = cutover_ref('supplier', doc->>'party_workday_id'))
+                 when 'expense_report' then (select min(x2.id::text)::uuid from party x2
+                                              where x2.person_id = cutover_ref('worker', doc->>'party_workday_id')
+                                              having count(*) = 1) end;
+        if doc->>'doc_type' = 'supplier_invoice' and pty is null then why := 'the supplier was not loaded';
+        elsif doc->>'doc_type' = 'expense_report' and pty is null then why := 'the person it is for has no single party to pay';
+        elsif jsonb_array_length(coalesce(doc->'lines', '[]')) = 0 then why := 'the document has no lines';
+        end if;
+      end if;
+      if why is null then
+        insert into document (doc_type, company_id, party_id, number, doc_date, due_date, currency, total, state,
+                              created_by, created_by_type, external_ids)
+        values (doc->>'doc_type', co, pty, doc->>'number', (doc->>'doc_date')::date, (doc->>'due_date')::date, doc->>'currency',
+                (select sum((y->>'amount')::numeric) from jsonb_array_elements(doc->'lines') y), 'draft',
+                init, 'integration', jsonb_build_object('workday', wid))
+        returning id into did;
+        for l in select * from jsonb_array_elements(doc->'lines') loop
+          acc := null;
+          if l->>'account_code' is not null then
+            acc := (select a2.id from ledger_account a2 where a2.id = cutover_ref('ledger_account', l->>'account_code'));
+            if acc is null then
+              raise exception using errcode = 'P0001', message = 'carry: the ledger account it names was not loaded';
+            end if;
+          end if;
+          insert into document_line (document_id, line_no, description, amount, ledger_account_id)
+          values (did, (l->>'line_no')::int, left(l->>'description', 500), (l->>'amount')::numeric, acc)
+          returning id into lid;
+          for x in select * from jsonb_array_elements(coalesce(l->'dimensions', '[]')) loop
+            -- A company's own value wins over a shared value with the same code.
+            dv := (select v.id from dimension_value v where v.dimension_type = x->>'dimension_type' and v.code = x->>'value_code'
+                      and (v.company_id is null or v.company_id = co)
+                    order by v.company_id is null limit 1);
+            if dv is null then
+              raise exception using errcode = 'P0001', message = 'carry: a dimension value it names was not loaded';
+            end if;
+            insert into line_dimension (line_id, dimension_type, value_id, share)
+            values (lid, x->>'dimension_type', dv, coalesce((x->>'share')::numeric, 1));
+          end loop;
+        end loop;
+        -- Submit through the blueprint's own routing, then check the tasks it posted, so the set checked is the set
+        -- posted (one resolver pass, FIN-033): the approvers must be exactly those Workday is waiting on, with no
+        -- fallback. A difference rolls the submission back with the item.
+        res := fin_submit_document(did, init, 'system', jsonb_build_object('carried_from', wid));
+        select array_agg(distinct (t->>'approver_person_id')::uuid) into routed from jsonb_array_elements(res->'tasks') t;
+        if jsonb_array_length(coalesce(res->'fallbacks', '[]')) > 0 or routed is null or array_position(routed, null) is not null
+           or not (routed @> want and want @> routed) then
+          raise exception using errcode = 'P0001', message = 'carry: the blueprint routes it to other approvers than Workday';
+        end if;
+        insert into external_ref (system, object, external_id, internal_id) values ('workday', 'document', wid, did);
+        insert into load_batch_row (load_batch_id, table_name, row_key, op) values
+          (b, 'document', did::text, 'insert'), (b, 'document', did::text, 'ref'), (b, 'bp_instance', res->>'bp_instance_id', 'insert');
+        out := out || jsonb_build_object('workday_id', wid, 'outcome', 'loaded');
+      else
+        out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise', 'reason', why);
+      end if;
+    exception when others then
+      -- The item's rows roll back with this block. Our own reasons are passed on; any other refusal by the blueprint's
+      -- checks (an unmatched supplier invoice, a closed period) is named only as such, never with a row.
+      out := out || jsonb_build_object('workday_id', wid, 'outcome', 're_raise', 'reason',
+        case when sqlerrm like 'carry: %' then substr(sqlerrm, 8)
+             when sqlerrm like 'submit for approval: no line of % has a routed dimension%' then 'no line has a dimension the blueprint routes for approval'
+             when sqlerrm like 'submit for approval: no approver for %' then 'the blueprint finds no approver for a line'
+             else 'the blueprint''s checks refuse it as it stands' end);
+    end;
+  end loop;
+  return jsonb_build_object('results', out);
+end $f$;
+comment on function fin_load_inflight(jsonb) is 'INT-043: carry finance documents still in approval in Workday at cutover: written as drafts under the loaded rows'' Workday ids and submitted through the blueprint''s own routing for the Workday requester; anything else is re-raised. Cutover loader login only.';
+revoke execute on function fin_person_controls_company(uuid, uuid, text), fin_load_inflight(jsonb) from public;
+grant execute on function fin_load_inflight(jsonb) to core_cutover_loader;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_person_controls_company(uuid, uuid, text)', 'fin_load_inflight(jsonb)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+    execute format('alter function %s set timezone = %L', f, 'UTC');
+  end loop;
 end $$;
