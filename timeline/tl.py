@@ -24,7 +24,7 @@ SCHEMA = "wdmap-timeline/1"
 PII = re.compile(r"(?i)(^|_)(legal|preferred|first|last|middle|full|given|family)?_?name$|e_?mail|phone|address|birth|"
                  r"national_?id|ssn|social_?security|passport|bank|iban|routing|account_?number|salary|base_?pay|"
                  r"compensation|gender|ethnic|race|marital|disability|religio|sexual|medical|home_")
-GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time)$")
+GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time|currentOMSVersion)$")  # OMS version: Workday's weekly service update, on every row
 KEY_FIELDS = ("workdayID", "id")
 
 
