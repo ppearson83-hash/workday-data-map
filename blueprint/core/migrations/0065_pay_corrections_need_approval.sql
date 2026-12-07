@@ -32,6 +32,9 @@ insert into bp_action_policy (bp_type, action, role_code) values
 create unlogged table hr_pay_fix_approved (xact bigint primary key, bp_instance_id uuid not null);
 alter table hr_pay_fix_approved enable row level security;
 revoke all on hr_pay_fix_approved from public;
+comment on table hr_pay_fix_approved is 'HR-032: marker that the running transaction applies an approved pay correction (never granted; emptied by the apply).';
+comment on column hr_pay_fix_approved.xact is 'The transaction applying the fix.';
+comment on column hr_pay_fix_approved.bp_instance_id is 'The approved pay_correction process.';
 
 -- HR-004's one-step functions stay as the engine; the public names gain the approval gate.
 alter function hr_correct(bigint, jsonb, boolean) rename to core_hr_correct_logged;
