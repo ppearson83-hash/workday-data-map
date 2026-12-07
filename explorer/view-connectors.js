@@ -9,7 +9,7 @@ const load = () => data ||= fetch(new URL('../migrate/connectors.json', import.m
   .catch(e => { data = null; throw e; });
 
 const STATUS = { live: ['Live', 'good'], built: ['Built, not yet loaded', 'warning'] };
-const AUTH = { oauth2_client_credentials: 'OAuth 2.0 client credentials', bearer_token: 'A provisioning token the app issues' };
+const AUTH = { oauth2_client_credentials: 'OAuth 2.0 client credentials', bearer_token: 'A provisioning token the app issues', private_app_token: 'A private app access token' };
 
 function entity(e) {
   const rows = e.fields.map(f => `<tr><td><code>${esc(f.field)}</code>${f.field === e.key ? ' <span class="ds-badge">match key</span>' : ''}</td><td><code>${esc(f.from)}</code></td></tr>`).join('');

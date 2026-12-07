@@ -442,3 +442,37 @@ To set up a free test instance:
 3. Make an integration user with the `user_admin` role, then under System OAuth, Application Registry, add an
    "OAuth API endpoint for external clients" with the client credentials grant and that user as its OAuth
    application user. Its client ID and secret are the two `SN_CLIENT_*` values.
+
+## Prebuilt connectors: HubSpot (INT-039)
+
+`src/targets/hubspot.js` with `config/targets/hubspot.json` loads customers into HubSpot as Companies and workers as
+Contacts through the CRM v3 API. Same five calls, same rules.
+
+- Customers are matched on `workday_customer_number` and workers on `workday_worker_number`: custom properties with
+  "unique value" set, made once in the account. A new record is a batch upsert on that property, so a create sent twice
+  still makes one record. A changed record is one PATCH with only the properties that changed, addressed by the
+  Workday id, so a record whose id was cleared since the plan is not changed.
+- A leaver is marked `workday_active: false`. Nothing is deleted or archived. Records without the Workday id are never
+  matched or changed. Contacts are not associated with companies (workers are staff, not the customers' people).
+- HubSpot holds contact email unique: a worker whose work email another contact already has is refused as `CONFLICT`.
+- Errors carry HubSpot's category (such as `VALIDATION_ERROR`) or the status only, never the message.
+- Writes are spaced 120 ms apart (`HUBSPOT_WRITE_GAP_MS`) to stay under the free plan's 100 calls per 10 seconds, and a
+  429 is waited out and resent, because HubSpot refuses it before doing anything.
+- The pack's own `people_scope` (target `hubspot`) ships unsigned; workers load only once it is signed.
+
+```bash
+node migrate/cli.mjs inspect --target hubspot             # read only: counts and the properties still to set up
+node migrate/cli.mjs masters --target hubspot             # dry run
+node migrate/cli.mjs masters --target hubspot --apply     # load, then read back every key
+node --test migrate/test/hubspot.test.js                  # against a fake HubSpot, no network
+```
+
+The only setting is the secret `HUBSPOT_TOKEN`: the access token of a private app. The host is fixed to
+`api.hubapi.com` in the code, so no setting can send the token anywhere else. To set up a free account:
+
+1. Sign up for the free HubSpot CRM.
+2. Under Settings, Properties, add `workday_customer_number` (company, single-line text, unique value),
+   `workday_worker_number` (contact, single-line text, unique value) and `workday_active` (contact, single checkbox).
+3. Under Settings, Integrations, Private apps, create an app with the `crm.objects.companies.read/write`,
+   `crm.objects.contacts.read/write` and `crm.schemas.companies.read`/`crm.schemas.contacts.read` scopes. Its access
+   token is `HUBSPOT_TOKEN`, a secret of its own in `tenant-write`.

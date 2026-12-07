@@ -136,6 +136,9 @@ jobs:
           SN_ALLOWED_HOSTS: ${{ secrets.SN_ALLOWED_HOSTS }}
           SN_CLIENT_ID: ${{ secrets.SN_CLIENT_ID }}
           SN_CLIENT_SECRET: ${{ secrets.SN_CLIENT_SECRET }}
+          # INT-039: only for --target hubspot requests. The host is fixed in the code, so the private app token is the
+          # only setting, and as a secret it is masked by Actions.
+          HUBSPOT_TOKEN: ${{ secrets.HUBSPOT_TOKEN }}
         run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
       - name: Seal
         if: always() && steps.req.outputs.file != ''
