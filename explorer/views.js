@@ -10,6 +10,8 @@ import './view-mydata.js';
 import './view-lineage.js';
 import './view-coverage.js';
 import './view-health.js';
+import './view-procscore.js';
+import './view-whatif.js';
 import './view-blueprint.js';
 import './view-opmodel.js';
 import './view-industry.js';
