@@ -5036,7 +5036,7 @@ Personas: manager, cfo, ceo. From wishes: MGR-08, CFO-09, CEO-03. Depends on: PS
 
 ### PSA-022 Keep expense receipts in private storage and hash them on the server
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Expense receipts are only hashed and the database never holds the file, so the expense line trusts the caller's SHA-256 and receipt text. A caller could claim a receipt that does not exist or does not match, and a reviewer cannot open it.
 
@@ -5139,7 +5139,7 @@ Personas: cfo, ceo, caio. From wishes: CAIO-07, CFO-07, CEO-03. Depends on: PSA-
 
 ### PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation
 
-P3 · value 4 · effort L · build · status proposed
+P3 · value 4 · effort L · build · status in_progress
 
 **Problem.** Leadership will not commit to a cutover date without evidence that open contracts, work in progress and invoices arrive intact. Iteration 2 adds two constraints: the extracts should come from the integration engine, not a second mapping tool, and the first use is running PSA alongside Workday, not a cutover.
 

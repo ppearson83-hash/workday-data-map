@@ -85,8 +85,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-022 Keep expense receipts in private storage and hash them on the server | P2 | in_progress | yes |
-| 2 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | yes |
+| 1 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | in_progress | yes |
 
 ## Tenant health
 
