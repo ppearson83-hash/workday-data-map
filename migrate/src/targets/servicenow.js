@@ -13,7 +13,7 @@
 // record values.
 import { readFileSync } from 'node:fs';
 import { checkAdapter } from '../adapter.js';
-import { planEntity, applyPlan } from '../plan.js';
+import { planEntity, applyPlan, planHash } from '../plan.js';
 import { loadRegister, scopeProblems } from '../peoplescope.js';
 import { STAGER_READS } from '../stage.js';
 
@@ -107,7 +107,9 @@ export class ServiceNowClient {
         // The Table API error message can quote a record value, so only the status goes into the code.
         throw Object.assign(new Error(`ServiceNow ${method} ${res.status}`), { status: res.status, bcCode: `http_${res.status}` });
       }
-      return { status: res.status, body: json, total: Number(res.headers?.get?.('x-total-count')) };
+      // A missing header reads as null, which Number() would make 0: only an all-digit value is a total.
+      const h = res.headers?.get?.('x-total-count');
+      return { status: res.status, body: json, total: typeof h === 'string' && /^\d+$/.test(h) ? Number(h) : NaN };
     }
   }
   // Every user with an employee number, page by page in sys_id order. A server that caps the limit still ends: the
@@ -155,8 +157,11 @@ function view(sn, e, cache) {
   const only = new Set(e.fields.map(f => f.dst));
   const pick = p => Object.fromEntries(Object.entries(p).filter(([k]) => only.has(k)));
   return {
+    // Keys are trimmed, as the staged ones are, so " 21001" on the instance still matches 21001.
     async list() {
-      cache.users ||= (await sn.listUsers()).map(fromServiceNow).filter(u => u.employee_number != null && u.employee_number !== '');
+      cache.users ||= (await sn.listUsers()).map(fromServiceNow)
+        .map(u => ({ ...u, employee_number: typeof u.employee_number === 'string' ? u.employee_number.trim() : u.employee_number }))
+        .filter(u => u.employee_number != null && u.employee_number !== '');
       return cache.users;
     },
     create: (_resource, payload) => sn.createUser(pick(payload)),
@@ -184,7 +189,13 @@ export function servicenow(client, pack = loadServiceNowPack()) {
     },
     async plan(entity, rows) {
       const e = packEntity(pack, entity.id);
-      const p = await planEntity(e, rows, view(client, e, {}), { crosswalks: pack.crosswalks || {} });
+      const cache = {};
+      const p = await planEntity(e, rows, view(client, e, cache), { crosswalks: pack.crosswalks || {} });
+      // ServiceNow does not hold employee_number unique. A number on two users is refused, not left to one of them.
+      const seen = new Set(), dup = new Set();
+      for (const u of cache.users) (seen.has(u.employee_number) ? dup : seen).add(u.employee_number);
+      const bad = p.actions.filter(x => dup.has(x.key));
+      if (bad.length) { p.actions = p.actions.filter(x => !dup.has(x.key)); for (const x of bad) { p.counts[x.action]--; p.counts.reject++; p.rejects.push({ code: 'duplicate_in_target', detail: x.key }); } p.hash = planHash(p.entity, p.actions); }
       p.counts.in_target = p.counts.in_bc; delete p.counts.in_bc;
       return p;
     },
