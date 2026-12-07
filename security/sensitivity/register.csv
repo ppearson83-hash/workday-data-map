@@ -2244,10 +2244,8 @@ psa,expense_receipt_open,opened_as,employment,"Who opened which worker's expense
 psa,expense_receipt_open,matched,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
 psa,expense_receipt_open,opened_at,employment,"Who opened which worker's expense receipt and when.",blueprint/psa/schema.sql
 psa,expense_line,receipt_id,employment,Worker expenses.,blueprint/psa/schema.sql
-<<<<<<< HEAD
 psa,load_apply_marker,xact_id,internal,"Transactions a PSA load is running in (owner-only marker for the time guard); keys only. PSA-023.",blueprint/psa/schema.sql
 psa,load_apply_marker,load_batch_id,internal,"Transactions a PSA load is running in (owner-only marker for the time guard); keys only. PSA-023.",blueprint/psa/schema.sql
-=======
 core,checklist,id,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,checklist,employment_id,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,checklist,kind,employment,HR-006 onboarding or offboarding checklist of a worker.,blueprint/core/migrations/0064_terminate_and_checklists.sql
@@ -2289,4 +2287,3 @@ core,task_reassignment,reassigned_at,internal,HR-006 inbox task moved from a lea
 core,termination_reason,code,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,label,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,voluntary,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
->>>>>>> origin/main
