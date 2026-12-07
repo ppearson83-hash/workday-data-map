@@ -149,3 +149,16 @@ def test_solutions_hold_no_tenant_names(ind):
     text = open(os.path.join(ROOT, 'industry', 'published', f'{ind}.json'), encoding='utf-8').read().lower()
     for word in ('zjgldxrbhk', 'odpimpl', 'next level enterprises', 'advanced solutions', 'pawsworth', 'nle usa', 'pawsome'):
         assert word not in text
+
+
+def test_ledger_rows_in_books_are_ledger_types():
+    """A books.csv row with Basis "Ledger" (commitment, obligation) scores as a ledger type, not a book code."""
+    sol = solutions.load('saas')
+    head, rows = sol['files']['books.csv']
+    row = dict.fromkeys(head, '')
+    row.update({'Book code ID': 'X_LEDGER', 'Name': 'Commitment ledger', 'Basis': 'Ledger'})
+    sol['files']['books.csv'] = (head, rows + [[row[h] for h in head]])
+    p = solutions.profile(sol)
+    assert p['ledger_types'] == ['Actuals', 'Commitment ledger']
+    assert 'Commitment ledger' not in p['book_codes']
+    assert solutions.profile(solutions.load('saas'))['ledger_types'] == ['Actuals']

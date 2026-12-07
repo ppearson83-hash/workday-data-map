@@ -1,0 +1,5 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+HE_JFG_FAC,Faculty,Every academic appointment.,HE_JF_TT;HE_JF_NTT;HE_JF_RESFAC;HE_JF_LEAD,2000-01-01,no
+HE_JFG_STUEMP,Student employment,Jobs held while enrolled.,HE_JF_GRAD;HE_JF_STUWORK,2000-01-01,no
+HE_JFG_RESADMIN,Research administration,"Pre-award, post-award and compliance.",HE_JF_SPONS;HE_JF_COMPLY,2000-01-01,no
+HE_JFG_STAFF,Professional and support staff,"Administrative, professional, trades and safety jobs.",HE_JF_STUSVC;HE_JF_FIN;HE_JF_HR;HE_JF_ADV;HE_JF_FACOPS;HE_JF_SAFETY;HE_JF_LIB,2000-01-01,no

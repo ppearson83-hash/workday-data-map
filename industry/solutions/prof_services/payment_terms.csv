@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+PRO_PTERM_NET30,Net 30,30,Most statements of work
+PRO_PTERM_NET45,Net 45,45,Large clients that negotiated longer terms
+PRO_PTERM_NET60,Net 60,60,Public sector and framework agreements

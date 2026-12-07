@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+PRO_AS_CHART,Example Advisory chart of accounts,PRO_CO_US;PRO_CO_UK;PRO_CO_IN;PRO_CO_ELIM,One shared chart so engagement margin reads the same in every company
+PRO_AS_PARTNER,Partner reporting view,PRO_CO_US;PRO_CO_UK;PRO_CO_IN;PRO_CO_ELIM,"Net service revenue, contribution by practice and overhead, as partners read it"

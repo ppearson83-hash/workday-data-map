@@ -1,0 +1,13 @@
+Rank ID,Name,Track,Order,Tenure eligible
+HE_RK_INSTR,Instructor,HE_TRK_TEACH,1,no
+HE_RK_LECT,Lecturer,HE_TRK_TEACH,2,no
+HE_RK_SRLECT,Senior Lecturer,HE_TRK_TEACH,3,no
+HE_RK_ASST,Assistant Professor,HE_TRK_TT,4,yes
+HE_RK_ASSOC,Associate Professor,HE_TRK_TT,5,yes
+HE_RK_PROF,Professor,HE_TRK_TT,6,yes
+HE_RK_DIST,Distinguished Professor,HE_TRK_TT,7,yes
+HE_RK_CLIN_ASST,Clinical Assistant Professor,HE_TRK_CLIN,4,no
+HE_RK_RES_ASST,Research Assistant Professor,HE_TRK_RES,4,no
+HE_RK_ADJ,Adjunct Instructor,HE_TRK_ADJ,1,no
+HE_RK_VISIT,Visiting Professor,HE_TRK_VISIT,5,no
+HE_RK_EMER,Professor Emeritus,HE_TRK_EMER,8,no

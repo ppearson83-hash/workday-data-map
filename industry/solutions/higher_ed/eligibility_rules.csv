@@ -1,0 +1,10 @@
+Rule ID,Name,Condition
+HE_ER_FAC9,Academic-year faculty,"Job family is tenure-track or teaching and clinical faculty, appointment is academic year, job profile is not adjunct"
+HE_ER_ADJ,Adjunct instructors,Job profile is Adjunct Instructor
+HE_ER_RES12,Research faculty and postdocs,Job family is research faculty and postdoctoral scholars
+HE_ER_GRAD,Graduate assistants,Job family is graduate assistants and the student is enrolled full time
+HE_ER_STUDENT,Student workers,Job family is student workers and the student is enrolled at least half time
+HE_ER_STAFF_EX,Exempt staff and leadership,"Company is Example University, exempt, job family group is staff or research administration, or job family is academic leadership"
+HE_ER_STAFF_NE,Non-exempt staff,Company is Example University and the job profile is non-exempt
+HE_ER_UK,London centre,Company is Example University London Study Centre Ltd
+HE_ER_RESCORP,Research corporation,Company is Example University Research Corporation

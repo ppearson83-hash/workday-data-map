@@ -1,0 +1,10 @@
+Skill ID,Name,Category,Job families
+PS_SK_SPANISH,Spanish language (certified),Language,PS_JF_LAW;PS_JF_DISPATCH;PS_JF_COMMUNITY
+PS_SK_CRISIS,Crisis intervention,Public safety,PS_JF_LAW;PS_JF_DETENTION;PS_JF_DISPATCH
+PS_SK_FUNDACCT,Fund accounting and governmental reporting,Finance,PS_JF_FIN
+PS_SK_GRANTS,Federal grant compliance,Finance,PS_JF_FIN;PS_JF_COMMUNITY
+PS_SK_PROCURE,Public procurement and bidding,Finance,PS_JF_FIN;PS_JF_ENG
+PS_SK_HEAVYEQ,Heavy equipment operation,Operations,PS_JF_ROADS
+PS_SK_SCADA,Plant control systems,Operations,PS_JF_WATER
+PS_SK_GIS,Geographic information systems,Technology,PS_JF_ENG;PS_JF_ADMIN
+PS_SK_BARGAIN,Collective bargaining,People,PS_JF_PEOPLE

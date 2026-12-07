@@ -23,7 +23,10 @@ const FIELDS_V1 = ['recorded_at', 'event_type', 'actor_person_id', 'actor_servic
 // workday_event_ref (the WID Workday returned for an accepted write).
 const FIELDS_V2 = ['op_id', 'reason', 'workday_event_ref'];
 export const LEDGER_FIELDS = [...FIELDS_V1, ...FIELDS_V2];
-export const EVENT_TYPES = ['tenant_write.previewed', 'tenant_write.refused', 'tenant_write.sending', 'tenant_write.sent', 'tenant_write.failed'];
+// TB-014 added the read-back outcomes Tenant Build records after each write (verified, verify_failed, and
+// awaiting_process for a draft that waits on a business process).
+export const EVENT_TYPES = ['tenant_write.previewed', 'tenant_write.refused', 'tenant_write.sending', 'tenant_write.sent', 'tenant_write.failed',
+  'tenant_write.verified', 'tenant_write.verify_failed', 'tenant_write.awaiting_process'];
 
 // The SQLite schema, run by the Durable Object on start. security/tests/test_write_ledger.py runs the same statements
 // in SQLite and shows an insert works while UPDATE and DELETE fail.
@@ -37,6 +40,7 @@ export const LEDGER_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS write_record_actor ON write_record (actor_person_id, recorded_at)`,
   `CREATE TRIGGER IF NOT EXISTS write_record_no_update BEFORE UPDATE ON write_record BEGIN SELECT RAISE(ABORT, 'write_record is append-only'); END`,
   `CREATE INDEX IF NOT EXISTS write_record_event_ref ON write_record (workday_event_ref)`,
+  `CREATE INDEX IF NOT EXISTS write_record_idem ON write_record (idempotency_key)`,
   `CREATE TRIGGER IF NOT EXISTS write_record_no_delete BEFORE DELETE ON write_record BEGIN SELECT RAISE(ABORT, 'write_record is append-only'); END`,
 ];
 const GENESIS = 'genesis';
@@ -88,6 +92,22 @@ export class LedgerCore {
     const row = this.exec('SELECT seq FROM write_record WHERE hash = ?', hash)[0];
     return { seq: row?.seq ?? null, hash, recorded_at: rec.recorded_at };
   }
+  // TB-014: several records in one call (one Durable Object subrequest). A record whose idempotency_key is already
+  // stored is skipped, so a run posted twice is recorded once.
+  // With {prefix, cap}, at most cap records whose idempotency_key starts with prefix are ever stored.
+  appendMany(inputs, { prefix = null, cap = Infinity } = {}) {
+    let appended = 0, skipped = 0, capped = false;
+    // A range, not LIKE: SQLite's LIKE ignores case and can't use the index, so it would scan the whole ledger.
+    // prefix ends in ':' and ';' is the next character, so the range is exactly the keys that start with prefix.
+    let have = prefix ? this.exec('SELECT COUNT(*) AS n FROM write_record WHERE idempotency_key >= ? AND idempotency_key < ?',
+      String(prefix), String(prefix).slice(0, -1) + ';')[0]?.n ?? 0 : 0;
+    for (const r of inputs) {
+      if (r.idempotency_key && this.exec('SELECT seq FROM write_record WHERE idempotency_key = ? LIMIT 1', String(r.idempotency_key)).length) { skipped++; continue; }
+      if (have >= cap) { capped = true; break; }
+      this.append(r); appended++; have++;
+    }
+    return { appended, skipped, capped };
+  }
   // Filters: actor_person_id, subject (substring of a subject reference), since (ISO time), event_type, outcome,
   // limit (max 200).
   find(f = {}) {
@@ -97,6 +117,7 @@ export class LedgerCore {
     if (f.subject) { where.push("subject_refs LIKE ? ESCAPE '\\'"); args.push('%' + String(f.subject).replace(/[\\%_]/g, c => '\\' + c) + '%'); }
     if (f.since) { where.push('recorded_at >= ?'); args.push(String(f.since)); }
     if (f.event_ref) { where.push('workday_event_ref = ?'); args.push(String(f.event_ref)); }
+    if (f.idempotency_key) { where.push('idempotency_key = ?'); args.push(String(f.idempotency_key)); }
     if (f.event_type) { where.push('event_type = ?'); args.push(String(f.event_type)); }
     if (f.outcome) { where.push('outcome = ?'); args.push(String(f.outcome)); }
     const limit = Math.max(1, Math.min(200, Number(f.limit) || 50));
@@ -139,6 +160,10 @@ export function memoryExec() {
     }
     if (/^SELECT hash FROM write_record ORDER BY seq DESC LIMIT 1/i.test(s)) return rows.length ? [{ hash: rows.at(-1).hash }] : [];
     if (/^SELECT seq FROM write_record WHERE hash = \?/i.test(s)) return rows.filter(r => r.hash === args[0]).map(r => ({ seq: r.seq }));
+    if (/^SELECT COUNT\(\*\) AS n FROM write_record WHERE idempotency_key >= \? AND idempotency_key < \?/i.test(s)) {
+      return [{ n: rows.filter(r => r.idempotency_key != null && r.idempotency_key >= args[0] && r.idempotency_key < args[1]).length }];
+    }
+    if (/^SELECT seq FROM write_record WHERE idempotency_key = \?/i.test(s)) return rows.filter(r => r.idempotency_key === args[0]).slice(0, 1).map(r => ({ seq: r.seq }));
     if (/^SELECT \* FROM write_record ORDER BY seq$/i.test(s)) return rows.map(r => ({ ...r }));
     if (/^SELECT \* FROM write_record/i.test(s)) {
       let out = rows.slice();
@@ -147,6 +172,7 @@ export function memoryExec() {
       if (/subject_refs LIKE \?/.test(s)) { const v = args[i++].slice(1, -1).replace(/\\(.)/g, '$1'); out = out.filter(r => String(r.subject_refs).includes(v)); }
       if (/recorded_at >= \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.recorded_at >= v); }
       if (/workday_event_ref = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.workday_event_ref === v); }
+      if (/idempotency_key = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.idempotency_key === v); }
       if (/event_type = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.event_type === v); }
       if (/outcome = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.outcome === v); }
       const lim = Number(s.match(/LIMIT (\d+)/)[1]);
@@ -168,6 +194,7 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
       return {
         append: async (r) => { if (unavailable) throw new Error('ledger unavailable'); return core.append(r); },
         find: async (f) => { if (unavailable) throw new Error('ledger unavailable'); return core.find(f); },
+        appendMany: async (r, o) => { if (unavailable) throw new Error('ledger unavailable'); return core.appendMany(r, o); },
         verify: async () => core.verify(),
         head: async () => { if (unavailable) throw new Error('ledger unavailable'); return core.head(); },
       };
@@ -192,6 +219,84 @@ export async function handleLedgerHead({ method, headers = {} }, { ledger, tenan
   if (!ledger || !tenant) return reply(501, { error: 'not_configured' }, 'off');
   const { hash } = await ledger.get(ledger.idFromName('tenant:' + tenant)).head();
   return reply(200, { ok: true, head: hash }, 'ok');
+}
+
+// ---------------------------------------------------------------- Tenant Build runs (TB-014)
+// POST /api/tb-ledger on the Worker. Tenant Build (tenantbuild/, run by .github/workflows/tenant-build.yml on main)
+// keeps its own hash-chained ledger for each run; this appends that run's write records to the tenant's write ledger,
+// so one store holds every write to a tenant, whether a person made it through the live endpoint or Tenant Build made
+// it with the integration system user. Only that workflow on main may call it (its GitHub OIDC token, audience
+// TB_LEDGER_AUDIENCE; no secret). The body is the run ledger's lines; this maps them, keeps only known fields, and never
+// takes a field value from the tenant (the run ledger holds keys, hashes and outcomes only). Each record's
+// idempotency_key is built from the token's own run_id and run_attempt, so a job can record only its own run, a repost
+// is skipped, and a re-run attempt's real writes are kept. A run attempt stores at most TB_LEDGER_RUN_MAX records.
+export const TB_LEDGER_AUDIENCE = 'tenant-atlas-tb-ledger';
+export const TB_LEDGER_WORKFLOW = '.github/workflows/tenant-build.yml';
+export const TB_LEDGER_MAX = 200;          // lines per post
+export const TB_LEDGER_RUN_MAX = 5000;     // lines per run attempt in all, so a looping job can't flood the ledger
+export const TB_ACTOR_SERVICE = 'tenant-build (integration system user)';
+// What verifyGithubOidc does not check for this caller: the job's own workflow file (a reusable workflow can't stand in)
+// the event (tenant-build.yml runs only as workflow_run; a re-run keeps that) and the job's environment.
+export function tbClaimsOk(c, repository = 'ppearson83-hash/workday-data-map') {
+  if (c?.job_workflow_ref !== `${repository}/${TB_LEDGER_WORKFLOW}@refs/heads/main`) throw new Error('job_workflow');
+  if (c?.event_name !== 'workflow_run') throw new Error('event');
+  // the job that holds the write credentials: tenant-build.yml's only job names this environment
+  if (c?.environment !== 'tenant-write') throw new Error('environment');
+  return c;
+}
+const TB_EVENTS = { sending: 'tenant_write.sending', sent: 'tenant_write.sent', failed: 'tenant_write.failed',
+  verified: 'tenant_write.verified', verify_failed: 'tenant_write.verify_failed', awaiting_process: 'tenant_write.awaiting_process' };
+const REF = /^[A-Za-z0-9_-]{1,100}$/, FIELD = /^[A-Za-z0-9_]{1,60}$/;
+// The write operations Tenant Build may send (tenantbuild/ops.json; a test keeps the two lists equal).
+export const TB_OPERATIONS = ["Human_Resources.Put_Location", "Human_Resources.Put_Job_Family", "Human_Resources.Put_Job_Family_Group", "Human_Resources.Add_Update_Organization", "Human_Resources.Submit_Job_Profile"];
+export function tenantFingerprint(tenant) { return createHash('sha256').update(String(tenant)).digest('hex').slice(0, 12); }
+
+// One run-ledger line -> a write record, or null when the line is not one Tenant Build writes.
+export function tbRecord(line, { tenant, runId, attempt = '1', tiers = {}, owner = null }) {
+  const ev = TB_EVENTS[line?.event];
+  if (!ev || !TB_OPERATIONS.includes(line.operation)) return null;
+  if (typeof line.key !== 'string' || !REF.test(line.key) || !/^[0-9a-f]{64}$/.test(String(line.hash))) return null;
+  const op = line.operation.split('.')[1];
+  const object = op.replace(/^(Put|Submit|Add_Update|Create)_/, '');
+  let outcome = null;
+  // an HTTP status or a fault code only: free text from a Workday fault never reaches the ledger
+  if (line.event === 'sent' || line.event === 'failed') outcome = /^[A-Za-z0-9_.:-]{1,20}$/.test(String(line.outcome ?? '')) ? String(line.outcome) : 'unrecognised';
+  if (line.event === 'verify_failed') outcome = 'mismatched: ' + (Array.isArray(line.mismatched) ? line.mismatched.filter(f => FIELD.test(f)).join(',') : '');
+  if (line.event === 'verified') outcome = 'ok';
+  if (line.event === 'awaiting_process') outcome = 'awaiting_process';
+  if (line.event === 'sending') outcome = /^(create|update)$/.test(line.action) ? line.action : 'sending';
+  return {
+    recorded_at: /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(line.recorded_at) ? line.recorded_at : null,
+    event_type: ev, actor_person_id: 'unknown', actor_service: owner ? `${TB_ACTOR_SERVICE}, owner ${owner}` : TB_ACTOR_SERVICE, via_agent: null, tenant, tool: 'tenant_build',
+    operation: line.operation, tier: tiers[line.operation] ?? (/^(rule_completed|draft_only)$/.test(line.tier) ? line.tier : null), method: 'soap', target: null,
+    subject_refs: [`${object} ${line.key}`], outcome,
+    request_sha256: /^[0-9a-f]{64}$/.test(String(line.request_sha256)) ? line.request_sha256 : null,
+    idempotency_key: `tb:${runId}:${attempt}:${line.hash.slice(0, 16)}`, session: `tenant-build run ${runId} attempt ${attempt}`,
+    op_id: null, reason: typeof line.rule === 'string' && /^R-[A-Z0-9-]{1,30}$/.test(line.rule) ? `rule ${line.rule}` : null,
+    workday_event_ref: typeof line.workday_ref === 'string' && /^[0-9a-f]{32}$/.test(line.workday_ref) ? line.workday_ref : null,
+  };
+}
+
+export async function handleTbLedger({ method, headers = {}, body }, { ledger, tenant, tiers, owner } = {}, verify) {
+  const reply = (status, b, log) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(b), log: { tb_ledger: log } });
+  if (method !== 'POST') return reply(405, { error: 'method_not_allowed' }, 'method');
+  const m = /^Bearer\s+(\S+)$/.exec(headers.authorization || headers.Authorization || '');
+  if (!m) return reply(401, { error: 'unauthorized' }, 'no_token');
+  let claims;
+  try { claims = await verify(m[1]); } catch { return reply(401, { error: 'unauthorized' }, 'refused'); }
+  const runId = String(claims?.run_id ?? ''), attempt = String(claims?.run_attempt ?? '');
+  if (!/^\d{1,20}$/.test(runId) || !/^\d{1,4}$/.test(attempt)) return reply(401, { error: 'unauthorized' }, 'no_run_id');
+  if (!ledger || !tenant) return reply(501, { error: 'not_configured' }, 'off');
+  if (String(body || '').length > 200_000) return reply(413, { error: 'body_too_large' }, 'too_large');
+  let req;
+  try { req = JSON.parse(body || ''); } catch { return reply(400, { error: 'bad_json' }, 'bad_json'); }
+  if (!req || !Array.isArray(req.lines)) return reply(400, { error: 'lines_missing' }, 'bad_body');
+  if (req.lines.length > TB_LEDGER_MAX) return reply(413, { error: `at most ${TB_LEDGER_MAX} lines per post` }, 'too_many');
+  if (req.tenant !== tenantFingerprint(tenant)) return reply(409, { error: 'tenant_mismatch' }, 'tenant');
+  const recs = req.lines.map(l => tbRecord(l, { tenant, runId, attempt, tiers, owner })).filter(Boolean);
+  const out = await ledger.get(ledger.idFromName('tenant:' + tenant)).appendMany(recs, { prefix: `tb:${runId}:${attempt}:`, cap: TB_LEDGER_RUN_MAX });
+  if (out.capped) return reply(413, { error: `at most ${TB_LEDGER_RUN_MAX} lines per run`, appended: out.appended, skipped: out.skipped }, 'run_cap');
+  return reply(200, { ok: true, appended: out.appended, skipped: out.skipped, ignored: req.lines.length - recs.length }, 'ok');
 }
 
 // ---------------------------------------------------------------- event_log shape (AI-025)

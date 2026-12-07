@@ -1,0 +1,8 @@
+Job family ID,Name,Summary,Effective date,Inactive
+PRO_JF_PARTNER,Partners,Own client relationships and the firm's results.,2000-01-01,no
+PRO_JF_CONSULT,Consulting,Delivers client engagements.,2000-01-01,no
+PRO_JF_TECH,Technology delivery,Builds and supports client solutions.,2000-01-01,no
+PRO_JF_RESOURCE,Resource management,Matches people to projects.,2000-01-01,no
+PRO_JF_FINANCE,Finance,Bills clients and keeps the books.,2000-01-01,no
+PRO_JF_PEOPLE,People,Hires and develops staff.,2000-01-01,no
+PRO_JF_BD,Business development,Wins new work.,2000-01-01,no

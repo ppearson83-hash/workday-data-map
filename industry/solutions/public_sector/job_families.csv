@@ -1,0 +1,11 @@
+Job family ID,Name,Summary,Effective date,Inactive
+PS_JF_LAW,Law enforcement,"Sworn deputies who patrol, investigate and serve warrants.",2000-01-01,no
+PS_JF_DETENTION,Detention,Officers who run the county jail.,2000-01-01,no
+PS_JF_DISPATCH,Emergency communications,Telecommunicators who answer 911 and dispatch.,2000-01-01,no
+PS_JF_ROADS,Road maintenance and fleet,Crews who maintain roads and bridges and keep the fleet running.,2000-01-01,no
+PS_JF_ENG,Engineering,Engineers who design and inspect capital work.,2000-01-01,no
+PS_JF_WATER,Water and sewer operations,Licensed operators who run the plant and mains.,2000-01-01,no
+PS_JF_COMMUNITY,"Parks, library and community services","Staff who run parks, libraries and assistance programs.",2000-01-01,no
+PS_JF_FIN,"Finance, budget and treasury","Staff who keep the funds, budget, payments and taxes.",2000-01-01,no
+PS_JF_PEOPLE,Human resources and labor relations,"Staff who run hiring, pay, benefits and union relations.",2000-01-01,no
+PS_JF_ADMIN,"Administration, clerk and technology","Administrators, clerks, election staff and IT.",2000-01-01,no

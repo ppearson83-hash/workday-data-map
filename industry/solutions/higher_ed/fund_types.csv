@@ -1,0 +1,10 @@
+Fund type ID,Name,Net asset class
+HE_FT_UNRESTRICTED,Unrestricted operating,Without donor restrictions
+HE_FT_DESIGNATED,Board-designated,Without donor restrictions
+HE_FT_AUX,Auxiliary enterprise,Without donor restrictions
+HE_FT_SPONSORED,Sponsored (grants and contracts),Without donor restrictions (exchange or conditional)
+HE_FT_PLANT,Plant,Without donor restrictions
+HE_FT_RESTRICTED,Restricted expendable,With donor restrictions
+HE_FT_ENDOW,Endowment,With donor restrictions
+HE_FT_LOAN,Student loan,Without donor restrictions
+HE_FT_AGENCY,Agency (custodial),Not net assets: held for others

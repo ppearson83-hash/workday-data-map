@@ -85,6 +85,26 @@
 .opm-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:var(--space-3);margin:var(--space-3) 0}
 .opm-field{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm)}.opm-field small{color:var(--ink-3)}
 .opm-cal-head{display:flex;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}.opm-cal-head input{width:6em}
+
+.opm-month-view{align-self:center}
+.opm-time-legend{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);font-size:var(--fs-sm);color:var(--ink-2);margin:0 0 var(--space-2)}
+.opm-time-scroll{overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);margin:0 0 var(--space-3)}
+.opm-time{min-width:calc(11rem + var(--days)*2rem)}
+.opm-time-row{display:grid;grid-template-columns:11rem minmax(0,1fr);border-bottom:1px solid var(--line)}
+.opm-time-row:last-child{border-bottom:0}
+.opm-time-row>h4,.opm-time-header>span{position:sticky;left:0;z-index:1;background:var(--surface);margin:0;padding:var(--space-2) var(--space-3);border-right:1px solid var(--line);font-size:var(--fs-sm)}
+.opm-time-header,.opm-time-header>span{background:var(--surface-2);font-weight:600}
+.opm-time-track{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));grid-template-rows:repeat(var(--tracks,1),minmax(2rem,auto));position:relative}
+.opm-time-header .opm-time-track>span{display:grid;place-items:center;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;border-right:1px solid var(--line)}
+.opm-time-track .opm-time-off{background:var(--surface-2)}
+.opm-time-day{grid-row:1/-1;border-right:1px solid var(--line);pointer-events:none}
+.opm-time-task{z-index:0;display:flex;align-items:center;justify-content:center;min-width:0;margin:2px;padding:0 3px;border:1px solid currentColor;border-radius:5px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:var(--fs-sm)}
+.opm-time-task>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opm-time-task--agent_assist{border-color:var(--seq-4)}
+.opm-time-task--automate{border-color:var(--good)}
+.opm-time-task--human_only{border-color:var(--warning);font-weight:600}
+.opm-time-task:hover,.opm-time-task:focus-visible{outline:2px solid currentColor;outline-offset:-2px;text-decoration:underline}
+@media(max-width:600px){.opm-time{min-width:calc(8rem + var(--days)*2rem)}.opm-time-row{grid-template-columns:8rem minmax(0,1fr)}}
 .opm-day{white-space:nowrap;vertical-align:top;text-align:left}.opm-agenda{list-style:none;margin:0;padding:0}
 .opm-acts{padding-left:1.2em}.opm-acts li{margin:0 0 4px}.opm-where{display:inline-block;min-width:10em;font:var(--fw-semibold) 11px var(--font-sans);text-transform:uppercase;letter-spacing:.03em;color:var(--ink-2)}
 .opm-w-agent{color:var(--accent)}.opm-w-man{color:var(--warn,#b25e00)}

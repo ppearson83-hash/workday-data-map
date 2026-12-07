@@ -1,0 +1,6 @@
+Customer ID,Name,Company,Region,Currency,Payment terms,Category
+PRO_CU_001,Sample Logistics Co (example),PRO_CO_US,PRO_RG_NA,USD,Net 30,Enterprise
+PRO_CU_002,Placeholder Health Group (example),PRO_CO_US,PRO_RG_NA,USD,Net 45,Enterprise
+PRO_CU_003,Fictional Retail Ltd (example),PRO_CO_UK,PRO_RG_UKI,GBP,Net 30,Mid-market
+PRO_CU_004,Invented Engineering GmbH (example),PRO_CO_UK,PRO_RG_DACH,EUR,Net 30,Mid-market
+PRO_CU_005,Example County Council (example),PRO_CO_UK,PRO_RG_UKI,GBP,Net 60,Public sector

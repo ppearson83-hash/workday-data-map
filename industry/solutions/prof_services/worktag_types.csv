@@ -1,0 +1,19 @@
+Worktag,Workday object,Type ID,Delivered or custom,Value owner,Values file,Required on
+Company,Company,COMPANY;INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Every journal line
+Cost center,Cost center,COST_CENTER,Delivered,Finance director,cost_centers.csv,Payroll and overhead lines
+Ledger account summary,Ledger account summary,LEDGER_ACCOUNT_SUMMARY,Delivered,Group financial controller,account_summaries.csv,Reporting only
+Location,Location,LOCATION,Delivered,People team,locations.csv,Workers
+Region,Region,REGION,Delivered,Finance director,regions.csv,Customers and revenue reporting
+Practice,Custom organization (Practice),,Custom,Managing partner,practices.csv,Revenue and project cost
+Revenue category,Revenue category,REVENUE_CATEGORY,Delivered,Revenue accounting manager,revenue_categories.csv,Revenue
+Sales item,Sales item,SALES_ITEM,Delivered,Billing manager,sales_items.csv,Revenue
+Customer,Customer,CUSTOMER,Delivered,Billing manager,customers.csv,Receivables and revenue (created by the CRM integration in production)
+Customer contract,Customer contract,CUSTOMER_CONTRACT,Delivered,Contracts manager,customer_contracts.csv,Revenue and unbilled (created from the signed statement of work in production)
+Project,Project,PROJECT,Delivered,Engagement lead,projects.csv,Every project cost and revenue line
+Project phase,Project phase,PROJECT_PHASE,Delivered,Engagement lead,project_phases.csv,Time entries and fixed fee milestones
+Project task,Project task,PROJECT_TASK,Delivered,Engagement lead,project_tasks.csv,Time entries
+Worker,Worker,WORKER,Delivered,People team,workers.csv,Project labour and statistical hours
+Project role,Project role,PROJECT_ROLE,Delivered,Resource manager,project_roles.csv,Billing and cost rates
+Supplier,Supplier,SUPPLIER,Delivered,Procurement lead,,Contractor and subcontract cost (suppliers come from the supplier request process)
+Spend category,Spend category,SPEND_CATEGORY,Delivered,Procurement lead,spend_categories.csv,Operating and pass-through expenses
+Intercompany affiliate,Company,INTERCOMPANY_AFFILIATE,Delivered,Group financial controller,companies.csv,Intercompany accounts

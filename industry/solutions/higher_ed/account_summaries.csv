@@ -1,0 +1,32 @@
+Summary ID,Name,Parent,Statement
+HE_S_BS,Statement of financial position,,Balance sheet
+HE_S_ASSETS,Assets,HE_S_BS,Balance sheet
+HE_S_CASH,Cash and cash equivalents,HE_S_ASSETS,Balance sheet
+HE_S_AR,Receivables,HE_S_ASSETS,Balance sheet
+HE_S_PLEDGE,Pledges receivable,HE_S_ASSETS,Balance sheet
+HE_S_PREPAID,Prepaids and inventories,HE_S_ASSETS,Balance sheet
+HE_S_INVEST,Investments,HE_S_ASSETS,Balance sheet
+HE_S_PLANT,"Land, buildings and equipment",HE_S_ASSETS,Balance sheet
+HE_S_IC_A,Due from affiliates,HE_S_ASSETS,Balance sheet
+HE_S_LIAB,Liabilities,HE_S_BS,Balance sheet
+HE_S_AP,Payables and accruals,HE_S_LIAB,Balance sheet
+HE_S_DEFREV,Deferred revenue and deposits,HE_S_LIAB,Balance sheet
+HE_S_TAXL,Payroll and tax liabilities,HE_S_LIAB,Balance sheet
+HE_S_DEBT,"Bonds, leases and other long-term liabilities",HE_S_LIAB,Balance sheet
+HE_S_IC_L,Due to affiliates,HE_S_LIAB,Balance sheet
+HE_S_NA,Net assets,HE_S_BS,Balance sheet
+HE_S_NA_WO,Net assets without donor restrictions,HE_S_NA,Balance sheet
+HE_S_NA_WITH,Net assets with donor restrictions,HE_S_NA,Balance sheet
+HE_S_ACT,Statement of activities,,Income statement
+HE_S_REV_TUITION,"Tuition and fees, net of scholarship allowance",HE_S_ACT,Income statement
+HE_S_REV_SPONS,Grants and contracts,HE_S_ACT,Income statement
+HE_S_REV_GIFTS,Contributions,HE_S_ACT,Income statement
+HE_S_REV_INVEST,Investment return and endowment payout,HE_S_ACT,Income statement
+HE_S_REV_AUX,Auxiliary enterprises and other revenue,HE_S_ACT,Income statement
+HE_S_RELEASE,Net assets released from restrictions,HE_S_ACT,Income statement
+HE_S_COMP,"Salaries, wages and benefits",HE_S_ACT,Income statement
+HE_S_OPEX,"Supplies, services and other operating expenses",HE_S_ACT,Income statement
+HE_S_AID,Scholarships and fellowships,HE_S_ACT,Income statement
+HE_S_DA,Depreciation and interest,HE_S_ACT,Income statement
+HE_S_OTHER,"Other gains, losses and tax",HE_S_ACT,Income statement
+HE_S_STAT,Statistics,,Statistical

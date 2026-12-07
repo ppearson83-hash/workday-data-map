@@ -1,0 +1,6 @@
+Sponsor type ID,Name,F&A treatment
+HE_ST_FEDERAL,Federal government,Negotiated rate agreement
+HE_ST_STATE,State and local government,Sponsor cap or negotiated rate
+HE_ST_FOUNDATION,Foundation and charity,"Sponsor policy, often capped at 10-15%"
+HE_ST_INDUSTRY,Industry,Full negotiated rate
+HE_ST_UNIVERSITY,Other university (pass-through),The prime sponsor terms flow down

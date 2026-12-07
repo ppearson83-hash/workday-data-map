@@ -1,0 +1,15 @@
+Plan ID,Plan type,Name,Currency,Amount or target,Eligibility
+PS_SAL_GS,Salary,General step scale salary,USD,Step amount on compensation_steps.csv,Classified civilian staff on GS grades
+PS_SAL_DS,Salary,Sworn step scale salary,USD,Step amount on compensation_steps.csv,Deputies and sergeants
+PS_SAL_MG,Salary,Management open-range salary,USD,Pay range of the grade,"Managers, directors and unclassified appointees"
+PS_SAL_EX,Salary,Elected official salary,USD,Set by board resolution for the term of office,"Sheriff, treasurer and clerk"
+PS_SAL_LIB,Salary,Library district salary,USD,Pay range of the LIB grade,Library district staff
+PS_HRLY_TEMP,Hourly,Temporary and seasonal hourly,USD,Hourly range of the HR grade,Temporary employee type
+PS_ALW_LONGEVITY,Allowance,Longevity pay,USD,"600 USD a year after 5 years, 1,200 after 10, 1,800 after 15",Represented staff in the general and corrections units
+PS_ALW_SHIFT,Allowance,Shift differential,USD,1.25 USD an hour for evening and night shifts,"Detention, dispatch and patrol staff on 24/7 schedules"
+PS_ALW_HAZARD,Allowance,Hazardous duty pay,USD,2% of base pay,Detention officers
+PS_ALW_K9,Allowance,K-9 handler pay,USD,150 USD a pay period for dog care,Deputies assigned a police dog
+PS_ALW_UNIFORM,Allowance,Uniform allowance,USD,"900 USD a year, paid in July",Sworn and detention staff
+PS_ALW_STANDBY,Allowance,Snow and on-call standby pay,USD,2 hours pay per standby day,Road and water staff on the standby rota
+PS_ALW_BILINGUAL,Allowance,Bilingual pay,USD,"1,040 USD a year",Staff certified in Spanish in public-facing posts
+PS_ALW_FTO,Allowance,Field training officer pay,USD,5% of base pay while training a recruit,Deputies and dispatchers assigned as trainers

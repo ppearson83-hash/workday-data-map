@@ -1,0 +1,11 @@
+Integration ID,Direction,Other system,What moves,Workday object,How,Schedule
+PRO_INT_CRM,Inbound,CRM,Won opportunities: new clients and signed statements of work,Customer; Customer contract; Project,Web service (Submit_Customer; Submit_Customer_Contract; Submit_Project) after the engagement desk approves the deal,Hourly
+PRO_INT_ETC,Inbound,Engagement planning workbook,Monthly estimate to complete per fixed fee project,Percent complete; journal source PRO_JS_PCT,File load reviewed by the project accountant before posting,Monthly
+PRO_INT_CLIENT_PORTAL,Outbound,Client procurement portals,Invoices with purchase order and timesheet backup,Customer invoice,Invoice delivery file per client portal,Each billing run
+PRO_INT_BANK_IN,Inbound,Banks,Statements,Bank statement,camt.053 file through the integration engine (FIN-012),Daily
+PRO_INT_BANK_OUT,Outbound,Banks,Supplier and contractor payments,Settlement run,pain.001 payment file through the integration engine (FIN-012),Each payment run
+PRO_INT_FXRATES,Inbound,Rate provider,Daily and month-end exchange rates,Currency rate,Web service (Put_Currency_Conversion_Rate),Daily
+PRO_INT_AGENCY,Inbound,Contractor agencies,Contractor invoices matched to approved hours,Supplier invoice,Supplier invoice file; lines charged to the project from the purchase order,Weekly
+PRO_INT_PAYROLL,Outbound,"Payroll providers (US, UK, India)","Worker, pay, time off and leave changes each pay period",Worker; Pay group,Payroll interface file per pay group,Each pay period
+PRO_INT_IDENTITY,Outbound,Identity provider,"Joiners, movers and leavers, and client system access ending when a certification lapses",Worker,Web service (Get_Workers changes since the last run),Hourly
+PRO_INT_BGCHECK,Both,Background check vendor,Check requests on hire; results back to the worker,Background check,Vendor connector,On hire

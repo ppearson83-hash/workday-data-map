@@ -1,0 +1,22 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+PS_SC_OFFICE,Office and operating supplies,Supplies,5200,no,no
+PS_SC_SALT,Road salt and aggregates,Supplies,5210,no,no
+PS_SC_FUEL,Fuel,Supplies,5220,no,no
+PS_SC_UNIFORM,Uniforms and protective equipment,Supplies,5230,no,no
+PS_SC_LIBMAT,Library books and materials,Supplies,5240,no,no
+PS_SC_PROF,Professional services,Services,5300,no,no
+PS_SC_LEGAL,Legal services,Services,5300,no,no
+PS_SC_INMATE,Inmate medical and food services,Services,5310,no,no
+PS_SC_INSPECT,Engineering inspection services,Services,5310,no,no
+PS_SC_SOFTWARE,Software subscriptions,Technology,5320,no,yes
+PS_SC_UTIL,Utilities,Facilities,5400,no,no
+PS_SC_REPAIR,Building and equipment repairs,Facilities,5500,no,no
+PS_SC_INSURANCE,Insurance premiums,Facilities,5510,no,yes
+PS_SC_TRAINING,Travel and training,People,5520,no,no
+PS_SC_AID,Grants and aid to community agencies,Grants and aid,5600,no,no
+PS_SC_CONSTRUCT,Construction contracts,Capital,5700,yes,no
+PS_SC_LAND,Land and right-of-way,Capital,5700,yes,no
+PS_SC_VEHICLE,Vehicles,Capital,5700,yes,no
+PS_SC_EQUIP,"Machinery and equipment over 5,000 USD",Capital,5700,yes,no
+PS_SC_LEASE,Leased equipment and space,Capital,5700,yes,no
+PS_SC_CONCESS,Concession stock for resale,Supplies,5820,no,no

@@ -63,6 +63,8 @@ template; copy its folder to start another.
   `account_text` lists free-text columns whose four-digit numbers must be accounts in the chart; `templates` adds
   Tenant Build template files beyond the standard ones. All of these live in the solution, so a new industry with new
   files never edits shared code.
+- `books.csv` rows with Basis `Primary` are books, `Ledger` rows are ledger types beside Actuals (commitment, obligation), and
+  any other basis is a book code.
 - `worktag_types.csv` lists the worktags (`Worktag, Workday object, Type ID, Delivered or custom, Value owner, Values
   file, Required on`); `score.py` counts each worktag's values from its values file, so the solution scores like a tenant.
 
