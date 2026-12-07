@@ -1,0 +1,14 @@
+Academic unit ID,Name,Code,Subtype,Superior,Company,Supervisory organisation,Is institution
+HE_AU_UNIV,Example University,EU,Institution,,HE_CO_UNIV,HE_SUP_PROVOST,yes
+HE_AU_CAS,College of Arts and Sciences,CAS,College,HE_AU_UNIV,HE_CO_UNIV,HE_SUP_CAS,no
+HE_AU_BIO,Biology,BIO,Department,HE_AU_CAS,HE_CO_UNIV,HE_SUP_CAS_BIO,no
+HE_AU_HIST,History,HIST,Department,HE_AU_CAS,HE_CO_UNIV,HE_SUP_CAS_HIST,no
+HE_AU_CHEM,Chemistry,CHEM,Department,HE_AU_CAS,HE_CO_UNIV,HE_SUP_CAS_CHEM,no
+HE_AU_ENG,College of Engineering,ENGR,College,HE_AU_UNIV,HE_CO_UNIV,HE_SUP_ENG,no
+HE_AU_ME,Mechanical Engineering,ME,Department,HE_AU_ENG,HE_CO_UNIV,HE_SUP_ENG_ME,no
+HE_AU_EE,Electrical Engineering,EE,Department,HE_AU_ENG,HE_CO_UNIV,HE_SUP_ENG_EE,no
+HE_AU_HS,College of Health Sciences,CHS,College,HE_AU_UNIV,HE_CO_UNIV,HE_SUP_HS,no
+HE_AU_NURS,School of Nursing,NURS,School,HE_AU_HS,HE_CO_UNIV,HE_SUP_HS_NURS,no
+HE_AU_PH,Public Health,PH,Department,HE_AU_HS,HE_CO_UNIV,HE_SUP_HS_PH,no
+HE_AU_BUS,School of Business,BUS,School,HE_AU_UNIV,HE_CO_UNIV,HE_SUP_BUS,no
+HE_AU_LONDON,London Study Centre programmes,LON,Department,HE_AU_UNIV,HE_CO_UK,HE_SUP_LONDON,no

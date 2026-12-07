@@ -1,0 +1,6 @@
+Contract ID,Customer,Company,Contract type,Line,Sales item,Fund,Quantity,Unit price,Currency,Start,End,Billing
+PS_CT_001,PS_CU_001,PS_CO_COUNTY,Interlocal service agreement,1,PS_SI_DISPATCH,PS_FD_100,12,4200,USD,2027-07-01,2028-06-30,Monthly in arrears
+PS_CT_002,PS_CU_002,PS_CO_COUNTY,Interlocal service agreement,1,PS_SI_ROADMAINT,PS_FD_200,18,3100,USD,2027-07-01,2028-06-30,On completion of each section
+PS_CT_003,PS_CU_003,PS_CO_COUNTY,Interlocal service agreement,1,PS_SI_SNOWPLOW,PS_FD_200,12,950,USD,2027-11-01,2028-03-31,After each storm
+PS_CT_004,PS_CU_004,PS_CO_COUNTY,Inmate housing agreement,1,PS_SI_INMATEDAY,PS_FD_100,3650,68,USD,2027-07-01,2028-06-30,Monthly for days held
+PS_CT_005,PS_CU_006,PS_CO_COUNTY,Annual licence,1,PS_SI_LIQUOR,PS_FD_100,1,600,USD,2027-07-01,2028-06-30,Annually in advance

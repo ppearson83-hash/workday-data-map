@@ -1,0 +1,3 @@
+Hierarchy ID,Name,Academic units,Used for
+HE_AUH_COLLEGES,Colleges and schools,HE_AU_CAS;HE_AU_ENG;HE_AU_HS;HE_AU_BUS;HE_AU_LONDON,"Dean-level reporting: credit hours, faculty FTE and budget to actual by college"
+HE_AUH_STEM,"Science, engineering and health units",HE_AU_BIO;HE_AU_CHEM;HE_AU_ME;HE_AU_EE;HE_AU_NURS;HE_AU_PH,Research space and F&A rate survey; laboratory safety training scope

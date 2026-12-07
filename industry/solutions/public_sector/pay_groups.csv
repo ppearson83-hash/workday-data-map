@@ -1,0 +1,5 @@
+Pay group ID,Name,Company,Frequency,Payroll provider
+PS_PG_GENERAL,County biweekly,PS_CO_COUNTY,Biweekly,External payroll provider (US public sector)
+PS_PG_SAFETY,Public safety biweekly (28-day 7(k) overtime period),PS_CO_COUNTY,Biweekly,External payroll provider (US public sector)
+PS_PG_ELECTED,Elected officials monthly,PS_CO_COUNTY,Monthly,External payroll provider (US public sector)
+PS_PG_LIBRARY,Library district biweekly,PS_CO_LIBRARY,Biweekly,External payroll provider (US public sector)

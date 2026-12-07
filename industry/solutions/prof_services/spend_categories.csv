@@ -1,0 +1,19 @@
+Spend category ID,Name,Hierarchy,Ledger account,Tracked as asset,Prepaid
+PRO_SC_SUBCON,Subcontract labour,Project delivery,5020,no,no
+PRO_SC_TOOLS,Software - client delivery tools,Project delivery,5150,no,no
+PRO_SC_PASS,Third-party costs for clients,Project delivery,5110,no,no
+PRO_SC_BILL_AIR,Billable airfare,Billable travel,5100,no,no
+PRO_SC_BILL_HOTEL,Billable hotel,Billable travel,5100,no,no
+PRO_SC_BILL_MEALS,Billable meals,Billable travel,5100,no,no
+PRO_SC_BILL_MILEAGE,Billable mileage and car hire,Billable travel,5100,no,no
+PRO_SC_TRAVEL,Non-billable travel,Internal travel,6140,no,no
+PRO_SC_LAPTOPS,Laptops,Technology,1400,yes,no
+PRO_SC_SOFTWARE,Software - internal subscriptions,Technology,6110,no,yes
+PRO_SC_PHONE,Telephone and internet,Technology,6130,no,no
+PRO_SC_RENT,Rent and service charges,Facilities,6100,no,yes
+PRO_SC_FITOUT,Office fit-out,Facilities,1420,yes,no
+PRO_SC_RECRUIT,Recruiting fees,People,6040,no,no
+PRO_SC_TRAINING,Training and certifications,People,6050,no,no
+PRO_SC_MARKETING,Marketing and events,Business development,6150,no,no
+PRO_SC_PI,Professional indemnity insurance,Professional fees,6160,no,yes
+PRO_SC_LEGAL,Legal and audit,Professional fees,6170,no,no

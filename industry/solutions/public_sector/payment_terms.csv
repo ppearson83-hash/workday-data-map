@@ -1,0 +1,4 @@
+Payment terms ID,Name,Days to pay,Used by
+PS_PTERM_NET30,Net 30,30,Interlocal agreements and agency billing
+PS_PTERM_DUE,Due on receipt,0,"Permits, licences and rentals paid at the counter or online"
+PS_PTERM_NET45,Net 45,45,State and federal agencies

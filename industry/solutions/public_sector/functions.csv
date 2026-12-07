@@ -1,0 +1,9 @@
+Organization ID,Name,Custom organization type,Superior
+PS_FN_ALL,All functions,Function,
+PS_FN_GENGOV,General government,Function,PS_FN_ALL
+PS_FN_SAFETY,Public safety,Function,PS_FN_ALL
+PS_FN_HIGHWAYS,Highways and streets,Function,PS_FN_ALL
+PS_FN_HEALTH,Health and welfare,Function,PS_FN_ALL
+PS_FN_CULTURE,Culture and recreation,Function,PS_FN_ALL
+PS_FN_INTEREST,Interest on long-term debt,Function,PS_FN_ALL
+PS_FN_WATER,Water and sewer (business-type),Function,PS_FN_ALL

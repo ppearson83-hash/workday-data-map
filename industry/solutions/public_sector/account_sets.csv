@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+PS_AS_CHART,Larkspur Vale chart of accounts,PS_CO_COUNTY;PS_CO_LIBRARY,One chart for the county and the library district so the reporting entity needs no mapping
+PS_AS_STATE,State comptroller reporting view,PS_CO_COUNTY,Alternate summaries in the order of the state annual financial report form

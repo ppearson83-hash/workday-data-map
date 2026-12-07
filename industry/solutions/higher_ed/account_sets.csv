@@ -1,0 +1,3 @@
+Account set ID,Name,Used by,Notes
+HE_AS_CHART,Example University chart of accounts,HE_CO_UNIV;HE_CO_FDN;HE_CO_RES;HE_CO_UK;HE_CO_ELIM,"One shared chart so the university, foundation, research corporation and London centre consolidate without mapping"
+HE_AS_ACTIVITIES,Statement of activities view,HE_CO_UNIV;HE_CO_FDN;HE_CO_RES;HE_CO_UK;HE_CO_ELIM,Alternate summaries by net asset class and natural expense for the audited statements and the functional expense note

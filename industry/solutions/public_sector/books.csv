@@ -1,0 +1,11 @@
+Book code ID,Name,Basis,Companies,What goes in it
+PS_BK_MODACC,Modified accrual basis - primary fund book,Primary,PS_CO_COUNTY;PS_CO_LIBRARY,Every operational transaction on the current financial resources basis; the budget and the fund statements read it
+PS_BK_FULLACC,Full accrual (government-wide statements),Adjustment,PS_CO_COUNTY;PS_CO_LIBRARY,"Conversion entries: capital assets and depreciation, long-term debt, pensions, other postemployment benefits, accrued interest and unavailable revenue"
+PS_BK_LEASE,Lease accounting adjustment (fund basis),Adjustment,PS_CO_COUNTY;PS_CO_LIBRARY,"Fund-basis lease entries for governmental funds: a new lease is capital outlay 5700 with lease financing 4730, and each payment splits into principal 5710 and interest 5720"
+PS_BK_BUDGET,Management adjustments - budgetary basis,Adjustment,PS_CO_COUNTY;PS_CO_LIBRARY,Encumbrances as expenditures and other budget-basis differences for the budget-to-actual schedule
+PS_BK_STATE,Local GAAP adjustments - state regulatory basis,Adjustment,PS_CO_COUNTY,Differences for the state comptroller annual report (cash basis items)
+PS_BK_IPSAS,IFRS-based IPSAS comparison,Adjustment,PS_CO_COUNTY,Optional view for an international development lender; empty unless that loan is drawn
+PS_BK_TAX,Tax book - bond arbitrage rebate,Adjustment,PS_CO_COUNTY,Yield and rebate calculations for tax-exempt bonds
+PS_BK_COMMIT,Commitment ledger,Ledger,PS_CO_COUNTY;PS_CO_LIBRARY,Pre-encumbrances: approved requisitions not yet ordered
+PS_BK_OBLIG,Obligation ledger,Ledger,PS_CO_COUNTY;PS_CO_LIBRARY,"Encumbrances: issued purchase orders and contracts, relieved by the invoice"
+PS_BK_ACTUALS,Actuals ledger,Ledger,PS_CO_COUNTY;PS_CO_LIBRARY,"Posted journals; budget check compares budget minus commitments, obligations and actuals"

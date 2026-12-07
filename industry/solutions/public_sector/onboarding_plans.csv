@@ -1,0 +1,10 @@
+Onboarding plan ID,Name,Audience,When,Task,Owner
+PS_OB_ALL,Everyone: first 30 days,All new employees,Before day 1,Fingerprint background check cleared; pre-employment medical where the job needs it,Human resources
+PS_OB_ALL,Everyone: first 30 days,All new employees,Day 1,"Employment eligibility verification; ethics, public records and harassment prevention training assigned",New hire
+PS_OB_ALL,Everyone: first 30 days,All new employees,Within 30 days,State retirement system enrolment (tier set by hire date and job); health and 457(b) elections,Payroll and pension specialist
+PS_OB_ALL,Everyone: first 30 days,All new employees,Within 30 days,Union notice of the bargaining unit and dues; the union meets new members in work time as the contract allows,Labor relations
+PS_OB_SWORN,Sworn deputies,Deputy Sheriff,Day 1,Oath of office before the clerk; firearm and badge issued only after the oath and a current peace officer certification,Sheriff
+PS_OB_SWORN,Sworn deputies,Deputy Sheriff,Weeks 1-16,Field training program with a field training officer; daily observation reports,Patrol sergeant
+PS_OB_DETENTION,Detention and dispatch,Detention Officer; Emergency Telecommunicator,First 6 months,State certification course; criminal justice information security awareness before any system access,Training coordinator
+PS_OB_CDL,Road and water crews,Road Maintenance Worker; Water Treatment Operator,Before first shift,Commercial licence check and pre-employment drug and alcohol test; enrolled in random testing; operator licence verified,Public works safety officer
+PS_OB_ELECTED,Elected officials,Sheriff; County Treasurer; Deputy County Clerk,Before taking office,Oath and official bond filed with the clerk; statement of economic interests filed,County clerk

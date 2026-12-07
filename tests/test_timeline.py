@@ -392,3 +392,19 @@ def test_health_trend_page_section():
         "band_runnable:'Not scored',scoring_version:'2.0',catalogue_version:'0.4'}],moves:[]}))"],
         cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert "Tenant Health Score over time" in out and "No snapshot could be scored yet" in out
+
+
+def test_a_failed_day_is_bridged_for_config_sources(tmp_path):
+    synthetic.build(tmp_path, days=3)
+    snaps = tl.snapshots(tmp_path)
+    m = json.loads((snaps[1] / "manifest.json").read_text())
+    for it in m["items"]:
+        it["status"], it["error"] = "error", "HTTP Error 503"
+    (snaps[1] / "manifest.json").write_text(json.dumps(m))
+    for f in (tmp_path / "daily/ledger").iterdir():
+        f.unlink()
+    t = tl.diff_store(tmp_path)
+    last = t["pairs"][-1]
+    assert not any("not_compared" in c for d in last["counts"].values() for c in d.values())
+    rows = [json.loads(x) for x in (tmp_path / "daily/ledger" / f"{snaps[2].name}.jsonl").read_text().splitlines()]
+    assert rows and all(r["from"] == snaps[0].name for r in rows if r["op"] != "event")

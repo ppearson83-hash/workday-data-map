@@ -1,0 +1,3 @@
+Job family group ID,Name,Summary,Job families,Effective date,Inactive
+PRO_JFG_CLIENT,Client service,Jobs that deliver billable work.,PRO_JF_PARTNER;PRO_JF_CONSULT;PRO_JF_TECH,2000-01-01,no
+PRO_JFG_FIRM,Firm services,Jobs that run the firm.,PRO_JF_RESOURCE;PRO_JF_FINANCE;PRO_JF_PEOPLE;PRO_JF_BD,2000-01-01,no

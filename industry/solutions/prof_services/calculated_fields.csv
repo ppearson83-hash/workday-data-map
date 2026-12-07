@@ -1,0 +1,13 @@
+Field name,Business object,Kind,What it works out,Used by
+PRO CF Available Hours,Worker,Arithmetic,Scheduled hours in the period less approved time off and public holidays,PRO Utilisation by practice and level
+PRO CF Billable Hours,Worker,Sum,Approved hours on billable project tasks in the period,PRO Utilisation by practice and level
+PRO CF Utilisation,Worker,Arithmetic,Billable hours divided by available hours,PRO Utilisation by practice and level; PRO Performance and utilisation bonus
+PRO CF Standard Value,Project,Arithmetic,Approved hours times the standard billing rate for each role,PRO Realisation by project
+PRO CF Realisation,Project,Arithmetic,Billed value divided by standard value,PRO Realisation by project
+PRO CF Percent Complete,Project,Arithmetic,Cost to date divided by cost to date plus the certified estimate to complete,PRO Fixed fee percent complete
+PRO CF Engagement Margin,Project,Arithmetic,Revenue less employee labour cost at the standard cost rate less contractor and expense cost,PRO Engagement margin
+PRO CF Days Overdue,Customer invoice,Date difference,Days between the due date and the as-of date,PRO Receivables ageing
+PRO CF Ageing Band,Customer invoice,Evaluate expression,"Current, 1-30, 31-60, 61-90, over 90 days from Days Overdue",PRO Receivables ageing
+PRO CF Weeks On Bench,Worker,Date difference,Weeks since the last billable assignment ended,PRO Bench and roll-off
+PRO CF Compa-ratio,Worker,Arithmetic,Salary divided by the midpoint of the worker's pay range,PRO Pay position in range
+PRO CF Certification days to expiry,Worker,Date difference,Days between today and each certification's expiry date,PRO Certifications due or lapsed

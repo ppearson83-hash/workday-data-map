@@ -1,0 +1,5 @@
+Hierarchy ID,Name,Parent
+PS_GH_ALL,All grants,
+PS_GH_FEDDIRECT,Federal direct grants,PS_GH_ALL
+PS_GH_FEDPASS,Federal pass-through grants,PS_GH_ALL
+PS_GH_STATE,State grants,PS_GH_ALL

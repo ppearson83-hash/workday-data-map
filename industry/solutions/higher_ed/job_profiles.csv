@@ -1,0 +1,33 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+HE_JP_PROF,HE_JP_PROF,Professor,"Tenured full professor: teaches, leads research and serves the university.",HE_JF_TT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_ASSOC,HE_JP_ASSOC,Associate Professor,"Usually tenured: teaches, researches and serves.",HE_JF_TT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_ASST,HE_JP_ASST,Assistant Professor,Tenure-track: builds a teaching and research record for the tenure review.,HE_JF_TT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_LECT,HE_JP_LECT,Lecturer,Teaching faculty on renewable term appointments.,HE_JF_NTT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_CLIN,HE_JP_CLIN,Clinical Assistant Professor,Teaches and supervises nursing clinical placements; licence required.,HE_JF_NTT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_ADJ,HE_JP_ADJ,Adjunct Instructor,Teaches individual courses each term and is paid per course.,HE_JF_NTT,Individual contributor,HE_JC_FACULTY,yes,2000-01-01,no
+HE_JP_RESSCI,HE_JP_RESSCI,Research Scientist,Research faculty paid from awards; may be a principal investigator.,HE_JF_RESFAC,Individual contributor,HE_JC_RESEARCH,yes,2000-01-01,no
+HE_JP_POSTDOC,HE_JP_POSTDOC,Postdoctoral Scholar,Fixed-term research training under a faculty mentor.,HE_JF_RESFAC,Individual contributor,HE_JC_RESEARCH,yes,2000-01-01,no
+HE_JP_LABMGR,HE_JP_LABMGR,Laboratory Manager,"Runs a laboratory: supplies, safety and protocols.",HE_JF_RESFAC,Supervisor,HE_JC_RESEARCH,yes,2000-01-01,no
+HE_JP_PRESIDENT,HE_JP_PRESIDENT,President,Chief executive of the university.,HE_JF_LEAD,Chief executive,HE_JC_EXEC,yes,2000-01-01,no
+HE_JP_PROVOST,HE_JP_PROVOST,Provost,"Chief academic officer: faculty, colleges and the academic budget.",HE_JF_LEAD,Executive vice president,HE_JC_EXEC,yes,2000-01-01,no
+HE_JP_DEAN,HE_JP_DEAN,Dean,Leads a college or school.,HE_JF_LEAD,Vice president,HE_JC_EXEC,yes,2000-01-01,no
+HE_JP_CHAIR,HE_JP_CHAIR,Department Chair,Faculty member who leads a department for a fixed term; paid a stipend on top of the faculty salary.,HE_JF_LEAD,Manager,HE_JC_EXEC,yes,2000-01-01,no
+HE_JP_GTA,HE_JP_GTA,Graduate Teaching Assistant,Leads sections and grades under a course instructor; half time while enrolled.,HE_JF_GRAD,Individual contributor,HE_JC_STUDENT,yes,2000-01-01,no
+HE_JP_GRA,HE_JP_GRA,Graduate Research Assistant,Works on a funded project toward the degree; half time while enrolled.,HE_JF_GRAD,Individual contributor,HE_JC_STUDENT,yes,2000-01-01,no
+HE_JP_STUASST,HE_JP_STUASST,Student Assistant,"Undergraduate job on campus, up to 20 hours a week in term.",HE_JF_STUWORK,Individual contributor,HE_JC_STUDENT,yes,2000-01-01,no
+HE_JP_SPO,HE_JP_SPO,Sponsored Programs Officer,"Reviews proposals, negotiates and sets up awards.",HE_JF_SPONS,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_GRANTACCT,HE_JP_GRANTACCT,Grants and Contracts Accountant,"Bills sponsors, runs F&A and closes awards.",HE_JF_SPONS,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_IRB,HE_JP_IRB,Research Ethics Coordinator,Runs human subjects and animal care protocol reviews.,HE_JF_COMPLY,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_REGISTRAR,HE_JP_REGISTRAR,Registrar,"Keeps student records, enrolment and degrees.",HE_JF_STUSVC,Director,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_AIDCOUNS,HE_JP_AIDCOUNS,Financial Aid Counselor,Packages and disburses student financial aid.,HE_JF_STUSVC,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_CONTROLLER,HE_JP_CONTROLLER,University Controller,"Owns the books, close and the audited statements.",HE_JF_FIN,Director,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_ACCT,HE_JP_ACCT,Accountant,Posts journals and reconciles accounts.,HE_JF_FIN,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_ENDOWACCT,HE_JP_ENDOWACCT,Endowment Accountant,"Unitises the pool, posts payout and reports to donors.",HE_JF_FIN,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_BURSAR,HE_JP_BURSAR,Bursar,"Bills students, collects and refunds.",HE_JF_FIN,Manager,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_HRBP,HE_JP_HRBP,HR Partner,"Hires, changes and supports staff in a part of the university.",HE_JF_HR,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_FACAFF,HE_JP_FACAFF,Faculty Affairs Specialist,"Runs academic appointments, tenure and promotion, and sabbaticals.",HE_JF_HR,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_ADVOFF,HE_JP_ADVOFF,Advancement Officer,Builds relationships with donors and closes gifts.,HE_JF_ADV,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_FACTECH,HE_JP_FACTECH,Facilities Technician,Maintains building systems; union position paid hourly.,HE_JF_FACOPS,Individual contributor,HE_JC_SUPPORT,yes,2000-01-01,no
+HE_JP_POLICE,HE_JP_POLICE,Campus Police Officer,"Sworn officer; union position, licence required.",HE_JF_SAFETY,Individual contributor,HE_JC_SUPPORT,yes,2000-01-01,no
+HE_JP_LIBRARIAN,HE_JP_LIBRARIAN,Librarian,Builds collections and teaches research skills.,HE_JF_LIB,Individual contributor,HE_JC_PROF,yes,2000-01-01,no
+HE_JP_LONCOORD,HE_JP_LONCOORD,Study Centre Coordinator,Supports visiting students at the London centre.,HE_JF_STUSVC,Individual contributor,HE_JC_PROF,yes,2000-01-01,no

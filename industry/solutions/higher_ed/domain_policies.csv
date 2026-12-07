@@ -1,0 +1,210 @@
+Domain,Group name,Report and task access,Integration access
+Academic Units: View,HE Dean,View only,None
+Academic Units: View,HE Faculty Affairs Partner,View only,None
+Appointee Data: Current Appointments,HE Dean,View only,None
+Appointee Data: Current Appointments,HE Department Chair,View only,None
+Appointee Data: Current Appointments,HE Faculty Affairs Partner,View and modify,None
+Appointee Data: Current Appointments,HE Tenant Build Team,View and modify,Get and put
+Appointee Data: HR Information for Academics,HE Faculty Affairs Partner,View and modify,None
+Business Process Administration,HE Security Administrator,View and modify,None
+Business Process Administration,HE Tenant Build Team,View and modify,None
+Custom Field Management,HE Report Writer,View and modify,None
+Custom Field Management,HE Tenant Build Team,View and modify,None
+Custom Report Creation,HE Report Writer,View and modify,None
+Custom Report Creation,HE Tenant Build Team,View and modify,None
+Integration Configuration,HE Security Administrator,View and modify,None
+Integration Configuration,HE Tenant Build Team,View and modify,None
+Job Information,HE HR Administrator,View and modify,None
+Job Information,HE Tenant Build Team,View and modify,None
+Maintain: Org Designs,HE Finance Setup Admin,View and modify,None
+Maintain: Org Designs,HE Tenant Build Team,View and modify,None
+Manage: Company,HE Finance Setup Admin,View and modify,None
+Manage: Company,HE Tenant Build Team,View and modify,None
+Manage: Cost Center,HE Finance Setup Admin,View and modify,None
+Manage: Cost Center,HE Tenant Build Team,View and modify,None
+Manage: Grant / Grant Hierarchies - Edit,HE Grants Accountant,View and modify,None
+Manage: Grant / Grant Hierarchies - Edit,HE Tenant Build Team,View and modify,None
+Manage: Location,HE HR Administrator,View and modify,None
+Manage: Location,HE Tenant Build Team,View and modify,None
+Manage: Project,HE Accountant,View and modify,None
+Manage: Project,HE Controller,View only,None
+Manage: Project,HE Tenant Build Team,View and modify,None
+Manage: Student Charge Processing,HE Bursar,View and modify,None
+Manage: Student Financials,HE Bursar,View and modify,None
+Manage: Supervisory Organization,HE HR Administrator,View and modify,None
+Manage: Supervisory Organization,HE Tenant Build Team,View and modify,None
+Manager Reports: Endowments,HE Dean,View only,None
+Manager Reports: Grants,HE Department Chair,View only,None
+Process: Accounting Center,HE Accountant,View only,None
+Process: Accounting Center,HE Finance Integrations,None,Get and put
+Process: Accounting Center,HE Gift Accountant,View and modify,None
+Process: Accounting Center,HE Tenant Build Team,View and modify,None
+Process: Award - View,HE Finance Auditor,View only,None
+Process: Award - View,HE Finance Integrations,None,Get and put
+Process: Award - View,HE Grants Accountant,View and modify,None
+Process: Award - View,HE Principal Investigator,View only,None
+Process: Award - View,HE Sponsored Programs Officer,View and modify,None
+Process: Award - View,HE Tenant Build Team,View and modify,Get and put
+Process: Award Billing,HE Finance Integrations,None,Get and put
+Process: Award Billing,HE Grants Accountant,View and modify,None
+Process: Bank Reconciliation,HE Accountant,View and modify,None
+Process: Bank Statement - View,HE Accountant,View only,None
+Process: Budget,HE Controller,View and modify,None
+Process: Budget,HE Cost Center Manager,View and modify,None
+Process: Budget,HE Tenant Build Team,View and modify,None
+Process: Business Asset Accounting,HE Accountant,View and modify,None
+Process: Customer Invoice Payment,HE Bursar,View and modify,None
+Process: Customer Invoice Payment,HE Finance Integrations,None,Get and put
+Process: Endowments,HE Endowment Accountant,View and modify,None
+Process: Endowments,HE Finance Integrations,None,Get and put
+Process: Endowments,HE Gift Accountant,View and modify,None
+Process: Endowments,HE Gift Manager,View only,None
+Process: Endowments,HE Tenant Build Team,View and modify,None
+Process: Intercompany,HE Accountant,View and modify,None
+Process: Manager Budget Amendments,HE Cost Center Manager,View and modify,None
+Process: Position Budget,HE Cost Center Manager,View and modify,None
+Process: Supplier Invoice,HE AP Specialist,View and modify,None
+Process: Supplier Invoice Payment/Settlement,HE AP Specialist,View and modify,None
+Reports: Award,HE Dean,View only,None
+Reports: Award,HE Principal Investigator,View only,None
+Reports: Banking,HE Controller,View only,None
+Reports: Currency Rates,HE Accountant,View only,None
+Reports: Endowments,HE Endowment Accountant,View only,None
+Reports: Endowments,HE Gift Manager,View only,None
+Reports: Financial Accounting,HE Accountant,View only,None
+Reports: Financial Accounting,HE CFO,View only,None
+Reports: Financial Accounting,HE Controller,View only,None
+Reports: Financial Accounting,HE Finance Auditor,View only,None
+Reports: Manager Budgets,HE Cost Center Manager,View only,None
+Reports: Revenue,HE Bursar,View only,None
+Reports: Revenue,HE Grants Accountant,View only,None
+Reports: Sponsor,HE Grants Accountant,View only,None
+Reports: Sponsor,HE Sponsored Programs Officer,View only,None
+Security Configuration,HE Security Administrator,View and modify,None
+Security Configuration,HE Tenant Build Team,View and modify,None
+Set Up: Academic Appointments and Related Data,HE Faculty Affairs Partner,View and modify,None
+Set Up: Academic Appointments and Related Data,HE Tenant Build Team,View and modify,None
+Set Up: Academic Structure,HE HR Administrator,View and modify,None
+Set Up: Academic Structure,HE Tenant Build Team,View and modify,None
+Set Up: Account Certifications,HE Controller,View and modify,None
+Set Up: Accounting Rules,HE Finance Setup Admin,View and modify,None
+Set Up: Accounting Rules,HE Tenant Build Team,View and modify,None
+Set Up: Accounts,HE Controller,View only,None
+Set Up: Accounts,HE Finance Setup Admin,View and modify,None
+Set Up: Accounts,HE Tenant Build Team,View and modify,None
+Set Up: Assignable Roles,HE Security Administrator,View and modify,None
+Set Up: Assignable Roles,HE Tenant Build Team,View and modify,None
+Set Up: Basic Gift Definition,HE Gift Accountant,View and modify,None
+Set Up: Basic Gift Definition,HE Tenant Build Team,View and modify,None
+Set Up: Basic Grant Worktag,HE Grants Accountant,View and modify,None
+Set Up: Basic Grant Worktag,HE Tenant Build Team,View and modify,None
+Set Up: Budget General,HE Finance Setup Admin,View and modify,None
+Set Up: Budget General,HE Tenant Build Team,View and modify,None
+Set Up: Calendar,HE HR Administrator,View and modify,None
+Set Up: Calendar,HE Tenant Build Team,View and modify,None
+Set Up: Company Accounting,HE Finance Setup Admin,View and modify,None
+Set Up: Company Accounting,HE Tenant Build Team,View and modify,None
+Set Up: Compensation General,HE Compensation Partner,View only,None
+Set Up: Compensation General,HE HR Administrator,View and modify,None
+Set Up: Compensation General,HE Tenant Build Team,View and modify,None
+Set Up: Compensation Guidelines,HE HR Administrator,View and modify,None
+Set Up: Compensation Guidelines,HE Tenant Build Team,View and modify,None
+Set Up: Compensation Packages,HE HR Administrator,View and modify,None
+Set Up: Compensation Packages,HE Tenant Build Team,View and modify,None
+Set Up: Consolidation,HE Controller,View and modify,None
+Set Up: Currencies,HE Finance Setup Admin,View and modify,None
+Set Up: Currencies,HE Tenant Build Team,View and modify,None
+Set Up: Currency Rates,HE Finance Integrations,None,Get and put
+Set Up: Currency Rates,HE Finance Setup Admin,View and modify,None
+Set Up: Currency Rates,HE Tenant Build Team,View and modify,None
+Set Up: Customer Accounts,HE Finance Setup Admin,View and modify,None
+Set Up: Customer Accounts,HE Tenant Build Team,View and modify,None
+Set Up: Endowments,HE Endowment Accountant,View and modify,None
+Set Up: Endowments,HE Finance Auditor,View only,None
+Set Up: Endowments,HE Tenant Build Team,View and modify,None
+Set Up: Fiscal Schedule,HE Finance Setup Admin,View and modify,None
+Set Up: Fiscal Schedule,HE Tenant Build Team,View and modify,None
+Set Up: Fund,HE Finance Setup Admin,View and modify,None
+Set Up: Fund,HE Tenant Build Team,View and modify,None
+Set Up: Goals,HE HR Administrator,View and modify,None
+Set Up: Goals,HE Tenant Build Team,View and modify,None
+Set Up: Grants Management,HE Grants Accountant,View and modify,None
+Set Up: Grants Management,HE Tenant Build Team,View and modify,None
+Set Up: Job,HE HR Administrator,View and modify,None
+Set Up: Job,HE Tenant Build Team,View and modify,None
+Set Up: Ledger and Book,HE Finance Setup Admin,View and modify,None
+Set Up: Ledger and Book,HE Tenant Build Team,View and modify,None
+Set Up: Merit and Bonus,HE HR Administrator,View and modify,None
+Set Up: Merit and Bonus,HE Tenant Build Team,View and modify,None
+Set Up: Onboarding,HE HR Administrator,View and modify,None
+Set Up: Onboarding,HE Tenant Build Team,View and modify,None
+Set Up: Payroll - Pay Group Specific,HE HR Administrator,View and modify,None
+Set Up: Payroll - Pay Group Specific,HE Tenant Build Team,View and modify,None
+Set Up: Program,HE Finance Setup Admin,View and modify,None
+Set Up: Program,HE Tenant Build Team,View and modify,None
+Set Up: Revenue Categories,HE Finance Setup Admin,View and modify,None
+Set Up: Revenue Categories,HE Tenant Build Team,View and modify,None
+Set Up: Skills and Experience,HE HR Administrator,View and modify,None
+Set Up: Skills and Experience,HE Tenant Build Team,View and modify,None
+Set Up: Spend Categories,HE Finance Setup Admin,View and modify,None
+Set Up: Spend Categories,HE Tenant Build Team,View and modify,None
+Set Up: Sponsor,HE Sponsored Programs Officer,View and modify,None
+Set Up: Sponsor,HE Tenant Build Team,View and modify,None
+Set Up: Student Charges,HE Bursar,View and modify,None
+Set Up: Student Charges,HE Tenant Build Team,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HE Absence Partner,View only,None
+Set Up: Time Off (Calculations - Absence Specific),HE HR Administrator,View and modify,None
+Set Up: Time Off (Calculations - Absence Specific),HE Tenant Build Team,View and modify,None
+Set Up: Time Tracking,HE HR Administrator,View and modify,None
+Set Up: Time Tracking,HE Tenant Build Team,View and modify,None
+View: Award Contract,HE Grants Accountant,View only,None
+View: Award Contract,HE Principal Investigator,View only,None
+Worker Data: Academic Pay,HE Compensation Partner,View and modify,None
+Worker Data: Academic Pay,HE Department Chair,View only,None
+Worker Data: Academic Pay,HE Tenant Build Team,View and modify,None
+Worker Data: All Positions,HE Department Chair,View only,None
+Worker Data: All Positions,HE Faculty Affairs Partner,View and modify,None
+Worker Data: All Positions,HE HR Partner,View and modify,None
+Worker Data: All Positions,HE Manager,View only,None
+Worker Data: All Positions,HE Tenant Build Team,View and modify,Get and put
+Worker Data: Background Check Status,HE HR Partner,View only,None
+Worker Data: Background Check Status,HE People Integrations,None,Get and put
+Worker Data: Benefit Eligibility,HE HR Administrator,View and modify,None
+Worker Data: Benefit Eligibility,HE HR Partner,View only,None
+Worker Data: Benefit Eligibility,HE Tenant Build Team,View and modify,None
+Worker Data: Collective Agreements,HE Labor Relations,View and modify,None
+Worker Data: Collective Agreements,HE Tenant Build Team,View and modify,None
+Worker Data: Compensation Management,HE Compensation Partner,View and modify,None
+Worker Data: Compensation Management,HE People Integrations,None,Get only
+Worker Data: Compensation Pay Range,HE Compensation Partner,View only,None
+Worker Data: Compensation Pay Range,HE Manager,View only,None
+Worker Data: Current Staffing Information,HE Faculty Affairs Partner,View and modify,None
+Worker Data: Current Staffing Information,HE HR Partner,View and modify,None
+Worker Data: Current Staffing Information,HE Manager,View only,None
+Worker Data: Current Staffing Information,HE People Integrations,None,Get only
+Worker Data: Current Staffing Information,HE Tenant Build Team,View and modify,Get and put
+Worker Data: Employee Goals,HE Manager,View and modify,None
+Worker Data: Leave of Absence,HE Absence Partner,View and modify,None
+Worker Data: Leave of Absence,HE Faculty Affairs Partner,View only,None
+Worker Data: Leave of Absence,HE Tenant Build Team,View and modify,None
+Worker Data: Onboarding,HE HR Partner,View only,None
+Worker Data: Payroll Interface (Pay Group Specific),HE People Integrations,None,Get only
+Worker Data: Performance Reviews,HE Faculty Affairs Partner,View and modify,None
+Worker Data: Performance Reviews,HE HR Partner,View only,None
+Worker Data: Performance Reviews,HE Manager,View and modify,None
+Worker Data: Performance Reviews,HE Provost,View only,None
+Worker Data: Probation Periods,HE HR Administrator,View and modify,None
+Worker Data: Probation Periods,HE HR Partner,View and modify,None
+Worker Data: Probation Periods,HE Tenant Build Team,View and modify,None
+Worker Data: Skills and Experience,HE HR Partner,View and modify,None
+Worker Data: Skills and Experience,HE Manager,View only,None
+Worker Data: Skills and Experience,HE People Integrations,None,Get and put
+Worker Data: Skills and Experience,HE Research Compliance,View and modify,None
+Worker Data: Terminations,HE Faculty Affairs Partner,View and modify,None
+Worker Data: Terminations,HE HR Partner,View and modify,None
+Worker Data: Terminations,HE Tenant Build Team,View and modify,None
+Worker Data: Time Off (Time Off Balances),HE Absence Partner,View only,None
+Worker Data: Time Off (Time Off Manager View),HE Manager,View only,None
+Worker Data: Unions,HE HR Partner,View only,None
+Worker Data: Unions,HE Labor Relations,View and modify,None
+Worker Data: Unions,HE Tenant Build Team,View and modify,None

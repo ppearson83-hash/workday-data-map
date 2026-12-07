@@ -1,0 +1,15 @@
+Role ID,Name,Assigned on,Who holds it,Delivered
+PRO Accountant,PRO Accountant,Company,Staff accountants for the companies they keep the books for,no
+PRO Controller,PRO Controller,Company,One controller per company; approves journals and closes periods,no
+PRO Revenue Accountant,PRO Revenue Accountant,Company,Revenue team for the contracting companies,no
+PRO Billing Specialist,PRO Billing Specialist,Company,Billing team for the contracting companies,no
+PRO Collections Specialist,PRO Collections Specialist,Company,Collections team for the contracting companies,no
+PRO AP Specialist,PRO AP Specialist,Company,Payables team for each company,no
+PRO Cost Center Manager,PRO Cost Center Manager,Cost center,Budget owner for each cost center,no
+PRO HR Partner,PRO HR Partner,Supervisory organization,People partner for each part of the organisation,no
+PRO Compensation Partner,PRO Compensation Partner,Supervisory organization,Reward team; sees pay for the organisations they support,no
+PRO Absence Partner,PRO Absence Partner,Supervisory organization,Leave and time off specialists,no
+PRO Project Manager,PRO Project Manager,Project,The engagement manager named on each project,no
+PRO Resource Manager,PRO Resource Manager,Supervisory organization,Resource managers for each practice and the delivery centre,no
+PRO Project Accountant,PRO Project Accountant,Company,Project accountants for each contracting company,no
+Manager,Manager,Supervisory organization,Delivered by Workday: the manager of each supervisory organisation,yes

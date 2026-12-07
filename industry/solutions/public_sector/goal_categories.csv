@@ -1,0 +1,4 @@
+Goal category ID,Name,Used for
+PS_GC_STRATEGIC,County strategic plan,Board priorities cascaded to departments
+PS_GC_PERFORMANCE,Program performance measure,"The measures on programs.csv, reported in the budget book"
+PS_GC_DEVELOP,Personal development,"Certifications, training and promotional readiness"
