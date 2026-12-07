@@ -1,9 +1,9 @@
 {
-  "_about": "INT-040: the prebuilt ServiceNow connector. Workers become users in the sys_user table through the Table API, matched on employee_number (the Workday worker number), so tickets, approvals and assets can name the right person. The adapter is migrate/src/targets/servicenow.js; it writes only the fields listed here.",
+  "_about": "INT-040: the prebuilt ServiceNow connector. Workers become users in the sys_user table through the Table API, matched on employee_number (the Workday worker number), so tickets, approvals and assets can name the right person. INT-045: supervisory organisations, staged once in core.org_unit, become departments in cmn_department, matched on the department id (the Workday organisation code), with each parent set by its code. The adapter is migrate/src/targets/servicenow.js; it writes only the fields listed here.",
   "target": "servicenow",
   "name": "ServiceNow",
   "status": "built",
-  "api": "ServiceNow Table API on sys_user: GET with sysparm_offset paging, POST to create, PATCH to update",
+  "api": "ServiceNow Table API on sys_user and cmn_department: GET with sysparm_offset paging, POST to create, PATCH to update",
   "auth": {
     "kind": "oauth2_client_credentials",
     "app": "An inbound OAuth application with the client credentials grant and an integration user (Washington DC release or later)",
@@ -109,6 +109,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "organization",
+      "label": "Organisations to ServiceNow departments",
+      "target": {
+        "resource": "cmn_department",
+        "key": "id"
+      },
+      "staging_fields": [
+        {
+          "dst": "id",
+          "src": "org_code",
+          "ops": [
+            "trim",
+            [
+              "required",
+              "organisation code"
+            ]
+          ]
+        },
+        {
+          "dst": "name",
+          "src": "name",
+          "ops": [
+            [
+              "truncate",
+              100
+            ],
+            "trim",
+            [
+              "required",
+              "organisation name"
+            ]
+          ]
+        },
+        {
+          "dst": "parent",
+          "src": "parent_code",
+          "ops": [
+            "trim"
+          ]
+        }
+      ]
     }
   ],
   "crosswalks": {
@@ -122,7 +165,9 @@
   "cannot": [
     "Deleting users: a leaver is set active=false, never removed, so tickets and approvals keep their history",
     "Roles and groups: no sys_user_has_role or sys_user_grmember rows are written; access stays the instance's own decision",
-    "Manager, department and location: they are reference fields that need the target records first, and are not in the staged worker rows yet",
+    "Manager, department and location on a user: they are reference fields, and the staged worker rows do not carry them yet (departments themselves are written, from the staged organisations)",
+    "Department heads, companies and cost centres on a department: a head is a person, and those references are not staged yet; a department whose parent is not on the instance as one of ours fails with parent_not_found",
+    "Removing departments: an organisation that is no longer staged is left on the instance, so tickets that name it keep their history",
     "Passwords and sign-in: users sign in through the customer's own single sign-on, set up in the instance",
     "A worker with no work email: the user ID is the work email, so the row is rejected",
     "Users the instance already has without an employee number: they are not matched or changed; add the number in the instance first"

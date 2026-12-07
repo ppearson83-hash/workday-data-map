@@ -53,12 +53,31 @@ Four source map rows were set by hand for this (`../source_map/overrides.csv`): 
 
 | Step | What happens |
 |---|---|
-| Check | `staging/validate.py` (manifest, rows, sha256, columns). A run whose source is not `synthetic:` is refused: tenant runs load once a PSA loader login with only the rights it needs exists, as HR-028 gave HR. |
-| Batch | One transaction under an advisory lock, in a `load_batch` naming who ran it; every insert, update and new Workday id is listed in `load_batch_row`. |
+| Check | `staging/validate.py` (manifest, rows, sha256, columns). A run whose source is not `synthetic:` loads only as a PSA loader login (below); the owner may load synthetic runs. |
+| Batch | One transaction under an advisory lock, in a `load_batch` naming who ran it. The whole run goes to the database as one JSON argument of `psa_load_apply` (PSA migration 0023), which holds the tables, columns and references a load may write as a constant. Every insert, update and new Workday id is listed in `load_batch_row`. |
 | Match | On the Workday id in `external_ref` (objects `customer`, `customer_contract`, `customer_contract_line`, `project`, `time_block`). A second run updates in place and never duplicates; a new row gets its `external_ref` row. |
 | References | Through `external_ref`: this run's rows, or `company`, `worker` (a person; a time block's worker books to that person's primary employment), `employment`, `project_task`, `project_role` already in the target. Not found rejects the row, and rows that need it fall out in load order: party, customer account, contract, project, contract line, time. A contract or project needs its customer's PSA account, so a rejected account rejects them. A Workday id whose target row was removed is rejected, never reported unchanged. |
 | Write | Only the columns the source map fills (plus the rule columns above); keys the application added to `attributes` are kept. Approved time is billed by the usual trigger (on hold until rates load). A row the database refuses is rejected with its SQLSTATE and message, values masked. Approved time that Workday later changes is refused this way: a correction is a new entry. |
 | Output | `rejects.csv` (table, staging key, Workday id, reason) and `load_report.json` (counts per table: inserted, updated, unchanged, rejected). Nothing is dropped silently. |
+
+## The loader login (PSA-023)
+
+`psa_loader` (PSA migration 0023) holds no table rights: only `USAGE` on the `psa` schema and `EXECUTE` on
+`psa_load_apply(run)`. It is `SECURITY DEFINER`, needs an open load batch of the session, and uses no temporary
+table or view, so a caller cannot plant one for the owner to run.
+- The tables, keys, columns, Workday objects and reference columns a load may write are the constant `psa_load_config()`.
+  A test keeps it equal to `load.py` and the source map.
+- A load inserts new rows and changes only rows that carry a Workday id. Every reference resolves through
+  `external_ref`, and an insert never takes an id already in use, so rows the application created are out of reach.
+- Imported time is always `source = 'import'`. The time approval guard lets approved time in only from the owner or
+  from inside `psa_load_apply`, which marks its transaction in the owner-only `psa.load_apply_marker` (a setting
+  would not do: any session can set one).
+- `load.py` refuses a tenant run unless the login is a `psa_loader` login and nothing above it: not a superuser,
+  BYPASSRLS, the owner or an application login.
+
+To set one up, as the owner:
+`create role <login> login password '...'; grant core_loader, psa_loader to <login>;`
+The tests that prove it are in `blueprint/psa/tests/test_psa_loader_access.py`.
 
 ## The reconciliation
 
@@ -89,6 +108,5 @@ three workers the WIDs the payloads use. `fixture/controls.csv` is Workday's sid
 
 - Rate cards, tasks, roles, budgets, billable transactions and invoices (the reconciliation already reports open
   invoices, so a tenant with open invoices shows them as differences until they load).
-- A least-privilege PSA loader login; until then only synthetic runs load.
 - The recorder that writes these payload files from a live tenant session, and the RaaS report definitions in the
   tenant (`../source_map/raas_reports.csv` has the proposals).
