@@ -1,17 +1,19 @@
-"""PSA-016: turn recorded Workday responses into a PSA staging run, driven by the PSA-015 source map.
+"""PSA-016, PSA-024: turn recorded Workday responses into a PSA staging run, driven by the PSA-015 source map.
 
     python3 blueprint/psa/load/extract.py --payloads <dir> --out <run dir> --run-id <id> [--as-of YYYY-MM-DD]
 
-<dir> holds one recorded response per source: Get_Customers.json, Get_Customer_Contracts.json, Get_Projects.json
-(SOAP responses as JSON, {"operation", "request", "pages": [{"Response_Data": ...}]}) and PSA_Project_Time.json (the
-RaaS report, {"report", "prompts", "Report_Entry": [...]}). A reference is {"ID": [{"type": "WID", "value": ...},
+<dir> holds one recorded response per source: Get_Customers.json, Get_Customer_Contracts.json, Get_Projects.json,
+Get_Contract_Rate_Sheets.json, Get_Project_Plans.json, Get_Customer_Invoices.json (SOAP responses as JSON,
+{"operation", "request", "pages": [{"Response_Data": ...}]}) and the RaaS reports PSA_Project_Time.json,
+PSA_Billable_Transactions.json and PSA_Invoice_Proposals.json ({"report", "prompts", "Report_Entry": [...]}). A reference is {"ID": [{"type": "WID", "value": ...},
 ...]}. Each column's Workday field comes from blueprint/psa/source_map/source_map.csv (wws rows by field_path, raas
 rows by report field); the integration engine writes each table (engine/ie/target_table.py write_staging, the same
 writer every migration extract uses), so the run is a normal staging run (staging/README.md) the loader validates.
 
 Rules on top of the source map, all here so a reviewer sees them in one place:
-  - A row's id is its own Workday id (WID, printed as a uuid); a contract line has no reference of its own, so its
-    id is a uuid5 of the contract WID and line number. A reference column holds the referenced WID; the loader turns
+  - A row's id is its own Workday id (WID, printed as a uuid); a contract or rate sheet line has no reference of its
+    own, so its id is a uuid5 of its parent's WID and line number, and an invoice application (invoice line to
+    billable transaction) a uuid5 of the two WIDs. A reference column holds the referenced WID; the loader turns
     it into the target's id through external_ref, never trusting it as an id.
   - Each row keeps its Workday id and the payload record it came from in attributes (workday_id, workday_record:
     file, row element and Workday id, never a position, so a reordered or re-paged pull changes nothing),
@@ -50,14 +52,30 @@ VALUES = HERE / 'values.csv'
 LINE_NS = uuid.UUID('6f1c2a4e-3d5b-4c7a-9e8f-1a2b3c4d5e6f')   # contract line ids: uuid5(LINE_NS, "<contract WID>/<line>")
 
 # (area, table, payload file, row element, own id) in load order. The row element is where one row's fields start.
+# The own id is a reference element of the row (its WID); ('raas', field): a report field holding the WID;
+# ('line', parent element, parent reference, number field): a line with no reference of its own, named by its parent's
+# WID and line number; ('pair', field, field): a report row named by the two WIDs it joins.
+RL = '/Response_Data/Contract_Rate_Sheet/Contract_Rate_Sheet_Data/Rate_Sheet_Line_Data'
 SCOPE = [
     ('core', 'party', 'Get_Customers.json', '/Response_Data/Customer', 'Customer_Reference'),
     ('psa', 'customer_account', 'Get_Customers.json', '/Response_Data/Customer', 'Customer_Reference'),
     ('psa', 'customer_contract', 'Get_Customer_Contracts.json', '/Response_Data/Customer_Contract', 'Customer_Contract_Reference'),
     ('psa', 'project', 'Get_Projects.json', '/Response_Data/Project', 'Project_Reference'),
+    ('psa', 'rate_card', 'Get_Contract_Rate_Sheets.json', '/Response_Data/Contract_Rate_Sheet', 'Contract_Rate_Sheet_Reference'),
+    ('psa', 'rate_card_line', 'Get_Contract_Rate_Sheets.json', RL,
+     ('line', '/Response_Data/Contract_Rate_Sheet', 'Contract_Rate_Sheet_Reference', 'Line_Number')),
+    ('psa', 'project_task', 'Get_Project_Plans.json',
+     '/Response_Data/Project_Plan/Project_Plan_Data/Project_Plan_Phase_Data/Project_Plan_Task_Data', 'Project_Plan_Task_Reference'),
     ('psa', 'contract_line', 'Get_Customer_Contracts.json',
-     '/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data', None),
-    ('psa', 'time_entry', 'PSA_Project_Time.json', 'Report_Entry', 'Time_Block_ID'),
+     '/Response_Data/Customer_Contract/Customer_Contract_Data/Customer_Contract_Line_Replacement_Data',
+     ('line', '/Response_Data/Customer_Contract', 'Customer_Contract_Reference', 'Line_Number')),
+    ('psa', 'time_entry', 'PSA_Project_Time.json', 'Report_Entry', ('raas', 'Time_Block_ID')),
+    ('psa', 'invoice', 'Get_Customer_Invoices.json', '/Response_Data/Customer_Invoice', 'Customer_Invoice_Reference'),
+    ('psa', 'invoice_line', 'Get_Customer_Invoices.json',
+     '/Response_Data/Customer_Invoice/Customer_Invoice_Data/Customer_Invoice_Line_Replacement_Data', 'Customer_Invoice_Line_Reference'),
+    ('psa', 'billable_transaction', 'PSA_Billable_Transactions.json', 'Report_Entry', ('raas', 'Billable_Transaction_ID')),
+    ('psa', 'invoice_line_source', 'PSA_Invoice_Proposals.json', 'Report_Entry',
+     ('pair', 'Customer_Invoice_Line', 'Billable_Transaction')),
 ]
 PARTY = {'party_number': '/Response_Data/Customer/Customer_Data/Customer_ID',
          'name': '/Response_Data/Customer/Customer_Data/Customer_Name',
@@ -170,6 +188,23 @@ def cell(v, udt: str, table: str, column: str, decode: dict) -> str:
     return decode.get((table, column, v), v)
 
 
+def wid_of(v) -> str:
+    """A WID from a reference or a report field holding one."""
+    return (ref_wid(v) or '') if is_ref(v) else str(v or '')
+
+
+def own_wid(row, anc: dict, own) -> str:
+    """A row's own Workday id, by the SCOPE rule above."""
+    if isinstance(own, str):
+        return ref_wid(row.get(own) or {}) or ''
+    if own[0] == 'raas':
+        return wid_of(row.get(own[1]))
+    if own[0] == 'line':
+        _, parent, parent_ref, number = own
+        return f"{ref_wid(anc[parent].get(parent_ref) or {}) or ''}/{row.get(number, '')}"
+    return f'{wid_of(row.get(own[1]))}/{wid_of(row.get(own[2]))}'
+
+
 def record(fname: str, row_path: str, wid: str) -> str:
     """Where a row came from, by its Workday id rather than its position (Workday's order and paging move):
     <file>#<row element>[<id>], and a contract line as <contract WID>/<line number>."""
@@ -180,16 +215,10 @@ def find_record(payloads: Path, rec: str):
     """The payload element a workday_record names, or None (the tests check it carries that Workday id)."""
     fname, rest = rec.split('#', 1)
     row_path, wid = rest[:-1].rsplit('[', 1)
+    own = next(s[4] for s in SCOPE if s[2] == fname and s[3] == row_path)
     doc = json.loads((payloads / fname).read_text())
     for row, anc, _ in rows_of(doc, row_path):
-        if row_path == 'Report_Entry':
-            own = str(row.get('Time_Block_ID') or '')
-        elif row_path.endswith('Line_Replacement_Data'):
-            c = anc['/Response_Data/Customer_Contract']
-            own = f"{ref_wid(c.get('Customer_Contract_Reference') or {}) or ''}/{row.get('Line_Number', '')}"
-        else:
-            own = ref_wid(row.get(row_path.rsplit('/', 1)[1] + '_Reference') or {}) or ''
-        if own == wid:
+        if own_wid(row, anc, own) == wid:
             return row
     return None
 
@@ -233,14 +262,7 @@ def extract(payloads: Path, out: Path, run_id: str, as_of: str, synthetic: bool 
                 elif m and m['source_type'] == 'raas' and m['field_path']:
                     v = row.get(m['field_path'])
                 r[fid] = cell(v, udt, table, col, decode)
-            # the row's own Workday id
-            if own == 'Time_Block_ID':
-                wid = str(row.get('Time_Block_ID') or '')
-            elif own:
-                wid = ref_wid(row.get(own) or {}) or ''
-            else:   # a contract line: the contract's WID and the line number
-                contract = anc['/Response_Data/Customer_Contract']
-                wid = f"{ref_wid(contract.get('Customer_Contract_Reference') or {}) or ''}/{row.get('Line_Number', '')}"
+            wid = own_wid(row, anc, own)   # the row's own Workday id
             key = 'party_id' if table == 'customer_account' else 'id'
             r[key] = tt.uuid_text(wid) if WID.fullmatch(wid) else (str(uuid.uuid5(LINE_NS, wid)) if '/' in wid else '')
             if 'attributes__workday_id' in r:

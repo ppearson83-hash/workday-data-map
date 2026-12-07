@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "74aeb75e215cc14515f3ba21b5ef6910caace3c40146010589d910379afedc6f",
+      "sha256": "c957cbd71d0c4aabd0dfb2c8bb67b918fd33d9617ba35e85ffeca79717993d33",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -63,7 +63,7 @@
       "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
-      "sha256": "8d8a2e91b2dc2c435bb2ec8df032deba846826c2a171783c74e20d9bef7554c6",
+      "sha256": "3449e7415fd777a3ed0a988492326e8e99d11dd6324eef6f99a3e67d5fafc21f",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
@@ -71,7 +71,7 @@
       "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
     },
     "blueprint/psa/": {
-      "sha256": "8b339dc01960adc9f056cd2fd9c2b8f4226cbffc97a0663d43bd011e840e5eaf",
+      "sha256": "1a52dbf4643f0d696259ac3994bd22358534a1b2d0965ae8c84350654a0d88b9",
       "note": "Rendered into data/blueprint/psa.json (pipeline/blueprint.py)"
     },
     "api_fields/": {
@@ -326,10 +326,10 @@
       "sha256": "fe55ebd482f7291618c078bc7cc4f6c9cd76f1aa980e1d1cc803c86a43584e74"
     },
     "blueprint/core.json": {
-      "sha256": "c2449d2a248185669f92fc403f465af2d14a6395b102d033cf20547e4519c6b3"
+      "sha256": "ed2a94bc1af7594e2640fde23c0b088b846b36b19571a8694fc4abd2235a18dd"
     },
     "blueprint/finance.json": {
-      "sha256": "f0584b55f80d36c140ab403c4d92042b38c1529c9f63c0584953401654a42547"
+      "sha256": "e786788aa9ae846584c0a715a8bac19a4999718597b2864c42b234dcfd354d91"
     },
     "blueprint/hr.json": {
       "sha256": "486e3730d37c5908c4b4b1b4c3f0cbf0117703cc23b92034aeb5039dd8c16c9b"
@@ -338,7 +338,7 @@
       "sha256": "ce14f9087ec8af01e487cc897c2724e83c4eb58ceca6c99ca95080acdb2525cc"
     },
     "blueprint/psa.json": {
-      "sha256": "92cacee6826f214232507b1a6e1df7343e3af8fb298dd034a0ac09e43e589e80"
+      "sha256": "d84a7db59c96cf48a68f4288427b25b8d086a5d10b4f7220d6a3f3018e46cb6f"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"

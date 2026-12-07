@@ -230,7 +230,11 @@ def test_an_approved_cycle_becomes_one_pay_change_event_per_changed_line(w):
     assert w.val(f"select hr_rebuildable('{emp(44)}')") == 't'
     ev44 = next(e['id'] for e in evs if e['subject_id'] == emp(44))
     assert 'that you may rescind' in w.as_(6, f"select hr_rescind({ev44}, 'test');").stderr
-    w.ok(7, f"select hr_rescind({ev44}, 'Entered against the wrong person', false);")
+    out = json.loads(w.ok(7, f"select hr_rescind({ev44}, 'Entered against the wrong person', false);"))
+    # HR-032: an HR partner other than the requester approves undoing pay.
+    who = out['route'][0]['assignee_person_id']
+    assert out['needs_approval'] and who != pid(7)
+    w.decide(next(k for k in range(1, 100) if pid(k) == who), w.task(out['bp_instance_id'], 'pay_review'))
     assert base_pay(w, 44).startswith('49500.00 ') and ', ' not in base_pay(w, 44)
 
 
@@ -395,3 +399,26 @@ def test_the_budget_hook_must_have_the_right_shape(w):
     assert r.returncode and 'must take (uuid, date, text)' in r.stderr
     # Not readable or writable by the app.
     assert w.as_(7, "select count(*) from merit_budget_hook;").returncode
+
+
+def test_the_cycles_pay_review_is_decided_only_by_a_reader_of_everyones_pay(w):
+    # HR-033: 44 to 60,000 needs an HR partner's pay review; that partner's delegate 49 (team 19, no compensation
+    # grant over team 18) can neither approve nor deny it, and a reassignment would not hand it to them either.
+    set_budget(w, sup(18), 20000)
+    c = open_cycle(w, 18, sup(18), '2031-05-01')
+    set_line(w, 18, c, 44, 60000)
+    inst = w.event(18, REVIEW, {'cycle_id': c, 'reason': 'test'}, dry_run=False)['bp_instance_id']
+    w.decide(6, w.task(inst, 'manager_approval'))
+    review = w.task(inst, 'pay_review')
+    who = w.val(f"select assignee_person_id from bp_task where id = '{review}'")
+    n = next(k for k in range(1, 100) if pid(k) == who)
+    assert w.as_(n, f"select inbox_delegate('{pid(49)}', current_date, current_date + 2, array['{REVIEW}']);").returncode == 0
+    try:
+        for decision in ('approved', 'denied'):
+            r = w.as_(49, f"select inbox_decide('{review}', '{decision}', 'no');")
+            assert r.returncode and 'pay review' in r.stderr, (decision, r.stdout + r.stderr)
+        assert w.val(f"select hr_task_take_refusal('{review}', '{pid(49)}')") == 'may not read the pay of everyone in the cycle'
+    finally:
+        w.as_(n, f"select inbox_revoke_delegation(id) from task_delegation where delegator_person_id = '{pid(n)}' and revoked_at is null;")
+    assert base_pay(w, 44).startswith('49500.00 ') or '60000' not in base_pay(w, 44)
+    w.decide(n, review, 'denied')

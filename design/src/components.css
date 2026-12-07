@@ -210,19 +210,27 @@
 .ds-callout--good { background: var(--good-soft); }
 
 /* ---------- Buttons and segmented control ---------- */
+/* Three weights (docs/BRAND.md "Buttons"): primary is filled accent, one per view, for the next step; the default
+   (secondary) is an outlined accent button that still reads as a button; ghost is a quiet text action such as "back". */
 .ds-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold);
-  padding: 8px 14px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-  cursor: pointer; text-decoration: none; transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  min-height: 38px; padding: 8px 16px; border-radius: var(--radius-md); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+  background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-1);
+  cursor: pointer; text-decoration: none;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
-.ds-btn:hover { background: var(--surface-2); color: var(--ink); }
-.ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); }
-.ds-btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-accent); }
-.ds-btn--ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+.ds-btn:not(:disabled):hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.ds-btn:active { transform: translateY(1px); box-shadow: none; }
+.ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); box-shadow: var(--shadow-1), 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ds-btn--primary:not(:disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-accent); box-shadow: var(--shadow-2); transform: translateY(-1px); }
+.ds-btn--primary:active { transform: translateY(0); box-shadow: var(--shadow-1); }
+.ds-btn--ghost { border-color: transparent; background: transparent; color: var(--accent-ink); box-shadow: none; padding-inline: 10px; }
+.ds-btn--ghost:not(:disabled):hover { background: var(--accent-soft); border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.ds-btn:disabled, .ds-btn[aria-disabled="true"] { opacity: .5; cursor: default; transform: none; box-shadow: none; }
 /* A link styled as a button keeps the button's colours, not the link colour from .ds a */
-.ds a.ds-btn { text-decoration: none; color: var(--ink); }
+.ds a.ds-btn { text-decoration: none; color: var(--accent-ink); }
 .ds a.ds-btn--primary, .ds a.ds-btn--primary:hover { color: var(--ink-on-accent); }
-.ds a.ds-btn--ghost { color: var(--accent-ink); }
+.ds a.ds-btn--ghost:hover { text-decoration: underline; }
 .ds-segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); flex-wrap: wrap; }
 .ds-segmented button { font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .ds-segmented button:hover { color: var(--ink); }

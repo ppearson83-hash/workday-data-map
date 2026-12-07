@@ -59,4 +59,7 @@ migration,table,reason
 0064_terminate_and_checklists.sql,bp_action_policy,HR-006 lets managers and HR partners and HR admins start a termination
 0064_terminate_and_checklists.sql,sensitivity_register,HR-006 registers checklist (employment)
 0064_terminate_and_checklists.sql,catalog_column_class,HR-006 register rows (checklists and task_reassignment and termination_reason) loaded by the policy file migrate.sh applies
+0065_pay_corrections_need_approval.sql,bp_definition,HR-032 registers pay_correction
+0065_pay_corrections_need_approval.sql,bp_action_policy,HR-032 lets HR partners and HR admins start a pay correction
+0065_pay_corrections_need_approval.sql,catalog_column_class,HR-032 register row (hr_pay_fix_approved) loaded by the policy file migrate.sh applies
 0067_person_erasure.sql,sensitivity_register,SEC-011 registers audit_salt, erasure_register, audit_erasure and audit_chain.personal_digest (internal)

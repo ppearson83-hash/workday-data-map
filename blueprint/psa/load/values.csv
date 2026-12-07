@@ -33,3 +33,11 @@ time_entry,time_type,Project,project
 time_entry,time_type,Internal,internal
 time_entry,time_type,Overtime,overtime
 time_entry,time_type,Travel,travel
+invoice,status,Draft,draft
+invoice,status,Approved,approved
+invoice,status,Canceled,cancelled
+billable_transaction,status,Unbilled,unbilled
+billable_transaction,status,On_Hold,on_hold
+billable_transaction,status,Do_Not_Bill,do_not_bill
+billable_transaction,status,Invoiced,invoiced
+billable_transaction,status,Written_Off,written_off

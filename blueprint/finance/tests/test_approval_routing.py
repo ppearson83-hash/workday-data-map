@@ -540,5 +540,7 @@ def test_a_task_with_no_routed_rows_fails_closed(db):
 
 
 def test_submission_resolves_approvers_once(db):
-    body = db.run("select prosrc from pg_proc where proname = 'fin_submit_for_approval'")
+    body = db.run("select prosrc from pg_proc where proname = 'fin_submit_document'")
     assert body.count('fin_resolve_approvers(') == 1
+    wrapper = db.run("select prosrc from pg_proc where proname = 'fin_submit_for_approval'")
+    assert 'fin_resolve_approvers(' not in wrapper and 'fin_submit_document(' in wrapper

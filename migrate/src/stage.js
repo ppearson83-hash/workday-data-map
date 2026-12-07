@@ -137,6 +137,60 @@ export const STAGERS = {
     }
     return { tables, rejects, cannot_map: [] };
   },
+  // INT-043: finance documents still in approval in Workday, as blueprint drafts, so cutover can submit them through the
+  // blueprint's own routing (finance fin_load_inflight). Source rows are one per document line: document_id,
+  // document_type, document_number, company_id, supplier_id (supplier invoices), worker_id (expense reports: who it is for), document_date, due_date, currency, line_number,
+  // line_amount, line_memo, ledger_account and dim_<dimension type> (or dim:<type>) worktag codes.
+  // Who raised it and who it waits on come from the cutover extract, not from staging. The rows the document names
+  // (company, supplier, accounts, worktag values) are kept as their Workday codes in external_ids, because the
+  // cutover loader finds them by the Workday ids the migration loaded them under; staging holds no ids for them.
+  draft_document(rows) {
+    const tables = { currency: [], company: [], document: [], document_line: [] }, rejects = {}, docs = new Map(), bad = new Set();
+    const reject = (code, n = 1) => { rejects[code] = (rejects[code] || 0) + n; };
+    for (const r of rows) {
+      const wid = text(getPath(r, 'document_id'));
+      if (!wid) { reject('no_document_id'); continue; }
+      const type = DRAFT_TYPES[text(getPath(r, 'document_type.descriptor') ?? getPath(r, 'document_type')).toLowerCase()];
+      const head = { type, number: text(getPath(r, 'document_number')), company: text(getPath(r, 'company_id')), supplier: text(getPath(r, 'supplier_id')), worker: text(getPath(r, 'worker_id')),
+                     date: day(getPath(r, 'document_date')), due: day(getPath(r, 'due_date')), currency: text(getPath(r, 'currency')).toUpperCase() };
+      const sig = JSON.stringify(head);
+      if (!docs.has(wid)) docs.set(wid, { head, sig, lines: new Map() });
+      const d = docs.get(wid);
+      // Every line repeats the header; a line that disagrees with it, or a header that cannot be read, refuses the document.
+      if (d.sig !== sig) { bad.add(wid); continue; }
+      const no = Number(text(getPath(r, 'line_number'))), amount = text(getPath(r, 'line_amount'));
+      if (!Number.isInteger(no) || no < 1 || d.lines.has(no) || !/^-?\d+(\.\d+)?$/.test(amount)) { bad.add(wid); continue; }
+      const dims = Object.keys(r).filter(k => /^dim[:_]/.test(k) && text(r[k])).map(k => ({ dimension_type: k.slice(4), value_code: text(r[k]), share: 1 }))
+        .sort((a, b) => (a.dimension_type < b.dimension_type ? -1 : a.dimension_type > b.dimension_type ? 1 : 0));
+      d.lines.set(no, { line_no: no, amount, description: text(getPath(r, 'line_memo')).slice(0, 500) || null, account_code: text(getPath(r, 'ledger_account')) || null, dimensions: dims });
+    }
+    const companies = new Set(), currencies = new Set();
+    for (const [wid, d] of [...docs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      const h = d.head;
+      if (bad.has(wid)) { reject('document_lines_disagree'); continue; }
+      if (!h.type) { reject('not_a_carried_document_type'); continue; }
+      if (!h.company) { reject('no_company'); continue; }
+      if (!h.date || h.due === undefined) { reject('bad_date'); continue; }
+      if (!/^[A-Z]{3}$/.test(h.currency)) { reject('not_an_iso_currency_code'); continue; }
+      if (h.type === 'supplier_invoice' && !h.supplier) { reject('no_supplier'); continue; }
+      if (h.type === 'expense_report' && !h.worker) { reject('no_worker'); continue; }
+      const company = stableId('company', h.company), id = stableId('document', wid);
+      if (!currencies.has(h.currency)) { currencies.add(h.currency); tables.currency.push({ code: h.currency, name: h.currency }); }
+      if (!companies.has(h.company)) {
+        companies.add(h.company);
+        tables.company.push({ id: company, code: h.company, name: h.company, base_currency: h.currency, valid_during: '[1970-01-01,)', created_at: PINNED });
+      }
+      const lines = [...d.lines.values()].sort((a, b) => a.line_no - b.line_no);
+      const total = fixed2(lines.reduce((t, l) => t + cents(l.amount), 0));
+      tables.document.push({ id, doc_type: h.type, company_id: company, number: h.number || null, doc_date: h.date, due_date: h.due, currency: h.currency,
+        total, state: 'draft', created_by_type: 'integration', created_at: PINNED,
+        external_ids: JSON.stringify({ workday: wid, company: h.company, party: (h.type === 'supplier_invoice' ? h.supplier : h.type === 'expense_report' ? h.worker : '') || null,
+          lines: lines.map(l => ({ line_no: l.line_no, account_code: l.account_code, dimensions: l.dimensions })) }) });
+      for (const l of lines) tables.document_line.push({ id: stableId('document_line', `${wid}:${l.line_no}`), document_id: id, line_no: l.line_no, description: l.description, amount: l.amount });
+    }
+    // Dimension values, accounts and parties are named by code only: the blueprint resolves them at cutover.
+    return { tables, rejects, cannot_map: [] };
+  },
   customer: rows => party(rows, { role: 'customer', object: 'customer', id: 'id', name: 'customer.descriptor' }),
   vendor: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'supplierID', name: 'supplierName' }),
   vendor_ledger: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'id', name: 'supplier.descriptor' }),
@@ -163,7 +217,7 @@ function party(rows, { role, object, id, name }) {
   return { tables, rejects, cannot_map: [] };
 }
 
-const ORDER = ['currency', 'company', 'org_unit', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref', 'bp_definition'];
+const ORDER = ['currency', 'company', 'org_unit', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'document_line', 'external_ref', 'bp_definition'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {
@@ -197,6 +251,8 @@ export const READERS = {
   customer: run => parties(run, 'customer'),
   vendor: run => parties(run, 'supplier'),
   vendor_ledger: run => parties(run, 'supplier'),
+  // INT-043: each staged draft as finance fin_load_inflight takes it, with the Workday codes the cutover loader resolves.
+  draft_document: run => draftDocuments(run),
   // Back into the source row shape, so the Business Central setup applies its own field mapping unchanged.
   account: run => (run['finance.ledger_account'] || []).map(a => ({ identifier: a.code, accountName: a.name, ledgerAccountType: { descriptor: TYPE_NAMES[a.account_type] || a.account_type } })),
 };
@@ -205,7 +261,23 @@ const TYPE_NAMES = { asset: 'Asset', liability: 'Liability', equity: 'Equity', r
 const roleList = v => { if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const parties = (run, role) => (run['core.party'] || []).filter(p => roleList(p.roles).includes(role)).map(p => ({ party_number: p.party_number, name: p.name }));
 const PARTY_TABLES = ['core.party', 'core.external_ref'];
-export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], organization: ['core.org_unit', 'core.external_ref'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES, account: ['finance.ledger_account', 'core.external_ref'] };
+const DRAFT_TYPES = { 'supplier invoice': 'supplier_invoice', supplier_invoice: 'supplier_invoice', 'expense report': 'expense_report', expense_report: 'expense_report', requisition: 'requisition' };
+export function draftDocuments(run) {
+  const companies = new Map((run['core.company'] || []).map(c => [c.id, c.code]));
+  const lines = new Map();
+  for (const l of run['finance.document_line'] || []) { if (!lines.has(l.document_id)) lines.set(l.document_id, []); lines.get(l.document_id).push(l); }
+  return (run['finance.document'] || []).filter(d => d.state === 'draft').map(d => {
+    const x = typeof d.external_ids === 'string' ? JSON.parse(d.external_ids) : d.external_ids || {};
+    const keyed = new Map((x.lines || []).map(l => [l.line_no, l]));
+    const own = (lines.get(d.id) || []).sort((a, b) => a.line_no - b.line_no);
+    if (companies.get(d.company_id) !== x.company || own.length !== keyed.size || own.some(l => !keyed.has(l.line_no)))
+      throw Object.assign(new Error('a staged draft does not match its lines or company'), { code: 'staging_readback_mismatch' });
+    return { workday_id: x.workday, document: { doc_type: d.doc_type, company_workday_id: x.company, party_workday_id: x.party ?? null, number: d.number || null,
+      doc_date: String(d.doc_date).slice(0, 10), due_date: d.due_date ? String(d.due_date).slice(0, 10) : null, currency: d.currency,
+      lines: own.map(l => ({ line_no: l.line_no, amount: String(l.amount), description: l.description || null, account_code: keyed.get(l.line_no).account_code, dimensions: keyed.get(l.line_no).dimensions })) } };
+  }).sort((a, b) => (a.workday_id < b.workday_id ? -1 : a.workday_id > b.workday_id ? 1 : 0));
+}
+export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], organization: ['core.org_unit', 'core.external_ref'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES, account: ['finance.ledger_account', 'core.external_ref'], draft_document: ['core.company', 'finance.document', 'finance.document_line'] };
 
 // ---------- ledger history (INT-029): one period of posted journals into the blueprint's own ledger tables ----------
 // The blueprint ledger refuses what a ledger must refuse (a journal that does not balance, a summary or unknown

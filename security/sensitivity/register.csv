@@ -1430,6 +1430,8 @@ core,payroll_export,period,internal,Which payroll periods were exported.,bluepri
 core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,hr_pay_fix_approved,xact,internal,Transaction marker while an approved HR-032 pay correction is applied; holds no data.,blueprint/core/migrations/0065_pay_corrections_need_approval.sql
+core,hr_pay_fix_approved,bp_instance_id,internal,Transaction marker while an approved HR-032 pay correction is applied; holds no data.,blueprint/core/migrations/0065_pay_corrections_need_approval.sql
 core,agent_run,model_version,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
 core,agent_run,process,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
 core,agent_run,case_ref,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql

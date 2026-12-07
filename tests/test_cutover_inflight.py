@@ -186,3 +186,15 @@ def test_lists_from_tenant_data_stay_in_the_private_store(tmp_path):
 def test_nothing_from_a_list_is_committed():
     ignored = subprocess.run(['git', 'ls-files', 'cutover'], cwd=ROOT, capture_output=True, text=True).stdout.split()
     assert all(f.endswith('.py') or f.endswith('.md') for f in ignored)
+
+
+def test_finance_items_take_their_staged_draft_and_the_workday_people_or_are_re_raised():
+    from cutover.load import finance_plan
+    landing = {'bp_instance': [{'id': 'i1', 'workday_id': 'EXP-1', 'bp_type': 'fin_document_approval', 'initiator_workday_id': 'E7',
+                                'input': {'document_workday_id': 'DOC-1'}},
+                               {'id': 'i2', 'workday_id': 'INV-1', 'bp_type': 'fin_document_approval', 'initiator_workday_id': 'E8',
+                                'input': {'document_workday_id': 'DOC-2'}}],
+               'bp_task': [{'bp_instance_id': 'i1', 'assignee_workday_id': 'M3'}, {'bp_instance_id': 'i2', 'assignee_workday_id': 'M1'}]}
+    items, left = finance_plan(landing, {'EXP-1', 'INV-1'}, {'DOC-1': {'doc_type': 'expense_report'}})
+    assert items == [{'workday_id': 'EXP-1', 'initiator_workday_id': 'E7', 'approver_workday_ids': ['M3'], 'document': {'doc_type': 'expense_report'}}]
+    assert left == [{'workday_id': 'INV-1', 'outcome': 're_raise', 'reason': 'no draft of the document was staged (stage --entity draft_document)'}]

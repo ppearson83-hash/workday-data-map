@@ -1,0 +1,55 @@
+{
+ "note": "Synthetic recorded responses for the PSA load fixture (PSA-024). Every name, id, rate and amount is made up; nothing comes from a tenant.",
+ "report": "PSA_Invoice_Proposals",
+ "prompts": {
+  "Company": "DEMO-UK",
+  "Invoice_Date_From": "2026-11-01",
+  "Invoice_Date_To": "2026-11-30"
+ },
+ "Report_Entry": [
+  {
+   "Invoice_Proposal_ID": "IP-W-5001",
+   "Customer_Invoice_Line": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7d000000000000000000000000000002"
+     }
+    ]
+   },
+   "Billable_Transaction": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7e000000000000000000000000000001"
+     }
+    ]
+   },
+   "Applied_Amount": "1125.00",
+   "Currency": "GBP",
+   "Status": "Invoiced"
+  },
+  {
+   "Invoice_Proposal_ID": "IP-W-5001",
+   "Customer_Invoice_Line": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7d000000000000000000000000000001"
+     }
+    ]
+   },
+   "Billable_Transaction": {
+    "ID": [
+     {
+      "type": "WID",
+      "value": "7e000000000000000000000000000010"
+     }
+    ]
+   },
+   "Applied_Amount": "10000.00",
+   "Currency": "GBP",
+   "Status": "Invoiced"
+  }
+ ]
+}

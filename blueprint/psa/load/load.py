@@ -1,4 +1,5 @@
-"""PSA-016: load customers, contracts, contract lines, projects and approved time from a PSA staging run.
+"""PSA-016, PSA-024: load customers, contracts, projects, rate cards, tasks, approved time, invoices and billing from a
+PSA staging run.
 
     python3 blueprint/psa/load/load.py --run <run dir> --out <dir> --run-by "<name>" [--apply] [psql args]
 
@@ -7,21 +8,25 @@ and is counted, then rolled back. The loader:
   - validates the run (staging/validate.py: manifest, row counts, sha256, columns). A tenant run loads only as a
     login granted core_loader and psa_loader and nothing above them (PSA-023); the owner may load synthetic runs;
   - opens a load batch naming who ran it, in one transaction, and hands the whole run to psa_load_apply (PSA
-    migration 0023) as one JSON argument: the database decides the tables, columns and references a load may write,
+    migrations 0023, 0024) as one JSON argument: the database decides the tables, columns and references a load may write,
     under an advisory lock, so the login needs no table rights;
   - matches every row on its Workday id in external_ref (system workday; objects customer, customer_contract,
-    customer_contract_line, project, time_block), so a second run updates in place and never duplicates; a new row
-    takes the id the extract gave it and gets its external_ref row;
+    customer_contract_line, project, rate_sheet, rate_sheet_line, project_task, time_block, customer_invoice,
+    customer_invoice_line, billing_line, invoice_application), so a second run updates in place and never
+    duplicates; a new row takes the id the extract gave it and gets its external_ref row. A billing line for time
+    PSA billed already is matched to PSA's own billable row for that time block (PSA-024), never inserted again;
   - turns every reference into the target's id through external_ref: the run's own rows, or company, worker (a
     person; a time block's worker is that person's primary employment), employment, project_task, project_role
     already in the target. A reference it cannot find rejects the row, and rows that need a rejected row fall out
-    the same way, in load order: customer party, customer account, contract, project, contract line, time (a
-    contract or project needs its customer's account, so a rejected account rejects them); a Workday id whose
+    the same way, in load order: customer party, customer account, contract, project, rate sheet and lines, task,
+    contract line, time, invoice and lines, billing line, invoice application (a contract or project needs its
+    customer's account, so a rejected account rejects them); a Workday id whose
     target row was removed is rejected, never reported unchanged;
   - writes only the columns the source map fills, keeps keys the application added to attributes, and lists every
-    insert, update and new Workday id in load_batch_row. Approved time loads as source 'import' and is billed by the
-    usual trigger; approved time Workday later changes is rejected, as the database refuses it (a correction is a
-    new entry);
+    insert, update and new Workday id in load_batch_row. Approved time loads as source 'import' and is billed and
+    priced by the usual trigger from the rate sheets loaded before it; approved time Workday later changes is
+    rejected, as the database refuses it (a correction is a new entry). A billing line whose quantity or amount
+    differs from PSA's priced row, or whose status would move other than to invoiced, is rejected;
   - writes <out>/rejects.csv (table, staging key, Workday id, reason; values in database messages are masked) and
     <out>/load_report.json (counts per table and outcome). Nothing is dropped silently.
 """
@@ -52,14 +57,33 @@ TABLES = {
                           ['status', 'attributes'], ['id']),
     'project': ('psa.project', 'id', 'project',
                 {'company_id': 'company', 'customer_id': 'customer_account', 'manager_person_id': 'worker'}, ['attributes'], ['id']),
+    'rate_card': ('psa.rate_card', 'id', 'rate_sheet', {}, ['attributes'], ['id']),
+    'rate_card_line': ('psa.rate_card_line', 'id', 'rate_sheet_line',
+                       {'rate_card_id': 'rate_sheet', 'project_role_id': 'project_role', 'employment_id': 'employment',
+                        'service_item_id': 'service_item'}, [], ['id']),
+    'project_task': ('psa.project_task', 'id', 'project_task', {'project_id': 'project'}, ['attributes'], ['id']),
     'contract_line': ('psa.contract_line', 'id', 'customer_contract_line',
-                      {'contract_id': 'customer_contract', 'project_id': 'project', 'service_item_id': 'service_item'},
-                      ['attributes'], ['id']),
+                      {'contract_id': 'customer_contract', 'project_id': 'project', 'service_item_id': 'service_item',
+                       'rate_card_id': 'rate_sheet'}, ['attributes'], ['id']),
     'time_entry': ('psa.time_entry', 'id', 'time_block',
                    {'employment_id': 'employment', 'project_id': 'project', 'task_id': 'project_task',
                     'project_role_id': 'project_role'}, ['source', 'attributes'], ['id']),
+    'invoice': ('psa.invoice', 'id', 'customer_invoice', {'company_id': 'company', 'customer_id': 'customer'},
+                ['attributes'], ['id']),
+    'invoice_line': ('psa.invoice_line', 'id', 'customer_invoice_line',
+                     {'invoice_id': 'customer_invoice', 'contract_line_id': 'customer_contract_line', 'project_id': 'project',
+                      'task_id': 'project_task', 'service_item_id': 'service_item'}, [], ['id']),
+    'billable_transaction': ('psa.billable_transaction', 'id', 'billing_line',
+                             {'project_transaction_id': 'time_block_cost', 'contract_line_id': 'customer_contract_line',
+                              'project_id': 'project', 'employment_id': 'employment',
+                              'invoice_line_id': 'customer_invoice_line'}, [], ['id']),
+    'invoice_line_source': ('psa.invoice_line_source', 'id', 'invoice_application',
+                            {'invoice_line_id': 'customer_invoice_line', 'billable_transaction_id': 'billing_line'}, [], ['id']),
 }
-ORDER = ['party', 'customer_account', 'customer_contract', 'project', 'contract_line', 'time_entry']
+# Load order (PSA migration 0024): rates before contract lines and time, so time is priced as it is billed; invoices
+# and their lines before the billing lines that name them.
+ORDER = ['party', 'customer_account', 'customer_contract', 'project', 'rate_card', 'rate_card_line', 'project_task',
+         'contract_line', 'time_entry', 'invoice', 'invoice_line', 'billable_transaction', 'invoice_line_source']
 AREA = {'party': 'core'}
 
 
