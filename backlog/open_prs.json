@@ -6,21 +6,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/520"
  },
  {
-  "number": 531,
-  "title": "HR-006: Terminate as an HR event, with enforced onboarding and offboarding checklists (core 0064)",
+  "number": 541,
+  "title": "INT-043: carry finance documents still in approval through staging",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/531"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/541"
  },
  {
-  "number": 534,
-  "title": "INT-039: prebuilt HubSpot connector (customers to Companies, workers to Contacts)",
+  "number": 542,
+  "title": "PSA-024: second PSA load slice: rate cards, tasks, billing and invoices (PSA migration 0024)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/534"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/542"
  },
  {
-  "number": 536,
-  "title": "PSA-023: least-privilege PSA loader login (PSA migration 0023)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/536"
+  "number": 543,
+  "title": "HR-033: pay in inbox tasks shows only to a reader of that pay (core 0066)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/543"
  }
 ]
