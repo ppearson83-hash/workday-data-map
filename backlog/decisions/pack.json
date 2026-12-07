@@ -80,12 +80,11 @@
         "SEC-016"
       ],
       "blocks": [
-        "HR-006",
         "HR-009",
         "HR-010",
         "SEC-016"
       ],
-      "blocks_count": 4
+      "blocks_count": 3
     },
     {
       "key": "integration#3",

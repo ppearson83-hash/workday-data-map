@@ -23,7 +23,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low before real data is loaded; high after.
 
 ### Identity and payroll targets (hr#2)
-- **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)
+- **Blocks 3** (3 directly: HR-009, HR-010, SEC-016)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
