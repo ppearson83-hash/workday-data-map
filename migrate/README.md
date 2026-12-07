@@ -419,15 +419,22 @@ table) through the Table API, so tickets, approvals and assets name the right pe
   `active: false`; nothing is ever deleted. Users without an employee number are not listed, matched or changed.
 - Fields: employee_number, user_name, first_name, last_name, email, title and active. Roles, groups, manager,
   department, location and passwords are not written.
+- Departments (INT-045): supervisory organisations are staged once into `core.org_unit` (the `organization` shared
+  entity, source in `pipeline.json` `staged_sources`, so any connector can read them) and become `cmn_department`
+  records matched on the department `id` (the Workday organisation code). The parent goes as the parent department's
+  sys_id, looked up by its code; departments run parents first and ahead of users, so a new parent exists before its
+  children. A parent not on the instance as one of ours fails that department with `parent_not_found`. A bad tree
+  (missing parent, loop, duplicate code) is refused at staging, by code, before anything is written. Department heads,
+  companies and cost centres are not written, and a department is never deleted.
 - A sys_id from the instance goes into a URL only when it is 32 hex characters. A refused write is reported as its
   HTTP status only, because the Table API's error message can quote a record value.
 - The pack's own `people_scope` (target `servicenow`) ships unsigned. The customer's HR owner signs it first.
 
 ```bash
-node migrate/cli.mjs inspect --target servicenow             # read only: user counts
+node migrate/cli.mjs inspect --target servicenow             # read only: user and department counts
 node migrate/cli.mjs masters --target servicenow             # dry run
 node migrate/cli.mjs masters --target servicenow --apply     # load, then read back every key
-node --test migrate/test/servicenow.test.js                  # against a fake instance, no network
+node --test migrate/test/servicenow*.test.js                 # against a fake instance, no network
 ```
 
 Settings: `SN_INSTANCE_URL` (the instance root, like `https://dev12345.service-now.com`), `SN_ALLOWED_HOSTS` (its host),

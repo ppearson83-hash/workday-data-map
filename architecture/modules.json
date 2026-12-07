@@ -254,7 +254,7 @@
     },
     {
       "id": "servicenow", "layer": "external", "name": "ServiceNow", "kind": "external",
-      "summary": "The prebuilt ServiceNow connector (INT-040): workers become users in sys_user through the Table API, matched on employee_number; leavers are deactivated, never deleted. Its test org is a free Personal Developer Instance."
+      "summary": "The prebuilt ServiceNow connector (INT-040): workers become users in sys_user through the Table API, matched on employee_number; leavers are deactivated, never deleted. Supervisory organisations, staged once in core.org_unit (INT-045), become departments in cmn_department, matched on the department id with parents set by code. Its test org is a free Personal Developer Instance."
     },
     {
       "id": "hubspot", "layer": "external", "name": "HubSpot CRM", "kind": "external",
@@ -336,7 +336,7 @@
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
     { "from": "migrate", "to": "salesforce", "label": "REST upsert by external ID" },
     { "from": "migrate", "to": "scim_app", "label": "SCIM 2.0 Users: POST and PATCH, matched on externalId" },
-    { "from": "migrate", "to": "servicenow", "label": "Table API sys_user: POST and PATCH, matched on employee_number" },
+    { "from": "migrate", "to": "servicenow", "label": "Table API sys_user and cmn_department: POST and PATCH, matched on employee_number and department id" },
     { "from": "migrate", "to": "hubspot", "label": "CRM v3 companies and contacts: batch upsert and PATCH, matched on Workday id properties" },
     { "from": "migrate", "to": "staging", "label": "writes and reads a staging run" },
     { "from": "engine", "to": "staging", "label": "writes a staging run from a Workday extract" },
