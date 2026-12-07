@@ -1620,6 +1620,8 @@ do $catalog$ begin
 ["public", "hr_event_setting", "key", "internal"],
 ["public", "hr_event_setting", "value", "internal"],
 ["public", "hr_event_writing", "xact", "internal"],
+["public", "hr_pay_fix_approved", "bp_instance_id", "internal"],
+["public", "hr_pay_fix_approved", "xact", "internal"],
 ["public", "hr_people_rule", "applies_to", "internal"],
 ["public", "hr_people_rule", "assessment_check", "internal"],
 ["public", "hr_people_rule", "check_ref", "internal"],

@@ -238,6 +238,12 @@ def test_the_review_is_never_the_manager_who_approves_first(w):
         assert 'cannot submit' in w.fail(8, PAY, raise_to(7, 999999), dry_run=False)
 
 
+def approve_fix(w, out):
+    who = out['route'][0]['assignee_person_id']
+    n = next(k for k in range(1, 100) if pid(k) == who)
+    assert w.decide(n, w.task(out['bp_instance_id'], 'pay_review'))['ok']
+
+
 def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):
     d = '2031-07-01'
     r = w.event(18, PAY, raise_to(42, 47000, d), dry_run=False)
@@ -246,8 +252,11 @@ def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):
     assert base_pay(w, 42).endswith(f"47000.00 [{d},)")
     assert 'not corrected in place' in w.as_(7, f"select hr_correct({ev}, '{{}}', true);").stderr
     assert 'that you may rescind' in w.as_(18, f"select hr_rescind({ev}, 'entered in error', false);").stderr   # a manager may not
+    # Undoing pay goes through an HR partner's approval (HR-032): nothing changes until then.
     out = json.loads(w.ok(7, f"select hr_rescind({ev}, 'entered in error', false);"))
-    assert out['rescinds_event_id'] == int(ev)
+    assert out['needs_approval'] and base_pay(w, 42).endswith(f"47000.00 [{d},)")
+    approve_fix(w, out)
+    assert w.val(f"select count(*) from event_log where rescinds_event_id = {ev}") == '1'
     assert base_pay(w, 42).startswith('45000.00 ') and '47000' not in base_pay(w, 42)
     assert w.val(f"select event_type from event_log where rescinds_event_id = {ev}") == 'pay.changed.rescinded'
     # A one-time payment is withdrawn: its row is closed, the history kept.
@@ -256,7 +265,9 @@ def test_a_pay_change_is_rescinded_and_a_payment_withdrawn(w):
     ev = w.val(f"select id from event_log where bp_instance_id = '{r['bp_instance_id']}' and event_type = 'pay.one_time_payment'")
     open_rows = lambda: w.val(f"select count(*) from one_time_payment where employment_id = '{emp(42)}' and upper_inf(recorded_during)")
     assert open_rows() == '1'
-    w.ok(7, f"select hr_rescind({ev}, 'paid twice', false);")
+    out = json.loads(w.ok(7, f"select hr_rescind({ev}, 'paid twice', false);"))
+    assert open_rows() == '1'
+    approve_fix(w, out)
     assert open_rows() == '0' and w.val(f"select count(*) from one_time_payment where employment_id = '{emp(42)}'") == '1'
 
 
