@@ -332,11 +332,12 @@ function whoCanSee(m, a) {
       if (a.kb && b.kb !== a.kb) continue;
       for (const [role, list] of [['initiate', b.initiators], ['approve', b.approvers], ['view', b.viewers]]) {
         // MAP-024: Finance approve and view groups are Workday's documented delivered defaults, with the page they came from.
-        const fin = b.kb === 'finance' && (role === 'approve' || role === 'view');
+        const cite = role === 'approve' ? b.approve_citation : role === 'view' ? b.view_citation : null;
+        const fin = b.kb === 'finance' && cite?.length > 0;
         for (const g of list || []) rows.push({ id: `${b.id}|${role}|${g}`, kind: 'security_group', bp_id: b.bp_id, role, group: g, status: 'known', kb: b.kb,
           source: fin ? 'workday_docs' : (b.groups_source || 'inferred'), fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant,
           ...(fin ? { label: 'delivered default, your tenant may differ', basis: role === 'approve' ? b.approve_basis : b.view_basis,
-                      citation: (role === 'approve' ? b.approve_citation : b.view_citation) || [] } : {}) });
+                      citation: cite } : {}) });
         // MAP-023: a role with no published group is an explicit not_known row with a reason, never just absent.
         if (!list?.length) { const st = notKnown(m, b, role); rows.push({ id: `${b.id}|${role}|not_known`, kind: 'not_known', bp_id: b.bp_id, role, group: null, status: 'not_known', reason: st.reason, reason_text: st.reason_text, kb: b.kb, source: b.source || 'inferred', kb_conformant: b.kb_conformant }); }
       }
