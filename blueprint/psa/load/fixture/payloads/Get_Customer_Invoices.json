@@ -1,0 +1,127 @@
+{
+ "note": "Synthetic recorded responses for the PSA load fixture (PSA-024). Every name, id, rate and amount is made up; nothing comes from a tenant.",
+ "operation": "Revenue_Management.Get_Customer_Invoices",
+ "request": {},
+ "pages": [
+  {
+   "Response_Data": {
+    "Customer_Invoice": [
+     {
+      "Customer_Invoice_Reference": {
+       "ID": [
+        {
+         "type": "WID",
+         "value": "7c000000000000000000000000000001"
+        },
+        {
+         "type": "Customer_Invoice_Reference_ID",
+         "value": "INV-W-1001"
+        }
+       ]
+      },
+      "Customer_Invoice_Data": {
+       "Invoice_Number": "INV-W-1001",
+       "Company_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c0a10000000000000000000000000002"
+         },
+         {
+          "type": "Company_Reference_ID",
+          "value": "DEMO-UK"
+         }
+        ]
+       },
+       "Customer_Reference": {
+        "ID": [
+         {
+          "type": "WID",
+          "value": "c5000000000000000000000000000001"
+         }
+        ]
+       },
+       "Invoice_Date": "2026-11-10",
+       "Currency_Reference": {
+        "ID": [
+         {
+          "type": "Currency_ID",
+          "value": "GBP"
+         }
+        ]
+       },
+       "Document_Status": {
+        "ID": [
+         {
+          "type": "Document_Status_ID",
+          "value": "Approved"
+         }
+        ]
+       },
+       "Payment_Status": "Unpaid",
+       "Total_Before_Tax": "11125.00",
+       "Total_Tax_Amount": "0.00",
+       "Total_Invoice_Amount": "11125.00",
+       "Customer_Invoice_Line_Replacement_Data": [
+        {
+         "Customer_Invoice_Line_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7d000000000000000000000000000001"
+           }
+          ]
+         },
+         "Line_Order": "1",
+         "Project_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "dd000000000000000000000000000001"
+           }
+          ]
+         },
+         "Memo": "Milestone 1: discovery signed off",
+         "Quantity": "1",
+         "Unit_Cost": "10000.00",
+         "Extended_Amount": "10000.00"
+        },
+        {
+         "Customer_Invoice_Line_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7d000000000000000000000000000002"
+           }
+          ]
+         },
+         "Line_Order": "2",
+         "Project_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "dd000000000000000000000000000001"
+           }
+          ]
+         },
+         "Project_Plan_Task_Reference": {
+          "ID": [
+           {
+            "type": "WID",
+            "value": "7b000000000000000000000000000001"
+           }
+          ]
+         },
+         "Memo": "Time, 2 November 2026",
+         "Quantity": "7.5",
+         "Unit_Cost": "150.00",
+         "Extended_Amount": "1125.00"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

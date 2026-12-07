@@ -1,5 +1,5 @@
-"""PSA-016: load customers, contracts, projects and approved time for one company from recorded Workday payloads,
-built by the integration engine from the PSA-015 source map, and reconcile it.
+"""PSA-016, PSA-024: load customers, contracts, projects, rate cards, tasks, approved time, invoices and billing for one
+company from recorded Workday payloads, built by the integration engine from the PSA-015 source map, and reconcile it.
 
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/psa/tests/test_psa_load.py -q
 Skipped when no Postgres server answers.
@@ -96,10 +96,13 @@ def test_extract_builds_a_valid_staging_run_from_the_source_map(run):
     assert set(m['schemas']) == {'core', 'psa'} and m['schemas']['psa']['source'].startswith('synthetic:')
     assert {k: v['rows'] for k, v in summary['tables'].items()} == {
         'core.party': 2, 'psa.customer_account': 2, 'psa.customer_contract': 2, 'psa.project': 2,
-        'psa.contract_line': 3, 'psa.time_entry': 6}
+        'psa.contract_line': 3, 'psa.time_entry': 6, 'psa.rate_card': 1, 'psa.rate_card_line': 3, 'psa.project_task': 2,
+        'psa.invoice': 1, 'psa.invoice_line': 2, 'psa.billable_transaction': 7, 'psa.invoice_line_source': 2}
     assert summary['left_out'] == {'psa.time_entry': {'not_approved_in_workday': 1}}   # submitted time waits for Workday
     payloads = json.loads((out / 'payloads.json').read_text())
-    assert set(payloads) == {'Get_Customers.json', 'Get_Customer_Contracts.json', 'Get_Projects.json', 'PSA_Project_Time.json'}
+    assert set(payloads) == {'Get_Customers.json', 'Get_Customer_Contracts.json', 'Get_Projects.json', 'PSA_Project_Time.json',
+                             'Get_Contract_Rate_Sheets.json', 'Get_Project_Plans.json', 'Get_Customer_Invoices.json',
+                             'PSA_Billable_Transactions.json', 'PSA_Invoice_Proposals.json'}
     import hashlib
     for f, p in payloads.items():
         assert p['sha256'] == hashlib.sha256((PAYLOADS / f).read_bytes()).hexdigest()
@@ -128,7 +131,8 @@ def snapshot():
     """Every loaded row, whole (updated_at included), and the batch row count: equal means nothing changed."""
     return [q(f"select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from {t} t")
             for t in ('party', 'psa.customer_account', 'psa.customer_contract', 'psa.project', 'psa.contract_line',
-                      'psa.time_entry', 'psa.billable_transaction', 'external_ref')] + [q("select count(*) from load_batch_row")]
+                      'psa.time_entry', 'psa.billable_transaction', 'psa.rate_card', 'psa.rate_card_line', 'psa.project_task',
+                      'psa.invoice', 'psa.invoice_line', 'psa.invoice_line_source', 'external_ref')] + [q("select count(*) from load_batch_row")]
 
 
 def test_load_then_rerun_changes_no_rows(run, tmp_path):
@@ -136,16 +140,23 @@ def test_load_then_rerun_changes_no_rows(run, tmp_path):
     first = report(load(out, tmp_path / 'one'))
     assert first['tables'] == {'party': {'inserted': 2}, 'customer_account': {'inserted': 2},
                                'customer_contract': {'inserted': 2}, 'project': {'inserted': 2},
-                               'contract_line': {'inserted': 3}, 'time_entry': {'inserted': 5, 'rejected': 1}}
+                               'contract_line': {'inserted': 3}, 'time_entry': {'inserted': 5, 'rejected': 1},
+                               'rate_card': {'inserted': 1}, 'rate_card_line': {'inserted': 3}, 'project_task': {'inserted': 2},
+                               'invoice': {'inserted': 1}, 'invoice_line': {'inserted': 2}, 'invoice_line_source': {'inserted': 2},
+                               # five billing lines bill time PSA billed itself: matched (one moves to invoiced), never
+                               # inserted again; the fixed fee line is new; the unloaded worker's line is rejected
+                               'billable_transaction': {'matched': 4, 'updated': 1, 'inserted': 1, 'rejected': 1}}
     before = snapshot()
     second = report(load(out, tmp_path / 'two'))
     assert all(set(v) <= {'unchanged', 'rejected'} for v in second['tables'].values()), second
-    assert second['rejected'] == 1
+    assert second['rejected'] == 2
     after = snapshot()
     assert before == after
-    # approved time is billed by the usual trigger, and was loaded as an import
+    # approved time is billed by the usual trigger, priced from the rate sheet loaded before it, as an import
     assert q("select string_agg(distinct source, ',') from psa.time_entry") == 'import'
-    assert q("select count(*) from psa.billable_transaction") == '5'
+    assert q("select count(*) || ' ' || count(project_transaction_id) || ' ' || count(*) filter (where status = 'on_hold') "
+             "from psa.billable_transaction") == '6 5 0'
+    assert q("select count(*) from external_ref where object = 'billing_line'") == '6'
 
 
 def test_every_loaded_row_keeps_its_workday_id_and_traces_to_its_payload(run):
@@ -154,9 +165,12 @@ def test_every_loaded_row_keeps_its_workday_id_and_traces_to_its_payload(run):
                   union all select 'project', 'project', id, attributes from psa.project
                   union all select 'contract_line', 'customer_contract_line', id, attributes from psa.contract_line
                   union all select 'time_entry', 'time_block', id, attributes from psa.time_entry
-                  union all select 'customer_account', 'customer', party_id, attributes from psa.customer_account) r
+                  union all select 'customer_account', 'customer', party_id, attributes from psa.customer_account
+                  union all select 'rate_card', 'rate_sheet', id, attributes from psa.rate_card
+                  union all select 'project_task', 'project_task', id, attributes from psa.project_task
+                  union all select 'invoice', 'customer_invoice', id, attributes from psa.invoice) r
                 left join external_ref x on x.system = 'workday' and x.object = r.o and x.internal_id = r.id""").splitlines()
-    assert len(rows) == 14
+    assert len(rows) == 18
     for line in rows:
         t, ext, wid, record = line.split('|')
         assert ext == wid and wid, line
@@ -170,7 +184,10 @@ def test_a_reordered_or_repaged_pull_changes_no_rows(run, tmp_path):
     shutil.copytree(PAYLOADS, payloads)
     for f, path in (('PSA_Project_Time.json', ('Report_Entry',)),
                     ('Get_Customer_Contracts.json', ('pages', 0, 'Response_Data', 'Customer_Contract')),
-                    ('Get_Projects.json', ('pages', 0, 'Response_Data', 'Project'))):
+                    ('Get_Projects.json', ('pages', 0, 'Response_Data', 'Project')),
+                    ('PSA_Billable_Transactions.json', ('Report_Entry',)), ('PSA_Invoice_Proposals.json', ('Report_Entry',)),
+                    ('Get_Contract_Rate_Sheets.json', ('pages', 0, 'Response_Data', 'Contract_Rate_Sheet', 0,
+                                                       'Contract_Rate_Sheet_Data', 'Rate_Sheet_Line_Data'))):
         doc = json.loads((payloads / f).read_text())
         node = doc
         for k in path[:-1]:
@@ -190,25 +207,30 @@ def test_rejects_name_the_row_and_reason_without_values(run, tmp_path):
     out, _ = run
     load(out, tmp_path)
     rejects = list(csv.DictReader(open(tmp_path / 'rejects.csv')))
-    assert [(r['table'], r['workday_id']) for r in rejects] == [('time_entry', 'ee000000000000000000000000000007')]
-    assert 'employment_id: Workday employment b0b00000000000000000000000000009 is not in this run or the target' == rejects[0]['reason']
+    assert [(r['table'], r['workday_id']) for r in rejects] == [('billable_transaction', '7e000000000000000000000000000007'),
+                                                               ('time_entry', 'ee000000000000000000000000000007')]
+    for r in rejects:
+        assert 'employment_id: Workday employment b0b00000000000000000000000000009 is not in this run or the target' == r['reason']
 
 
 def test_reconciliation_lists_every_difference_and_fails_until_explained(run, tmp_path):
     r = reconcile(tmp_path)
     assert r.returncode == 1
     diffs = [x for x in r.stdout.splitlines() if 'UNEXPLAINED' in x]
-    assert len(diffs) == 3      # the rejected 5 hours, and amounts: rates are not loaded yet, so time is on hold at 0
+    assert len(diffs) == 2      # the rejected worker's 5 hours and their 750; rates, invoices and billing agree
     rows = {(x['metric'], x['project_code']): x for x in csv.DictReader(open(tmp_path / 'reconciliation.csv'))}
     assert len(rows) == 8
     assert rows[('open_contract_value', 'PRJ-9001')]['difference'] == '0.00'
     assert rows[('unbilled_hours', 'PRJ-9001')]['difference'] == '-5.0000'
     assert rows[('unbilled_hours', 'PRJ-9002')]['difference'] == '0.0000'
+    assert rows[('unbilled_amount', 'PRJ-9001')]['difference'] == '-750.00'
+    assert rows[('unbilled_amount', 'PRJ-9002')]['difference'] == '0.00'
+    assert rows[('open_invoice_amount', 'PRJ-9001')]['difference'] == '0.00'
+    assert rows[('open_invoice_amount', 'PRJ-9001')]['target'] == '11125.00'
     explained = tmp_path / 'explained.csv'
     explained.write_text('metric,key,reason\n'
                          'unbilled_hours,dd000000000000000000000000000001,time block 7: worker not loaded yet (rejects.csv)\n'
-                         'unbilled_amount,dd000000000000000000000000000001,rate cards load in a later slice\n'
-                         'unbilled_amount,dd000000000000000000000000000002,rate cards load in a later slice\n')
+                         'unbilled_amount,dd000000000000000000000000000001,time block 7: worker not loaded yet (rejects.csv)\n')
     assert reconcile(tmp_path, explained).returncode == 0
 
 
@@ -280,3 +302,54 @@ def test_a_removed_target_row_and_a_rejected_customer_account_are_reported(run, 
     assert 'CUS-9001' not in rejects[('party', 'c5000000000000000000000000000003')]
     assert ('customer_account', 'c5000000000000000000000000000003') in rejects
     assert 'customer_account' in rejects[('project', 'dd000000000000000000000000000003')]
+
+
+def test_billing_lines_match_psa_billing_and_a_different_price_or_a_hold_is_refused(run, tmp_path):
+    """PSA-024: a Workday billing line for time PSA billed is matched to PSA's own priced row, never inserted again. A
+    load never reprices that row, and moves its status only to invoiced: a hold or write-off is a person's decision."""
+    out, _ = run
+    load(out, tmp_path / 'first')
+    psa_row = q("""select b.id from psa.billable_transaction b join psa.project_transaction pt on pt.id = b.project_transaction_id
+                   join external_ref x on x.internal_id = pt.source_id and x.object = 'time_block'
+                  where x.external_id = 'ee000000000000000000000000000001'""")
+    assert q("select internal_id from external_ref where object = 'billing_line' "
+             "and external_id = '7e000000000000000000000000000001'") == psa_row
+    assert q(f"select status || ' ' || amount || ' ' || (invoice_line_id is not null) from psa.billable_transaction "
+             f"where id = '{psa_row}'") == 'invoiced 1125.00 true'
+    payloads = tmp_path / 'payloads'
+    shutil.copytree(PAYLOADS, payloads)
+    b = json.loads((payloads / 'PSA_Billable_Transactions.json').read_text())
+    b['Report_Entry'][1]['Extended_Amount'] = '1300.00'       # Workday priced block 2 differently
+    b['Report_Entry'][2]['Billing_Status'] = 'On_Hold'        # and holds block 3
+    (payloads / 'PSA_Billable_Transactions.json').write_text(json.dumps(b))
+    before = snapshot()
+    run2 = tmp_path / 'run2'
+    extract(payloads, run2, run_id='psa-load-billing-changed')
+    rep = report(load(run2, tmp_path / 'out'))
+    assert rep['tables']['billable_transaction'] == {'unchanged': 4, 'rejected': 3}
+    rejects = {r['workday_id']: r['reason'] for r in csv.DictReader(open(tmp_path / 'out' / 'rejects.csv'))}
+    assert 'differ on quantity, amount' in rejects['7e000000000000000000000000000002']
+    assert "a person's decision" in rejects['7e000000000000000000000000000003']
+    assert '1300' not in rejects['7e000000000000000000000000000002']
+    assert snapshot()[:-1] == before[:-1]                    # nothing changed but the batch log
+
+
+def test_invoices_load_as_workday_has_them_and_their_lines_never_change(run, tmp_path):
+    out, _ = run
+    load(out, tmp_path / 'first')
+    assert q("select invoice_number || ' ' || status || ' ' || (select sum(amount) from psa.invoice_line l where l.invoice_id = i.id) "
+             "from psa.invoice i") == 'INV-W-1001 approved 11125.00'
+    assert q("select net_amount || ' ' || total_amount from psa.invoice") == '11125.00 11125.00'   # a reversal copies these
+    assert q("select count(*) from psa.invoice_line_source where released_at is null") == '2'
+    payloads = tmp_path / 'payloads'
+    shutil.copytree(PAYLOADS, payloads)
+    inv = json.loads((payloads / 'Get_Customer_Invoices.json').read_text())
+    inv['pages'][0]['Response_Data']['Customer_Invoice'][0]['Customer_Invoice_Data'][
+        'Customer_Invoice_Line_Replacement_Data'][0]['Memo'] = 'Edited in Workday'
+    (payloads / 'Get_Customer_Invoices.json').write_text(json.dumps(inv))
+    before = snapshot()
+    run2 = tmp_path / 'run2'
+    extract(payloads, run2, run_id='psa-load-invoice-edited')
+    rep = report(load(run2, tmp_path / 'out'))
+    assert rep['tables']['invoice_line'] == {'unchanged': 2} and rep['tables']['invoice'] == {'unchanged': 1}
+    assert snapshot()[:-1] == before[:-1]
