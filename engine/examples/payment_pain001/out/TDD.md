@@ -1,6 +1,6 @@
 # Technical Design: Supplier payment file (ISO 20022 pain.001 credit transfer) interface
 
-Integration `INT_SUPPLIER_PAYMENT_PAIN001_Outbound` · spec `supplier-payment-pain001` · map `map-5158ae5021` (catalog export 2026-12-01) · DRAFT
+Integration `INT_SUPPLIER_PAYMENT_PAIN001_Outbound` · spec `supplier-payment-pain001` · map `map-0f006e56a5` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.
