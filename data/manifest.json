@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "20e2739251a2ff0fcaeb2b92bce3d8c9bd9c5674d9766fd7250aff93d0407b2f",
+      "sha256": "8feaca38f13c9c2205edf342d68798377321eaae512dadb8520a3637cb35959b",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -326,7 +326,7 @@
       "sha256": "fe55ebd482f7291618c078bc7cc4f6c9cd76f1aa980e1d1cc803c86a43584e74"
     },
     "blueprint/core.json": {
-      "sha256": "15f8412649fda43baf1ac31f88ad7c76392871ed153dbbaeec4d25f112b7cf9d"
+      "sha256": "9bfe1210ff990b6bfed9b2bd5fd83828bb4d6232c4d2227ceeacaf93413b79dd"
     },
     "blueprint/finance.json": {
       "sha256": "f0584b55f80d36c140ab403c4d92042b38c1529c9f63c0584953401654a42547"

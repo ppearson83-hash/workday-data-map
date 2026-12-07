@@ -501,9 +501,10 @@ comment on function core_erase_owned_ids(uuid[], uuid[]) is
   'SEC-011: ids of the rows in the person''s own stores, found from the foreign keys to person and employment. Internal to core_erase_scope.';
 
 -- What an erasure would touch, store by store, and what holds it. Owner's rights; the caller gate is in core_erase_plan.
--- A whole name in text: not inside a longer word ('Ann' never matches 'Annual'). Case-sensitive, as names are.
+-- A whole name in text: not inside a longer word or name ('Ann' never matches 'Annual', 'Ann-Marie' or 'O''Ann').
+-- Case-sensitive, as names are.
 create function core_erase_name_re(p_name text) returns text language sql immutable as $$
-  select '(^|[^[:alnum:]_])(?:' || regexp_replace(p_name, '([.^$*+?(){}|\\[\]-])', '\\\1', 'g') || ')(?=$|[^[:alnum:]_])'
+  select '(^|[^[:alnum:]_''-])(?:' || regexp_replace(p_name, '([.^$*+?(){}|\\[\]-])', '\\\1', 'g') || ')(?=$|[^[:alnum:]_''-])'
 $$;
 comment on function core_erase_name_re(text) is 'SEC-011: a regular expression matching the name as a whole word (group 1 is the character before it).';
 
@@ -803,6 +804,42 @@ comment on function core_erase(text, uuid, text, text) is
   'SEC-011: erases a person, or a rejected candidate''s hire process, after core_erase_plan: a privacy officer, as a person, never an agent, never their own record or one they acted in, with a reason that does not name them and the plan''s token; refused while any hold stands. Writes person.erased or candidate.erased with the counts and the erased log rows, and a row in erasure_register.';
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- What the live verifier checks beyond the chain (an owner can write a chained erasure event, so the event alone is
+-- not proof): each erasure's officer held privacy_officer on the day, and every id in its scope is the subject, one
+-- of their employments, or a process about those, never another person, another person's employment or a process
+-- about someone else. Ids of rows that are gone (deleted stores) cannot be checked and pass. One row per problem.
+create function core_erasure_problems() returns table (erasure_id bigint, problem text)
+language sql stable security definer as $$
+  with reg as (
+    select r.id, r.kind, r.subject_id, r.erased_by, r.erased_at::date as on_day,
+           coalesce(array(select jsonb_array_elements_text(e.payload -> 'erased' -> 'subjects'))::uuid[], '{}') as scope
+    from erasure_register r join event_log e on e.id = r.event_id),
+  emps as (
+    select reg.id, array_agg(m.id) filter (where m.id is not null) as ids
+    from reg left join employment m on reg.kind = 'person' and m.person_id = reg.subject_id group by reg.id)
+  select reg.id, 'the officer did not hold privacy_officer on the day of the erasure'
+  from reg
+  where not exists (select 1 from role_assignment ra join assignment a on a.position_id = ra.position_id
+                      join employment m on m.id = a.employment_id
+                     where m.person_id = reg.erased_by and ra.role_code = 'privacy_officer'
+                       and ra.valid_during @> reg.on_day and a.valid_during @> reg.on_day)
+  union all
+  select reg.id, 'its scope names another person or their employment'
+  from reg join emps using (id), unnest(reg.scope) x
+  where (exists (select 1 from person p where p.id = x) and x <> reg.subject_id)
+     or exists (select 1 from employment m where m.id = x and not (x = any (coalesce(emps.ids, '{}'))))
+  union all
+  select reg.id, 'its scope names a process about someone else'
+  from reg join emps using (id), unnest(reg.scope) x join bp_instance b on b.id = x
+  where x <> reg.subject_id
+    and not (b.subject_id = any (reg.scope))
+    and coalesce(b.input -> 'request' -> 'person' ->> 'person_id', '') <> reg.subject_id::text
+    and not (coalesce(b.input -> 'request' ->> 'employment_id', '') = any (coalesce(emps.ids, '{}')::text[]))
+$$;
+comment on function core_erasure_problems() is
+  'SEC-011: erasures whose officer did not hold privacy_officer that day, or whose scope names another person, their employment or a process about someone else. Read by the live verifier (core_audit_verifier).';
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Grants. The salt: the owner and core_audit_verifier only. The register and the tombstones: the auditor and the
 -- export read them (the verifier needs the tombstones); a privacy officer reads the register through core_app.
 revoke all on audit_salt, erasure_register, audit_erasure from public;
@@ -829,7 +866,7 @@ do $$ declare f text; begin
                            'core_audit_chain_version_order()', 'event_log_append_only()', 'sod_audit_refuse()',
                            'core_detail_history_guard()', 'core_history_append_only()', 'core_bank_history_guard()',
                            'core_read_log_append_only()', 'core_self_described_guard()', 'core_retention_employment_years()', 'event_log_reason_is_code()',
-                           'core_reason_code_known(text)', 'core_erase_name_re(text)', 'core_erase_task_names(bp_task, uuid[], uuid[], text[])',
+                           'core_reason_code_known(text)', 'core_erasure_problems()', 'core_erase_name_re(text)', 'core_erase_task_names(bp_task, uuid[], uuid[], text[])',
                            'core_retention_candidate_months()', 'core_erase_owned_ids(uuid[], uuid[])', 'core_erase_scope(text, uuid)', 'core_erase_gate(text, uuid)', 'core_erase_plan(text, uuid)',
                            'core_erase(text, uuid, text, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
@@ -839,6 +876,7 @@ end $$;
 -- core_erasing (and the marker check it calls) stay executable by everyone: the guards run as the caller inside
 -- triggers and call them, and they answer false for anyone but a table's owner inside a running core_erase.
 grant execute on function core_erasing(oid), core_erasure_marked() to public;
+grant execute on function core_erasure_problems() to core_audit_verifier;
 grant execute on function core_erase_plan(text, uuid), core_erase(text, uuid, text, text) to core_app;
 grant execute on function core_audit_text_event_v2(event_log, bytea), core_audit_text_sod_v2(sod_audit, bytea),
   core_audit_personal_event(event_log), core_audit_personal_sod(sod_audit) to core_auditor, core_audit_export;

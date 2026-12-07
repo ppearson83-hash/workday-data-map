@@ -175,7 +175,7 @@ def test_a_leaver_past_retention_is_erased_and_the_chain_still_verifies(w):
     other = w.val(f"""insert into bp_instance (bp_type, bp_version, input, status) values ('change_job', 1, '{{}}', 'approved')
                        returning id""")
     w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, summary, context) values
-               ('{other}', 'check', 'todo', 'open', 'Check {TOKEN} pay before the Leaverage review',
+               ('{other}', 'check', 'todo', 'open', 'Check {TOKEN} pay before the Leaverage review with Leaver-Smith',
                 '{{"label": "{TOKEN} Leaver", "figures": [{{"label": "Employment", "value": "{emp(LEAVER)}"}}], "result": "ok"}}'),
                ('{other}', 'note', 'todo', 'open', 'Leavers{TOKEN}x Leaverage review', null)""")
     events_before = int(w.val('select count(*) from event_log'))
@@ -184,7 +184,7 @@ def test_a_leaver_past_retention_is_erased_and_the_chain_still_verifies(w):
     assert out['counts'] == p['counts']
     assert found(w, ONEWORD) == '', found(w, ONEWORD)
     assert w.val(f"select summary || '|' || (context ->> 'label') from bp_task where step_key = 'check' and bp_instance_id = '{other}'") \
-        == 'Check Erased person pay before the Leaverage review|Erased person'
+        == 'Check Erased person pay before the Leaverage review with Leaver-Smith|Erased person'
     assert w.val(f"select summary from bp_task where step_key = 'note' and bp_instance_id = '{other}'") == f'Leavers{TOKEN}x Leaverage review'
     w.sql(f"delete from bp_task where bp_instance_id = '{other}' and step_key = 'note'")
     assert found(w, TOKEN) == '', found(w, TOKEN)
@@ -365,24 +365,24 @@ def test_a_tombstone_naming_another_subjects_erasure_breaks_the_chain(w):
     assert r.returncode == 1 and 'does not list it' in r.stdout, r.stdout + r.stderr
     # A register row moved to another subject than its event's breaks it too.
     r = forged(w, f"update erasure_register set subject_id = '{pid(RECENT)}' where id = {reg}")
-    assert r.returncode == 1 and 'another subject' in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 1 and ('another subject' in r.stdout or 'names another person' in r.stdout), r.stdout + r.stderr
 
 
 def test_an_owner_written_erasure_of_rows_outside_its_scope_breaks_the_chain(w):
     """The owner can open the guards (the marker) and write a chained erasure event, with every trigger on. An event
     for one person that lists another person's row, or one with no officer, does not pass the verifier."""
     row = v2_row(w, ACTIVE)
-    def forge(actor):
+    def forge(actor, scope=(RECENT,), officer=PRIV):
         return f"""insert into erasure_marker values (pg_current_xact_id());
           with ev as (insert into event_log (event_type, subject_type, subject_id, effective_date, payload, reason_code,
                                              actor_person_id, actor_service)
                       values ('person.erased', 'person', '{pid(RECENT)}', current_date,
                               jsonb_build_object('counts', '{{}}'::jsonb, 'erased', jsonb_build_object(
                                 'event_log', jsonb_build_array({row}), 'sod_audit', '[]'::jsonb,
-                                'subjects', jsonb_build_array('{pid(RECENT)}'))),
+                                'subjects', jsonb_build_array({', '.join(f"'{pid(n)}'" for n in scope)}))),
                               'erasure', {actor}, {'null' if actor != 'null' else "'seed'"}) returning id),
                reg as (insert into erasure_register (kind, subject_id, erased_by, event_id, counts)
-                       select 'person', '{pid(RECENT)}', '{pid(PRIV)}', id, '{{}}' from ev returning id)
+                       select 'person', '{pid(RECENT)}', '{pid(officer)}', id, '{{}}' from ev returning id)
           insert into audit_erasure select 'event_log', {row}, id from reg;
           update event_log set payload = '{{"erased": true}}', previous = null, rationale = null where id = {row};
           delete from audit_salt where log = 'event_log' and row_id = {row};
@@ -391,3 +391,9 @@ def test_an_owner_written_erasure_of_rows_outside_its_scope_breaks_the_chain(w):
     assert r.returncode == 1 and "not about anyone in its erasure's scope" in r.stdout, r.stdout + r.stderr
     r = forged(w, forge('null'), triggers_off=False)
     assert r.returncode == 1 and 'core_erase did not write' in r.stdout, r.stdout + r.stderr
+    # In the officer's name with the other person in its scope: the live check against the database catches it.
+    r = forged(w, forge(f"'{pid(PRIV)}'", scope=(RECENT, ACTIVE)), triggers_off=False)
+    assert r.returncode == 1 and 'its scope names another person' in r.stdout, r.stdout + r.stderr
+    # In the name of someone who is not a privacy officer.
+    r = forged(w, forge(f"'{pid(HRP)}'", scope=(RECENT, ACTIVE), officer=HRP), triggers_off=False)
+    assert r.returncode == 1 and 'did not hold privacy_officer' in r.stdout, r.stdout + r.stderr

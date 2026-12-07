@@ -172,6 +172,11 @@ select json_build_object('register', json_build_object('id', r.id, 'kind', r.kin
   'erased_at', r.erased_at, 'erased_by', r.erased_by, 'event_id', r.event_id, 'counts', r.counts))
 from only {s}.erasure_register r order by r.id
 """
+# Live only: each erasure's officer held privacy_officer that day and its scope names no one else (core 0067).
+ERASURE_PROBLEMS_SQL = PIN + """
+select json_build_object('erasure_problem', json_build_object('erasure_id', x.erasure_id, 'problem', x.problem))
+from {s}.core_erasure_problems() x order by x.erasure_id
+"""
 UNCHAINED_SQL = PIN + """
 select json_build_object('log', x.log, 'row_id', x.id) from (
   select 'event_log' as log, e.id from only {s}.event_log e
@@ -352,7 +357,7 @@ def verify_db(db, anchors=(), schema='public'):
     script = (PIN + 'begin isolation level repeatable read read only;\n' + shape
               + f'lock table only {s}.event_log, only {s}.sod_audit, only {s}.audit_chain in access share mode;\n'
               + shape + links_sql(0, schema, binding=True) + ';\n' + REGISTER_SQL.format(s=s) + ';\n'
-              + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
+              + ERASURE_PROBLEMS_SQL.format(s=s) + ';\n' + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
     w = Walker(keep_hashes=bool(anchors))
     register = []
     lines = psql_lines(db, script)
@@ -366,6 +371,9 @@ def verify_db(db, anchors=(), schema='public'):
             row = json.loads(line)
             if 'register' in row:
                 register.append(row['register'])
+            elif 'erasure_problem' in row:
+                p = row['erasure_problem']
+                raise Broken(None, f"erasure {p['erasure_id']}: {p['problem']}")
             elif 'seq' not in row:
                 raise Broken(row, 'the row has no link in the chain')
             else:
