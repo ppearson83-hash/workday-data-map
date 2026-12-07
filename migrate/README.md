@@ -327,6 +327,20 @@ scope id), so worker data stops with `people_scope_names_another_target` when th
 target. Another target is not handed worker rows even on a dry run unless the scope names it. The name is the adapter's own, so an adapter is reviewed code in this repo, never something a run file can choose; the commands pass none. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
 five calls next.
 
+## Connector packs (INT-037)
+
+Every prebuilt connector is a target adapter plus one pack file in `config/targets/`. The pack's shape is in
+`config/targets/pack.schema.json`. `src/packs.js` `validatePack` checks that shape, plus three rules a schema can't:
+
+- every field comes from a column the staging run gives that entity, never a Workday field;
+- the match key is one of the mapped fields;
+- the people scope names this target.
+
+`test/packs.test.js` runs it on every pack in CI. `node migrate/tools/build_connectors.mjs` writes
+`connectors.json`, the public list behind the site's Move, Connectors page. Business Central comes first, read from
+its own pipeline config. Rerun the script after changing a pack; CI fails while the list is stale. A new connector
+needs only a pack, an adapter in `src/targets/` and its tests; the page lists it from the pack.
+
 ## Prebuilt connectors: Salesforce (INT-038)
 
 A prebuilt connector is a target adapter (the five calls in `src/adapter.js`) plus a pack in `config/targets/`. The

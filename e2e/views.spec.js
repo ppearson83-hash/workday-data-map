@@ -61,7 +61,7 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'lineage', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'connectors', 'sitemap']);
   // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below.
   // Folded pages (#mydata, #cards; MAP-036) have none either: their parent view links to them, tested below.
   const folded = await page.evaluate(async () => Object.keys((await import('/design/dist/charts.mjs')).FOLDED));
@@ -369,4 +369,12 @@ test('on this page and previous/next', async ({ page }) => {
   await expect(toc).not.toHaveAttribute('open', '');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+test('the Move section lists every connector from the packs (INT-037)', async ({ page }) => {
+  await openExplorer(page, 'connectors');
+  await expect(page.locator('#v-connectors .conn-card')).toHaveCount(3);
+  await expect(page.locator('#v-connectors .conn-card[data-id="business_central"] h3')).toContainText('Business Central');
+  await expect(page.locator('#v-connectors .conn-card[data-id="salesforce"]')).toContainText('Workday_Worker_Number__c');
+  await expect(page.locator('#v-connectors .conn-card[data-id="scim"]')).toContainText('Built, not yet loaded');
 });
