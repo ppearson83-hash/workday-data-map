@@ -1,0 +1,230 @@
+{
+  "_about": "INT-039: the prebuilt HubSpot connector. Customers become Companies and workers become Contacts through the CRM v3 API, matched on a unique Workday id property set up once in the account. The adapter is migrate/src/targets/hubspot.js; it writes only the properties listed here.",
+  "target": "hubspot",
+  "name": "HubSpot CRM",
+  "status": "built",
+  "api": "HubSpot CRM v3 objects API: list with after paging, batch upsert by a unique property to create, PATCH to update",
+  "auth": {
+    "kind": "private_app_token",
+    "app": "A HubSpot private app with the crm.objects.companies and crm.objects.contacts read and write scopes, and crm.schemas read",
+    "settings": [],
+    "secrets": [
+      "HUBSPOT_TOKEN"
+    ]
+  },
+  "test_org": "Free HubSpot CRM account; the tests use a fake HubSpot",
+  "page_size": 100,
+  "write_gap_ms": 120,
+  "entities": [
+    {
+      "id": "customer",
+      "label": "Customers to Companies",
+      "target": {
+        "resource": "companies",
+        "key": "workday_customer_number"
+      },
+      "staging_fields": [
+        {
+          "dst": "workday_customer_number",
+          "src": "party_number",
+          "ops": [
+            "trim",
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "name",
+          "src": "name",
+          "ops": [
+            [
+              "truncate",
+              255
+            ],
+            "trim",
+            [
+              "required",
+              "party name"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "employee",
+      "label": "Workers to Contacts",
+      "target": {
+        "resource": "contacts",
+        "key": "workday_worker_number"
+      },
+      "staging_fields": [
+        {
+          "dst": "workday_worker_number",
+          "src": "worker_number",
+          "ops": [
+            "trim",
+            [
+              "required",
+              "worker number"
+            ]
+          ]
+        },
+        {
+          "dst": "firstname",
+          "src": "given",
+          "ops": [
+            [
+              "truncate",
+              100
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "lastname",
+          "src": "family",
+          "ops": [
+            [
+              "truncate",
+              100
+            ],
+            "trim",
+            [
+              "required",
+              "family name"
+            ]
+          ]
+        },
+        {
+          "dst": "email",
+          "src": "work_email",
+          "ops": [
+            "trim",
+            "lower"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "jobtitle",
+          "src": "business_title",
+          "ops": [
+            [
+              "truncate",
+              255
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "workday_active",
+          "src": "status",
+          "ops": [
+            [
+              "map",
+              "hubspot_active"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "setup": [
+    {
+      "object": "companies",
+      "field": "workday_customer_number",
+      "type": "Single-line text",
+      "flags": [
+        "Unique value"
+      ],
+      "why": "Matches each customer to one company, so a rerun updates instead of duplicating"
+    },
+    {
+      "object": "contacts",
+      "field": "workday_worker_number",
+      "type": "Single-line text",
+      "flags": [
+        "Unique value"
+      ],
+      "why": "Matches each worker to one contact"
+    },
+    {
+      "object": "contacts",
+      "field": "workday_active",
+      "type": "Single checkbox",
+      "flags": [],
+      "why": "A leaver is marked inactive, never deleted"
+    }
+  ],
+  "crosswalks": {
+    "hubspot_active": {
+      "active": true,
+      "on_leave": true,
+      "terminated": false,
+      "pre_hire": false
+    }
+  },
+  "cannot": [
+    "Deleting or archiving records: a leaver is marked workday_active=false, never removed",
+    "Associations: contacts are not linked to companies, because workers are staff, not the customers' people",
+    "Deals, tickets, owners and teams: not in the staged rows",
+    "A contact whose work email another contact already has: HubSpot holds email unique, so the write is refused with CONFLICT; merge them in HubSpot first",
+    "Records the account already has without the Workday id: they are not matched or changed; add the id in HubSpot first"
+  ],
+  "people_scope": {
+    "_about": "INT-025 for this target: the worker fields that may go to a HubSpot account. Each customer's HR owner signs it for the account they name in recipient; a sign-off for another target never carries over.",
+    "target": "hubspot",
+    "recipient": "The customer's own HubSpot account",
+    "purpose": "Workers as contacts in the customer's own CRM, so records can name who looks after them: who the person is at work, their work email and title, and whether they are still employed.",
+    "person_resources": [
+      "contacts"
+    ],
+    "worker_sources": [
+      "allWorkers",
+      "allActiveAndTerminatedWorkers",
+      "allActiveEmployees",
+      "allTerminatedEmployees",
+      "allContingentWorkers"
+    ],
+    "allowed_classes": [
+      "internal",
+      "employment"
+    ],
+    "excluded_classes": [
+      "special_category",
+      "gov_id",
+      "bank",
+      "compensation",
+      "contact",
+      "statutory"
+    ],
+    "entities": {
+      "employee": {
+        "workday_fields": [
+          "employeeID",
+          "legalName_FirstName",
+          "legalName_LastName",
+          "email_PrimaryWork",
+          "businessTitle",
+          "hireDate",
+          "terminationDate1",
+          "activeStatus",
+          "onLeave",
+          "company"
+        ],
+        "fields": {
+          "workday_worker_number": "core.employment.worker_number",
+          "firstname": "core.person.legal_name",
+          "lastname": "core.person.legal_name",
+          "email": "core.person.work_email",
+          "jobtitle": "core.employment.business_title",
+          "workday_active": "core.employment.status"
+        }
+      }
+    },
+    "sign_off": null
+  }
+}

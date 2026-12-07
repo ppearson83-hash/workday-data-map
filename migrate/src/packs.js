@@ -22,9 +22,10 @@ export function stagedColumns() {
     'core.employment': [{ person_id: 'p', worker_type: 'employee', worker_number: '1', status: 'active' }],
     'core.currency': [{ code: 'X', name: 'X' }],
     'core.party': [{ party_number: '1', name: 'X', roles: ['customer', 'supplier'] }],
+    'core.org_unit': [{ id: 'o', org_type: 'supervisory', code: 'O1', name: 'X', parent_id: null }],
   };
   const out = {};
-  for (const id of ['employee', 'currency', 'customer', 'vendor', 'vendor_ledger']) out[id] = Object.keys(READERS[id](run)[0] || {});
+  for (const id of ['employee', 'currency', 'organization', 'customer', 'vendor', 'vendor_ledger']) out[id] = Object.keys(READERS[id](run)[0] || {});
   return out;
 }
 

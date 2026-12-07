@@ -93,6 +93,50 @@ export const STAGERS = {
     }
     return { tables, rejects, cannot_map: [] };
   },
+  // INT-045: supervisory organisations, for targets that hold departments (ServiceNow cmn_department and others).
+  // Source rows carry code, name and parent_code (the superior organisation's code, blank at the top). The org tree is
+  // staged parents first, so every reader and loader sees a parent before its children. Managers and members are not
+  // staged: an org row holds no person data. The id and external_ref follow the HR and cutover loaders: one
+  // 'organization' namespace keyed by the Workday id alone, with org_type a column.
+  organization(rows) {
+    const tables = { org_unit: [], external_ref: [] }, rejects = {}, byCode = new Map();
+    const reject = (code, n = 1) => { rejects[code] = (rejects[code] || 0) + n; };
+    for (const r of rows) {
+      const code = text(getPath(r, 'code'));
+      if (!code) { reject('no_org_code'); continue; }
+      const name = text(getPath(r, 'name')), parent = text(getPath(r, 'parent_code'));
+      const sig = `${name}|${parent}`;
+      // The same org twice with the same name and parent is one org; anything else is a conflict.
+      if (byCode.has(code)) { if (byCode.get(code).sig !== sig) reject('duplicate_org_code'); continue; }
+      if (!name) { reject('no_org_name'); continue; }
+      if (parent === code) { reject('org_is_its_own_parent'); continue; }
+      byCode.set(code, { code, name, parent, sig });
+    }
+    // Parents first. An org whose parent is not in the rows, or that sits in a loop, is refused with its subtree.
+    const placed = new Set(), order = [];
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (const o of byCode.values()) {
+        if (placed.has(o.code) || (o.parent && !placed.has(o.parent))) continue;
+        placed.add(o.code); order.push(o); progress = true;
+      }
+    }
+    const left = [...byCode.values()].filter(o => !placed.has(o.code));
+    const loops = new Set();
+    for (const o of left) { const seen = new Set(); let c = o; while (c && !seen.has(c.code)) { seen.add(c.code); c = byCode.get(c.parent); } if (c) loops.add(o.code); }
+    if (left.length) {
+      const orphans = left.filter(o => !loops.has(o.code)).length;
+      if (orphans) reject('org_parent_not_in_rows', orphans);
+      if (left.length - orphans) reject('org_parent_loop', left.length - orphans);
+    }
+    for (const o of order) {
+      const id = stableId('org_unit', o.code);
+      tables.org_unit.push({ id, org_type: 'supervisory', code: o.code, name: o.name, parent_id: o.parent ? stableId('org_unit', o.parent) : null, valid_during: '[1970-01-01,)', created_at: '1970-01-01T00:00:00Z' });
+      tables.external_ref.push({ system: 'workday', object: 'organization', external_id: o.code, internal_id: id });
+    }
+    return { tables, rejects, cannot_map: [] };
+  },
   customer: rows => party(rows, { role: 'customer', object: 'customer', id: 'id', name: 'customer.descriptor' }),
   vendor: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'supplierID', name: 'supplierName' }),
   vendor_ledger: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'id', name: 'supplier.descriptor' }),
@@ -119,7 +163,7 @@ function party(rows, { role, object, id, name }) {
   return { tables, rejects, cannot_map: [] };
 }
 
-const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref', 'bp_definition'];
+const ORDER = ['currency', 'company', 'org_unit', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref', 'bp_definition'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {
@@ -141,6 +185,15 @@ export const READERS = {
     });
   },
   currency: run => (run['core.currency'] || []).map(c => ({ code: c.code, name: c.name })),
+  // Supervisory organisations, parents first (a run's tables come back in key order, not load order), each level
+  // by code, with the parent's code rather than its id.
+  organization(run) {
+    const units = (run['core.org_unit'] || []).filter(o => o.org_type === 'supervisory');
+    const byId = new Map(units.map(o => [o.id, o]));
+    const depth = o => { let d = 0, c = o; const seen = new Set(); while (c?.parent_id && byId.has(c.parent_id) && !seen.has(c.id)) { seen.add(c.id); c = byId.get(c.parent_id); d++; } return d; };
+    return units.map(o => ({ o, d: depth(o) })).sort((a, b) => a.d - b.d || (a.o.code < b.o.code ? -1 : a.o.code > b.o.code ? 1 : 0))
+      .map(({ o }) => ({ org_code: o.code, name: o.name, parent_code: o.parent_id ? byId.get(o.parent_id)?.code || '' : '' }));
+  },
   customer: run => parties(run, 'customer'),
   vendor: run => parties(run, 'supplier'),
   vendor_ledger: run => parties(run, 'supplier'),
@@ -152,7 +205,7 @@ const TYPE_NAMES = { asset: 'Asset', liability: 'Liability', equity: 'Equity', r
 const roleList = v => { if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const parties = (run, role) => (run['core.party'] || []).filter(p => roleList(p.roles).includes(role)).map(p => ({ party_number: p.party_number, name: p.name }));
 const PARTY_TABLES = ['core.party', 'core.external_ref'];
-export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES, account: ['finance.ledger_account', 'core.external_ref'] };
+export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], organization: ['core.org_unit', 'core.external_ref'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES, account: ['finance.ledger_account', 'core.external_ref'] };
 
 // ---------- ledger history (INT-029): one period of posted journals into the blueprint's own ledger tables ----------
 // The blueprint ledger refuses what a ledger must refuse (a journal that does not balance, a summary or unknown

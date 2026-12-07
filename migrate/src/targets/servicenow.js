@@ -3,6 +3,10 @@
 // target (../adapter.js) and reads staged rows only. What it writes is data, in ../../config/targets/servicenow.json:
 // the sys_user fields and the staged blueprint columns they come from.
 //
+// INT-045: supervisory organisations, staged once in core.org_unit, become departments (cmn_department), matched on
+// the department id (the Workday organisation code). A parent is sent as the parent department's sys_id, looked up
+// by its code; the staged rows come parents first, so a new parent is created before its children.
+//
 // Workers are matched on employee_number (the Workday worker number), so a rerun of the same rows writes nothing and
 // a changed row sends only the fields that changed, as one PATCH. A leaver is set active=false, never deleted. Users
 // the instance already has without an employee number are never listed, matched or changed.
@@ -24,9 +28,15 @@ const fail = (code, message) => Object.assign(new Error(message), { code });
 // The sys_user fields the pack may write. Nothing else is ever read or written. The Table API returns every value as
 // a string, so active is read back as a boolean for the planner to compare.
 export const USER_FIELDS = ['employee_number', 'user_name', 'first_name', 'last_name', 'email', 'title', 'active'];
-const TABLE = 'sys_user';
-// The key filter is fixed text, never built from a value: only users with an employee number are ours.
-const OURS = 'employee_numberISNOTEMPTY';
+export const DEPARTMENT_FIELDS = ['id', 'name', 'parent'];
+// The only tables the connector reads or writes, with their key and the filter for the records that are ours. The
+// table name and the filter are fixed text, never built from a value: only users with an employee number, and
+// departments with an id, are ours.
+export const TABLES = {
+  sys_user: { key: 'employee_number', fields: USER_FIELDS, ours: 'employee_numberISNOTEMPTY' },
+  cmn_department: { key: 'id', fields: DEPARTMENT_FIELDS, ours: 'idISNOTEMPTY' },
+};
+const tableOf = t => { if (!Object.hasOwn(TABLES, t)) throw fail('bad_pack', `the ServiceNow connector does not write ${t}`); return t; };
 
 export function snConfig(env = process.env, pack = loadServiceNowPack()) {
   const c = {
@@ -48,7 +58,7 @@ export function snConfig(env = process.env, pack = loadServiceNowPack()) {
 
 // A sys_id is 32 hex characters. One from the instance goes into a URL path only when it is one.
 export const plainSysId = id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
-function userPath(id) {
+function recordPath(id) {
   if (!plainSysId(id)) throw Object.assign(new Error('the instance returned a sys_id that is not 32 hex characters'), { code: 'bad_target_id', bcCode: 'bad_target_id' });
   return id;
 }
@@ -82,10 +92,11 @@ export class ServiceNowClient {
     this.token = j.access_token;
     return this.token;
   }
-  async request(method, path, { body, query } = {}) {
+  async request(method, path, { body, query, table = 'sys_user' } = {}) {
+    tableOf(table);
     this.assertAllowed(method);
     await this.auth();
-    const url = new URL(`${this.cfg.instanceUrl}/api/now/table/${TABLE}${path}`);
+    const url = new URL(`${this.cfg.instanceUrl}/api/now/table/${table}${path}`);
     for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, String(v));
     for (let attempt = 0; ; attempt++) {
       this.requests++;
@@ -112,28 +123,33 @@ export class ServiceNowClient {
       return { status: res.status, body: json, total: typeof h === 'string' && /^\d+$/.test(h) ? Number(h) : NaN };
     }
   }
-  // Every user with an employee number, page by page in sys_id order. A server that caps the limit still ends: the
+  // Every record of ours in a table, page by page in sys_id order. A server that caps the limit still ends: the
   // walk follows how many rows each page returned and stops at X-Total-Count, an empty page or maxPages.
-  async listUsers() {
-    const out = [], fields = ['sys_id', ...USER_FIELDS].join(',');
+  async list(table) {
+    const t = TABLES[tableOf(table)], out = [], fields = ['sys_id', ...t.fields].join(',');
     let offset = 0;
     for (let page = 0; page < this.maxPages; page++) {
-      const { body, total } = await this.request('GET', '', { query: { sysparm_query: `${OURS}^ORDERBYsys_id`, sysparm_fields: fields, sysparm_limit: this.cfg.pageSize, sysparm_offset: offset, sysparm_exclude_reference_link: 'true' } });
+      const { body, total } = await this.request('GET', '', { table, query: { sysparm_query: `${t.ours}^ORDERBYsys_id`, sysparm_fields: fields, sysparm_limit: this.cfg.pageSize, sysparm_offset: offset, sysparm_exclude_reference_link: 'true' } });
       const got = Array.isArray(body?.result) ? body.result : [];
       out.push(...got);
       // X-Total-Count says when the list is done; without it, a short page is the last one.
       if (!got.length || (Number.isFinite(total) ? out.length >= total : got.length < this.cfg.pageSize)) return out;
       offset += got.length;
     }
-    throw fail('servicenow_too_many_pages', `ServiceNow user list did not end within ${this.maxPages} pages`);
+    throw fail('servicenow_too_many_pages', `ServiceNow ${table} list did not end within ${this.maxPages} pages`);
   }
-  // Counts only, for inspect: all users, and those with an employee number.
-  async countUsers(query) {
-    const r = await this.request('GET', '', { query: { ...(query ? { sysparm_query: query } : {}), sysparm_fields: 'sys_id', sysparm_limit: 1 } });
+  // Counts only, for inspect: all records in a table, or with ours=true those that are ours.
+  async count(table, { ours = false } = {}) {
+    const t = TABLES[tableOf(table)];
+    const r = await this.request('GET', '', { table, query: { ...(ours ? { sysparm_query: t.ours } : {}), sysparm_fields: 'sys_id', sysparm_limit: 1 } });
     return Number.isFinite(r.total) ? r.total : null;
   }
-  createUser(record) { return this.request('POST', '', { body: record }); }
-  updateUser(id, changes) { return this.request('PATCH', `/${userPath(id)}`, { body: changes }); }
+  create(table, record) { return this.request('POST', '', { table, body: record }); }
+  update(table, id, changes) { return this.request('PATCH', `/${recordPath(id)}`, { table, body: changes }); }
+  listUsers() { return this.list('sys_user'); }
+  countUsers(query) { return this.count('sys_user', { ours: query === TABLES.sys_user.ours }); }
+  createUser(record) { return this.create('sys_user', record); }
+  updateUser(id, changes) { return this.update('sys_user', id, changes); }
 }
 
 // A sys_user row reduced to the pack's fields. active comes back as "true" or "false".
@@ -143,29 +159,82 @@ export function fromServiceNow(r) {
   return { ...out, id: r.sys_id };
 }
 
+// A cmn_department row reduced to the pack's fields: its own id field as code, the sys_id as id. parent is the
+// parent's sys_id until the view swaps in its code.
+export const fromDepartment = r => ({ code: r.id, name: r.name, parent: r.parent, id: r.sys_id });
+
 function packEntity(pack, id) {
   const e = pack.entities.find(x => x.id === id);
   if (!e) throw fail('not_in_connector', `the ServiceNow connector has no mapping for ${id}`);
-  if (e.target.resource !== TABLE) throw fail('bad_pack', 'the ServiceNow connector writes sys_user only');
-  if (e.target.key !== 'employee_number') throw fail('bad_pack', 'the ServiceNow connector matches users on employee_number');
-  for (const n of e.staging_fields.map(f => f.dst)) if (!USER_FIELDS.includes(n)) throw fail('bad_pack', `not a mapped sys_user field: ${n}`);
-  return { id: e.id, target: e.target, fields: e.staging_fields };
+  const t = TABLES[tableOf(e.target.resource)];
+  if (e.target.key !== t.key) throw fail('bad_pack', `the ServiceNow connector matches ${e.target.resource} on ${t.key}`);
+  for (const n of e.staging_fields.map(f => f.dst)) if (!t.fields.includes(n)) throw fail('bad_pack', `not a mapped ${e.target.resource} field: ${n}`);
+  return planned({ id: e.id, target: e.target, fields: e.staging_fields });
 }
 
-// The record view planEntity and applyPlan expect (list, create, update).
+const trimmed = v => (typeof v === 'string' ? v.trim() : v);
+const refuse = (code, message) => Object.assign(new Error(message), { code, bcCode: code });
+
+// The planner keeps the instance's sys_id in `id`, so a department's own id field (its code) is planned as `code`
+// and turned back into `id` only on the way out.
+const DEPT_KEY = 'code';
+const planned = e => (e.target.resource !== 'cmn_department' ? e : {
+  ...e, target: { ...e.target, key: DEPT_KEY }, fields: e.fields.map(f => (f.dst === 'id' ? { ...f, dst: DEPT_KEY } : f)) });
+
+// The record view planEntity and applyPlan expect (list, create, update). cache.rows holds the records of ours.
 function view(sn, e, cache) {
   const only = new Set(e.fields.map(f => f.dst));
   const pick = p => Object.fromEntries(Object.entries(p).filter(([k]) => only.has(k)));
-  return {
+  const table = e.target.resource;
+  if (table === 'sys_user') return {
     // Keys are trimmed, as the staged ones are, so " 21001" on the instance still matches 21001.
     async list() {
-      cache.users ||= (await sn.listUsers()).map(fromServiceNow)
-        .map(u => ({ ...u, employee_number: typeof u.employee_number === 'string' ? u.employee_number.trim() : u.employee_number }))
+      cache.rows ||= (await sn.list(table)).map(fromServiceNow)
+        .map(u => ({ ...u, employee_number: trimmed(u.employee_number) }))
         .filter(u => u.employee_number != null && u.employee_number !== '');
-      return cache.users;
+      return cache.rows;
     },
-    create: (_resource, payload) => sn.createUser(pick(payload)),
-    update: (_resource, id, _etag, payload) => sn.updateUser(id, pick(payload)),
+    create: (_resource, payload) => sn.create(table, pick(payload)),
+    update: (_resource, id, _etag, payload) => sn.update(table, id, pick(payload)),
+  };
+  // Departments, keyed by their code. A parent goes to the instance as a sys_id and comes back as one; the view turns
+  // it into the parent's code both ways, so the plan compares codes. The code-to-sys_id map is filled from the list
+  // and from every create, so a parent created earlier in the same apply is found. A parent that is not on the
+  // instance as one of ours fails that department with parent_not_found, never writing it under the wrong parent.
+  async function list() {
+    if (cache.rows) return cache.rows;
+    const raw = (await sn.list(table)).map(fromDepartment).map(d => ({ ...d, code: trimmed(d.code) })).filter(d => d.code != null && d.code !== '');
+    cache.bySys = new Map(raw.filter(d => plainSysId(d.id)).map(d => [d.id, d.code]));
+    // A code on two departments names no parent: the plan refuses that code, and a child of it fails parent_not_found.
+    const n = new Map();
+    for (const d of raw) n.set(d.code, (n.get(d.code) || 0) + 1);
+    cache.byCode = new Map(raw.filter(d => plainSysId(d.id) && n.get(d.code) === 1).map(d => [d.code, d.id]));
+    // A parent that is not one of ours reads as a value no code can equal, so the plan moves it under the right one
+    // (or to the top, for a staged organisation with no parent).
+    cache.rows = raw.map(d => ({ ...d, parent: !d.parent ? '' : (cache.bySys.get(d.parent) ?? '(not ours)') }));
+    return cache.rows;
+  }
+  async function out(payload) {
+    await list();
+    const p = pick(payload), body = {};
+    if (DEPT_KEY in p) body.id = p[DEPT_KEY];
+    if ('name' in p) body.name = p.name;
+    if ('parent' in p) {
+      if (p.parent === '' || p.parent == null) body.parent = '';
+      else if (cache.byCode.has(p.parent)) body.parent = cache.byCode.get(p.parent);
+      else throw refuse('parent_not_found', 'the parent department is not on the instance');
+    }
+    return body;
+  }
+  return {
+    list,
+    async create(_resource, payload) {
+      const body = await out(payload), res = await sn.create(table, body);
+      const sys = res?.body?.result?.sys_id;
+      if (plainSysId(sys) && body.id) cache.byCode.set(body.id, sys);
+      return res;
+    },
+    async update(_resource, id, _etag, payload) { return sn.update(table, id, await out(payload)); },
   };
 }
 
@@ -178,22 +247,24 @@ export function servicenow(client, pack = loadServiceNowPack()) {
         entities: Object.fromEntries(pack.entities.map(e => [e.id, { resource: e.target.resource, key: e.target.key, fields: e.staging_fields.map(f => f.dst), from_staging: true }])),
         cannot: pack.cannot };
     },
-    // Counts only: users on the instance, and how many carry an employee number.
+    // Counts only: records in each table the pack writes, and how many of them are ours (carry the key).
     async inspect() {
       const out = { objects: {} };
-      try {
-        out.objects.sys_user = { count: await client.countUsers(), linked: await client.countUsers(OURS) };
-      } catch (e) { out.objects.sys_user = { error: true, http_status: e.status || null, code: e.bcCode || e.code || null }; }
-      out.status = out.objects.sys_user.error ? 'unreachable' : 'ok';
+      for (const table of [...new Set(pack.entities.map(e => e.target.resource))]) {
+        try { out.objects[table] = { count: await client.count(table), linked: await client.count(table, { ours: true }) }; }
+        catch (e) { out.objects[table] = { error: true, http_status: e.status || null, code: e.bcCode || e.code || null }; }
+      }
+      out.status = Object.values(out.objects).some(o => o.error) ? 'unreachable' : 'ok';
       return out;
     },
     async plan(entity, rows) {
       const e = packEntity(pack, entity.id);
       const cache = {};
       const p = await planEntity(e, rows, view(client, e, cache), { crosswalks: pack.crosswalks || {} });
-      // ServiceNow does not hold employee_number unique. A number on two users is refused, not left to one of them.
-      const seen = new Set(), dup = new Set();
-      for (const u of cache.users) (seen.has(u.employee_number) ? dup : seen).add(u.employee_number);
+      // ServiceNow holds neither employee_number nor a department id unique. A key on two records is refused, not
+      // left to one of them.
+      const k = e.target.key, seen = new Set(), dup = new Set();
+      for (const u of cache.rows) (seen.has(u[k]) ? dup : seen).add(u[k]);
       const bad = p.actions.filter(x => dup.has(x.key));
       if (bad.length) { p.actions = p.actions.filter(x => !dup.has(x.key)); for (const x of bad) { p.counts[x.action]--; p.counts.reject++; p.rejects.push({ code: 'duplicate_in_target', detail: x.key }); } p.hash = planHash(p.entity, p.actions); }
       p.counts.in_target = p.counts.in_bc; delete p.counts.in_bc;
@@ -206,21 +277,27 @@ export function servicenow(client, pack = loadServiceNowPack()) {
     },
     async reconcile(entity, keys) {
       const e = packEntity(pack, entity.id);
-      const have = new Set((await view(client, e, {}).list()).map(u => String(u.employee_number)));
+      const have = new Set((await view(client, e, {}).list()).map(u => String(u[e.target.key])));
       const missing = keys.filter(k => !have.has(k));
       return { check: 'count', entity: e.id, status: missing.length ? 'fail' : 'pass', source: keys.length, in_target: keys.length - missing.length, missing: missing.length };
     },
   });
 }
 
-// The pipeline config for a ServiceNow run: the employee entity only, with this pack's own people scope, checked
-// against the sensitivity register like the other targets.
+// The pipeline config for a ServiceNow run: the pack's entities, with this pack's own people scope, checked against
+// the sensitivity register like the other targets. An entity the Business Central config does not carry, like
+// organization, is read from the config's staged_sources; departments come first, ahead of the users.
 export function servicenowRunConfig(cfg, pack = loadServiceNowPack(), only) {
   const ids = pack.entities.map(e => e.id);
   const unknown = (only || []).filter(id => !ids.includes(id));
   if (unknown.length) throw fail('not_in_connector', `the ServiceNow connector has no mapping for ${unknown.join(', ')}`);
-  const v = { entities: cfg.entities.filter(e => ids.includes(e.id)).map(e => ({ ...e, fields: [], staging_fields: pack.entities.find(p => p.id === e.id).staging_fields })) };
-  const outside = scopeProblems(v, pack.people_scope, loadRegister(), STAGER_READS);
+  const extra = pack.entities.filter(p => !cfg.entities.some(e => e.id === p.id)).map(p => {
+    const source = cfg.staged_sources?.[p.id]?.source;
+    if (!source) throw fail('no_source', `the pipeline config has no staged source for ${p.id}`);
+    return { id: p.id, source, target: { resource: p.target.resource, key: p.target.key } };
+  });
+  const entities = [...extra, ...cfg.entities].filter(e => ids.includes(e.id)).map(e => ({ ...e, fields: [], staging_fields: pack.entities.find(p => p.id === e.id).staging_fields }));
+  const outside = scopeProblems({ entities }, pack.people_scope, loadRegister(), STAGER_READS);
   if (outside.length) throw fail('people_scope_problem', `ServiceNow people scope: ${outside.join('; ')}`);
-  return { cfg: { ...cfg, people_scope: pack.people_scope }, entities: only?.length ? only : ids };
+  return { cfg: { ...cfg, entities, people_scope: pack.people_scope }, entities: only?.length ? only : entities.map(e => e.id) };
 }

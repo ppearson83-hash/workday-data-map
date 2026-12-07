@@ -947,11 +947,14 @@
   {
     "type": "worker.terminated",
     "version": 1,
-    "emitted_by": "demo seed, loads",
+    "emitted_by": "demo seed, loads, core 0064 hr_term_apply (hr/termination process)",
     "subject_type": "employment",
-    "description": "A worker's employment ended.",
+    "description": "A worker's employment ended. The payload names the reason code and the last day; open tasks moved, processes cancelled and the offboarding checklist follow under the same event.",
     "example": {
-      "reason": "resignation"
+      "reason": "resignation",
+      "last_day": "2026-12-31",
+      "voluntary": true,
+      "warnings": []
     }
   },
   {
@@ -1469,6 +1472,19 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "checklist.item_confirmed",
+    "version": 1,
+    "emitted_by": "core 0064 checklist_item_confirm (the item owner)",
+    "subject_type": "employment",
+    "description": "An onboarding or offboarding checklist item was confirmed by a named person (HR-006). The note is the event rationale.",
+    "example": {
+      "checklist_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "offboarding",
+      "item_key": "account",
+      "is_account": true
     }
   }
 ]
