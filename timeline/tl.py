@@ -350,8 +350,9 @@ def diff_store(store: Path) -> dict:
             lines = []
             for it in m["items"]:
                 p, base_snap = pm.get(it["name"]), prev
-                if it.get("mode") == "events" and it["name"] in last_ok:
-                    # events are append-only: compare with the last good capture, so a failed day loses nothing
+                if it["name"] in last_ok and (it.get("mode") == "events" or not p or p["status"] not in ("ok", "partial")):
+                    # compare with the last good capture: events are append-only, so a failed day loses nothing; and a
+                    # source that failed yesterday (a Workday outage) is compared with the day before, not skipped
                     base_snap, p = last_ok[it["name"]]
                 base = {"from": base_snap.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
                 if it["status"] == "partial":  # some account reads failed: flag the gap, and keep what was read
