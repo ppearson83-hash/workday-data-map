@@ -6,9 +6,21 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/520"
  },
  {
-  "number": 522,
-  "title": "PSA-022: expense receipts in private storage, hashed on the server",
+  "number": 531,
+  "title": "HR-006: Terminate as an HR event, with enforced onboarding and offboarding checklists (core 0064)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/531"
+ },
+ {
+  "number": 534,
+  "title": "INT-039: prebuilt HubSpot connector (customers to Companies, workers to Contacts)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/534"
+ },
+ {
+  "number": 536,
+  "title": "PSA-023: least-privilege PSA loader login (PSA migration 0023)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/522"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/536"
  }
 ]
