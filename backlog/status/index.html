@@ -1,4 +1,5 @@
 <title>Project status</title>
+<meta name="claude:search" content="A project status dashboard for an open-source Workday data map and a new Business in a Box concept. It lists what is waiting on the owner, headline numbers, progress bars, backlog items by product area, and the new concept's stage, backlog by phase and lines of code by area. Looks like a clean engineering status report.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -698,6 +699,16 @@ a{color:var(--accent-ink)}
 .filters button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .q{margin:0;padding-left:18px;font-size:var(--fs-sm)}.q li{margin:4px 0;max-width:75ch}.q .k{color:var(--ink-2)}
 .foot{color:var(--ink-2);font-size:var(--fs-sm);margin:0}
+/* Business in a Box (new concept): figures from tools/status.py in that project, published as bib.json */
+.bib{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--series-7);border-radius:var(--radius-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-5)}
+.bib-stage{display:inline-flex;align-items:center;gap:var(--space-2);font-weight:var(--fw-semibold);background:var(--accent-soft);color:var(--accent-ink);border-radius:var(--radius-pill);padding:4px 12px;font-size:var(--fs-sm)}
+.bib-lede{margin:0;color:var(--ink-2);font-size:var(--fs-sm);max-width:72ch}
+.bib-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--space-2);margin:0;padding:0;list-style:none}
+.bib-steps li{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-size:var(--fs-xs);color:var(--ink-2);display:flex;flex-direction:column;gap:2px}
+.bib-steps li b{font-size:var(--fs-sm);color:var(--ink);font-weight:var(--fw-semibold)}
+.bib-steps li.is-done{background:var(--good-soft);border-color:transparent}.bib-steps li.is-now{border:2px solid var(--accent);background:var(--accent-soft)}
+.bib-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--space-5)}
+.bib .ps-list{box-shadow:none}
 @media (max-width:560px){.ps{padding-top:var(--space-5);gap:var(--space-6)}.ps-top h1{font-size:var(--fs-2xl)}
   .ps-list summary{grid-template-columns:22px minmax(0,1fr)}.meta{grid-column:2;justify-content:flex-start}.body{padding-left:var(--space-4)}
   .row{grid-template-columns:minmax(0,1fr)}.row .m{text-align:left}
@@ -712,6 +723,7 @@ a{color:var(--accent-ink)}
   </header>
   <section class="ps-wait" id="wait" hidden><div class="ds-callout ds-callout--warning">
     <div class="ps-h"><h2>Waiting on you</h2><small id="waitN"></small></div><ol id="waitList"></ol></div></section>
+  <section class="ps-sec" id="bibsec" hidden><div class="ps-h"><h2>New concept: Business in a Box</h2><small id="bibWhen"></small></div><div class="bib" id="bib"></div></section>
   <section class="ps-sec" aria-label="Headline numbers"><div class="ds-grid ds-grid--stats" id="stats"></div><div id="progress"></div></section>
   <section class="ps-sec" id="areasec"><div id="areachart"></div></section>
   <section class="ps-sec" id="modsec" hidden><div class="ps-h"><h2>Modules</h2><small>each owns its own folders, so they build in parallel</small></div><div class="ps-list" id="modList"></div></section>
@@ -1430,6 +1442,43 @@ function render() {
   document.getElementById('qsec').hidden = !qs.children.length;
   document.getElementById('foot').textContent = 'Iteration ' + D.iteration + ', updated ' + D.updated + '. Source: backlog.json in the workday-data-map repository. Select an item to see its acceptance criteria.';
 }
+function renderBib(B) {
+  const box = document.getElementById('bib'), bl = B.backlog, t = bl.totals, loc = B.loc, md = B.model || {};
+  const nowPhase = (bl.stage || B.stage || '').match(/Phase (\d+)/);
+  const np = nowPhase ? Number(nowPhase[1]) : -1;
+  box.replaceChildren();
+  const top = mk('div', 'ps-h'); top.append(mk('span', 'bib-stage', 'Stage: ' + B.stage));
+  const lk = mk('small'); (B.links || []).forEach(l => lk.append(link(l.href, l.label), ' ')); top.append(lk); box.append(top);
+  box.append(mk('p', 'bib-lede', 'A clean map of how HR, Finance and Operations work on Workday, from department down to field, with a view of where agents fit. Built on a local folder first; these figures are refreshed at each stage of the build.'));
+  const st = mk('ol', 'bib-steps');
+  bl.phases.forEach(p => { const c = p.counts, n = p.items.length, open = c.in_progress + c.next + c.todo;
+    const li = mk('li', p.phase === np ? 'is-now' : (!open && n && c.done ? 'is-done' : ''));
+    li.append(mk('span', null, 'Phase ' + p.phase + (p.phase === np ? ' · now' : '')), mk('b', null, p.name), mk('span', null, c.done + ' of ' + n + ' done' + (c.in_progress ? ', ' + c.in_progress + ' building' : '')));
+    st.append(li); });
+  box.append(st);
+  const g = mk('div', 'ds-grid ds-grid--stats');
+  const prev = (B.history || []).length > 1 ? B.history[B.history.length - 2] : null;
+  g.innerHTML = statTile({ label: 'Backlog items', value: t.all, note: t.done + ' done, ' + t.in_progress + ' being built, ' + (t.todo + t.next) + ' to do.' }) +
+    statTile({ label: 'Lines of code', value: loc.code_lines, delta: prev ? loc.code_lines - prev.code_lines : undefined, period: 'since last stage', trend: (B.history || []).map(h => h.code_lines), note: loc.code_files + ' source files, not counting data and docs.' }) +
+    (md.fields ? statTile({ label: 'Fields mapped', value: md.fields, note: (md.fields_no_process || 0).toLocaleString('en-US') + ' touched by no business process: automation candidates.' }) : '') +
+    (md.node_types && md.node_types.process ? statTile({ label: 'Processes in the model', value: md.node_types.process, note: (md.node_types.step || 0).toLocaleString('en-US') + ' steps across ' + (md.node_types.department || 0) + ' departments.' }) : '');
+  box.append(g);
+  const two = mk('div', 'bib-two'), a = mk('div'), b = mk('div');
+  a.innerHTML = segmentedBar({ title: 'Backlog by status', table: false,
+    takeaway: pct(t.done, t.all) + '% of the ' + t.all + ' backlog items are done; ' + t.in_progress + ' are being built now.',
+    parts: [{ label: 'Done', value: t.done, color: 'good' }, { label: 'Building', value: t.in_progress, color: 'warning' },
+            { label: 'Next', value: t.next, color: 'info' }, { label: 'To do', value: t.todo, color: 'neutral' }, { label: 'Parked', value: t.parked, color: 'muted' }].filter(x => x.value) });
+  const areas = Object.entries(loc.by_area || {});
+  b.innerHTML = !areas.length ? '' : barList({ title: 'Lines of code by area', takeaway: areas[0][0] + ' is the largest area, with ' + areas[0][1].toLocaleString('en-US') + ' lines.',
+    rows: areas.map(([k, v]) => ({ label: k, value: v })) });
+  two.append(a, b); box.append(two);
+  const l = mk('div', 'ps-list');
+  bl.phases.forEach(p => p.items.forEach(i => l.append(row({ id: i.id, title: i.title, status: i.status === 'todo' ? 'proposed' : i.status === 'next' ? 'picked' : i.status, note: 'Phase ' + p.phase + ': ' + p.name + '.' }, true))));
+  const d = mk('details', 'ds-dataview'); d.append(mk('summary', null, 'All ' + t.all + ' backlog items')); d.append(l); box.append(d);
+  document.getElementById('bibWhen').textContent = 'figures from ' + String(B.generated || '').slice(0, 16).replace('T', ' ');
+  document.getElementById('bibsec').hidden = false;
+}
+fetch('bib.json').then(r => r.ok ? r.json() : null).then(b => { if (b) renderBib(b); }).catch(() => { /* the section stays hidden */ });
 try { filter = localStorage.getItem('ps-filter') || 'all'; } catch (e) { /* private mode */ }
 fetch('status.json').then(r => r.json()).then(d => { DATA = d; render(); })
   .catch(() => { document.getElementById('sub').textContent = 'The backlog data could not be loaded. Reload the page to try again.'; });
