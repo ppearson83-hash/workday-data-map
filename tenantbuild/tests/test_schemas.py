@@ -129,3 +129,22 @@ def test_runner_blocks_writes_when_the_schema_is_unavailable(monkeypatch, tmp_pa
     rep = json.load(open(tmp_path / "report.json"))["steps"][0]
     assert fake.sent == [] and all(i["action"] in ("blocked", "same") for i in rep["items"])
     assert any("schema is not available" in i.get("reason", "") for i in rep["items"])
+
+
+def test_a_download_cut_short_is_tried_again_and_a_real_change_still_refused(one_op):
+    entry, text = one_op
+    class Short(Resp):
+        headers = {"Content-Length": str(len(WSDL))}
+    calls = []
+    def flaky(u, timeout=None):   # first a truncated transfer, then the whole file
+        calls.append(u)
+        return Short(WSDL[:100] if len(calls) == 1 else WSDL)
+    assert schemas.load("Things.Put_Thing", flaky) == text and len(calls) == 2
+    schemas._wsdl.clear()
+    for p in os.listdir(os.environ["TB_SCHEMA_CACHE"]):
+        os.remove(os.path.join(os.environ["TB_SCHEMA_CACHE"], p))
+    calls.clear()
+    changed = WSDL.replace(b"Put_Thing", b"Put_Thing2")
+    with pytest.raises(schemas.SchemaUnavailable, match="Things WSDL Workday publishes has changed"):
+        schemas.load("Things.Put_Thing", fake_opener(changed, calls))
+    assert len(calls) == 2   # the same wrong hash twice is a real change
