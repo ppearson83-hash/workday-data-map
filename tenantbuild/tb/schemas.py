@@ -54,9 +54,38 @@ def _fetch(u, opener=None):
         if final != u:
             raise SchemaUnavailable("the schema came from another address than the one asked for")
         blob = r.read(MAX_BYTES + 1)
+        size = (getattr(r, "headers", None) or {}).get("Content-Length")
     if len(blob) > MAX_BYTES:
         raise SchemaUnavailable("the WSDL is larger than expected")
+    if size and str(size).isdigit() and int(size) != len(blob):   # Workday's host sometimes ends a download early
+        raise ConnectionError(f"download cut short ({len(blob)} of {size} bytes)")
     return blob
+
+
+ATTEMPTS = 3
+
+
+def _fetch_checked(u, want, opener=None):
+    """The WSDL whose hash is `want`. A download that is cut short or hashes differently is tried again, up to
+    ATTEMPTS times, because Workday's host sometimes ends a transfer early; only a WSDL that hashes the same wrong
+    way twice in a row counts as changed."""
+    last, err = None, None
+    for _ in range(ATTEMPTS):
+        try:
+            blob = _fetch(u, opener)
+        except SchemaUnavailable:
+            raise
+        except Exception as e:
+            err = e; continue
+        got = hashlib.sha256(blob).hexdigest()
+        if got == want:
+            return blob
+        if got == last:
+            break
+        last = got
+    if last is None:
+        raise err
+    raise SchemaUnavailable(f"the WSDL Workday publishes has changed (sha256 {last[:12]}); check it and update tenantbuild/schemas.json")
 
 
 _wsdl = {}
@@ -75,12 +104,10 @@ def load(operation, opener=None):
     u = url(entry)
     try:
         if u not in _wsdl:
-            blob = _fetch(u, opener)
-            got = hashlib.sha256(blob).hexdigest()
-            if got != entry["wsdl_sha256"]:   # checked before the WSDL is parsed
-                raise SchemaUnavailable(f"the {entry['service']} WSDL Workday publishes has changed (sha256 {got[:12]}); "
-                                        "check it and update tenantbuild/schemas.json")
-            _wsdl[u] = blob
+            try:   # the hash is checked before the WSDL is parsed
+                _wsdl[u] = _fetch_checked(u, entry["wsdl_sha256"], opener)
+            except SchemaUnavailable as e:
+                raise SchemaUnavailable(str(e).replace("the WSDL", f"the {entry['service']} WSDL", 1))
         text = subset(_wsdl[u], entry["elements"])
     except SchemaUnavailable:
         raise
