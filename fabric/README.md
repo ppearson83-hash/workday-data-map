@@ -103,6 +103,17 @@ staging run (Parquet + manifest)
   - Groups must be mail-enabled: Power BI takes a TMDL group member by its address.
 - **Limits** (checked on first deploy, see the design page): Sign-in names must equal `person.work_email`.
 
+## Persona leak test (FAB-010)
+
+`tests/test_leak_parity.py` signs in to the core fixture database as one holder of every Workforce role and asks core
+itself (`explain_access`, the function the core leak suite checks) what that person may read about themselves, a
+person inside the role's Fabric row scope and one outside it, class by class. The generated Fabric role must show
+nothing core denies (an extra row or column fails, naming persona, role, target and class) and must show everything
+core grants through that same role. CI runs it in the `fabric` workflow on every change to `fabric/`, `staging/`,
+`blueprint/core` or the register, so a deploy from main has passed it. The SQL endpoint and OneLake are covered live,
+as a real reader, by the probe (FAB-009). Limit: the model's roles are checked as generated, not by querying the
+deployed model as each persona; that needs persona accounts in the role groups (FAB-007).
+
 ## Finance model (FAB-004)
 
 A second semantic model, **Finance**, on the same lakehouse: `gold/finance/*.sql` and `model/finance/*.csv`, written to
