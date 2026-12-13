@@ -26,12 +26,14 @@ import glob, hashlib, json, os, re, secrets, sys
 import capture
 
 ROOT = capture.ROOT
-RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence", "pack", "title", "sources",
+RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence", "evidence_count", "evidence_sha256",
+               "pack", "title", "sources",
                "rule_type", "threshold", "counts", "reports", "findings", "reason", "alternate", "query_hash"}
 NATIVE_PACK = os.path.join(ROOT, "assessment", "controls", "native_audits.json")
 NO_QUERY = "no runnable pack query"
 NOT_IN_STORE = "not in the store: no recorded call and no bulk read answers this check's query"
 SALT_ENV = "NATIVE_AUDIT_SALT"
+PEOPLE_DOMAINS = ("hr_compliance", "payroll")  # findings that are lists of people become HR owner cases
 
 
 def _native():
@@ -269,6 +271,11 @@ def write(doc, out_dir):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", run_id):
         raise ValueError("run id must be letters, digits, dot, dash or underscore")
     os.makedirs(out, exist_ok=True)
+    # TH-017: id lists go to the restricted level of the store this folder belongs to; the file keeps count + hash
+    import evidence
+    people = {c["id"] for c in catalogue_doc()["checks"] if c["domain"] in PEOPLE_DOMAINS}
+    store = os.path.dirname(out) if os.path.basename(out) == "snapshots" else out
+    evidence.restrict(doc, store, today=(doc["snapshot"].get("as_of") or None), people_checks=people)
     paths = {"json": os.path.join(out, run_id + ".json"), "md": os.path.join(out, run_id + ".md")}
     with open(paths["json"], "w") as f:
         f.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")

@@ -56,6 +56,28 @@ Verification stops at the first mismatch and reports the run id. The checkpoint 
 checkpoint and the whole document, including results, evidence and score. JSON formatting can change without
 affecting it. The command reads the files in place and returns checkpoints on standard output.
 
+### The evidence ledger (`ledger.py`)
+
+`python3 health/ledger.py append <store>/ledger.sqlite <snapshot.json> ...` appends each scored run to an
+insert-only SQLite store in the private store (the command refuses a path inside this repository). It has the
+SCORE.md tables `runs`, `results` and `scores`; each run row holds the hash of its result rows (status, counts and
+the SHA-256 of its evidence and sources, never the evidence itself), the hash of its score and the hash of the run
+before it. The database refuses UPDATE and DELETE on all three tables. `ledger.py verify <db>` prints `ok N runs`
+or the first run whose rows or link changed. `ledger.py export <db> <out.json> --from D --to D` writes runs,
+results, scores and the chain proof for a date range; an auditor checks it on any machine with
+`python3 ledger_verify.py <out.json>` (that one file, standard library only).
+
+### Evidence and person-level lists (`evidence.py`, TH-017)
+
+Evidence is kept to ids, counts, bands, hashes and timestamps: `EvidenceWriter.record` refuses any other field,
+and a name or an IBAN in an allowed field. Bank, tax and worker values are keyed with a per-tenant salt kept in
+`<store parent>/.keys/<store name>.evidence_salt`, never in the store, the ledger or an export. `snapshot.write`
+moves every result's id list to `<store>/restricted/<run>/<check>.json` (0600, 90-day retention) and the snapshot
+keeps `evidence_count` and `evidence_sha256`; a people or payroll finding there is a case for the HR owner.
+Only the restricted level reads those files (`read_person_list(..., role="restricted")`, `cases`). Pages, explain
+answers and one-pagers show counts only (`public_view`). `python3 health/evidence.py purge <store>` deletes lists
+past retention; the counts and hashes in the ledger chain stay verifiable.
+
 ## Live, through the one tenant access layer (`live.py`, TH-020)
 
 `python3 health/live.py run run.json granted.csv <store> --log <file>` reads every pack check from a tenant through
