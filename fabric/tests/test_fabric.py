@@ -155,8 +155,9 @@ def test_notebook_carries_the_gold_sql_for_spark():
     assert nb.startswith('# Fabric notebook source')
     assert '{{date_add' not in nb and 'date_add(date' in nb
     assert '{{as_of}}' in nb and 'sql.replace("{{as_of}}"' in nb
-    for name, _ in build.gold_specs():
-        assert f"('{name}'," in nb
+    for m in build.MODELS:
+        for name, _ in build.gold_specs(ROOT / 'fabric' / m['gold']):
+            assert f"('{name}'," in nb
     compile(nb, 'notebook-content.py', 'exec')
 
 
@@ -336,10 +337,12 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
     monkeypatch.setattr(deploy, 'get_all', lambda api, url: [{'id': F_LH}, {'id': F_OTHER}])
     deploy.main(['--staging', str(tmp_path)])
     calls = [c for c in calls if c != 'redact_logging']
-    assert calls == [
+    assert calls == ([
         'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
-        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report', 'refresh_model',
-        'lock_lakehouse(verify)', 'roles', 'check_item_access', 'check_model_shares', 'check_model_shares']
+        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report']
+        + ['refresh_model'] * len(deploy.MODELS) + [
+        'lock_lakehouse(verify)', 'roles', 'check_item_access', 'check_model_shares', 'check_model_shares'])
+    assert set(deploy.MODELS) == {m['name'] for m in build.MODELS}
 
 
 def test_app_must_be_exactly_member(capsys):
