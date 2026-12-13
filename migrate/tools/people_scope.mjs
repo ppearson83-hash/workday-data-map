@@ -1,9 +1,11 @@
 // Builds migrate/PEOPLE_SCOPE.md from config/people_scope.json, config/pipeline.json and the sensitivity register
-// (INT-025), so the published scope is exactly what the pipeline enforces.
+// (INT-025), so the published scope is exactly what the pipeline enforces; and, from the same scope, the INT-014
+// disclosure record and staff sheet for the recipient in migrate/disclosure/ (src/disclosure.js).
 //   node migrate/tools/people_scope.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { loadConfig } from '../src/run.js';
 import { loadRegister, scopeHash, signedOff, isPersonEntity } from '../src/peoplescope.js';
+import { record, disclosureMd, staffMd, recordJson } from '../src/disclosure.js';
 
 export function build() {
   const cfg = loadConfig(), scope = cfg.people_scope, register = loadRegister();
@@ -25,8 +27,21 @@ export function build() {
   return out.join('\n');
 }
 
+// The disclosure files: path under migrate/ -> content.
+export function disclosureFiles() {
+  const rec = record(loadConfig().people_scope, loadRegister());
+  return { 'disclosure/disclosure.json': recordJson(rec), 'disclosure/DISCLOSURE.md': disclosureMd(rec), 'disclosure/STAFF_SHEET.md': staffMd(rec) };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const md = build(), file = new URL('../PEOPLE_SCOPE.md', import.meta.url);
-  if (process.argv.includes('--check')) { if (readFileSync(file, 'utf8') !== md) { console.error('migrate/PEOPLE_SCOPE.md is out of date: run node migrate/tools/people_scope.mjs'); process.exit(1); } }
-  else writeFileSync(file, md);
+  const files = { 'PEOPLE_SCOPE.md': build(), ...disclosureFiles() };
+  const check = process.argv.includes('--check');
+  let stale = false;
+  for (const [name, text] of Object.entries(files)) {
+    const file = new URL(`../${name}`, import.meta.url);
+    if (!check) { writeFileSync(file, text); continue; }
+    let now = null; try { now = readFileSync(file, 'utf8'); } catch {}
+    if (now !== text) { console.error(`migrate/${name} is out of date: run node migrate/tools/people_scope.mjs`); stale = true; }
+  }
+  if (stale) process.exit(1);
 }
