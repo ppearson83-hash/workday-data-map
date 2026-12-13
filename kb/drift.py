@@ -170,13 +170,16 @@ def apply(found, kb_dir, kb_text, config_path, hash_list_path, state_path, head_
         e["manifest_sha256"] = snapshot.sha256(kb_dir / "kb_manifest.json")
         hash_list_path.write_text(json.dumps(hl, indent=1) + "\n")
     if found["source_changed"] or found["gone_upstream_changed"]:
+        prev_baseline = json.loads(state_path.read_text()).get("baseline_commit") if state_path.exists() else None
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state = {"kb": kb, "file": rel, "source": OPS_URL,
                  "_doc": "AI-015: what kb.drift last saw in Workday's public operation directory for this KB's SOAP "
                          "services. Counts, versions and a hash of the names only (no catalogue copy). "
                          "baseline_commit: the commit whose KB file is the last reviewed one; rows it has that the KB "
                          "lacks are restored. Set it to a later commit to accept a deliberate removal.",
-                 "baseline_commit": head_commit,
+                 # a run that restored rows keeps the old baseline: head_commit lacks them, so moving it would
+                 # forget the restore if the master drops them again
+                 "baseline_commit": prev_baseline if (found["restore"] and prev_baseline) else head_commit,
                  "services": found["source"], "gone_upstream": found["gone_upstream"]}
         state_path.write_text(json.dumps(state, indent=1) + "\n")
 
