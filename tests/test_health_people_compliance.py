@@ -91,7 +91,9 @@ def test_the_slice_needs_no_pay_data_nor_the_pay_transparency_dataset():
     declared = json.dumps({cid: {k: s[k] for k in ("source", "fields", "where", "group")} for cid, s in pc.SLICE.items()})
     assert not re.search(r"(?i)pay|salar|compens|bank|iban|wage|grade|penetration|transparen", declared)
     src = (ROOT / "health/people_compliance.py").read_text()
-    assert "paytransparency" not in src and "ASM-018" not in src.replace("the ASM-018 pay transparency dataset", "")
+    assert "paytransparency" not in src
+    # only the full pack (TH-008, HC-D-018) opens the frozen ASM-018 dataset; the slice never does
+    assert not any(s.get("frozen") for s in pc.SLICE.values()) and pc.PACK["HC-D-018"] == {"frozen": True}
 
 
 def test_the_store_is_refused_inside_a_repository(slice_run, tmp_path):

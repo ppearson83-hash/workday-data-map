@@ -22,6 +22,20 @@ end dates passed (HC-D-022). Leavers with live access (HC-C-001, the access pack
 - `assessed(results)` is the line shown next to the score: "people compliance: not assessed" unless all five ran.
   A run without them is scored under the TH-001 not-tested rule; HC-D-014 is severity 5, so its absence caps the band.
 Writes <store>/people_compliance/<run>.json (counts only). Refused inside a repository (tenant data, SEC-003).
+
+The full HR compliance pack (TH-008, `run --full`) adds the rest of the catalogue's HR compliance checks to the slice,
+each as counts by country, with worker ids only at the restricted level:
+- HC-D-019, HC-D-020, HC-D-023 and HC-I-005 reuse their pack's own failing query (health/packs) with the country
+  added, and the pack's own threshold.
+- HC-D-018 reads the ASM-018 frozen pay transparency dataset (`--pay-transparency <dir>`: manifest.json and
+  frozen_workers.csv, the hash checked first), never a second extract, and counts empty attributes by location. It
+  tests emptiness only: no pay value is read (ASM-003).
+- HC-D-021 counts business process events more than 30 days in an inbox, from the tenant's own event source.
+- HC-C-020 is listed as not runnable: its sources are SOAP reads the offline replay does not answer.
+- HC-D-016 and HC-D-017 name the policy version they tested against (tenant settings dsr_policy_version and
+  retention_policy_version) in their result; without it they are skipped.
+- The pack runs only while health/hr_compliance.json says enabled, and enabled is held to the ASM-003 and ASM-019
+  acceptance tests passing (PackDisabled otherwise).
 """
 import argparse, json, os, sys
 
@@ -55,6 +69,32 @@ SLICE = {
                  "where": 'contractEndDate < "{{as_of-30d}}" OR endEmploymentDate < "{{as_of-30d}}"',
                  "notes": "Still active more than 30 days after the end date (red). Probation outcomes are not a worker field."},
 }
+# TH-008: the rest of the HR compliance pack. from_pack: reuse that pack check's failing query and threshold.
+PACK = {
+    "HC-D-019": {"from_pack": "HC-D-019", "group": COUNTRY},
+    "HC-D-020": {"from_pack": "HC-D-020", "group": COUNTRY},
+    "HC-D-023": {"from_pack": "HC-D-023", "group": COUNTRY},
+    "HC-I-005": {"from_pack": "HC-I-005", "group": COUNTRY},
+    "HC-D-021": {"source": "{{tenant:bp_event_source}}", "group": "{{tenant:bp_event_country_field}}",
+                 "fields": ["{{tenant:bp_event_country_field}}", "{{tenant:bp_event_created_field}}", "{{tenant:bp_event_open_field}}"],
+                 "where": '{{tenant:bp_event_open_field}} = true AND {{tenant:bp_event_created_field}} < "{{as_of-30d}}"',
+                 "amber_max": 50, "red_any": False,
+                 "notes": "Open events more than 30 days in an inbox: any is amber, more than 50 red (the catalogue's thresholds)."},
+    "HC-D-018": {"frozen": True},
+    "HC-C-020": {"not_runnable": "its sources are SOAP reads (consent by country, processing purposes) the offline replay does not answer"},
+}
+POLICY = {"HC-D-016": "dsr_policy_version", "HC-D-017": "retention_policy_version"}
+CONFIG = os.path.join(HERE, "hr_compliance.json")
+FROZEN_FIELDS = ("gender", "job_profile", "job_family", "grade", "mlevel", "location", "fte", "hire_date", "base_pay")
+
+
+class PackDisabled(Exception):
+    """The full HR compliance pack is switched off in health/hr_compliance.json."""
+
+
+def config():
+    with open(CONFIG, encoding="utf-8") as f:
+        return json.load(f)
 BESIDE = "HC-C-001"
 NOT_GROUPED = "not recorded"
 
@@ -112,7 +152,63 @@ def run_check(cid, spec, call, as_of, settings):
             "by_group": dict(sorted(by.items())), "_ids": [r["workdayID"] for r in rows if r.get("workdayID")]}
 
 
-def run(store, as_of, run_id, salt=None, call=None):
+def _pack_check(cid):
+    return next(c for p in capture.packs() for c in p["checks"] if c["id"] == cid)
+
+
+def _status(n, pop, chk):
+    metric = n if chk.get("metric", "count") == "count" else (n / pop if pop else 0.0)
+    return "green" if metric <= chk["green_max"] else "amber" if metric <= chk["amber_max"] else "red"
+
+
+def frozen_check(frozen):
+    """HC-D-018 from the ASM-018 frozen dataset: empty attributes counted by location. Emptiness only."""
+    import csv, hashlib
+    if not frozen:
+        return {"status": "skipped", "detail": "no ASM-018 frozen dataset given (--pay-transparency)"}
+    with open(os.path.join(frozen, "manifest.json"), encoding="utf-8") as f:
+        man = json.load(f)
+    with open(os.path.join(frozen, man["file"]), "rb") as f:
+        blob = f.read()
+    if hashlib.sha256(blob).hexdigest() != man["content_sha256"]:
+        return {"status": "error", "detail": "FrozenDatasetChanged"}
+    rows = list(csv.DictReader(blob.decode("utf-8").splitlines()))
+    by, missing, ids = {}, {}, []
+    for r in rows:
+        empty = [f for f in FROZEN_FIELDS if f in r and not str(r[f]).strip()]
+        if empty:
+            ids.append(r.get("id"))
+            loc = str(r.get("location") or "").strip() or NOT_GROUPED
+            by[loc] = by.get(loc, 0) + 1
+            for f in empty:
+                missing[f] = missing.get(f, 0) + 1
+    rate = len(ids) / len(rows) if rows else 0.0
+    return {"status": "green" if rate < 0.01 else "amber" if rate <= 0.03 else "red", "failing": len(ids), "population": len(rows),
+            "by_group": dict(sorted(by.items())), "missing_by_attribute": dict(sorted(missing.items())),
+            "frozen_snapshot": man["content_sha256"], "reporting_year": man.get("reporting_year"), "_ids": [i for i in ids if i]}
+
+
+def run_full_check(cid, spec, call, as_of, settings, frozen=None):
+    if "not_runnable" in spec:
+        return {"status": "skipped", "detail": spec["not_runnable"]}
+    if spec.get("frozen"):
+        return frozen_check(frozen)
+    if "from_pack" in spec:
+        chk = _pack_check(spec["from_pack"])
+        q = chk["failing"]["args"]["query"]
+        head, where = q.split(" WHERE ", 1)
+        source = head.split(" FROM ", 1)[1]
+        r = run_check(cid, {"source": source, "group": spec["group"], "where": where}, call, as_of, settings)
+        if r["status"] in ("green", "red"):
+            r["status"] = _status(r["failing"], r["population"], chk)
+        return r
+    r = run_check(cid, spec, call, as_of, settings)
+    if r["status"] in ("green", "red"):
+        r["status"] = "green" if not r["failing"] else "amber" if r["failing"] <= spec["amber_max"] else "red"
+    return r
+
+
+def run(store, as_of, run_id, salt=None, call=None, full=False, frozen=None):
     """The slice for one store: {run_id, as_of, line, checks: {id: result}, beside: {HC-C-001: result}}. Person-level
     findings open cases at the restricted level; the returned document holds counts only."""
     import evidence
@@ -121,8 +217,19 @@ def run(store, as_of, run_id, salt=None, call=None):
     settings = capture.tenant_settings(store)
     w = None
     out = {}
-    for cid, spec in SLICE.items():
-        r = run_check(cid, spec, call, as_of, settings)
+    checks = dict(SLICE)
+    if full:
+        if not config().get("enabled"):
+            raise PackDisabled("the full HR compliance pack is off (health/hr_compliance.json)")
+        checks.update(PACK)
+    for cid, spec in checks.items():
+        r = run_full_check(cid, spec, call, as_of, settings, frozen) if cid in PACK else run_check(cid, spec, call, as_of, settings)
+        if cid in POLICY and r.get("status") in ("green", "amber", "red"):
+            v = settings.get(POLICY[cid])
+            if isinstance(v, str) and runner._SETTING.fullmatch(v):
+                r["policy_version"] = v
+            elif full:  # the full pack names the policy it tested against, or does not test
+                r = {"status": "skipped", "detail": f"needs tenant setting {POLICY[cid]}"}
         ids = r.pop("_ids", [])
         c = cat[cid]
         if ids and c.get("output_level") == "restricted":
@@ -152,9 +259,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Thin HR compliance slice (TH-019)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run"); p.add_argument("store"); p.add_argument("--as-of", default=capture.DEFAULT_AS_OF); p.add_argument("--run-id")
+    p.add_argument("--full", action="store_true", help="the whole HR compliance pack (TH-008), not only the slice")
+    p.add_argument("--pay-transparency", help="the ASM-018 frozen dataset folder (manifest.json, frozen_workers.csv)")
     a = ap.parse_args(argv)
     capture._no_network()
-    doc = run(a.store, a.as_of, a.run_id or f"people-{a.as_of}")
+    doc = run(a.store, a.as_of, a.run_id or f"people-{a.as_of}", full=a.full, frozen=a.pay_transparency)
     print(write(doc, a.store))
     print(doc["line"])
     return 0
