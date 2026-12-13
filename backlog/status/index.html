@@ -714,12 +714,12 @@ a{color:var(--accent-ink)}
   .row{grid-template-columns:minmax(0,1fr)}.row .m{text-align:left}
   #stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}#stats .ds-stat{padding:var(--space-3)}}
 </style>
+<div id="siteHeader"></div>
 <div class="ps">
   <header class="ps-top">
     <div><span class="ds-eyebrow">data → business process → API → security</span>
       <h1>Project status</h1>
       <p class="ps-lede" id="sub">Loading the working backlog.</p></div>
-    <button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>
   </header>
   <section class="ps-wait" id="wait" hidden><div class="ds-callout ds-callout--warning">
     <div class="ps-h"><h2>Waiting on you</h2><small id="waitN"></small></div><ol id="waitList"></ol></div></section>
@@ -1346,6 +1346,14 @@ export function siteFooter({ base = '', local = false } = {}) {
 
 // ---------- Project status page (MAP-027) ----------
 document.body.classList.add('ds');
+// AI-037: the shared site header and Tenant Atlas mark (siteHeader from the inlined design system, kept in step by
+// sync_design.mjs). The page is published as an Artifact, so links point at the live site and open in a new tab.
+const SITE = 'https://workday-data-map.wdmap.workers.dev';
+{
+  const slot = document.getElementById('siteHeader');
+  slot.outerHTML = siteHeader({ section: 'platform', page: 'Project status', base: SITE });
+  for (const a of document.querySelectorAll('.ds-topbar a[href]')) { a.target = '_blank'; a.rel = 'noopener'; }
+}
 const LABEL = { proposed: 'Proposed', picked: 'Picked', in_progress: 'In progress', done: 'Done', parked: 'Parked' };
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const link = (href, label) => { const a = mk('a', null, label); if (/^https:\/\//.test(href || '')) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; } return a; };
