@@ -100,6 +100,17 @@ expiry field, the request source and its fields) come from `tenant_settings.json
 `dsr_country_field`, `dsr_due_field`, `dsr_open_field`); without them those checks are skipped. The snapshot summary
 says "people compliance: not assessed" unless all five ran, and HC-D-014 (severity 5) not tested caps the band.
 
+## Due in 30 days (`due_soon.py`, TH-023)
+
+`python3 health/due_soon.py run <store> [--as-of D] [--run-id R]` lists what will become a finding in the next 30 days
+for four date-driven checks: contract or employment end dates (HC-D-022), expiring certifications (HC-D-023), business
+process steps about to age past their limit (HC-D-021) and delegations about to run longer than 30 days (HC-C-009).
+Anything already past is the check's finding, never a warning. Each check names the business process or task that
+closes it (`closes`, checked against `data/processes.parquet` and `data/apis.parquet` by the tests). The summary in
+`<store>/due_soon/<run>.json` holds counts only; each responsible manager's own list is written at the restricted level
+(one file per manager, salted keys). Warnings never touch a result or the score. Delivery to a manager's inbox is left
+to the target system. The tenant's field and source names come from `tenant_settings.json`.
+
 ## Area agents (`areas.py`, TH-033)
 
 `backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process
