@@ -126,6 +126,42 @@ replay as the demo capture, so there is no second rule engine. `import` does the
   `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
   findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
 
+## Thin HR compliance slice (`people_compliance.py`, TH-019)
+
+`python3 health/people_compliance.py run <store> [--as-of D] [--run-id R]` runs five people checks that need no pay
+data (HC-D-014 right to work, HC-D-015 expired work authorisation, HC-D-016 overdue data subject requests, HC-D-017
+leavers past retention, HC-D-022 contract or employment end passed) through the same offline replay as the packs, and
+reports leavers with live access (HC-C-001) beside them. Results are counts by country; a person-level finding opens
+one case for the role its catalogue remediation names, through the TH-017 evidence writer (salted ids under
+`<store>/restricted/`), and the result keeps only `evidence_count` and `evidence_sha256`. The tenant's own names (the
+expiry field, the request source and its fields) come from `tenant_settings.json` (`rtw_expiry_field`, `dsr_source`,
+`dsr_country_field`, `dsr_due_field`, `dsr_open_field`); without them those checks are skipped. The snapshot summary
+says "people compliance: not assessed" unless all five ran, and HC-D-014 (severity 5) not tested caps the band.
+
+### The full HR compliance pack (`--full`, TH-008)
+
+`people_compliance.py run <store> --full [--pay-transparency <dir>]` adds the rest of the HR compliance checks: HC-D-019
+(implausible dates), HC-D-020 (core fields empty), HC-D-023 (expired certifications) and HC-I-005 (new hires without a
+background check) reuse their pack's failing query with the country added and keep the pack's thresholds; HC-D-018
+reads the ASM-018 frozen pay transparency dataset (hash checked against its manifest, emptiness counted by location and
+attribute, no pay value read); HC-D-021 counts events over 30 days in an inbox from the tenant's event source
+(`bp_event_source` and its field settings); HC-C-020 is listed as not runnable (SOAP reads). In the full pack HC-D-016
+and HC-D-017 name the policy they tested against (`dsr_policy_version`, `retention_policy_version`) or are skipped.
+`health/hr_compliance.json` switches the pack on and names its gates: ASM-003 privacy controls and the ASM-019 output
+level tests. `tests/test_health_hr_compliance.py` runs those gate tests and fails while the pack is enabled and a gate
+fails, and `run --full` refuses (`PackDisabled`) when the pack is switched off.
+
+## Due in 30 days (`due_soon.py`, TH-023)
+
+`python3 health/due_soon.py run <store> [--as-of D] [--run-id R]` lists what will become a finding in the next 30 days
+for four date-driven checks: contract or employment end dates (HC-D-022), expiring certifications (HC-D-023), business
+process steps about to age past their limit (HC-D-021) and delegations about to run longer than 30 days (HC-C-009).
+Anything already past is the check's finding, never a warning. Each check names the business process or task that
+closes it (`closes`, checked against `data/processes.parquet` and `data/apis.parquet` by the tests). The summary in
+`<store>/due_soon/<run>.json` holds counts only; each responsible manager's own list is written at the restricted level
+(one file per manager, salted keys). Warnings never touch a result or the score. Delivery to a manager's inbox is left
+to the target system. The tenant's field and source names come from `tenant_settings.json`.
+
 ## Area agents (`areas.py`, TH-033)
 
 `backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process

@@ -88,6 +88,39 @@ next good day is compared with the last good one. `python3 timeline/access_drift
 adds the drift table to the page. The snapshots hold no group membership list, so drift is per group, not per
 account; the public `who_can_see` MCP tool stays catalogue-only (SEC-003).
 
+## Process maps and finance drift (TH-028, TH-029)
+
+`tl.py diff` also runs `bp_versions.py` and `finance_drift.py` on the ledger it just wrote, so a change shows in
+the same daily run:
+
+- `daily/process_maps.json` / `.md`: each changed business process definition with a step-level diff (steps,
+  conditions, groups, initiation, due dates, notifications; old and new side by side) and the L4 map of its process
+  in `data/process_model.json`, with that map's L5 steps, flagged stale since the run that saw the change.
+  Processes the model does not hold are listed under `unmatched`.
+- `daily/finance_drift.json`: for each value map in `<store>/value_maps/*.json` (a customer's codes are private
+  configuration, never committed), the reference ids Workday has that the map lacks (`unmapped`, with the day each
+  was added) and mapped ids Workday no longer has; a reconciliation row per snapshot date and finance source with
+  the Workday count beside the Business Central count from `<store>/migration/bc_counts.json`; and ledger changes per
+  day. `finance_drift.py <store> --check` exits 1 on any unmapped id.
+
+## Frequency, deltas and retention (TH-031)
+
+Sources marked `"frequency": "hourly"` in `requests/daily.json` (sign-ons, integration events, business process
+events) are also read every hour at :47 (the Worker cron dispatches `tenant-daily` with `frequency=hourly`; that
+run reads only those sources over a 2-hour window). The daily run still reads every source. Events land once in the
+ledger however often the windows overlap (TH-030).
+
+`python3 timeline/tl.py store <store>` applies retention (every daily snapshot for 90 days, then the first of each
+ISO week; hourly snapshots for 14 days; the ledger is never pruned) and stores each source of a snapshot as a line
+delta against its week's first daily snapshot when that saves half the file. Readers go through `tl.blob()` /
+`tl.load()`, which rebuild and check the sha256. On the demo store (22 snapshots) this took 406 MB to 178 MB with
+identical health scores, which puts 90 days of dailies at roughly 750 MB; an hourly snapshot is about 8 KB
+(14 days of them, about 3 MB). Hourly snapshots are left out of the health trend and of the page's daily charts:
+their event counts fold into the next daily pair.
+
+Since 2026-12-13 lists of people on organisation rows (`allEmployees`, `...Workers` fields on companies and cost
+centers) are hashed like other personal fields, so the first diff after that shows every such row as changed once.
+
 ## Running it
 
 ```
@@ -95,7 +128,8 @@ account; the public `who_can_see` MCP tool stays catalogue-only (SEC-003).
 openssl req -x509 -newkey rsa:4096 -nodes -keyout <store>/../.keys/timeline_key.pem -out timeline/recipient.pem -days 3650 -subj "/CN=wdmap tenant timeline seal"
 
 python3 timeline/tl.py ingest <store> --key <key>   # pulls every new tenant-daily artifact, then deletes it from GitHub
-python3 timeline/tl.py diff <store>                 # ledger + timeline.json
+python3 timeline/tl.py diff <store>                 # ledger + timeline.json + process maps + finance drift
+python3 timeline/tl.py store <store>                # retention, then weekly-base deltas
 python3 timeline/health_trend.py <store>            # daily/health_trend.json (TH-026)
 python3 timeline/access_drift.py drift <store>      # daily/access_drift.json (TH-027)
 node timeline/render.mjs <store>                    # daily/timeline.html
