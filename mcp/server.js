@@ -97,6 +97,24 @@ function opKey(id) {
   return i < 0 ? null : `${String(id).slice(0, i).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}.${String(id).slice(i + 1).toLowerCase().replace(/[^a-z0-9-]+/g, '_').replace(/^_|_$/g, '')}`;
 }
 const KBS = ['hr', 'psa', 'finance'];
+// AI-018: evidence grades, best first. A chain row's grade is computed from its hops when the bundle is built (kb/provenance.py
+// grade(), MAP-004); an operation linked to a table straight from the operation catalogue has no process hop, so it is B when
+// that link is documented and C when it is inferred (a name match is never above C).
+export const GRADES = ['A', 'B', 'C', 'D'];
+export function gradeFromHops(hops) {
+  const h = Object.fromEntries(Object.entries(hops || {}).filter(([, v]) => v));
+  if (!h.bp_to_op) return 'D';
+  if (h.bp_to_op === 'inferred') return 'C';
+  return !('bp' in h) || Object.values(h).some(v => v === 'inferred') ? 'B' : 'A';
+}
+const catalogLinkGrade = o => gradeFromHops({ table: 'catalog', bp_to_op: o.table_match_source || 'inferred', op: o.source });
+const gradeRank = g => { const i = GRADES.indexOf(g); return i < 0 ? GRADES.length : i; };
+// Keep rows at or above min_grade, best grade first; rows of one grade keep their order.
+function byGrade(rows, min) {
+  const cut = min ? gradeRank(min) : GRADES.length;
+  return rows.map((r, i) => [r, i]).filter(([r]) => gradeRank(r.evidence_grade) <= cut)
+    .sort((x, y) => gradeRank(x[0].evidence_grade) - gradeRank(y[0].evidence_grade) || x[1] - y[1]).map(([r]) => r);
+}
 const LEGACY_NOTE = 'iteration 1 id: still accepted in this version, will stop working in the next; use the contract id (kb/kb-contract.md).';
 // Business process rows for an input: name, contract bp_id, row id '<kb>/<bp_id>', or an iteration 1 id
 // ('hr:create_job_requisition', a PSA alias id). Returns { rows, bp_id, alias } or null.
@@ -180,17 +198,18 @@ export const TOOLS = [
   { name: 'describe_table', title: 'Describe a table',
     description: 'One Workday table: summary plus one section of detail rows (columns, outbound or inbound foreign keys, security domains, or API operations that match it by name).',
     inputSchema: { type: 'object', properties: { table: { type: 'string', maxLength: 100, description: 'Table id, e.g. "worker", "customer_contract".' },
-      section: { type: 'string', enum: ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations'], description: 'Detail rows to return (default columns).' }, ...page },
+      section: { type: 'string', enum: ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations'], description: 'Detail rows to return (default columns).' },
+      min_grade: { type: 'string', enum: GRADES, description: 'section=operations only: only rows with this evidence_grade or better (A best, D weakest). Rows come best grade first either way.' }, ...page },
       required: ['table'], additionalProperties: false }, annotations: { title: 'Describe a table', ...ann } },
   { name: 'trace_chain', title: 'Trace table, process, operation and domain',
     description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id. For a business process, subject.group_status says per knowledge base whether initiate, approve and view groups are known or not_known with a reason. Each row has hops (one source per hop) and evidence_grade: A a named process and every hop documented, B operation link documented but another hop inferred or no process named, C operation link inferred, D no operation; rank by evidence_grade, not by source (the weakest hop).',
     inputSchema: { type: 'object', properties: { start: { type: 'string', maxLength: 100, description: 'Business process name or bp_id, operation (op_id or bare name), or table id.' },
-      kb: { type: 'string', enum: KBS, description: 'Limit to one knowledge base.' }, ...page },
+      kb: { type: 'string', enum: KBS, description: 'Limit to one knowledge base.' }, min_grade: { type: 'string', enum: GRADES, description: 'Only rows with this evidence_grade or better (A best, D weakest). Rows come best grade first either way.' }, ...page },
       required: ['start'], additionalProperties: false }, annotations: { title: 'Trace a chain', ...ann } },
   { name: 'list_operations_for', title: 'List API operations for a table or process',
     description: 'Workday API operations that act on a table (name match to the operation catalogue, plus knowledge base links) or that a business process uses.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', maxLength: 100, description: 'Table id or business process name/id.' },
-      read_only: { type: 'boolean', description: 'true = only read operations, false = only write operations.' }, ...page },
+      read_only: { type: 'boolean', description: 'true = only read operations, false = only write operations.' }, min_grade: { type: 'string', enum: GRADES, description: 'Only rows with this evidence_grade or better (A best, D weakest). Rows come best grade first either way.' }, ...page },
       required: ['target'], additionalProperties: false }, annotations: { title: 'List operations', ...ann } },
   { name: 'who_can_see', title: 'Who can see this',
     description: 'Security domains that secure a table or column (from the catalog) and the security groups typically granted them (inferred), or the groups that initiate, approve and view a business process. A role the knowledge base has no published group for comes back as a row with kind not_known, status not_known and a reason (no_documentation_source or tenant_only_not_published), never as an empty list; subject.group_status gives the same per knowledge base and role.',
@@ -232,7 +251,9 @@ function describeTable(m, a) {
   else if (section === 'relationships_out') rows = (m.idx.relOut.get(t.id) || []).map(r => ({ ...r }));
   else if (section === 'relationships_in') rows = (m.idx.relIn.get(t.id) || []).map(r => ({ ...r }));
   else if (section === 'domains') rows = (m.idx.domByTable.get(t.id) || []).map(d => ({ ...d }));
-  else rows = m.B.operations.filter(o => o.tables.includes(t.id)).map(o => ({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, segment: o.segment, verb: o.verb, object: o.object, read_only: o.read_only, link: o.table_match || 'name_match', source: o.table_match_source || 'inferred', confidence: o.table_match_confidence || 'low', op_source: o.source }));
+  else rows = m.B.operations.filter(o => o.tables.includes(t.id)).map(o => ({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, segment: o.segment, verb: o.verb, object: o.object, read_only: o.read_only, link: o.table_match || 'name_match', source: o.table_match_source || 'inferred', confidence: o.table_match_confidence || 'low', op_source: o.source, evidence_grade: catalogLinkGrade(o) }));
+  if (a.min_grade && section !== 'operations') throw new ToolError('min_grade applies to section=operations only.');
+  if (section === 'operations') rows = byGrade(rows, a.min_grade);
   return { subject, rows };
 }
 
@@ -249,7 +270,7 @@ function traceChain(m, a) {
   if (!rows?.length && m.idx.table.has(snake(s))) { rows = m.idx.chainByTable.get(snake(s)) || []; matched = { as: 'table', table_id: snake(s) }; }
   if (!matched) throw new ToolError(`Nothing in the chain matches "${s}". Did you mean: ${suggest(m, s).join(', ') || 'nothing close'}?`);
   if (a.kb) rows = rows.filter(c => c.kb === a.kb);
-  return { subject: matched, rows: rows.map(chainRow) };
+  return { subject: { ...matched, min_grade: a.min_grade }, rows: byGrade(rows.map(chainRow), a.min_grade) };
 }
 
 function listOps(m, a) {
@@ -265,7 +286,7 @@ function listOps(m, a) {
   if (tb) {
     subject = { as: 'table', table_id: tb.id };
     const seen = new Set();
-    for (const o of m.B.operations) if (o.tables.includes(tb.id)) { seen.add(opKey(o.id)); rows.push({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: o.table_match || 'name_match', link_source: o.table_match_source || 'inferred', source: o.table_match_source || 'inferred' }); }
+    for (const o of m.B.operations) if (o.tables.includes(tb.id)) { seen.add(opKey(o.id)); rows.push({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: o.table_match || 'name_match', link_source: o.table_match_source || 'inferred', evidence_grade: catalogLinkGrade(o), source: o.table_match_source || 'inferred' }); }
     for (const c of m.idx.chainByTable.get(tb.id) || []) {
       if (!c.op_id || seen.has(opKey(c.op_id))) continue; seen.add(opKey(c.op_id));
       rows.push({ ...fromChain(c, `kb_chain:${c.kb}/${c.bp_id}`), link_source: 'inferred', source: 'inferred' });
@@ -280,7 +301,7 @@ function listOps(m, a) {
   } else throw new ToolError(`"${s}" is not a table id or business process. Did you mean: ${suggest(m, s).join(', ') || 'nothing close'}?`);
   if (typeof a.read_only === 'boolean') rows = rows.filter(r => r.read_only === a.read_only);
   rows.sort((x, y) => x.id.localeCompare(y.id));
-  return { subject, rows };
+  return { subject: { ...subject, min_grade: a.min_grade }, rows: byGrade(rows, a.min_grade) };
 }
 
 // MAP-023: who initiates, approves and views a business process, per knowledge base: known (with the groups'
