@@ -2,7 +2,21 @@
 role all_staff
 	modelPermission: read
 
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
 	tablePermission dim_worker
+		columnPermission employment_id = none
+		columnPermission person_id = none
 		columnPermission worker_number = none
 		columnPermission worker_type = none
 		columnPermission employment_status = none
@@ -12,8 +26,14 @@ role all_staff
 		columnPermission is_primary = none
 		columnPermission date_of_birth = none
 		columnPermission legal_sex = none
+		columnPermission job_profile_id = none
+		columnPermission supervisory_org_id = none
+		columnPermission location_id = none
+		columnPermission manager_employment_id = none
 		columnPermission time_type = none
 		columnPermission fte = none
+		columnPermission company_id = none
+		columnPermission cost_center_id = none
 
 	tablePermission fact_assignment
 		metadataPermission: none
@@ -21,6 +41,6 @@ role all_staff
 	tablePermission fact_leave_request
 		metadataPermission: none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "all_staff"
 
 	annotation ClassesVisible = internal,public

@@ -30,7 +30,9 @@
      "cost_amount"
     ]
    },
-   "hidden_tables": [],
+   "hidden_tables": [
+    "psa_dim_worker"
+   ],
    "row_filter": "[project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = \"project_manager\" )",
    "row_tables": [
     "psa_dim_project",

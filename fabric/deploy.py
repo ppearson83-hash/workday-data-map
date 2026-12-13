@@ -72,6 +72,89 @@ def check_status(method, url, r, ok):
 
 
 GUID = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+EMAIL = re.compile(r'[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+')
+
+
+def parse_role_groups(text, workspace: Path | None = None):
+    """FAB-007: who is in each model role, from the `fabric` environment secret FABRIC_ROLE_GROUPS (group ids and
+    addresses identify the tenant, so they are never committed). JSON: {model: {role: {"id": Entra group object id,
+    "email": the group's mail address}}}. Unset or empty: no members, as before. Power BI refuses a viewer who gets
+    row security from one role and column security from another, so a viewer gets one role per model: one group may
+    not be in two roles of the same model (it may be in roles of different models). A role takes at most one group.
+    Fails on an unknown model or role, a malformed id or address. Prints nothing that identifies a group."""
+    if not (text or '').strip():
+        return {}
+    workspace = workspace or ROOT / 'fabric/workspace'
+    try:
+        data = json.loads(text)
+    except ValueError:
+        sys.exit('FABRIC_ROLE_GROUPS is not valid JSON')
+    if not isinstance(data, dict):
+        sys.exit('FABRIC_ROLE_GROUPS must be an object of models')
+    out = {}
+    for model, roles in data.items():
+        d = workspace / f'{model}.SemanticModel/definition/roles'
+        if not re.fullmatch(r'[A-Za-z]+', str(model)) or not isinstance(roles, dict) or not d.is_dir():
+            sys.exit('FABRIC_ROLE_GROUPS names a model that fabric/build.py does not write (key not echoed: the '
+                     'secret may hold a mistyped value)')
+        seen = {}
+        for role, g in roles.items():
+            if not re.fullmatch(r'[a-z_]+', str(role)) or not (d / f'{role}.tmdl').exists():
+                sys.exit(f'FABRIC_ROLE_GROUPS: {model} has a role key that is not one of its roles (not echoed)')
+            raw_id = str(g.get('id') or '') if isinstance(g, dict) else ''
+            raw_email = str(g.get('email') or '') if isinstance(g, dict) else ''
+            for v in (raw_id, raw_email, raw_id.strip(), raw_email.strip()):
+                mask(v)                     # as typed too: logs echo values in the case they were written
+            gid, email = raw_id.strip().lower(), raw_email.strip().lower()
+            if not GUID.fullmatch(gid) or not EMAIL.fullmatch(email):
+                sys.exit(f'FABRIC_ROLE_GROUPS {model}.{role}: give the group object id and its mail address')
+            mask(gid)
+            mask(email)
+            for k in (gid, email):
+                if k in seen:
+                    sys.exit(f'FABRIC_ROLE_GROUPS: one group is in two roles of {model} ({seen[k]} and {role}); a '
+                             'viewer gets one role per model, because Power BI refuses row and column security '
+                             'coming from different roles')
+                seen[k] = role
+            out.setdefault(model, {})[role] = {'id': gid, 'email': email}
+    return out
+
+
+def stage_workspace(groups, dest: Path):
+    """A copy of fabric/workspace with each mapped group written as the role's member (TMDL `member '<address>' =
+    group`), so the deploy, not the portal, sets role membership. Without groups the committed folder is used as is."""
+    src = ROOT / 'fabric/workspace'
+    if not groups:
+        return src
+    import shutil
+    shutil.copytree(src, dest)
+    for model, roles in groups.items():
+        for role, g in roles.items():
+            f = dest / f'{model}.SemanticModel/definition/roles/{role}.tmdl'
+            text = f.read_text()
+            anchor = '\tannotation ClassesVisible'
+            if text.count(anchor) != 1:
+                sys.exit(f'{model}.{role}: role file has no single annotation line to put the member before')
+            f.write_text(text.replace(anchor, f"\tmember '{g['email']}' = group\n\n{anchor}"))
+    return dest
+
+
+def grant_model_read(api, ws, model_id, group_id):
+    """FAB-007: the group gets Read on that semantic model only (never Build or Reshare, never the lakehouse).
+    Idempotent: a group that already holds exactly Read is left alone, so a rerun adds nothing. A group holding more
+    is not downgraded here: check_model_shares fails the deploy on it, and a person removes it in the portal.
+    Revoking: take the role out of FABRIC_ROLE_GROUPS and redeploy (the member line goes), then remove the group's
+    Read on the model in the portal (Manage permissions); this script never deletes a share."""
+    scope = 'https://analysis.windows.net/powerbi/api/.default'
+    r = api.call('GET', f'{POWERBI}/groups/{ws}/datasets/{model_id}/users', scope)
+    try:
+        have = {(u.get('identifier') or '').lower(): u.get('datasetUserAccessRight') for u in r.json()['value']}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        sys.exit('semantic model users came back without a value list; refusing to grant')
+    if group_id in have:
+        return
+    api.call('POST', f'{POWERBI}/groups/{ws}/datasets/{model_id}/users', scope,
+             json={'identifier': group_id, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'})
 
 
 def what(url):
@@ -91,7 +174,9 @@ def error_code(r):
 def mask(value):
     """Ask GitHub Actions to mask an id in the rest of the log. Prints nothing useful outside Actions."""
     if value and os.environ.get('GITHUB_ACTIONS') == 'true':
-        print(f'::add-mask::{value}')
+        for part in str(value).splitlines():     # one mask per line: a line break would end the command early
+            if part.strip():
+                print(f'::add-mask::{part}')
 
 
 def redact(text):
@@ -181,11 +266,11 @@ def preflight(api, ws):
     print('preflight ok: the service principal is a member of the workspace, which has a capacity')
 
 
-def publish(cred, ws, item_types):
+def publish(cred, ws, item_types, repo: Path | None = None):
     redact_logging()
     from fabric_cicd import FabricWorkspace, publish_all_items
     try:
-        target = FabricWorkspace(workspace_id=ws, repository_directory=str(ROOT / 'fabric/workspace'),
+        target = FabricWorkspace(workspace_id=ws, repository_directory=str(repo or ROOT / 'fabric/workspace'),
                                  item_type_in_scope=item_types, environment='demo',
                                  token_credential=cred)
         publish_all_items(target)
@@ -308,11 +393,13 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
     return names
 
 
-def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
+def check_item_access(api, ws, holder_ids: set, reader_id: str | None, reader_groups: dict | None = None):
     """SEC-041 decision A: per-item permissions through the Fabric admin API. Every principal on every item must be
     a checked workspace role holder, except the probe reader, which may hold exactly Read (no ReadData, ReadAll,
-    Reshare or Build) on the lakehouse and its SQL endpoint and nothing else. Groups fail. Fails closed if the admin
-    API is refused. Prints counts only."""
+    Reshare or Build) on the lakehouse and its SQL endpoint and nothing else, and the FAB-007 role groups
+    (reader_groups: model item id -> its group ids), which may hold exactly Read on their own semantic model and
+    nothing else. Any other group fails. Fails closed if the admin API is refused. Prints counts only."""
+    reader_groups = reader_groups or {}
     items = get_all(api, f'{FABRIC}/workspaces/{ws}/items')
     problems, seen = [], 0
     for it in items:
@@ -342,6 +429,9 @@ def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
             perms = set(acc.get('permissions') or [])
             extra = set(acc.get('additionalPermissions') or [])
             if kind == 'Group':
+                if (it.get('type') == 'SemanticModel' and pid in reader_groups.get(it['id'], set())
+                        and perms == {'Read'} and not extra):
+                    continue
                 problems.append(f'a group holds {"/".join(sorted(perms)) or "access"} on a {it.get("type")}')
             elif pid in holder_ids:
                 continue
@@ -358,10 +448,11 @@ def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
         sys.exit('item permissions fail SEC-041:\n  ' + '\n  '.join(sorted(set(problems))))
 
 
-def check_model_shares(api, ws, model, role_names: set):
+def check_model_shares(api, ws, model, role_names: set, groups: set = frozenset()):
     """N6: nobody reaches the semantic model except through a checked workspace role. A direct item share
     (Read, Build, Reshare) would let a person past the workspace check, so any principal on the model that is not
-    one of the checked role holders fails. Groups always fail. Prints counts only."""
+    one of the checked role holders fails. A group fails unless it is one of this model's FAB-007 role groups holding
+    Read and nothing more. Prints counts only."""
     scope = 'https://analysis.windows.net/powerbi/api/.default'
     r = api.call('GET', f'{POWERBI}/groups/{ws}/datasets/{model}/users', scope)
     try:
@@ -374,6 +465,8 @@ def check_model_shares(api, ws, model, role_names: set):
         ident = (u.get('identifier') or '').lower()
         kind = u.get('principalType')
         if kind == 'Group':
+            if ident in groups and u.get('datasetUserAccessRight') == 'Read':
+                continue
             problems.append('a group has access to the semantic model')
         elif not ident or ident not in role_names:
             problems.append(f'a principal without a checked workspace role has {u.get("datasetUserAccessRight") or "access"} on the model')
@@ -399,6 +492,7 @@ def main(argv=None):
     if missing:
         sys.exit(f'missing environment: {", ".join(missing)}')
     allowed = parse_admins(os.environ.get('FABRIC_ADMIN_OBJECT_IDS'))
+    groups = parse_role_groups(os.environ.get('FABRIC_ROLE_GROUPS'))
     redact_logging()
     from azure.identity import ClientSecretCredential
     cred = ClientSecretCredential(os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET'])
@@ -420,21 +514,32 @@ def main(argv=None):
         upload(api, ws, lh, args.staging, run_id)
         run_notebook(api, ws, item_id(api, ws, 'Notebook', NOTEBOOK), run_id)
     if not args.skip_publish:
-        publish(cred, ws, ['SemanticModel', 'Report'])  # one call, so the report's byPath resolves to the model
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:   # FAB-007: role members written into a copy, never committed
+            publish(cred, ws, ['SemanticModel', 'Report'], stage_workspace(groups, Path(tmp) / 'workspace'))
     if not args.skip_load:
         for model in MODELS:
             refresh_model(api, ws, item_id(api, ws, 'SemanticModel', model))
     lock_lakehouse(api, ws, lh, apply=False)         # re-publishing must not have reset it
     names = check_workspace_roles(api, ws, allowed, sp)
-    models = [it['id'] for it in get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')]
+    found = get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')
+    models = [it['id'] for it in found]
+    if set(groups) - {it.get('displayName') for it in found}:   # before any grant: all or nothing
+        sys.exit('a model named in FABRIC_ROLE_GROUPS was not found after publishing')
+    model_groups = {}   # model item id -> the FAB-007 group ids allowed Read on it
+    for it in found:
+        g = groups.get(it.get('displayName'), {})
+        model_groups[it['id']] = {x['id'] for x in g.values()}
+        for x in g.values():
+            grant_model_read(api, ws, it['id'], x['id'])
     if not models:
         sys.exit('no semantic model found after publishing; refusing to skip the share check')
     reader = (os.environ.get('FABRIC_READER_OBJECT_ID') or '').strip().lower() or None
     if reader and not GUID.fullmatch(reader):
         sys.exit('FABRIC_READER_OBJECT_ID must be the reader app\'s object id (a GUID)')
-    check_item_access(api, ws, names, reader)
+    check_item_access(api, ws, names, reader, model_groups)
     for model in models:  # every model, not just Workforce; a report share grants Read on its model, so it shows here
-        check_model_shares(api, ws, model, names)
+        check_model_shares(api, ws, model, names, model_groups[model])
     print(f'done: run {run_id} is in the workspace')
 
 

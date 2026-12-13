@@ -51,6 +51,8 @@ def test_project_manager_never_sees_cost():
     pm = roles['project_manager']
     assert 'compensation' not in pm['classes']
     assert pm['hidden_columns'] == {'psa_fact_hours': ['cost_amount']}
+    # its key is employment class, which the role lacks, and a relationship would link hours to names through it
+    assert pm['hidden_tables'] == ['psa_dim_worker']
     text = (SM / 'roles/project_manager.tmdl').read_text()
     assert 'columnPermission cost_amount = none' in text
     # billing_admin has no scope in runs_project and no internal grant: it sees no PSA table at all
