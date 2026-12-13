@@ -660,8 +660,8 @@
    "format": "csv",
    "declared_rows": 4632,
    "actual_rows": 4632,
-   "declared_lines": 4690,
-   "actual_lines": 4690,
+   "declared_lines": 4633,
+   "actual_lines": 4633,
    "sha256_ok": true,
    "primary_key": [
     "table",
@@ -737,8 +737,8 @@
    "format": "json",
    "declared_rows": 56,
    "actual_rows": 56,
-   "declared_lines": 8620,
-   "actual_lines": 8620,
+   "declared_lines": 8621,
+   "actual_lines": 8621,
    "sha256_ok": true,
    "primary_key": [
     "table"

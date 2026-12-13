@@ -1,0 +1,6 @@
+expression 'DirectLake - WorkdayLakehouse' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/00000000-0000-0000-0000-00000000f001/00000000-0000-0000-0000-00000000f002", [HierarchicalNavigation=true])
+		in
+		    Source
+	lineageTag: ba6f91e5-c296-5fc7-a898-f506e1b4d27f

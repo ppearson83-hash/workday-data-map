@@ -1,0 +1,21 @@
+table,column,source,class,hidden,description
+psa_dim_project,project_id,psa.project.id,,true,Project key.
+psa_dim_project,project_code,psa.project.code,,false,Project reference code.
+psa_dim_project,project_name,psa.project.name,,false,Project name.
+psa_dim_project,company_id,psa.project.company_id,,true,Company that delivers the project.
+psa_dim_project,project_status,psa.project.status,,false,Project status.
+psa_dim_project,billing_type,psa.project.billing_type,,false,"How the project is billed, for example time and materials or fixed fee."
+psa_dim_project,start_date,psa.project.start_date,,false,Planned start date.
+psa_dim_project,end_date,psa.project.end_date,,false,Planned end date.
+psa_dim_project,budget_hours,psa.project.budget_hours,,false,Budgeted hours.
+psa_dim_worker,employment_id,core.employment.id,,true,Employment key.
+psa_dim_worker,preferred_name,core.person.preferred_name,,false,Name the person goes by.
+psa_fact_hours,project_id,psa.project_transaction.project_id,,true,Project the hours were booked to.
+psa_fact_hours,employment_id,psa.project_transaction.employment_id,,true,Person who booked the hours.
+psa_fact_hours,month_start,psa.project_transaction.txn_date,,false,First day of the month the hours fall in.
+psa_fact_hours,hours,psa.project_transaction.quantity,,false,Hours booked in the month.
+psa_fact_hours,billable_hours,psa.project_transaction.quantity,,false,Billable hours booked in the month.
+psa_fact_hours,cost_amount,psa.project_transaction.cost_amount,,false,The person's actual cost for those hours (compensation).
+psa_sec_scope,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
+psa_sec_scope,role_code,core.role_definition.code,,true,PSA role the row is granted under.
+psa_sec_scope,project_id,psa.project.id,,true,Project the viewer runs.

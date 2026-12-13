@@ -12,7 +12,7 @@
   },
   "fields": [
     { "name": "given_name", "type": "string", "required": true, "max_length": 100, "description": "The worker's legal given name." },
-    { "name": "family_name", "type": "string", "required": true, "max_length": 100, "description": "The worker's legal family name." },
+    { "name": "family_name", "type": "string", "required": true, "max_length": 100, "description": "Family name (surname) on the person's legal name record." },
     { "name": "preferred_name", "type": "string", "max_length": 200, "description": "The name the worker goes by. Defaults to the given and family names." },
     { "name": "work_email", "type": "string", "format": "email", "required": true, "max_length": 254, "description": "Work email address; must not belong to an existing person." },
     { "name": "job_profile_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the job profile, such as ENG." },

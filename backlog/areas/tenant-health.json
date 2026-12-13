@@ -120,7 +120,7 @@
     "TH-018"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-004",
@@ -429,7 +429,7 @@
     "TH-001"
    ],
    "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-012",
@@ -627,7 +627,7 @@
     "TH-011"
    ],
    "evidence": "checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-018",
@@ -725,7 +725,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-021",
@@ -860,7 +860,7 @@
     "TH-018"
    ],
    "evidence": "timeline/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-025",
@@ -885,7 +885,7 @@
    ],
    "depends_on": [],
    "evidence": "timeline/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-026",
@@ -961,7 +961,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-029",
@@ -985,7 +985,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-030",
@@ -1009,7 +1009,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-031",
@@ -1034,7 +1034,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-032",

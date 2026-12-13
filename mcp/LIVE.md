@@ -2,7 +2,7 @@
 
 > **Tenant Atlas (AI-040):** this server is also served at `/atlas/mcp`, with a route planner, stored tenant history and provenance on every result. Add that URL to Claude. See [ATLAS.md](ATLAS.md).
 
-`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
+`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## Hosting decision and its end conditions (FIN-025)
 
@@ -75,12 +75,14 @@ The server enforces these; nothing here depends on what the client chooses to sh
   - *The person, for their own sessions:* ask the assistant to "end this session" (`tenant_end_session`), or list them first with `tenant_sessions` and end another by `session_id` (for example one on a lost laptop). Sessions are matched to the person by the pseudonym of their Workday account.
   - *The client:* `POST /oauth/revoke` with `token=<access or refresh token>` (RFC 7009) ends that token's session. Whoever holds a token can end its session, nobody else's.
   - *The owner role* (Workday IDs in `AUDIT_READERS`): `tenant_sessions` with `all_people: true` lists every session; `tenant_end_session` with a `session_id` ends any of them. The id of the session behind a suspicious write is in its ledger record.
-  - *Everyone at once:* the owner rotates `LIVE_SEALING_KEY` (below).
+  - *Everyone at once:* the owner rotates `LIVE_SEALING_KEY` without keeping the old value ("Incident procedure" below).
 - **Fail closed.** A token with no session id, a session the registry does not know, or a registry that cannot be reached all mean the request is refused (401, or 503 while the registry is down). A sign-in that cannot be recorded gets no token.
 - **What the registry holds.** `LiveSessions` Durable Object (`worker/index.js`, binding `LIVE_SESSIONS`), one per tenant: session id, account pseudonym (or `unknown` when Workday cannot name the account), client name, scope, start, end, when and by whom it was ended (`self`, `same_account`, `owner` or `token`). No token, no name. Rows are cleared a day after the session's end. Each ending also logs one `audit: "session_ended"` line.
 - **Two secrets, two separate acts.**
   - *Rotate the Workday client secret* (developer console, then `WORKDAY_CLIENT_SECRET`): Workday stops honouring the old secret, so token refreshes with Workday need the new one. Tokens sealed by this server still open; nobody is signed out by this alone.
-  - *Rotate the sealing key* (`LIVE_SEALING_KEY`): every client registration, code, access token and refresh token from before stops opening at once, and everyone signs in again. The Workday client secret is untouched. Use this when a token or the key itself may have leaked.
+  - *Rotate the sealing key, keeping sign-ins* (AI-026): set the new value as `LIVE_SEALING_KEY` and the previous one as `LIVE_SEALING_KEY_OLD`. Every token is `v2<key id>-<data>`, where the key id is a hash naming the key it was sealed under, so the server opens each token under the right key. Existing sign-ins and client registrations keep working, and every token issued or refreshed from then on is sealed under the new key. Refresh tokens move over within 30 days; client registrations (the `client_id` Claude holds) stay under the old key until the connector is added again, so removing `LIVE_SEALING_KEY_OLD` later makes those clients register again. Use this for routine rotation.
+  - *Rotate the sealing key, signing everyone out*: set a new `LIVE_SEALING_KEY` and no `LIVE_SEALING_KEY_OLD`. Every client registration, code, access token and refresh token from before stops opening at once, and everyone signs in again. The Workday client secret is untouched. Use this when the key itself may have leaked.
+  - Tokens from before AI-026 carry no key id; they open under either key, so the first routine rotation signs nobody out either. Only the long-lived types (client registrations, access and refresh tokens, the Tenant health and Tenant connections session cookies) may lack the key id; codes, states and previews must carry it, so a token with its prefix stripped is never a second valid string. **Removing the no-key-id fallback:** once 30 days have passed since the deploy of AI-026, sign-ins and session cookies have all been reissued with a key id; client registrations last longer, so remove the fallback at the first rotation that signs everyone out, or after those clients have registered again.
 - **Not covered.** The Tenant health page (`/health`) keeps its own one-hour cookie session with read tools only; it is sealed with the same key but is not in the registry. The Tenant connections page's Authorise sign-in (`connections/README.md`) also returns on `/oauth/workday/callback`, with its own state type (`cstate`), and stores a refresh token for a connection, not a session here.
 
 ### Writes (SEC-024, AI-024)
@@ -129,6 +131,7 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 | Variable | Example |
 |---|---|
 | `LIVE_SEALING_KEY` | Worker Secret, **required**: 32 or more random characters made by the owner (e.g. `openssl rand -base64 48`), different from the Workday client secret. Seals every token (SEC-026). Without it `/live/mcp`, `/oauth/*` and `/health` answer 503 and say so. |
+| `LIVE_SEALING_KEY_OLD` | Worker Secret, optional (AI-026): the previous `LIVE_SEALING_KEY` during a rotation, so tokens sealed under it still open. Ignored when shorter than 32 characters or equal to the new key or the Workday client secret. Not set: a rotation signs everyone out. |
 | `WORKDAY_CLIENT_ID` | from the developer console API client |
 | `WORKDAY_CLIENT_SECRET` | from the developer console API client |
 | `WORKDAY_TENANT_URL` | `https://<host>.myworkday.com/<tenant>` |
@@ -154,7 +157,25 @@ Asking for write: a client gets `tenant.write` only by sending `scope=tenant.rea
 
 **Another tenant:** each connection offered on /connections has its own URL, `<site>/t/<connection id>/live/mcp`, with its own issuer and sign-in through that connection's API client (connections/README.md, CONN-003). Tokens from one URL do not open on another.
 
-To end one session, see "Sessions and scope". To sign everyone out, rotate `LIVE_SEALING_KEY`.
+To end one session, see "Sessions and scope". To sign everyone out, rotate `LIVE_SEALING_KEY` without `LIVE_SEALING_KEY_OLD`.
+
+## Incident procedure (AI-026)
+
+For a suspicious write, a leaked token, a lost laptop or a leaked key. Each step works on its own and none needs a deploy; Worker secrets and variables are changed by the owner in the Cloudflare dashboard (Workers, workday-data-map, Settings, Variables and Secrets), never by Claude.
+
+1. **Turn writes off.** Set the Worker variable `LIVE_WRITES` to `off`. From the next request the write tools vanish from `tools/list`, any write call is refused with `writes_switched_off` before Workday is called, and reads keep working. Turn it back by removing the variable.
+2. **End the sign-in involved.** Find its session id in the write ledger record (`session`) or with `tenant_sessions` (`all_people: true`, owner role), and end it with `tenant_end_session` and that `session_id`; or send its token to `POST /oauth/revoke`. Its access and refresh tokens are refused from the next tool call and refresh; every other sign-in keeps working.
+3. **Rotate the sealing key.** Routine, or when one token may have leaked and the session is already ended. **A routine rotation keeps every token working, leaked ones included: end the leaked session first (step 2).** Put the current value in `LIVE_SEALING_KEY_OLD` and a new random value (`openssl rand -base64 48`) in `LIVE_SEALING_KEY`. Sign-ins keep working and move to the new key as they refresh. If the key itself may have leaked: set the new `LIVE_SEALING_KEY` and delete `LIVE_SEALING_KEY_OLD`; everyone signs in again.
+4. **Workday side, if a Workday token may have leaked.** Rotate the API client secret in Workday and update `WORKDAY_CLIENT_SECRET`. That alone signs nobody out here; Workday refuses the old secret on the next refresh.
+5. **Record it.** Note what happened, the session ids and the steps taken in the project's decision log.
+
+**Drill run 2026-12-13** against the mocked Workday in `mcp/test/live.test.js` ("AI-026 drill"): with two write sign-ins, `LIVE_WRITES=off` refused a time-off write before any Workday call while reads answered 200; revoking one sign-in by its refresh token made its access token 401 and its refresh 400 while the other answered 200; rotating the key with `LIVE_SEALING_KEY_OLD` kept the other sign-in working and the ended one ended; rotating again without it made every token 401. The test runs on every pull request (`npm test` in the pipeline suite), so the drill is repeated with each change.
+
+## Release path and cost (AI-026)
+
+- **Tested before release.** `mcp/test/live.test.js` is part of `npm test`, which the pipeline suite runs on every pull request and every push to `main` (its paths cover the whole repository, `mcp/live.js`, `worker/` and the `/oauth` routes included). `deploy-cloudflare.yml` deploys only when the pipeline, engine, blueprint-schemas, e2e and redteam jobs pass, so a red live test blocks the release. A test in `live.test.js` checks that wiring.
+- **One Worker, not two.** On Cloudflare the static site, `/mcp`, `/live/mcp` and `/oauth/*` are one Worker, so a merge that changes only static files still uploads a new Worker version, built from the same `mcp/live.js`. The Vercel concern behind AI-026 (a static change redeploying the token path on a host that could not check it) is gone: there is one host, deployed only from `main` after CI. A separate Worker for the live endpoint would also be free (the Workers Free plan allows 100 Workers, with the same 100,000 requests a day shared across them), but `LIVE_SESSIONS`, `WRITE_LEDGER` and the rate-limit bindings would have to move with it and `/health`, `/connections` and `/atlas` share its sealing and sessions. That split is not done; it is worth doing only when the live endpoint needs a release cadence of its own.
+- **Cost.** Nothing. The endpoint, its Durable Objects (`LiveSessions`, `WriteLedger`) and the key rotation run on the Workers Free plan; the end conditions that would force a paid plan are under "Hosting decision" above.
 
 ### Moving to the separate sealing key (one time)
 
