@@ -1,0 +1,414 @@
+-- 0071: an employee asks for their pay information and gets a one-page statement, or a person's answer by a due
+-- date (HR-018, slice 1).
+--
+-- Before: the merit worksheet (0063) shows HR the pay gap by worker category, but nothing serves the individual's
+-- right under the EU pay transparency directive (2023/970, Art. 7): their own pay level and the average pay by sex
+-- for their category of work of equal value (HR-017), within two months of asking.
+--
+-- After:
+-- * me_pay_information_request(person default the caller, dry_run default true) is the request. It runs on the
+--   process rails: a request_pay_information process (bp_definition), a pay_information.requested event, and a
+--   pay_information.answered event naming who or what answered. Asked for anyone but the caller it returns nothing.
+-- * The statement: the caller's base pay as a yearly amount, the grade range and where the pay sits in it, the
+--   category, and the average pay of women and of men in that category on the as-of date, with the definition of
+--   pay used and the query the averages come from. No head counts are shown.
+-- * The averages are rpt_category_pay_by_sex(date): one documented query, run by the statement over everyone and by
+--   a reviewer with their own rights. Someone who reads pay and legal sex for the whole organisation gets the same
+--   figures as the statement.
+-- * When either sex in the category has fewer workers than core_suppression_min() (SEC-010; 5), or the pay, grade
+--   currency or category needed is missing, no average is given and nothing is said about why: the statement carries
+--   the caller's own figures, says a person in HR will answer and by when, and an HR partner gets a to-do in the
+--   inbox due on that date (hr_pay_information_answer). The reason for routing is kept where only HR reads it.
+-- * Every request has a due date pay_information_due_months (hr_event_setting; 2) after it was made.
+--   rpt_pay_information_open lists the open ones by days remaining, overdue first.
+-- * The same question again within pay_information_repeat_days (30) returns the earlier statement, so a string of
+--   requests cannot be differenced into one colleague's pay as people join and leave the category.
+-- * An agent session may preview the request (the dry run carries no pay) and nothing else: it never submits, reads
+--   a statement or answers one (SEC-002).
+--
+-- The statement and HR's written answer are pay data (class compensation) and sit in their own table, which core_app
+-- cannot select: the person reads their own through me_pay_information(), and HR never reads another's statement.
+-- The task, the process input and the events carry no figures, so HR-033's pay hiding has nothing to hide here.
+--
+-- Slice 2 (not here): progression criteria per category on the 'me' page, and the joint pay assessment case when a
+-- category's gap reaches the configured threshold.
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Settings: months to answer, and days within which a repeat returns the earlier statement.
+alter table hr_event_setting drop constraint hr_event_setting_key_check;
+alter table hr_event_setting add constraint hr_event_setting_key_check
+  check (key in ('payroll_cutoff_day', 'pay_change_review_pct', 'one_time_payment_review_pct', 'termination_notice_days',
+                 'pay_information_due_months', 'pay_information_repeat_days'));
+alter table hr_event_setting drop constraint hr_event_setting_value_check;
+alter table hr_event_setting add constraint hr_event_setting_value_check
+  check (case key when 'payroll_cutoff_day' then value between 1 and 31
+                  when 'pay_information_due_months' then value between 1 and 12
+                  else value between 0 and 1000 end);
+insert into hr_event_setting (key, value) values ('pay_information_due_months', 2), ('pay_information_repeat_days', 30);
+comment on column hr_event_setting.key is 'Setting name: payroll_cutoff_day, pay_change_review_pct, one_time_payment_review_pct, termination_notice_days, pay_information_due_months or pay_information_repeat_days.';
+comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; months from 1 to 12 for pay_information_due_months; a whole number from 0 to 1000 for the others (percentages for the two review limits, days for termination_notice_days and pay_information_repeat_days).';
+
+insert into bp_definition (bp_type, version, active, input_schema, steps) values
+  ('request_pay_information', 1, true,
+   '{"type":"object","required":["as_of","due_on"],"properties":{"as_of":{"type":"string","format":"date"},"due_on":{"type":"string","format":"date"}}}',
+   '[{"key":"statement","type":"system","handler":"me_pay_information_request"},{"key":"hr_answer","type":"todo","role":"hr_partner","condition":"not_answered_automatically"}]');
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- The documented query behind the averages. Runs with the caller's rights: a reader of pay and legal sex for
+-- everyone gets the organisation's figures; anyone else gets figures over the rows they may read, as in the other
+-- rpt views. The statement calls it from a definer function, so over everyone.
+create function rpt_category_pay_by_sex(p_on date default current_date)
+returns table (as_of date, category_code text, currency text, legal_sex text, workers int, average_annual_base_pay numeric)
+language sql stable security invoker as $$
+  select p_on, jc.category_code, h.pay_currency::text, s.legal_sex, count(*)::int, round(avg(h.annual_base_pay), 2)
+  from rpt_headcount_on(p_on) h
+  join job_profile_category jc on jc.job_profile_id = h.job_profile_id and jc.valid_during @> p_on
+  join person_statutory s on s.person_id = h.person_id
+  where h.status in ('active', 'on_leave') and h.annual_base_pay is not null and s.legal_sex in ('female', 'male')
+  group by jc.category_code, h.pay_currency, s.legal_sex
+$$;
+comment on function rpt_category_pay_by_sex(date) is
+  'HR-018: average base pay by legal sex for each worker category of equal value (HR-017) on a date. Pay is base pay only, as a yearly amount (rpt_annualise: the rate times its periods in a year; hourly rates times 2080 times FTE); variable pay and benefits in kind are not included. Counts employments that are active or on leave on the date, have base pay and a job profile in a category, and whose person has legal sex female or male recorded; one row per category, currency and sex. Runs with the caller''s rights. The pay information statement shows these averages (over everyone) when both sexes have at least core_suppression_min() workers.';
+
+-- ---------------------------------------------------------------------------------------------------------------
+create table pay_information_request (
+  id uuid primary key default gen_random_uuid(),
+  bp_instance_id uuid not null unique references bp_instance,
+  person_id uuid not null references person,
+  employment_id uuid not null references employment,
+  requested_at timestamptz not null default now(),
+  as_of date not null,
+  due_on date not null,
+  status text not null check (status in ('with_hr', 'answered')),
+  hr_task_id uuid references bp_task,
+  answered_at timestamptz,
+  answered_by_kind text check (answered_by_kind in ('automatic', 'person')),
+  answered_by_person_id uuid references person,
+  answer_event_id bigint references event_log,
+  check (due_on > as_of),
+  check ((status = 'answered') = (answered_at is not null and answered_by_kind is not null and answer_event_id is not null)),
+  check ((answered_by_kind = 'person') = (answered_by_person_id is not null)));
+create index pay_information_request_person on pay_information_request (person_id, requested_at desc);
+create unique index pay_information_request_one_open on pay_information_request (person_id) where status = 'with_hr';
+comment on table pay_information_request is 'HR-018 (owner: HR): one row per pay information request by an employee: when it was made, when the answer is due, and who or what answered. No pay figures. Written only by me_pay_information_request and hr_pay_information_answer.';
+comment on column pay_information_request.id is 'Surrogate key.';
+comment on column pay_information_request.bp_instance_id is 'The request_pay_information process.';
+comment on column pay_information_request.person_id is 'Who asked: always the signed-in person, about themselves.';
+comment on column pay_information_request.employment_id is 'Their primary employment when they asked.';
+comment on column pay_information_request.requested_at is 'When the request was made.';
+comment on column pay_information_request.as_of is 'The date the statement describes: the day of the request.';
+comment on column pay_information_request.due_on is 'The day by which it must be answered: the request date plus hr_event_setting pay_information_due_months.';
+comment on column pay_information_request.status is 'answered, or with_hr while a person in HR has it to answer.';
+comment on column pay_information_request.hr_task_id is 'The inbox to-do for HR, when the request was not answered automatically.';
+comment on column pay_information_request.answered_at is 'When it was answered in full.';
+comment on column pay_information_request.answered_by_kind is 'automatic (the statement function) or person (someone in HR).';
+comment on column pay_information_request.answered_by_person_id is 'The person in HR who answered; null for an automatic answer.';
+comment on column pay_information_request.answer_event_id is 'The pay_information.answered event.';
+
+create table pay_information_statement (
+  request_id uuid primary key references pay_information_request,
+  statement jsonb not null check (jsonb_typeof(statement) = 'object'),
+  category_code text,
+  routed_reason text check (routed_reason in ('small_cohort', 'no_base_pay', 'no_category')),
+  hr_answer text check (length(btrim(hr_answer)) between 20 and 4000));
+comment on table pay_information_statement is 'HR-018 (owner: HR): the statement given for a pay information request and HR''s written answer. Pay data: core_app cannot select it; the person reads their own through me_pay_information().';
+comment on column pay_information_statement.request_id is 'The request.';
+comment on column pay_information_statement.statement is 'The statement as given: own pay, grade range and position, category, averages by sex when shown, as-of date and the definition of pay. Class compensation.';
+comment on column pay_information_statement.category_code is 'The person''s worker category on the as-of date (worker_category.code), if any.';
+comment on column pay_information_statement.routed_reason is 'Why the averages were not given automatically (small_cohort, no_base_pay, no_category); null when they were. Shown to HR only, never to the person.';
+comment on column pay_information_statement.hr_answer is 'What the person in HR wrote in answer. Class compensation: it may quote pay.';
+
+alter table pay_information_request enable row level security;
+alter table pay_information_request force row level security;
+alter table pay_information_statement enable row level security;
+alter table pay_information_statement force row level security;
+revoke all on pay_information_request, pay_information_statement from public;
+grant select on pay_information_request to core_app;
+-- Your own requests; or, for an HR partner or HR admin, those of people whose employment record you may read.
+create policy pay_information_request_read on pay_information_request for select to core_app using (
+  person_id = core_person_id()
+  or ((select core_has_role('hr_partner') or core_has_role('hr_admin'))
+      and ((select core_reads_all('employment')) or person_id in (select core_readable_people('employment')))));
+
+-- Rows change only inside the two functions below (a marker for their transaction, never granted), and never in a
+-- load: a statement is something the system or a named person said on a day.
+create unlogged table pay_information_writing (xact bigint primary key);
+alter table pay_information_writing enable row level security;
+revoke all on pay_information_writing from public;
+comment on table pay_information_writing is 'HR-018: set by the pay information functions for their own transaction; the request and statement rows refuse any other writer.';
+comment on column pay_information_writing.xact is 'The transaction id.';
+
+create function pay_information_guard() returns trigger language plpgsql security definer as $$
+begin
+  if not exists (select 1 from pay_information_writing where xact = txid_current()) then
+    raise exception '%: written only by me_pay_information_request() and hr_pay_information_answer()', tg_table_name
+      using errcode = 'insufficient_privilege';
+  end if;
+  if tg_op = 'DELETE' then
+    raise exception '%: a request and its statement are kept', tg_table_name using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger pay_information_request_guard before insert or update or delete on pay_information_request
+  for each row execute function pay_information_guard();
+create trigger pay_information_statement_guard before insert or update or delete on pay_information_statement
+  for each row execute function pay_information_guard();
+
+-- The HR to-do is done only by answering: inbox_decide(task, 'done') alone would close the process with no answer.
+create function pay_information_task_guard() returns trigger language plpgsql security definer as $$
+begin
+  if new.status is distinct from old.status and new.status = 'done' and new.step_key = 'hr_answer'
+     and exists (select 1 from bp_instance i where i.id = new.bp_instance_id and i.bp_type = 'request_pay_information')
+     and not exists (select 1 from pay_information_request r where r.hr_task_id = new.id and r.status = 'answered') then
+    raise exception 'pay information: answer the request with hr_pay_information_answer(), which closes this task'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+create trigger bp_task_pay_information_answer before update of status on bp_task
+  for each row execute function pay_information_task_guard();
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- What the person sees of one of their requests. The same shape whether or not it went to HR, and no reason.
+create function pay_information_view(r pay_information_request) returns jsonb language sql stable security definer as $$
+  select s.statement || jsonb_build_object(
+    'request_id', r.id, 'status', r.status, 'requested_at', r.requested_at, 'as_of', r.as_of, 'due_on', r.due_on,
+    'answered_at', r.answered_at, 'answered_by', r.answered_by_kind,
+    'answered_by_name', (select p.preferred_name from person p where p.id = r.answered_by_person_id),
+    'hr_answer', s.hr_answer,
+    'averages_note', case when s.statement -> 'averages' <> 'null' then null
+                          when r.status = 'answered' then 'A person in HR answered this part: see hr_answer.'
+                          else format('A person in HR will answer this part by %s.', r.due_on) end)
+  from pay_information_statement s where s.request_id = r.id
+$$;
+comment on function pay_information_view(pay_information_request) is 'HR-018: one request as its person sees it: the statement, the due date, who or what answered, and HR''s written answer. Never the reason it went to HR.';
+
+create function pay_information_definition() returns text language sql immutable as $$
+  select 'Base pay only, as a yearly amount: the rate times its periods in a year (an hourly rate times 2080 hours '
+      || 'times FTE). Variable pay, one-time payments and benefits in kind are not included.'
+$$;
+comment on function pay_information_definition() is 'HR-018: the definition of pay the statement and rpt_category_pay_by_sex use, in words.';
+
+create function me_pay_information_request(p_person uuid default null, p_dry_run boolean default true) returns jsonb
+language plpgsql volatile security definer as $$
+declare
+  me uuid := core_person_id(); emp uuid; r pay_information_request; due date; today date := current_date;
+  own record; cat record; f_n int; f_avg numeric; m_n int; m_avg numeric; reason text; averages jsonb; stmt jsonb; inst uuid; ev bigint;
+  task uuid; hr record; who person;
+begin
+  if me is null then
+    raise exception 'me_pay_information_request: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  -- Someone else's statement: nothing, whoever asks and whether or not the person exists.
+  if p_person is not null and p_person <> me then
+    return null;
+  end if;
+  select e.id into emp from employment e where e.person_id = me and e.status in ('active', 'on_leave')
+  order by e.is_primary desc, e.hire_date limit 1;
+  if emp is null then
+    raise exception 'me_pay_information_request: you have no current employment' using errcode = 'invalid_parameter_value';
+  end if;
+  due := (today + make_interval(months => (select value from hr_event_setting where key = 'pay_information_due_months')))::date;
+  if coalesce(p_dry_run, true) then
+    return jsonb_build_object('dry_run', true, 'as_of', today, 'due_on', due, 'pay_definition', pay_information_definition(),
+      'summary', format('Ask for your pay information as of %s: your pay level, your grade range and where you sit in it, '
+                        'and the average pay of women and of men in your category of work. You get a statement at once; '
+                        'any part that needs a person is answered by %s.', today, due));
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'me_pay_information_request: an agent session can preview this request only; ask for it yourself on your own page'
+      using errcode = 'insufficient_privilege';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('pay_information:' || me));
+  -- One open request at a time, and a repeat soon after returns the earlier statement.
+  select * into r from pay_information_request x
+  where x.person_id = me
+    and (x.status = 'with_hr'
+         or x.requested_at > now() - make_interval(days => (select value from hr_event_setting where key = 'pay_information_repeat_days')))
+  order by x.requested_at desc limit 1;
+  if r.id is not null then
+    return pay_information_view(r) || jsonb_build_object('dry_run', false, 'repeated', true);
+  end if;
+
+  -- Own base pay today against its grade.
+  select c.amount, c.currency::text currency, c.frequency, rpt_annualise(c.amount, c.frequency, a.fte) annual, c.pay_grade,
+         g.currency::text grade_currency, rpt_annualise(g.min_amount, g.frequency) gmin, rpt_annualise(g.mid_amount, g.frequency) gmid,
+         rpt_annualise(g.max_amount, g.frequency) gmax
+    into own
+  from compensation c
+  left join assignment a on a.employment_id = c.employment_id and a.valid_during @> today and upper_inf(a.recorded_during)
+  left join pay_grade g on g.code = c.pay_grade
+  where c.employment_id = emp and c.component = 'base' and c.valid_during @> today and upper_inf(c.recorded_during);
+  select x.category_code code, x.category_name as name into cat from employment_category_as_of(today) x where x.employment_id = emp;
+  if own.annual is not null and cat.code is not null then
+    select q.workers, q.average_annual_base_pay into f_n, f_avg from rpt_category_pay_by_sex(today) q
+    where q.category_code = cat.code and q.currency = own.currency and q.legal_sex = 'female';
+    select q.workers, q.average_annual_base_pay into m_n, m_avg from rpt_category_pay_by_sex(today) q
+    where q.category_code = cat.code and q.currency = own.currency and q.legal_sex = 'male';
+  end if;
+  reason := case when own.annual is null then 'no_base_pay'
+                 when cat.code is null then 'no_category'
+                 when coalesce(f_n, 0) < core_suppression_min() or coalesce(m_n, 0) < core_suppression_min() then 'small_cohort' end;
+  if reason is null then
+    averages := jsonb_build_object('female', f_avg, 'male', m_avg, 'currency', own.currency,
+      'source', format('select legal_sex, average_annual_base_pay from rpt_category_pay_by_sex(date %L) where category_code = %L and currency = %L',
+                       today, cat.code, own.currency));
+  end if;
+  stmt := jsonb_build_object(
+    'title', 'Pay information statement', 'as_of', today, 'pay_definition', pay_information_definition(),
+    'pay', case when own.annual is not null then jsonb_build_object('annual_base_pay', own.annual, 'currency', own.currency,
+                                                                      'rate', own.amount, 'frequency', own.frequency) end,
+    'grade', case when own.pay_grade is not null and own.gmin is not null then jsonb_build_object(
+               'code', own.pay_grade, 'currency', own.grade_currency, 'min', own.gmin, 'mid', own.gmid, 'max', own.gmax,
+               'position_in_range', case when own.currency = own.grade_currency and own.gmax > own.gmin
+                                         then round((own.annual - own.gmin) / (own.gmax - own.gmin), 3) end,
+               'position_note', '0 is the grade minimum, 1 the maximum.') end,
+    'category', case when cat.code is not null then jsonb_build_object('code', cat.code, 'name', cat.name) end,
+    'averages', averages);
+
+  insert into pay_information_writing (xact) values (txid_current()) on conflict do nothing;
+  inst := inbox_start('request_pay_information', 'person', me, jsonb_build_object('as_of', today, 'due_on', due), today);
+  insert into pay_information_request (bp_instance_id, person_id, employment_id, as_of, due_on, status)
+  values (inst, me, emp, today, due, 'with_hr') returning * into r;
+  insert into pay_information_statement (request_id, statement, category_code, routed_reason)
+  values (r.id, stmt, cat.code, reason);
+  perform core_insert_event('pay_information.requested', 'person', me, today,
+            jsonb_build_object('request_id', r.id, 'as_of', today, 'due_on', due), null, null, null, inst, null, null, null);
+  if reason is null then
+    ev := core_insert_event('pay_information.answered', 'person', me, today,
+            jsonb_build_object('request_id', r.id, 'answered_by_kind', 'automatic', 'answered_by', 'me_pay_information_request (core 0071)',
+                               'answered_by_person_id', null, 'answered_at', now(), 'as_of', today, 'due_on', due,
+                               'averages_given', true),
+            null, null, null, inst, null, null, null);
+    update pay_information_request set status = 'answered', answered_at = now(), answered_by_kind = 'automatic', answer_event_id = ev
+    where id = r.id returning * into r;
+    update bp_instance set status = 'completed' where id = inst;
+  else
+    -- To an HR partner over the person (the HR owner when nobody holds the role), never the person themselves.
+    select * into hr from hr_role_approver('hr_partner', array(select core_person_orgs(me)), array[me]);
+    select * into who from person p where p.id = me;
+    insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, waiting_on, owning_role,
+                         due_at, fallback_reason)
+    values (inst, 'hr_answer', 'todo', hr.assignee_person_id, 'open',
+            format('Pay information request from %s (%s): answer by %s.', who.preferred_name, who.public_id, due),
+            'hr_partner', 'hr_partner', (due + 1)::timestamp at time zone 'UTC', hr.fallback_reason)
+    returning id into task;
+    update pay_information_request set hr_task_id = task where id = r.id returning * into r;
+  end if;
+  delete from pay_information_writing where xact = txid_current();
+  return pay_information_view(r) || jsonb_build_object('dry_run', false, 'repeated', false);
+end $$;
+comment on function me_pay_information_request(uuid, boolean) is
+  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category from rpt_category_pay_by_sex, with the as-of date and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() workers, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
+
+create function me_pay_information(p_person uuid default null) returns jsonb language plpgsql stable security definer as $$
+declare me uuid := core_person_id();
+begin
+  if me is null then
+    raise exception 'me_pay_information: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if p_person is not null and p_person <> me then
+    return null;
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'me_pay_information: an agent session cannot read a pay statement; open it yourself on your own page'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return (select coalesce(jsonb_agg(pay_information_view(r) order by r.requested_at desc), '[]')
+          from pay_information_request r where r.person_id = me);
+end $$;
+comment on function me_pay_information(uuid) is 'HR-018: the signed-in person''s own pay information requests, newest first, each with its statement, due date, who or what answered and HR''s answer. Null for anyone else; refused in an agent session.';
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- HR's side. May the caller answer this request: someone who may do its open to-do (the assignee or their delegate).
+create function pay_information_mine_to_answer(p_request uuid) returns pay_information_request
+language plpgsql stable security definer as $$
+declare r pay_information_request; me uuid := core_person_id();
+begin
+  if me is null then
+    raise exception 'pay information: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  select * into r from pay_information_request x where x.id = p_request;
+  -- A request that is not yours to answer looks the same as one that does not exist.
+  if r.id is null or r.status <> 'with_hr' or r.person_id = me or not (select a.allowed from inbox_access(r.hr_task_id, me) a) then
+    raise exception 'pay information: no open request % for you to answer', p_request using errcode = 'no_data_found';
+  end if;
+  return r;
+end $$;
+
+create function hr_pay_information_request(p_request uuid) returns jsonb language plpgsql stable security definer as $$
+declare r pay_information_request := pay_information_mine_to_answer(p_request); s pay_information_statement;
+begin
+  select * into s from pay_information_statement x where x.request_id = r.id;
+  return jsonb_build_object('request_id', r.id, 'person_id', r.person_id, 'requested_at', r.requested_at, 'as_of', r.as_of,
+    'due_on', r.due_on, 'days_remaining', r.due_on - current_date, 'overdue', current_date > r.due_on,
+    'not_answered_automatically_because', s.routed_reason, 'category_code', s.category_code,
+    'min_cohort', core_suppression_min(), 'pay_definition', pay_information_definition(),
+    'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L', r.as_of, s.category_code),
+    'note', 'The person already has their own pay, grade range and position. Run the query with your own rights (the read is logged) and '
+            'decide what can be said without letting one colleague''s pay be worked out; answer with hr_pay_information_answer().');
+end $$;
+comment on function hr_pay_information_request(uuid) is 'HR-018: for the person who holds its to-do: why a pay information request was not answered automatically, the category, the due date and the query to run. No pay figures.';
+
+create function hr_pay_information_answer(p_request uuid, p_answer text, p_dry_run boolean default true) returns jsonb
+language plpgsql volatile security definer as $$
+declare r pay_information_request := pay_information_mine_to_answer(p_request); me uuid := core_person_id(); ev bigint;
+begin
+  if length(btrim(coalesce(p_answer, ''))) not between 20 and 4000 then
+    raise exception 'hr_pay_information_answer: write the answer (20 to 4000 characters)' using errcode = 'invalid_parameter_value';
+  end if;
+  if coalesce(p_dry_run, true) then
+    return jsonb_build_object('ok', true, 'dry_run', true, 'request_id', r.id, 'due_on', r.due_on,
+      'summary', format('Answer the pay information request due %s. The person will read your answer on their own page.', r.due_on));
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'hr_pay_information_answer: an agent session can preview only; the person in HR answers' using errcode = 'insufficient_privilege';
+  end if;
+  insert into pay_information_writing (xact) values (txid_current()) on conflict do nothing;
+  update pay_information_statement set hr_answer = btrim(p_answer) where request_id = r.id;
+  ev := core_insert_event('pay_information.answered', 'person', r.person_id, current_date,
+          jsonb_build_object('request_id', r.id, 'answered_by_kind', 'person', 'answered_by_person_id', me,
+                             'answered_by', (select p.public_id from person p where p.id = me), 'answered_at', now(),
+                             'as_of', r.as_of, 'due_on', r.due_on, 'late', current_date > r.due_on),
+          null, null, null, r.bp_instance_id, null, null, null);
+  update pay_information_request set status = 'answered', answered_at = now(), answered_by_kind = 'person',
+                                     answered_by_person_id = me, answer_event_id = ev
+  where id = r.id;
+  delete from pay_information_writing where xact = txid_current();
+  -- Closes the to-do and, with it, the process (the inbox records who did it, and for whom when delegated).
+  perform inbox_decide(r.hr_task_id, 'done', null);
+  return jsonb_build_object('ok', true, 'dry_run', false, 'request_id', r.id, 'event_id', ev, 'answered_by', me,
+                            'late', current_date > r.due_on);
+end $$;
+comment on function hr_pay_information_answer(uuid, text, boolean) is 'HR-018: the person who holds its to-do answers a pay information request in writing (dry run by default). Writes the pay_information.answered event naming them, marks the request answered and closes the to-do. Never the requester, never an agent.';
+
+-- Open requests by days remaining, overdue first. Row security on pay_information_request applies to the reader.
+create view rpt_pay_information_open with (security_invoker = true) as
+select r.id as request_id, r.person_id, r.requested_at, r.as_of, r.due_on, r.due_on - current_date as days_remaining,
+       current_date > r.due_on as overdue, r.hr_task_id
+from pay_information_request r
+where r.status = 'with_hr'
+order by r.due_on, r.requested_at;
+comment on view rpt_pay_information_open is 'HR-018: pay information requests waiting for a person in HR, by days remaining (overdue first), for the requests the reader may see: their own, or as an HR partner or admin those of people whose employment they read.';
+comment on column rpt_pay_information_open.request_id is 'The request (pay_information_request.id).';
+comment on column rpt_pay_information_open.person_id is 'Who asked.';
+comment on column rpt_pay_information_open.requested_at is 'When they asked.';
+comment on column rpt_pay_information_open.as_of is 'The date the statement describes.';
+comment on column rpt_pay_information_open.due_on is 'The day by which it must be answered.';
+comment on column rpt_pay_information_open.days_remaining is 'Days until due_on; negative when overdue.';
+comment on column rpt_pay_information_open.overdue is 'True when today is past due_on.';
+comment on column rpt_pay_information_open.hr_task_id is 'The inbox to-do that holds it.';
+grant select on rpt_pay_information_open to core_app;
+
+do $$ declare f text; begin
+  foreach f in array array['rpt_category_pay_by_sex(date)', 'pay_information_guard()', 'pay_information_task_guard()',
+                           'pay_information_view(pay_information_request)', 'pay_information_definition()',
+                           'me_pay_information_request(uuid, boolean)', 'me_pay_information(uuid)',
+                           'pay_information_mine_to_answer(uuid)', 'hr_pay_information_request(uuid)',
+                           'hr_pay_information_answer(uuid, text, boolean)'] loop
+    execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
+    execute format('revoke execute on function %s from public', f);
+  end loop;
+end $$;
+grant execute on function rpt_category_pay_by_sex(date), pay_information_definition(), me_pay_information_request(uuid, boolean),
+  me_pay_information(uuid), hr_pay_information_request(uuid), hr_pay_information_answer(uuid, text, boolean) to core_app;

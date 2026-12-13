@@ -2307,3 +2307,22 @@ core,task_reassignment,reassigned_at,internal,HR-006 inbox task moved from a lea
 core,termination_reason,code,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,label,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,voluntary,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
+core,pay_information_request,id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,bp_instance_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,person_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,employment_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,requested_at,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,as_of,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,due_on,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,status,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,hr_task_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,answered_at,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,answered_by_kind,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,answered_by_person_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_request,answer_event_id,employment,HR-018 pay information request: who asked and when it is due or was answered; no pay figures.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_statement,request_id,employment,HR-018 statement given for a pay information request; read only by its person through me_pay_information().,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_statement,statement,compensation,HR-018 statement given for a pay information request; read only by its person through me_pay_information().,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_statement,category_code,employment,HR-018 statement given for a pay information request; read only by its person through me_pay_information().,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_statement,routed_reason,internal,HR-018 why a request was not answered automatically; shown to HR only.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_statement,hr_answer,compensation,HR-018 statement given for a pay information request; read only by its person through me_pay_information().,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_writing,xact,internal,HR-018 transaction marker for pay information writes; no personal data.,blueprint/core/migrations/0071_pay_information_request.sql
