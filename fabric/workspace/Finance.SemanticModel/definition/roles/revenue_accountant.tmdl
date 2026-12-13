@@ -10,6 +10,6 @@ role revenue_accountant
 
 	tablePermission fin_fact_trial_balance = [company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = "revenue_accountant", ISBLANK ( fin_sec_scope[cost_center_id] ) )
 
-	tablePermission fin_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission fin_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "revenue_accountant"
 
 	annotation ClassesVisible = internal,public
