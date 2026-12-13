@@ -77,3 +77,33 @@ test('an employee sees their own page, changes their phone and their pay account
   expect(actor).toBe(me);
   await ctx.close();
 });
+
+// SEC-011: "My data" lists the stores that hold the signed-in person's rows, and the download is their own record.
+test('an employee sees and downloads everything held about them, and nobody else', async ({ browser }) => {
+  const [{ id: me }] = await admin("select id from person where public_id = 'P-000045'");
+  const ctx = await browser.newContext({ viewport: PHONE });
+  const page = await ctx.newPage();
+  await page.goto('/sign-in');
+  await page.getByLabel('Work email').fill(EMAIL);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await page.getByRole('link', { name: 'See everything held about me' }).click();
+  await expect(page.getByRole('heading', { name: 'My data', level: 1 })).toBeVisible();
+  await expect(page.locator('[data-store="public.employment"]')).toContainText('1 row');
+  await expect(page.locator('[data-store="event_log"]').first()).toBeVisible();
+  await noHorizontalScroll(page);
+  const r = await page.request.get('/me/data.json');
+  expect(r.headers()['content-disposition']).toContain('attachment');
+  const d = await r.json();
+  expect(d.subject_person_id).toBe(me);
+  expect(d.person.id).toBe(me);
+  expect(d.gaps).toEqual([]);
+  // The route takes no person: a query string changes nothing.
+  expect((await (await page.request.get('/me/data.json?person=00000000-0000-0000-0000-000000000000')).json()).subject_person_id).toBe(me);
+  await ctx.close();
+  // Signed out, there is no page.
+  const anon = await browser.newContext();
+  const res = await anon.request.get('/me/data.json', { maxRedirects: 0 });
+  expect(res.status()).not.toBe(200);
+  await anon.close();
+});
