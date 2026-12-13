@@ -44,6 +44,18 @@ values ('entra_id', 'https://<project ref>.supabase.co/auth/v1', 'authenticated'
   directory's own enforcement (conditional access, 2-step verification) and should be a recorded decision; the
   stricter choice is a second factor at the broker (`totp`).
 
+## Accounts follow HR events (core migration 0076)
+
+| Rule | Where | Test |
+|---|---|---|
+| A completed hire creates the directory account; a job change updates it; a termination disables it from the day after the last day | outbox topics `provision.account`, `provision.account_update`, `provision.account_close`; `blueprint/core/jobs/directory_sync.py` | `blueprint/core/tests/test_directory_sync.py` (timed) |
+| The handler is the integration engine's SCIM example, 12 of 12 fields resolved, not a second connector | `core_directory_extract()` holds `engine/examples/scim/out/blueprint/extract.sql`; the engine renders and validates each User; an unsigned mapping sends nothing | same, and `engine/tests/test_blueprint.py` |
+| Every call is on the outbox row with its result; a failed call is retried, then listed with its error, and never touches the HR event | `outbox.result`, `core_integration_failures()` | same |
+| The reconciliation lists active accounts with no active employment and active employments with no account | `directory_account`, `core_directory_reconciliation()` | same (empty after a full sync of the demo data; a seeded orphan and a seeded worker with no account are both listed) |
+
+The directory in those tests is a small SCIM server inside the test process. The job, its settings and its service
+account are in `blueprint/core/jobs/README.md`.
+
 ## What stays outside the repository
 
 1. **The provider itself.** Registering the application in Entra ID or Google Workspace, requiring a second factor
@@ -61,6 +73,14 @@ values ('entra_id', 'https://<project ref>.supabase.co/auth/v1', 'authenticated'
    sessions should be ended there as well.
 5. **Admin sign-in to the hosting provider** (the Supabase dashboard, the database owner's login) is not a token
    session and is not covered here: `environment_gate.admin_mfa_reviewed_on` (SEC-014) records its review.
-6. **Proof against a live tenant.** The acceptance criterion "a user without MFA cannot obtain a session" is met here
+6. **The SCIM endpoint and its schedule.** The handler speaks plain SCIM 2.0 `/Users` (find by `externalId`, `POST`,
+   `PUT`) with a provisioning token. Whether the customer's directory accepts that for its own users has to be
+   checked with their identity team before go-live, and has not been checked here: Entra ID's SCIM support is mainly
+   for provisioning out to applications and its inbound provisioning API takes SCIM bulk requests, and Google
+   Workspace manages users through its own Directory API. Where the directory does not take these calls, the choices
+   are an identity product in front of it that does, or a second transport for the same engine mapping. Nothing in
+   this repository schedules the job, the committed engine example is unsigned (INT-015), and a pre-hire gets an
+   account on the hire date, not before.
+7. **Proof against a live tenant.** The acceptance criterion "a user without MFA cannot obtain a session" is met here
    as "a token without a second factor is not a session". Whether the provider issues such a token at all has to be
    checked in the customer's tenant.

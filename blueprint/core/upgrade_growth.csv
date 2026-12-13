@@ -65,3 +65,6 @@ migration,table,reason
 0067_person_erasure.sql,sensitivity_register,SEC-011 registers audit_salt, erasure_register, audit_erasure and audit_chain.personal_digest (internal)
 0075_sign_in_policy.sql,sensitivity_register,SEC-016 registers session_revocation (internal; person_id)
 0075_sign_in_policy.sql,catalog_column_class,SEC-016 register rows (identity_provider and session_revocation) loaded by the policy file migrate.sh applies
+0076_directory_sync.sql,autonomy_command,HR-009 job/sync_directory (security/autonomy policy loaded by migrate.sh)
+0076_directory_sync.sql,autonomy_rule,HR-009 R-DIRECTORY-001 (security/autonomy policy loaded by migrate.sh)
+0076_directory_sync.sql,catalog_column_class,HR-009 register rows (directory_account and outbox.result) loaded by the policy file migrate.sh applies
