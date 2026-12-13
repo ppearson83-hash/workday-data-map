@@ -10,9 +10,11 @@
 // The trace holds metadata only. Prompts, responses, tool arguments and tool results are never passed to the
 // database, and the core refuses anything but identifiers in the trace's text columns, so a special-category
 // answer in a prompt cannot reach the trace store.
-// session is { person_id, via_agent } from the sign-in, as for the act engine.
+// session is { person_id, via_agent } from the sign-in, as for the act engine, with token: the claims of the token the
+// layer that signed the person in verified (claims.mjs). The database's sign-in policy (SEC-016) reads them.
 
 import crypto from 'node:crypto';
+import { claimsOfSession } from './claims.mjs';
 
 export class BudgetExceeded extends Error {
   constructor(message) { super(message); this.name = 'BudgetExceeded'; this.code = 'MODEL_BUDGET_EXCEEDED'; }
@@ -49,7 +51,7 @@ export async function asSession(db, session, fn) {
   const auth = (await db.query(`select auth_user_id as a from person where id = $1`, [session.person_id])).rows[0]?.a;
   if (!auth) throw new Error(`person ${session.person_id} has no sign-in (auth_user_id)`);
   return db.transaction(async (tx) => {
-    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: auth, via_agent: session.via_agent })]);
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claimsOfSession(auth, session))]);
     await tx.exec('set local role core_app');   // the application's grants, as in production
     return fn(tx);
   });

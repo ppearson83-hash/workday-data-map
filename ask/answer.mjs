@@ -23,6 +23,7 @@
 // is added when SEC-050's function exists (see ask/README.md).
 import { extractSql } from '../nl2sql/guard.mjs';
 import { route } from '../ai/router.mjs';
+import { sessionClaims } from '../mcp/act/claims.mjs';
 
 /** The views a question may read, with the column that dates each row (null: read live, today's figures). */
 export const VIEWS = {
@@ -152,21 +153,24 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
 }
 
 /**
- * Run fn(tx) as the person: their sign-in claims and the core_app role, with a time limit. Not a read-only
+ * Run fn(tx) as the person: their sign-in claims and the core_app role, with a time limit. `token` is the claims of
+ * the token the calling layer verified (mcp/act/claims.mjs forwards iss, aud, amr and the sign-in time: the
+ * database's sign-in policy, SEC-016, reads them); a caller with none is a development harness. Not a read-only
  * transaction: SEC-008 logs every read of pay and other sensitive data in the same transaction. The guard keeps the
  * statement to one SELECT with no writing function, and core_app's grants and row security decide the rest.
  */
 /** The question as a claims value: no NUL (jsonb refuses \u0000) and cut by code point, so no emoji is split in two. */
 const cleanPurpose = (q) => Array.from(String(q).replace(/\u0000/g, '').replace(/[\uD800-\uDFFF]/gu, '')).slice(0, 200).join('');
 
-export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null } = {}) {
+export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null, token = null, signed_in_at = null } = {}) {
   if (login != null && !/^[a-z_][a-z0-9_]*$/.test(login)) throw new Error('login must be a plain role name');
   return db.transaction(async (tx) => {
     const sub = (await tx.query('select auth_user_id from person where id = $1', [person_id])).rows[0]?.auth_user_id;
     if (!sub) throw new Error('that person has no sign-in');
     // An agent asking on the person's behalf says so: the SEC-010 wall and rpt_aggregate suppression key off it.
     await tx.query("select set_config('request.jwt.claims', $1, true)",
-      [JSON.stringify({ sub, channel: 'ai-009', ...(purpose ? { purpose: cleanPurpose(purpose) } : {}), ...(via_agent ? { via_agent, task } : {}) })]);
+      [JSON.stringify(sessionClaims(sub, { token, signed_in_at, via_agent,
+        extra: { channel: 'ai-009', ...(purpose ? { purpose: cleanPurpose(purpose) } : {}), ...(via_agent ? { task } : {}) } }))]);
     // Production connects as a non-superuser login, so session_user checks (core_writer_kind, pg_has_role) never see
     // an owner; the PGlite test database has only its default user.
     if (login) await tx.exec(`set local session authorization ${login}`);
@@ -286,7 +290,7 @@ export async function readsOf(db, sql) {
  * Answer a question as the person. Give `sql` (saved or written by the person) or `model`, an async function taking
  * { system, user } and returning the reply text; the model is used only when the text_to_sql class has a tier.
  */
-export async function answer(db, { person_id, question, sql = null, model = null, config, env, login = null, via_agent = null, task = null } = {}) {
+export async function answer(db, { person_id, question, sql = null, model = null, config, env, login = null, via_agent = null, task = null, token = null, signed_in_at = null } = {}) {
   let route_ = null;
   if (sql == null) {
     route_ = route('text_to_sql', { config, env });
@@ -334,7 +338,7 @@ export async function answer(db, { person_id, question, sql = null, model = null
       dates[f] ??= callDate(g.sql, f) ?? (await tx.query('select current_date as d')).rows[0].d;
     }
     return { rows: r.rows, columns: r.fields.map((f) => f.name), visible, dates };
-  }, { login, via_agent, task, purpose: question }).catch((e) => ({ error: e.message }));
+  }, { login, via_agent, task, purpose: question, token, signed_in_at }).catch((e) => ({ error: e.message }));
   // rpt_aggregate's own refusals (a filter or a second dimension for a suppressed reader, the daily budget) are
   // answers to show as they are, never to retry another way.
   if (run.error && /^rpt_aggregate: /.test(run.error))

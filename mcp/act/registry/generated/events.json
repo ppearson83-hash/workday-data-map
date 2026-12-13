@@ -1926,9 +1926,7 @@
         "audience": "api://hr-core.invalid",
         "broker_provider": null,
         "mfa_methods": [
-          "mfa",
-          "otp",
-          "hwk"
+          "mfa"
         ],
         "updated_at": "2026-12-13T09:00:00Z"
       },

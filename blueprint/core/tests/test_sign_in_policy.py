@@ -228,8 +228,42 @@ def test_one_provider_written_by_the_owner_only_and_every_change_is_an_event(w, 
     w.sql("update identity_provider set mfa_methods = array['mfa', 'hwk'];")
     e = json.loads(w.val("select row_to_json(e) from event_log e where event_type = 'sign_in.policy_changed' order by id desc limit 1"))
     assert int(w.val("select count(*) from event_log where event_type = 'sign_in.policy_changed'")) == n + 1
-    assert e['actor_service'] == 'owner' and e['previous']['mfa_methods'] == ['mfa', 'otp', 'hwk'] and e['payload']['mfa_methods'] == ['mfa', 'hwk']
+    assert e['actor_service'] == 'owner' and e['previous']['mfa_methods'] == ['mfa'] and e['payload']['mfa_methods'] == ['mfa', 'hwk']
     w.nobody(w.claims(44, amr=('otp',)), 'mfa')
+
+
+def test_a_one_time_code_or_a_key_alone_is_one_factor_however_it_is_listed(w, policy):
+    # The default is mfa alone: the issuer's own statement that more than one factor was used.
+    assert w.val('select mfa_methods from identity_provider') == '{mfa}'
+    assert w.who(w.claims(44, amr=('mfa',))) == pid(44)
+    for amr in (('otp',), ('hwk',), ('pwd', 'otp'), ('pwd', 'hwk')):
+        w.nobody(w.claims(44, amr=amr), 'mfa')
+    # Listed, a one-time code or a hardware key still counts only beside a different kind of factor.
+    assert provider(w, mfa_methods="array['mfa', 'otp', 'hwk']").returncode == 0
+    now = int(time.time())
+    for amr in (('otp',), ('hwk',), ('otp', 'hwk'), ('otp', 'otp'), ('sms', 'otp'), ('otp', 'token_refresh'), ('otp', 'magiclink')):
+        w.nobody(w.claims(44, amr=amr), 'mfa')
+    # Supabase's email or phone code sign-in: one otp entry, and a refresh adds bookkeeping, not a factor.
+    w.nobody({**w.claims(44), 'amr': [{'method': 'otp', 'timestamp': now}]}, 'mfa')
+    w.nobody({**w.claims(44), 'amr': [{'method': 'otp', 'timestamp': now}, {'method': 'token_refresh', 'timestamp': now}]}, 'mfa')
+    for amr in (('pwd', 'otp'), ('pwd', 'hwk'), ('fpt', 'hwk'), ('otp', 'mfa')):
+        assert w.who(w.claims(44, amr=amr)) == pid(44), amr
+    assert w.who({**w.claims(44), 'amr': [{'method': 'password', 'timestamp': now}, {'method': 'otp', 'timestamp': now}]}) == pid(44)
+
+
+def test_a_token_needs_a_sign_in_time_under_a_policy_and_an_absurd_one_is_none(w, policy):
+    good = w.claims(44)
+    timeless = {k: v for k, v in good.items() if k != 'iat'}
+    w.nobody(timeless, 'sign_in_time')
+    assert w.who({**timeless, 'auth_time': int(time.time())}) == pid(44)
+    # A number that is no date is no sign-in time: refused, and never an error inside a row policy.
+    for absurd in (1e300, 99999999999999999999, 253402300800, -1, -1e30):
+        w.nobody({**timeless, 'auth_time': absurd}, 'sign_in_time')
+        w.nobody({**timeless, 'iat': absurd}, 'sign_in_time')
+        w.nobody({**timeless, 'amr': [{'method': 'mfa', 'timestamp': absurd}]}, 'sign_in_time')
+    for odd in ('"yesterday"', 'null', '[1]', '{"a": 1}', 'true'):
+        assert w.val(f"""select coalesce(core_token_signed_in_at('{{"auth_time": {odd}}}')::text, 'none')""") == 'none'
+    assert w.val("""select core_token_signed_in_at('{"iat": 0}') = 'epoch'""") == 't'
 
 
 def test_service_accounts_and_owner_sessions_are_untouched(w, policy):
@@ -273,7 +307,7 @@ def test_a_termination_ends_the_leavers_sessions_and_agent_tokens_the_same_day(w
     # A refreshed token keeps its sign-in time (auth_time), so a new iat does not bring the session back; a token
     # that says no time at all is refused too.
     w.nobody({**token, 'iat': int(time.time()) + 5, 'auth_time': int(signed_in)}, 'revoked')
-    w.nobody({k: v for k, v in token.items() if k != 'iat'}, 'revoked')
+    w.nobody({k: v for k, v in token.items() if k != 'iat'}, 'sign_in_time')
     # Nobody else is touched.
     assert w.who(w.claims(44, at=signed_in)) == pid(44)
     # The record cannot be edited away.
@@ -390,3 +424,78 @@ def test_a_delegated_approval_is_time_boxed_recorded_and_inside_segregation_of_d
     assert w.val(f"select decided_by || ' ' || on_behalf_of_person_id || ' ' || delegation_id from bp_task where id = '{task}'") == f'{delegate} {owner} {d}'
     e = json.loads(w.val(f"select payload from event_log where event_type = 'bp_task.decided' and bp_instance_id = '{inst}' order by id desc limit 1"))
     assert e['decided_by'] == delegate and e['on_behalf_of'] == owner and str(e['delegation_id']) == d
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Revocation is never for ever: a rehire lifts a termination's, and a token that says no sign-in time (no provider
+# row: the repository's own servers and demo apps before they forward one) is not locked out for good.
+
+def terminate(w, n, last_day):
+    inst = json.loads(w.last(w.token(w.claims(7), f"""select hr_event('termination',
+      '{json.dumps({'employment_id': emp(n), 'last_day': last_day, 'reason_code': 'resignation', 'notice_given_on': day(-40)})}'::jsonb, false, null);""")))['bp_instance_id']
+    approve(w, inst)
+
+
+def test_a_rehire_lifts_a_terminations_revocation_and_a_pending_rehire_does_not_stop_it(w):
+    sub = w.val(f"select auth_user_id from person where id = '{pid(48)}'")
+    bare = {'sub': sub}                                  # what mcp/act, ask and the demo apps sent before SEC-016
+    old = {'sub': sub, 'iat': int(time.time()) - 3600}
+    assert w.who(bare) == pid(48) and w.who(old) == pid(48)
+    # A rehire is already agreed for next month (pre_hire). It is not a running job: the sessions still end.
+    w.sql(f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
+      values ('{uid('employment', 9048)}', '{pid(48)}', 'W09048', 'employee', 'pre_hire', current_date + 30, false);""")
+    terminate(w, 48, day(-1))
+    assert w.val(f"select count(*) from session_revocation where person_id = '{pid(48)}' and reason = 'termination'") == '1'
+    w.nobody(bare, 'revoked')
+    w.nobody(old, 'revoked')
+    w.nobody({**bare, 'via_agent': 'helper'}, 'revoked')
+    assert w.who(sub, setting='request.jwt.claim.sub') == 'nobody'
+    assert w.who({'sub': sub, 'iat': int(time.time()) + 2}) == pid(48)       # a fresh sign-in, as before
+    # The rehire starts: the person is a worker again, and the old revocation refuses nothing, with or without a time.
+    w.sql(f"""begin; set local session_replication_role = replica;
+      update employment set status = 'active', hire_date = current_date where id = '{uid('employment', 9048)}';
+      delete from employment_status where employment_id = '{uid('employment', 9048)}';
+      insert into employment_status (employment_id, status, valid_during)
+      values ('{uid('employment', 9048)}', 'active', daterange(current_date, null)); commit;""")
+    assert w.who(bare) == pid(48) and w.who(old) == pid(48)
+    assert w.who(sub, setting='request.jwt.claim.sub') == pid(48)
+    assert provider(w).returncode == 0
+    try:
+        assert w.who(w.claims(48, at=time.time() - 3600)) == pid(48)
+        assert w.who(w.claims(48)) == pid(48)
+    finally:
+        w.sql('delete from identity_provider;')
+    # The record of the termination's revocation is still there.
+    assert w.val(f"select count(*) from session_revocation where person_id = '{pid(48)}'") == '1'
+
+
+def test_without_a_provider_a_token_with_no_sign_in_time_is_not_revoked_for_ever(w):
+    sub = w.val(f"select auth_user_id from person where id = '{pid(42)}'")
+    bare = {'sub': sub}
+    ev = w.val("select max(id) from event_log where event_type = 'session.revoked'")
+    # A security revocation two days old: a token signed in before it is refused; one that says no time is not.
+    w.sql(f"""insert into session_revocation (person_id, revoked_at, reason, event_id)
+      values ('{pid(42)}', now() - interval '2 days', 'security', {ev});""")
+    w.nobody({'sub': sub, 'iat': int(time.time()) - 3 * 86400}, 'revoked')
+    assert w.who(bare) == pid(42)
+    assert w.who({'sub': sub, 'iat': int(time.time()) - 3600}) == pid(42)
+    # Revoked just now: the token with no time is refused too (for a day), and a fresh sign-in works.
+    r = w.token(w.claims(10), f"select core_revoke_sessions('{pid(42)}', 'phone lost on a train');")
+    assert r.returncode == 0, r.stderr
+    w.nobody(bare, 'revoked')
+    w.nobody({'sub': sub, 'iat': int(time.time()) - 3600}, 'revoked')
+    assert w.who({'sub': sub, 'iat': int(time.time()) + 2}) == pid(42)
+    # A job does not lift a security revocation (42 is at work throughout).
+    assert w.val(f"select status from employment where id = '{emp(42)}'") == 'active'
+    # An absurd time is no time, and never an error.
+    w.nobody({'sub': sub, 'iat': 1e300}, 'revoked')
+
+
+def test_the_day_after_the_last_day_is_utc_whatever_the_session_says(w):
+    for tz in ('Pacific/Kiritimati', 'Pacific/Niue'):
+        n = {'Pacific/Kiritimati': 49, 'Pacific/Niue': 50}[tz]
+        w.sql(f"""set timezone = '{tz}';
+          insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
+          values ('worker.terminated', 'employment', '{emp(n)}', current_date, '{{"last_day": "{day(30)}", "reason": "end_of_contract"}}', 'seed');""")
+        assert w.val(f"""select (revoked_at = timestamp '{day(31)} 00:00' at time zone 'UTC')::text
+                         from session_revocation where person_id = '{pid(n)}'""") == 'true', tz
