@@ -2,9 +2,11 @@
 //   node mcp/misslog.mjs report <log.jsonl>             counts by tool and normalised query: calls, empty, errors, deepest page
 //   node mcp/misslog.mjs draft <log.jsonl> [--top 20]    writes the top misses as draft golden cases (evals/golden/drafts/miss_log.jsonl)
 // Input: the map_mcp log lines with miss_log=1 (Workers Logs, exported). The miss log is off unless MCP_MISS_LOG=on.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { QUERY_ARG } from './server.js';
 
 export function report(lines) {
   const by = new Map();
@@ -25,9 +27,10 @@ export function report(lines) {
 // Draft cases in the evals/golden/cases.jsonl format: origin miss_log, draft true, no expected answer yet, so evals/run.mjs
 // does not score them until a person fills in expect and justified_by and moves them into cases.jsonl.
 export function drafts(rep, top = 20) {
-  return rep.misses.slice(0, top).map((r, i) => ({
-    id: `MISS-${String(i + 1).padStart(3, '0')}`, module: 'cross', question: `(from miss log) ${r.tool}: "${r.q}"`, origin: 'miss_log', draft: true,
-    expect: [], plan: [[r.tool, { [r.tool === 'find_object' ? 'query' : r.tool === 'trace_chain' ? 'start' : 'target']: r.q }]],
+  // The id is a hash of tool and query, so the same miss keeps its id across runs and two misses never share one.
+  return rep.misses.slice(0, top).map(r => ({
+    id: `MISS-${createHash('sha256').update(`${r.tool}\u0000${r.q}`).digest('hex').slice(0, 8)}`, module: 'cross', question: `(from miss log) ${r.tool}: "${r.q}"`, origin: 'miss_log', draft: true,
+    expect: [], plan: [[r.tool, { [QUERY_ARG[r.tool]]: r.q }]],
     justified_by: null, miss: { tool: r.tool, q: r.q, empty: r.empty, errors: r.errors, calls: r.calls },
   }));
 }
@@ -40,10 +43,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const rep = report(readLines(file));
   if (cmd === 'report') console.log(JSON.stringify({ calls: rep.calls, misses: rep.misses, deep_paging: rep.by_query.filter(r => r.pages > 0) }, null, 2));
   else {
-    const top = Number(rest[rest.indexOf('--top') + 1]) || 20;
-    const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'evals', 'golden', 'drafts', 'miss_log.jsonl');
+    const ti = rest.indexOf('--top'), top = ti >= 0 && Number.isInteger(Number(rest[ti + 1])) ? Number(rest[ti + 1]) : 20;
+    const golden = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'evals', 'golden');
+    const out = path.join(golden, 'drafts', 'miss_log.jsonl');
     mkdirSync(path.dirname(out), { recursive: true });
-    writeFileSync(out, drafts(rep, top).map(d => JSON.stringify(d)).join('\n') + '\n');
-    console.log(`wrote ${drafts(rep, top).length} draft cases to ${path.relative(process.cwd(), out)} (not scored until a person sets expect)`);
+    // Append only: drafts someone is filling in, and cases already moved into cases.jsonl, are never written again.
+    const have = new Set([...(existsSync(out) ? readLines(out) : []), ...readLines(path.join(golden, 'cases.jsonl'))].map(c => c?.id));
+    const fresh = drafts(rep, top).filter(d => !have.has(d.id));
+    if (fresh.length) appendFileSync(out, fresh.map(d => JSON.stringify(d)).join('\n') + '\n');
+    console.log(`added ${fresh.length} draft cases to ${path.relative(process.cwd(), out)} (not scored until a person sets expect)`);
   }
 }

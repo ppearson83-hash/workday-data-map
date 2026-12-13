@@ -185,7 +185,7 @@ export default {
         const limited = request.method === 'POST' && await sharedLimited(env, ip);
         // AI-019: MCP_MISS_LOG=on adds the normalised query, outcome and paging offset to the line (off until the owner decides).
         const out = handleHttp({ method: request.method, body, ip, limited, missLog: env.MCP_MISS_LOG === 'on' });
-        console.log(JSON.stringify(out.log)); // per-tool counts; no address, arguments or raw query text (mcp/README.md)
+        console.log(JSON.stringify(out.log)); // per-tool counts; no address or arguments; the normalised query only when the miss log is on (mcp/README.md)
         return send(out, request.method);
       }
       if (p === '/api/nl2sql') {

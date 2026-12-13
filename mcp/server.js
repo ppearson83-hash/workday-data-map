@@ -513,7 +513,8 @@ function validate(tool, a) {
   }
 }
 
-export function callTool(name, args = {}, m = loadMap()) {
+// opts.structured: the envelope also goes out as structuredContent (the /mcp handler), so the page budget counts it twice.
+export function callTool(name, args = {}, m = loadMap(), opts = {}) {
   const tool = TOOLS.find(t => t.name === name);
   if (!tool) throw new ToolError(`Unknown tool "${name}".`);
   validate(tool, args);
@@ -534,12 +535,13 @@ export function callTool(name, args = {}, m = loadMap()) {
   const untrusted = [...new Set([...subjKeys, ...rows.flatMap(r => Object.keys(r))].filter(k => k.startsWith('untrusted_')))];
   const env = { tool: name, map_version: m.version, subject: subject ? { ...subject, map_version: m.version } : null, total: rows.length, offset, returned: 0, next_cursor: null, size_limit_bytes: SIZE_LIMIT_BYTES, untrusted_fields: untrusted, notice: untrusted.length ? UNTRUSTED_NOTICE : undefined, rows: [] };
   // Budget in bytes as the row will appear on the wire: UTF-8, JSON-escaped inside the JSON-RPC text field.
-  // AI-019: the envelope goes out twice, as the text item (JSON-escaped) and as structuredContent (plain JSON).
-  const wire = o => { const j = JSON.stringify(o); return Buffer.byteLength(JSON.stringify(j), 'utf8') + Buffer.byteLength(j, 'utf8'); };
-  const base = wire(env) + 1200; // JSON-RPC wrapper, next_cursor and counts, in both copies
+  // AI-019: on /mcp the envelope goes out twice, as the text item (JSON-escaped) and as structuredContent (plain JSON).
+  const esc = o => Buffer.byteLength(JSON.stringify(JSON.stringify(o)), 'utf8');
+  const wire = opts.structured ? o => esc(o) + Buffer.byteLength(JSON.stringify(o), 'utf8') : esc;
+  const base = wire(env) + (opts.structured ? 1200 : 600) + (opts.idBytes || 0); // JSON-RPC wrapper and request id, next_cursor and counts
   let size = base, i = offset;
   while (i < rows.length && env.rows.length < limit) {
-    const s = wire(rows[i]) - 1;
+    const s = opts.structured ? wire(rows[i]) : wire(rows[i]) - 1; // a row plus its comma, in each copy
     if (size + s > SIZE_LIMIT_BYTES && env.rows.length) break;
     if (size + s > SIZE_LIMIT_BYTES) throw new Error('internal: single row exceeds size limit');
     env.rows.push(rows[i]); size += s; i++;
@@ -568,7 +570,7 @@ export function handleRpc(msg) {
     case 'tools/list': return rpcResult(msg.id, { tools: TOOLS });
     case 'tools/call': {
       try {
-        const env = callTool(p.name, p.arguments || {});
+        const env = callTool(p.name, p.arguments || {}, loadMap(), { structured: true, idBytes: Buffer.byteLength(JSON.stringify(msg.id ?? null), 'utf8') });
         // AI-019: typed result beside the unchanged text item; it matches the tool's outputSchema.
         return rpcResult(msg.id, { content: [{ type: 'text', text: JSON.stringify(env) }], structuredContent: env, isError: false });
       } catch (e) {
@@ -622,7 +624,8 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 
 // Transport-agnostic HTTP handling. Returns { status, headers, body }.
 // `limited` is the shared limiter's answer (worker/index.js); the in-memory limiter runs as well.
-// The result carries `log` (JSON-RPC method, tool name, status): no client address, arguments or query text.
+// The result carries `log` (JSON-RPC method, tool name, status): no client address or arguments, and no query text unless
+// the miss log is on (then only the normalised query argument, see missFields).
 const HTTP_METHODS = ['POST', 'GET', 'OPTIONS', 'DELETE', 'HEAD'];
 const LOGGED_METHODS = ['initialize', 'notifications/initialized', 'ping', 'tools/list', 'tools/call'];
 export function handleHttp({ method, body, ip, limited = false, missLog = false }) {
@@ -643,16 +646,18 @@ export const QUERY_ARG = { find_object: 'query', describe_table: 'table', trace_
 export const MISS_QUERY_MAX = 60;
 export function normaliseQuery(s) {
   if (typeof s !== 'string' || !s.trim()) return null;
-  if (/@/.test(s) || /\d[\d\s().+-]{5,}\d/.test(s) || /\d{6,}/.test(s)) return '[redacted]';   // email-like, or a long number
   const n = norm(s);
+  // email-like (any at sign, or "at" between words with a dot later), or six or more digits however they are separated
+  if (/[@\uFF20\uFE6B]/.test(s) || /\bat\b.*\.\w/i.test(s) || /\d(?:\D{0,3}\d){5,}/.test(s) || /\d(?:\s*\d){5,}/.test(n)) return '[redacted]';
   return n.length > MISS_QUERY_MAX ? '[too_long]' : n;
 }
 function missFields(tool, args, out) {
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   let res = null;
   try { res = JSON.parse(out.body)?.result; } catch { /* not JSON: counted as an error */ }
-  const env = res?.structuredContent;
-  const outcome = !res || res.isError ? 'error' : env.total === 0 ? 'empty' : 'ok';
+  if (!res) return {};   // not answered (rate limit, bad request, internal error): not a miss of the map
+  const env = res.structuredContent;
+  const outcome = res.isError ? 'error' : env?.total === 0 ? 'empty' : 'ok';
   const q = normaliseQuery(a[QUERY_ARG[tool]] ?? (tool === 'compare_to_target_schema' ? a.target_table : undefined));
   return { miss_log: 1, q, outcome, offset: Number.isInteger(env?.offset) ? env.offset : 0 };
 }

@@ -633,9 +633,11 @@ test('AI-019: scripted run of 20 calls with 5 misses: the report lists the 5 nor
   const d = missDrafts(rep);
   assert.equal(d.length, 5);
   assert.ok(d.every(c => c.origin === 'miss_log' && c.draft === true && c.expect.length === 0 && /from miss log/.test(c.question)));
+  assert.equal(new Set(d.map(c => c.id)).size, 5);
+  for (const c of d) { const [tool, args] = c.plan[0]; validateArgsOk(tool, args); }
 });
 test('AI-019: log records hold no address, header value, long or email-like or long-number query text', () => {
-  const bad = ['someone@example.org', 'employee 12345678', '+44 20 7946 0000', 'x'.repeat(MISS_QUERY_MAX + 5)];
+  const bad = ['someone@example.org', 'employee 12345678', '+44 20 7946 0000', 'x'.repeat(MISS_QUERY_MAX + 5), '4111,1111,1111,1111', '555/123/4567', '123_45_6789', 'jane.doe\uFF20example.com', 'jane dot doe at example.com'];
   for (const q of bad) assert.match(normaliseQuery(q), /^\[(redacted|too_long)\]$/);
   for (const q of [...bad, 'worker']) {
     const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: q.slice(0, 100) } } }), ip: '198.51.100.23', missLog: true });
@@ -646,6 +648,23 @@ test('AI-019: log records hold no address, header value, long or email-like or l
   // Off by default: the line is the old one.
   const off = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker' } } }), ip: 'x' });
   assert.equal(off.log.q, undefined);
+});
+function validateArgsOk(tool, args) {
+  const r = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }).result;
+  assert.ok(!/Unknown argument/.test(r.content[0].text), `${tool} draft plan uses a real argument`);
+}
+test('AI-019: a rate-limited call is not counted as a miss', () => {
+  _resetRateLimit();
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker' } } });
+  const out = handleHttp({ method: 'POST', body, ip: 'rl', limited: true, missLog: true });
+  assert.equal(out.status, 429);
+  assert.equal(out.log.outcome, undefined);
+  _resetRateLimit();
+});
+test('AI-019: /mcp pages count both copies; callTool without structured keeps the old page size', () => {
+  const big = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 'x'.repeat(5000), method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker', limit: 200 } } }), ip: 'id' });
+  assert.ok(Buffer.byteLength(big.body) <= SIZE_LIMIT_BYTES, `${Buffer.byteLength(big.body)} bytes with a long request id`);
+  assert.ok(callTool('describe_table', { table: 'worker', limit: 200 }).returned > JSON.parse(big.body).result.structuredContent.returned);
 });
 test('AI-019: a miss record that cannot be built never fails the call', () => {
   for (const args of [null, 'text', [1, 2], { query: { nested: true } }]) {
