@@ -7,6 +7,6 @@ role hr_partner
 	tablePermission fact_leave_request
 		columnPermission leave_reason = none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "hr_partner"
 
 	annotation ClassesVisible = compensation,contact,employment,gov_id,internal,public,statutory

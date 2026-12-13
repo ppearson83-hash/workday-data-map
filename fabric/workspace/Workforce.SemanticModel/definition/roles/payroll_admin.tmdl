@@ -22,6 +22,6 @@ role payroll_admin
 	tablePermission fact_leave_request
 		columnPermission leave_reason = none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "payroll_admin"
 
 	annotation ClassesVisible = bank,compensation,employment,gov_id,public,statutory
