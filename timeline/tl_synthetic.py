@@ -30,8 +30,11 @@ def ref(d, i):
 def day_rows(day: int, rnd: random.Random) -> dict:
     groups = [{"workdayID": f"sg{i}", "securityGroup": ref(f"Example Group {i}", i), "inactive": False,
                "members": 10 + i + (day if i == 3 else 0)} for i in range(12 + (1 if day >= 4 else 0))]
+    # planted policy change (TH-027): from day 3 Example Domain 2 grants view to Example Group 3 and drops Example Group 0
     pols = [{"workdayID": f"dp{i}", "domain": ref(f"Example Domain {i}", i),
-             "viewAccess": [f"Example Group {j}" for j in range(i % 4 + 1 + (1 if (i == 2 and day >= 3) else 0))]}
+             "view_OnlySecurityGroups": [ref(f"Example Group {j}", j) for j in range(i % 4 + 1 + (1 if (i == 2 and day >= 3) else 0))
+                                         if not (i == 2 and day >= 3 and j == 0)],
+             "modifySecurityGroups": [ref(f"Example Group {10 + i % 2}", 10 + i % 2)]}
             for i in range(20)]
     bps = [{"workdayID": f"bp{i}", "businessProcessDefinition": ref(f"Example Process {i}", i),
             "steps": 4 + (1 if (i == 5 and day >= 5) else 0)} for i in range(15)]
