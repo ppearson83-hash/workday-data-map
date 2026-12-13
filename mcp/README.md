@@ -18,6 +18,7 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 | `list_operations_for` | `target` = table id or business process; optional `read_only`, `min_grade` | API operations, with how each was linked and its `evidence_grade` |
 | `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance publishes initiating groups and the policy domain only, see below) |
 | `compare_to_target_schema` | `workday_table` or `target_table`, or `mode=unmapped` with `area`; optional `kb` | How Workday tables map to the HR target model and the PSA PostgreSQL schema, the Finance PostgreSQL schema's tables (no Workday table per target table yet), or which catalog tables have no mapping yet |
+| `search_map` | `query` (plain words), optional `kinds` | Hybrid search when you don't know the name (AI-007): keyword search over the names of tables, columns, business processes and operations, word-vector similarity, and the everyday-word glossary, fused by rank. Same ids and source tags as `find_object`; each row says whether it matched by `keyword`, `semantic` or both. See [Search](#search-ai-007) |
 | `list_checks` | optional `pack`, `map_support` | The assessment check catalogue (`kb/library/assessment/checks.csv`, 72 checks in 11 packs): id, pack, question, map support (computed as `python3 -m kb.validate` does), threshold basis type and benchmark library entry (AI-020). Metadata only |
 | `explain_check` | `check_id` | One check: threshold in `subject.untrusted_threshold` with its basis, basis type and benchmark entry (ASM-007 `assessment/benchmarks/library.json`); rows for each needed `table.column` (ids `describe_table` takes), operation (`op_id` that `list_operations_for` knows), WQL, report or external source, and the security domains those columns need. A column, table or operation the map does not hold has `resolved=false`; WQL, report and external sources have `resolved=null` (tenant read paths) |
 
@@ -54,6 +55,18 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
 - **Rate limit:** 60 requests per minute per client address, and 1,200 per minute for everyone together. Both are counted per Cloudflare location (per instance on Vercel), so they are approximate. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. See [Anonymous access](#anonymous-access-sec-017) for how the limits are counted.
 - **map_version** is a hash of the bundle, so it changes whenever the data does.
+
+## Search (AI-007)
+
+`search_map` finds objects from plain words: "where is notice period held", "vendor bills", "who is on the bench".
+
+- **Keyword:** BM25 over each object's name words (table and business object, column and field, process name, operation name and object). Tables and processes rank above operations, and operations above columns; a column that only points at another table counts half.
+- **Semantic:** every word in the map's names has a 64-number vector: Explosion's general-English word vectors from spaCy `en_core_web_lg` 3.8.0 (vectors CC0, package MIT), reduced by PCA. An object's vector is the IDF-weighted mean of its words' vectors, built when the server starts. An everyday word that is not in the map's names (for example "vendor") carries its nearest map words (cosine 0.5 or more, at most 3).
+- **Glossary:** [search/glossary.json](search/glossary.json), this project's own list of everyday words and the map words they mean ("contractor" means contingent worker). Glossary words get weight 0.7.
+- The two rankings are fused by reciprocal rank (k = 20). `subject.terms` lists the words used, with weight and how each was found.
+- **Model record:** `search.models` in the bundle holds one entry per model: `model`, `model_id`, `dim`, `build_date`, `source`, `source_sha256`, `inputs`, `tokens`, `vectors`, `scale`, `expansion_words` and `expansion` (parallel lists). A second model adds a second entry with the same fields. `meta.search_models` lists them.
+- **Inputs:** `mcp/search/build_vectors.py` builds `mcp/search/vectors.json` by hand (it needs the spaCy wheel). It reads only the published map's names, the glossary and this project's own prose (BACKLOG.md, backlog/wishlists, docs). Its input list goes through `security/wall/walled.py` first (SEC-010), and `tests/test_search_vectors.py` checks the recorded list again.
+- **Score:** `evals/search/cases.jsonl` holds 30 plain-language queries with known targets. `search_map` puts a target in the top 5 for 22 of 30 (73%); `find_object` (name only) manages 4 of 30. The backlog target is 80% on a set where at least 10 queries come from the AI-019 miss log. That log is off until the owner decides, and this set was written by the glossary's author, so it is not held out. CI fails below 70% or when name-only search scores as well.
 
 ## Anonymous access (SEC-017)
 

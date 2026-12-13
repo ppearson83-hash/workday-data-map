@@ -138,7 +138,7 @@ def test_no_engine_tool_on_the_anonymous_map_endpoint():
     js = text(REPO, 'mcp', 'server.js')
     registered = set(re.findall(r"\{\s*name:\s*'([a-z_]+)'", js))
     assert registered == {'find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see',
-                          'compare_to_target_schema', 'list_checks', 'explain_check'}
+                          'compare_to_target_schema', 'list_checks', 'explain_check', 'search_map'}
     assert not registered & set(tools.TOOLS)
     assert 'ie.tools' not in js and 'ie/tools' not in js
 
