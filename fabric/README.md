@@ -16,7 +16,7 @@ staging run (Parquet + manifest)
 
 | Path | What |
 |---|---|
-| `gold/NN_<table>.sql` | Gold tables, in SQL that runs in both Spark SQL and DuckDB. `{{date_add(d, n)}}` is the only dialect macro. |
+| `gold/NN_<table>.sql` | Gold tables, in SQL that runs in both Spark SQL and DuckDB. `{{date_add(d, n)}}` and `{{json_text(col, key)}}` are the dialect macros. |
 | `model/columns.csv` | Every gold column: its source column (for the sensitivity class), whether it is hidden, a description. |
 | `model/relationships.csv`, `model/measures.csv` | Model relationships and DAX measures. |
 | `build.py` | Runs the gold SQL in DuckDB on a staging run, checks lineage and classes, writes `workspace/` and `out/`. |
@@ -113,7 +113,12 @@ Security, generated from the core access model like Workforce:
   is a company and `org_subtree` every company-type unit at or below it. A supervisory org, cost centre or team gives
   none. The chart of accounts (`fin_dim_ledger_account`, one for all companies) is the only table without a company;
   the build refuses any other table without `company_id`, and refuses a Finance model with no roles (Power BI would
-  show every row). Cost centre and project scopes come with FAB-011.
+  show every row).
+- **Cost centres (FAB-011)**: a grant on a cost-centre org unit (`org`), or on a unit with cost centres below it
+  (`org_subtree`), adds a `fin_sec_scope` row with that `cost_center` code. Such a row shows only the journal lines
+  whose `cost_center` dimension matches, in that company, plus the company's dimension rows; never the trial balance,
+  which is not kept by cost centre. A company row shows everything of the company. Projects: the PSA model's rows
+  follow who runs the project (FAB-005).
 - **The one rule not from `role_class_grant`**: core grants classes of person data; finance tables are business data
   (`internal`), so a finance-area role reads them (`MODELS[...]['reads']` in `build.py`). For Security review.
 - **Every run needs core**; a run without `finance` skips the Finance gold tables in the notebook and still loads

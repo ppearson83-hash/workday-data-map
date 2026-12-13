@@ -15,6 +15,7 @@
    ],
    "row_filter": "[project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = \"billing_admin\" )",
    "row_tables": [],
+   "table_filters": {},
    "viewers_in_run": 0
   },
   {
@@ -35,6 +36,7 @@
     "psa_dim_project",
     "psa_fact_hours"
    ],
+   "table_filters": {},
    "viewers_in_run": 6
   }
  ],

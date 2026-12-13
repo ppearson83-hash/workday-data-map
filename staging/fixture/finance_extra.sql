@@ -8,8 +8,10 @@ from (values ('5eed0000-0000-4000-8000-00000000fa01', 'Fixture: services revenue
              ('5eed0000-0000-4000-8000-00000000fa02', 'Fixture: software expense'),
              ('5eed0000-0000-4000-8000-00000000fa03', 'Fixture: customer receipt')) v(id, memo)
 join fiscal_period p on p.company_id = '5eed0000-0000-4000-8000-000000000001' and date '2026-12-01' between p.starts_on and p.ends_on;
-insert into journal_line (id, journal_id, ledger_account_id, debit, credit, currency, base_amount)
-select v.id::uuid, v.journal_id::uuid, a.id, v.debit, v.credit, 'USD', v.debit - v.credit
+-- The software expense journal carries cost centre CC900 (FAB-011: a cost-centre reader sees only these two lines).
+insert into journal_line (id, journal_id, ledger_account_id, debit, credit, currency, base_amount, dimensions)
+select v.id::uuid, v.journal_id::uuid, a.id, v.debit, v.credit, 'USD', v.debit - v.credit,
+       case when v.journal_id = '5eed0000-0000-4000-8000-00000000fa02' then '{"cost_center": "CC900"}'::jsonb else '{}'::jsonb end
 from (values ('5eed0000-0000-4000-8000-00000000fb01', '5eed0000-0000-4000-8000-00000000fa01', '1200', 12000, 0),
              ('5eed0000-0000-4000-8000-00000000fb02', '5eed0000-0000-4000-8000-00000000fa01', '4000', 0, 12000),
              ('5eed0000-0000-4000-8000-00000000fb03', '5eed0000-0000-4000-8000-00000000fa02', '6000', 850, 0),

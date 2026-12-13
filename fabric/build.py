@@ -59,12 +59,19 @@ def tag(*parts) -> str:
 
 
 def render(sql: str, dialect: str, as_of: str | None = None) -> str:
-    """Two macros: {{date_add(d, n)}} (the one dialect difference) and {{as_of}}, the run's as_of date. With as_of
+    """Three macros: {{date_add(d, n)}} and {{json_text(col, key)}} (the dialect differences) and {{as_of}}, the run's as_of date. With as_of
     None the {{as_of}} macro stays, and the notebook fills it from the manifest at load time."""
     def date_add(m):
         a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
         return f'date_add({a}, {b})' if dialect == 'spark' else f'({a} + {b})'
     sql = re.sub(r'\{\{date_add\((.*?)\)\}\}', date_add, sql)
+
+    def json_text(m):   # {{json_text(col, key)}}: one key of a JSON text column, as text
+        col, key = [x.strip() for x in m.group(1).rsplit(',', 1)]
+        if not re.fullmatch(r'[a-z_]+', key):
+            raise SystemExit(f'json_text key {key!r} must be a plain name')
+        return (f"get_json_object({col}, '$.{key}')" if dialect == 'spark' else f"json_extract_string({col}, '$.{key}')")
+    sql = re.sub(r'\{\{json_text\((.*?)\)\}\}', json_text, sql)
     if as_of is not None:
         if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', as_of):
             raise SystemExit(f'as_of {as_of!r} is not a date')
@@ -95,6 +102,15 @@ MODELS = [
     {'name': 'Finance', 'gold': 'gold/finance', 'spec': 'model/finance', 'out': 'out/finance', 'roles': 'finance',
      'reads': {'internal'}, 'key': 'company_id', 'scope': 'fin_sec_scope', 'row_tables': None,
      'shared': {'fin_dim_ledger_account'}, 'needs_schema': 'finance',
+     # FAB-011: a cost-centre grant (fin_sec_scope row with a cost_center) shows that centre's journal lines and the
+     # company's dimension rows, never the trial balance, which is not kept by cost centre. A company grant (no
+     # cost_center) shows everything of the company. Other tables take the role's default company filter.
+     'filters': {
+         'fin_fact_trial_balance': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who}, '
+                                   'ISBLANK ( {scope}[cost_center] ) )',
+         'fin_fact_journal_line': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who}, '
+                                  'ISBLANK ( {scope}[cost_center] ) ) || CONTAINS ( CALCULATETABLE ( {scope}, {who} ), '
+                                  '{scope}[company_id], [company_id], {scope}[cost_center], [cost_center] )'},
      'description': 'Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), '
                     'with roles from the core access model and rows by company (FAB-004).'},
     {'name': 'PSA', 'gold': 'gold/psa', 'spec': 'model/psa', 'out': 'out/psa', 'roles': 'psa',
@@ -314,6 +330,9 @@ def plan_model(con, m, reg):
                 'viewers_in_run': None if m['roles'] == 'all' and implicit == 'all' else n_viewers}
         if m['roles'] != 'all':
             role['row_tables'] = [t for t in row_tables if t not in hidden_tables]
+            who = (f'{scope}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {scope}[role_code] = "{code}"')
+            role['table_filters'] = {t: m['filters'][t].format(scope=scope, who=who)
+                                     for t in role['row_tables'] if t in m.get('filters', {})}
         roles.append(role)
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
@@ -480,7 +499,7 @@ def write_model(ws: Path, plan):
         if r['row_filter']:
             for t in r.get('row_tables', plan['row_tables']):
                 if t not in r['hidden_tables']:
-                    perms[t] = {'filter': r['row_filter']}
+                    perms[t] = {'filter': r.get('table_filters', {}).get(t, r['row_filter'])}
         perms[scope] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
         for t in r['hidden_tables']:
             perms.setdefault(t, {})['table_none'] = True

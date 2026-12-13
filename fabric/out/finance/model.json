@@ -17,7 +17,11 @@
     "fin_fact_journal_line",
     "fin_fact_trial_balance"
    ],
-   "viewers_in_run": 1
+   "table_filters": {
+    "fin_fact_journal_line": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\", ISBLANK ( fin_sec_scope[cost_center] ) ) || CONTAINS ( CALCULATETABLE ( fin_sec_scope, fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\" ), fin_sec_scope[company_id], [company_id], fin_sec_scope[cost_center], [cost_center] )",
+    "fin_fact_trial_balance": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\", ISBLANK ( fin_sec_scope[cost_center] ) )"
+   },
+   "viewers_in_run": 2
   },
   {
    "classes": [
@@ -35,6 +39,10 @@
     "fin_fact_journal_line",
     "fin_fact_trial_balance"
    ],
+   "table_filters": {
+    "fin_fact_journal_line": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\", ISBLANK ( fin_sec_scope[cost_center] ) ) || CONTAINS ( CALCULATETABLE ( fin_sec_scope, fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\" ), fin_sec_scope[company_id], [company_id], fin_sec_scope[cost_center], [cost_center] )",
+    "fin_fact_trial_balance": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\", ISBLANK ( fin_sec_scope[cost_center] ) )"
+   },
    "viewers_in_run": 1
   }
  ],
@@ -78,6 +86,7 @@
     "accounting_date": "internal",
     "base_amount": "internal",
     "company_id": "internal",
+    "cost_center": "internal",
     "credit": "internal",
     "currency": "internal",
     "debit": "internal",
@@ -103,10 +112,11 @@
   "fin_sec_scope": {
    "columns": {
     "company_id": "internal",
+    "cost_center": "internal",
     "role_code": "internal",
     "viewer_email": "internal"
    },
-   "rows": 2
+   "rows": 3
   }
  }
 }
