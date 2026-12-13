@@ -120,8 +120,14 @@ psql -d <core db> -c "select * from cutover_gate()"
 - **Gate.** `--record` stores each domain's result with `cutover_record`: the run, the date, the lines compared, the
   metric and key of each line that differs, and the sha256 of `reconciliation.json`. No figure goes into the core;
   the report stays in the private store. `cutover_gate()` says `open` or `closed` per domain: closed until it was
-  reconciled, while any difference of its latest reconciliation is not signed off, and again when an HR load writes
-  rows after that reconciliation. `cutover_differences('<domain>')` lists the differences;
+  reconciled, when its latest reconciliation compared no line (nothing reconciled), while any difference of that
+  reconciliation is not signed off, and again when an HR load writes rows the reconciliation did not see.
+  "Did not see" goes by load batch, not by the clock: `reconcile.py` reads `cutover_load_mark()` (the highest load
+  batch that has written rows) in the same statement as the target totals and records it with the result, and the
+  gate is closed while a later batch with rows exists. So a load that overlaps a reconciliation, or an old report
+  recorded again, cannot leave the gate open. The domains of one run are recorded in one transaction, all or none,
+  and `cutover_record` refuses while an HR load is running or a load batch is open (close it, then reconcile again).
+  `cutover_differences('<domain>')` lists the differences;
   `cutover_sign_off(<difference id>, '<reason>')` signs one off and stores the person, the date and the reason. Only
   a signed-in HR admin for the whole company signs: never an agent, never someone named as the runner of an HR load
   (`--run-by-person`). `--record` takes no `--explained` file.
@@ -129,7 +135,10 @@ psql -d <core db> -c "select * from cutover_gate()"
 Not in this slice: the reconciliation is worked out by the script and recorded by the loader login or the owner, so
 the gate is evidence someone recorded, as the production gate's evidence is (SEC-014). A sign-off holds for one
 reconciliation, so the last sync before cutover is reconciled and signed again. The gate reports; nothing in the core
-yet refuses a write to a domain whose gate is closed. History is what the extract holds in valid time: versions the
+yet refuses a write to a domain whose gate is closed. Nor does the core record that a domain was cut over, so
+`hr_load_leave` run after absence is cut over would still treat the source as the master and reverse a line the
+target posted by itself: stop the sync at cutover (retire the loader login or revoke `core_hr_loader`). Refusing
+`hr_load_leave` for a domain that is cut over is a later item. History is what the extract holds in valid time: versions the
 source itself corrected away are not brought, nor are leave requests (their days arrive as adjustments). History
 reconciliation at past dates is a test here (20 sampled workers at three dates), not yet a report. Tests:
 `blueprint/core/tests/test_hr_history_load.py`.

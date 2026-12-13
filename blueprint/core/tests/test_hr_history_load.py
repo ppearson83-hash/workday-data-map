@@ -211,6 +211,59 @@ def test_a_second_run_of_the_same_extract_writes_nothing(env):
     assert gate(env)['core_hr'][0] == 'open', 'a sync that changed nothing leaves the gate as it was'
 
 
+def test_a_reconciliation_that_compared_nothing_leaves_the_gate_closed(env):
+    tgt = env['tgt']
+    mark = psql(tgt, 'select cutover_load_mark()')
+    assert int(mark) == env['first']['load_batch'], 'the second run wrote no row, so the first batch is still the mark'
+    # No line of the domain on either side: nothing was compared, so nothing was shown to agree.
+    psql(tgt, f"select cutover_record('absence', 'hr-load-empty', date '{AS_OF}', 0, '[]', repeat('0', 64), {mark})")
+    g = gate(env)
+    assert g['absence'] == ['closed', '0', 'nothing reconciled: the last reconciliation compared no lines']
+    assert g['core_hr'][0] == 'open' and g['compensation'][0] == 'open'
+    rc, report = reconcile(env, env['run'], 'after-empty', record=True)
+    assert rc == 0 and report['seen_load_batch'] == int(mark)
+    assert gate(env)['absence'] == ['open', '0', 'reconciled with no difference']
+    # The three domains of one reconcile.py run are recorded together, each with the batch the totals included.
+    assert psql(tgt, """select count(*) || ' ' || count(distinct recorded_at) || ' ' || count(distinct seen_load_batch) || ' ' || min(seen_load_batch)
+                        from cutover_reconciliation where id > (select max(id) from cutover_reconciliation where run_id = 'hr-load-empty')""") \
+        == f'3 1 1 {mark}'
+
+
+def test_a_reconciliation_is_refused_while_a_load_is_under_way(env):
+    tgt, loader = env['tgt'], env['loader']
+    mark = psql(tgt, 'select cutover_load_mark()')
+    before = psql(tgt, 'select count(*) from cutover_reconciliation')
+    record = f"select cutover_record('absence', 'hr-load-busy', date '{AS_OF}', 5, '[]', repeat('0', 64), {mark})"
+    # A load in flight: load.py holds the 'hr-load' lock from before it opens its batch until it commits.
+    busy = subprocess.Popen(['psql', '-X', '-q', '-A', '-t', '-d', tgt, '-f', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        busy.stdin.write("begin;\nselect pg_advisory_xact_lock(hashtext('hr-load'));\nselect 'held';\n")
+        busy.stdin.flush()
+        while busy.stdout.readline().strip() != 'held':
+            pass
+        r = psql(tgt, record, check=False)
+        assert r.returncode != 0 and 'an HR load is running' in r.stderr, r.stderr
+        # reconcile.py records all the domains or none: the report is written, nothing reaches the gate.
+        r = subprocess.run([sys.executable, os.path.join(LOAD, 'reconcile.py'), '--run', str(env['run']), '--controls',
+                            str(env['run'] / 'controls.csv'), '--out', str(env['tmp'] / 'busy'), '--domains', ALL, '--record',
+                            '-d', tgt], capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode != 0 and 'nothing recorded' in r.stderr and 'an HR load is running' in r.stderr, r.stderr
+    finally:
+        busy.stdin.write('rollback;\n')
+        busy.stdin.close()
+        busy.wait(timeout=30)
+    # A batch opened and left open (a load run by hand, in several transactions).
+    batch = psql(tgt, "select core_open_load_batch('left open', 'synthetic:test')", user=loader)
+    r = psql(tgt, record, check=False)
+    assert r.returncode != 0 and f'load batch {batch} is open' in r.stderr, r.stderr
+    psql(tgt, f"select set_config('core.load_batch', '{batch}', false); select core_close_load_batch();", user=loader)
+    # A batch that never wrote a row cannot be named as seen.
+    r = psql(tgt, record.replace(f', {mark})', f', {batch})'), check=False)
+    assert r.returncode != 0 and f'no load batch {batch} has written rows' in r.stderr, r.stderr
+    assert psql(tgt, 'select count(*) from cutover_reconciliation') == before
+    assert gate(env)['absence'][0] == 'open', 'a batch that wrote nothing leaves the gate as it was'
+
+
 def test_a_balance_that_differs_is_listed_by_person_and_the_next_sync_puts_it_right(env):
     tgt = env['tgt']
     w = psql(tgt, """select r.external_id || ' ' || r.internal_id from external_ref r join leave_ledger l on l.employment_id = r.internal_id
@@ -221,12 +274,26 @@ def test_a_balance_that_differs_is_listed_by_person_and_the_next_sync_puts_it_ri
     rc, report = reconcile(env, env['run'], 'balance')
     bad = [x for x in report['lines'] if x['status'] != 'match']
     assert rc == 1 and [(x['metric'], x['key'], x['difference']) for x in bad] == [('time_off_balance', f'{w[0]} ANNUAL', '1.00')]
+    # A reconciliation reads the target now (mark: the last batch whose rows it can see) ...
+    mark = psql(tgt, 'select cutover_load_mark()')
     s = load(env, env['run'], 'balance-sync', user=env['loader'])
-    assert s['tables']['leave_ledger']['inserted'] == 1
+    assert s['tables']['leave_ledger']['inserted'] == 1 and s['load_batch'] > int(mark)
     assert psql(tgt, f"select string_agg(days::text, ',' order by id) from leave_ledger where employment_id = '{w[1]}' and effective_date = date '2026-05-05'") == '1.00,-1.00'
-    assert gate(env)['absence'] == ['closed', '0', 'an HR load wrote rows after the last reconciliation: reconcile again']
+    stale = ['closed', '0', 'an HR load wrote rows after the last reconciliation: reconcile again']
+    assert gate(env)['absence'] == stale
+    # ... and is recorded only after the load committed. It is the newer row by the clock, and the load's finished_at
+    # (the start of its transaction) is before it, but it did not see the load's rows: the gate stays closed. The same
+    # holds for an old report recorded again.
+    rid = psql(tgt, f"select cutover_record('absence', 'hr-load-stale', date '{AS_OF}', 233, '[]', repeat('0', 64), {mark})")
+    assert psql(tgt, f"""select r.recorded_at > (select max(b.finished_at) from load_batch b), r.seen_load_batch
+                         from cutover_reconciliation r where r.id = {rid}""") == f't|{mark}'
+    assert gate(env)['absence'] == stale
+    assert psql(tgt, "select payload ->> 'seen_load_batch' from event_log where event_type = 'cutover.reconciled' order by id desc limit 1") == mark
+    # Nor does a reconciliation that names no batch open it once a load has written rows.
+    psql(tgt, f"select cutover_record('absence', 'hr-load-stale', date '{AS_OF}', 233, '[]', repeat('0', 64), null)")
+    assert gate(env)['absence'] == stale
     rc, report = reconcile(env, env['run'], 'balance-after', record=True)
-    assert rc == 0 and gate(env)['absence'][0] == 'open'
+    assert rc == 0 and report['seen_load_batch'] == s['load_batch'] and gate(env)['absence'][0] == 'open'
 
 
 def test_a_source_change_closes_the_gate_until_signed_off_or_synced(env):
@@ -264,6 +331,7 @@ def test_a_source_change_closes_the_gate_until_signed_off_or_synced(env):
     r = as_person(env, admin, f"select cutover_sign_off({diff}, 'too short')", check=False)
     assert r.returncode != 0 and '10 to 500 characters' in r.stderr
     assert as_person(env, nobody, "select * from cutover_gate()", check=False).returncode != 0
+    assert as_person(env, nobody, "select cutover_load_mark()", check=False).returncode != 0
     assert as_person(env, nobody, "select count(*) from cutover_difference", check=False).returncode != 0
     as_person(env, admin, sign)
     # Stored with the person, the date and the reason, and in the audit chain.
@@ -305,7 +373,7 @@ def test_only_the_hr_loader_reaches_the_history_functions_and_only_inside_its_sc
     emp = psql(tgt, "select internal_id from external_ref where object = 'employment' order by 1 limit 1")
     for q in (f"select hr_load_history('compensation', '{{\"employment_id\": \"{emp}\", \"component\": \"base\"}}', '[]')",
               f"select hr_load_leave('{emp}', 'ANNUAL', '[]')",
-              "select cutover_record('absence', 'x', current_date, 0, '[]', repeat('0', 64))"):
+              "select cutover_record('absence', 'x', current_date, 0, '[]', repeat('0', 64), null)"):
         r = psql(tgt, q, user=app, check=False)
         assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
     r = psql(tgt, f"select hr_load_leave('{emp}', 'ANNUAL', '[]')", user=loader, check=False)

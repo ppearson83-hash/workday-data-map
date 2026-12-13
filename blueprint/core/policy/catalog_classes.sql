@@ -1134,6 +1134,7 @@ do $catalog$ begin
 ["public", "cutover_reconciliation", "recorded_by", "internal"],
 ["public", "cutover_reconciliation", "report_sha256", "internal"],
 ["public", "cutover_reconciliation", "run_id", "internal"],
+["public", "cutover_reconciliation", "seen_load_batch", "internal"],
 ["public", "cutover_signoff", "difference_id", "internal"],
 ["public", "cutover_signoff", "event_id", "internal"],
 ["public", "cutover_signoff", "id", "internal"],

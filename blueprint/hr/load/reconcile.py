@@ -22,7 +22,10 @@ difference names the person by Workday id). --domains picks which are reconciled
 HR-008 did). --record stores the result of each of those domains in the core (cutover_record, migration 0073): the
 metric and key of every line that differs, no figures, with the sha256 of reconciliation.json. The cutover gate
 (cutover_gate()) then stays closed for a domain until a named HR admin signs each difference off there
-(cutover_sign_off), so --record takes no --explained file.
+(cutover_sign_off), so --record takes no --explained file. The domains are recorded in one transaction, all or none,
+with the highest load batch that had written rows when the target totals were read (cutover_load_mark(), read in the
+same statement as the totals): the gate is closed for a domain while a later load has written rows, however the load
+and the reconciliation overlapped. cutover_record refuses while an HR load is running or a load batch is open.
 
 Writes <out>/reconciliation.json and <out>/reconciliation.md: counts, totals and Workday ids only, no names. Exits 1
 when any difference is not explained, 0 when every line matches or is explained.
@@ -50,7 +53,7 @@ DOMAIN_OF = {m: d for d, ms in DOMAINS.items() for m in ms}
 
 TARGET_SQL = """
 with h as (select * from rpt_headcount_on(%(as_of)s::date, now()))
-select json_agg(json_build_array(metric, key, value)) from (
+select json_build_object('seen_load_batch', %(mark)s, 'lines', json_agg(json_build_array(metric, key, value))) from (
 select 'headcount_by_supervisory_org' as metric, coalesce(r.external_id, '(none)') as key, count(*)::text as value
 from h left join external_ref r on r.system = 'workday' and r.object = 'organization' and r.internal_id = h.supervisory_org_id
 group by 2
@@ -68,11 +71,15 @@ where l.effective_date <= %(as_of)s::date group by 2) x
 """
 
 
-def target_totals(as_of: str, psql_args: list[str]) -> dict:
-    sql = TARGET_SQL % {'as_of': "'" + as_of.replace("'", "''") + "'"}
+def target_totals(as_of: str, psql_args: list[str], mark: bool = False) -> tuple[dict, int | None]:
+    """The target's totals and, with mark (HR-015, --record), the highest load batch that had written rows: one
+    statement, so one snapshot, and the batch names exactly the loads the totals include."""
+    sql = TARGET_SQL % {'as_of': "'" + as_of.replace("'", "''") + "'",
+                        'mark': '(select cutover_load_mark())' if mark else 'null::bigint'}
     out = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *psql_args, '-c', sql],
                          check=True, capture_output=True, text=True).stdout.strip()
-    return {(m, k): decimal.Decimal(v) for m, k, v in (json.loads(out) or [])}
+    got = json.loads(out)
+    return {(m, k): decimal.Decimal(v) for m, k, v in (got['lines'] or [])}, got['seen_load_batch']
 
 
 def read_controls(path: Path) -> dict:
@@ -111,21 +118,23 @@ def reconcile(source: dict, target: dict, explained: dict) -> list[dict]:
     return lines
 
 
-def record(report: dict, sha: str, domains: list[str], psql_args: list[str]) -> dict:
-    """Store each domain's result in the core (cutover_record). Values go in as psql variables, never pasted."""
-    ids = {}
-    for d in domains:
+def record(report: dict, sha: str, domains: list[str], seen_load_batch: int | None, psql_args: list[str]) -> dict:
+    """Store each domain's result in the core (cutover_record), all in one transaction: every domain is recorded or
+    none is. Values go in as psql variables, never pasted."""
+    sql, variables = ['begin;'], ['-v', f"run_id={report['run_id']}", '-v', f"as_of={report['as_of']}", '-v', f'sha={sha}',
+                                  '-v', f"seen={'' if seen_load_batch is None else int(seen_load_batch)}"]
+    for i, d in enumerate(domains):
         lines = [x for x in report['lines'] if DOMAIN_OF[x['metric']] == d]
         diffs = [{'metric': x['metric'], 'key': x['key']} for x in lines if x['status'] != 'match']
-        sql = ("select cutover_record(:'domain', :'run_id', :'as_of'::date, :'lines'::int, :'diffs'::jsonb, :'sha');\n")
-        r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-v', f'domain={d}',
-                            '-v', f"run_id={report['run_id']}", '-v', f"as_of={report['as_of']}", '-v', f'lines={len(lines)}',
-                            '-v', f'diffs={json.dumps(diffs)}', '-v', f'sha={sha}', *psql_args, '-f', '-'],
-                           input=sql, capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(f'cutover_record failed for {d}: ' + ' '.join(x for x in r.stderr.splitlines() if 'ERROR' in x)[:300])
-        ids[d] = int(r.stdout.strip())
-    return ids
+        variables += ['-v', f'domain{i}={d}', '-v', f'lines{i}={len(lines)}', '-v', f'diffs{i}={json.dumps(diffs)}']
+        sql.append(f"select cutover_record(:'domain{i}', :'run_id', :'as_of'::date, :'lines{i}'::int, :'diffs{i}'::jsonb, :'sha', "
+                   "nullif(:'seen', '')::bigint);")
+    sql.append('commit;')
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *variables, *psql_args, '-f', '-'],
+                       input='\n'.join(sql) + '\n', capture_output=True, text=True)
+    if r.returncode:
+        sys.exit('cutover_record failed, nothing recorded: ' + ' '.join(x for x in r.stderr.splitlines() if 'ERROR' in x)[:300])
+    return dict(zip(domains, (int(x) for x in r.stdout.split())))
 
 
 def markdown(report: dict) -> str:
@@ -167,7 +176,8 @@ def main(argv=None) -> int:
     manifest = json.loads((args.run / 'manifest.json').read_text())
     as_of = manifest['as_of']
     scope = lambda rows: {k: v for k, v in rows.items() if DOMAIN_OF[k[0]] in domains}
-    lines = reconcile(scope(read_controls(args.controls)), scope(target_totals(as_of, psql_args)), read_explained(args.explained))
+    target, seen_load_batch = target_totals(as_of, psql_args, mark=args.record)
+    lines = reconcile(scope(read_controls(args.controls)), scope(target), read_explained(args.explained))
     counts = {k: sum(1 for x in lines if x['status'] == k) for k in ('match', 'explained', 'unexplained')}
     load = args.load or args.out / 'load_summary.json'
     rejects = json.loads(load.read_text())['rejected'] if load.exists() else None
@@ -175,11 +185,13 @@ def main(argv=None) -> int:
               'domains': domains,
               'load_rejects': rejects, 'result': 'reconciled' if counts['unexplained'] == 0 else 'differences to explain',
               'lines': lines}
+    if args.record:
+        report['seen_load_batch'] = seen_load_batch
     args.out.mkdir(parents=True, exist_ok=True)
     body = json.dumps(report, indent=1) + '\n'
     (args.out / 'reconciliation.json').write_text(body)
     if args.record:
-        ids = record(report, hashlib.sha256(body.encode()).hexdigest(), domains, psql_args)
+        ids = record(report, hashlib.sha256(body.encode()).hexdigest(), domains, seen_load_batch, psql_args)
         print('recorded for the cutover gate: ' + ', '.join(f'{d} (reconciliation {i})' for d, i in ids.items()))
     (args.out / 'reconciliation.md').write_text(markdown(report) + '\n')
     print(f"{report['result']}: {counts['match']} match, {counts['explained']} explained, "

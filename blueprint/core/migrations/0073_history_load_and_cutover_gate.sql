@@ -24,37 +24,59 @@
 -- * cutover_record() stores a reconciliation (the HR loader login or the owner; blueprint/hr/load/reconcile.py
 --   --record). cutover_sign_off() signs one difference off: a signed-in HR admin for the whole company, never an
 --   agent, never someone who ran an HR load, with a reason of 10 to 500 characters. cutover_gate() says open or
---   closed per domain: closed until the domain was reconciled, while any difference of its latest reconciliation is
---   not signed off, and again as soon as an HR load writes rows after that reconciliation.
+--   closed per domain: closed until the domain was reconciled, when its latest reconciliation compared no line,
+--   while any difference of that reconciliation is not signed off, and again as soon as an HR load writes rows the
+--   reconciliation did not see.
+-- * "Did not see" is by load batch, not by clock. A batch's finished_at is the start of the load's transaction, so
+--   a load that began before a reconciliation was recorded and committed after it would look older than the
+--   reconciliation. Instead the reconciliation keeps the highest load batch that had written rows when the target
+--   was read (cutover_load_mark(), read in the same statement as the target totals and passed to cutover_record),
+--   and the gate is closed while a later batch with rows exists. HR loads run one at a time (load.py holds the
+--   'hr-load' advisory lock from before it opens its batch until it commits), so batches commit in id order.
+--   cutover_record refuses while that lock is held or any load batch is open, and refuses a mark higher than the
+--   batches that exist. Recording an old report again cannot open the gate: its mark is older than the loads since.
 --
 -- Residuals (blueprint/hr/load/README.md): the reconciliation is worked out by the script and recorded by the
 -- loader login, so the gate is evidence someone recorded, not proof (as SEC-014's gate_evidence is); a sign-off
--- holds for one reconciliation only, so the last sync before cutover is reconciled and signed again.
+-- holds for one reconciliation only, so the last sync before cutover is reconciled and signed again. The gate
+-- reports and blocks nothing: in particular hr_load_leave still reverses a line the target posted by itself after
+-- absence is cut over, because nothing here records that a domain was cut over. Refusing the leave sync (and the
+-- history load) for a domain that is cut over is a later item; until then the HR loader login is retired, or its
+-- core_hr_loader grant revoked, at cutover.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- History events and versions.
-create function hr_load_history_event(p_batch bigint, p_employment uuid, p_on date) returns bigint
-language plpgsql volatile security definer as $$
+-- The three hr_load_* functions of this migration follow 0047's rule for what the HR loader login may call: SECURITY
+-- DEFINER with search_path pg_catalog, pg_temp and every name schema-qualified. Written with @s for the quoted schema
+-- and @n for its name as a literal, filled in below (as 0047 does). The triggers on the tables they write pin their
+-- own search_path (0047 and the migrations of those tables; leave_ledger_date_late_lines at the end of this file).
+do $migration$
+declare
+  body text := $body$
+create function @s.hr_load_history_event(p_batch bigint, p_employment uuid, p_on date) returns bigint
+language plpgsql volatile security definer
+set search_path = pg_catalog, pg_temp as $f$
 declare ev bigint;
 begin
-  select e.id into ev from event_log e
+  select e.id into ev from @s.event_log e
    where e.load_batch_id = p_batch and e.event_type = 'migration.history' and e.subject_type = 'employment'
      and e.subject_id = p_employment and e.effective_date = p_on;
   if ev is null then
-    insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, load_batch_id)
+    insert into @s.event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, load_batch_id)
     values ('migration.history', 'employment', p_employment, p_on,
             jsonb_build_object('source', 'staging', 'run_id', nullif(current_setting('hr_load.run_id', true), '')),
             'load', p_batch)
     returning id into ev;
   end if;
   return ev;
-end $$;
+end $f$;
 
-create function hr_load_history(p_table text, p_group jsonb, p_rows jsonb) returns int
-language plpgsql volatile security definer as $$
+create function @s.hr_load_history(p_table text, p_group jsonb, p_rows jsonb) returns int
+language plpgsql volatile security definer
+set search_path = pg_catalog, pg_temp as $f$
 declare
-  b bigint := hr_load_batch();
-  allowed text[] := hr_load_columns(p_table);
+  b bigint := @s.hr_load_batch();
+  allowed text[] := @s.hr_load_columns(p_table);
   grp text[] := case p_table when 'assignment' then array['employment_id'] when 'org_assignment' then array['employment_id', 'org_type']
                              when 'compensation' then array['employment_id', 'component'] end;
   emp uuid := (p_group ->> 'employment_id')::uuid;
@@ -74,24 +96,24 @@ begin
   if exists (select 1 from jsonb_array_elements(p_rows) r, unnest(grp) g where r -> g is distinct from p_group -> g) then
     raise exception 'hr_load_history: every row must belong to the group' using errcode = 'invalid_parameter_value';
   end if;
-  if not hr_load_in_scope('employment', emp, b) then
+  if not @s.hr_load_in_scope('employment', emp, b) then
     raise exception 'hr_load_history: employment % has no Workday id and was not loaded by this batch', emp
       using errcode = 'insufficient_privilege';
   end if;
-  perform hr_load_check_refs(p_table, r, b) from jsonb_array_elements(p_rows) r;
-  execute format('with c as (update %I t set recorded_during = tstzrange(lower(t.recorded_during), now()) '
-                 'where upper_inf(t.recorded_during) and %s returning t.id) select array_agg(id) from c', p_table,
-                 (select string_agg(format('t.%I = (select v.%I from jsonb_populate_record(null::%I, $1) v)', g, g, p_table), ' and ')
+  perform @s.hr_load_check_refs(p_table, r, b) from jsonb_array_elements(p_rows) r;
+  execute format('with c as (update %I.%I t set recorded_during = tstzrange(lower(t.recorded_during), now()) '
+                 'where upper_inf(t.recorded_during) and %s returning t.id) select array_agg(id) from c', @n, p_table,
+                 (select string_agg(format('t.%I = (select v.%I from jsonb_populate_record(null::%I.%I, $1) v)', g, g, @n, p_table), ' and ')
                   from unnest(grp) g))
     into closed using p_group;
-  insert into load_batch_row (load_batch_id, table_name, row_key, op)
+  insert into @s.load_batch_row (load_batch_id, table_name, row_key, op)
   select b, p_table, c::text, 'close' from unnest(closed) c;
   -- Each version points at the history event of the day it started (a version with no start: the day of the load).
-  execute format('insert into %I (%s, event_id, load_batch_id) '
-                 'select %s, hr_load_history_event($2, $3, coalesce(lower(v.valid_during), current_date)), $2 '
-                 'from jsonb_populate_recordset(null::%I, $1) v order by lower(v.valid_during) nulls first', p_table,
+  execute format('insert into %I.%I (%s, event_id, load_batch_id) '
+                 'select %s, %I.hr_load_history_event($2, $3, coalesce(lower(v.valid_during), current_date)), $2 '
+                 'from jsonb_populate_recordset(null::%I.%I, $1) v order by lower(v.valid_during) nulls first', @n, p_table,
                  (select string_agg(format('%I', c), ', ') from unnest(allowed) c),
-                 (select string_agg(format('v.%I', c), ', ') from unnest(allowed) c), p_table)
+                 (select string_agg(format('v.%I', c), ', ') from unnest(allowed) c), @n, @n, p_table)
     using p_rows, b, emp;
   return coalesce(cardinality(closed), 0);
 exception when others then
@@ -101,7 +123,11 @@ exception when others then
     get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
     raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
   end;
-end $$;
+end $f$;
+$body$;
+begin
+  execute replace(replace(body, '@s', quote_ident(current_schema())), '@n', quote_literal(current_schema()));
+end $migration$;
 comment on function hr_load_history(text, jsonb, jsonb) is
   'HR-015: replace the open versions of one group (assignment, org_assignment or compensation of an employment in the migration''s scope) with the staged ones, each on a migration.history event dated the day the version started. The HR loader login, inside its open load batch. Returns how many versions it closed.';
 
@@ -126,18 +152,23 @@ begin
   return new;
 end $$;
 
-create function hr_load_leave(p_employment uuid, p_plan text, p_lines jsonb) returns int
-language plpgsql volatile security definer as $$
+-- As the history functions above: 0047's rule.
+do $migration$
 declare
-  b bigint := hr_load_batch();
+  body text := $body$
+create function @s.hr_load_leave(p_employment uuid, p_plan text, p_lines jsonb) returns int
+language plpgsql volatile security definer
+set search_path = pg_catalog, pg_temp as $f$
+declare
+  b bigint := @s.hr_load_batch();
   n int;
   total int := 0;
 begin
-  if not hr_load_in_scope('employment', p_employment, b) then
+  if not @s.hr_load_in_scope('employment', p_employment, b) then
     raise exception 'hr_load_leave: employment % has no Workday id and was not loaded by this batch', p_employment
       using errcode = 'insufficient_privilege';
   end if;
-  if not exists (select 1 from leave_plan p where p.code = p_plan) then
+  if not exists (select 1 from @s.leave_plan p where p.code = p_plan) then
     raise exception 'hr_load_leave: the target has no leave plan %', p_plan using errcode = 'foreign_key_violation';
   end if;
   if jsonb_typeof(p_lines) is distinct from 'array' or exists (
@@ -150,16 +181,16 @@ begin
   -- 1. Dates that already have lines here (an earlier load's, or the target's own): one adjustment for the difference.
   with want as (select (l ->> 'effective_date')::date as d, sum((l ->> 'days')::numeric) as days
                   from jsonb_array_elements(p_lines) l group by 1),
-       have as (select g.effective_date as d, sum(g.days) as days from leave_ledger g
+       have as (select g.effective_date as d, sum(g.days) as days from @s.leave_ledger g
                  where g.employment_id = p_employment and g.plan_code = p_plan group by 1),
-       ins as (insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note, event_id)
+       ins as (insert into @s.leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note, event_id)
                select p_employment, p_plan, 'adjustment', coalesce(w.days, 0) - h.days, h.d,
                       format('Migrated: the source shows %s for this date', coalesce(w.days, 0)),
-                      hr_load_history_event(b, p_employment, h.d)
+                      @s.hr_load_history_event(b, p_employment, h.d)
                  from have h left join want w on w.d = h.d
                 where coalesce(w.days, 0) <> h.days
                returning id),
-       logged as (insert into load_batch_row (load_batch_id, table_name, row_key, op)
+       logged as (insert into @s.load_batch_row (load_batch_id, table_name, row_key, op)
                   select b, 'leave_ledger', i.id::text, 'insert' from ins i returning 1)
   select count(*) into n from logged;
   total := total + n;
@@ -169,14 +200,14 @@ begin
                        sum((l ->> 'days')::numeric) as days,
                        string_agg(distinct l ->> 'entry_type', ', ' order by l ->> 'entry_type') as source_types
                   from jsonb_array_elements(p_lines) l group by 1, 2),
-       ins as (insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note, event_id)
+       ins as (insert into @s.leave_ledger (employment_id, plan_code, entry_type, days, effective_date, note, event_id)
                select p_employment, p_plan, w.t, w.days, w.d, 'Migrated from the source system (' || w.source_types || ')',
-                      hr_load_history_event(b, p_employment, w.d)
+                      @s.hr_load_history_event(b, p_employment, w.d)
                  from want w
-                where w.days <> 0 and not exists (select 1 from leave_ledger g where g.employment_id = p_employment
+                where w.days <> 0 and not exists (select 1 from @s.leave_ledger g where g.employment_id = p_employment
                                                    and g.plan_code = p_plan and g.effective_date = w.d)
                returning id),
-       logged as (insert into load_batch_row (load_batch_id, table_name, row_key, op)
+       logged as (insert into @s.load_batch_row (load_batch_id, table_name, row_key, op)
                   select b, 'leave_ledger', i.id::text, 'insert' from ins i returning 1)
   select count(*) into n from logged;
   return total + n;
@@ -186,7 +217,11 @@ exception when others then
     get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
     raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
   end;
-end $$;
+end $f$;
+$body$;
+begin
+  execute replace(replace(body, '@s', quote_ident(current_schema())), '@n', quote_literal(current_schema()));
+end $migration$;
 comment on function hr_load_leave(uuid, text, jsonb) is
   'HR-015: bring one employment''s leave ledger for a plan to the source''s, date by date, on migration.history events: the source''s lines where the date has none, one adjustment for the difference where it has. Append-only; a second call with the same lines writes nothing. The HR loader login, inside its open load batch. Returns the lines written.';
 
@@ -199,6 +234,7 @@ create table cutover_reconciliation (
   as_of date not null,
   lines int not null check (lines >= 0),
   report_sha256 text not null check (report_sha256 ~ '^[0-9a-f]{64}$'),
+  seen_load_batch bigint references load_batch,
   recorded_at timestamptz not null default now(),
   recorded_by text not null default session_user
 );
@@ -208,8 +244,9 @@ comment on column cutover_reconciliation.id is 'Sequence. The latest row of a do
 comment on column cutover_reconciliation.domain is 'core_hr (headcount and FTE), absence (time-off balances) or compensation (base pay).';
 comment on column cutover_reconciliation.run_id is 'The staging run that was reconciled.';
 comment on column cutover_reconciliation.as_of is 'The date both sides were counted for.';
-comment on column cutover_reconciliation.lines is 'How many lines of this domain were compared, matching ones included.';
+comment on column cutover_reconciliation.lines is 'How many lines of this domain were compared, matching ones included. A reconciliation that compared none leaves the gate closed.';
 comment on column cutover_reconciliation.report_sha256 is 'sha256 of the reconciliation.json this row was recorded from; the report with the figures stays in the private store.';
+comment on column cutover_reconciliation.seen_load_batch is 'The highest load batch that had written rows when the target side was read (cutover_load_mark()); null when no load had written any. The gate is closed while a later batch with rows exists.';
 comment on column cutover_reconciliation.recorded_at is 'When it was recorded (set by the server).';
 comment on column cutover_reconciliation.recorded_by is 'The login that recorded it (set by the server).';
 
@@ -291,9 +328,23 @@ create function cutover_may_read() returns boolean language sql stable security 
     else false end
 $$;
 
-create function cutover_record(p_domain text, p_run_id text, p_as_of date, p_lines int, p_differences jsonb, p_report_sha256 text)
+-- The highest load batch that has written rows. A reconciliation reads it in the same statement as the target
+-- totals (one snapshot), so it names exactly the loads those totals include.
+create function cutover_load_mark() returns bigint language plpgsql stable security definer as $$
+begin
+  if not cutover_may_read() then
+    raise exception 'cutover_load_mark: only an HR admin for the whole company, the auditor or the HR loader reads the gate'
+      using errcode = 'insufficient_privilege';
+  end if;
+  return (select max(w.load_batch_id) from load_batch_row w);
+end $$;
+comment on function cutover_load_mark() is
+  'HR-015: the highest load batch that has written rows, or null. reconcile.py reads it with the target totals and passes it to cutover_record, so the gate can tell a load the reconciliation did not see.';
+
+create function cutover_record(p_domain text, p_run_id text, p_as_of date, p_lines int, p_differences jsonb, p_report_sha256 text,
+                               p_seen_load_batch bigint)
 returns bigint language plpgsql volatile security definer as $$
-declare kind text := core_writer_kind(); rid bigint; n int;
+declare kind text := core_writer_kind(); rid bigint; n int; open_batch bigint; top bigint;
 begin
   if not (kind = 'owner' or (kind = 'loader' and pg_has_role(session_user, 'core_hr_loader', 'member'))) then
     raise exception 'cutover_record: % is not an HR loader (grant core_hr_loader to the login that reconciles)', session_user
@@ -304,19 +355,35 @@ begin
         where jsonb_typeof(x) <> 'object' or (x ->> 'metric') is null or (x ->> 'key') is null) then
     raise exception 'cutover_record: differences is a list of {metric, key}' using errcode = 'invalid_parameter_value';
   end if;
-  insert into cutover_reconciliation (domain, run_id, as_of, lines, report_sha256)
-  values (p_domain, p_run_id, p_as_of, p_lines, p_report_sha256) returning id into rid;
+  -- Not while a load is under way. load.py holds this lock from before it opens its batch until it commits (its
+  -- batch is not visible here before that); a batch opened by hand and left open shows in load_batch. Holding the
+  -- lock to the end of this transaction also keeps a load from starting until the reconciliation is recorded.
+  if not pg_try_advisory_xact_lock(hashtext('hr-load')) then
+    raise exception 'cutover_record: an HR load is running; reconcile again when it has finished'
+      using errcode = 'object_not_in_prerequisite_state';
+  end if;
+  select min(b.id) into open_batch from load_batch b where b.finished_at is null;
+  if open_batch is not null then
+    raise exception 'cutover_record: load batch % is open; close it (core_close_load_batch), then reconcile again', open_batch
+      using errcode = 'object_not_in_prerequisite_state';
+  end if;
+  select max(w.load_batch_id) into top from load_batch_row w;
+  if p_seen_load_batch is not null and (top is null or p_seen_load_batch > top) then
+    raise exception 'cutover_record: no load batch % has written rows', p_seen_load_batch using errcode = 'invalid_parameter_value';
+  end if;
+  insert into cutover_reconciliation (domain, run_id, as_of, lines, report_sha256, seen_load_batch)
+  values (p_domain, p_run_id, p_as_of, p_lines, p_report_sha256, p_seen_load_batch) returning id into rid;
   insert into cutover_difference (reconciliation_id, metric, key)
   select distinct rid, x ->> 'metric', x ->> 'key' from jsonb_array_elements(p_differences) x;
   get diagnostics n = row_count;
   insert into event_log (event_type, subject_type, effective_date, payload, actor_service)
   values ('cutover.reconciled', 'cutover', p_as_of,
           jsonb_build_object('domain', p_domain, 'reconciliation_id', rid, 'run_id', p_run_id, 'lines', p_lines,
-                             'differences', n, 'report_sha256', p_report_sha256), 'load');
+                             'differences', n, 'report_sha256', p_report_sha256, 'seen_load_batch', p_seen_load_batch), 'load');
   return rid;
 end $$;
-comment on function cutover_record(text, text, date, int, jsonb, text) is
-  'HR-015: record one reconciliation of a cutover domain: the run, its date, the lines compared, the metric and key of each line that differs, and the hash of the report. The HR loader login or the owner (reconcile.py --record). Writes a cutover.reconciled event.';
+comment on function cutover_record(text, text, date, int, jsonb, text, bigint) is
+  'HR-015: record one reconciliation of a cutover domain: the run, its date, the lines compared, the metric and key of each line that differs, the hash of the report, and the highest load batch that had written rows when the target was read (cutover_load_mark()). The HR loader login or the owner (reconcile.py --record). Refused while an HR load is running or a load batch is open. Writes a cutover.reconciled event.';
 
 create function cutover_gate()
 returns table (domain text, state text, reason text, reconciliation_id bigint, run_id text, as_of date,
@@ -333,14 +400,17 @@ begin
        last as (select distinct on (r.domain) r.* from cutover_reconciliation r order by r.domain, r.id desc),
        n as (select x.reconciliation_id, count(*)::int as differences, count(s.id)::int as signed_off
                from cutover_difference x left join cutover_signoff s on s.difference_id = x.id group by 1),
-       -- The last HR load that wrote anything (a sync that found nothing to change writes no row).
-       loaded as (select max(coalesce(b.finished_at, b.started_at)) as at from load_batch b
-                   where exists (select 1 from load_batch_row w where w.load_batch_id = b.id))
+       -- The last HR load that wrote anything (a sync that found nothing to change writes no row). Compared by
+       -- batch id with what the reconciliation saw, never by time: finished_at is when the load's transaction
+       -- began, which can be before a reconciliation that did not see its rows.
+       loaded as (select max(w.load_batch_id) as batch from load_batch_row w)
   select d.domain,
-         case when l.id is null or loaded.at > l.recorded_at or coalesce(n.differences, 0) > coalesce(n.signed_off, 0)
+         case when l.id is null or loaded.batch > coalesce(l.seen_load_batch, 0) or l.lines = 0
+                or coalesce(n.differences, 0) > coalesce(n.signed_off, 0)
               then 'closed' else 'open' end,
          case when l.id is null then 'not reconciled yet'
-              when loaded.at > l.recorded_at then 'an HR load wrote rows after the last reconciliation: reconcile again'
+              when loaded.batch > coalesce(l.seen_load_batch, 0) then 'an HR load wrote rows after the last reconciliation: reconcile again'
+              when l.lines = 0 then 'nothing reconciled: the last reconciliation compared no lines'
               when coalesce(n.differences, 0) > coalesce(n.signed_off, 0)
                 then format('%s of %s differences not signed off', n.differences - n.signed_off, n.differences)
               when coalesce(n.differences, 0) = 0 then 'reconciled with no difference'
@@ -351,7 +421,7 @@ begin
    order by d.domain;
 end $$;
 comment on function cutover_gate() is
-  'HR-015: the cutover gate per domain (core_hr, absence, compensation): open or closed, why, and the counts behind it. Closed until the domain was reconciled, while a difference of its latest reconciliation is not signed off, and when an HR load wrote rows after that reconciliation.';
+  'HR-015: the cutover gate per domain (core_hr, absence, compensation): open or closed, why, and the counts behind it. Closed until the domain was reconciled, when its latest reconciliation compared no line, while a difference of that reconciliation is not signed off, and when an HR load wrote rows that reconciliation did not see (a load batch later than its seen_load_batch).';
 
 create function cutover_differences(p_domain text)
 returns table (difference_id bigint, reconciliation_id bigint, metric text, key text, signed_by uuid, signed_on date, reason text)
@@ -420,16 +490,20 @@ end $$;
 comment on function cutover_sign_off(bigint, text) is
   'HR-015: sign off one difference of a domain''s latest reconciliation, with a reason of 10 to 500 characters. A signed-in HR admin for the whole company; never an agent, never someone who ran an HR load. Stores the person, the date and the reason and writes a cutover.signed_off event.';
 
+-- The hr_load_* functions above carry their own search_path (pg_catalog, pg_temp); the rest are pinned to the schema.
 do $$ declare f text; begin
-  foreach f in array array['hr_load_history_event(bigint, uuid, date)', 'hr_load_history(text, jsonb, jsonb)',
-      'hr_load_leave(uuid, text, jsonb)', 'leave_ledger_date_late_lines()', 'cutover_append_only()', 'cutover_may_read()',
-      'cutover_record(text, text, date, int, jsonb, text)', 'cutover_gate()', 'cutover_differences(text)',
+  foreach f in array array['leave_ledger_date_late_lines()', 'cutover_append_only()', 'cutover_may_read()', 'cutover_load_mark()',
+      'cutover_record(text, text, date, int, jsonb, text, bigint)', 'cutover_gate()', 'cutover_differences(text)',
       'cutover_sign_off(bigint, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
+  foreach f in array array['hr_load_history_event(bigint, uuid, date)', 'hr_load_history(text, jsonb, jsonb)',
+      'hr_load_leave(uuid, text, jsonb)'] loop
+    execute format('revoke execute on function %s from public', f);
+  end loop;
 end $$;
 grant execute on function hr_load_history(text, jsonb, jsonb), hr_load_leave(uuid, text, jsonb),
-  cutover_record(text, text, date, int, jsonb, text) to core_hr_loader;
-grant execute on function cutover_gate(), cutover_differences(text) to core_hr_loader, core_auditor, core_app;
+  cutover_record(text, text, date, int, jsonb, text, bigint) to core_hr_loader;
+grant execute on function cutover_gate(), cutover_differences(text), cutover_load_mark() to core_hr_loader, core_auditor, core_app;
 grant execute on function cutover_sign_off(bigint, text) to core_app;

@@ -605,14 +605,15 @@
       "version": 1,
       "emitted_by": "system",
       "subject_type": "cutover",
-      "description": "A cutover domain (core_hr, absence or compensation) was reconciled against the source (HR-015): the run, how many lines were compared, how many differ and the hash of the report. Never a figure.",
+      "description": "A cutover domain (core_hr, absence or compensation) was reconciled against the source (HR-015): the run, how many lines were compared, how many differ, the hash of the report and the highest load batch whose rows the reconciliation saw. Never a figure.",
       "example": {
         "domain": "absence",
         "reconciliation_id": 7,
         "run_id": "hr-history-1",
         "lines": 233,
         "differences": 1,
-        "report_sha256": "…"
+        "report_sha256": "…",
+        "seen_load_batch": 3
       },
       "system": "core 0073 cutover_record (blueprint/hr/load/reconcile.py --record)",
       "dataschema": "urn:tenant-atlas:events:cutover.reconciled:v1",
