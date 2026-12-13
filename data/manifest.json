@@ -28,23 +28,23 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "3409a1ad16bab22cd3ec495676b937cbb383bafd701ce9164f918fd91526a613",
+      "sha256": "09ede458e168591defc90b9349cb111db9274647f3908246a0a42eb488b6a9a6",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "497bf9d688fc6c894af58a229106e457f44f3d88d5a02c3f4859d5a0bb06824d",
+      "manifest_sha256": "e8fe92b204ccf5810118b6d109b7961f9784916716809b5f79fd284255c0a6fb",
       "files": 30,
       "contract_version": "1.0"
     },
     "hr": {
-      "sha256": "ebc5232798346410ae891fbaa611a6eb65be67ed9be8ba7b4ec5854123bf4e7b",
+      "sha256": "801197adb3a2c4b3d69cb2c7aa6360824e0eabdde49ff6de4f8730b4d724c9d6",
       "path": "kb/snapshot/hr/",
-      "manifest_sha256": "f1f3cc2276d3dd09484074b34f6f878224befdd2eeecc1bf74fa78c1fd623b96",
+      "manifest_sha256": "7b6d4c4783e28c066bd818b0c7a6fb6375341daccc20df1620811980589adf1c",
       "files": 23,
       "contract_version": "1.0"
     },
     "psa": {
-      "sha256": "9d88e5286adadf0d1e20b18013aa884e9dea06c353bc4813f13798b038b8ea61",
+      "sha256": "f33c55c7ef9a52f987516470555924921d94796e93938c1b2a77d8d5408108d5",
       "path": "kb/snapshot/psa/",
-      "manifest_sha256": "08fb414957b2c72aacf00f86da94a146391892db8dadef0cf49deb7a8ed49782",
+      "manifest_sha256": "2e26b73a6e350207bc564f73d36c944913f580c094dc0896af4e9a39a7ffa42d",
       "files": 25,
       "contract_version": "1.0"
     }
@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "d74ab2891e6f47fd6489c396463f5538a8078b8a7690f6ad8b228c679a28825f",
+    "code_sha256": "77e18ce742d6e697f59b05c9b2f7932516cae48c346cbf23ad71f10b785ef6be",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",

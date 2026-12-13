@@ -97,10 +97,10 @@ order by evidence_grade, table_id nulls last, op_id;
 
 ## MCP server
 
-Agents can query the map through a read-only MCP endpoint at `https://workday-data-map.wdmap.workers.dev/mcp` with six tools (find_object, describe_table, trace_chain, list_operations_for, who_can_see, compare_to_target_schema). See `mcp/README.md`.
+Agents can query the map through a read-only MCP endpoint at `https://workday-data-map.wdmap.workers.dev/mcp` with read-only tools (find_object, describe_table, trace_chain, list_operations_for, who_can_see, compare_to_target_schema, list_checks, explain_check). See `mcp/README.md`.
 
 ## Smoke tests (Playwright)
-Headless browser checks that every explorer tab loads and queries through DuckDB-WASM (including the Arrow fallback) and that `/mcp` lists its six tools and returns source-tagged rows. `e2e/exposure.spec.js` checks known non-public paths are not served once SEC-003 lands.
+Headless browser checks that every explorer tab loads and queries through DuckDB-WASM (including the Arrow fallback) and that `/mcp` lists its tools and returns source-tagged rows. `e2e/exposure.spec.js` checks known non-public paths are not served once SEC-003 lands.
 
 ```
 npm ci && npx playwright install chromium

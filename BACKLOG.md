@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-07 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-13 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 419 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -4664,7 +4664,7 @@ Personas: cio, ciso. From wishes: . Depends on: TH-018. Evidence: Tenant capture
 
 ### TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold
 
-P1 · value 5 · effort S · explore · status in_progress
+P1 · value 5 · effort S · explore · status done
 
 **Problem.** The score has never been computed on real tenant data. The run uses captures we already hold, which cannot supply transaction or person-level data, so the first number shown will have most severity 5 finance and people checks untested; the captures still missing must be taken before the demo tenant expires on 2026-12-08 (TH-018).
 
@@ -4682,7 +4682,7 @@ Personas: cio, cfo, ciso, auditor, ceo. From wishes: HC-I-001, HC-I-011, HC-I-01
 
 ### TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** Health checks touch leavers, right to work, bank details and pay; evidence that copies those values would make the ledger itself a data breach.
 
@@ -4700,7 +4700,7 @@ Personas: ciso, chro, payroll, auditor. From wishes: HC-D-014, HC-D-027, HC-D-03
 
 ### TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** Actions artifacts and logs on a public repository can be read by any signed-in GitHub user, and the capture and migrate workflows uploaded or printed tenant rows in the clear.
 
@@ -4718,7 +4718,7 @@ Personas: cio, security_admin. From wishes: . Depends on: nothing. Evidence: tim
 
 ### TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events)
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status done
 
 **Problem.** Workday keeps sign-on history for a limited window, so agent and user activity is lost unless it is captured every day.
 
@@ -4767,7 +4767,7 @@ Personas: auditor, ciso, cfo, cio. From wishes: HC-C-001, HC-C-002, HC-C-003, HC
 
 ### TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** A score is only credible to an auditor if each run's results and evidence cannot be altered afterwards and the history can be re-scored like for like.
 
@@ -4784,7 +4784,7 @@ Personas: auditor, cfo, ciso. From wishes: HC-C-005, HC-C-010, HC-C-017. Depends
 
 ### TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice)
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Every module reads the tenant once, by hand, so nobody can say what changed between two days, and the demo tenant expires on 8 December 2026 with no history kept.
 
@@ -4938,7 +4938,7 @@ Personas: cio, ciso, payroll, cfo. From wishes: HC-I-001, HC-I-006, HC-I-007, HC
 
 ### TH-020 Build one tenant access layer and make the health checks read through it
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Each tool that reads a tenant is growing its own client: mcp/live.js holds the read-only rules for WQL, REST, SOAP Get and reports, ASM-004 plans a separate connector with a customer API client, the migration extractor (INT-019, pull request 22) needs its own extract path, and the inbox proposes a fourth route, a short-lived token from wdcli tenant token for local pipeline runs. SEC-020 asks for a signed pull record on every pull but there is no single place to write one, so the owner would approve five credential patterns.
 
@@ -5057,7 +5057,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TH-024, TH-001. Evidence: t
 
 ### TH-028 Version business process definitions and redraw the process maps when a definition changes
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Process maps and the BP knowledge base are built from one read and go stale silently when a step, condition or approver changes.
 
@@ -5072,7 +5072,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TH-024. Evidence: timeline/
 
 ### TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Companies, cost centers, ledger accounts and suppliers change in Workday after the value maps and the Business Central load were built, so migrated data drifts.
 
@@ -5137,7 +5137,7 @@ Personas: cio, ceo, ciso. From wishes: HC-C-001. Depends on: TH-013, SEC-003, AS
 
 ### TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded
 
-P3 · value 3 · effort M · build · status proposed
+P3 · value 3 · effort M · build · status done
 
 **Problem.** Daily is enough for configuration but not for sign-ons, integration events or a busy cut-over week.
 

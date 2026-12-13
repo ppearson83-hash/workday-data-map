@@ -1,6 +1,6 @@
 # Map MCP server (read-only, v1)
 
-A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with six intent tools instead of raw SQL.
+A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with read-only intent tools instead of raw SQL.
 
 - **URL:** `https://workday-data-map.wdmap.workers.dev/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
 - **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.wdmap.workers.dev/mcp`
@@ -18,6 +18,8 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 | `list_operations_for` | `target` = table id or business process; optional `read_only`, `min_grade` | API operations, with how each was linked and its `evidence_grade` |
 | `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance publishes initiating groups and the policy domain only, see below) |
 | `compare_to_target_schema` | `workday_table` or `target_table`, or `mode=unmapped` with `area`; optional `kb` | How Workday tables map to the HR target model and the PSA PostgreSQL schema, the Finance PostgreSQL schema's tables (no Workday table per target table yet), or which catalog tables have no mapping yet |
+| `list_checks` | optional `pack`, `map_support` | The assessment check catalogue (`kb/library/assessment/checks.csv`, 72 checks in 11 packs): id, pack, question, map support (computed as `python3 -m kb.validate` does), threshold basis type and benchmark library entry (AI-020). Metadata only |
+| `explain_check` | `check_id` | One check: threshold in `subject.untrusted_threshold` with its basis, basis type and benchmark entry (ASM-007 `assessment/benchmarks/library.json`); rows for each needed `table.column` (ids `describe_table` takes), operation (`op_id` that `list_operations_for` knows), WQL, report or external source, and the security domains those columns need. A column, table or operation the map does not hold has `resolved=false`; WQL, report and external sources have `resolved=null` (tenant read paths) |
 
 There is no tool that takes SQL, and nothing writes.
 
@@ -25,7 +27,7 @@ Writes in the free HR, PSA and Finance system follow one contract: dry-run, show
 
 ## Contract
 
-Every tool result is one JSON envelope, sent as the text of a single `text` content item:
+Every tool result is one JSON envelope, sent as the text of a single `text` content item and, since AI-019, also as `structuredContent`. Every tool declares the envelope as its `outputSchema` (`OUTPUT_SCHEMA` in `server.js`); the text item is unchanged for older clients. The `/live/mcp` and `/atlas/mcp` endpoints list the same map tools without `outputSchema`, because they add provenance to the text:
 
 ```json
 { "tool": "trace_chain", "map_version": "map-ed087c3a5e", "subject": {...}, "total": 92, "offset": 0, "returned": 39,
@@ -47,7 +49,7 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
   | C | `inferred` (a name match is never better than C) | any |
   | D | none: the row stops before an operation | any |
 
-- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
+- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper and both copies of the envelope, so a page holds about half the rows it did before AI-019). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
 - **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
 - **Rate limit:** 60 requests per minute per client address, and 1,200 per minute for everyone together. Both are counted per Cloudflare location (per instance on Vercel), so they are approximate. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. See [Anonymous access](#anonymous-access-sec-017) for how the limits are counted.
@@ -83,6 +85,17 @@ CI holds the rule. `mcp/test/server.test.js` runs `anonToolViolations()` (in `se
 - Cloudflare invocation logs are turned off (`observability.logs.invocation_logs: false`), so request metadata, which includes the client address, is not stored.
 - Workers Logs keeps these lines for **3 days** on the free plan, then deletes them. Count per tool in the dashboard (Workers, `workday-data-map`, Logs, filter `event = map_mcp`).
 
+### Miss log (AI-019, off)
+
+The questions agents fail on are the best new eval cases, so the server can add a miss record to its log line. It is **off**: the Worker turns it on only when the variable `MCP_MISS_LOG` is `on`, and that waits for the owner's decision (SEC-017) on whether the anonymous server may keep it. When on, each `tools/call` line gains `miss_log: 1`, `q` (the query argument normalised to lower-case letters and digits, at most 60 characters; anything email-like or holding a long number becomes `[redacted]`, anything longer `[too_long]`), `outcome` (ok, empty, error) and `offset` (paging depth). Nothing else from the request is added: no address, header or other argument. Building the record can't fail a call.
+
+```
+node mcp/misslog.mjs report <exported log lines.jsonl>     # calls, empty results and errors by tool and query, and deep paging
+node mcp/misslog.mjs draft <exported log lines.jsonl>      # top misses as draft cases in evals/golden/drafts/miss_log.jsonl
+```
+
+Drafts have `origin: miss_log`, `draft: true` and no `expect`; `evals/run.mjs` reads only `cases.jsonl`, so they count only once a person sets the expected answer and moves them there. Workers Logs keeps lines for 3 days, so export before then.
+
 ### Lock-down review
 
 | Date | Reviewer | What was checked | Outcome |
@@ -116,4 +129,4 @@ python3 mcp/test/duckdb_counts.py  # expected row counts straight from DuckDB ov
 npm test                           # node --test, no npm install needed
 ```
 
-The suite checks: exactly six read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.
+The suite checks: exactly the documented read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.

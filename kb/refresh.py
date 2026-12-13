@@ -6,7 +6,8 @@
 
 For each KB: copies every master file except the excluded ones (kb.snapshot.excluded:
 source/, scripts/, tenant data) into kb/snapshot/<kb>/, dropping tenant_* CSV columns and
-the demo tenant's name from text (kb.snapshot.REDACT_*), removes snapshot files the
+the demo tenant's name from text (kb.snapshot.REDACT_*), rewriting catalog column descriptions in our own
+words (kb.descriptions, MAP-033), removes snapshot files the
 master no longer has, regenerates kb/snapshot/<kb>/kb_manifest.json from
 kb/config/<kb>.json, and rewrites kb/snapshot/SNAPSHOT.json (the hash list).
 Then rerun pipeline/run.sh and the validator, and commit the lot in one pull request
@@ -19,7 +20,7 @@ import re
 import sys
 from pathlib import Path
 
-from kb import gen_manifest, snapshot
+from kb import descriptions, gen_manifest, snapshot
 
 csv.field_size_limit(sys.maxsize)
 
@@ -124,7 +125,11 @@ def redact(rel: str, raw: bytes, kb: str = None):
 
 
 def copied(kb, rel):
-    return redact(rel, (snapshot.MASTERS[kb] / rel).read_bytes(), kb)
+    """(bytes, notes) for one master file as the snapshot holds it: tenant values redacted, and catalog
+    descriptions rewritten in our own words (kb.descriptions, MAP-033)."""
+    raw, removed = redact(rel, (snapshot.MASTERS[kb] / rel).read_bytes(), kb)
+    raw, notes = descriptions.rewrite(kb, rel, raw, lambda r: redact(r, (snapshot.MASTERS[kb] / r).read_bytes(), kb)[0])
+    return raw, removed + notes
 
 
 def diff(kb, keep):

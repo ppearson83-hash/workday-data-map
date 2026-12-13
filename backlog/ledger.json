@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07",
+ "generated": "2026-12-13",
  "wishes": 230,
  "personas": {
   "caio": [
@@ -2048,7 +2048,7 @@
      },
      {
       "id": "TH-017",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "TH-019",
@@ -2650,7 +2650,7 @@
     "items": [
      {
       "id": "TH-020",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-020 Build one tenant access layer and make the health checks read through it"
