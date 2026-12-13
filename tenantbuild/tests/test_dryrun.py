@@ -118,3 +118,58 @@ def test_handoff_accepts_a_dryrun_and_refuses_one_that_applies(tmp_path):
                 {"command": "dryrun", "tenant": DEMO}):
         with pytest.raises(ValueError):
             handoff._tenantbuild(bad)
+
+
+def test_the_draft_warning_shows_in_the_summary(saas):
+    _, _, rep, md = saas
+    prof = next(f for f in rep["files"] if f["file"] == "job_profiles.csv")
+    assert prof["warnings"]
+    row = next(l for l in md.splitlines() if "| job_profiles.csv |" in l)
+    assert "warning: " in row and "confirm_drafts" in row
+
+
+def test_not_supported_needs_no_file_on_disk(tmp_path, monkeypatch):
+    sols = tmp_path / "solutions"
+    shutil.copytree(os.path.join(dryrun.SOLUTIONS, "saas"), sols / "saas")
+    os.remove(sols / "saas" / "security_groups.csv")   # guided: decided by the catalogue alone
+    monkeypatch.setattr(dryrun, "SOLUTIONS", str(sols))
+    comp = next(c["id"] for c in dryrun.solution("saas")[1]["components"] if "security_groups.csv" in dryrun.files_of(c))
+    dryrun.run(EmptyTenant(apply=False), {"tenant": DEMO, "solution": "saas", "components": [comp]}, str(tmp_path / "o"))
+    rep = json.load(open(tmp_path / "o" / "report.json"))
+    f = next(f for f in rep["files"] if f["file"] == "security_groups.csv")
+    assert f["result"] == "not_supported"
+
+
+class RefusingTenant(EmptyTenant):
+    def soap(self, svc, body):
+        raise RuntimeError("The task submitted is not authorized")
+
+
+def test_a_failed_tenant_read_is_labelled_environment_not_file(tmp_path):
+    rc = dryrun.run(RefusingTenant(apply=False), {"tenant": DEMO, "solution": "saas", "components": ["locations"]}, str(tmp_path / "o"))
+    rep = json.load(open(tmp_path / "o" / "report.json"))
+    (f,) = rep["files"]
+    assert rc == 1 and f["result"] == "would_fail" and f["cause"] == "environment"
+    assert f["reasons"][0].startswith(dryrun.ENV_NOTE)
+    assert dryrun.ENV_NOTE in (tmp_path / "o" / "summary.md").read_text()
+
+
+def test_a_bad_row_is_labelled_file(tmp_path, monkeypatch):
+    sols = tmp_path / "solutions"
+    shutil.copytree(os.path.join(dryrun.SOLUTIONS, "saas"), sols / "saas")
+    p = sols / "saas" / "locations.csv"
+    lines = p.read_text().splitlines()
+    cells = lines[1].split(","); cells[1] = ""; lines[1] = ",".join(cells)
+    p.write_text("\n".join(lines) + "\n")
+    monkeypatch.setattr(dryrun, "SOLUTIONS", str(sols))
+    dryrun.run(EmptyTenant(apply=False), {"tenant": DEMO, "solution": "saas", "components": ["locations"]}, str(tmp_path / "o"))
+    (f,) = json.load(open(tmp_path / "o" / "report.json"))["files"]
+    assert f["cause"] == "file"
+
+
+@pytest.mark.parametrize("comps", [["nosuch"], "locations", [], [1], ["locations", "nosuch"]])
+def test_unknown_or_malformed_components_are_refused(tmp_path, comps):
+    t = EmptyTenant(apply=False)
+    with pytest.raises(dryrun.DryRunError):
+        dryrun.run(t, {"tenant": DEMO, "solution": "saas", "components": comps}, str(tmp_path / "o"))
+    assert t.calls["read"] == 0

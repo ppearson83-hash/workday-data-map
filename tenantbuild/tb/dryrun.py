@@ -9,7 +9,10 @@ build order) the report says one of:
   would_fail      the same plan found rows the template rejects or the plan blocks, each with its reason
   not_supported   Tenant Build cannot load the file yet: a guided step (no web service, a person builds it), an eib
                   step (a person loads the file), a step that is only planned, or no step at all; the reason says which
-The plan is runner.plan_step, the code an apply uses, so a file reported would_load is what an apply would send. The
+The plan is runner.plan_step, the code an apply uses, so a file reported would_load is what an apply would send,
+except that a draft step (a business process that waits on people) is sent only for keys named in confirm_drafts: its
+warning says so in report.json and in summary.md. A would_fail carries cause "file" (the solution's rows or file) or
+"environment" (a tenant read or a Workday schema that failed, which says nothing about the file). The
 dry run is built with a client made with apply=False (tb/__main__.py), which refuses any write before a byte is sent,
 and this module never calls a write. A real load is a separate plan/apply request per package, which needs the
 owner's go-ahead on a decision card.
@@ -30,6 +33,10 @@ FILE = re.compile(r"[a-z0-9_]{1,60}\.csv")
 
 class DryRunError(ValueError):
     pass
+
+
+ENV_SCHEMA = "Workday's schema is not available"
+ENV_NOTE = "tenant or environment, not the file: "
 
 
 def solution(name):
@@ -131,8 +138,12 @@ def plan_file(client, req, sid, step, text, cache):
                                      "and sends it only when the request names this key in confirm_drafts")
     counts = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked")}
     reasons = [f"line {r.get('line')} {r.get('key')}: {'; '.join(r.get('errors', []))}" for r in sorted(rejects, key=lambda x: x.get("line", 0))]
-    reasons += [f"line {i['line']} {i['key']}: {i['reason']}" for i in items if i["action"] == "blocked"]
+    blocked = [i for i in items if i["action"] == "blocked"]
+    reasons += [f"line {i['line']} {i['key']}: {i['reason']}" for i in blocked]
+    # a schema Workday would not serve blocks every row: that is the environment, not the file's data
+    env = bool(blocked) and not rejects and all(str(i.get("reason", "")).startswith(ENV_SCHEMA) for i in blocked)
     return {"result": "would_fail" if reasons else "would_load", "step": sid, "operation": op, "rows": len(rows),
+            **({"cause": "environment"} if env else {"cause": "file"} if reasons else {}),
             "rejected": len(rejects), "counts": counts, "reasons": reasons[:50],
             "warnings": sorted({w for i in items for w in i["warnings"]})[:50],
             "items": [{k: v for k, v in i.items() if k not in ("request", "want")} for i in items]}
@@ -143,6 +154,13 @@ def run(client, req, out):
     os.makedirs(out, exist_ok=True)
     folder, sol = solution(req.get("solution"))
     only = req.get("components")
+    if only is not None:
+        known = {c["id"] for c in sol["components"]}
+        if not isinstance(only, list) or not only or not all(isinstance(c, str) for c in only):
+            raise DryRunError("components must be a non-empty list of component ids")
+        unknown = sorted(set(only) - known)
+        if unknown:
+            raise DryRunError(f"no component {', '.join(unknown)} in solution {req.get('solution')}")
     all_steps, ops, cache = steps(), write_ops(), {}
     report = {"command": "dryrun", "solution": sol.get("industry"), "started": runner.now(), "files": []}
     for comp in sol["components"]:
@@ -152,14 +170,19 @@ def run(client, req, out):
             sid, step = step_for(comp, fname, all_steps)
             rec = {"component": comp["id"], "file": fname, "method": comp.get("method")}
             why = unsupported(comp, sid, step, ops)
-            try:
-                text = read_file(folder, fname)
-                if why:
-                    rec.update(result="not_supported", reason=why)
+            if why:   # decided by the catalogue alone: the file need not exist or be read
+                rec.update(result="not_supported", reason=why)
+            else:
+                try:
+                    text = read_file(folder, fname)
+                except (DryRunError, OSError) as e:   # the solution's own file is missing or not allowed
+                    rec.update(result="would_fail", cause="file", reasons=[f"{type(e).__name__}: {e}"[:300]])
                 else:
-                    rec.update(plan_file(client, req, sid, step, text, cache))
-            except Exception as e:   # a read that fails is a failure of this file, reported, never a write
-                rec.update(result="would_fail", reasons=[f"{type(e).__name__}: {e}"[:300]])
+                    try:
+                        rec.update(plan_file(client, req, sid, step, text, cache))
+                    except Exception as e:   # a tenant read that fails says nothing about the file; reported, never a write
+                        rec.update(result="would_fail", cause="environment",
+                                   reasons=[ENV_NOTE + f"{type(e).__name__}: {e}"[:300]])
             report["files"].append(rec)
             print(json.dumps({"file": fname, "result": rec["result"], **({"counts": rec["counts"]} if "counts" in rec else {})}))
     report["totals"] = {k: sum(1 for f in report["files"] if f["result"] == k) for k in ("would_load", "would_fail", "not_supported")}
@@ -179,7 +202,11 @@ def summary(report):
             d = f["reason"]
         elif f["result"] == "would_load":
             d = ", ".join(f"{v} {k}" for k, v in f["counts"].items() if v) or "no rows"
+            if f.get("warnings"):
+                d += "; warning: " + "; ".join(f["warnings"][:2])
         else:
             d = "; ".join(f.get("reasons", [])[:3])
+            if f.get("cause") == "environment" and not d.startswith(ENV_NOTE):
+                d = ENV_NOTE + d
         lines.append(f"| {f['component']} | {f['file']} | {f['result'].replace('_', ' ')} | {d.replace('|', '/')} |")
     return "\n".join(lines) + "\n"
