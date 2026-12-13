@@ -22,7 +22,7 @@ export async function reconcilePeriod(bc, period, control, { docPrefix } = {}) {
   // trial balance and in the loaded ledger, and loaded minus Workday. Account numbers and amounts only.
   const rows = [...new Set([...expected.keys(), ...actual.keys()])].sort().map(account => {
     const w = expected.get(account) || 0, l = actual.get(account) || 0;
-    return { period, account, workday_balance: w / 100, loaded_balance: l / 100, difference: (l - w) / 100 };
+    return { period, account, workday_movement: w / 100, loaded_movement: l / 100, difference: (l - w) / 100 };
   });
   return { check: 'trial_balance', period, accounts: expected.size, workday_debits: total(expected), bc_debits: total(actual), differences, rows, status: differences.length ? 'fail' : 'pass' };
 }

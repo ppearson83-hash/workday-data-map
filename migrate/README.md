@@ -160,22 +160,38 @@ through each map and fails if any answer differs.
 
 Every history load, `reconcile` and `sync` writes a reconciliation (`reconciliation` in the result, and
 `reconciliation.json` beside the sealed result in Actions), shape `ledger-reconciliation/1`: one row per company,
-account and period with Workday's trial balance movement for the period (debit minus credit, from the independent
-control query), the loaded balance (the Business Central G/L entries this load posted for the period) and the
-difference (loaded minus Workday). `sync` adds the open payables and receivables item counts and totals. It holds
-account numbers and amounts only, never a supplier, customer or worker name. The run records who ran it (`run_by`:
-`GITHUB_ACTOR` in Actions, `MIGRATE_RUN_BY` locally).
+account and period with Workday's trial balance movement for the period (`workday_movement`: debit minus credit,
+from the independent control query), the loaded movement (`loaded_movement`: the Business Central G/L entries this
+load posted for the period) and the difference (loaded minus Workday). It also carries the open payables and
+receivables item counts with their absolute (`open_total`) and signed (`net_total`) totals, read without writing,
+and `open_items_status`: a read that failed says `failed`, never an empty list that looks like nothing open. It
+holds account numbers and amounts only, never a supplier, customer or worker name, and no login: `run_by` says
+only how the runner was known (`actions` or not) and `signed_off` names the signer's role.
 
-A real load stops when the control is not verified (`no_verified_control`). After each period it posts (or finds
-posted) it compares the control by account; a non-zero difference stops the run there (`trial_balance_differs`,
-with the company, period, account and difference listed under `unreconciled`), and the next run that starts at a
-later period checks the period before it first and stops (`previous_period_unreconciled`) without writing
-anything. A difference lets the load go on only when `config/tb_signoffs.json` holds a sign-off for that company,
-period, account and exact difference, naming who signed (a role: the repository is public), the account they
-signed with, the date and the reason. A sign-off by the account running the load does not count
-(`signer_ran_the_load`), nor does any sign-off when the run cannot tell who is running it (`run_by_unknown`); a
-different amount needs a new sign-off (`signed_difference_differs`). Accepted sign-offs are copied into the run's
-reconciliation (`signed_off`). Playbook rule MIG-22.
+A real load stops when the control is not verified (`no_verified_control`). Every period in the run is compared
+by account, including an empty one (no lines to load, so Workday must show no movement either); a non-zero
+difference stops the run there (`trial_balance_differs`, with the company, period, account and difference listed
+under `unreconciled`). A run that starts after the first history period first checks every earlier period and
+stops (`previous_period_unreconciled`) without writing anything.
+
+A difference lets the load go on only when `config/tb_signoffs.json` holds a sign-off for that company, period,
+account and exact difference, naming who signed (a role: the repository is public), the account they signed with,
+the date and the reason. The sign-off is checked, not taken on trust:
+
+- the runner is the account Actions reports (`GITHUB_TRIGGERING_ACTOR`, so a re-run counts as whoever pressed
+  re-run, else `GITHUB_ACTOR`). Outside Actions `MIGRATE_RUN_BY` is only a label: no sign-off counts
+  (`run_by_unknown`) and a real `history` or `sync` load is refused;
+- a sign-off by the runner does not count (`signer_ran_the_load`, case and spacing ignored);
+- every line of the entry must have been committed by the account it names, by `git blame` (a GitHub noreply
+  address gives the login, otherwise the author name); otherwise `signoff_not_committed_by_signer`, and
+  `signoff_unverified` when the history cannot tell (uncommitted file, shallow clone: the load jobs check out the
+  full history for this);
+- a different amount needs a new sign-off (`signed_difference_differs`); with several sign-offs for one
+  difference, any valid one is enough.
+
+Limit, stated plainly: git authorship is what a commit says. It holds because main takes only reviewed, squash-merged
+pull requests, whose author GitHub sets; anyone able to push to main directly could still write a commit in another
+account's name. Accepted sign-offs are copied into the run's reconciliation (`signed_off`). Playbook rule MIG-22.
 
 ## Data dictionary
 

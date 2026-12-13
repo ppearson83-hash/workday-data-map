@@ -29,6 +29,7 @@ import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
 import { inflightExtract } from './src/inflight.js';
+import { runner } from './src/tbsignoff.js';
 import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
@@ -109,7 +110,9 @@ export async function run(command, args, env = process.env) {
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
   // INT-024: who runs the load. Recorded with the reconciliation; their own trial balance sign-offs do not count.
-  const runBy = env.GITHUB_ACTOR || env.MIGRATE_RUN_BY || undefined;
+  // A real ledger load needs a runner Actions vouches for (tbsignoff.js runner): a typed name is not enough.
+  const runBy = runner(env);
+  if (write && ['history', 'sync'].includes(command) && !runBy.verified) { const err = new Error('a real ledger load runs only in Actions, where the runner is known'); err.code = 'run_by_unknown'; throw err; }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
     case 'check': return check(c);

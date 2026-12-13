@@ -11,8 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { fakeBc, bcCfg } from './fake_bc.js';
 import { BcClient } from '../src/bc.js';
 import { loadConfig, history, reconcile, sync } from '../src/run.js';
-import { validateSignoffs, judge, loadSignoffs } from '../src/tbsignoff.js';
-import { mapAccount } from '../src/ledgermap.js';
+import { validateSignoffs, judge, loadSignoffs, entrySpans, runner, gitAuthors } from '../src/tbsignoff.js';
+import { run as cliRun } from '../cli.mjs';
+import { mapAccount, mapDimension } from '../src/ledgermap.js';
 
 const client = fake => { const c = new BcClient(bcCfg, { fetch: fake.fetch, readOnly: false, sleep: async () => {} }); c.companyId = 'co-1'; return c; };
 const row = (id, j, date, acct, dr, cr) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct,
@@ -40,19 +41,20 @@ function setupRun() {
   fake.db.accounts = [{ number: '6000' }, { number: '2000' }]; fake.db.dimensions = [{ id: 'dim-1', code: 'COSTCENTER' }];
   return { cfg, fake, bc };
 }
-const signoff = (over = {}) => ({ company: 'usa', period: '2021-10', account: '6000', difference: '-0.01', signed_by: 'Finance controller', signed_by_account: 'controller-login', date: '2021-12-01', reason: 'Rounding in a Workday adjustment journal, agreed with the auditor', ...over });
+const signoff = (over = {}) => ({ company: 'usa', period: '2021-10', account: '6000', difference: '-0.01', signed_by: 'Finance controller', signed_by_account: 'controller-login', date: '2021-12-01', reason: 'Rounding in a Workday adjustment journal, agreed with the auditor', committed_by: [{ name: 'Controller', login: 'controller-login' }], ...over });
+const LOADER = { account: 'loader-login', verified: true };
 
 test('a seeded one-cent difference stops the period and the next one, naming company, account and period', async () => {
   const { cfg, fake, bc } = setupRun();
   const wd = workday({ '2021-10': { 6000: 1 } });
-  const first = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-11', apply: true, runBy: 'loader-login' });
+  const first = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-11', apply: true, runBy: LOADER });
   assert.deepEqual([first.status, first.stopped_at, first.reason], ['stopped', '2021-10', 'trial_balance_differs']);
   assert.deepEqual(first.unreconciled, [{ company: 'usa', period: '2021-10', account: '6000', difference: -0.01, why: 'not_signed_off' }]);
   assert.equal(first.periods[0].trial_balance.status, 'fail');
   assert.ok(fake.db.generalLedgerEntries.every(e => e.postingDate.startsWith('2021-10')), 'November is not posted');
   // The next run, starting at November, is refused before it writes anything.
   const before = fake.writes().length;
-  const next = await history({ bc, wd }, cfg, { from: '2021-11', to: '2021-11', apply: true, runBy: 'loader-login' });
+  const next = await history({ bc, wd }, cfg, { from: '2021-11', to: '2021-11', apply: true, runBy: LOADER });
   assert.deepEqual([next.status, next.stopped_at, next.reason, next.unreconciled[0].account, fake.writes().length], ['stopped', '2021-10', 'previous_period_unreconciled', '6000', before]);
   // A dry run still plans November: only a real load is blocked.
   assert.equal((await history({ bc, wd }, cfg, { from: '2021-11', to: '2021-11' })).periods[0].status, 'would_post');
@@ -61,34 +63,46 @@ test('a seeded one-cent difference stops the period and the next one, naming com
 test('only a sign-off for the exact difference, by someone other than the account running the load, lets it go on', async () => {
   const { cfg, fake, bc } = setupRun();
   const wd = workday({ '2021-10': { 6000: 1 } });
-  await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', apply: true, runBy: 'loader-login' });
-  const go = (signoffs, runBy) => { cfg.tb_signoffs = signoffs; return history({ bc, wd }, cfg, { from: '2021-11', to: '2021-11', apply: true, runBy }); };
-  assert.equal((await go([signoff({ difference: '-0.02' })], 'loader-login')).unreconciled[0].why, 'signed_difference_differs');
-  assert.equal((await go([signoff({ signed_by_account: 'Loader-Login' })], 'loader-login')).unreconciled[0].why, 'signer_ran_the_load');
-  assert.equal((await go([signoff()], undefined)).unreconciled[0].why, 'run_by_unknown');
-  assert.equal((await go([signoff({ company: 'can' })], 'loader-login')).unreconciled[0].why, 'not_signed_off');
+  await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', apply: true, runBy: LOADER });
+  const go = (signoffs, runBy = LOADER) => { cfg.tb_signoffs = signoffs; return history({ bc, wd }, cfg, { from: '2021-11', to: '2021-11', apply: true, runBy }); };
+  const why = async (...a) => (await go(...a)).unreconciled[0].why;
+  assert.equal(await why([signoff({ difference: '-0.02' })]), 'signed_difference_differs');
+  // The runner's own sign-off never counts, whatever the case or spacing.
+  assert.equal(await why([signoff({ signed_by_account: ' Loader-Login ', committed_by: [{ name: 'x', login: 'loader-login' }] })]), 'signer_ran_the_load');
+  // No runner, or one only typed into a setting, accepts no sign-off.
+  assert.equal(await why([signoff()], null), 'run_by_unknown');
+  assert.equal(await why([signoff()], { account: 'someone', verified: false }), 'run_by_unknown');
+  assert.equal(await why([signoff({ company: 'can' })]), 'not_signed_off');
+  // The entry must have been committed by the account it names: a runner writing a sign-off in another's name fails.
+  assert.equal(await why([signoff({ committed_by: [{ name: 'Loader', login: 'loader-login' }] })]), 'signoff_not_committed_by_signer');
+  assert.equal(await why([signoff({ committed_by: [{ name: 'Controller', login: 'controller-login' }, { name: 'Loader', login: 'loader-login' }] })]), 'signoff_not_committed_by_signer');
+  assert.equal(await why([signoff({ committed_by: null })]), 'signoff_unverified');
   assert.ok(fake.db.generalLedgerEntries.every(e => e.postingDate.startsWith('2021-10')));
-  const ok = await go([signoff()], 'loader-login');
+  // Every matching sign-off is looked at: the runner's own one listed first does not hide a valid second one.
+  const ok = await go([signoff({ signed_by_account: 'loader-login', committed_by: [{ name: 'L', login: 'loader-login' }] }), signoff()]);
   assert.equal(ok.status, 'ok');
   assert.equal(ok.periods[0].status, 'posted');
-  // The run record names who ran it and who signed what.
-  assert.equal(ok.reconciliation.run_by, 'loader-login');
-  assert.deepEqual(ok.reconciliation.signed_off, [{ company: 'usa', period: '2021-10', account: '6000', difference: -0.01, signed_by: 'Finance controller', signed_by_account: 'controller-login', date: '2021-12-01', reason: signoff().reason }]);
+  // The run record says how the runner is known and which role signed what, but holds no login.
+  assert.deepEqual(ok.reconciliation.run_by, { source: 'actions', verified: true });
+  assert.deepEqual(ok.reconciliation.signed_off, [{ company: 'usa', period: '2021-10', account: '6000', difference: -0.01, signed_by: 'Finance controller', date: '2021-12-01', reason: signoff().reason }]);
+  assert.doesNotMatch(JSON.stringify(ok.reconciliation), /login/);
+  // A matching author name (no noreply address) also counts.
+  assert.equal((await go([signoff({ committed_by: [{ name: 'Controller-Login', login: null }] })])).status, 'ok');
 });
 
 test('the reconciliation: one row per company, account and period, balances and counts only', async () => {
   const { cfg, bc } = setupRun();
-  const r = await history({ bc, wd: workday() }, cfg, { from: '2021-10', to: '2021-11', apply: true, runBy: 'loader-login' });
+  const r = await history({ bc, wd: workday() }, cfg, { from: '2021-10', to: '2021-11', apply: true, runBy: LOADER });
   assert.equal(r.status, 'ok');
   assert.equal(r.reconciliation.shape, 'ledger-reconciliation/1');
   assert.deepEqual(r.reconciliation.rows, [
-    { company: 'usa', period: '2021-10', account: '2000', workday_balance: -10, loaded_balance: -10, difference: 0 },
-    { company: 'usa', period: '2021-10', account: '6000', workday_balance: 10, loaded_balance: 10, difference: 0 },
-    { company: 'usa', period: '2021-11', account: '2000', workday_balance: -20, loaded_balance: -20, difference: 0 },
-    { company: 'usa', period: '2021-11', account: '6000', workday_balance: 20, loaded_balance: 20, difference: 0 }]);
-  for (const x of r.reconciliation.rows) assert.deepEqual(Object.keys(x), ['company', 'period', 'account', 'workday_balance', 'loaded_balance', 'difference']);
+    { company: 'usa', period: '2021-10', account: '2000', workday_movement: -10, loaded_movement: -10, difference: 0 },
+    { company: 'usa', period: '2021-10', account: '6000', workday_movement: 10, loaded_movement: 10, difference: 0 },
+    { company: 'usa', period: '2021-11', account: '2000', workday_movement: -20, loaded_movement: -20, difference: 0 },
+    { company: 'usa', period: '2021-11', account: '6000', workday_movement: 20, loaded_movement: 20, difference: 0 }]);
+  for (const x of r.reconciliation.rows) assert.deepEqual(Object.keys(x), ['company', 'period', 'account', 'workday_movement', 'loaded_movement', 'difference']);
   // The reconcile command reports the same rows and the same verdict on a difference.
-  const rec = await reconcile({ bc, wd: workday({ '2021-11': { 2000: -100 } }) }, cfg, { from: '2021-10', to: '2021-11', runBy: 'loader-login' });
+  const rec = await reconcile({ bc, wd: workday({ '2021-11': { 2000: -100 } }) }, cfg, { from: '2021-10', to: '2021-11', runBy: LOADER });
   assert.deepEqual([rec.status, rec.reconciliation.unreconciled.map(u => [u.period, u.account, u.difference])], ['fail', [['2021-11', '2000', 1]]]);
   // A real load with no verified control is refused.
   cfg.history.control = { ...cfg.history.control, verified: false };
@@ -100,14 +114,18 @@ test('the scheduled run carries the reconciliation with open payables and receiv
   const now = new Date('2021-12-20T00:00:00Z');
   const fns = {
     setup: async () => ({ status: 'ok' }), masters: async () => ({ status: 'ok', steps: [] }),
-    history: async (c, cf, o) => ({ status: 'ok', periods: [], reconciliation: { rows: [{ company: 'usa', period: '2021-11', account: '6000', workday_balance: 20, loaded_balance: 20, difference: 0 }], signed_off: [], run_by: o.runBy } }),
-    openItems: async () => ({ status: 'already_posted', lines: 3, already_posted: 3, kinds: [{ kind: 'payables', lines: 2, open_total: 150.5 }, { kind: 'receivables', lines: 1, open_total: 99 }] }),
+    history: async (c, cf, o) => ({ status: 'ok', periods: [], reconciliation: { rows: [{ company: 'usa', period: '2021-11', account: '6000', workday_movement: 20, loaded_movement: 20, difference: 0 }], signed_off: [], run_by: o.runBy } }),
+    openItems: async () => ({ status: 'already_posted', lines: 3, already_posted: 3, kinds: [{ kind: 'payables', lines: 2, open_total: 150.5, net_total: -150.5 }, { kind: 'receivables', lines: 1, open_total: 99, net_total: 99 }] }),
   };
-  const r = await sync({}, { ...cfg, sync: { months_back: 1, settle_days: 0 } }, { apply: true, now, runBy: 'loader-login', fns });
+  const r = await sync({}, { ...cfg, sync: { months_back: 1, settle_days: 0 } }, { apply: true, now, runBy: LOADER, fns });
   assert.equal(r.status, 'ok');
-  assert.deepEqual(r.reconciliation.open_items, [{ kind: 'payables', items: 2, open_total: 150.5 }, { kind: 'receivables', items: 1, open_total: 99 }]);
+  assert.equal(r.reconciliation.open_items_status, 'already_posted');
+  assert.deepEqual(r.reconciliation.open_items, [{ kind: 'payables', items: 2, open_total: 150.5, net_total: -150.5 }, { kind: 'receivables', items: 1, open_total: 99, net_total: 99 }]);
   assert.equal(r.reconciliation.rows.length, 1);
-  assert.equal(r.reconciliation.run_by, 'loader-login');
+  assert.deepEqual(r.reconciliation.run_by, { source: 'actions', verified: true });
+  // An open items step that throws shows as failed, never as "nothing open".
+  const broken = await sync({}, { ...cfg, sync: { months_back: 1, settle_days: 0 } }, { apply: true, now, runBy: LOADER, fns: { ...fns, openItems: async () => { throw new Error('boom'); } } });
+  assert.deepEqual([broken.status, broken.reconciliation.open_items_status, broken.reconciliation.open_items], ['stopped', 'failed', []]);
 });
 
 test('sign-off file: every field is required, the difference is exact and non-zero, and a bad file stops the config', () => {
@@ -125,6 +143,62 @@ test('sign-off file: every field is required, the difference is exact and non-ze
   assert.deepEqual(loadConfig().tb_signoffs, []);
 });
 
+test('every period is checked: an empty period with Workday movement and an earlier unreconciled period both stop the load', async () => {
+  const { cfg, fake, bc } = setupRun();
+  cfg.history = { ...cfg.history, from: '2021-09', to: '2021-11' };
+  // September has no lines to load, but Workday's trial balance shows a movement there (an extract filter dropped it).
+  const r = await history({ bc, wd: workday({ '2021-09': { 6000: 500 } }) }, cfg, { from: '2021-09', to: '2021-11', apply: true, runBy: LOADER });
+  assert.deepEqual([r.status, r.stopped_at, r.reason, r.periods[0].status], ['stopped', '2021-09', 'trial_balance_differs', 'empty']);
+  assert.equal((fake.db.generalLedgerEntries || []).length, 0, 'nothing after the empty period is posted');
+  // A later run starting in November checks September and October too, not only October.
+  const next = await history({ bc, wd: workday({ '2021-09': { 6000: 500 } }) }, cfg, { from: '2021-11', to: '2021-11', apply: true, runBy: LOADER });
+  assert.deepEqual([next.reason, next.stopped_at], ['previous_period_unreconciled', '2021-09']);
+});
+
+test('history and reconcile carry open payables and receivables, and say so when reading them fails', async () => {
+  const { cfg, bc } = setupRun();
+  cfg.open_items = { ...(cfg.open_items || {}), kinds: [{ id: 'payables' }] };
+  const openItemsFn = async () => ({ status: 'already_posted', kinds: [{ kind: 'payables', lines: 4, open_total: 40, net_total: -40 }] });
+  const h = await history({ bc, wd: workday() }, cfg, { from: '2021-10', to: '2021-11', apply: true, runBy: LOADER, openItemsFn });
+  assert.deepEqual([h.reconciliation.open_items_status, h.reconciliation.open_items], ['already_posted', [{ kind: 'payables', items: 4, open_total: 40, net_total: -40 }]]);
+  const rec = await reconcile({ bc, wd: workday() }, cfg, { from: '2021-10', to: '2021-11', runBy: LOADER, openItemsFn: async () => { const e = new Error('x'); e.status = 500; throw e; } });
+  assert.deepEqual([rec.reconciliation.open_items_status, rec.reconciliation.open_items], ['failed', []]);
+});
+
+test('the runner comes from Actions; a typed name never allows a real ledger load', async () => {
+  assert.deepEqual(runner({ GITHUB_ACTIONS: 'true', GITHUB_ACTOR: 'first', GITHUB_TRIGGERING_ACTOR: 'rerunner' }), { account: 'rerunner', verified: true });
+  assert.deepEqual(runner({ GITHUB_ACTIONS: 'true', GITHUB_ACTOR: 'first' }), { account: 'first', verified: true });
+  assert.deepEqual(runner({ GITHUB_ACTIONS: 'true' }), { account: null, verified: false });
+  assert.deepEqual(runner({ MIGRATE_RUN_BY: 'me', GITHUB_ACTOR: 'spoofed' }), { account: 'me', verified: false });
+  for (const command of ['history', 'sync']) await assert.rejects(cliRun(command, { apply: true }, { MIGRATE_RUN_BY: 'me', MIGRATE_PARAMS: { company: 'WD-CO' }, BC_COMPANY_NAME: 'Test Co' }), e => e.code === 'run_by_unknown');
+});
+
+test('a sign-off entry is tied to the commit that wrote it (git blame)', () => {
+  const raw = '{\n  "_about": "x",\n  "signoffs": [\n    {\n      "reason": "a } { \\" brace"\n    },\n    { "company": "b" }\n  ]\n}\n';
+  assert.deepEqual(entrySpans(raw), [[4, 6], [7, 7]]);
+  const dir = mkdtempSync(`${tmpdir()}/tbg-`);
+  try {
+    const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    git('init', '-q');
+    const file = `${dir}/tb_signoffs.json`;
+    const entry = { ...signoff() }; delete entry.committed_by;
+    writeFileSync(file, JSON.stringify({ _about: 'x', signoffs: [entry] }, null, 2));
+    // Not committed yet: nobody can be shown to have written it.
+    assert.equal(loadSignoffs(file)[0].committed_by, null);
+    git('add', '.'); git('-c', 'user.name=Controller', '-c', 'user.email=123+controller-login@users.noreply.github.com', 'commit', '-qm', 'sign');
+    const [s] = loadSignoffs(file);
+    assert.ok(s.committed_by.every(a => a.login === 'controller-login'));
+    assert.equal(judge([{ account: '6000', difference: -0.01 }], { company: 'usa', period: '2021-10', signoffs: [s], runBy: LOADER }).accepted.length, 1);
+    // An edit by the runner (here: changing the reason) makes the entry no longer the signer's alone.
+    writeFileSync(file, JSON.stringify({ _about: 'x', signoffs: [{ ...entry, reason: 'changed by the loader' }] }, null, 2));
+    git('-c', 'user.name=Loader', '-c', 'user.email=loader-login@example.invalid', 'commit', '-qam', 'edit');
+    const [t] = loadSignoffs(file);
+    assert.equal(judge([{ account: '6000', difference: -0.01 }], { company: 'usa', period: '2021-10', signoffs: [t], runBy: LOADER }).open[0].why, 'signoff_not_committed_by_signer');
+    // A shallow or missing history cannot vouch for anyone.
+    assert.equal(gitAuthors(`${tmpdir()}/no-such-dir-${process.pid}/f.json`), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the ledger map resolves every account the same way in the migration and in the FIN-019 export', () => {
   const repo = fileURLToPath(new URL('../..', import.meta.url));
   const files = { migrate: `${repo}/migrate/config/ledger_map.json`, finance: `${repo}/blueprint/finance/ledger_target/business_central.json` };
@@ -133,10 +207,17 @@ test('the ledger map resolves every account the same way in the migration and in
     files.listed = `${dir}/listed.json`; writeFileSync(files.listed, JSON.stringify({ account_map: { _default: 'same_code', 1200: '13100' }, dimension_map: {} }));
     files.strict = `${dir}/strict.json`; writeFileSync(files.strict, JSON.stringify({ account_map: { 1000: '10000' }, dimension_map: {} }));
     const accounts = ['1000', '1200', '2000', '6000', '9999', '13100', '_about', '_default'];
+    const dims = ['cost_center', 'project', 'customer_group', 'unknown', '_about'];
     for (const [name, file] of Object.entries(files)) {
-      const map = JSON.parse(execFileSync('python3', [`${repo}/blueprint/finance/ledger_target/ledger_target.py`, '--resolve', file, ...accounts]).toString());
-      const m = (map0 => a => { try { return mapAccount(map0, a); } catch { return null; } })(JSON.parse(execFileSync('cat', [file]).toString()));
-      assert.deepEqual(map, Object.fromEntries(accounts.map(a => [a, m(a)])), `${name} resolves differently`);
+      const map = JSON.parse(execFileSync('python3', [`${repo}/blueprint/finance/ledger_target/ledger_target.py`, '--resolve', file, ...accounts, '--', ...dims]).toString());
+      const json = JSON.parse(execFileSync('cat', [file]).toString());
+      const safe = fn => v => { try { return fn(json, v); } catch { return null; } };
+      assert.deepEqual(map.accounts, Object.fromEntries(accounts.map(a => [a, safe(mapAccount)(a)])), `${name} resolves accounts differently`);
+      assert.deepEqual(map.dimensions, Object.fromEntries(dims.map(d => [d, safe(mapDimension)(d)])), `${name} resolves dimensions differently`);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+  // The export's own command reads the shared company map, not the example map in business_central.json.
+  const out = execFileSync('python3', [`${repo}/blueprint/finance/ledger_target/ledger_target.py`, `${repo}/blueprint/finance/ledger_target/examples/payroll_cost_journal.json`]).toString();
+  assert.match(out, /"accountNumber": "6000"/);
+  assert.doesNotMatch(out, /"accountNumber": "61100"/);
 });
