@@ -8,6 +8,10 @@
  "name": "Workforce",
  "not_for": {
   "all_staff": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
    "dim_worker[Hires]",
    "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
@@ -62,6 +66,10 @@
    "fact_leave_request[plan_code]"
   ],
   "project_manager": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
    "dim_worker[Hires]",
    "dim_worker[Leavers]",
    "fact_assignment[Headcount]",

@@ -12,7 +12,9 @@ missing). The expectation is core's own answer on the same data, not a second ha
 Needs STAGING_RUN and STAGING_DB (the core fixture database staging/fixture/build.sh loaded, via PGHOST/PGPORT/PGUSER).
 """
 import importlib.util
+import csv
 import json
+import re
 import os
 import subprocess
 from pathlib import Path
@@ -32,6 +34,7 @@ RUN = Path(os.environ['STAGING_RUN']) if os.environ.get('STAGING_RUN') else None
 DB = os.environ.get('STAGING_DB')
 pytestmark = pytest.mark.skipif(RUN is None or not DB, reason='set STAGING_RUN and STAGING_DB')
 MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
+RELS = list(csv.DictReader(open(ROOT / 'fabric/model/relationships.csv')))
 AS_OF = MODEL['as_of']
 SM = ROOT / 'fabric/workspace/Workforce.SemanticModel/definition'
 
@@ -41,7 +44,7 @@ def tmdl_hidden(code):
     tables, cols, cur = set(), {}, None
     for line in (SM / f'roles/{code}.tmdl').read_text().splitlines():
         if line.startswith('\ttablePermission '):
-            cur = line.split()[1]
+            cur = re.match(r"\ttablePermission ('[^']+'|\S+)", line).group(1).strip("'")
         elif line.strip() == 'metadataPermission: none' and cur:
             tables.add(cur)
         elif line.startswith('\t\tcolumnPermission ') and line.endswith('= none'):
@@ -52,8 +55,15 @@ def tmdl_hidden(code):
 def visible_classes(code):
     """Every class the role can read in some column of a table it can see, keys included."""
     tables, cols = tmdl_hidden(code)
-    return {cls for t, tb in MODEL['tables'].items() if t != 'sec_scope' and t not in tables
+    seen = {cls for t, tb in MODEL['tables'].items() if t != 'sec_scope' and t not in tables
             for c, cls in tb['columns'].items() if c not in cols.get(t, set())}
+    # a relationship between two visible tables links their rows even through a secured key, so the key's class is
+    # readable (worker name next to org name gives the person's org)
+    for r in RELS:
+        if r['from_table'] not in tables and r['to_table'] not in tables:
+            seen.add(MODEL['tables'][r['from_table']]['columns'][r['from_column']])
+            seen.add(MODEL['tables'][r['to_table']]['columns'][r['to_column']])
+    return seen
 
 
 MODEL_CLASSES = {cls for t, tb in MODEL['tables'].items() if t != 'sec_scope' for cls in tb['columns'].values()}

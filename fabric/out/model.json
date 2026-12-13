@@ -33,7 +33,11 @@
    },
    "hidden_tables": [
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "dim_job_profile",
+    "dim_org_unit",
+    "dim_location",
+    "dim_company"
    ],
    "row_filter": null,
    "viewers_in_run": null
@@ -311,7 +315,11 @@
    },
    "hidden_tables": [
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "dim_job_profile",
+    "dim_org_unit",
+    "dim_location",
+    "dim_company"
    ],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"project_manager\" )",
    "viewers_in_run": 0

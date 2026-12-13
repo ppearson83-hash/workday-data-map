@@ -524,14 +524,14 @@ def main(argv=None):
     names = check_workspace_roles(api, ws, allowed, sp)
     found = get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')
     models = [it['id'] for it in found]
+    if set(groups) - {it.get('displayName') for it in found}:   # before any grant: all or nothing
+        sys.exit('a model named in FABRIC_ROLE_GROUPS was not found after publishing')
     model_groups = {}   # model item id -> the FAB-007 group ids allowed Read on it
     for it in found:
         g = groups.get(it.get('displayName'), {})
         model_groups[it['id']] = {x['id'] for x in g.values()}
         for x in g.values():
             grant_model_read(api, ws, it['id'], x['id'])
-    if set(groups) - {it.get('displayName') for it in found}:
-        sys.exit('a model named in FABRIC_ROLE_GROUPS was not found after publishing')
     if not models:
         sys.exit('no semantic model found after publishing; refusing to skip the share check')
     reader = (os.environ.get('FABRIC_READER_OBJECT_ID') or '').strip().lower() or None

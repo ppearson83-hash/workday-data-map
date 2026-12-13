@@ -2,6 +2,7 @@
 
 Needs STAGING_RUN (CI builds it with staging/fixture/build.sh); the file-only checks run without it.
 """
+import csv
 import importlib.util
 import json
 import os
@@ -614,3 +615,24 @@ def test_mask_masks_each_line(monkeypatch, capsys):
     monkeypatch.setenv('GITHUB_ACTIONS', 'true')
     deploy.mask('Ab@x.test\nsecond')
     assert capsys.readouterr().out.splitlines() == ['::add-mask::Ab@x.test', '::add-mask::second']
+
+
+def test_no_role_links_rows_through_a_secured_key():
+    """Third review of FAB-007/010: a relationship filters through a secured column, so where a role cannot read
+    either key of a relationship, one of its two tables must be hidden whole."""
+    for spec, out_dir in (('model', 'out'), ('model/finance', 'out/finance'), ('model/psa', 'out/psa')):
+        rels = list(csv.DictReader(open(ROOT / f'fabric/{spec}/relationships.csv')))
+        out = json.loads((ROOT / f'fabric/{out_dir}/model.json').read_text())
+        for r in out['roles']:
+            for rel in rels:
+                ft, tt = rel['from_table'], rel['to_table']
+                if ft in r['hidden_tables'] or tt in r['hidden_tables']:
+                    continue
+                assert rel['from_column'] not in r['hidden_columns'].get(ft, []), (spec, r['code'], ft, tt)
+                assert rel['to_column'] not in r['hidden_columns'].get(tt, []), (spec, r['code'], ft, tt)
+
+
+def test_scope_table_shows_only_the_roles_own_rows():
+    for d in (ROOT / 'fabric/workspace').glob('*.SemanticModel/definition/roles/*.tmdl'):
+        line = next(l for l in d.read_text().splitlines() if 'sec_scope = ' in l)
+        assert f'[role_code] = "{d.stem}"' in line, d

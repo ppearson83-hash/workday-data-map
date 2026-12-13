@@ -44,6 +44,6 @@ role revenue_accountant
 	tablePermission fact_leave_request
 		metadataPermission: none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "revenue_accountant"
 
 	annotation ClassesVisible = public

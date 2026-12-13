@@ -2,6 +2,18 @@
 role project_manager
 	modelPermission: read
 
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
 	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "project_manager" )
 		columnPermission employment_id = none
 		columnPermission person_id = none
@@ -29,6 +41,6 @@ role project_manager
 	tablePermission fact_leave_request
 		metadataPermission: none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "project_manager"
 
 	annotation ClassesVisible = internal,public

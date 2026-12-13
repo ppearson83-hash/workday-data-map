@@ -11,6 +11,6 @@ role billing_admin
 	tablePermission psa_fact_hours
 		metadataPermission: none
 
-	tablePermission psa_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission psa_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "billing_admin"
 
 	annotation ClassesVisible = public

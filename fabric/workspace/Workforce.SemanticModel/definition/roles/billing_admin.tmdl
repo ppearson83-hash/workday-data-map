@@ -44,6 +44,6 @@ role billing_admin
 	tablePermission fact_leave_request
 		metadataPermission: none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "billing_admin"
 
 	annotation ClassesVisible = public

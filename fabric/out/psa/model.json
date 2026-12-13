@@ -26,14 +26,13 @@
    "code": "project_manager",
    "description": "Runs projects: directory and staffing only, never pay, bank, ids or health",
    "hidden_columns": {
-    "psa_dim_worker": [
-     "employment_id"
-    ],
     "psa_fact_hours": [
      "cost_amount"
     ]
    },
-   "hidden_tables": [],
+   "hidden_tables": [
+    "psa_dim_worker"
+   ],
    "row_filter": "[project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = \"project_manager\" )",
    "row_tables": [
     "psa_dim_project",

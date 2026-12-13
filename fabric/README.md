@@ -109,7 +109,11 @@ staging run (Parquet + manifest)
     through an org app (to be designed, and the item check must then accept it). The deploy does not yet read role
     members back after publishing, and the Direct Lake model's identity (fixed identity, so RLS applies) is checked
     only on the design page, not by the deploy. Until both are automated, check them by hand after the first live
-    member deploy.
+    member deploy. Also check there that Power BI accepts a role's row filter on `dim_worker[employment_id]` while
+    the same role hides that column (public-only roles such as `billing_admin`); the publish fails loudly if not.
+- **Relationships carry filters through hidden keys**: where a role cannot read either key of a relationship, the
+  table at the far end (a leaf, never a filtered or chain table) is hidden whole, so `all_staff` sees names but no
+  org, job, location or company. Each role's scope table shows only that role's own rows.
 - **Every column is secured by its class, keys included** (third review of FAB-007/010): a key such as
   `manager_employment_id` is an employment-class column, so a role without that class cannot read it. A table whose
   every column is hidden is hidden whole, unless it sits on a relationship chain (hiding a chain table breaks the

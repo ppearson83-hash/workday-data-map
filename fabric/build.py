@@ -321,6 +321,27 @@ def plan_model(con, m, reg):
                 hidden_tables.append(t)
             elif secured:
                 hidden_cols[t] = secured
+        # A relationship carries filters through a secured column, so a secured key still links its rows to the
+        # table at the other end (a visual of worker name next to org name shows each person's org). Where either
+        # end of a relationship is secured and both tables are visible, the far table is hidden whole; it must be a
+        # leaf, never a filtered row table or a chain table, else the build refuses.
+        changed = True
+        while changed:
+            changed = False
+            for r in rels:
+                ft, tt = r['from_table'], r['to_table']
+                if ft in hidden_tables or tt in hidden_tables:
+                    continue
+                if (r['from_column'] not in hidden_cols.get(ft, []) and r['to_column'] not in hidden_cols.get(tt, [])):
+                    continue
+                pick = next((t for t in (tt, ft) if t not in chain_tables and t not in row_tables and t != scope), None)
+                if pick is None:
+                    errors.append(f'model {m["name"]}: role {code} cannot read the key of {ft}->{tt}, and neither '
+                                  'table can be hidden whole (both are filtered or in a chain)')
+                    continue
+                hidden_tables.append(pick)
+                hidden_cols.pop(pick, None)
+                changed = True
         if m['roles'] == 'all' and (implicit == 'all' or 'dim_worker' in hidden_tables):
             row_filter = None
         else:
@@ -504,7 +525,8 @@ def write_model(ws: Path, plan):
             for t in r.get('row_tables', plan['row_tables']):
                 if t not in r['hidden_tables']:
                     perms[t] = {'filter': r.get('table_filters', {}).get(t, r['row_filter'])}
-        perms[scope] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
+        # the viewer's own scope rows for this role only: rows of their other roles would show whom else they reach
+        perms[scope] = {'filter': f'[viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "{r["code"]}"'}
         for t in r['hidden_tables']:
             perms.setdefault(t, {})['table_none'] = True
         for t, cols in r['hidden_columns'].items():
