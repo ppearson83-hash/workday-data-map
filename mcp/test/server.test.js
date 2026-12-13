@@ -56,7 +56,7 @@ function checkRow(r, tool) {
 test('lists exactly the documented tools, all read-only, none takes SQL', () => {
   const res = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   const names = res.result.tools.map(t => t.name).sort();
-  assert.deepEqual(names, ['compare_to_target_schema', 'describe_table', 'explain_check', 'find_object', 'list_checks', 'list_operations_for', 'trace_chain', 'who_can_see']);
+  assert.deepEqual(names, ['compare_to_target_schema', 'describe_table', 'explain_check', 'find_object', 'list_checks', 'list_operations_for', 'search_map', 'trace_chain', 'who_can_see']);
   for (const t of res.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true);
     assert.equal(t.annotations.destructiveHint, false);
@@ -597,7 +597,7 @@ function schemaErrors(s, v, at = '$') {
   return errs;
 }
 const sweep = [['find_object', { query: 'worker' }], ['describe_table', { table: 'worker' }], ['trace_chain', { start: 'Hire' }], ['list_operations_for', { target: 'worker' }],
-  ['who_can_see', { target: 'Hire' }], ['compare_to_target_schema', {}], ['list_checks', {}], ['explain_check', { check_id: 'ORG-01' }]];
+  ['who_can_see', { target: 'Hire' }], ['compare_to_target_schema', {}], ['list_checks', {}], ['explain_check', { check_id: 'ORG-01' }], ['search_map', { query: 'vendor bills' }]];
 test('AI-019: every tool declares an outputSchema; structuredContent validates and equals the unchanged text item', () => {
   const list = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }).result.tools;
   assert.ok(list.every(t => t.outputSchema === OUTPUT_SCHEMA));
@@ -672,4 +672,55 @@ test('AI-019: a miss record that cannot be built never fails the call', () => {
     assert.equal(out.status, 200);
     assert.ok(Buffer.byteLength(out.body) <= SIZE_LIMIT_BYTES);
   }
+});
+
+// ---------------------------------------------------------------- AI-007 search_map
+import { words as searchWords, SEARCH_STOP } from '../server.js';
+test('AI-007: search_map beats name-only search on the 30-query set (top 5), scores printed', () => {
+  const [hdr, ...cases] = readFileSync(path.join(ROOT, 'evals/search/cases.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(cases.length, 30);
+  const key = r => `${r.kind}:${r.id}`;
+  let sem = 0, name = 0;
+  for (const c of cases) {
+    if (c.targets.some(t => callTool('search_map', { query: c.query, limit: 5 }).rows.map(key).includes(t))) sem++;
+    let n = []; try { n = callTool('find_object', { query: c.query, limit: 5, kinds: ['table', 'column', 'business_process', 'operation'] }).rows.map(key); } catch { /* no letters */ }
+    if (c.targets.some(t => n.includes(t))) name++;
+  }
+  console.log(`AI-007: search_map top-5 ${sem}/${cases.length}, find_object ${name}/${cases.length} (target ${hdr.target_top5}, CI floor ${hdr.ci_floor_top5})`);
+  assert.ok(sem / cases.length >= hdr.ci_floor_top5, `search_map ${sem}/30 is under the floor`);
+  assert.ok(sem > name, 'name-only search scores lower');
+});
+test('AI-007: every model entry records model, dim and build date; vectors match tokens x dim; meta lists them', () => {
+  const models = m.B.search.models;
+  assert.ok(models.length >= 1);
+  const keys = Object.keys(models[0]).sort();
+  for (const x of models) {
+    assert.deepEqual(Object.keys(x).sort(), keys, 'every model entry has the same fields');
+    assert.ok(x.model && Number.isInteger(x.dim) && /^\d{4}-\d{2}-\d{2}$/.test(x.build_date));
+    assert.equal(Buffer.from(x.vectors, 'base64').length, x.tokens.length * x.dim);
+  }
+  assert.deepEqual(m.B.meta.search_models, models.map(x => ({ model_id: x.model_id, dim: x.dim, build_date: x.build_date })));
+  const env = callTool('search_map', { query: 'vendor bills' });
+  assert.equal(env.subject.model_id, models[0].model_id);
+  assert.equal(env.subject.dim, models[0].dim);
+});
+test('AI-007: the bundle\'s word ids per object follow the server\'s word rule', () => {
+  const S = m.B.search, W = new Uint16Array(Buffer.from(S.doc_words, 'base64').buffer.slice(0)), O = new Uint32Array(new Uint8Array(Buffer.from(S.doc_offsets, 'base64')).buffer);
+  const docs = [...m.B.tables.map(t => [t.id, t.business_object]), ...m.B.business_processes.map(b => [b.name]), ...m.B.operations.map(o => [o.id.slice(o.id.indexOf('.') + 1), o.object]), ...m.B.columns.map(c => [c.column, c.field])];
+  assert.equal(O.length, docs.length + 1);
+  assert.deepEqual(m.B.search.stop, [...SEARCH_STOP].sort(), 'one stop list in the bundle and the server');
+  for (let i = 0; i < docs.length; i++) assert.deepEqual([...W.subarray(O[i], O[i + 1])].map(j => S.words[j]), docs[i].flatMap(searchWords), `doc ${i}`);
+});
+test('AI-007: search_map rows carry find_object ids that the other tools take', () => {
+  const rows = callTool('search_map', { query: 'expense claims', limit: 20 }).rows;
+  assert.ok(rows.length && rows.every(r => SOURCES.includes(r.source) && ['keyword', 'semantic', 'keyword+semantic'].includes(r.match)));
+  for (const r of rows) {
+    if (r.kind === 'table') assert.equal(callTool('describe_table', { table: r.id }).subject.id, r.id);
+    if (r.kind === 'column') assert.ok(callTool('who_can_see', { target: r.id }).subject.id === r.id);
+    if (r.kind === 'business_process') assert.ok(callTool('trace_chain', { start: r.id }).subject.bp_id === r.bp_id);
+    if (r.kind === 'operation') assert.ok(callTool('find_object', { query: r.id, kinds: ['operation'] }).rows.some(x => x.id === r.id));
+  }
+  assert.deepEqual(anonToolViolations([TOOLS.find(t => t.name === 'search_map')]), []);
+  const kindOnly = callTool('search_map', { query: 'expense claims', kinds: ['table'] }).rows;
+  assert.ok(kindOnly.every(r => r.kind === 'table'));
 });
