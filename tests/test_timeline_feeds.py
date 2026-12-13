@@ -233,3 +233,19 @@ def test_page_folds_hourly_pairs_into_the_next_daily_pair():
           "console.log(JSON.stringify(dailyPairs(p).map(x=>[x.to,x.counts.activity.sign_ons.event])))")
     out = subprocess.run(["node", "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == [["a", 2], ["b", 4], ["h2", 4]]
+
+
+def test_access_drift_and_release_version_ignore_hourly_and_read_deltas(tmp_path):
+    import access_drift
+    sys.path.insert(0, str(ROOT / "health"))
+    import release
+    pol = lambda g: {"domain_security_policies": ("security", "full",
+                     [{"workdayID": "dp1", "domain": ref("Example Domain"), "viewAccess": [ref(x, x) for x in g],
+                       "currentOMSVersion": ref("2030.01", "v")} | {f"pad{i}": i for i in range(50)}])}
+    _snap(tmp_path, "20301202T0530_run1", pol(["A"]))
+    _snap(tmp_path, "20301203T0530_run2", pol(["A", "B"]))
+    _snap(tmp_path, "20301203T1347_run3", {"sign_ons": ("activity", "events", [{"workdayID": "so1"}])}, frequency="hourly")
+    tl.compact(tmp_path, min_saving=0.0)
+    d = access_drift.drift(tmp_path)
+    assert [p["status"] for p in d["pairs"]] == ["ok"]
+    assert release.service_version(str(tmp_path / "daily/snapshots/20301203T0530_run2")) == "2030.01"
