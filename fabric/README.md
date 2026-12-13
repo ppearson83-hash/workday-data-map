@@ -25,6 +25,7 @@ staging run (Parquet + manifest)
 | `model/report.json` | The Workforce report's pages and visuals (FAB-003): fields as `table[column]` or `table[Measure]`. |
 | `workspace/Workforce.Report` | **Generated.** The report as a Power BI project report (PBIR), bound to the model by `../Workforce.SemanticModel`, which fabric-cicd swaps for the published model's id. |
 | `out/report.json` | **Generated.** The report's fields, the roles that can use it (`audience`) and what each other role cannot see (`not_for`). |
+| `gold/psa/`, `model/psa/` | The PSA model's gold SQL and lists (FAB-005); generated into `workspace/PSA.SemanticModel`, `out/psa/`. |
 | `gold/finance/`, `model/finance/` | The Finance model's gold SQL and column, relationship and measure lists (FAB-004). |
 | `workspace/Finance.SemanticModel`, `out/finance/` | **Generated.** The Finance model and its tables, classes and roles. |
 | `deploy.py` | Publish with fabric-cicd, upload the run to OneLake, run the notebook, refresh the model. REST only. |
@@ -119,6 +120,21 @@ Security, generated from the core access model like Workforce:
   Workforce.
 - The staging fixture adds the finance seed's company to core (same id, as in one database), three journals, an
   invoice approver over that company and a revenue accountant over an empty company, who sees no company's rows.
+
+## PSA model (FAB-005)
+
+A third semantic model, **PSA**: `gold/psa/*.sql` and `model/psa/*.csv`, written to `workspace/PSA.SemanticModel` and
+`out/psa/`. Tables: projects, the people who booked time (name only), hours by project, person and month from the
+project ledger's time transactions, with billable hours and the actual cost. `tests/test_psa_model.py` checks the
+hours equal the approved time entries person by person and month.
+
+- **Roles**: only core roles whose `area` is `psa`. Columns follow the core class grants alone: `project_manager`
+  reads `internal` (hours, projects), never `cost_amount` (class `compensation`), so the Actual cost measure is hidden
+  from it. `billing_admin` holds no grant and no project scope, so it sees no PSA table.
+- **Rows**: `psa_dim_project` and `psa_fact_hours` are filtered to `psa_sec_scope`, which mirrors `runs_project` in PSA
+  migration 0010: the project's manager, a resource manager (every project) and a holder of the core
+  `project_manager` role whose scope reaches the project's org. The name list `psa_dim_worker` is the one shared table:
+  the directory view core gives anyone signed in.
 
 ## Workforce report (FAB-003)
 

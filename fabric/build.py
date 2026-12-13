@@ -84,6 +84,10 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              that ends up with no role fails the build: Power BI shows every row of a model without roles.
 #              'reads' is the one rule here not taken from role_class_grant: core grants classes of person data, and
 #              finance tables are business data (internal); a finance-area role reads them, nothing else does.
+#   PSA        (FAB-005) only the roles whose core area is psa. Columns follow core class grants alone (project_manager
+#              reads internal: hours, never the compensation-class cost). Rows: every table with a project_id is
+#              filtered to psa_sec_scope, which mirrors runs_project in PSA migration 0010; the worker name list is
+#              the one shared table (the directory view core gives anyone signed in).
 MODELS = [
     {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
      'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': ['dim_worker'],
@@ -93,6 +97,11 @@ MODELS = [
      'shared': {'fin_dim_ledger_account'}, 'needs_schema': 'finance',
      'description': 'Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), '
                     'with roles from the core access model and rows by company (FAB-004).'},
+    {'name': 'PSA', 'gold': 'gold/psa', 'spec': 'model/psa', 'out': 'out/psa', 'roles': 'psa',
+     'reads': set(), 'key': 'project_id', 'scope': 'psa_sec_scope', 'row_tables': None,
+     'shared': {'psa_dim_worker'}, 'needs_schema': 'psa',
+     'description': 'Professional services: hours, billable utilisation and cost by project, person and month on the '
+                    'gold tables (Direct Lake), with roles from the core access model and rows by project (FAB-005).'},
 ]
 
 
