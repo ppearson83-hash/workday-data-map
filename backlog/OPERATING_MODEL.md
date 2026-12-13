@@ -18,7 +18,7 @@ One orchestrator (the thread "Build persona-driven product backlog") runs a loop
 1. **Pick.** Phill picks up to three items from "Do next". Three is the limit so that review keeps up with building.
 2. **Build.** Each picked item becomes its own thread, named after the item. The thread gets the item's JSON as its brief. Items sized XL are split by the area's product manager before anyone builds.
 3. **Review.** A reviewer agent that did not build the item checks each acceptance criterion and reports pass or fail with evidence. Phill sees the result on the pull request and merges or sends it back.
-4. **Tick.** On merge the orchestrator sets the item to `done`, reruns `backlog/build_backlog.py` and republishes Project status.
+4. **Tick.** On merge the orchestrator sets the item to `done`, reruns `backlog/build_backlog.py` and republishes Project status. An item closed with an acceptance criterion unmet records it as `"exceptions": [{"criterion": "<the criterion, quoted>", "follow_up": "<item id>"}]` and shows as "done with exceptions" (AI-023); `backlog/tools/validate.py` fails an exception with no follow-up.
 5. **Refresh.** After every three finished items, or when a new knowledge base lands (Finance is the next one), rerun the personas with one extra instruction: "here is what now exists, what do you want next and what did we get wrong". Product managers then update their area files. This is a delta, so it is far cheaper than the first run.
 
 ## Which items become threads
@@ -58,7 +58,8 @@ Hosting moved to a Cloudflare Worker on the free plan on 2026-12-01 (see docs/HO
 # 1. personas (parallel): each follows backlog/PERSONA_BRIEF.md and rewrites backlog/wishlists/<persona>.json
 # 2. product managers (parallel): each follows backlog/PM_BRIEF.md and updates backlog/areas/<area>.json, keeping ids and statuses
 # 3. bump backlog/iteration.json, then:
-python3 backlog/build_backlog.py
+python3 backlog/tools/validate.py     # AI-023: schema, ids, references, open P0s, untaken wishes (reason in backlog/ledger_reasons.json)
+python3 backlog/build_backlog.py       # also writes backlog/LEDGER.md: what happened to every wish, per persona
 # 4. republish backlog/status/index.html with status.json to the Project status page
 # 5. append an "Iteration N" section to docs/BUILD_LOG.md using the template at its top (asked, decided, built with PR numbers,
 #    outcome, lessons, next). Roles not names, and no secrets, client ids, tenant URLs, emails or account names.

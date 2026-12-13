@@ -1,0 +1,57 @@
+{
+ "_doc": "AI-023: findings already in the backlog files when backlog/tools/validate.py arrived. Each is reported, not failed. Remove a line once its finding is fixed (the validator fails on a line that no longer matches).",
+ "known": [
+  {
+   "finding": "security/SEC-049: effort has the wrong type",
+   "reason": "SEC-049 records effort as the number 1, not S/M/L/XL; the Security area owns the fix (status edits stay out of feature PRs)."
+  },
+  {
+   "finding": "security/SEC-049: effort 1",
+   "reason": "Same row as above."
+  },
+  {
+   "finding": "duplicate item id HR-029 (hr and hr)",
+   "reason": "Two HR rows share HR-029 (org-unit scope, done; teams and positions scope, in progress); the HR area renumbers the second."
+  },
+  {
+   "finding": "skipped item id AI-006",
+   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
+  },
+  {
+   "finding": "skipped item id AI-016",
+   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
+  },
+  {
+   "finding": "skipped item id AI-021",
+   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
+  },
+  {
+   "finding": "skipped item id MAP-020",
+   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
+  },
+  {
+   "finding": "skipped item id CI-001",
+   "reason": "CI-001 to CI-005 were built from the platform thread and named in .github/CI_GATE.md without backlog rows."
+  },
+  {
+   "finding": "skipped item id CI-002",
+   "reason": "See CI-001."
+  },
+  {
+   "finding": "skipped item id CI-003",
+   "reason": "See CI-001."
+  },
+  {
+   "finding": "skipped item id CI-004",
+   "reason": "See CI-001."
+  },
+  {
+   "finding": "skipped item id CI-005",
+   "reason": "See CI-001."
+  },
+  {
+   "finding": "skipped wish id CEO-22",
+   "reason": "The CEO wishlist has no CEO-22 (number skipped when the wish was written)."
+  }
+ ]
+}
