@@ -336,9 +336,10 @@ def plan_model(con, m, reg):
                     continue
                 pick = next((t for t in (tt, ft) if t not in chain_tables and t not in row_tables and t != scope), None)
                 if pick is None:
+                    changed = False      # report once and stop: another pass would add the same error again
                     errors.append(f'model {m["name"]}: role {code} cannot read the key of {ft}->{tt}, and neither '
                                   'table can be hidden whole (both are filtered or in a chain)')
-                    continue
+                    break
                 hidden_tables.append(pick)
                 hidden_cols.pop(pick, None)
                 changed = True

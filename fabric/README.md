@@ -113,7 +113,9 @@ staging run (Parquet + manifest)
     the same role hides that column (public-only roles such as `billing_admin`); the publish fails loudly if not.
 - **Relationships carry filters through hidden keys**: where a role cannot read either key of a relationship, the
   table at the far end (a leaf, never a filtered or chain table) is hidden whole, so `all_staff` sees names but no
-  org, job, location or company. Each role's scope table shows only that role's own rows.
+  org, job, location or company. Each role's scope table shows only that role's own rows (Power BI unions a
+  viewer's roles, which is one more reason a viewer holds one role per model). PSA `project_manager` therefore sees
+  hours per project but not who booked them: the worker key is employment class, which core does not give that role.
 - **Every column is secured by its class, keys included** (third review of FAB-007/010): a key such as
   `manager_employment_id` is an employment-class column, so a role without that class cannot read it. A table whose
   every column is hidden is hidden whole, unless it sits on a relationship chain (hiding a chain table breaks the
