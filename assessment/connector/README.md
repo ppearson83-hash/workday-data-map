@@ -55,6 +55,7 @@ shapes the worker extract into the engine's rows, runs the people pack and leave
 | Request | a branch | Push `assessment/pull_requests/NNNN-<name>.json` holding `{"template": "demo-people", "reason": "..."}`. It may hold nothing else: packs, tenant and query are main's. |
 | Stage 1 | `assessment-pull-request.yml` | Branch code, no secret. Hands the request file over as data. |
 | Stage 2 | `assessment-pull.yml` | Main's code, in the environment `tenant-write`. `.github/scripts/handoff.py assessment-pull` checks the request; `demo_pull.py` runs the pull. |
+| Stage 2, broker (CONN-004) | `assessment-pull.yml`, job `pull-broker` | When the request also names `connection` and `pin` (a service-account connection on /connections and its tenant pin): environment `tenant-read`, no Workday secret. The run file names the tenant as host `broker` and the pin; the gate checks every request as before and `connector.BrokerTransport` sends each as one read to the broker on the Worker (connections/README.md). |
 | Fetch | your machine | `assessment/connector/fetch_pull.sh <run id>` unseals into `/mnt/project-files/assessment-pulls/<run id>/` and deletes the artifact. |
 | Run again offline | your machine | `python3 assessment/connector/run_local.py /mnt/project-files/assessment-pulls/<run id>` |
 

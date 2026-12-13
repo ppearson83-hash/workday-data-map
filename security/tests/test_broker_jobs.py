@@ -37,6 +37,14 @@ LEGACY_ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_TENANT_URL': 'https://h.e
               'WORKDAY_MIGRATE_CLIENT_SECRET': 'fake-secret', 'WORKDAY_REFRESH_TOKEN': 'fake-refresh'}
 
 
+# Any reference to the secrets context: secrets.X, secrets['X'] and toJSON(secrets) alike. Comments are dropped first.
+_SECRETS = re.compile(r'\bsecrets\b')
+
+
+def has_secret(text):
+    return bool(_SECRETS.search(re.sub(r'(?m)(^|\s)#.*$', '', text)))
+
+
 def wf(name):
     return yaml.safe_load((WF / name).read_text())
 
@@ -50,12 +58,12 @@ def test_the_capture_broker_job_holds_no_secret_and_only_an_oidc_token():
     assert j['environment'] == 'tenant-read'
     assert j['permissions'] == {'id-token': 'write', 'contents': 'read'}
     body = text.split('\n  capture-broker:\n', 1)[1]
-    assert 'secrets.' not in body and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
+    assert not has_secret(body) and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
     assert "needs.route.outputs.mode == 'broker'" in j['if']
     # The tenant-write job runs only a legacy request; the route job holds nothing.
     assert "needs.route.outputs.mode == 'legacy'" in jobs['capture']['if'] and jobs['capture']['environment'] == 'tenant-write'
     route = text.split('\n  route:\n', 1)[1].split('\n  capture:\n', 1)[0]
-    assert 'secrets.' not in route and 'environment:' not in route and 'id-token' not in route
+    assert not has_secret(route) and 'environment:' not in route and 'id-token' not in route
     # No expression inside a run: block of the broker job (the request arrives as env only).
     for step in j['steps']:
         assert '${{' not in step.get('run', ''), step
@@ -73,9 +81,10 @@ def test_every_tenant_read_job_anywhere_has_no_secret_and_only_id_token_and_cont
                 continue
             seen.add(f.name)
             assert j.get('permissions') == {'id-token': 'write', 'contents': 'read'}, (f.name, name)
-            assert 'secrets.' not in json.dumps(j), (f.name, name)
+            assert not has_secret(json.dumps(j)), (f.name, name)
             assert f.name in allowed, f'{f.name} is not on the broker allow-list'
-    assert 'capture.yml' in seen
+    # every workflow that runs a tenant-read job today: dropping one's environment is caught here too
+    assert {'capture.yml', 'tenant-daily.yml', 'assessment-pull.yml'} <= seen, seen
 
 
 # ---- the request handoff ----
@@ -248,3 +257,99 @@ def test_without_an_oidc_token_the_job_stops():
     b = B.Broker('https://broker.test', CONN, PIN, env={})
     with pytest.raises(B.BrokerStop):
         b.read('wql_data', {})
+
+
+# ---- CONN-002 step 3: tenant-daily ----
+
+spec_tl = importlib.util.spec_from_file_location('tl', ROOT / 'timeline' / 'tl.py')
+tl = importlib.util.module_from_spec(spec_tl)
+spec_tl.loader.exec_module(tl)
+
+
+def test_tenant_daily_runs_exactly_one_job_and_the_broker_one_holds_no_secret():
+    text = (WF / 'tenant-daily.yml').read_text()
+    jobs = wf('tenant-daily.yml')['jobs']
+    legacy, brk = jobs['snapshot'], jobs['snapshot-broker']
+    # whole conditions, not substrings: an added `|| ...` could let both jobs run
+    main = "github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'"
+    assert legacy['if'] == main + " && vars.BROKER_READ_CONNECTION == ''" and legacy['environment'] == 'tenant-write'
+    assert brk['if'] == main + " && vars.BROKER_READ_CONNECTION != ''"
+    assert brk['environment'] == 'tenant-read' and brk['permissions'] == {'id-token': 'write', 'contents': 'read'}
+    body = text.split('\n  snapshot-broker:\n', 1)[1]
+    assert not has_secret(body) and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
+    for step in brk['steps']:
+        assert '${{' not in step.get('run', ''), step   # values arrive as env only
+    runs = '\n'.join(s.get('run', '') for s in brk['steps'])
+    assert '--connection "$CONNECTION" --pin "$PIN"' in runs and '--oidc' in runs
+    # TH-031: the broker job reads the same window as the legacy job, hourly or daily, and pushes history daily only
+    assert '--frequency "$FREQUENCY"' in runs
+    for job in (legacy, brk):
+        atlas = [st for st in job['steps'] if st.get('name') == 'Tenant Atlas history']
+        assert len(atlas) == 1 and "env.FREQUENCY == 'daily'" in atlas[0]['if'], job
+    assert runs.count('capture/bulk.py') == 2 and runs.count('> /dev/null') == 2   # rows never reach the public log
+
+
+def test_the_daily_request_carries_the_connection_and_pin_into_both_passes(tmp_path):
+    import datetime as dt
+    tmpl = {'window_hours': 26, 'items': [{'name': 'a', 'query': 'SELECT x FROM y'},
+                                         {'name': 'acc', 'per_account': True, 'query': 'SELECT x FROM z WHERE a = {account_id}'}]}
+    req = tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), broker=tl.broker_fields(CONN, PIN))
+    assert req['connection'] == CONN and req['pin'] == PIN
+    assert type(bulk.client_for(req, env={})) is bulk.BrokerClient
+    assert 'connection' not in tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), broker=tl.broker_fields(None, None))
+    for bad in ((CONN, None), (None, PIN), ('c_x', PIN), (CONN, 'demo_t1')):
+        with pytest.raises(SystemExit):
+            tl.broker_fields(*bad)
+    # The per-account pass keeps the same route: a broker first pass never becomes a legacy second pass.
+    import gzip
+    raw = tmp_path / 'raw'
+    raw.mkdir()
+    with gzip.open(raw / 'sign_ons.jsonl.gz', 'wt') as f:
+        f.write(json.dumps({'systemAccount1': {'id': 'a' * 32}}) + '\n')
+    (raw / 'manifest.json').write_text(json.dumps({'items': [{'name': 'sign_ons', 'status': 'ok', 'parts': [{'file': 'sign_ons.jsonl.gz'}]}]}))
+    second = tl.expand(req, raw)
+    assert second['connection'] == CONN and second['pin'] == PIN and second['items']
+    assert 'connection' not in tl.expand({k: v for k, v in req.items() if k not in ('connection', 'pin')}, raw)
+
+
+def test_the_atlas_push_from_the_broker_job_uses_an_oidc_token_not_a_key(monkeypatch):
+    sent = []
+
+    class R:
+        def read(self):
+            return b'{"stored": 1}'
+
+    def opener(rq, timeout=None):
+        sent.append(rq)
+        return R()
+    out = tl.atlas_push({'points': []}, 'https://map.test/atlas/ingest', oidc='fake-oidc', opener=opener)
+    assert out == {'stored': 1}
+    h = dict(sent[0].header_items())
+    assert h['Authorization'] == 'Bearer fake-oidc' and 'X-atlas-signature' not in h
+    env = {'ACTIONS_ID_TOKEN_REQUEST_URL': 'https://gh.test/t?x=1', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN': 'fake-req'}
+    asked = []
+
+    def oidc_opener(rq, timeout=None):
+        asked.append(rq.full_url)
+        return io.BytesIO(b'{"value": "fake-oidc"}')
+    assert tl.oidc_token(tl.ATLAS_AUDIENCE, env=env, opener=oidc_opener) == 'fake-oidc'
+    assert asked == ['https://gh.test/t?x=1&audience=workday-data-map-atlas']
+    with pytest.raises(SystemExit):
+        tl.oidc_token(tl.ATLAS_AUDIENCE, env={})
+
+
+def test_the_broker_jobs_read_no_tenant_name_source():
+    # demo_pull and tl.py turn off log masking in broker mode because the job holds no host or tenant name. Keep it
+    # that way: no secret, no repository variable other than the connection and pin, no settings file.
+    for wfname, job in (('tenant-daily.yml', 'snapshot-broker'), ('assessment-pull.yml', 'pull-broker'), ('capture.yml', 'capture-broker')):
+        j = json.dumps(wf(wfname)['jobs'][job])
+        assert not has_secret(j), (wfname, job)
+        assert set(re.findall(r'\bvars\.([A-Za-z0-9_]+)', j)) <= {'BROKER_READ_CONNECTION', 'BROKER_READ_PIN'}, (wfname, job)
+        for name in ('MIGRATE_SETTINGS', 'WORKDAY_', 'TENANT_NAME', 'HEALTH_TENANT', 'mask_settings'):
+            assert name not in j, (wfname, job, name)
+
+
+def test_has_secret_catches_every_spelling():
+    for t in ("x: ${{ secrets.A }}", "x: ${{ secrets['A'] }}", "x: ${{ toJSON(secrets) }}"):
+        assert has_secret(t)
+    assert not has_secret("x: 1  # no secrets here")

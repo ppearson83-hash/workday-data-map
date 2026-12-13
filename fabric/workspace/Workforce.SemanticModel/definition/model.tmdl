@@ -11,10 +11,14 @@ ref table dim_org_unit
 ref table dim_location
 ref table dim_job_profile
 ref table dim_worker
+ref table dim_date
 ref table fact_assignment
 ref table fact_leave_request
-ref table dim_date
+ref table fact_worker_event
+ref table dim_worker_current
 ref table sec_scope
+ref table sec_scope_month
+ref table sec_hidden_month
 
 ref role all_staff
 ref role billing_admin

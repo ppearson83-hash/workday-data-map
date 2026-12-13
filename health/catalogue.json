@@ -1,5 +1,5 @@
 {
- "catalogue_version": "0.4",
+ "catalogue_version": "0.5",
  "source": "derived by pipeline/health_checks.py",
  "checks": [
   {
@@ -1239,7 +1239,7 @@
     "UK Immigration, Asylum and Nationality Act 2006 s15",
     "EU Employer Sanctions Directive 2009/52/EC"
    ],
-   "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry.",
+   "fix_hint": "HR Operations or the global mobility case owner contacts the worker 90 days before expiry to start renewal or reverification, and records the new document through Edit Government IDs only from the worker's own evidence; configure an alert on visa expiry. Pay and access are not changed on the finding alone.",
    "why_it_matters": "Visas and work permits expire. If nobody re-checks before the date, the person is working without permission and the employer is liable.",
    "business_risk": "Illegal working penalties and, for sponsors, risk to the licence needed to employ overseas staff.",
    "affected": "HR operations, global mobility, the workers concerned and their managers",
@@ -1466,11 +1466,11 @@
     "SOX 404 business process controls (payroll)",
     "SOC 1 CO authorisation"
    ],
-   "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections.",
+   "fix_hint": "Payroll operations confirms a flagged change with the worker through a contact channel already on file before the change (never the details on the change itself); the election is changed only by the worker or an approved event, and pay is not paused on the finding alone. Security limits who can edit payment elections and requires approval and notification.",
    "why_it_matters": "The payment election says which bank account a worker's pay goes to. A change just before pay day, especially one made by somebody else, is how payroll diversion fraud works.",
    "business_risk": "Payroll fraud: an employee's pay is sent to a criminal's account and the employer usually has to pay it again.",
    "affected": "Employees, payroll team, IT security",
-   "next_step": "List payment election changes made since the last pay run and confirm each one directly with the worker before the payment is released.",
+   "next_step": "List payment election changes made since the last pay run and confirm each one with the worker through a contact channel already on file before the change.",
    "source": "FBI IC3 advisories on payroll diversion (business email compromise); SOX 404 (payroll controls)",
    "impact_area": "Payroll accuracy"
   },
@@ -1558,11 +1558,11 @@
     "SOX 404",
     "SOC 1"
    ],
-   "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated.",
+   "fix_hint": "Payroll operations asks each payee of an undeclared shared account to declare it or change it through self-service; pay keeps going to the account on file and is not paused on the finding alone.",
    "why_it_matters": "Each worker's pay normally goes to their own account. Several workers paid into the same account can be innocent, such as a married couple, or can indicate a ghost employee.",
    "business_risk": "Payroll fraud through fictitious employees or diverted pay.",
    "affected": "Payroll team, internal audit, HR",
-   "next_step": "List bank accounts that receive pay for more than one worker and confirm the relationship for each with HR.",
+   "next_step": "List bank accounts that receive pay for more than one worker and ask each payee of an undeclared one to declare it.",
    "source": "ACFE guidance on ghost employee schemes; SOX 404 (payroll controls)",
    "impact_area": "Payroll accuracy"
   },

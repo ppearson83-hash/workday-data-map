@@ -227,8 +227,57 @@ secrets. security/tests/test_broker_jobs.py holds these rules.
 Owner setup, once: create the GitHub environment `tenant-read` limited to `main` (it holds no secret; done
 2026-12-05), add a service-account connection here (an API Client for Integrations backed by an Integration System
 User), set its report owner and tick the jobs it serves. Until that connection exists, broker requests fail closed
-with `not_eligible`. Once capture runs through it, `WORKDAY_REFRESH_TOKEN` is no longer needed by capture; the owner
-deletes secrets by hand once every job has moved (migrate, migrate-sync and tenant-daily follow).
+with `not_eligible`.
+
+### Step 3: which jobs read through the broker (CONN-002, CONN-004)
+
+| Job | Through the broker when | Without it |
+| --- | --- | --- |
+| `capture.yml` | the request names `connection` and `pin` (job `capture-broker`) | job `capture`, tenant-write secrets |
+| `tenant-daily.yml` | the repository variables `BROKER_READ_CONNECTION` and `BROKER_READ_PIN` are set (job `snapshot-broker`); the Tenant Atlas history is then pushed with the job's OIDC token (audience `workday-data-map-atlas`, accepted on `/atlas/ingest` only from tenant-daily.yml on main in tenant-read), so `ATLAS_INGEST_KEY` is not needed | job `snapshot`, tenant-write secrets and `ATLAS_INGEST_KEY` |
+| `assessment-pull.yml` | the request names `connection` and `pin` (job `pull-broker`, CONN-004): the gate's run file names the tenant as host `broker` and the pin, every request still passes the gate with its read source, and `connector.BrokerTransport` sends it as a broker read (WQL data and the connection's own report owner only; no token call, no SOAP) | job `pull`, tenant-write secrets |
+| `migrate-run.yml`, `migrate-sync.yml` | not yet: see below | tenant-write secrets |
+| `tenant-build.yml` | never for apply: it writes, and the broker is read-only by design | tenant-write secrets |
+
+In every row exactly one job runs, chosen by a job with no secret; a broker refusal fails the run and nothing falls
+back to the secrets (security/tests/test_broker_jobs.py, security/tests/test_write_workflows.py). The two variables
+are public values: the connection id and its keyed tenant pin, never the tenant name.
+
+**Why migrate is not on the broker yet.** A migrate run also reads and writes its target (Business Central,
+Salesforce, ServiceNow, HubSpot, SCIM), with that target's secrets and the company settings in `MIGRATE_SETTINGS`.
+The broker accepts only jobs in `tenant-read`, and a tenant-read job holds no secret (Security rule, held by
+`test_every_tenant_read_job_anywhere_has_no_secret_and_only_id_token_and_contents`). A job cannot be both, and a
+Workday extract cannot be handed from a tenant-read job to a tenant-write job without a key that one side would have
+to hold. Two ways forward need an owner and Security decision: (a) a second broker environment (say `migrate-read`)
+that may hold target secrets but no Workday secret, accepted by the broker for migrate-run.yml and migrate-sync.yml
+only; or (b) keep migrate on its own API client in tenant-write and accept that its Workday secret stays. Tenant
+Build stays on tenant-write either way, because its apply writes to the tenant and its reads (raw SOAP Get_ replies
+and WSDL) are not broker tools.
+
+**Secrets the owner can delete, and when.**
+
+| Secret | Deletable when |
+| --- | --- |
+| `ATLAS_INGEST_KEY` (GitHub tenant-write and the Worker) | once tenant-daily runs through the broker (the two variables are set and a daily run has pushed its history) |
+| `WORKDAY_REFRESH_TOKEN`, `WORKDAY_MIGRATE_CLIENT_SECRET`, the Workday keys in `MIGRATE_SETTINGS` | not yet: migrate-run, migrate-sync and tenant-build still sign in with them (above). Capture, the daily snapshot and the assessment pull stop using them once they run through the broker. |
+| `WORKDAY_REPORT_OWNER` | once no capture request is pushed without a connection (the broker uses the connection's report owner setting) |
+
+Nothing else changes: the target secrets (`BC_*`, `SF_*`, `SN_*`, `SCIM_*`, `HUBSPOT_TOKEN`), `TB_INPUT_KEY` and
+the automerge token are not tenant read credentials.
+
+**The service-account connection the live path needs** (tenant writes, so each needs the owner's go-ahead):
+1. In the tenant: create an Integration System User for read jobs (no UI sessions), an integration system security
+   group holding it, and Get/View on exactly the domains the daily snapshot, the capture requests and the assessment
+   plans read; activate the pending security policy changes.
+2. Share the custom reports the jobs call with that user (or make it their owner), with required prompts defaulted
+   and "Do Not Prompt at Runtime", as TB-009 found.
+3. Register an API Client for Integrations with non-expiring refresh tokens and the functional-area scopes those
+   domains need (Tenant Non-Configurable included, for reports), and issue a refresh token for the Integration System
+   User.
+4. Here: add a connection of method "API client with refresh token", the owner pasting the client id, secret and
+   refresh token; tick the service-account attestation; Test (it must find no worker behind the token); set the report
+   owner; tick capture.yml, tenant-daily.yml and assessment-pull.yml.
+5. In GitHub: set the repository variables `BROKER_READ_CONNECTION` and `BROKER_READ_PIN` from the connection's card.
 
 ## What a connection does not do
 
@@ -240,7 +289,7 @@ deletes secrets by hand once every job has moved (migrate, migrate-sync and tena
 
 ## Follow-ups
 
-- **CONN-002 next steps.** Capture is on the broker (step 2); migrate, migrate-sync and tenant-daily move to
-  `tenant-read` and the broker next; ISU connections (SOAP and reports) after that. The owner then gets the list of GitHub
-  secrets that can go.
-- **CONN-004** feeds the assessment connector (ASM-004) a broker token through the pull gate's `WDPULL_ACCESS_TOKEN`.
+- **CONN-002 next steps.** Capture, the daily snapshot and the assessment pull are on the broker (step 3). Migrate
+  waits on the decision above; ISU (direct login) connections are still `method_not_served`.
+- **CONN-004 done** differently from the first plan: the assessment connector never receives a token
+  (`WDPULL_ACCESS_TOKEN`); each gated request is sent as a broker read, so no Workday token leaves the Worker.

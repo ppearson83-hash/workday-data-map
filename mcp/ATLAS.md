@@ -68,6 +68,8 @@ python3 timeline/tl.py atlas-push atlas_points.json --url https://workday-data-m
 
 `atlas-push` signs the body with `ATLAS_INGEST_KEY`: header `X-Atlas-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(key, t + "." + body)>`. The Worker refuses a missing, wrong or older-than-5-minutes signature, a body over 64 KB, more than 600 points, and anything that is not a count with a plain name. A run id is stored once; sending it again changes nothing. The job log prints only how many points were stored. Until the secret is set, the step says so and does nothing.
 
+CONN-002 step 3: when the daily job reads through the read broker (job `snapshot-broker`, environment `tenant-read`, no secret), `atlas-push --oidc` sends a GitHub Actions OIDC token (audience `workday-data-map-atlas`) instead of the signature. The Worker accepts it only from tenant-daily.yml on main (also as job_workflow_ref) in environment tenant-read, for a schedule or workflow_dispatch run; the same payload checks apply, and no key is needed.
+
 The snapshot itself runs as a read-only service account owned by the project owner, with every run logged (SEC-001 amendment, 2026-12-02). The person asking Claude never triggers it.
 
 To load an older snapshot from the private store by hand (owner only, key in the environment): `python3 timeline/tl.py atlas-points <store>/daily/snapshots/<id> timeline/requests/daily.json p.json --run <id>`, then `atlas-push` as above.

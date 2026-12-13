@@ -1,0 +1,5 @@
+table,name,format,expression
+psa_fact_hours,Hours booked,"#,0.0",SUM ( psa_fact_hours[hours] )
+psa_fact_hours,Billable hours booked,"#,0.0",SUM ( psa_fact_hours[billable_hours] )
+psa_fact_hours,Billable utilisation,0.0%,"DIVIDE ( SUM ( psa_fact_hours[billable_hours] ), SUM ( psa_fact_hours[hours] ) )"
+psa_fact_hours,Actual cost,"#,0.00",SUM ( psa_fact_hours[cost_amount] )

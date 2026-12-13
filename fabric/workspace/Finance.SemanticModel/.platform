@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Finance",
+    "description": "Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), with roles from the core access model and rows by company (FAB-004)."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a1582f36-808e-5a43-a463-4a746139bab1"
+  }
+}

@@ -264,3 +264,30 @@ Both list the tables, columns, operations and domains that were added, removed, 
 (file and primary key) whose key columns cite a removed or renamed id, using the join keys above. Fix those rows before
 the new build merges, or the KB answers with ids the map no longer has. The command only reads; it refuses to write
 inside `data/` or `kb/`. A scheduled agent that opens the pull request is the next step.
+
+## Between releases: the drift job (AI-015)
+
+`python3 -m kb.drift psa` (weekly, `.github/workflows/kb-drift.yml`) checks the PSA knowledge base's SOAP operations
+against Workday's public operation directory, `operations/index.html` on the host Tenant Build fetches WSDLs from. It is
+one GET of a public page: no tenant, no token, no record read, and every call goes in the run's call log.
+
+- The last reviewed KB is the file at the commit named `baseline_commit` in `kb/drift_state/psa.json` (or
+  `--baseline-ref <sha>`, the workflow's `baseline_ref` input). A row it has that the snapshot lacks, while the
+  directory still lists the operation, is restored exactly as it was, and the report names the directory entry that
+  shows it exists. A run that writes the state file moves `baseline_commit` to the commit it ran on. To accept a
+  deliberate removal, set `baseline_commit` to a commit that has it, in the same pull request.
+- A restore changes the snapshot only. Fix the KB master too, or the next `python3 -m kb.refresh` copies the master
+  back and drops the row again; the pull request body says so.
+- A KB operation the directory no longer lists is reported and recorded in `kb/drift_state/psa.json`, not removed.
+- `kb/drift_state/psa.json` records, per service, the directory's version, operation count and a sha256 of the sorted
+  names. It holds no operation names: the repository keeps no copy of the catalogue beyond the ids the KB has.
+- With `--write` it rewrites the KB file, its `kb_manifest.json` and its `SNAPSHOT.json` entry (the master hash is left
+  as it was), and the state file. Nothing differs: "No drift on <date>", no file changes, no pull request.
+
+The workflow commits a drift to a `bot/kb-drift-psa-*` branch and opens a pull request with the report, the scorecard
+and the call log, unless one from an earlier run is still open. It rebuilds `data/`, reruns the map eval, scans the
+commit and the report with gitleaks, and starts `ci.yml` on the branch, because a pull request opened by a workflow
+token starts no workflow of its own. The job's token can write to any branch; what keeps the change off `main` is the
+repository ruleset (required `ci-gate` and `fresh` checks, a reviewed pull request), not the job. The checkout keeps no
+credentials, so the token is used only by the push and pull request steps. Other KBs and REST operations are later
+slices.
