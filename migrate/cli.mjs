@@ -108,6 +108,8 @@ export async function run(command, args, env = process.env) {
     const { cfg, entities } = hubspotRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
+  // INT-024: who runs the load. Recorded with the reconciliation; their own trial balance sign-offs do not count.
+  const runBy = env.GITHUB_ACTOR || env.MIGRATE_RUN_BY || undefined;
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
     case 'check': return check(c);
@@ -119,13 +121,13 @@ export async function run(command, args, env = process.env) {
       return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
     }
     case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
-    case 'sync': return sync(c, loadConfig(), { apply: write });
+    case 'sync': return sync(c, loadConfig(), { apply: write, runBy });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
-    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId });
+    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId, runBy });
     case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
     case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId, stage: (staged, opt) => buildRun(staged, opt) });
-    case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
+    case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail, runBy });
     default: throw new Error(`unknown command "${command}"`);
   }
 }
@@ -170,6 +172,8 @@ export function emit(r, env = process.env) {
   if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  // INT-024: the run's reconciliation as a file of its own, sealed with the result.
+  if (r?.reconciliation) writeFileSync(`${env.MIGRATE_SEAL_DIR}/reconciliation.json`, JSON.stringify(r.reconciliation, null, 2));
   // MIGRATION RULE MIG-13 (migrate/PLAYBOOK.md)
   return { ...publicCopy(r), sealed: true };
 }

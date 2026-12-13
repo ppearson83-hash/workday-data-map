@@ -18,5 +18,11 @@ export async function reconcilePeriod(bc, period, control, { docPrefix } = {}) {
   for (const [k, v] of actual) if (v === 0) actual.delete(k);
   const differences = compareTotals(expected, actual);
   const total = m => [...m.values()].filter(v => v > 0).reduce((s, v) => s + v, 0) / 100;
-  return { check: 'trial_balance', period, accounts: expected.size, workday_debits: total(expected), bc_debits: total(actual), differences, status: differences.length ? 'fail' : 'pass' };
+  // INT-024: one row per account, in or out of balance: the period's movement (debit minus credit) in Workday's
+  // trial balance and in the loaded ledger, and loaded minus Workday. Account numbers and amounts only.
+  const rows = [...new Set([...expected.keys(), ...actual.keys()])].sort().map(account => {
+    const w = expected.get(account) || 0, l = actual.get(account) || 0;
+    return { period, account, workday_balance: w / 100, loaded_balance: l / 100, difference: (l - w) / 100 };
+  });
+  return { check: 'trial_balance', period, accounts: expected.size, workday_debits: total(expected), bc_debits: total(actual), differences, rows, status: differences.length ? 'fail' : 'pass' };
 }

@@ -52,11 +52,47 @@ def check(record: dict) -> list[str]:
     return problems
 
 
+def map_account(ledger_map: dict, account) -> str:
+    """INT-024: one account through a ledger map, exactly as the migration resolves it (migrate/src/ledgermap.js
+    mapAccount): a listed code, else the same code when account_map._default is "same_code" (unless that code is
+    the target of a listed one, which would merge two accounts). A LookupError says why there is no account."""
+    a, account = ledger_map["account_map"], str(account)
+    if account in a and not account.startswith("_"):
+        return a[account]
+    if a.get("_default") == "same_code":
+        if any(not k.startswith("_") and v == account for k, v in a.items()):
+            raise LookupError("ledger map: an unlisted account has the same code as a mapped target")
+        return account
+    raise LookupError("ledger map: an account has no Business Central account (account_map)")
+
+
+def map_dimension(ledger_map: dict, dimension_type) -> str:
+    """INT-024: one dimension type through a ledger map, as migrate/src/ledgermap.js mapDimension does."""
+    d, t = ledger_map["dimension_map"], str(dimension_type)
+    if t in d and not t.startswith("_"):
+        return d[t]
+    raise LookupError(f'ledger map: dimension "{t}" has no Business Central dimension (dimension_map)')
+
+
+def load_ledger_map(path) -> dict:
+    """A company's ledger map file (migrate/config/ledger_map*.json): the one mapping both the migration and this
+    export use for that company. Its account_map and dimension_map replace the example ones in business_central.json."""
+    m = json.loads(Path(path).read_text())
+    return {**BC, "account_map": m["account_map"], "dimension_map": m["dimension_map"]}
+
+
+def _resolve(fn, ledger_map, value):
+    try:
+        return fn(ledger_map, value)
+    except LookupError:
+        return None
+
+
 def bc_plan(record: dict, mapping: dict = BC) -> dict:
-    """The Business Central journal lines and dimension set lines for one record, or the mapping gaps that stop it."""
-    accounts, dims = mapping["account_map"], mapping["dimension_map"]
-    gaps = sorted({f"account {line['account']} has no Business Central account" for line in record["lines"] if line["account"] not in accounts}
-                  | {f"dimension {t} has no Business Central dimension" for line in record["lines"] for t in line["dimensions"] if t not in dims})
+    """The Business Central journal lines and dimension set lines for one record, or the mapping gaps that stop it.
+    mapping: business_central.json, or a company's ledger map through load_ledger_map()."""
+    gaps = sorted({f"account {line['account']} has no Business Central account" for line in record["lines"] if _resolve(map_account, mapping, line["account"]) is None}
+                  | {f"dimension {t} has no Business Central dimension" for line in record["lines"] for t in line["dimensions"] if _resolve(map_dimension, mapping, t) is None})
     if gaps:
         return {"status": "rejected", "reason": "mapping_missing", "problems": gaps}
     h = record["header"]
@@ -66,7 +102,7 @@ def bc_plan(record: dict, mapping: dict = BC) -> dict:
             "journalLine": {
                 "lineNumber": line["line_no"] * 10000,
                 "accountType": "G/L Account",
-                "accountNumber": accounts[line["account"]],
+                "accountNumber": map_account(mapping, line["account"]),
                 "postingDate": h["accounting_date"],
                 "documentNumber": record["export_id"],
                 "externalDocumentNumber": h["source_document"]["number"][:35],
@@ -74,7 +110,7 @@ def bc_plan(record: dict, mapping: dict = BC) -> dict:
                 "description": line["description"][:100],
                 "comment": record["idempotency_key"],
             },
-            "dimensionSetLines": [{"code": dims[t], "valueCode": v} for t, v in sorted(line["dimensions"].items())],
+            "dimensionSetLines": [{"code": map_dimension(mapping, t), "valueCode": v} for t, v in sorted(line["dimensions"].items())],
         })
     return {"status": "ready", "journal": mapping["batch"]["journal_code"]["value"], "duplicate_check": f"generalLedgerEntries?$filter=documentNumber eq '{record['export_id']}'", "lines": lines}
 
@@ -93,5 +129,15 @@ def main(paths: list[str]) -> int:
     return 1 if bad else 0
 
 
+def resolve_main(args: list[str]) -> int:
+    """`--resolve <ledger map json> <account>...`: each account's Business Central account, or null. Used by the
+    migration's tests to prove both sides resolve every account the same way (INT-024)."""
+    m = json.loads(Path(args[0]).read_text())
+    print(json.dumps({a: _resolve(map_account, m, a) for a in args[1:]}))
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--resolve"]:
+        sys.exit(resolve_main(sys.argv[2:]))
     sys.exit(main(sys.argv[1:]))

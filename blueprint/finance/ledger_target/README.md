@@ -128,7 +128,7 @@ Full detail is in `business_central.json`. Its sources are the API v2.0 resource
 | `posted_by_type` | **none**: Business Central records the integration user | docs |
 | Read back | `accounts`, `dimensions`, `dimensionValues`, `accountingPeriods {closed, dateLocked}`, `trialBalance` (amounts are typed string), `generalLedgerEntries` | docs (+migrate for accounts, dimensions, entries) |
 
-INT-024 asks for one account and dimension mapping file shared by the migration pipeline and this export. The maps in `business_central.json` use the shape that file should take (our code to Business Central code, per company). Moving them into the shared file is INT-024's change, and this contract does not need to change for it.
+INT-024: one account and dimension mapping file per company, shared by the migration pipeline and this export. The company's ledger map (`migrate/config/ledger_map*.json`) is that file; `load_ledger_map(<file>)` makes it the mapping `bc_plan` uses, and `map_account` / `map_dimension` resolve codes with the migration's own rules (including `_default: "same_code"`). The maps in `business_central.json` are an example in the same shape. `migrate/test/tbcontrol.test.js` fails if the two sides resolve any account differently.
 
 ## 6. Which Finance items each mode needs
 

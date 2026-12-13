@@ -23,10 +23,11 @@ marked `verified: false` (customers, vendors, currencies) have not yet been run 
    shape them into a balanced journal batch, post it, and compare G/L entries by account with what
    was sent. A period that is unbalanced, has an unknown account or is already posted with different
    totals stops the run. Posted entries are never changed. Just before posting, the staged batch is read
-   back and must match the plan in line count and per-account totals, because posting cannot be undone. Until `history.control`
-   is configured the report says `independent_control: false`: the check is against the same extract.
+   back and must match the plan in line count and per-account totals, because posting cannot be undone. A real load
+   (`--apply`) also needs the verified independent control (`history.control`) and stops on any trial balance
+   difference that is not signed off (INT-024, below); a dry run reports `independent_control` and plans only.
 3. **Reconcile** (`reconcile`): trial balance by period, Workday's own control totals against
-   Business Central G/L entries.
+   Business Central G/L entries, with the same reconciliation rows and sign-off verdict as a load.
 
 ## Safety
 
@@ -149,6 +150,32 @@ type to Business Central dimension code. Setup, history, the control check and o
 chart that is created, the lines that are posted and the totals that are compared can never use different codes.
 `account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
 A map that would merge two accounts is refused. A test checks both files against the same rules.
+
+The Finance app's export resolves accounts with the same rules: `ledger_target.py` has `map_account` and
+`map_dimension` (including `_default: "same_code"`), and `load_ledger_map(<company map file>)` makes the company's
+ledger map the one the export uses. `migrate/test/tbcontrol.test.js` asks both sides to resolve the same accounts
+through each map and fails if any answer differs.
+
+## Trial balance control and sign-off (INT-024)
+
+Every history load, `reconcile` and `sync` writes a reconciliation (`reconciliation` in the result, and
+`reconciliation.json` beside the sealed result in Actions), shape `ledger-reconciliation/1`: one row per company,
+account and period with Workday's trial balance movement for the period (debit minus credit, from the independent
+control query), the loaded balance (the Business Central G/L entries this load posted for the period) and the
+difference (loaded minus Workday). `sync` adds the open payables and receivables item counts and totals. It holds
+account numbers and amounts only, never a supplier, customer or worker name. The run records who ran it (`run_by`:
+`GITHUB_ACTOR` in Actions, `MIGRATE_RUN_BY` locally).
+
+A real load stops when the control is not verified (`no_verified_control`). After each period it posts (or finds
+posted) it compares the control by account; a non-zero difference stops the run there (`trial_balance_differs`,
+with the company, period, account and difference listed under `unreconciled`), and the next run that starts at a
+later period checks the period before it first and stops (`previous_period_unreconciled`) without writing
+anything. A difference lets the load go on only when `config/tb_signoffs.json` holds a sign-off for that company,
+period, account and exact difference, naming who signed (a role: the repository is public), the account they
+signed with, the date and the reason. A sign-off by the account running the load does not count
+(`signer_ran_the_load`), nor does any sign-off when the run cannot tell who is running it (`run_by_unknown`); a
+different amount needs a new sign-off (`signed_difference_differs`). Accepted sign-offs are copied into the run's
+reconciliation (`signed_off`). Playbook rule MIG-22.
 
 ## Data dictionary
 
