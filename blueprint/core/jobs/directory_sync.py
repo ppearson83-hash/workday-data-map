@@ -17,12 +17,16 @@ Environment (from the scheduler's secret store, never the repository):
     CORE_JOB_DATABASE_URL    the directory-sync login's connection string (or pass psql arguments / PG* variables)
     SCIM_INTEGRATION         the engine integration folder; default engine/examples/scim
 
+One run at a time: every mode holds the core's run lock (core_directory_lock(), a session advisory lock on a
+connection kept open until the run ends) and a second instance stops with nothing sent. Two runs side by side could
+each look for an account, find none, and each create it.
+
 The database login is the registered service account's own (blueprint/core/jobs/README.md). A failed call is tried
 three times, then recorded on the outbox row with its error; the row is tried again on the next run, five runs in all,
 and is listed by core_integration_failures() meanwhile. The HR event is never touched. The log prints counts, HTTP
 statuses and outbox ids, never a person's details, because a scheduled run's log may be public.
 """
-import json, os, shlex, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import contextlib, json, os, shlex, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(ROOT, 'engine'))
@@ -64,6 +68,30 @@ class Db:
             raise Refused(why[0][:300] if why else 'could not connect, or the database refused the call (details kept out of the log)')
         return json.loads(r.stdout)
 
+    def lock(self):
+        """Take the run lock on a connection of its own, kept open until release(). None when another run holds it."""
+        cmd = ['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=terse', *self.args, '-f', '-']
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            p.stdin.write(f'{self.prelude}\nselect core_directory_lock();\n')
+            p.stdin.flush()
+            answer = p.stdout.readline().strip()      # psql answers and then waits on stdin: the session stays open
+        except Exception:
+            answer = ''
+        if answer == 't':
+            return RunLock(p)
+        err = ''
+        try:
+            p.stdin.close()
+            err = p.stderr.read()
+            p.wait(timeout=10)
+        except Exception:
+            p.kill()
+        if answer == 'f':
+            return None
+        why = [l.split('ERROR:', 1)[1].strip() for l in err.splitlines() if 'ERROR:' in l and 'directory_sync:' in l]
+        raise Refused(why[0][:300] if why else 'could not connect, or the database refused the call (details kept out of the log)')
+
     def due(self, limit=200):
         return self.call(f'select core_directory_due({int(limit)});')
 
@@ -78,6 +106,41 @@ class Db:
 
     def listing(self, accounts):
         return self.call("select core_directory_listing(:'v1'::jsonb);", json.dumps(accounts))
+
+
+class RunLock:
+    """The open connection that holds the run lock. Closing it ends the session, and the lock with it."""
+    def __init__(self, process):
+        self.process = process
+
+    def release(self):
+        p, self.process = self.process, None
+        if p is None:
+            return
+        try:
+            p.stdin.close()
+            p.wait(timeout=10)
+        except Exception:
+            p.kill()
+            p.wait()
+        finally:
+            for f in (p.stdout, p.stderr):
+                try:
+                    f.close()
+                except Exception:
+                    pass
+
+
+@contextlib.contextmanager
+def locked(db):
+    """Hold the run lock for the block. Refused, with nothing sent, when another run holds it."""
+    lock = db.lock()
+    if lock is None:
+        raise Refused('another directory-sync run holds the lock (one instance at a time); nothing sent')
+    try:
+        yield lock
+    finally:
+        lock.release()
 
 
 class Scim:
@@ -136,8 +199,16 @@ class Scim:
         return (found[0] if found else None), tries
 
     def upsert(self, resource):
-        """Create the account, or replace it when one already carries the externalId. Returns what happened."""
+        """Create the account, or replace it when one already carries the externalId. Returns what happened.
+
+        PUT replaces the whole resource (RFC 7644 3.5.1): an attribute the directory holds and the engine's mapping does
+        not send is cleared by a server that follows the RFC. docs/IDENTITY.md says so; the mapping is the account.
+        Someone with no account who is not employed (a rescinded hire, a no-show) gets none: nothing is created disabled.
+        """
         have, tries = self.find(resource['externalId'])
+        if have is None and not resource.get('active'):
+            return {'action': 'none', 'status': 200, 'tries': tries, 'directory_id': None, 'external_id': resource['externalId'],
+                    'user_name': None, 'active': False}
         if have is None:
             status, body, t = self.request('POST', '/Users', resource)
             action = 'created'
@@ -152,8 +223,10 @@ class Scim:
         while True:
             _, body, _ = self.request('GET', f'/Users?startIndex={start}&count={page}')
             got = body.get('Resources') or []
-            out += [{'id': str(u.get('id')), 'externalId': u.get('externalId'), 'userName': u.get('userName'),
-                     'active': u.get('active', True)} for u in got]
+            # An entry with no id is not an account anyone can name. It is sent on with a null id (never str(None),
+            # which would store an account called 'None'); the core skips it and counts it.
+            out += [{'id': None if u.get('id') in (None, '') else str(u['id']), 'externalId': u.get('externalId'),
+                     'userName': u.get('userName'), 'active': u.get('active', True)} for u in got if isinstance(u, dict)]
             start += len(got)
             if not got or start > int(body.get('totalResults') or 0):
                 return out
@@ -230,6 +303,8 @@ def reconcile(db, scim, out=print):
     if not r.get('ok'):
         out(f"::warning::directory reconciliation stopped by kill switch {r.get('switch')}")
         return {'stopped': True}
+    if r.get('skipped'):
+        out(f"::warning::directory reconciliation: {r['skipped']} listed entries had no usable id and were skipped")
     out(f"directory reconciliation: {r['accounts']} accounts listed, {r['account_without_employment']} active with no active "
         f"employment, {r['employment_without_account']} active employments with no account (core_directory_reconciliation())")
     return r
@@ -249,12 +324,14 @@ def main(argv=None, env=None):
         if double and not scim.loopback:
             raise Refused('--unsigned-test-double is only for a test double on this machine')
         db = Db(conn + rest)
-        if mode == 'reconcile':
-            r = reconcile(db, scim)
-            return 0 if r.get('stopped') or not (r['account_without_employment'] or r['employment_without_account']) else 3
-        engine = Engine(env.get('SCIM_INTEGRATION') or os.path.join(ROOT, 'engine', 'examples', 'scim'), unsigned_test_double=double)
-        counts = deliver(db, scim, engine) if mode == 'run' else full_sync(db, scim, engine)
-        return 1 if counts.get('failed') else 0
+        engine = None if mode == 'reconcile' else Engine(
+            env.get('SCIM_INTEGRATION') or os.path.join(ROOT, 'engine', 'examples', 'scim'), unsigned_test_double=double)
+        with locked(db):                                  # one run at a time, whatever the mode
+            if mode == 'reconcile':
+                r = reconcile(db, scim)
+                return 0 if r.get('stopped') or not (r['account_without_employment'] or r['employment_without_account']) else 3
+            counts = deliver(db, scim, engine) if mode == 'run' else full_sync(db, scim, engine)
+            return 1 if counts.get('failed') else 0
     except Refused as e:
         print(f'::error::directory sync did not run: {e}')
         return 1

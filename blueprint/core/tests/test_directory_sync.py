@@ -56,7 +56,17 @@ def w(tmp_path_factory):
             ('{uid('position', 9001)}', 'POS-HR009A', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null)),
             ('{uid('position', 9002)}', 'POS-HR009B', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null)),
             ('{uid('position', 9003)}', 'POS-HR009C', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null)),
-            ('{uid('position', 9004)}', 'POS-HR009D', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null));""")
+            ('{uid('position', 9004)}', 'POS-HR009D', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null)),
+            ('{uid('position', 9005)}', 'POS-HR009E', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null)),
+            ('{uid('position', 9006)}', 'POS-HR009F', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open', daterange('2020-01-01', null));
+          -- Person 11 is an HR admin for their own part of the organisation only; person 5 is the privacy officer;
+          -- person 12 is a third HR partner (a rescinded hire with pay needs one who had no part in it, HR-032).
+          insert into role_assignment (position_id, role_code, scope)
+          select a.position_id, x.role, x.scope from assignment a join employment e on e.id = a.employment_id
+          join (values ('{pid(11)}'::uuid, 'hr_admin', 'org_subtree'), ('{pid(5)}', 'privacy_officer', 'all'),
+                       ('{pid(12)}', 'hr_partner', 'all')) x(person, role, scope)
+            on x.person = e.person_id
+          where upper_inf(a.recorded_during);""")
         assert w.val(f"select count(*) from outbox where topic in {TOPICS}") == '0'      # the seed queued nothing
         r = w.session(pid(10), f"""select core_register_service_account('directory-sync', 'Directory accounts from HR events (HR-009)',
           '{pid(9)}', '{job}', array['job/sync_directory'], array[]::text[], 1000, 0, current_date + 90, current_date + 60);""")
@@ -163,6 +173,7 @@ def test_a_job_change_updates_the_account_on_its_effective_date(w):
     assert counts['sent'] == 1 and counts['updated'] == 1
     assert w.directory.by_external_id(number)['title'] == analyst and len(w.directory.users) == 1
     assert outbox(w, ev)[0]['result']['action'] == 'updated'
+    w.mira_change = (ev, before)
     # A change dated in the future waits for its date.
     later = w.event(18, 'change_job', {'employment_id': emp(44), 'effective_date': day(45), 'fte': 0.8, 'reason': 'by agreement'},
                     dry_run=False)['bp_instance_id']
@@ -277,39 +288,222 @@ def test_the_reconciliation_is_empty_on_the_demo_run_and_lists_a_seeded_orphan_a
     w.sql(f"update outbox set processed_at = now() where processed_at is null and topic in {TOPICS};")     # leftovers of other tests
     w.directory.users.clear()
     counts = ds.full_sync(w.db, w.scim, w.engine, out=w.log.append)
-    assert counts['failed'] == 0 and counts['workers'] == counts.get('created') >= 234, (counts, w.log[-5:])
-    r = ds.reconcile(w.db, w.scim, out=w.log.append)
-    assert r['accounts'] == counts['workers'] and r['account_without_employment'] == 0 and r['employment_without_account'] == 0
-    assert w.ok(10, 'select count(*) from core_directory_reconciliation();') == '0'
     live = int(w.val("select count(distinct person_id) from worker_current where status in ('active', 'on_leave')"))
-    assert len([u for u in w.directory.users.values() if u['active']]) == live
+    # Everyone employed gets an account; someone who has left and has none is not given a disabled one.
+    assert counts['failed'] == 0 and counts['workers'] >= 234 and counts.get('created') == live, (counts, w.log[-5:])
+    assert counts.get('none') == counts['workers'] - live > 0
+    r = ds.reconcile(w.db, w.scim, out=w.log.append)
+    assert r['accounts'] == live and r['skipped'] == 0 and r['account_without_employment'] == 0 and r['employment_without_account'] == 0
+    assert w.ok(10, 'select count(*) from core_directory_reconciliation();') == '0'
+    assert len(w.directory.users) == live and all(u['active'] for u in w.directory.users.values())
+    assert w.directory.by_external_id('W00220') is None
     # Seed an orphan account, and take one worker's account away.
     w.directory.add(userName='old.contractor@demo.invalid', externalId='X-ORPHAN-1', displayName='Old Contractor (invented)')
     gone = w.directory.by_external_id('W00044')
     del w.directory.users[gone['id']]
     r = ds.reconcile(w.db, w.scim, out=w.log.append)
     assert (r['account_without_employment'], r['employment_without_account']) == (1, 1)
-    for who in (9, 10):
+    # The HR admin (for everyone) is told why; the security admin is told what the directory holds, not HR's reason.
+    for who, why in ((9, 'no worker has this number or sign-in name'), (10, 'no active worker matches this account')):
         rows = json.loads(w.ok(who, "select jsonb_agg(c) from core_directory_reconciliation() c;"))
         assert [(x['kind'], x['external_id'], x['user_name'], x['worker_number'], x['detail']) for x in rows] == [
-            ('account_without_employment', 'X-ORPHAN-1', 'old.contractor@demo.invalid', None, 'no worker has this number or sign-in name'),
+            ('account_without_employment', 'X-ORPHAN-1', 'old.contractor@demo.invalid', None, why),
             ('employment_without_account', None, None, 'W00044', 'no account')]
         assert rows[1]['person_id'] == pid(44) and rows[0]['listed_at']
     # A leaver whose account is still active is an orphan too; a disabled account is not an account.
-    leaver = w.directory.by_external_id('W00220')
-    assert leaver['active'] is False
-    leaver['active'] = True
+    assert w.val("select status from employment where worker_number = 'W00220'") == 'terminated'
+    w.directory.add(userName='leaver220.invented@demo.invalid', externalId='W00220')
     w.directory.by_external_id('W00046')['active'] = False
     ds.reconcile(w.db, w.scim, out=w.log.append)
-    rows = json.loads(w.ok(10, "select jsonb_agg(c) from core_directory_reconciliation() c;"))
+    rows = json.loads(w.ok(9, "select jsonb_agg(c) from core_directory_reconciliation() c;"))
     assert ('account_without_employment', 'W00220', 'the worker with this number is not employed today') in [(x['kind'], x['external_id'], x['detail']) for x in rows]
     assert ('employment_without_account', 'W00046', 'the account is disabled') in [(x['kind'], x['worker_number'], x['detail']) for x in rows]
+    # The security admin sees the same rows, without the employment fact.
+    sec = json.loads(w.ok(10, "select jsonb_agg(c) from core_directory_reconciliation() c;"))
+    assert [(x['kind'], x['external_id'], x['worker_number']) for x in sec] == [(x['kind'], x['external_id'], x['worker_number']) for x in rows]
+    assert ('account_without_employment', 'W00220', 'no active worker matches this account') in [(x['kind'], x['external_id'], x['detail']) for x in sec]
+    assert not any('employed' in x['detail'] for x in sec)
     # Not for everyone, and the job's run is on record with counts only.
     assert 'security admins and HR admins' in w.as_(44, 'select * from core_directory_reconciliation();').stderr
     assert w.as_(44, 'select count(*) from directory_account;').stdout.strip().splitlines()[-1] == '0'
     e = json.loads(w.val("select row_to_json(e) from event_log e where event_type = 'svc.directory-sync.directory_listing' order by id desc limit 1"))
-    assert e['actor_service'] == 'directory-sync' and set(e['payload']) == {'accounts', 'account_without_employment', 'employment_without_account'}
+    assert e['actor_service'] == 'directory-sync' and set(e['payload']) == {'accounts', 'skipped', 'account_without_employment', 'employment_without_account'}
     assert not any('@' in l for l in w.log)
+
+
+def rescind(w, n, ev, approver=None):
+    out = json.loads(w.ok(n, f"select hr_rescind({ev}, 'entered in error', false);"))
+    if out.get('needs_approval'):                      # a hire with pay: a second person approves (HR-032)
+        assert w.decide(approver, w.task(out['bp_instance_id'], 'pay_review'))['ok']
+    return w.val(f"select id from event_log where rescinds_event_id = {ev}")
+
+
+def test_a_rescinded_hire_or_job_change_is_sent_to_the_directory_at_once(w):
+    # A job change taken back: the account goes back to what HR now says, the same day.
+    e_id, number = w.mira
+    change, title_before = w.mira_change
+    assert w.directory.by_external_id(number)['title'] != title_before
+    back = rescind(w, 7, change)
+    assert w.val(f"select event_type from event_log where id = {back}") == 'job.changed.rescinded'
+    rows = outbox(w, back)
+    assert [(r['topic'], r['payload']['from'], r['processed']) for r in rows] == [('provision.account_update', day(0), False)]
+    counts = deliver(w)
+    assert counts['sent'] == 1 and counts['updated'] == 1
+    assert w.directory.by_external_id(number)['title'] == title_before
+    # A hire taken back after the account was made: the account is disabled, the same day.
+    ev, e2, n2 = hire(w, 'Quin', 9005, 'quin.invented@demo.invalid')
+    assert deliver(w)['created'] == 1 and w.directory.by_external_id(n2)['active'] is True
+    back = rescind(w, 8, ev, approver=12)
+    assert w.val(f"select event_type from event_log where id = {back}") == 'worker.hired.rescinded'
+    assert [(r['topic'], r['payload']['from']) for r in outbox(w, back)] == [('provision.account_update', day(0))]
+    counts = deliver(w)
+    assert counts['sent'] == 1 and counts['disabled'] == 1
+    assert w.directory.by_external_id(n2)['active'] is False
+    assert outbox(w, back)[0]['result']['action'] == 'disabled'
+    # A hire for next month taken back before it starts: nobody is created, enabled or disabled. The rescind's message
+    # is due today, not on the hire date, and the hire's own message finds nobody to make an account for.
+    ev, e3, n3 = hire(w, 'Rudi', 9006, 'rudi.invented@demo.invalid', hire_date=day(30))
+    assert deliver(w)['due'] == 0 and w.directory.by_external_id(n3) is None
+    back = rescind(w, 8, ev, approver=12)
+    assert [(r['topic'], r['payload']['from']) for r in outbox(w, back)] == [('provision.account_update', day(0))]
+    w.directory.calls = []
+    counts = deliver(w)
+    assert counts['sent'] == 1 and counts['none'] == 1 and w.directory.by_external_id(n3) is None
+    assert [c[0] for c in w.directory.calls] == ['GET']
+    assert outbox(w, back)[0]['result']['action'] == 'none'
+    # An event a seed or a load writes (no rescinded event behind it) queues nothing.
+    before = w.val(f"select count(*) from outbox where topic in {TOPICS}")
+    w.sql(f"""insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
+      values ('job.changed.rescinded', 'employment', '{emp(60)}', current_date, '{{}}', 'seed');""")
+    assert w.val(f"select count(*) from outbox where topic in {TOPICS}") == before
+
+
+def test_one_run_at_a_time(w):
+    hold = w.db.lock()
+    assert hold is not None
+    try:
+        assert w.db.lock() is None                     # a second instance is told the lock is taken
+        w.directory.calls = []
+        with pytest.raises(ds.Refused, match='another directory-sync run holds the lock'):
+            with ds.locked(w.db):
+                deliver(w)
+        assert w.directory.calls == []                 # and sends nothing
+    finally:
+        hold.release()
+    with ds.locked(w.db):                              # the lock went with the connection
+        assert deliver(w)['due'] == 0
+    second = w.db.lock()
+    assert second is not None
+    second.release()
+    # Only the registered job takes it.
+    with pytest.raises(ds.Refused, match='not a service session'):
+        ds.Db(['-d', w.name]).lock()
+    with pytest.raises(ds.Refused, match='not a service session'):
+        ds.Db(['-d', w.name], prelude=f'set session authorization {w.stray};').lock()
+    assert w.as_(10, 'select core_directory_lock();').returncode
+
+
+def test_an_hr_admin_for_one_org_reads_none_of_it_and_only_directory_failures_are_listed(w):
+    # Person 11 holds hr_admin for their own org and below, not for everyone.
+    assert w.ok(11, "select string_agg(distinct scope, ',') from core_my_roles() where role_code = 'hr_admin';") == 'org_subtree'
+    assert w.ok(11, "select core_has_role('hr_admin');") == 't'
+    assert int(w.val('select count(*) from directory_account')) > 200
+    for q, why in (('select * from core_directory_reconciliation();', 'scope all'), ('select * from core_integration_failures();', 'scope all'),
+                   ('select core_integration_retry(1);', 'for everyone')):
+        r = w.as_(11, q)
+        assert r.returncode and why in r.stderr, q
+    assert w.ok(11, 'select count(*) from directory_account;') == '0'
+    assert w.ok(11, 'select core_directory_reader();') == 'f'
+    for who in (9, 10):
+        assert w.ok(who, 'select core_directory_reader();') == 't'
+        assert int(w.ok(who, 'select count(*) from directory_account;')) > 200
+    # An agent acting for a reader reads; it never retries (checked above).
+    # Another handler's failed message is not on this list: only directory topics are.
+    ev = w.val("select max(id) from event_log")
+    other = w.val(f"""insert into outbox (topic, event_id, payload, attempts, last_error)
+      values ('payroll.export', {ev}, '{{"pay_run": "invented"}}', 3, 'bank file refused: account 12345678') returning id""")
+    mine = w.val(f"""insert into outbox (topic, event_id, subject_id, payload, attempts, last_error)
+      values ('provision.account_update', {ev}, '{emp(60)}', '{{"from": "{day(400)}"}}', 2, 'PUT /Users answered 500 after 3 tries') returning id""")
+    try:
+        for who in (9, 10):
+            failed = json.loads(w.ok(who, "select coalesce(jsonb_agg(f), '[]') from core_integration_failures() f;"))
+            assert {f['topic'] for f in failed} <= {'provision.account', 'provision.account_update', 'provision.account_close'}
+            assert int(mine) in [f['outbox_id'] for f in failed] and int(other) not in [f['outbox_id'] for f in failed]
+            assert 'bank file' not in json.dumps(failed)
+        assert w.as_(9, f'select core_integration_retry({other});').returncode      # not a directory message
+    finally:
+        w.sql(f'delete from outbox where id in ({other}, {mine});')
+
+
+def test_a_directory_larger_than_the_row_ceiling_is_listed_and_entries_with_no_id_are_skipped(w):
+    assert w.val("select max_rows from service_account where name = 'directory-sync'") == '1000'
+    big = [{'id': f'acct-{i}', 'externalId': f'X-{i}', 'userName': f'user{i}@demo.invalid', 'active': i % 2 == 0} for i in range(1500)]
+    r = w.db.listing(big)
+    assert r['ok'] and r['accounts'] == 1500 and r['skipped'] == 0
+    assert w.val('select count(*) from directory_account') == '1500'
+    # No id, the id a careless client prints for none, an empty id, a repeat, and something that is not an account.
+    odd = [{'id': None, 'userName': 'a@demo.invalid'}, {'id': 'None', 'userName': 'b@demo.invalid'}, {'id': '', 'userName': 'c@demo.invalid'},
+           {'userName': 'd@demo.invalid'}, 'not an account', {'id': 'real-1', 'externalId': 'X-REAL', 'userName': 'real@demo.invalid', 'active': 'yes'},
+           {'id': 'real-1', 'externalId': 'X-REAL', 'userName': 'again@demo.invalid'}, {'id': 77, 'active': False}]
+    r = w.db.listing(odd)
+    assert r['ok'] and r['accounts'] == 2 and r['skipped'] == 6
+    assert w.val("select string_agg(directory_id || ':' || coalesce(user_name, '-') || ':' || active, ',' order by directory_id) from directory_account") \
+        == '77:-:false,real-1:real@demo.invalid:true'
+    # The same through the handler: the directory answers with an entry that has no id.
+    w.directory.users['broken'] = {'schemas': ['urn:ietf:params:scim:schemas:core:2.0:User'], 'userName': 'noid.invented@demo.invalid', 'active': True}
+    try:
+        listed = w.scim.list_all()
+        assert [a for a in listed if a['id'] is None] and not [a for a in listed if a['id'] == 'None']
+        w.log.clear()
+        r = ds.reconcile(w.db, w.scim, out=w.log.append)
+        assert r['skipped'] == 1 and r['accounts'] == len(w.directory.users) - 1
+        assert any('1 listed entries had no usable id' in l for l in w.log)
+        assert w.val("select count(*) from directory_account where directory_id in ('None', 'null') or user_name like 'noid.%'") == '0'
+    finally:
+        del w.directory.users['broken']
+
+
+def test_an_erasure_clears_the_sign_in_name_and_a_later_listing_does_not_bring_it_back(w):
+    from test_person_erasure import plan, erase
+    # Person 60 left over seven years ago; the directory still holds a disabled account for them, and a second one
+    # that carries their address but no worker number.
+    w.sql(f"""begin; set local session_replication_role = replica;
+      update employment set status = 'terminated', hire_date = current_date - interval '12 years',
+             original_hire_date = current_date - interval '12 years', termination_date = current_date - interval '7 years 2 months'
+       where id = '{emp(60)}';
+      delete from employment_status where employment_id = '{emp(60)}'; commit;""")
+    email = w.val(f"select work_email from person where id = '{pid(60)}'")
+    gone = w.directory.by_external_id('W00060')
+    assert email and gone and gone['userName'] == email
+    gone['active'] = False
+    w.directory.add(userName='P60.Alias@demo.invalid', active=False)
+    w.sql(f"update person set work_email = 'p60.alias@demo.invalid' where id = '{pid(60)}';")
+    w.directory.by_external_id('W00060')['userName'] = email           # the directory was never told of the alias
+    ds.reconcile(w.db, w.scim, out=w.log.append)
+    q = f"select count(*) from directory_account where user_name in ('{email}', 'P60.Alias@demo.invalid')"
+    assert w.val(q) == '2'
+    others = w.val("select count(*) from directory_account where user_name is not null")
+    p = plan(w, 5, 'person', pid(60))
+    assert p['erasable'], p['holds']
+    r = erase(w, 5, 'person', pid(60), p['token'])
+    assert r.returncode == 0, r.stderr
+    assert w.val(q) == '0'
+    assert w.val("select count(*) from directory_account where external_id = 'W00060' and user_name is null and not active") == '1'
+    assert w.val("select count(*) from directory_account where user_name is not null") == str(int(others) - 2)
+    # An ordinary change of name by someone else clears nothing (the trigger acts only inside an erasure).
+    w.sql(f"""update person set legal_name = legal_name || '{{"middle": "Invented"}}' where id = '{pid(61)}';""")
+    assert w.val("select count(*) from directory_account where user_name is not null") == str(int(others) - 2)
+    # The directory still holds the account (deleting it is the directory's job): a new listing and an answered call
+    # record the account, without the name.
+    ds.reconcile(w.db, w.scim, out=w.log.append)
+    assert w.val("select count(*) from directory_account where external_id = 'W00060'") == '1'
+    assert w.val(f"select count(*) from directory_account where user_name = '{email}'") == '0'
+    ev = w.val("select max(id) from event_log")
+    row = w.val(f"""insert into outbox (topic, event_id, subject_id, payload)
+      values ('provision.account_close', {ev}, '{emp(60)}', '{{"from": "{day(0)}"}}') returning id""")
+    w.db.result(int(row), True, {'action': 'disabled', 'status': 200, 'directory_id': gone['id'], 'external_id': 'W00060',
+                                 'user_name': email, 'active': False})
+    assert w.val(f"select coalesce(user_name, '-') || ' ' || source from directory_account where directory_id = '{gone['id']}'") == '- call'
 
 
 def test_the_handler_refuses_a_plain_http_directory_a_missing_token_and_an_unsigned_mapping():

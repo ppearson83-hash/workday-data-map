@@ -7,7 +7,9 @@
 -- * An approved hire queues provision.account, an approved job change provision.account_update, and a termination
 --   (0064) provision.account_close. Each outbox row carries ids and the date it is due: the hire date, the change's
 --   effective date, the day after the last day. Events written by a seed or a load queue nothing; the reconciliation
---   report and a full sync cover those people.
+--   report and a full sync cover those people. A rescinded hire, job change or termination (0027) queues
+--   provision.account_update, due at once: the directory is told when HR takes a decision back, as it was told of
+--   the decision.
 -- * blueprint/core/jobs/directory_sync.py is the handler. It runs as the registered service account
 --   directory-sync (SEC-029; command job/sync_directory, rule R-DIRECTORY-001 with its kill switch) and sees the core
 --   only through the functions below:
@@ -21,10 +23,18 @@
 --       failure adds an attempt and the error, and the row is tried again on the next run, five times in all. Nothing
 --       here touches the HR event: it committed before the handler ever ran.
 --     - core_directory_listing(): the directory's own list of accounts, replaced whole on each reconciliation.
--- * core_integration_failures() lists every outbox row whose last attempt failed, with the error, for HR admins and
---   security admins; core_integration_retry() gives a row that ran out of attempts another five.
+--     - core_directory_lock(): one run at a time. The job holds a session advisory lock for the whole run; a second
+--       instance is told the lock is taken and sends nothing (two runs could each find no account and each create one).
+-- * core_integration_failures() lists every directory message whose last attempt failed, with the error;
+--   core_integration_retry() gives a row that ran out of attempts another five.
 -- * core_directory_reconciliation() lists active directory accounts with no active employment and active employments
 --   with no active account, from the last listing.
+-- * Who reads these (directory_account, the two reports, the retry): a security admin, or an HR admin whose role
+--   reaches everyone (scope all). An HR admin for one part of the organisation does not: the lists cover the whole
+--   company. A security admin is told what the directory holds and which worker has no account, never why a worker
+--   is not employed.
+-- * An erasure (0067) clears the sign-in name this table holds for the person, and a later listing or call does not
+--   put it back. The account in the directory itself is the directory's to delete; the job never deletes.
 --
 -- The job reads names, work emails, job titles, team names and manager numbers: exactly the fields in the engine's
 -- disclosure record for the SCIM example, and nothing else. It holds no table grant.
@@ -33,19 +43,26 @@ alter table outbox add column result jsonb;
 comment on column outbox.result is 'What the handler recorded when it processed the row, or on its last failed attempt: for a directory call, the action, the HTTP status and the directory''s id for the account. Never a name or an address.';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Hire and Change Job queue their directory message. Only events a process wrote: a seed or a load queues nothing.
+-- Hire and Change Job queue their directory message, and so does taking one (or a termination) back with hr_rescind.
+-- Only events a process wrote: a seed or a load queues nothing.
 create function core_directory_queue() returns trigger language plpgsql security definer as $$
 begin
+  -- A rescind takes the decision back now, whatever date the decision carried: its message is due at once.
   insert into outbox (topic, event_id, subject_id, payload)
   select case new.event_type when 'worker.hired' then 'provision.account' else 'provision.account_update' end,
          new.id, e.id,
          jsonb_build_object('employment_id', e.id, 'person_id', e.person_id,
-                            'from', coalesce(new.effective_date, current_date), 'event_id', new.id)
+                            'from', case when new.event_type like '%.rescinded' then current_date
+                                         else coalesce(new.effective_date, current_date) end,
+                            'event_id', new.id)
   from employment e where e.id = new.subject_id;
   return null;
 end $$;
 create trigger event_log_directory_queue after insert on event_log for each row
-  when (new.event_type in ('worker.hired', 'job.changed') and new.subject_type = 'employment' and new.bp_instance_id is not null)
+  when (new.subject_type = 'employment'
+        and ((new.event_type in ('worker.hired', 'job.changed') and new.bp_instance_id is not null)
+             or (new.event_type in ('worker.hired.rescinded', 'job.changed.rescinded', 'worker.terminated.rescinded')
+                 and new.rescinds_event_id is not null)))
   execute function core_directory_queue();
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -58,20 +75,59 @@ create table directory_account (
   source text not null check (source in ('listing', 'call')),
   seen_at timestamptz not null default now());
 create index directory_account_external on directory_account (external_id);
-comment on table directory_account is 'HR-009: the accounts in the tenant''s directory as the directory-sync job last saw them: replaced whole by each listing (reconciliation), and updated by each answered call. Read by HR admins, security admins and the auditor. Sensitivity class: internal.';
+comment on table directory_account is 'HR-009: the accounts in the tenant''s directory as the directory-sync job last saw them: replaced whole by each listing (reconciliation), and updated by each answered call. Read by security admins, HR admins for everyone (scope all) and the auditor. Sensitivity class: internal.';
 comment on column directory_account.directory_id is 'The directory''s own id for the account (SCIM id).';
 comment on column directory_account.external_id is 'The worker number the account carries (SCIM externalId), when it has one.';
-comment on column directory_account.user_name is 'The sign-in name (SCIM userName): the work email.';
+comment on column directory_account.user_name is 'The sign-in name (SCIM userName): the work email. Null for the account of a person who has been erased (0067).';
 comment on column directory_account.active is 'Whether the directory says the account can sign in.';
 comment on column directory_account.source is 'listing (the directory''s own list) or call (the answer to a create, update or disable).';
 comment on column directory_account.seen_at is 'When the job saw it (server time).';
+
+-- Who reads the directory lists: a security admin, or an HR admin for everyone. core_has_role('hr_admin') is true for
+-- an HR admin of one org as well, and these lists are about the whole company.
+create function core_directory_reader() returns boolean language sql stable security definer as $$
+  select core_person_id() is not null
+     and exists (select 1 from core_my_roles() r
+                  where r.role_code = 'security_admin' or (r.role_code = 'hr_admin' and r.scope = 'all'))
+$$;
+comment on function core_directory_reader() is 'HR-009: true for a signed-in security admin, or an HR admin whose role has scope all. An HR admin scoped to an org or a segment is not a reader of the company-wide directory lists.';
+create function core_directory_hr_reader() returns boolean language sql stable security definer as $$
+  select core_person_id() is not null
+     and exists (select 1 from core_my_roles() r where r.role_code = 'hr_admin' and r.scope = 'all')
+$$;
+comment on function core_directory_hr_reader() is 'HR-009: true for a signed-in HR admin whose role has scope all: the reader who may be told a worker''s employment status in the reconciliation.';
+
 alter table directory_account enable row level security;
 alter table directory_account force row level security;
 revoke all on directory_account from public, core_app;
 grant select on directory_account to core_app, core_auditor;
 create policy directory_account_read on directory_account for select to core_app
-  using (core_has_role('security_admin') or core_has_role('hr_admin'));
+  using ((select core_directory_reader()));
 create policy directory_account_auditor_read on directory_account for select to core_auditor using (true);
+
+-- An erased person's sign-in name is not kept here. core_erase (0067) empties the person row inside its marked
+-- transaction; this trigger rides on that update, so core_erase itself is not replaced or copied. The account is
+-- found by the address being cleared or by one of the person's worker numbers (which stay, and name nobody).
+create function core_directory_erase() returns trigger language plpgsql security definer as $$
+begin
+  if core_erasure_marked() then
+    update directory_account a set user_name = null
+     where a.user_name is not null
+       and (lower(a.user_name) = lower(old.work_email)
+            or a.external_id in (select e.worker_number from employment e where e.person_id = old.id));
+  end if;
+  return null;
+end $$;
+-- core_erase sets legal_name on every person it erases (with or without a work email); the marker decides.
+create trigger person_directory_erase after update of legal_name on person for each row
+  execute function core_directory_erase();
+
+-- True when the worker number belongs to a person who has been erased: a listing or a call must not bring the
+-- sign-in name back.
+create function core_directory_erased(p_external_id text) returns boolean language sql stable security definer as $$
+  select exists (select 1 from employment e join erasure_register r on r.kind = 'person' and r.subject_id = e.person_id
+                  where e.worker_number = p_external_id)
+$$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The job's gate: the registered account, its command, the policy tier, and the kill switch. Returns the account, or
@@ -98,6 +154,17 @@ begin
   end if;
   return me;
 end $$;
+
+-- One run at a time. The job calls this on a connection it keeps open for the whole run (run, full-sync and
+-- reconcile alike): a session advisory lock, released when that connection closes, however the run ends. False means
+-- another run holds it; the caller sends nothing. Two runs side by side could each look for an account, find none,
+-- and each create it.
+create function core_directory_lock() returns boolean language plpgsql volatile security definer as $$
+declare me text := core_directory_job(0);
+begin
+  return pg_try_advisory_lock(hashtextextended('core:directory-sync', 0));
+end $$;
+comment on function core_directory_lock() is 'HR-009: take the directory-sync run lock for this database session (a session advisory lock; released when the session ends). False when another run holds it. The job''s login only.';
 
 create function core_directory_topic(p_topic text) returns boolean language sql immutable as $$
   select p_topic in ('provision.account', 'provision.account_update', 'provision.account_close')
@@ -179,7 +246,9 @@ begin
     update outbox set processed_at = now(), attempts = attempts + 1, last_error = null, result = r where id = o.id;
     if p_result ->> 'directory_id' is not null and jsonb_typeof(p_result -> 'active') = 'boolean' then
       insert into directory_account (directory_id, external_id, user_name, active, source, seen_at)
-      values (p_result ->> 'directory_id', p_result ->> 'external_id', p_result ->> 'user_name', (p_result ->> 'active')::boolean, 'call', now())
+      values (p_result ->> 'directory_id', p_result ->> 'external_id',
+              case when not core_directory_erased(p_result ->> 'external_id') then p_result ->> 'user_name' end,
+              (p_result ->> 'active')::boolean, 'call', now())
       on conflict (directory_id) do update set external_id = excluded.external_id, user_name = excluded.user_name,
         active = excluded.active, source = 'call', seen_at = now();
     end if;
@@ -193,27 +262,42 @@ comment on function core_directory_result(bigint, boolean, jsonb, text) is 'HR-0
 
 create function core_directory_listing(p_accounts jsonb) returns jsonb language plpgsql volatile security definer as $$
 declare n int := case when jsonb_typeof(p_accounts) = 'array' then jsonb_array_length(p_accounts) end; me text; ev bigint;
+        kept int; a_wo int; e_wo int;
 begin
   if n is null then
     raise exception 'directory_sync: the listing is a JSON array of accounts' using errcode = 'invalid_parameter_value';
   end if;
-  me := core_directory_job(n);
+  if n > 500000 then
+    raise exception 'directory_sync: the listing holds % accounts; 500000 is the most one listing may hold', n
+      using errcode = 'invalid_parameter_value';
+  end if;
+  -- One reconciliation, not n changed rows: the listing replaces the job's own copy of the directory and changes no
+  -- HR row, so the account's row ceiling (set for the messages a run delivers) does not refuse a large directory.
+  me := core_directory_job(1);
   if me like 'off:%' then
     return jsonb_build_object('ok', false, 'code', 'SWITCHED_OFF', 'switch', substr(me, 5));
   end if;
   delete from directory_account;
+  -- An entry with no id cannot be an account (a client that prints a missing id sends 'None' or 'null'): skipped and
+  -- counted. An id listed twice is kept once. An erased person's sign-in name is not brought back.
   insert into directory_account (directory_id, external_id, user_name, active, source)
-  select a ->> 'id', nullif(a ->> 'externalId', ''), nullif(a ->> 'userName', ''), coalesce((a ->> 'active')::boolean, true), 'listing'
-  from jsonb_array_elements(p_accounts) a;
+  select distinct on (a ->> 'id') a ->> 'id', nullif(a ->> 'externalId', ''),
+         case when not core_directory_erased(a ->> 'externalId') then nullif(a ->> 'userName', '') end,
+         case when jsonb_typeof(a -> 'active') = 'boolean' then (a ->> 'active')::boolean else true end, 'listing'
+  from jsonb_array_elements(p_accounts) with ordinality as x(a, i)
+  where jsonb_typeof(a) = 'object' and jsonb_typeof(a -> 'id') in ('string', 'number')
+    and btrim(a ->> 'id') not in ('', 'None', 'null', 'undefined') and length(a ->> 'id') <= 200
+  order by a ->> 'id', i;
+  get diagnostics kept = row_count;
+  select count(*) filter (where c.kind = 'account_without_employment'), count(*) filter (where c.kind = 'employment_without_account')
+    into a_wo, e_wo from core_directory_compare() c;
   ev := core_service_append_event('svc.' || me || '.directory_listing', 'directory', null, current_date,
-          jsonb_build_object('accounts', n,
-            'account_without_employment', (select count(*) from core_directory_compare() c where c.kind = 'account_without_employment'),
-            'employment_without_account', (select count(*) from core_directory_compare() c where c.kind = 'employment_without_account')));
-  return jsonb_build_object('ok', true, 'accounts', n, 'event_id', ev,
-    'account_without_employment', (select count(*) from core_directory_compare() c where c.kind = 'account_without_employment'),
-    'employment_without_account', (select count(*) from core_directory_compare() c where c.kind = 'employment_without_account'));
+          jsonb_build_object('accounts', kept, 'skipped', n - kept,
+                             'account_without_employment', a_wo, 'employment_without_account', e_wo));
+  return jsonb_build_object('ok', true, 'accounts', kept, 'skipped', n - kept, 'event_id', ev,
+                            'account_without_employment', a_wo, 'employment_without_account', e_wo);
 end $$;
-comment on function core_directory_listing(jsonb) is 'HR-009: replace directory_account with the directory''s own list of accounts (id, externalId, userName, active) and log the run with the reconciliation counts. The job''s login only.';
+comment on function core_directory_listing(jsonb) is 'HR-009: replace directory_account with the directory''s own list of accounts (id, externalId, userName, active) and log the run with the reconciliation counts. Entries with no id are skipped and counted. One reconciliation against the row ceiling, whatever the directory''s size. The job''s login only.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The comparison. An account belongs to a person when it carries one of their worker numbers or their work email.
@@ -245,35 +329,38 @@ $$;
 create function core_directory_reconciliation()
 returns table (kind text, directory_id text, external_id text, user_name text, person_id uuid, worker_number text, detail text, listed_at timestamptz)
 language plpgsql stable security definer as $$
+declare hr boolean := core_writer_kind() in ('owner', 'auditor') or core_directory_hr_reader();
 begin
-  if not (core_writer_kind() in ('owner', 'auditor')
-          or (core_person_id() is not null and (core_has_role('security_admin') or core_has_role('hr_admin')))) then
-    raise exception 'core_directory_reconciliation: for security admins and HR admins' using errcode = 'insufficient_privilege';
+  if not (core_writer_kind() in ('owner', 'auditor') or core_directory_reader()) then
+    raise exception 'core_directory_reconciliation: for security admins and HR admins for everyone (scope all)' using errcode = 'insufficient_privilege';
   end if;
-  return query select c.*, (select max(a.seen_at) from directory_account a where a.source = 'listing') from core_directory_compare() c;
+  -- Why a worker number has nobody behind it (the worker left) is an employment fact: HR's, not a security admin's.
+  return query select c.kind, c.directory_id, c.external_id, c.user_name, c.person_id, c.worker_number,
+                      case when c.kind = 'account_without_employment' and not hr then 'no active worker matches this account' else c.detail end,
+                      (select max(a.seen_at) from directory_account a where a.source = 'listing')
+                 from core_directory_compare() c;
 end $$;
-comment on function core_directory_reconciliation() is 'HR-009 / SEC-016: active directory accounts with no active employment, and active employments with no active account, from the directory''s last listing (listed_at). For security admins, HR admins and the auditor.';
+comment on function core_directory_reconciliation() is 'HR-009 / SEC-016: active directory accounts with no active employment, and active employments with no active account, from the directory''s last listing (listed_at). For security admins, HR admins for everyone (scope all) and the auditor; only HR and the auditor are told that an orphan account''s worker has left.';
 
 create function core_integration_failures()
 returns table (outbox_id bigint, topic text, event_id bigint, subject_id uuid, created_at timestamptz, attempts int,
                last_error text, result jsonb, gave_up boolean)
 language plpgsql stable security definer as $$
 begin
-  if not (core_writer_kind() in ('owner', 'auditor')
-          or (core_person_id() is not null and (core_has_role('security_admin') or core_has_role('hr_admin')))) then
-    raise exception 'core_integration_failures: for security admins and HR admins' using errcode = 'insufficient_privilege';
+  if not (core_writer_kind() in ('owner', 'auditor') or core_directory_reader()) then
+    raise exception 'core_integration_failures: for security admins and HR admins for everyone (scope all)' using errcode = 'insufficient_privilege';
   end if;
-  return query select o.id, o.topic, o.event_id, o.subject_id, o.created_at, o.attempts, o.last_error, o.result,
-                      core_directory_topic(o.topic) and o.attempts >= 5
-                 from outbox o where o.processed_at is null and o.last_error is not null order by o.id;
+  -- Directory messages only: other handlers' rows (payroll, notifications) are not these readers' to see.
+  return query select o.id, o.topic, o.event_id, o.subject_id, o.created_at, o.attempts, o.last_error, o.result, o.attempts >= 5
+                 from outbox o
+                where core_directory_topic(o.topic) and o.processed_at is null and o.last_error is not null order by o.id;
 end $$;
-comment on function core_integration_failures() is 'HR-009: every outbox message whose last attempt failed, with the error, the number of attempts and whether the handler has given up (five attempts for a directory message). For security admins, HR admins and the auditor.';
+comment on function core_integration_failures() is 'HR-009: every directory message (provision.account, provision.account_update, provision.account_close) whose last attempt failed, with the error, the number of attempts and whether the handler has given up (five attempts). Other handlers'' outbox rows are not listed. For security admins, HR admins for everyone (scope all) and the auditor.';
 
 create function core_integration_retry(p_outbox bigint) returns void language plpgsql volatile security definer as $$
 begin
-  if core_person_id() is null or core_via_agent() is not null
-     or not (core_has_role('security_admin') or core_has_role('hr_admin')) then
-    raise exception 'core_integration_retry: a security admin or HR admin, signed in as a person, retries a message'
+  if core_via_agent() is not null or not core_directory_reader() then
+    raise exception 'core_integration_retry: a security admin or HR admin for everyone, signed in as a person, retries a message'
       using errcode = 'insufficient_privilege';
   end if;
   update outbox set attempts = 0 where id = p_outbox and processed_at is null and last_error is not null and core_directory_topic(topic);
@@ -281,11 +368,12 @@ begin
     raise exception 'core_integration_retry: no failed directory message %', p_outbox using errcode = 'no_data_found';
   end if;
 end $$;
-comment on function core_integration_retry(bigint) is 'HR-009: give a failed directory message five more attempts. A security admin or HR admin, in person.';
+comment on function core_integration_retry(bigint) is 'HR-009: give a failed directory message five more attempts. A security admin or an HR admin for everyone (scope all), in person.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['core_directory_queue()', 'core_directory_job(int)', 'core_directory_topic(text)', 'core_directory_due(int)',
+  foreach f in array array['core_directory_queue()', 'core_directory_reader()', 'core_directory_hr_reader()', 'core_directory_erase()',
+                           'core_directory_erased(text)', 'core_directory_lock()', 'core_directory_job(int)', 'core_directory_topic(text)', 'core_directory_due(int)',
                            'core_directory_extract(text[])', 'core_directory_result(bigint, boolean, jsonb, text)',
                            'core_directory_listing(jsonb)', 'core_directory_compare()', 'core_directory_reconciliation()',
                            'core_integration_failures()', 'core_integration_retry(bigint)'] loop
@@ -294,6 +382,7 @@ do $$ declare f text; begin
   end loop;
 end $$;
 grant execute on function core_directory_due(int), core_directory_extract(text[]), core_directory_result(bigint, boolean, jsonb, text),
-  core_directory_listing(jsonb) to core_service;
-grant execute on function core_directory_reconciliation(), core_integration_failures(), core_integration_retry(bigint) to core_app;
+  core_directory_listing(jsonb), core_directory_lock() to core_service;
+grant execute on function core_directory_reconciliation(), core_integration_failures(), core_integration_retry(bigint),
+  core_directory_reader() to core_app;
 grant execute on function core_directory_reconciliation(), core_integration_failures() to core_auditor;
