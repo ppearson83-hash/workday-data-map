@@ -1682,6 +1682,22 @@
       }
     },
     {
+      "type": "person.data_exported",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A privacy officer produced a subject access export of this person's record (SEC-011, UK GDPR Article 15). How many stores held rows and how many rows the document lists, never a value. A person reading their own data (my_data) writes no event.",
+      "example": {
+        "stores": 21,
+        "rows": 164
+      },
+      "system": "core 0068 core_subject_export (a privacy officer, for another person)",
+      "dataschema": "urn:tenant-atlas:events:person.data_exported:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "person.detail.changed",
       "version": 1,
       "emitted_by": "system",

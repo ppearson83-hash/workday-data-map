@@ -175,6 +175,7 @@ def test_every_read_policy_of_a_logged_class_calls_the_logger_once(db):
 REVIEWED = {
     'application_set_offer': 'HR-013: the recruiter records the offer; returns nothing',
     'requisition_set_pay_range': 'HR-013: refuses a range an offer already made would fall outside; returns nothing and names no amount',
+    'core_subject_export': "SEC-011: a privacy officer's subject access export; writes its own read_log row for each logged class (the role holds no class grant, so core_note_read would refuse), test_subject_export.py",
     'core_erase': 'SEC-011: a privacy officer erases a person or a rejected candidate; returns counts, no personal data',
     'core_bank_erase': 'HR erases ended bank accounts; returns counts, no account data',
     'me_bank_change': "the person's own bank change",
