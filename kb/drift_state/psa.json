@@ -2,7 +2,8 @@
  "kb": "psa",
  "file": "apis/operations.csv",
  "source": "https://community.workday.com/sites/default/files/file-hosting/productionapi/operations/index.html",
- "_doc": "AI-015: what kb.drift last saw in Workday's public operation directory for this KB's SOAP services. Counts, versions and a hash of the names only (no catalogue copy).",
+ "_doc": "AI-015: what kb.drift last saw in Workday's public operation directory for this KB's SOAP services. Counts, versions and a hash of the names only (no catalogue copy). baseline_commit: the commit whose KB file is the last reviewed one; rows it has that the KB lacks are restored. Set it to a later commit to accept a deliberate removal.",
+ "baseline_commit": "430290f8ddf9f4f3e3e6fe3b2e939944acdb3cbb",
  "services": {
   "Absence_Management": {
    "version": "v47.1",

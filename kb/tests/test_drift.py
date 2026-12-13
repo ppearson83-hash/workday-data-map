@@ -104,3 +104,51 @@ def test_a_thin_directory_page_is_refused(copy):
     d, hl, common = copy
     with pytest.raises(SystemExit, match="refusing"):
         drift.run(KB, directory_html="<html></html>", **common)
+
+
+def _git(repo, *a):
+    import subprocess
+    cfg = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    return subprocess.run(["git", *cfg, *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_the_baseline_comes_from_the_recorded_commit_through_git(copy, tmp_path):
+    """The scheduled job checks out main, so HEAD always equals the KB: the baseline must be the state's
+    baseline_commit. A row removed in a later commit on 'main' is restored, and a written state moves the baseline."""
+    d, hl, common = copy
+    repo = tmp_path / "repo"
+    f = repo / "kb" / "snapshot" / KB / REL
+    f.parent.mkdir(parents=True)
+    f.write_bytes((d / REL).read_bytes())
+    _git(repo, "init", "-q")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "reviewed")
+    reviewed = _git(repo, "rev-parse", "HEAD")
+    op = "Resource_Management.Get_Project_Notes"
+    remove_row(d, op)
+    f.write_bytes((d / REL).read_bytes())
+    _git(repo, "commit", "-qam", "row dropped on main")
+    common = {**common, "baseline": None, "repo": repo}
+    state = json.loads(common["state_path"].read_text())
+    state.pop("baseline_commit")
+    common["state_path"].write_text(json.dumps(state))
+    # HEAD as the baseline (no recorded commit) cannot see the drop
+    found, _, _ = drift.run(KB, directory_html=directory_html(), **common)
+    assert found["restore"] == []
+    # the recorded commit can, and --baseline-ref overrides it the same way
+    common["state_path"].write_text(json.dumps({**state, "baseline_commit": reviewed}))
+    found, _, md = drift.run(KB, directory_html=directory_html(), **common)
+    assert [r["op_id"] for r in found["restore"]] == [op] and "KB master too" in md
+    found, _, _ = drift.run(KB, directory_html=directory_html(), baseline_ref=reviewed,
+                            **{**common, "state_path": tmp_path / "none.json"})
+    assert [r["op_id"] for r in found["restore"]] == [op]
+    with pytest.raises(SystemExit, match="commit sha"):
+        drift.run(KB, directory_html=directory_html(), baseline_ref="main; rm -rf /", **common)
+    # a run that writes the state records the commit it ran on as the new baseline
+    drift.run(KB, write=True, directory_html=directory_html(drop={"Resource_Management.Put_Project_Note"}), **common)
+    assert json.loads(common["state_path"].read_text())["baseline_commit"] == _git(repo, "rev-parse", "HEAD")
+
+
+def test_committed_state_names_a_baseline_commit_holding_the_current_kb():
+    state = json.loads((drift.STATE_DIR / f"{KB}.json").read_text())
+    assert drift.baseline_text(KB, REL, ref=state["baseline_commit"]) == (snapshot.kb_dir(KB) / REL).read_text()

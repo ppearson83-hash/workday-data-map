@@ -2,15 +2,24 @@ name: kb-drift
 # AI-015: once a week, check the PSA knowledge base's SOAP operations against Workday's public operation directory
 # (python3 -m kb.drift psa). Metadata only: one GET of a public page, no tenant, no token, no record read.
 # No drift: the run says so with the date in its summary and opens nothing. Drift: the job commits the restored rows
-# and the new kb/refresh/psa.json to a bot/ branch, rebuilds data/, reruns the map eval, scans the commit for secrets,
-# opens a pull request with the report, the scorecard and the call log, and starts ci.yml on it.
-# The job's GITHUB_TOKEN cannot reach main: it pushes only bot/kb-drift-* (the step below refuses anything else), and
-# main takes changes only through a reviewed pull request with a green ci-gate.
+# and the new kb/drift_state/psa.json to a bot/ branch, rebuilds data/, reruns the map eval, scans the commit for
+# secrets, opens a pull request with the report, the scorecard and the call log (unless one is already open), and
+# starts ci.yml on it. The baseline is the KB file at kb/drift_state/psa.json's baseline_commit (or the baseline_ref
+# input), so a row dropped on main since the last reviewed commit is seen.
+# The job's GITHUB_TOKEN can write to any branch; main is protected by the repository ruleset (required ci-gate and
+# fresh checks, changes only through a pull request), not by this job. The checkout keeps no credentials: the token is
+# used only in the push and pull request steps, never while repository scripts run.
 # GitHub never fires `schedule` here; the Worker cron dispatches it (.github/cron/dispatch.mjs, CI-002).
 on:
   schedule:
     - cron: '47 3 * * 3'
   workflow_dispatch:
+    inputs:
+      baseline_ref:
+        description: 'Compare with the PSA KB file at this commit sha (default: the state file baseline_commit)'
+        type: string
+        required: false
+        default: ''
 
 concurrency:
   group: kb-drift
@@ -33,6 +42,9 @@ jobs:
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0               # the baseline is an earlier commit
+          persist-credentials: false   # no token in .git/config while pipeline, validator and eval scripts run
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
@@ -45,13 +57,26 @@ jobs:
         run: pip install --require-hashes -r requirements.lock
       - name: Compare the PSA KB with Workday's operation directory
         id: drift
+        env:
+          BASELINE_REF: ${{ inputs.baseline_ref }}
         run: |
           mkdir -p "$RUNNER_TEMP/drift"
-          python3 -m kb.drift psa --write --log "$RUNNER_TEMP/drift/calls.json" --report "$RUNNER_TEMP/drift/report.md" --summary "$RUNNER_TEMP/drift/summary.json"
+          python3 -m kb.drift psa --write ${BASELINE_REF:+--baseline-ref "$BASELINE_REF"} --log "$RUNNER_TEMP/drift/calls.json" --report "$RUNNER_TEMP/drift/report.md" --summary "$RUNNER_TEMP/drift/summary.json"
           cat "$RUNNER_TEMP/drift/report.md" >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$(git status --porcelain)" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Rebuild data and rerun the map eval
+      - name: Skip when a drift pull request is already open
         if: steps.drift.outputs.changed == 'true'
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("bot/kb-drift-psa-"))] | length')
+          if [ "$n" -gt 0 ]; then
+            echo "A drift pull request is already open; this run opens no second one." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Rebuild data and rerun the map eval
+        if: steps.drift.outputs.changed == 'true' && steps.open.outputs.skip == 'false'
         run: |
           if ! git diff --quiet -- kb/snapshot/; then
             python -m kb.validate --all --report-dir kb/reports
@@ -62,11 +87,12 @@ jobs:
           cp evals/scorecards/out/scorecard-scripted.md "$RUNNER_TEMP/drift/scorecard.md" 2>/dev/null || echo "The scripted eval wrote no scorecard." > "$RUNNER_TEMP/drift/scorecard.md"
           rm -rf evals/scorecards/out
       - name: Commit to a bot branch and scan it for secrets
-        if: steps.drift.outputs.changed == 'true'
+        if: steps.drift.outputs.changed == 'true' && steps.open.outputs.skip == 'false'
         id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           BR="bot/kb-drift-psa-$(date -u +%F)-${GITHUB_RUN_ID}"
-          case "$BR" in bot/kb-drift-*) ;; *) echo "::error::refusing to push $BR"; exit 1;; esac
           git config user.name "kb-drift[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BR"
@@ -78,10 +104,10 @@ jobs:
           $RUNNER_TEMP/gitleaks git --config .gitleaks.toml --log-opts="HEAD~1..HEAD" --no-banner --redact .
           # the report and call log go into the pull request body; scan them too
           $RUNNER_TEMP/gitleaks dir --config .gitleaks.toml --no-banner --redact "$RUNNER_TEMP/drift"
-          git push origin "HEAD:refs/heads/$BR"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BR"
           echo "name=$BR" >> "$GITHUB_OUTPUT"
       - name: Open the pull request and start CI on it
-        if: steps.drift.outputs.changed == 'true'
+        if: steps.drift.outputs.changed == 'true' && steps.open.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           BR: ${{ steps.branch.outputs.name }}
