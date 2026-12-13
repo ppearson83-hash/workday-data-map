@@ -46,10 +46,10 @@ None.
 |  | | | | | `security_domain` | domain_id | 1071 | 0 | 0 | 0 |
 |  | | | | | `security_group` | group_id | 981 | 0 | 0 | 0 |
 |  | | | | | `table` | table_id | 806 | 0 | 0 | 0 |
-| `data/hr_columns.csv` | 4632 / 4632 | 4690 | ok | 0 | `column_domains` | domain_id | 4632 | 0 | 0 | 0 |
+| `data/hr_columns.csv` | 4632 / 4632 | 4633 | ok | 0 | `column_domains` | domain_id | 4632 | 0 | 0 | 0 |
 |  | | | | | `reference_tables` | table_id | 1776 | 0 | 0 | 0 |
 |  | | | | | `table` | table_id | 4632 | 0 | 0 | 0 |
-| `data/hr_core_entities.json` | 56 / 56 | 8620 | ok | 0 | `security_domains` | domain_id | 56 | 0 | 0 | 0 |
+| `data/hr_core_entities.json` | 56 / 56 | 8621 | ok | 0 | `security_domains` | domain_id | 56 | 0 | 0 | 0 |
 |  | | | | | `table` | table_id | 56 | 0 | 0 | 0 |
 |  | | | | | `top_column_security_domains` | domain_id | 56 | 0 | 0 | 0 |
 | `data/hr_relationships.csv` | 2931 / 2931 | 2932 | ok | 0 | `from_table` | table_id | 2931 | 0 | 0 | 0 |

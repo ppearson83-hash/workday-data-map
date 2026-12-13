@@ -26,12 +26,14 @@ import glob, hashlib, json, os, re, secrets, sys
 import capture
 
 ROOT = capture.ROOT
-RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence", "pack", "title", "sources",
+RESULT_KEYS = {"status", "detail", "metric", "population", "failing", "evidence", "evidence_count", "evidence_sha256",
+               "pack", "title", "sources",
                "rule_type", "threshold", "counts", "reports", "findings", "reason", "alternate", "query_hash"}
 NATIVE_PACK = os.path.join(ROOT, "assessment", "controls", "native_audits.json")
 NO_QUERY = "no runnable pack query"
 NOT_IN_STORE = "not in the store: no recorded call and no bulk read answers this check's query"
 SALT_ENV = "NATIVE_AUDIT_SALT"
+PEOPLE_DOMAINS = ("hr_compliance", "payroll")  # findings that are lists of people become HR owner cases
 
 
 def _native():
@@ -199,6 +201,11 @@ def _num(x):
     return "" if x is None else str(x)
 
 
+def _people_line(results):
+    import people_compliance
+    return people_compliance.assessed(results)
+
+
 def markdown(doc):
     """The private summary. Catalogue titles, statuses and counts only."""
     snap, s, sr = doc["snapshot"], doc["score"], doc["score_runnable"]
@@ -221,7 +228,8 @@ def markdown(doc):
            f"- Severity-5 checks red (cap the score): {', '.join(s['capped_by']) or 'none'}.",
            f"- Severity-5 checks not tested (cap the score): {', '.join(s['not_tested_cap_by']) or 'none'}.",
            f"- Costing the most points: {', '.join(s['reason_codes']) or 'none'}.",
-           f"- {s['not_run']['line']}", "",
+           f"- {s['not_run']['line']}",
+           f"- {_people_line(res).capitalize()} (TH-019: right to work, work authorisation, data subject requests, retention, contract end dates).", "",
            s["disclaimer"], "",
            "## Pillars", "", "| Pillar | Score (whole catalogue) | Coverage | Score (could run) | Coverage |", "|---|---|---|---|---|"]
     for p, v in s["pillars"].items():
@@ -259,7 +267,7 @@ def in_a_repository(path):
         d = up
 
 
-def write(doc, out_dir):
+def write(doc, out_dir, today=None):
     """Write <run id>.json and <run id>.md. Refuses a folder inside this or any other repository: a snapshot is
     tenant data and must not be one `git add` away from a commit."""
     out = os.path.abspath(out_dir)
@@ -269,6 +277,11 @@ def write(doc, out_dir):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", run_id):
         raise ValueError("run id must be letters, digits, dot, dash or underscore")
     os.makedirs(out, exist_ok=True)
+    # TH-017: id lists go to the restricted level of the store this folder belongs to; the file keeps count + hash
+    import evidence
+    people = {c["id"] for c in catalogue_doc()["checks"] if c["domain"] in PEOPLE_DOMAINS}
+    store = os.path.dirname(out) if os.path.basename(out) == "snapshots" else out
+    evidence.restrict(doc, store, today=today, people_checks=people)  # retention counts from the write day
     paths = {"json": os.path.join(out, run_id + ".json"), "md": os.path.join(out, run_id + ".md")}
     with open(paths["json"], "w") as f:
         f.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")

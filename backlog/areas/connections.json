@@ -56,7 +56,7 @@
     "CONN-001",
     "SEC-034"
    ],
-   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md; 2026-12-13: #582 step 3; open: service-account tenant write and the migrate/tenant-build route",
    "status": "in_progress"
   },
   {
@@ -107,8 +107,8 @@
     "CONN-002",
     "ASM-004"
    ],
-   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed"
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md; Released 2026-12-13: #582",
+   "status": "done"
   }
  ]
 }

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { handleLive, _setFetch, seal, config } from '../live.js';
 import { memorySessionNamespace } from '../sessions.js';
 import { _resetRateLimit, loadMap } from '../server.js';
-import { ATLAS_TOOLS, ACCESS_LEVELS, needOf, sourcesFor, signIngest, verifyIngest, handleIngest, memoryHistoryNamespace, HistoryCore, checkPayload, summarise, apiOf } from '../atlas.js';
+import { ATLAS_TOOLS, ACCESS_LEVELS, needOf, sourcesFor, signIngest, verifyIngest, handleIngest, _setIngestOidcVerifier, INGEST_AUDIENCE, memoryHistoryNamespace, HistoryCore, checkPayload, summarise, apiOf } from '../atlas.js';
 import SOURCES from '../atlas_sources.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -143,6 +143,27 @@ test('ingest: signed, checked and de-duplicated; anything else is refused before
     assert.equal((await ingest(env, { ...bad, run: bad.run === 'a b' ? 'a b' : 'r' + Math.random().toString(36).slice(2, 8) })).status, 400);
   }
   assert.equal((await handleIngest({ method: 'GET', body: '', headers: {} }, env)).status, 405);
+});
+
+test('ingest by OIDC (CONN-002 step 3): only tenant-daily.yml on main in tenant-read, no HMAC key needed', async () => {
+  const good = { job_workflow_ref: 'ppearson83-hash/workday-data-map/.github/workflows/tenant-daily.yml@refs/heads/main', environment: 'tenant-read', event_name: 'schedule' };
+  let claims = good, seen = null;
+  _setIngestOidcVerifier(async (token, opts) => { seen = opts; if (token !== 'oidc-ok') throw new Error('signature'); return claims; });
+  try {
+    const env = envWith({ ATLAS_INGEST_KEY: '' });  // the key is not needed for the OIDC route
+    const send = (p, tok = 'oidc-ok') => handleIngest({ method: 'POST', body: JSON.stringify(p), headers: { authorization: `Bearer ${tok}` } }, env);
+    assert.deepEqual(JSON.parse((await send(payload('oidc1', at(30), 980))).body), { stored: 3, duplicate: false });
+    assert.equal(seen.audience, INGEST_AUDIENCE);
+    assert.equal(seen.workflow, '.github/workflows/tenant-daily.yml');
+    assert.equal((await send(payload('oidc2', at(30), 980), 'forged')).status, 401);
+    for (const bad of [{ environment: 'tenant-write' }, { event_name: 'push' }, { event_name: 'pull_request' },
+      { job_workflow_ref: 'ppearson83-hash/workday-data-map/.github/workflows/reuse.yml@refs/heads/main' }]) {
+      claims = { ...good, ...bad };
+      assert.equal((await send(payload('oidc3', at(30), 980))).status, 401, JSON.stringify(bad));
+    }
+    claims = good;
+    assert.equal((await send(payload('oidc4', at(30), 980), 'x'.repeat(7000))).status, 401);
+  } finally { _setIngestOidcVerifier(null); }
 });
 
 test('history: the owner role reads every series with a summary, no Workday call beyond who is signed in', async () => {

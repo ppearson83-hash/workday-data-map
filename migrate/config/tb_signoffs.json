@@ -1,0 +1,4 @@
+{
+  "_about": "INT-024. Signed-off trial balance differences. A period whose Workday trial balance and loaded balance differ on an account stops the history load (and the next period) until the difference is zero or listed here. Each entry: company (the run's company key), period (YYYY-MM), account (Business Central account number), difference (loaded minus Workday, as a string, e.g. \"0.01\"), signed_by (a role, not a personal name: the repository is public), signed_by_account (the GitHub account they signed with; it must not be the account that runs the load, and the entry only counts when that account committed it), date (YYYY-MM-DD) and reason. The exact difference must match: a different amount needs a new sign-off.",
+  "signoffs": []
+}

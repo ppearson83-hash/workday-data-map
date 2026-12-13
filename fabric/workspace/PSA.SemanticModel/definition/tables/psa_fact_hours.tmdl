@@ -1,0 +1,82 @@
+/// psa_fact_hours (gold). 108 rows in the run this was built from.
+table psa_fact_hours
+	lineageTag: 4876b654-1a66-59f3-be10-d4479b125078
+
+	measure 'Hours booked' = SUM ( psa_fact_hours[hours] )
+		formatString: #,0.0
+		lineageTag: 624012eb-69bc-5705-a61b-fec847079fbf
+
+	measure 'Billable hours booked' = SUM ( psa_fact_hours[billable_hours] )
+		formatString: #,0.0
+		lineageTag: 9011260d-36b7-5538-a394-2518aff1855b
+
+	measure 'Billable utilisation' = DIVIDE ( SUM ( psa_fact_hours[billable_hours] ), SUM ( psa_fact_hours[hours] ) )
+		formatString: 0.0%
+		lineageTag: 2fc11165-3ae9-50d1-87ef-ed2a9b0810f7
+
+	measure 'Actual cost' = SUM ( psa_fact_hours[cost_amount] )
+		formatString: #,0.00
+		lineageTag: b8bf9d13-e571-5d56-99ae-eef780f6051a
+
+	/// Project the hours were booked to. Class: internal. Source: psa.project_transaction.project_id.
+	column project_id
+		dataType: string
+		isHidden
+		lineageTag: c6013cad-16ae-5876-9b26-9437022466ad
+		summarizeBy: none
+		sourceColumn: project_id
+
+		annotation SensitivityClass = internal
+
+	/// Person who booked the hours. Class: internal. Source: psa.project_transaction.employment_id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: f88bf841-b0b6-5c61-8718-f4bd56962812
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = internal
+
+	/// First day of the month the hours fall in. Class: internal. Source: psa.project_transaction.txn_date.
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 7dfc3c52-ba39-5ca2-a494-47839c7bd820
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = internal
+
+	/// Hours booked in the month. Class: internal. Source: psa.project_transaction.quantity.
+	column hours
+		dataType: decimal
+		lineageTag: 6dda759a-1621-5da1-b8fc-98bb9419dff1
+		summarizeBy: none
+		sourceColumn: hours
+
+		annotation SensitivityClass = internal
+
+	/// Billable hours booked in the month. Class: internal. Source: psa.project_transaction.quantity.
+	column billable_hours
+		dataType: decimal
+		lineageTag: 090462d4-5a90-5067-9a44-84407d75e370
+		summarizeBy: none
+		sourceColumn: billable_hours
+
+		annotation SensitivityClass = internal
+
+	/// The person's actual cost for those hours (compensation). Class: compensation. Source: psa.project_transaction.cost_amount.
+	column cost_amount
+		dataType: decimal
+		lineageTag: a42e8053-7b8f-5912-b8ef-0274916b9d02
+		summarizeBy: none
+		sourceColumn: cost_amount
+
+		annotation SensitivityClass = compensation
+
+	partition psa_fact_hours = entity
+		mode: directLake
+		source
+			entityName: psa_fact_hours
+			expressionSource: 'DirectLake - WorkdayLakehouse'

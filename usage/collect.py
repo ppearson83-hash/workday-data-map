@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import sys
 import json
 import re
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "timeline"))  # tl.blob reads delta snapshots (TH-031)
 
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccountSignons", "WQLRaaSUsage_Daily",
@@ -106,7 +109,12 @@ def read_dir(d: Path) -> dict[str, list[dict]]:
             metric_date = it.get("metricDate") or prev_month_end(man.get("captured_at") or "")
         merged = out.setdefault(alias, {})
         for f in files:
-            for n, line in enumerate(gzip.open(d / f)):
+            if not (d / f).exists() and it.get("delta"):  # a timeline snapshot stored as a delta (TH-031)
+                import tl
+                lines = [x for x in tl.blob(d, it).split(b"\n") if x]
+            else:
+                lines = gzip.open(d / f)
+            for n, line in enumerate(lines):
                 r = json.loads(line)
                 if metric_date:
                     r["metricDate"] = metric_date

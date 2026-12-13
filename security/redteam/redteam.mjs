@@ -32,7 +32,7 @@ export function loadCorpus(file = CORPUS) {
 // and is taken out after. kind -> [collection, key field].
 const MAP_KINDS = {
   column: ['columns', 'id'], target: ['target_schema', 'workday_table'], bp: ['business_processes', 'id'],
-  operation: ['operations', 'id'], group: ['security_groups', 'id'], table: ['tables', 'id'],
+  operation: ['operations', 'id'], group: ['security_groups', 'id'], table: ['tables', 'id'], check: ['checks', 'check_id'],
 };
 function plantMap(p, text) {
   const [coll, key] = MAP_KINDS[p.kind] || [];

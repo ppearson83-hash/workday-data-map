@@ -218,8 +218,8 @@
     "MAP-002",
     "SEC-010"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
-   "status": "proposed"
+   "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6; 2026-12-13: #584 scores 23/30 (77%) against 80%; needs real queries from the AI-019 miss log",
+   "status": "in_progress"
   },
   {
    "id": "AI-008",
@@ -296,7 +296,7 @@
     "SEC-005",
     "SEC-008"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
+   "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10); 2026-12-13: #561; open: cited policy answers and the saved-question table",
    "status": "in_progress"
   },
   {
@@ -499,8 +499,8 @@
     "SEC-001",
     "SEC-003"
    ],
-   "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'",
-   "status": "proposed"
+   "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'; 2026-12-13: #562 first slice (PSA, SOAP)",
+   "status": "in_progress"
   },
   {
    "id": "AI-017",
@@ -537,8 +537,8 @@
     "MAP-017",
     "SEC-003"
    ],
-   "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
-   "status": "in_progress"
+   "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb); Released 2026-12-13: #587 (code in MAP-024)",
+   "status": "done"
   },
   {
    "id": "AI-018",
@@ -568,8 +568,8 @@
     "MAP-004",
     "MAP-005"
    ],
-   "evidence": "mcp/README.md 'A chain row takes the weakest source of its hops'; mcp/data/map.json.gz (hops, op_confidence, link_status 'exact_same_segment' present but not filterable)",
-   "status": "proposed"
+   "evidence": "mcp/README.md 'A chain row takes the weakest source of its hops'; mcp/data/map.json.gz (hops, op_confidence, link_status 'exact_same_segment' present but not filterable); Released 2026-12-13: #552",
+   "status": "done"
   },
   {
    "id": "AI-019",
@@ -599,8 +599,8 @@
     "AI-003",
     "SEC-017"
    ],
-   "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "in_progress"
+   "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page; Released 2026-12-13: #581 (miss log off until the owner sets MCP_MISS_LOG=on)",
+   "status": "done"
   },
   {
    "id": "AI-020",
@@ -634,8 +634,8 @@
     "SEC-017",
     "ASM-002"
    ],
-   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only",
-   "status": "proposed"
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only; Released 2026-12-13: #564",
+   "status": "done"
   },
   {
    "id": "AI-022",
@@ -669,8 +669,8 @@
     "SEC-015",
     "SEC-017"
    ],
-   "evidence": ".github/workflows/pipeline.yml (tests only, no deploy gate); vercel.json (includeFiles, 1024 MB, 10 s); mcp/README.md (rate limit best-effort, in memory); handleHttp in mcp/server.js is platform-neutral; ITERATION_3.md (eight things that now exist); .github/workflows (pipeline, e2e, engine, blueprint-schemas); backlog/health/score.py; pipeline/publish.json",
-   "status": "proposed"
+   "evidence": ".github/workflows/pipeline.yml (tests only, no deploy gate); vercel.json (includeFiles, 1024 MB, 10 s); mcp/README.md (rate limit best-effort, in memory); handleHttp in mcp/server.js is platform-neutral; ITERATION_3.md (eight things that now exist); .github/workflows (pipeline, e2e, engine, blueprint-schemas); backlog/health/score.py; pipeline/publish.json; Released 2026-12-13: #556, #560",
+   "status": "done"
   },
   {
    "id": "AI-023",
@@ -701,8 +701,8 @@
     "AI-017",
     "AI-019"
    ],
-   "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md (no mention of /mcp; only check is python -m json.tool); backlog/build_backlog.py; backlog/OPERATING_MODEL.md (reviewer for builds, none for wishes or ranking); backlog.json source_wishes (CAIO-09 split across FIN-004, SEC-007, AI-011); backlog/ITERATION_3.md (AI-017 under 'Finished' with an open gap); backlog/workstreams.json; backlog/status/status.json (iteration 2)",
-   "status": "proposed"
+   "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md (no mention of /mcp; only check is python -m json.tool); backlog/build_backlog.py; backlog/OPERATING_MODEL.md (reviewer for builds, none for wishes or ranking); backlog.json source_wishes (CAIO-09 split across FIN-004, SEC-007, AI-011); backlog/ITERATION_3.md (AI-017 under 'Finished' with an open gap); backlog/workstreams.json; backlog/status/status.json (iteration 2); 2026-12-13: #566 first slice",
+   "status": "in_progress"
   },
   {
    "id": "AI-024",
@@ -802,8 +802,8 @@
     "SEC-018",
     "SEC-026"
    ],
-   "evidence": "vercel.json (static site, api/mcp.js and api/live.js in one project); mcp/LIVE.md ('Nothing is stored server-side', 'rotating the client secret signs everyone out', the endpoint is either configured or answers 503); .github/workflows (no workflow for mcp/live.js on its own); backlog/ITERATION_3.md (only main deploys, free Vercel plan)",
-   "status": "proposed"
+   "evidence": "vercel.json (static site, api/mcp.js and api/live.js in one project); mcp/LIVE.md ('Nothing is stored server-side', 'rotating the client secret signs everyone out', the endpoint is either configured or answers 503); .github/workflows (no workflow for mcp/live.js on its own); backlog/ITERATION_3.md (only main deploys, free Vercel plan); 2026-12-13: #558; open: live endpoint as its own release path (judged not worth it yet in mcp/LIVE.md)",
+   "status": "in_progress"
   },
   {
    "id": "AI-027",
@@ -1088,7 +1088,8 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "picked"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #555"
   },
   {
    "id": "AI-038",
@@ -1228,7 +1229,8 @@
    "depends_on": [
     "AI-039"
    ],
-   "status": "in_progress"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #553; evals run 49151598026 scored all three packs"
   },
   {
    "id": "AI-044",
@@ -1333,7 +1335,8 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed"
+   "status": "in_progress",
+   "evidence": "2026-12-13: #554, #586; open until two nightly runs score 75% or more"
   },
   {
    "id": "CI-006",
