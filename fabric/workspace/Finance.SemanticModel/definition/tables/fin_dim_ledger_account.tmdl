@@ -1,0 +1,65 @@
+/// fin_dim_ledger_account (gold). 24 rows in the run this was built from.
+table fin_dim_ledger_account
+	lineageTag: 380689cd-b30e-5d20-a71d-11cfd58cf1bd
+
+	/// Ledger account key. Class: internal. Source: finance.ledger_account.id.
+	column ledger_account_id
+		dataType: string
+		isHidden
+		lineageTag: 5539ed5f-d504-5f0f-b4c6-e393ddf98ab0
+		summarizeBy: none
+		sourceColumn: ledger_account_id
+
+		annotation SensitivityClass = internal
+
+	/// Account code, for example 6000. Class: internal. Source: finance.ledger_account.code.
+	column account_code
+		dataType: string
+		lineageTag: 31fffcd8-6326-524a-9a18-9e510b632e98
+		summarizeBy: none
+		sourceColumn: account_code
+
+		annotation SensitivityClass = internal
+
+	/// Account name. Class: internal. Source: finance.ledger_account.name.
+	column account_name
+		dataType: string
+		lineageTag: 31b2a0b6-7dcb-5b61-ac06-800eb74df01b
+		summarizeBy: none
+		sourceColumn: account_name
+
+		annotation SensitivityClass = internal
+
+	/// Asset, liability, equity, revenue or expense. Class: internal. Source: finance.ledger_account.account_type.
+	column account_type
+		dataType: string
+		lineageTag: 1b5e7568-bbca-5599-a151-478fbfa4af7d
+		summarizeBy: none
+		sourceColumn: account_type
+
+		annotation SensitivityClass = internal
+
+	/// Summary account this account rolls up to. Class: internal. Source: finance.ledger_account.parent_id.
+	column parent_account_id
+		dataType: string
+		isHidden
+		lineageTag: cc5c1c9c-09d4-5a94-a3ae-5b052531c1f0
+		summarizeBy: none
+		sourceColumn: parent_account_id
+
+		annotation SensitivityClass = internal
+
+	/// False for summary accounts that journals cannot use. Class: internal. Source: finance.ledger_account.is_posting.
+	column is_posting
+		dataType: boolean
+		lineageTag: 649d9c68-74f7-587f-ac56-a5e7ca4d4c45
+		summarizeBy: none
+		sourceColumn: is_posting
+
+		annotation SensitivityClass = internal
+
+	partition fin_dim_ledger_account = entity
+		mode: directLake
+		source
+			entityName: fin_dim_ledger_account
+			expressionSource: 'DirectLake - WorkdayLakehouse'

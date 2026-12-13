@@ -1,0 +1,94 @@
+/// psa_dim_project (gold). 22 rows in the run this was built from.
+table psa_dim_project
+	lineageTag: 093ad0a8-d74a-57a7-bf84-5d2b54dc72e9
+
+	/// Project key. Class: internal. Source: psa.project.id.
+	column project_id
+		dataType: string
+		isHidden
+		lineageTag: dc094ef8-c781-576c-bc80-866beab7da9d
+		summarizeBy: none
+		sourceColumn: project_id
+
+		annotation SensitivityClass = internal
+
+	/// Project reference code. Class: internal. Source: psa.project.code.
+	column project_code
+		dataType: string
+		lineageTag: 27833bc4-15c3-5104-a17f-997b66feec3a
+		summarizeBy: none
+		sourceColumn: project_code
+
+		annotation SensitivityClass = internal
+
+	/// Project name. Class: internal. Source: psa.project.name.
+	column project_name
+		dataType: string
+		lineageTag: c8f73b86-cc46-5204-bdaf-a735258cd680
+		summarizeBy: none
+		sourceColumn: project_name
+
+		annotation SensitivityClass = internal
+
+	/// Company that delivers the project. Class: internal. Source: psa.project.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 18965945-b1e6-5e91-9d6f-fac34a522b2b
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Project status. Class: internal. Source: psa.project.status.
+	column project_status
+		dataType: string
+		lineageTag: 5f01726c-8772-5037-94f6-a3a5eadff7d2
+		summarizeBy: none
+		sourceColumn: project_status
+
+		annotation SensitivityClass = internal
+
+	/// How the project is billed, for example time and materials or fixed fee. Class: internal. Source: psa.project.billing_type.
+	column billing_type
+		dataType: string
+		lineageTag: 295641b7-b15d-5028-91cc-835864d34f01
+		summarizeBy: none
+		sourceColumn: billing_type
+
+		annotation SensitivityClass = internal
+
+	/// Planned start date. Class: internal. Source: psa.project.start_date.
+	column start_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 64c9cf54-14f6-5dfa-8211-4fb912459a46
+		summarizeBy: none
+		sourceColumn: start_date
+
+		annotation SensitivityClass = internal
+
+	/// Planned end date. Class: internal. Source: psa.project.end_date.
+	column end_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ee6cd69b-8daf-5c3b-b663-afe48337e194
+		summarizeBy: none
+		sourceColumn: end_date
+
+		annotation SensitivityClass = internal
+
+	/// Budgeted hours. Class: internal. Source: psa.project.budget_hours.
+	column budget_hours
+		dataType: decimal
+		lineageTag: 53a0e1f9-5b55-512a-abcd-a5fb2ad48908
+		summarizeBy: none
+		sourceColumn: budget_hours
+
+		annotation SensitivityClass = internal
+
+	partition psa_dim_project = entity
+		mode: directLake
+		source
+			entityName: psa_dim_project
+			expressionSource: 'DirectLake - WorkdayLakehouse'
