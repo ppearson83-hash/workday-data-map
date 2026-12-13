@@ -578,3 +578,79 @@ test('AI-020: the check tools take no file, tenant name or credential, and no to
   }
   assert.ok(TOOLS.every(t => t.annotations.readOnlyHint === true && !/sql/i.test(JSON.stringify(t.inputSchema.properties))));
 });
+
+// ---------------------------------------------------------------- AI-019 typed results and the miss log
+import { OUTPUT_SCHEMA, normaliseQuery, MISS_QUERY_MAX } from '../server.js';
+import { report as missReport, drafts as missDrafts } from '../misslog.mjs';
+// Small JSON Schema check for the keywords OUTPUT_SCHEMA uses (type, properties, required, items, enum, minimum).
+function schemaErrors(s, v, at = '$') {
+  const errs = [], types = [].concat(s.type || []);
+  const typeOf = x => x === null ? 'null' : Array.isArray(x) ? 'array' : Number.isInteger(x) ? 'integer' : typeof x;
+  if (types.length && !types.some(t => t === typeOf(v) || (t === 'number' && typeof v === 'number'))) return [`${at}: ${typeOf(v)} not ${types}`];
+  if (s.enum && !s.enum.includes(v)) errs.push(`${at}: ${v} not in enum`);
+  if (s.minimum !== undefined && v < s.minimum) errs.push(`${at}: below minimum`);
+  if (typeOf(v) === 'object') {
+    for (const k of s.required || []) if (!(k in v)) errs.push(`${at}.${k}: required`);
+    for (const [k, p] of Object.entries(s.properties || {})) if (k in v && v[k] !== undefined) errs.push(...schemaErrors(p, v[k], `${at}.${k}`));
+  }
+  if (typeOf(v) === 'array' && s.items) v.forEach((x, i) => errs.push(...schemaErrors(s.items, x, `${at}[${i}]`)));
+  return errs;
+}
+const sweep = [['find_object', { query: 'worker' }], ['describe_table', { table: 'worker' }], ['trace_chain', { start: 'Hire' }], ['list_operations_for', { target: 'worker' }],
+  ['who_can_see', { target: 'Hire' }], ['compare_to_target_schema', {}], ['list_checks', {}], ['explain_check', { check_id: 'ORG-01' }]];
+test('AI-019: every tool declares an outputSchema; structuredContent validates and equals the unchanged text item', () => {
+  const list = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }).result.tools;
+  assert.ok(list.every(t => t.outputSchema === OUTPUT_SCHEMA));
+  assert.deepEqual(new Set(sweep.map(s => s[0])), new Set(TOOLS.map(t => t.name)), 'the sweep covers every tool');
+  for (const [name, args] of sweep) {
+    const res = JSON.parse(handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }), ip: 'typed' }).body).result;
+    assert.equal(res.isError, false);
+    assert.deepEqual(schemaErrors(OUTPUT_SCHEMA, res.structuredContent), [], name);
+    assert.deepEqual(JSON.parse(res.content[0].text), JSON.parse(JSON.stringify(res.structuredContent)), `${name}: text item carries the same envelope`);
+  }
+});
+test('AI-019: scripted run of 20 calls with 5 misses: the report lists the 5 normalised queries, counts, tool and paging depth', () => {
+  const calls = [
+    ...Array.from({ length: 11 }, (_, i) => ['find_object', { query: ['worker', 'job requisition', 'Hire', 'supplier invoice', 'ledger'][i % 5] }]),
+    ['describe_table', { table: 'worker' }], ['describe_table', { table: 'worker' }, true], ['who_can_see', { target: 'worker' }],
+    ['find_object', { query: 'Plover Quokka' }], ['find_object', { query: 'zzqx bench' }], ['trace_chain', { start: 'no such process' }],
+    ['describe_table', { table: 'not_a_table' }], ['explain_check', { check_id: 'NOPE-1' }], ['who_can_see', { target: 'Hire' }],
+  ];
+  assert.equal(calls.length, 20);
+  const lines = []; let cursor = null;
+  for (const [name, a, next] of calls) {
+    const args = next && cursor ? { ...a, cursor } : a;
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }), ip: '203.0.113.7', missLog: true });
+    lines.push(out.log);
+    if (name === 'describe_table' && !next && !cursor) cursor = JSON.parse(out.body).result.structuredContent?.next_cursor;
+  }
+  const rep = missReport(lines);
+  assert.equal(rep.calls, 20);
+  const want = [['find_object', 'plover quokka'], ['find_object', 'zzqx bench'], ['trace_chain', 'no such process'], ['describe_table', 'not a table'], ['explain_check', 'nope 1']];
+  assert.deepEqual(rep.misses.map(r => [r.tool, r.q]).sort(), want.sort());
+  for (const r of rep.misses) assert.ok(r.empty + r.errors === 1 && r.calls === 1);
+  assert.ok(rep.by_query.some(r => r.tool === 'describe_table' && r.q === 'worker' && r.pages === 1 && r.max_offset > 0), 'paging depth per call');
+  const d = missDrafts(rep);
+  assert.equal(d.length, 5);
+  assert.ok(d.every(c => c.origin === 'miss_log' && c.draft === true && c.expect.length === 0 && /from miss log/.test(c.question)));
+});
+test('AI-019: log records hold no address, header value, long or email-like or long-number query text', () => {
+  const bad = ['someone@example.org', 'employee 12345678', '+44 20 7946 0000', 'x'.repeat(MISS_QUERY_MAX + 5)];
+  for (const q of bad) assert.match(normaliseQuery(q), /^\[(redacted|too_long)\]$/);
+  for (const q of [...bad, 'worker']) {
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: q.slice(0, 100) } } }), ip: '198.51.100.23', missLog: true });
+    const text = JSON.stringify(out.log);
+    assert.ok(!text.includes('198.51.100.23') && !text.includes('@') && !/\d{6,}/.test(text) && !text.includes('xxxxxxxxxx'), text);
+    assert.deepEqual(Object.keys(out.log).sort(), ['event', 'http', 'miss_log', 'offset', 'outcome', 'q', 'rpc', 'status', 'tool']);
+  }
+  // Off by default: the line is the old one.
+  const off = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker' } } }), ip: 'x' });
+  assert.equal(off.log.q, undefined);
+});
+test('AI-019: a miss record that cannot be built never fails the call', () => {
+  for (const args of [null, 'text', [1, 2], { query: { nested: true } }]) {
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: args } }), ip: 'z', missLog: true });
+    assert.equal(out.status, 200);
+    assert.ok(Buffer.byteLength(out.body) <= SIZE_LIMIT_BYTES);
+  }
+});
