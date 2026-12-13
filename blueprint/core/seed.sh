@@ -44,6 +44,9 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
       # change_job, HR-014's reorganization, HR-012's pay processes and merit cycle, HR-006's termination, HR-032's pay_correction, HR-013's application_match), and tests seed part-way through the migrations,
       # so those are not counted here.
       sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1), ('reorganization', 1), ('request_compensation_change', 1), ('request_one_time_payment', 1), ('compensation_review', 1), ('termination', 1), ('pay_correction', 1), ('application_match', 1))" ;;
+      # change_job, HR-014's reorganization, HR-012's pay processes and merit cycle, HR-006's termination, HR-032's pay_correction, SEC-011's retention_batch), and tests seed part-way through the migrations,
+      # so those are not counted here.
+      sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1), ('reorganization', 1), ('request_compensation_change', 1), ('request_one_time_payment', 1), ('compensation_review', 1), ('termination', 1), ('pay_correction', 1), ('retention_batch', 1))" ;;
     *)
       # A table a later migration adds (HR-017's worker_category) is skipped on a database built part-way.
       if [ "$("${PSQL[@]}" -A -t -c "select to_regclass('$name') is null")" = t ]; then continue; fi

@@ -72,3 +72,6 @@ migration,table,reason
 0077_application_match_and_erasure.sql,catalog_column_class,HR-013 register rows (application_match) loaded by the policy file migrate.sh applies
 0077_application_match_and_erasure.sql,bp_definition,HR-013 registers application_match (the HR inbox review of a pending match)
 0077_application_match_and_erasure.sql,bp_decision_hook,HR-013 hook that applies the decision of an application_match review
+0070_retention_job.sql,bp_definition,SEC-011 registers retention_batch (one review step for the privacy officer role)
+0070_retention_job.sql,bp_decision_hook,SEC-011 registers retention_batch_decided for the privacy_review step
+0070_retention_job.sql,event_reason_code,SEC-011 adds the reason code retention
