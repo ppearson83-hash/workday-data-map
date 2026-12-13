@@ -602,6 +602,11 @@ test('staging path: history numbers documents as the direct route does and never
   const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
   fake.db.accounts = [{ number: '6000' }, { number: '2000' }]; fake.db.dimensions = [{ id: 'dim-1', code: 'COSTCENTER' }];
   built = 0;
+  // INT-024: a real load needs the verified independent control; without one nothing is written.
+  const noControl = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([noControl.status, noControl.reason, fake.writes().length], ['stopped', 'no_verified_control', 0]);
+  cfg.history.control = { verified: true, source: { kind: 'inline', rows: [{ account: '6000', debit: '15.10', credit: '0' }, { account: '2000', debit: '0', credit: '15.10' }] },
+    fields: [{ dst: 'account', src: 'account' }, { dst: 'debit', src: 'debit' }, { dst: 'credit', src: 'credit' }] };
   const dry = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage });
   assert.deepEqual([dry.via, dry.status, dry.periods[0].status, dry.periods[0].staging.left_out.zero_amount_lines, built, fake.writes().length], ['staging', 'ok', 'would_post', 2, 1, 0]);
   const done = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });

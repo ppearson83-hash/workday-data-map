@@ -12,7 +12,7 @@ const PLAYBOOK = readFileSync(join(ROOT, 'migrate/PLAYBOOK.md'), 'utf8');
 // Keep in step with the migrate suite's paths in .github/ci/suites.json, so a changed marker always runs this test.
 const SCANNED = ['migrate/src', 'migrate/cli.mjs', 'staging', 'cutover', '.github/scripts', '.github/workflows/migrate-sync.yml', '.github/workflows/migrate-run.yml', '.github/workflows/migrate.yml'];
 // The rules held by code today: a row cannot be dropped, or turned into a process rule, without changing this list too.
-const CODE_RULES = ['MIG-01', 'MIG-02', 'MIG-03', 'MIG-04', 'MIG-05', 'MIG-06', 'MIG-07', 'MIG-08', 'MIG-09', 'MIG-10', 'MIG-11', 'MIG-12', 'MIG-13', 'MIG-14', 'MIG-15', 'MIG-16', 'MIG-21'];
+const CODE_RULES = ['MIG-01', 'MIG-02', 'MIG-03', 'MIG-04', 'MIG-05', 'MIG-06', 'MIG-07', 'MIG-08', 'MIG-09', 'MIG-10', 'MIG-11', 'MIG-12', 'MIG-13', 'MIG-14', 'MIG-15', 'MIG-16', 'MIG-21', 'MIG-22'];
 const MARK = /MIGRATION RULE (MIG-\d{2})\b/g;
 
 function files(p) {
