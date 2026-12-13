@@ -2,11 +2,11 @@
 table fact_worker_event
 	lineageTag: 0586fb70-b502-5219-8412-05c0e8658422
 
-	measure Hires = VAR vis = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "hire", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) ) VAR hid = IF ( ISCROSSFILTERED ( fact_worker_event ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_hires] ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ) ) ) RETURN vis + hid
+	measure Hires = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "hire", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) )
 		formatString: 0
 		lineageTag: 3a4a4ddd-881b-5cfe-825e-e7a1e331f222
 
-	measure Leavers = VAR vis = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "leave", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) ) VAR hid = IF ( ISCROSSFILTERED ( fact_worker_event ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_leavers] ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ) ) ) RETURN vis + hid
+	measure Leavers = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "leave", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) )
 		formatString: 0
 		lineageTag: e9cade83-d464-5008-9fde-0da7f535217d
 
@@ -49,14 +49,13 @@ table fact_worker_event
 
 		annotation SensitivityClass = employment
 
-	/// Month the person started in or left from the assignment: row security matches it, with the slice. Class: employment. Source: derived.
-	column month_start
-		dataType: dateTime
+	/// Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see. Class: employment. Source: derived.
+	column slice_month_key
+		dataType: int64
 		isHidden
-		formatString: yyyy-mm-dd
-		lineageTag: dadd5055-8841-56ba-bff0-8dcd5790fb3e
+		lineageTag: 905f07a0-7a0e-543b-a6b0-aa11a0367e21
 		summarizeBy: none
-		sourceColumn: month_start
+		sourceColumn: slice_month_key
 
 		annotation SensitivityClass = employment
 

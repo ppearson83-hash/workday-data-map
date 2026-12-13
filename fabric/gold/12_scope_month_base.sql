@@ -44,5 +44,6 @@ with cur as (
   join person_org po on po.org_unit_id = k.descendant_id where g.scope = 'org_subtree'
 )
 select d.viewer_email, d.role_code, d.employment_id, d.assignment_id, d.month_start,
+       d.assignment_id * 1000000 + year(d.month_start) * 100 + month(d.month_start) as slice_month_key,
        coalesce(e.termination_date is not null and {{add_months(e.termination_date, 24)}} <= {{as_of}}, false) as aged_out
 from dated d join core_employment e on e.id = d.employment_id

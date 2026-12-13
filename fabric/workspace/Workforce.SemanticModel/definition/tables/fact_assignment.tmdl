@@ -108,7 +108,7 @@ table fact_assignment
 
 		annotation SensitivityClass = employment
 
-	/// Calendar month the row covers: row security matches it, with the slice, to what a viewer may see. Class: employment. Source: derived.
+	/// Calendar month the row covers. Class: employment. Source: derived.
 	column month_start
 		dataType: dateTime
 		isHidden
@@ -136,6 +136,16 @@ table fact_assignment
 		lineageTag: 5d873189-e2b3-56af-9fb1-0451df126aa7
 		summarizeBy: none
 		sourceColumn: valid_to
+
+		annotation SensitivityClass = employment
+
+	/// Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see. Class: employment. Source: derived.
+	column slice_month_key
+		dataType: int64
+		isHidden
+		lineageTag: 014c1b1f-6b1b-5439-9aa6-ee52a39ca141
+		summarizeBy: none
+		sourceColumn: slice_month_key
 
 		annotation SensitivityClass = employment
 

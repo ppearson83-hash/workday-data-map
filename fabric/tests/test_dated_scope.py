@@ -70,7 +70,7 @@ def visible(gold, table, email, role='manager', cols='*'):
     else:
         assert table in DATED_TABLES
         where = (f'{current.replace("$r)", "$r and full_history)")} '
-                 f'or (assignment_id, month_start) in (select assignment_id, month_start {scope})')
+                 f'or slice_month_key in (select slice_month_key {scope})')
     return gold.execute(f'select {cols} from {table} where {where}', {'e': email, 'r': role}).fetchall()
 
 
@@ -88,9 +88,8 @@ def test_role_files_carry_the_filters_these_checks_work_from():
         who = lambda t: f'{t}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {t}[role_code] = "{code}"'
         current = f'[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), {who("sec_scope")} )'
         dated = (f'[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), {who("sec_scope")}, '
-                 'sec_scope[full_history] = TRUE () ) || CONTAINS ( CALCULATETABLE ( sec_scope_month, '
-                 f'{who("sec_scope_month")} ), sec_scope_month[assignment_id], [assignment_id], '
-                 'sec_scope_month[month_start], [month_start] )')
+                 'sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( '
+                 f'VALUES ( sec_scope_month[slice_month_key] ), {who("sec_scope_month")} )')
         people = (f'{current} || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), '
                   f'{who("sec_scope_month")} )')
         want = {'dim_worker_current': current, 'dim_worker': people, **{t: dated for t in DATED_TABLES}}
@@ -110,8 +109,8 @@ def test_every_table_that_names_a_person_is_filtered_and_identity_carries_nothin
     for t, tb in MODEL['tables'].items():
         if 'employment_id' in tb['columns'] and not t.startswith('sec_'):
             assert t in build.MODELS[0]['filters'], t
-        if 'month_start' in tb['columns'] and 'employment_id' in tb['columns'] and not t.startswith('sec_'):
-            assert build.MODELS[0]['filters'][t] == build.DATED and 'assignment_id' in tb['columns'], t
+    for t in DATED_TABLES:
+        assert build.MODELS[0]['filters'][t] == build.DATED and 'slice_month_key' in MODEL['tables'][t]['columns'], t
     # dim_worker is shown for past team members too, so nothing in it may say where a person is now or that they left
     # nor the statutory details, which an HR partner reads for the people in their scope today only
     current_only = {'employment_status', 'termination_date', 'job_profile_id', 'supervisory_org_id', 'location_id',
@@ -201,8 +200,7 @@ def test_a_leaver_past_24_months_is_counted_but_never_shown(gold):
             assert e not in {r[0] for r in visible(gold, t, email, cols='employment_id')}, (email, t)
     # one hidden person is fewer than five: no row, flag or other trace of their months, for any viewer
     assert gold.execute('select count(*) from sec_hidden_month').fetchone()[0] == 0
-    assert set(MODEL['tables']['sec_hidden_month']['columns']) == {
-        'viewer_email', 'role_code', 'month_start', 'hidden_headcount', 'hidden_hires', 'hidden_leavers'}
+    assert set(MODEL['tables']['sec_hidden_month']['columns']) == {'viewer_email', 'role_code', 'month_start', 'hidden_headcount'}
     # the line moves with the run date: the 2026-08-31 leaver is still shown, and nobody is hidden without cause
     assert gold.execute("""select count(*) from scope_month_base b join core_employment e on e.id = b.employment_id
         where b.aged_out and (e.termination_date is null or e.termination_date > date '2024-12-01')""").fetchone()[0] == 0
@@ -214,8 +212,10 @@ def test_a_leaver_past_24_months_is_counted_but_never_shown(gold):
 
 @needs_run
 def test_nothing_is_dated_after_the_run_and_a_future_transfer_shows_to_nobody_new(gold):
-    for t in DATED_TABLES + ('sec_scope_month', 'sec_hidden_month', 'scope_month_base'):
+    for t in ('fact_assignment', 'sec_hidden_month', 'scope_month_base'):
         assert gold.execute(f"select count(*) from {t} where month_start > date '{AS_OF}'").fetchone()[0] == 0, t
+    for t in DATED_TABLES + ('sec_scope_month',):          # the key ends in YYYYMM
+        assert gold.execute(f"select count(*) from {t} where slice_month_key % 1000000 > {AS_OF[:4]}{AS_OF[5:7]}").fetchone()[0] == 0, t
     for t, c in (('fact_assignment', 'valid_from'), ('fact_assignment', 'valid_to'), ('fact_worker_event', 'event_date'),
                  ('dim_worker_current', 'termination_date')):
         assert gold.execute(f"select count(*) from {t} where {c} > date '{AS_OF}' + 1").fetchone()[0] == 0, (t, c)
@@ -249,40 +249,66 @@ def test_month_rows_add_up_to_the_slices_they_were_cut_from(gold):
         assert split == whole, day
 
 
-def test_hidden_counts_are_rounded_so_no_two_months_differ_by_one_to_four():
-    """The rounding in sec_hidden_month on made-up counts: 0 to 12 hidden people over 13 months for one viewer, with
-    mixed FTE (a sum of FTE would give the true count away, so the table must carry none)."""
+def hidden_counts(per_month, as_of='2026-12-01', both=False):
+    """sec_hidden_month for one viewer 'v' given {month: number of hidden people at month end}."""
     con = duckdb.connect()
     con.execute('create table scope_month_base (viewer_email varchar, role_code varchar, employment_id varchar, '
-                'assignment_id varchar, month_start date, aged_out boolean)')
+                'slice_month_key bigint, month_start date, aged_out boolean)')
     con.execute('create table sec_scope (viewer_email varchar, role_code varchar, employment_id varchar, full_history boolean)')
-    con.execute('create table fact_assignment (assignment_id varchar, employment_id varchar, month_start date, '
+    con.execute('create table fact_assignment (slice_month_key bigint, employment_id varchar, month_start date, '
                 'valid_from date, valid_to date, fte double)')
-    con.execute('create table fact_worker_event (assignment_id varchar, employment_id varchar, month_start date, '
-                'event_type varchar, event_date date)')
-    for k in range(13):                                   # month k has k hidden people, k leavers and one visible person
-        m = f"cast(date '2020-01-01' + interval '{k}' month as date)"
+    con.execute(f'create table dim_date as {build.render(dict(build.gold_specs())["dim_date"], "duckdb", as_of)}')
+    for month, k in per_month.items():
+        m = f"date '{month}'"
         for i in range(k):
-            for v in ('v', 'both'):
-                con.execute(f"insert into scope_month_base select '{v}', 'manager', 'h{i}', 'a{i}', {m}, true")
-            con.execute(f"insert into fact_assignment select 'a{i}', 'h{i}', {m}, {m}, null, {0.5 if i % 2 else 1.0}")
-            con.execute(f"insert into fact_worker_event select 'a{i}', 'h{i}', {m}, 'leave', {m}")
-        con.execute(f"insert into scope_month_base select 'v', 'manager', 'seen', 'as', {m}, false")
-        con.execute(f"insert into fact_assignment select 'as', 'seen', {m}, {m}, null, 1.0")
-    # 'both' also holds a grant over everyone under the same role: those people are not hidden from them
-    con.execute("insert into sec_scope select 'both', 'manager', 'h' || i, true from range(12) t(i)")
+            key = (i + 1) * 1000000 + int(month[:4]) * 100 + int(month[5:7])
+            con.execute(f"insert into scope_month_base select 'v', 'manager', 'h{i}', {key}, {m}, true")
+            con.execute(f"insert into fact_assignment select {key}, 'h{i}', {m}, {m}, null, {0.5 if i % 2 else 1.0}")
+        con.execute(f"insert into scope_month_base select 'v', 'manager', 'seen', 99000000, {m}, false")   # a visible person
+    if both:   # the viewer also holds a grant over everyone under the same role
+        con.execute("insert into sec_scope select 'v', 'manager', 'h' || i, true from range(50) t(i)")
     sql = dict(build.gold_specs())['sec_hidden_month']
-    con.execute(f"create table out as {build.render(sql, 'duckdb', '2026-12-01')}")
-    assert [c[0] for c in con.execute('describe out').fetchall()] == [
-        'viewer_email', 'role_code', 'month_start', 'hidden_headcount', 'hidden_hires', 'hidden_leavers']
-    rows = con.execute("select month(month_start) + 12 * (year(month_start) - 2020) - 1, hidden_headcount, hidden_leavers, "
-                       "hidden_hires from out where viewer_email = 'v' order by 1").fetchall()
-    # months with one to four hidden people leave no row at all; from five on, every number is a multiple of five
-    assert [r[0] for r in rows] == [5, 6, 7, 8, 9, 10, 11, 12]
-    assert [r[1] for r in rows] == [5, 5, 5, 5, 5, 10, 10, 10]
-    assert [r[2] for r in rows] == [5, 5, 5, 5, 5, 10, 10, 10]
-    assert all(r[3] == 0 for r in rows)
-    assert con.execute("select count(*) from out where viewer_email = 'both'").fetchone()[0] == 0
+    con.execute(f"create table out as {build.render(sql, 'duckdb', as_of)}")
+    assert [c[0] for c in con.execute('describe out').fetchall()] == ['viewer_email', 'role_code', 'month_start', 'hidden_headcount']
+    return {str(r[0])[:7]: r[1] for r in con.execute('select month_start, hidden_headcount from out order by 1').fetchall()}
+
+
+def test_hidden_counts_are_one_floored_number_a_year():
+    """Made-up counts: the hidden headcount is the year's smallest month, rounded down to five, or nothing at all."""
+    months = lambda year, counts: {f'{year}-{i + 1:02d}-01': n for i, n in enumerate(counts) if n}
+    per = {**months(2019, [4] * 12),                                    # never five: no trace
+           **months(2020, [4, 4, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6]),        # the fifth person arrives in March: no trace
+           **months(2021, [6, 6, 7, 7, 7, 7, 7, 6, 5, 5, 5, 9]),        # between 5 and 9 all year: 5, every month
+           **months(2022, [12, 11, 11, 11, 11, 11, 10, 10, 10, 10, 10, 10]),
+           **months(2023, [10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 10, 10])}   # nobody in April: nothing for the year
+    out = hidden_counts(per)
+    assert out == {**{f'2021-{m:02d}': 5 for m in range(1, 13)}, **{f'2022-{m:02d}': 10 for m in range(1, 13)}}
+    # so a change of 1 to 4 never shows, and a step can only fall between two years
+    assert all(abs(a - b) % 5 == 0 for a in out.values() for b in out.values())
+    # the run year is judged on its months so far
+    assert hidden_counts({'2026-01-01': 5, '2026-02-01': 5, '2026-03-01': 7}, as_of='2026-03-15') == {
+        '2026-01': 5, '2026-02': 5, '2026-03': 5}
+    # only people there at month end count, and a viewer with a grant over everyone has nothing hidden
+    assert hidden_counts(per, both=True) == {}
+
+
+def test_hidden_headcount_counts_only_people_there_at_month_end():
+    """Five hidden people all year, a sixth who leaves mid-December: still five; without the five, nothing."""
+    con = duckdb.connect()
+    con.execute('create table scope_month_base (viewer_email varchar, role_code varchar, employment_id varchar, '
+                'slice_month_key bigint, month_start date, aged_out boolean)')
+    con.execute('create table sec_scope (viewer_email varchar, role_code varchar, employment_id varchar, full_history boolean)')
+    con.execute('create table fact_assignment (slice_month_key bigint, employment_id varchar, month_start date, '
+                'valid_from date, valid_to date, fte double)')
+    con.execute(f'create table dim_date as {build.render(dict(build.gold_specs())["dim_date"], "duckdb", "2026-12-01")}')
+    for mth in range(1, 13):
+        for i in range(10):                                # ten people, five of whom leave on the 20th of each month
+            key = (i + 1) * 1000000 + 202000 + mth
+            end = f"date '2020-{mth:02d}-20'" if i >= 5 else 'null'
+            con.execute(f"insert into scope_month_base select 'v', 'manager', 'h{i}', {key}, date '2020-{mth:02d}-01', true")
+            con.execute(f"insert into fact_assignment select {key}, 'h{i}', date '2020-{mth:02d}-01', date '2020-{mth:02d}-01', {end}, 1.0")
+    sql = dict(build.gold_specs())['sec_hidden_month']
+    assert {r[0] for r in con.execute(f"select hidden_headcount from ({build.render(sql, 'duckdb', '2026-12-01')})").fetchall()} == {5}
 
 
 def tiny_company(as_of='2026-12-01'):
@@ -291,21 +317,27 @@ def tiny_company(as_of='2026-12-01'):
     con.execute("""
 create table core_org_unit as select * from (values ('TOP', 'supervisory', null), ('A', 'supervisory', null), ('B', 'supervisory', null)) t(id, org_type, company_id);
 create table core_org_closure as select * from (values ('TOP','TOP'),('TOP','A'),('TOP','B'),('A','A'),('B','B')) t(ancestor_id, descendant_id);
-create table core_person as select * from (values ('pa','ma@demo.invalid'),('pb','mb@demo.invalid'),('px','x@demo.invalid'),('py','y@demo.invalid')) t(id, work_email);
+create table core_person as select * from (values ('pa','ma@demo.invalid'),('pb','mb@demo.invalid'),('px','x@demo.invalid'),('py','y@demo.invalid'),
+  ('pz','z@demo.invalid'),('pw','w@demo.invalid')) t(id, work_email);
 alter table core_person add column public_id varchar; alter table core_person add column preferred_name varchar;
 create table core_person_statutory (person_id varchar, date_of_birth date, legal_sex varchar);
 create table core_employment as select * from (values
   ('ea','pa','active', date '2020-01-01', cast(null as date)), ('eb','pb','active', date '2020-01-01', null),
-  ('ex','px','terminated', date '2026-03-02', date '2026-06-10'), ('ey','py','active', date '2025-01-01', null)
+  ('ex','px','terminated', date '2026-03-02', date '2026-06-10'), ('ey','py','active', date '2025-01-01', null),
+  ('ez','pz','active', date '2024-01-01', null),                       -- moves from A to B on 2026-10-15
+  ('ew','pw','active', date '2024-01-01', date '2027-01-31')           -- in A; an end date still to come
 ) t(id, person_id, status, hire_date, termination_date);
 alter table core_employment add column worker_number varchar; alter table core_employment add column worker_type varchar;
 alter table core_employment add column original_hire_date date; alter table core_employment add column is_primary boolean;
-create table core_position as select * from (values ('posa','A'),('posb','B'),('posx','A'),('posx2','B'),('posy','B')) t(id, supervisory_org_id);
+create table core_position as select * from (values ('posa','A'),('posb','B'),('posx','A'),('posx2','B'),('posy','B'),
+  ('posz','A'),('posz2','B'),('posw','A')) t(id, supervisory_org_id);
 create table core_assignment as select * from (values
   (1,'ea','posa','A', date '2020-01-01', cast(null as date)), (2,'eb','posb','B', date '2020-01-01', null),
   (3,'ex','posx','A', date '2026-03-02', date '2026-03-20'),          -- hired into A
   (4,'ex','posx2','B', date '2026-03-20', date '2026-06-11'),         -- moved to B in the same month, left from B
-  (5,'ey','posy','B', date '2025-01-01', null)
+  (5,'ey','posy','B', date '2025-01-01', null),
+  (6,'ez','posz','A', date '2024-01-01', date '2026-10-15'), (7,'ez','posz2','B', date '2026-10-15', null),
+  (8,'ew','posw','A', date '2024-01-01', date '2027-02-01')
 ) t(id, employment_id, position_id, supervisory_org_id, valid_during_from, valid_during_to);
 alter table core_assignment add column recorded_during_to timestamp; alter table core_assignment add column job_profile_id varchar;
 alter table core_assignment add column location_id varchar; alter table core_assignment add column manager_employment_id varchar;
@@ -315,13 +347,14 @@ create table core_org_assignment (employment_id varchar, org_unit_id varchar, or
 create table core_role_assignment as select * from (values ('posa','manager','org_subtree','A', date '2020-01-01', cast(null as date)),
   ('posb','manager','org_subtree','B', date '2020-01-01', null)) t(position_id, role_code, scope, org_unit_id, valid_during_from, valid_during_to);
 create table core_leave_request as select * from (values
-  ('l1','ex', date '2026-03-05'),      -- taken in team A
-  ('l2','ex', date '2026-03-25'),      -- taken in team B, same month
-  ('l3','ex', date '2026-06-20'),      -- dated after the end date, in the leaving month
-  ('l4','ey', date '2027-01-11')       -- still to come on the run date
-) t(id, employment_id, start_date);
-alter table core_leave_request add column plan_code varchar; alter table core_leave_request add column end_date date;
-alter table core_leave_request add column days double; alter table core_leave_request add column status varchar;
+  ('l1','ex', date '2026-03-05', date '2026-03-06', 2.0),      -- taken in team A
+  ('l2','ex', date '2026-03-25', date '2026-03-26', 2.0),      -- taken in team B, same month
+  ('l3','ex', date '2026-06-20', date '2026-06-22', 1.0),      -- dated after the end date, in the leaving month
+  ('l4','ey', date '2027-01-11', date '2027-01-15', 5.0),      -- still to come on the run date
+  ('l5','ez', date '2026-10-06', date '2027-01-03', 60.0),     -- 90 days that run through the move and past the run date
+  ('l6','ew', date '2027-03-01', date '2027-03-05', 5.0)       -- to come, but dated after the end date to come
+) t(id, employment_id, start_date, end_date, days);
+alter table core_leave_request add column plan_code varchar; alter table core_leave_request add column status varchar;
 alter table core_leave_request add column reason varchar;""")
     for name, sql in build.gold_specs():
         if name in ('dim_date', 'dim_worker', 'fact_assignment', 'fact_leave_request', 'fact_worker_event',
@@ -344,13 +377,24 @@ def test_a_hire_a_move_and_a_leaver_in_a_made_up_company():
     assert events(ma) == [('hire', '2026-03-02', 'A')]      # the hire is A's, though B holds the rest of the month
     assert events(mb) == [('leave', '2026-06-10', 'B')]     # a mover who later left: the end date is B's alone
     leave = lambda email: sorted(r[0] for r in visible(con, 'fact_leave_request', email, cols='leave_request_id'))
-    assert leave(ma) == ['l1']                              # leave taken in A, before the move
-    assert leave(mb) == ['l2', 'l4']                        # leave taken in B, and B's current person's upcoming leave
-    # leave dated after the end date belongs to no assignment: nobody with an org grant sees it
-    assert con.execute("select assignment_id from fact_leave_request where leave_request_id = 'l3'").fetchone()[0] is None
+    assert leave(ma) == ['l1', 'l5']                        # leave taken in A, before a move
+    assert leave(mb) == ['l2', 'l4', 'l5']                  # leave taken in B, and B's current person's upcoming leave
+    # leave dated after the end date (past or still to come) belongs to no slice: nobody with an org grant sees it
+    for dead in ('l3', 'l6'):
+        assert con.execute("select slice_month_key from fact_leave_request where leave_request_id = ?", [dead]).fetchall() == [(None,)]
     # upcoming leave is matched on the run month, and carries today's org
-    assert con.execute("select month_start, supervisory_org_id from fact_leave_request where leave_request_id = 'l4'"
-                       ).fetchone() == (__import__('datetime').date(2026, 12, 1), 'B')
+    assert con.execute("select slice_month_key, supervisory_org_id from fact_leave_request where leave_request_id = 'l4'"
+                       ).fetchone() == (5 * 1000000 + 202612, 'B')
+    # leave that runs through a move is cut at the move: each manager sees their own days and no date beyond them
+    part = lambda email: [(str(r[1]), str(r[2]), r[3], r[4]) for r in visible(
+        con, 'fact_leave_request', email, cols='leave_request_id, start_date, end_date, leave_days, supervisory_org_id') if r[0] == 'l5']
+    assert part(ma) == [('2026-10-06', '2026-10-14', 6.0, 'A')]            # 9 of 90 days
+    assert part(mb) == [('2026-10-15', '2027-01-03', 54.0, 'B')]           # 81 of 90 days, today's manager
+    assert con.execute("select sum(leave_days) from fact_leave_request where leave_request_id = 'l5'").fetchone()[0] == 60.0
+    # an end date still to come is not carried, as a column or as an event
+    assert con.execute("select termination_date from dim_worker_current where employment_id = 'ew'").fetchone()[0] is None
+    assert con.execute("select count(*) from fact_worker_event where employment_id = 'ew' and event_type = 'leave'").fetchone()[0] == 0
+    assert con.execute("select valid_to from fact_assignment where employment_id = 'ew' and month_start = date '2026-12-01'").fetchone()[0] is None
     # nothing current about the leaver for either manager; A's manager keeps the name only
     for email in (ma, mb):
         assert 'ex' not in {r[0] for r in visible(con, 'dim_worker_current', email, cols='employment_id')}
@@ -414,9 +458,9 @@ join employment e on e.id = po.employment_id;""")
     assert len(want) > 50000 and {'manager', 'hr_partner'} <= {w[1] for w in want}
     extra, missing = sorted(got - want), sorted(want - got)
     assert not extra and not missing, f'{len(extra)} extra (a leak), {len(missing)} missing; first: {(extra + missing)[:5]}'
-    shown = {(r[0], r[1], str(r[2]), str(r[3]), str(r[4])) for r in gold.execute(
-        'select viewer_email, role_code, employment_id, assignment_id, month_start from sec_scope_month').fetchall()}
-    assert shown == {w[:5] for w in want if w[5] == 'f'}
+    shown = {(r[0], r[1], str(r[2]), r[3]) for r in gold.execute(
+        'select viewer_email, role_code, employment_id, slice_month_key from sec_scope_month').fetchall()}
+    assert shown == {(w[0], w[1], w[2], int(w[3]) * 1000000 + int(w[4][:4]) * 100 + int(w[4][5:7])) for w in want if w[5] == 'f'}
     # whoever is in a viewer's scope today is in their dated scope for the run's month: the two tables agree
     today = {(r[0], r[1], str(r[2])) for r in gold.execute(
         'select viewer_email, role_code, employment_id from sec_scope where not full_history').fetchall()}

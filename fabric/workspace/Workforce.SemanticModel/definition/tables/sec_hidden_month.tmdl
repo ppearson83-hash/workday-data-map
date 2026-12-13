@@ -34,33 +34,13 @@ table sec_hidden_month
 
 		annotation SensitivityClass = employment
 
-	/// People in scope at month end who are no longer shown person by person, rounded down to a multiple of five. Class: employment. Source: derived.
+	/// People in scope who are no longer shown person by person: the year's smallest month-end count, rounded down to a multiple of five. Class: employment. Source: derived.
 	column hidden_headcount
 		dataType: int64
 		isHidden
 		lineageTag: b08a05ee-e085-5e46-88b7-bb6abbd2e242
 		summarizeBy: none
 		sourceColumn: hidden_headcount
-
-		annotation SensitivityClass = employment
-
-	/// Hires in the month among people no longer shown, rounded down to a multiple of five. Class: employment. Source: derived.
-	column hidden_hires
-		dataType: int64
-		isHidden
-		lineageTag: 698439e8-b3ad-5e5c-bdcc-7f2378c848e0
-		summarizeBy: none
-		sourceColumn: hidden_hires
-
-		annotation SensitivityClass = employment
-
-	/// Leavers in the month among people no longer shown, rounded down to a multiple of five. Class: employment. Source: derived.
-	column hidden_leavers
-		dataType: int64
-		isHidden
-		lineageTag: d830ceea-a09f-54ca-b492-6bf03f3f11bb
-		summarizeBy: none
-		sourceColumn: hidden_leavers
 
 		annotation SensitivityClass = employment
 

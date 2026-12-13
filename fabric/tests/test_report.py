@@ -177,8 +177,8 @@ def test_a_manager_sees_only_their_own_org_tree():
         where ancestor_id in ({','.join('?' * len(roots))})""", roots).fetchall()}
     # what the manager role's fact_assignment filter keeps: a manager's grant is on an org, so only the dated pairs
     headcount_orgs = {r[0] for r in con.execute("""select a.supervisory_org_id from fact_assignment a
-        where (a.employment_id, a.month_start) in (select employment_id, month_start from sec_scope_month
-                                                   where viewer_email = ? and role_code = 'manager')
+        where a.slice_month_key in (select slice_month_key from sec_scope_month
+                                    where viewer_email = ? and role_code = 'manager')
            or a.employment_id in (select employment_id from sec_scope
                                   where viewer_email = ? and role_code = 'manager' and full_history)""",
                                                 [viewer, viewer]).fetchall()}

@@ -33,24 +33,13 @@ table sec_scope_month
 
 		annotation SensitivityClass = employment
 
-	/// Assignment slice the viewer may see in the month. Class: employment. Source: core.assignment.id.
-	column assignment_id
+	/// Assignment slice and month the viewer may see. Class: employment. Source: derived.
+	column slice_month_key
 		dataType: int64
 		isHidden
-		lineageTag: 662dfac4-f83a-5a84-b2f9-b24385af4b5c
+		lineageTag: 609df257-51e7-5005-b077-84202d99d7d0
 		summarizeBy: none
-		sourceColumn: assignment_id
-
-		annotation SensitivityClass = employment
-
-	/// Month the slice sat in the org the viewer's role covers. Class: employment. Source: derived.
-	column month_start
-		dataType: dateTime
-		isHidden
-		formatString: yyyy-mm-dd
-		lineageTag: eff8e93c-d7c2-5733-9278-bd58977789be
-		summarizeBy: none
-		sourceColumn: month_start
+		sourceColumn: slice_month_key
 
 		annotation SensitivityClass = employment
 

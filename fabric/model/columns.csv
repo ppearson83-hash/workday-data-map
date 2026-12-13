@@ -44,25 +44,25 @@ fact_assignment,company_id,core.org_unit.company_id,employment,true,Company in t
 fact_assignment,cost_center_id,core.org_assignment.org_unit_id,,true,Cost center in the month.
 fact_assignment,time_type,core.assignment.time_type,,false,Full or part time.
 fact_assignment,fte,core.assignment.fte,,false,FTE in the slice.
-fact_assignment,month_start,derived,employment,true,"Calendar month the row covers: row security matches it, with the slice, to what a viewer may see."
+fact_assignment,month_start,derived,employment,true,Calendar month the row covers.
 fact_assignment,valid_from,core.assignment.valid_during,,false,"First day the row applies: the slice start, or the first of the month."
 fact_assignment,valid_to,core.assignment.valid_during,,false,"First day it no longer applies: the slice end, or the first of the next month (blank = still applies on the run date)."
-fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key.
+fact_assignment,slice_month_key,derived,employment,true,"Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see."
+fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key (one row per request and assignment slice).
 fact_leave_request,employment_id,core.leave_request.employment_id,,true,Employment.
 fact_leave_request,plan_code,core.leave_request.plan_code,,false,Leave plan.
-fact_leave_request,start_date,core.leave_request.start_date,,false,First day of leave.
-fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of leave.
-fact_leave_request,leave_days,core.leave_request.days,,false,Working days requested.
+fact_leave_request,start_date,core.leave_request.start_date,,false,First day of leave in this assignment slice.
+fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of leave in this assignment slice.
+fact_leave_request,leave_days,core.leave_request.days,,false,"Working days requested, shared out by calendar days where the leave runs through more than one slice."
 fact_leave_request,leave_status,core.leave_request.status,,false,submitted / approved / denied.
 fact_leave_request,leave_reason,core.leave_request.reason,,false,Reason given (special category: may reveal health).
-fact_leave_request,assignment_id,core.assignment.id,,true,Assignment slice held on the first day of leave.
-fact_leave_request,month_start,derived,employment,true,"Month of the first day of leave (the run month for leave still to come): row security matches it, with the slice."
-fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org of the assignment held on the first day of leave.
+fact_leave_request,assignment_id,core.assignment.id,,true,Assignment slice this part of the leave was taken in.
+fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org of that assignment slice.
 fact_worker_event,employment_id,core.employment.id,,true,Employment.
 fact_worker_event,event_type,derived,employment,false,hire or leave.
 fact_worker_event,event_date,derived,employment,false,Hire date or end date of the employment.
 fact_worker_event,assignment_id,core.assignment.id,,true,Assignment slice started in or left from.
-fact_worker_event,month_start,derived,employment,true,"Month the person started in or left from the assignment: row security matches it, with the slice."
+fact_worker_event,slice_month_key,derived,employment,true,"Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see."
 fact_worker_event,job_profile_id,core.assignment.job_profile_id,,true,Job profile started in or left from.
 fact_worker_event,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org started in or left from.
 fact_worker_event,location_id,core.assignment.location_id,,true,Location started in or left from.
@@ -91,11 +91,9 @@ sec_scope,full_history,derived,employment,true,"True where the grant is not tied
 sec_scope_month,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 sec_scope_month,role_code,core.role_definition.code,,true,Role the row is granted under.
 sec_scope_month,employment_id,core.employment.id,,true,Employment the viewer may see in the month.
-sec_scope_month,assignment_id,core.assignment.id,,true,Assignment slice the viewer may see in the month.
-sec_scope_month,month_start,derived,employment,true,Month the slice sat in the org the viewer's role covers.
+sec_scope_month,slice_month_key,derived,employment,true,Assignment slice and month the viewer may see.
 sec_hidden_month,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 sec_hidden_month,role_code,core.role_definition.code,,true,Role the row is granted under.
 sec_hidden_month,month_start,derived,employment,true,Calendar month.
-sec_hidden_month,hidden_headcount,derived,employment,true,"People in scope at month end who are no longer shown person by person, rounded down to a multiple of five."
-sec_hidden_month,hidden_hires,derived,employment,true,"Hires in the month among people no longer shown, rounded down to a multiple of five."
-sec_hidden_month,hidden_leavers,derived,employment,true,"Leavers in the month among people no longer shown, rounded down to a multiple of five."
+sec_hidden_month,hidden_headcount,derived,employment,true,"People in scope who are no longer shown person by person: the year's smallest month-end count, rounded down to a multiple of five."
+fact_leave_request,slice_month_key,derived,employment,true,"Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see."

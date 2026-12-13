@@ -10,7 +10,7 @@ table fact_leave_request
 		formatString: 0.0
 		lineageTag: f030a783-10bc-5184-a5fc-dd4477216192
 
-	/// Leave request key. Class: employment. Source: core.leave_request.id.
+	/// Leave request key (one row per request and assignment slice). Class: employment. Source: core.leave_request.id.
 	column leave_request_id
 		dataType: string
 		isHidden
@@ -39,7 +39,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// First day of leave. Class: employment. Source: core.leave_request.start_date.
+	/// First day of leave in this assignment slice. Class: employment. Source: core.leave_request.start_date.
 	column start_date
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -49,7 +49,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Last day of leave. Class: employment. Source: core.leave_request.end_date.
+	/// Last day of leave in this assignment slice. Class: employment. Source: core.leave_request.end_date.
 	column end_date
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -59,7 +59,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Working days requested. Class: employment. Source: core.leave_request.days.
+	/// Working days requested, shared out by calendar days where the leave runs through more than one slice. Class: employment. Source: core.leave_request.days.
 	column leave_days
 		dataType: decimal
 		lineageTag: e136c579-ef67-5dbc-ad9f-036a9d161fa0
@@ -86,7 +86,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = special_category
 
-	/// Assignment slice held on the first day of leave. Class: employment. Source: core.assignment.id.
+	/// Assignment slice this part of the leave was taken in. Class: employment. Source: core.assignment.id.
 	column assignment_id
 		dataType: int64
 		isHidden
@@ -96,24 +96,23 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Month of the first day of leave (the run month for leave still to come): row security matches it, with the slice. Class: employment. Source: derived.
-	column month_start
-		dataType: dateTime
-		isHidden
-		formatString: yyyy-mm-dd
-		lineageTag: de1fb7ba-e5ea-5407-8b04-5e55f615a8dd
-		summarizeBy: none
-		sourceColumn: month_start
-
-		annotation SensitivityClass = employment
-
-	/// Supervisory org of the assignment held on the first day of leave. Class: employment. Source: core.assignment.supervisory_org_id.
+	/// Supervisory org of that assignment slice. Class: employment. Source: core.assignment.supervisory_org_id.
 	column supervisory_org_id
 		dataType: string
 		isHidden
 		lineageTag: 005d65ff-8a53-5f77-b243-79e0c698996e
 		summarizeBy: none
 		sourceColumn: supervisory_org_id
+
+		annotation SensitivityClass = employment
+
+	/// Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see. Class: employment. Source: derived.
+	column slice_month_key
+		dataType: int64
+		isHidden
+		lineageTag: 61dfe9c5-ec59-5dfd-b7c9-5d0a1ee88310
+		summarizeBy: none
+		sourceColumn: slice_month_key
 
 		annotation SensitivityClass = employment
 

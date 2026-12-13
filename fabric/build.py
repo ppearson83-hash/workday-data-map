@@ -59,7 +59,7 @@ def tag(*parts) -> str:
 
 
 def render(sql: str, dialect: str, as_of: str | None = None) -> str:
-    """Macros: {{date_add(d, n)}}, {{add_months(d, n)}} and {{json_text(col, key)}} (the dialect differences) and {{as_of}}, the run's as_of date. With as_of
+    """Macros: {{date_add(d, n)}}, {{add_months(d, n)}}, {{days_between(a, b)}} and {{json_text(col, key)}} (the dialect differences) and {{as_of}}, the run's as_of date. With as_of
     None the {{as_of}} macro stays, and the notebook fills it from the manifest at load time."""
     def date_add(m):
         a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
@@ -72,6 +72,11 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
             raise SystemExit(f'add_months count {b!r} must be a whole number')
         return f'add_months({a}, {b})' if dialect == 'spark' else f"cast({a} + interval '{b}' month as date)"
     sql = re.sub(r'\{\{add_months\((.*?)\)\}\}', add_months, sql)
+
+    def days_between(m):   # {{days_between(a, b)}}: whole days from date a to date b
+        a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
+        return f'datediff({b}, {a})' if dialect == 'spark' else f'({b} - {a})'
+    sql = re.sub(r'\{\{days_between\((.*?)\)\}\}', days_between, sql)
 
     def json_text(m):   # {{json_text(col, key)}}: one key of a JSON text column, as text
         col, key = [x.strip() for x in m.group(1).rsplit(',', 1)]
@@ -93,8 +98,9 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              employment_id that is not named as shared.
 #                current  dim_worker_current: the people in the viewer's scope today (sec_scope).
 #                dated    the facts: every month of a person for a grant not tied to an org (sec_scope.full_history:
-#                         self, all); for an org grant only the assignment slice and month pairs in sec_scope_month,
-#                         so a past team member or leaver shows for their time in the viewer's org and no other.
+#                         self, all); for an org grant only the assignment slice and month pairs in sec_scope_month
+#                         (slice_month_key), so a past team member or leaver shows for their time in the viewer's
+#                         org and no other.
 #                people   dim_worker (identity only): anyone in either scope table.
 #              'scopes' are the per-viewer tables: hidden, shown to a viewer for their own rows of the role only.
 #              'helpers' are gold tables the lakehouse keeps but the model never holds.
@@ -113,8 +119,7 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              the one shared table (the directory view core gives anyone signed in).
 CURRENT = '[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who} )'
 DATED = ('[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who}, {scope}[full_history] = TRUE () ) '
-         '|| CONTAINS ( CALCULATETABLE ( sec_scope_month, {who_sec_scope_month} ), '
-         'sec_scope_month[assignment_id], [assignment_id], sec_scope_month[month_start], [month_start] )')
+         '|| [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), {who_sec_scope_month} )')
 MODELS = [
     {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
      'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': None,
@@ -210,6 +215,9 @@ def build(run: Path, dest: Path):
                 raise SystemExit(f'fabric/build.py: gold table {name} is in both {names[name]} and {m["gold"]}')
             names[name] = m['gold']
             con.execute(f'create table {name} as {render(sql, "duckdb", manifest["as_of"])}')
+    # FAB-012: the month rows and the dated scope are cut from dim_date, so the run date must be inside it
+    if not con.execute(f"select count(*) from dim_date where date_key = date '{manifest['as_of']}'").fetchone()[0]:
+        raise SystemExit(f'fabric/build.py: as_of {manifest["as_of"]} is outside dim_date; extend fabric/gold/06_dim_date.sql')
     plans = [plan_model(con, m, reg) for m in MODELS]
     workforce = plans[0]
     errors = []

@@ -52,6 +52,7 @@ fact_assignment,fte,core.assignment.fte,employment
 fact_assignment,month_start,derived,employment
 fact_assignment,valid_from,core.assignment.valid_during,employment
 fact_assignment,valid_to,core.assignment.valid_during,employment
+fact_assignment,slice_month_key,derived,employment
 fact_leave_request,leave_request_id,core.leave_request.id,employment
 fact_leave_request,employment_id,core.leave_request.employment_id,employment
 fact_leave_request,plan_code,core.leave_request.plan_code,employment
@@ -61,13 +62,13 @@ fact_leave_request,leave_days,core.leave_request.days,employment
 fact_leave_request,leave_status,core.leave_request.status,employment
 fact_leave_request,leave_reason,core.leave_request.reason,special_category
 fact_leave_request,assignment_id,core.assignment.id,employment
-fact_leave_request,month_start,derived,employment
 fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,employment
+fact_leave_request,slice_month_key,derived,employment
 fact_worker_event,employment_id,core.employment.id,employment
 fact_worker_event,event_type,derived,employment
 fact_worker_event,event_date,derived,employment
 fact_worker_event,assignment_id,core.assignment.id,employment
-fact_worker_event,month_start,derived,employment
+fact_worker_event,slice_month_key,derived,employment
 fact_worker_event,job_profile_id,core.assignment.job_profile_id,employment
 fact_worker_event,supervisory_org_id,core.assignment.supervisory_org_id,employment
 fact_worker_event,location_id,core.assignment.location_id,employment
@@ -91,11 +92,8 @@ sec_scope,full_history,derived,employment
 sec_scope_month,viewer_email,core.person.work_email,internal
 sec_scope_month,role_code,core.role_definition.code,internal
 sec_scope_month,employment_id,core.employment.id,employment
-sec_scope_month,assignment_id,core.assignment.id,employment
-sec_scope_month,month_start,derived,employment
+sec_scope_month,slice_month_key,derived,employment
 sec_hidden_month,viewer_email,core.person.work_email,internal
 sec_hidden_month,role_code,core.role_definition.code,internal
 sec_hidden_month,month_start,derived,employment
 sec_hidden_month,hidden_headcount,derived,employment
-sec_hidden_month,hidden_hires,derived,employment
-sec_hidden_month,hidden_leavers,derived,employment

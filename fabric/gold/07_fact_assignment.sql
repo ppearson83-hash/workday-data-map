@@ -1,7 +1,7 @@
 -- Assignment history as known now (open in recorded time), split by month: one row per valid-time slice per
 -- calendar month it touches, up to the month of the run's as_of date (FAB-012). The dated row scope
--- (sec_scope_month) is matched on assignment_id and month_start, so a role sees a row only where that slice sat in
--- its scope in that month. valid_from and valid_to are the slice cut to the month, so Headcount keeps its date
+-- (sec_scope_month) is matched on slice_month_key (the slice and the month in one number), so a role sees a row only
+-- where that slice sat in its scope in that month. valid_from and valid_to are the slice cut to the month, so Headcount keeps its date
 -- logic. In the as_of month a slice that has not ended by as_of has a blank valid_to (still applies): nothing dated
 -- after the run is carried, and the person stays counted where they were on the run date until the next load.
 -- company_id and cost_center_id are the org memberships on the last day the row covers.
@@ -34,6 +34,7 @@ with m as (
   group by p.assignment_id, p.month_start
 )
 select p.assignment_id, p.employment_id, p.position_id, p.job_profile_id, p.supervisory_org_id, p.location_id,
-       org.company_id, org.cost_center_id, p.time_type, p.fte, p.month_start, p.valid_from, p.valid_to
+       org.company_id, org.cost_center_id, p.time_type, p.fte, p.month_start, p.valid_from, p.valid_to,
+       p.assignment_id * 1000000 + year(p.month_start) * 100 + month(p.month_start) as slice_month_key
 from piece p
 left join org on org.assignment_id = p.assignment_id and org.month_start = p.month_start

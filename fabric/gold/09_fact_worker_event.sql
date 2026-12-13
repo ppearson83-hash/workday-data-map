@@ -1,9 +1,9 @@
--- Hires and leavers: one row per employment start and one per employment end known on the run's as_of date
--- (FAB-012). Each carries the assignment slice the person started in or left from, with its job, org and location,
--- and month_start: the month of the first day (hire) or last day (leave) the person held that slice. The dated row
--- scope is matched on assignment_id and month_start, so a manager sees a leaver's end date only when the person
--- left from the manager's own tree. Nothing about why a person left is here: the model carries no reason, rehire eligibility, final pay
--- or settlement.
+-- Hires and leavers: one row per employment start and one per employment end that has passed on the run's as_of
+-- date (FAB-012). Each carries the assignment slice the person started in or left from, with its job, org and
+-- location, and slice_month_key: that slice with the month of the first day (hire) or last day (leave) the person
+-- held it. The dated row scope is matched on it, so a manager sees a leaver's end date only when the person left
+-- from the manager's own tree. Nothing about why a person left is here: the model carries no reason, rehire
+-- eligibility, final pay or settlement.
 with slice as (
   select a.id as assignment_id, a.employment_id, a.job_profile_id, a.supervisory_org_id, a.location_id, a.valid_during_from, a.valid_during_to
   from core_assignment a where a.recorded_during_to is null and a.valid_during_from <= {{as_of}}
@@ -24,9 +24,11 @@ with slice as (
   where e.termination_date is not null and e.termination_date <= {{as_of}}
 )
 select employment_id, 'hire' as event_type, event_date, assignment_id,
-       make_date(year(scope_day), month(scope_day), 1) as month_start, job_profile_id, supervisory_org_id, location_id
+       assignment_id * 1000000 + year(scope_day) * 100 + month(scope_day) as slice_month_key,
+       job_profile_id, supervisory_org_id, location_id
 from hire where rn = 1
 union all
-select employment_id, 'leave', event_date, assignment_id, make_date(year(scope_day), month(scope_day), 1),
+select employment_id, 'leave', event_date, assignment_id,
+       assignment_id * 1000000 + year(scope_day) * 100 + month(scope_day),
        job_profile_id, supervisory_org_id, location_id
 from leave where rn = 1
