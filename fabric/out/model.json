@@ -10,6 +10,8 @@
    "description": "Every signed-in person: the directory",
    "hidden_columns": {
     "dim_worker": [
+     "employment_id",
+     "person_id",
      "worker_number",
      "worker_type",
      "employment_status",
@@ -19,13 +21,23 @@
      "is_primary",
      "date_of_birth",
      "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
      "time_type",
-     "fte"
+     "fte",
+     "company_id",
+     "cost_center_id"
     ]
    },
    "hidden_tables": [
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "dim_job_profile",
+    "dim_org_unit",
+    "dim_location",
+    "dim_company"
    ],
    "row_filter": null,
    "viewers_in_run": null
@@ -36,17 +48,41 @@
    ],
    "code": "billing_admin",
    "description": "Sets up customer contracts and rate cards (SEC-009)",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"billing_admin\" )",
    "viewers_in_run": 0
   },
   {
@@ -114,17 +150,41 @@
    ],
    "code": "invoice_approver",
    "description": "Approves customer invoices (SEC-009)",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"invoice_approver\" )",
    "viewers_in_run": 0
   },
   {
@@ -186,17 +246,41 @@
    ],
    "code": "privacy_officer",
    "description": "Erases personal data the law no longer lets us keep (SEC-046); reads no HR data by role",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"privacy_officer\" )",
    "viewers_in_run": 0
   },
   {
@@ -208,6 +292,8 @@
    "description": "Runs projects: directory and staffing only, never pay, bank, ids or health",
    "hidden_columns": {
     "dim_worker": [
+     "employment_id",
+     "person_id",
      "worker_number",
      "worker_type",
      "employment_status",
@@ -217,13 +303,23 @@
      "is_primary",
      "date_of_birth",
      "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
      "time_type",
-     "fte"
+     "fte",
+     "company_id",
+     "cost_center_id"
     ]
    },
    "hidden_tables": [
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "dim_job_profile",
+    "dim_org_unit",
+    "dim_location",
+    "dim_company"
    ],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"project_manager\" )",
    "viewers_in_run": 0
@@ -234,17 +330,41 @@
    ],
    "code": "revenue_accountant",
    "description": "Approves revenue recognition for customer contracts (PSA-008)",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"revenue_accountant\" )",
    "viewers_in_run": 0
   },
   {
@@ -253,17 +373,41 @@
    ],
    "code": "security_admin",
    "description": "Assigns roles; no HR data",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"security_admin\" )",
    "viewers_in_run": 1
   },
   {
@@ -272,17 +416,41 @@
    ],
    "code": "workforce_analyst",
    "description": "Totals of people figures, never rows: headcount, FTE, service and pay through rpt_aggregate (SEC-050)",
-   "hidden_columns": {},
+   "hidden_columns": {
+    "dim_worker": [
+     "employment_id",
+     "person_id",
+     "worker_number",
+     "person_public_id",
+     "preferred_name",
+     "work_email",
+     "worker_type",
+     "employment_status",
+     "hire_date",
+     "original_hire_date",
+     "termination_date",
+     "is_primary",
+     "date_of_birth",
+     "legal_sex",
+     "job_profile_id",
+     "supervisory_org_id",
+     "location_id",
+     "manager_employment_id",
+     "time_type",
+     "fte",
+     "company_id",
+     "cost_center_id"
+    ]
+   },
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
-    "dim_worker",
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": null,
+   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"workforce_analyst\" )",
    "viewers_in_run": 0
   }
  ],

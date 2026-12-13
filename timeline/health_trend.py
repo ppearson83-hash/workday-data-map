@@ -10,6 +10,11 @@ code checked out now, so the whole trend is under one scoring version (restated)
 <store>/daily/health_trend.json: one point per snapshot, and for every move of MOVE points or more, the checks that
 changed status and the ledger rows (count per source) from the sources those checks read.
 
+TH-015 (health/release.py): each point carries the tenant's service version; a run on a new version is a release run,
+tagged with its release id; checks marked "at each Workday release" are taken from release runs only and carried in
+between; a failed run keeps the previous score and is recorded as an error; `releases` lists, per release, the checks
+whose status changed between the last run before it and the release run.
+
 Private: the store holds tenant data; only statuses, scores and counts go into the trend (SEC-003).
 """
 import glob, gzip, hashlib, json, os, re, sys, tempfile
@@ -108,29 +113,70 @@ def _as_of(stamp):
     return f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]}"
 
 
-def score_all(store):
+def rescore(doc):
+    """Score a snapshot document again after some results changed (release-only checks carried, TH-015), the same
+    way snapshot.build scores it: the whole catalogue, and the checks a pack or an audit ran."""
     import snapshot
+    sys.path.insert(0, os.path.join(ROOT, "backlog", "health"))
+    import score as scoring
+    cat, snap = snapshot.catalogue_doc(), doc["snapshot"]
+    ran = {cid for cid, r in snap["results"].items() if r.get("pack")}
+    doc["score"] = scoring.score(cat, snap)
+    sr = scoring.score({"catalogue_version": cat["catalogue_version"], "checks": [c for c in cat["checks"] if c["id"] in ran]}, snap)
+    sr["catalogue_reach"] = doc["score_runnable"].get("catalogue_reach")
+    doc["score_runnable"] = sr
+    return doc
+
+
+def score_all(store, build=None):
+    """One point per daily snapshot, oldest first. TH-015: each point carries the tenant's service version and, on a
+    release run, its release id; release-only checks are carried between releases; a failed run keeps the previous
+    score (health/release.py)."""
+    import snapshot, release
+    build = build or snapshot.build
     daily = os.path.join(store, "daily")
     req = request_items()
+    only = release.release_only()
     points, sett, pf = [], settings_store(store), pack_fields()
+    last_good, last_release = None, None  # last_release: (snapshot, {check id: result}) of the newest release run
     for snap_dir in sorted(glob.glob(os.path.join(daily, "snapshots", "*", "manifest.json"))):
         snap_dir = os.path.dirname(snap_dir)
         if snap_dir.endswith(".part"):
             continue
         stamp = os.path.basename(snap_dir)
+        version, env = release.service_version(snap_dir), release.environment(snap_dir)
+        base = {"snapshot": stamp, "as_of": _as_of(stamp), "service_version": version, "environment": env}
         with tempfile.TemporaryDirectory(prefix="tl-health-") as hs:  # local disk: the private store may not take links
             n = adapt(snap_dir, hs, req, sett, pf)
-            doc = snapshot.build(hs, _as_of(stamp), run_id=stamp, salt=hashlib.sha256(stamp.encode()).hexdigest())
-        s = doc["score"]; sr = doc["score_runnable"]
+            why = release.failed(snap_dir, n)
+            doc = None
+            if why is None:
+                try:
+                    doc = build(hs, _as_of(stamp), run_id=stamp, salt=hashlib.sha256(stamp.encode()).hexdigest())
+                except Exception as e:  # a run that cannot be scored is an error, never a lower score
+                    why = f"scoring failed ({type(e).__name__})"
+        if doc is None:
+            points.append(release.error_point(dict(base, sources_readable=n), last_good, why))
+            continue
         res = doc["snapshot"]["results"]
-        points.append({"snapshot": stamp, "as_of": _as_of(stamp), "sources_readable": n,
-                       "scoring_version": doc["snapshot"]["scoring_version"],
-                       "catalogue_version": doc["snapshot"]["catalogue_version"],
-                       "score": s.get("score"), "band": s.get("band"), "coverage": s.get("coverage"),
-                       "score_runnable": sr.get("score"), "band_runnable": sr.get("band"),
-                       "status": {cid: r["status"] for cid, r in sorted(res.items())},
-                       "reads": {cid: sorted({src["file"].split("/")[-1] for src in r.get("sources", []) if src.get("file")})
-                                for cid, r in res.items() if r.get("sources")}})
+        rel = release.is_release(version, env, last_good)
+        if rel:
+            last_release = (stamp, {cid: dict(res[cid]) for cid in only if cid in res})
+        else:
+            release.carry_release_only(res, last_release[1] if last_release else None, last_release[0] if last_release else None, only)
+            rescore(doc)
+        s = doc["score"]; sr = doc["score_runnable"]
+        point = dict(base, sources_readable=n, run_status="ok",
+                     release=f"{env}:{version or 'unknown'}" if rel else None,
+                     scoring_version=doc["snapshot"]["scoring_version"],
+                     catalogue_version=doc["snapshot"]["catalogue_version"],
+                     score=s.get("score"), band=s.get("band"), coverage=s.get("coverage"),
+                     score_runnable=sr.get("score"), band_runnable=sr.get("band"),
+                     status={cid: r["status"] for cid, r in sorted(res.items())},
+                     reads={cid: sorted({src["file"].split("/")[-1] for src in r.get("sources", []) if src.get("file")})
+                            for cid, r in res.items() if r.get("sources")})
+        points.append(point)
+        last_good = point
     return points
 
 
@@ -164,6 +210,11 @@ def moves(points, daily, threshold=MOVE):
     return out
 
 
+def release_diffs(points):
+    import release
+    return release.diffs(points)
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.strip().splitlines()[2].strip()); return 2
@@ -171,7 +222,7 @@ def main(argv):
     daily = os.path.join(store, "daily")
     pts = score_all(store)
     doc = {"points": [{k: v for k, v in p.items() if k not in ("status", "reads")} | {"checks": p["status"]} for p in pts],
-           "moves": moves(pts, daily), "threshold": MOVE}
+           "moves": moves(pts, daily), "threshold": MOVE, "releases": release_diffs(pts)}
     with open(os.path.join(daily, "health_trend.json"), "w") as f:
         json.dump(doc, f, indent=1)
     for p in pts:
