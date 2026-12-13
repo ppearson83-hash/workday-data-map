@@ -19,7 +19,7 @@ A chain row keeps one source per hop in `hops` (table, table_to_bp, bp, bp_to_op
 kb/kb-contract.md section 5 (kb/provenance.py). Its `source` is the weakest hop, kept for clients that read only
 `source`; rank and filter chain rows by evidence_grade (MAP-004).
 """
-import duckdb, pandas as pd, json, gzip, hashlib, re, sys, os, datetime
+import duckdb, pandas as pd, json, gzip, hashlib, re, sys, os, datetime, base64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'data')
@@ -438,12 +438,84 @@ for t in tg:
     t['workday_table_in_catalog'] = t['workday_table'] in table_ids
 B['target_schema'] = tg
 
+# ---------- assessment checks (AI-020) -------------------------------------
+# The keyed check catalogue (kb/library/assessment/checks.csv, MAP-018), with map_support computed as pipeline/checks.py
+# does, and each threshold's basis type and benchmark library entry (ASM-007). Check designs only, no tenant values.
+import csv as _csv  # noqa: E402
+from kb import libraries  # noqa: E402
+from kb.keys import Resolver  # noqa: E402
+_lib = os.path.join(ROOT, 'kb', 'library', 'assessment')
+with open(os.path.join(_lib, 'checks.csv'), newline='', encoding='utf-8') as f:
+    _rows = list(_csv.DictReader(f))
+with open(os.path.join(_lib, 'setup_objects.csv'), newline='', encoding='utf-8') as f:
+    _setup_rows = list(_csv.DictReader(f))
+_v = libraries._vals
+_res, _ncols = Resolver(D), libraries._n_columns(D)
+_support = {c['check_id']: c for c in libraries.check_support(_rows, _res, _ncols)}
+libraries.with_setup(list(_support.values()), {r['check_id']: _v(r['setup_needed']) for r in _rows},
+                     libraries.setup_objects(_setup_rows, _res, _ncols))
+with open(os.path.join(ROOT, 'assessment', 'benchmarks', 'catalogue_basis.csv'), newline='', encoding='utf-8') as f:
+    _basis = {r['check_id']: r['basis_type'] for r in _csv.DictReader(f)}
+_bm = json.load(open(os.path.join(ROOT, 'assessment', 'benchmarks', 'library.json')))
+_by_id = {e['id']: e for e in _bm['entries']}
+# A built check (assessment/packs/*.json) points at its catalogue check with catalogue_ref and at its library entry with
+# basis_ref; one catalogue check can have several built checks, so several entries.
+_entries = {}
+for _f in sorted(os.listdir(os.path.join(ROOT, 'assessment', 'packs'))):
+    if _f.endswith('.json'):
+        for _c in json.load(open(os.path.join(ROOT, 'assessment', 'packs', _f))).get('checks', []):
+            _e = _by_id.get(_c.get('basis_ref'))
+            if _c.get('catalogue_ref') and _e:
+                _entries.setdefault(_c['catalogue_ref'], []).append(dict(ref=_e['id'], built_check=_c['id'], type=_e['type'], citation=_e['citation']))
+B['checks'] = [dict(
+    id=r['check_id'], check_id=r['check_id'], pack=r['pack'], name=r['check'], insight=r['insight'],
+    threshold=r['threshold'], threshold_basis=r['threshold_basis'], threshold_basis_type=_basis.get(r['check_id']),
+    benchmarks=sorted(_entries.get(r['check_id'], []), key=lambda e: e['built_check']),
+    benchmark_library_version=_bm['version'] if r['check_id'] in _entries else None,
+    tables=_v(r['tables']), column_refs=_v(r['column_refs']), op_ids=_v(r['op_ids']), data_sources=_v(r['data_sources']),
+    candidate_ops=_v(r['candidate_ops']), derived_from=_v(r['derived_from']), not_in_catalog=r['not_in_catalog'] or None,
+    map_support=_support[r['check_id']]['computed'], map_support_with_setup=_support[r['check_id']]['with_setup'],
+    setup_needed=_v(r['setup_needed']), source='inferred') for r in _rows]
+
+# ---------- semantic search (AI-007) ---------------------------------------
+# Word vectors built by hand with mcp/search/build_vectors.py (general-English vectors, CC0, reduced to the map's own
+# words) and the project's everyday-word glossary. Copied as they are, so the bundle stays byte-identical on rebuild.
+_vec = json.load(open(os.path.join(ROOT, 'mcp', 'search', 'vectors.json')))
+_gl = json.load(open(os.path.join(ROOT, 'mcp', 'search', 'glossary.json')))
+# Each object's name words as ids into search.words, so the server builds its index without parsing text (Worker CPU).
+# The word rule matches mcp/server.js words(): runs of a-z, lower case, 2 letters or more, not a stop word.
+SEARCH_STOP = set('a an the of on in for to and or is are be by with as at from this that it its which who what where when how do does did i we you my our your their there here held keep kept store stored find show get list all any some'.split())
+
+
+def _words(s):
+    return [w for w in re.findall(r'[a-z]+', str(s or '').lower()) if len(w) > 1 and w not in SEARCH_STOP]
+
+
+_docs = ([_words(t['id']) + _words(t['business_object']) for t in B['tables']]
+         + [_words(b['name']) for b in B['business_processes']]
+         + [_words(o['id'][o['id'].index('.') + 1:]) + _words(o['object']) for o in B['operations']]
+         + [_words(c['column']) + _words(c['field']) for c in B['columns']])
+_wl = sorted({w for d in _docs for w in d})
+_wi = {w: i for i, w in enumerate(_wl)}
+import struct  # noqa: E402
+_ids = [_wi[w] for d in _docs for w in d]
+_off, _n = [], 0
+for d in _docs:
+    _off.append(_n)
+    _n += len(d)
+_off.append(_n)
+B['search'] = dict(models=_vec['models'], glossary=sorted([k, v] for k, v in _gl['terms'].items()), glossary_version=_gl['version'], stop=sorted(SEARCH_STOP), words=_wl,
+                   doc_order=['tables', 'business_processes', 'operations', 'columns'],
+                   doc_words=base64.b64encode(struct.pack(f'<{len(_ids)}H', *_ids)).decode(),
+                   doc_offsets=base64.b64encode(struct.pack(f'<{len(_off)}I', *_off)).decode())
+
 # ---------- version + write ------------------------------------------------
 body = json.dumps(B, sort_keys=True, separators=(',', ':'), default=str)
 digest = hashlib.sha256(body.encode()).hexdigest()[:10]
 B['meta'] = dict(map_version=f'map-{digest}', # Source export date, not today's date, so rebuilds are byte-identical (CI drift check).
                  built_at=max(v['export_date'] for v in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pipeline', 'source', 'SOURCES.json'))).values()),
                  counts={k: len(v) for k, v in B.items() if isinstance(v, list)},
+                 search_models=[dict(model_id=x['model_id'], dim=x['dim'], build_date=x['build_date']) for x in B['search']['models']],
                  kb_snapshots=snapshot.hashes(),
                  contract_version=keys.CONTRACT_VERSION,  # ids follow kb/kb-contract.md
                  kb_chain_rows=CHAIN_COUNTS,               # bundle chain rows per KB == rows of its chain file (manifest)

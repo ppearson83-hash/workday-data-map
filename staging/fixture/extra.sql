@@ -50,3 +50,16 @@ from (values ('POS-000006', 'invoice_approver', 'DEMO-SVC'), ('POS-000007', 'rev
 join position p on p.public_id = v.pos
 join org_unit o on o.org_type in ('company', 'cost_center') and o.code = v.org;
 commit;
+
+-- A manager whose own tree changed (FAB-012). Team 44's manager seat is vacant. POS-000228 (team 49's lead) covered
+-- team 44 as well until 2026-06-30; POS-000233 has covered it since 2026-11-02. The Fabric dated scope follows who
+-- covers an org today: the holder of POS-000233 sees team 44's past months (its leaver included), the holder of
+-- POS-000228 sees none of them any more.
+begin;
+insert into role_assignment (id, position_id, role_code, scope, org_unit_id, valid_during)
+select md5('role_assignment:' || v.pos || ':manager:SUP-044')::uuid, p.id, 'manager', 'org_subtree', o.id, v.during
+from (values ('POS-000228', daterange('2024-01-01', '2026-07-01')),
+             ('POS-000233', daterange('2026-11-02', null))) v(pos, during)
+join position p on p.public_id = v.pos
+join org_unit o on o.code = 'SUP-044';
+commit;

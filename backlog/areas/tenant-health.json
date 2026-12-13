@@ -120,7 +120,7 @@
     "TH-018"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-004",
@@ -319,8 +319,8 @@
     "TH-019",
     "TH-021"
    ],
-   "evidence": "persona checks CHRO-HC-01..20; check_catalogue PE-01, PE-03, DQ-01..04",
-   "status": "proposed"
+   "evidence": "persona checks CHRO-HC-01..20; check_catalogue PE-01, PE-03, DQ-01..04; Released 2026-12-13: #571 (payroll pack ships enabled:false)",
+   "status": "done"
   },
   {
    "id": "TH-009",
@@ -359,8 +359,8 @@
     "ASM-019",
     "TH-021"
    ],
-   "evidence": "persona checks PAY-HC-01..20, AUD-HC-16",
-   "status": "proposed"
+   "evidence": "persona checks PAY-HC-01..20, AUD-HC-16; Released 2026-12-13: #572",
+   "status": "done"
   },
   {
    "id": "TH-010",
@@ -429,7 +429,7 @@
     "TH-001"
    ],
    "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-012",
@@ -494,8 +494,8 @@
     "TH-011",
     "TH-012"
    ],
-   "evidence": "SCORE.md bands table; ASM-010 board pack",
-   "status": "proposed"
+   "evidence": "SCORE.md bands table; ASM-010 board pack; Released 2026-12-13: #565",
+   "status": "done"
   },
   {
    "id": "TH-014",
@@ -559,8 +559,8 @@
     "TH-011",
     "TH-012"
    ],
-   "evidence": "ASM-012; tenant-native-audits.md (Tenant Analyzer re-run at each release)",
-   "status": "proposed"
+   "evidence": "ASM-012; tenant-native-audits.md (Tenant Analyzer re-run at each release); Released 2026-12-13: #568",
+   "status": "done"
   },
   {
    "id": "TH-016",
@@ -627,7 +627,7 @@
     "TH-011"
    ],
    "evidence": "checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-018",
@@ -693,8 +693,8 @@
     "TH-021",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json (HC-D-014 to HC-D-017, HC-D-022, HC-C-001); backlog/health/checks/chro.json; TH-008 dependencies",
-   "status": "proposed"
+   "evidence": "backlog/health/checks.json (HC-D-014 to HC-D-017, HC-D-022, HC-C-001); backlog/health/checks/chro.json; TH-008 dependencies; Released 2026-12-13: #571",
+   "status": "done"
   },
   {
    "id": "TH-020",
@@ -725,7 +725,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-021",
@@ -760,8 +760,8 @@
     "TH-017",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)",
-   "status": "proposed"
+   "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5); Released 2026-12-13: #557",
+   "status": "done"
   },
   {
    "id": "TH-022",
@@ -831,8 +831,8 @@
     "TH-021",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json HC-D-021, HC-D-022, HC-D-023, HC-C-009; pull request 23 (checks tab and private score page, no per-manager view)",
-   "status": "proposed"
+   "evidence": "backlog/health/checks.json HC-D-021, HC-D-022, HC-D-023, HC-C-009; pull request 23 (checks tab and private score page, no per-manager view); Released 2026-12-13: #570",
+   "status": "done"
   },
   {
    "id": "TH-024",
@@ -860,7 +860,7 @@
     "TH-018"
    ],
    "evidence": "timeline/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-025",
@@ -885,7 +885,7 @@
    ],
    "depends_on": [],
    "evidence": "timeline/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-026",
@@ -935,8 +935,8 @@
    "depends_on": [
     "TH-024"
    ],
-   "evidence": "timeline/README.md",
-   "status": "proposed"
+   "evidence": "timeline/README.md; Released 2026-12-13: #563",
+   "status": "done"
   },
   {
    "id": "TH-028",
@@ -961,7 +961,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-029",
@@ -985,7 +985,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-030",
@@ -1009,7 +1009,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-031",
@@ -1034,7 +1034,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TH-032",

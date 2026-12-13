@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07",
+ "generated": "2026-12-13",
  "wishes": 230,
  "personas": {
   "caio": [
@@ -74,7 +74,7 @@
     "items": [
      {
       "id": "AI-007",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into AI-007 Add hybrid semantic search over the map as an MCP search tool"
@@ -190,7 +190,7 @@
      },
      {
       "id": "AI-015",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "MAP-014",
@@ -286,7 +286,7 @@
      },
      {
       "id": "AI-017",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into AI-003 Build the golden-question eval set for the map and run it in CI; AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests"
@@ -302,7 +302,7 @@
      },
      {
       "id": "AI-018",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade"
@@ -318,7 +318,7 @@
      },
      {
       "id": "AI-019",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into AI-003 Build the golden-question eval set for the map and run it in CI; AI-019 Return typed results and keep an anonymous miss log that feeds the eval set"
@@ -350,7 +350,7 @@
      },
      {
       "id": "AI-020",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); AI-020 Add list_checks and explain_check tools over the assessment check catalogue"
@@ -378,7 +378,7 @@
     "items": [
      {
       "id": "AI-023",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes"
@@ -644,7 +644,7 @@
      },
      {
       "id": "PSA-025",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-024",
@@ -840,7 +840,7 @@
      },
      {
       "id": "PSA-025",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-024",
@@ -1016,7 +1016,7 @@
     "items": [
      {
       "id": "AI-023",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes"
@@ -1350,7 +1350,7 @@
     "items": [
      {
       "id": "AI-017",
-      "status": "in_progress"
+      "status": "done"
      },
      {
       "id": "FIN-001",
@@ -1550,7 +1550,7 @@
      },
      {
       "id": "INT-024",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode"
@@ -1582,7 +1582,7 @@
      },
      {
       "id": "TH-013",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set; TH-013 Trend view and board one-pager"
@@ -1594,7 +1594,7 @@
     "items": [
      {
       "id": "AI-017",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests"
@@ -2048,11 +2048,11 @@
      },
      {
       "id": "TH-017",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "TH-019",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set; TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings; TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar"
@@ -2080,7 +2080,7 @@
      },
      {
       "id": "INT-025",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions"
@@ -2134,7 +2134,7 @@
      },
      {
       "id": "PSA-025",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-024",
@@ -2410,7 +2410,7 @@
      },
      {
       "id": "PSA-025",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-024",
@@ -2494,7 +2494,7 @@
      },
      {
       "id": "PSA-025",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-024",
@@ -2558,7 +2558,7 @@
      },
      {
       "id": "AI-022",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model; SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green; AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register"
@@ -2606,7 +2606,7 @@
      },
      {
       "id": "AI-026",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch; AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in"
@@ -2650,7 +2650,7 @@
     "items": [
      {
       "id": "TH-020",
-      "status": "in_progress"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-020 Build one tenant access layer and make the health checks read through it"
@@ -2662,7 +2662,7 @@
     "items": [
      {
       "id": "AI-022",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register"
@@ -2808,7 +2808,7 @@
     "items": [
      {
       "id": "AI-007",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "SEC-010",
@@ -3302,7 +3302,7 @@
      },
      {
       "id": "AI-007",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "SEC-010",
@@ -3550,7 +3550,7 @@
     "items": [
      {
       "id": "TH-021",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found"
@@ -3960,7 +3960,7 @@
     "items": [
      {
       "id": "AI-017",
-      "status": "in_progress"
+      "status": "done"
      },
      {
       "id": "MAP-007",
@@ -4016,7 +4016,7 @@
     "items": [
      {
       "id": "TH-023",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it"

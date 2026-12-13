@@ -9,6 +9,10 @@ name: assessment-pull
 # record, the shaped rows and the pack results are sealed by timeline/seal.sh and uploaded as a 7-day artifact
 # (fetched into the private project store by assessment/connector/fetch_pull.sh, never committed or published).
 # The job log is public: no step prints a host, a tenant name, a row count or a value read.
+# CONN-004: a request that names a connection and its tenant pin runs in pull-broker instead: environment tenant-read,
+# no Workday secret, only an OIDC token for the read broker (connections/broker.mjs). The gate checks every request as
+# before and the broker makes each read itself. The route job reads the request (no secrets) and picks exactly one of
+# the two jobs; a broker request never runs the tenant-write job (security/tests/test_broker_jobs.py).
 on:
   workflow_run:
     workflows: [assessment-pull-request]
@@ -22,11 +26,50 @@ concurrency:
   group: assessment-pull-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
-  pull:
+  # Reads the handed-over request with no secret and no environment, and says which job may run it.
+  route:
     if: >-
       github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/assessment-pull-request.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read    # to download the request handed over by stage 1
+    outputs:
+      mode: ${{ steps.req.outputs.mode }}
+      name: ${{ steps.req.outputs.name }}
+      request: ${{ steps.pack.outputs.request }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: assessment-pull-request-${{ github.event.workflow_run.run_attempt }}
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - id: req
+        if: steps.dl.outcome == 'success'
+        run: python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"
+      # The broker job gets the checked request through job outputs, so it needs no actions: read. The request is
+      # the branch's public file (a template, a reason, a connection id and a keyed pin, never the tenant).
+      - id: pack
+        if: steps.req.outputs.mode == 'broker'
+        run: echo "request=$(base64 -w0 handoff/request.json)" >> "$GITHUB_OUTPUT"
+
+  pull:
+    needs: route
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/assessment-pull-request.yml' &&
+      needs.route.outputs.mode == 'legacy'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: tenant-write
@@ -67,7 +110,7 @@ jobs:
       # The only step that holds the credentials. demo_pull.py turns them into the gate's WDPULL_* credential in its
       # own memory (they are never written to $GITHUB_ENV or a file), and writes to a folder outside the checkout.
       - name: Gated pull, shape, run the packs
-        if: steps.req.outputs.file != ''
+        if: steps.req.outputs.file != '' && steps.req.outputs.mode == 'legacy'
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
@@ -81,6 +124,55 @@ jobs:
         run: mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && steps.req.outputs.file != ''
+        with:
+          name: assessment-pull-${{ github.run_id }}
+          path: sealed/assessment-pull.cms
+          if-no-files-found: ignore
+          retention-days: 7
+
+  pull-broker:
+    needs: route
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/assessment-pull-request.yml' &&
+      needs.route.outputs.mode == 'broker'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: tenant-read   # main only, and no secrets: the broker checks this claim in the OIDC token
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main            # never the event's head: the connector, the gate and the template are main's
+          persist-credentials: false
+      # Check the request again here, from the route job's outputs (data, passed as env, never interpolated in run:).
+      - id: req
+        env:
+          NAME: ${{ needs.route.outputs.name }}
+          REQUEST: ${{ needs.route.outputs.request }}
+        run: |
+          mkdir -p handoff && printf '%s' "$NAME" > handoff/name.txt && printf '%s' "$REQUEST" | base64 -d > handoff/request.json
+          python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: steps.req.outputs.mode == 'broker'
+        with:
+          python-version: '3.13'
+      - name: Install pinned packages
+        if: steps.req.outputs.mode == 'broker'
+        run: pip install --require-hashes -r requirements.lock
+      - name: Gated pull through the broker, shape, run the packs
+        if: steps.req.outputs.mode == 'broker'
+        env:
+          REQ: ${{ steps.req.outputs.file }}
+        run: python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"
+      - name: Seal
+        if: always() && steps.req.outputs.mode == 'broker'
+        run: mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.req.outputs.mode == 'broker'
         with:
           name: assessment-pull-${{ github.run_id }}
           path: sealed/assessment-pull.cms

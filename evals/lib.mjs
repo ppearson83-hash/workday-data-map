@@ -12,7 +12,7 @@ export const ORIGINS = ['hand-written', 'persona_run', 'miss_log'];
 // Typed references follow kb/kb-contract.md ("<kind>:<canonical id>"). `target:` is eval-only: a table of the
 // free system's target schema, as compare_to_target_schema returns it.
 export const REF_KINDS = ['table', 'bp', 'op', 'domain', 'group', 'target'];
-export const MAX_PAGES = 10; // per scripted call; a chain page holds ~40 rows, so this covers every chain in the map
+export const MAX_PAGES = 30; // per scripted call; a chain page holds ~8-40 rows (half since AI-019 sends structuredContent too), so this covers every chain in the map
 
 // ---------- cases ----------
 export function loadCases(file = CASES_FILE) {
