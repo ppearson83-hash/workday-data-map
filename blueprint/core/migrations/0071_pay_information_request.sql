@@ -18,12 +18,23 @@
 --   - the figures describe a fixed reference date, the last day of the month before the request
 --     (pay_information_reference_date), and are stored the first time anyone in the category asks in that month;
 --     everyone who asks in the month gets the same stored figures, whatever was recorded in between;
---   - a new figure is published for a sex in a category and currency only when it differs from every figure
---     published for that group before by at least core_suppression_min() people who joined it, left it or had a
---     pay change; otherwise the last published figure is carried forward, with the month end it describes shown;
+--   - a new figure is published for a sex in a category and currency only when the group's membership differs from
+--     that of every figure published for it before by at least core_suppression_min() people who joined it or left
+--     it; otherwise the last published figure is carried forward, with the month end it describes shown. Pay
+--     changes do not count toward a new figure. An earlier version counted them, and a review probe got one
+--     joiner's pay out of it: four colleagues' pay restated by one cent (or everyone given a known 3%) plus one
+--     joiner made five "changes", a new figure was published, and n2 x new - n1 x old was the joiner's pay less
+--     amounts the asker knew. A pay change is not a person entering or leaving the sum, and its size can be tiny
+--     or known to everyone, so it hides nobody;
 --   - the figures are rounded to the nearest 100 (pay_information_round).
---   The table keeps no person ids and no pay: each published figure carries one-way marks of who was counted and at
---   what pay, salted with the row's own id, which is all the comparison needs. core_app cannot select it.
+--   The table keeps no person ids and no pay: each published figure carries one-way marks of who was counted,
+--   salted with the row's own id, which is all the comparison needs. core_app cannot select it.
+--   What remains (the bound of any cell of five, not removed here): two published figures differ by the pay of at
+--   least five people who joined or left plus the pay changes of those who stayed. Someone who knows both head
+--   counts and the pay of all but one of the people who joined or left (four colleagues comparing notes, say), and
+--   the changes of those who stayed, can estimate the last one's pay to within the rounding (50 x (n1 + n2)). And a
+--   group that nobody joins or leaves keeps its figure through pay rounds, so a carried figure can be old; the
+--   statement shows the month end it describes, and the person may ask HR for more.
 -- * rpt_category_pay_by_sex(date) is the documented query behind a published figure: people (one row each, their
 --   primary employment), run with the caller's rights. Someone who reads pay and legal sex for the whole
 --   organisation gets, rounded the same way, the figure published for that date; the statement gives the query.
@@ -114,7 +125,7 @@ comment on function rpt_category_pay_by_sex(date) is
 -- figures. A row is one of three things:
 --   a new figure   average and marks set, figures_from = reference_date;
 --   carried        the last new figure again (figures_from is its date), because fewer than the minimum number of
---                  people joined, left or changed pay since some earlier new figure;
+--                  people joined or left since some earlier new figure;
 --   none           fewer than the minimum number of people on the reference date: no average, the request goes to HR.
 create table pay_information_average (
   id uuid primary key default gen_random_uuid(),
@@ -125,14 +136,12 @@ create table pay_information_average (
   average_annual_base_pay numeric(14,2),
   figures_from date,
   member_marks text[],
-  pay_marks text[],
   published_at timestamptz not null default now(),
   unique (category_code, currency, legal_sex, reference_date),
   check ((average_annual_base_pay is null) = (figures_from is null)),
   check (figures_from <= reference_date),
-  check ((member_marks is null) = (pay_marks is null)),
   check ((member_marks is not null) = (figures_from is not distinct from reference_date)));
-comment on table pay_information_average is 'HR-018 (owner: HR): the average base pay published for a worker category, currency and legal sex for a month-end reference date, as shown on pay information statements. Stored once per reference date so everyone who asks in the following month reads the same figure; a new figure is published only when at least core_suppression_min() people joined, left or changed pay since every earlier one, otherwise the last is carried forward. No person ids and no individual pay. core_app cannot select it.';
+comment on table pay_information_average is 'HR-018 (owner: HR): the average base pay published for a worker category, currency and legal sex for a month-end reference date, as shown on pay information statements. Stored once per reference date so everyone who asks in the following month reads the same figure; a new figure is published only when at least core_suppression_min() people joined or left since every earlier one (pay changes do not count), otherwise the last is carried forward. No person ids and no individual pay. core_app cannot select it.';
 comment on column pay_information_average.id is 'Surrogate key; also the salt of the row''s marks.';
 comment on column pay_information_average.category_code is 'The worker category (worker_category.code).';
 comment on column pay_information_average.currency is 'The currency of the pay averaged.';
@@ -141,7 +150,6 @@ comment on column pay_information_average.reference_date is 'The month end the r
 comment on column pay_information_average.average_annual_base_pay is 'The published average yearly base pay of the group, rounded by pay_information_round; null when the group had fewer than core_suppression_min() people on the reference date.';
 comment on column pay_information_average.figures_from is 'The reference date the average was worked out for: the row''s own for a new figure, an earlier one when the figure is carried forward; null with no average.';
 comment on column pay_information_average.member_marks is 'For a new figure: one one-way mark (md5 of this row''s id and the person id) per person counted, used only to count who joined or left before the next figure is published. Null on carried rows.';
-comment on column pay_information_average.pay_marks is 'For a new figure: one one-way mark (md5 of this row''s id, the person id and their yearly base pay) per person counted, used only to count pay changes. Null on carried rows.';
 comment on column pay_information_average.published_at is 'When the row was written: the first request from the category after the reference date.';
 alter table pay_information_average enable row level security;
 alter table pay_information_average force row level security;
@@ -162,8 +170,8 @@ comment on function pay_information_round(numeric) is 'HR-018: how a published a
 create function pay_information_publish(p_category text, p_currency text, p_ref date) returns void
 language plpgsql volatile security definer as $$
 declare
-  k int := core_suppression_min(); sex text; n int; mean numeric; ids uuid[]; pays numeric[];
-  j pay_information_average; last pay_information_average; fresh boolean; joined int; changed int; new_id uuid;
+  k int := core_suppression_min(); sex text; n int; mean numeric; ids uuid[];
+  j pay_information_average; last pay_information_average; fresh boolean; joined int; new_id uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('pay_information_average:' || p_category || ':' || p_currency));
   foreach sex in array array['female', 'male'] loop
@@ -171,9 +179,8 @@ begin
     continue when exists (select 1 from pay_information_average a
                           where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
                             and a.reference_date = p_ref);
-    select count(*)::int, avg(c.annual_base_pay), coalesce(array_agg(c.person_id), '{}'),
-           coalesce(array_agg(round(c.annual_base_pay, 2)), '{}')
-      into n, mean, ids, pays
+    select count(*)::int, avg(c.annual_base_pay), coalesce(array_agg(c.person_id), '{}')
+      into n, mean, ids
     from pay_information_cohort(p_ref) c
     where c.category_code = p_category and c.currency = p_currency and c.legal_sex = sex;
     if n < k then
@@ -181,20 +188,19 @@ begin
       values (p_category, p_currency, sex, p_ref);
       continue;
     end if;
-    -- A new figure only when it is at least k people away from every figure published before: joined, left, or
-    -- still there at another pay. Checked against all of them, not just the last, so that two figures published
-    -- some months apart cannot differ by one person either.
+    -- A new figure only when the group is at least k people away from every figure published before: people who
+    -- joined it plus people who left it. Checked against all of them, not just the last, so that two figures
+    -- published some months apart cannot differ by one person either. Pay changes of people who stayed are not
+    -- counted, however many or large: a one-cent restatement or a raise everyone knows (indexation) would otherwise
+    -- make up the number around a single joiner, whose pay then falls out of the two figures.
     fresh := true;
     for j in select * from pay_information_average a
              where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
                and a.member_marks is not null and a.reference_date < p_ref loop
-      select count(*) filter (where md5(j.id::text || m.person::text) <> all (j.member_marks)),
-             count(*) filter (where md5(j.id::text || m.person::text) = any (j.member_marks)
-                                and md5(j.id::text || m.person::text || ':' || m.pay::text) <> all (j.pay_marks))
-        into joined, changed
-      from unnest(ids, pays) m(person, pay);
+      select count(*) filter (where md5(j.id::text || m.person::text) <> all (j.member_marks)) into joined
+      from unnest(ids) m(person);
       -- left = those marked then who are not counted now
-      if joined + changed + (cardinality(j.member_marks) - (n - joined)) < k then
+      if joined + (cardinality(j.member_marks) - (n - joined)) < k then
         fresh := false;
         exit;
       end if;
@@ -202,10 +208,10 @@ begin
     if fresh then
       new_id := gen_random_uuid();
       insert into pay_information_average (id, category_code, currency, legal_sex, reference_date, average_annual_base_pay,
-                                           figures_from, member_marks, pay_marks)
+                                           figures_from, member_marks)
       select new_id, p_category, p_currency, sex, p_ref, pay_information_round(mean), p_ref,
-             array_agg(md5(new_id::text || m.person::text)), array_agg(md5(new_id::text || m.person::text || ':' || m.pay::text))
-      from unnest(ids, pays) m(person, pay);
+             array_agg(md5(new_id::text || m.person::text))
+      from unnest(ids) m(person);
     else
       select * into last from pay_information_average a
       where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
@@ -216,7 +222,7 @@ begin
     end if;
   end loop;
 end $$;
-comment on function pay_information_publish(text, text, date) is 'HR-018: writes the published averages of one category and currency for a reference date if they are not there yet: for each sex a new figure (at least core_suppression_min() people, and at least that many joined, left or changed pay since every earlier figure), the last figure carried forward, or none (too few people). Owner only; called by me_pay_information_request.';
+comment on function pay_information_publish(text, text, date) is 'HR-018: writes the published averages of one category and currency for a reference date if they are not there yet: for each sex a new figure (at least core_suppression_min() people, and at least that many joined or left since every earlier figure; pay changes do not count), the last figure carried forward, or none (too few people). Owner only; called by me_pay_information_request.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 create table pay_information_request (
@@ -405,8 +411,8 @@ begin
     averages := jsonb_build_object('female', f_avg, 'male', m_avg, 'currency', own.currency,
       'as_of', ref, 'female_as_of', f_from, 'male_as_of', m_from, 'rounded_to', 100,
       'note', format('Averages are published for the end of each month and rounded to the nearest 100. A figure is kept from an '
-                     'earlier month end (see female_as_of and male_as_of) until at least %s people have joined the group, left '
-                     'it or had a pay change, so that no one person''s pay can be worked out from two statements.',
+                     'earlier month end (see female_as_of and male_as_of) until at least %s people have joined the group or left '
+                     'it, so that no one person''s pay can be worked out from two statements.',
                      core_suppression_min()),
       'source', format('select legal_sex, pay_information_round(average_annual_base_pay) as average_annual_base_pay from rpt_category_pay_by_sex(date %L) '
                        'where category_code = %L and currency = %L and legal_sex = ''female'' union all '
@@ -459,7 +465,7 @@ begin
   return pay_information_view(r) || jsonb_build_object('dry_run', false, 'repeated', false);
 end $$;
 comment on function me_pay_information_request(uuid, boolean) is
-  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category as published for the end of the month before (pay_information_average: the same figures for everyone who asks that month, rounded, and renewed only when at least core_suppression_min() people have joined, left or changed pay), with the dates and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() people, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
+  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category as published for the end of the month before (pay_information_average: the same figures for everyone who asks that month, rounded, and renewed only when at least core_suppression_min() people have joined or left), with the dates and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() people, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
 
 create function me_pay_information(p_person uuid default null) returns jsonb language plpgsql stable security definer as $$
 declare me uuid := core_person_id();
@@ -497,20 +503,39 @@ begin
 end $$;
 
 create function hr_pay_information_request(p_request uuid) returns jsonb language plpgsql stable security definer as $$
-declare r pay_information_request := pay_information_mine_to_answer(p_request); s pay_information_statement;
+declare
+  r pay_information_request := pay_information_mine_to_answer(p_request); s pay_information_statement;
+  ref date; cur text; published jsonb;
 begin
   select * into s from pay_information_statement x where x.request_id = r.id;
+  ref := pay_information_reference_date(r.as_of);
+  cur := s.statement #>> '{pay,currency}';
+  -- What is published for the category for the request's month end: the only averages an employee may be given.
+  -- A row with no average is a group under the minimum on that date. In the person's own currency when they have
+  -- pay on record, otherwise every currency published.
+  select coalesce(jsonb_agg(jsonb_build_object('legal_sex', a.legal_sex, 'currency', a.currency,
+                                               'average_annual_base_pay', a.average_annual_base_pay,
+                                               'figures_from', a.figures_from, 'rounded_to', 100)
+                            order by a.currency, a.legal_sex), '[]')
+    into published
+  from pay_information_average a
+  where a.category_code = s.category_code and a.reference_date = ref and (cur is null or a.currency = cur);
   return jsonb_build_object('request_id', r.id, 'person_id', r.person_id, 'requested_at', r.requested_at, 'as_of', r.as_of,
     'due_on', r.due_on, 'days_remaining', r.due_on - current_date, 'overdue', current_date > r.due_on,
     'not_answered_automatically_because', s.routed_reason, 'category_code', s.category_code,
     'min_cohort', core_suppression_min(), 'pay_definition', pay_information_definition(),
-    'averages_as_of', pay_information_reference_date(r.as_of),
-    'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L',
-                    pay_information_reference_date(r.as_of), s.category_code),
-    'note', 'The person already has their own pay, grade range and position. Run the query with your own rights (the read is logged) and '
-            'decide what can be said without letting one colleague''s pay be worked out; answer with hr_pay_information_answer().');
+    'averages_as_of', ref,
+    'published', published,
+    'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L', ref, s.category_code),
+    'note', 'The person already has their own pay, grade range and position. If you give an average, quote only a figure listed '
+            'under published, with the month end it describes (figures_from): those are the figures every colleague in the '
+            'category is given, so nothing can be worked out by comparing your answer with a statement. A group with no '
+            'published average is under the minimum: do not give a figure for it. The query, run with your own rights (the '
+            'read is logged), shows today''s unrounded averages and head counts so you can see why the request came to you; '
+            'do not quote its output, since a fresh unrounded figure set against a published one can give away one '
+            'colleague''s pay. Answer with hr_pay_information_answer().');
 end $$;
-comment on function hr_pay_information_request(uuid) is 'HR-018: for the person who holds its to-do: why a pay information request was not answered automatically, the category, the due date and the query to run. No pay figures.';
+comment on function hr_pay_information_request(uuid) is 'HR-018: for the person who holds its to-do: why a pay information request was not answered automatically, the category, the due date, the averages published for the category for the request''s month end (the rounded figures colleagues are given, each with the month end it describes; none for a group under the minimum) and a query for context. HR quotes the published figures, never the query''s fresh unrounded ones. No individual pay.';
 
 create function hr_pay_information_answer(p_request uuid, p_answer text, p_dry_run boolean default true) returns jsonb
 language plpgsql volatile security definer as $$

@@ -1959,7 +1959,6 @@ do $catalog$ begin
 ["public", "pay_information_average", "id", "internal"],
 ["public", "pay_information_average", "legal_sex", "internal"],
 ["public", "pay_information_average", "member_marks", "employment"],
-["public", "pay_information_average", "pay_marks", "compensation"],
 ["public", "pay_information_average", "published_at", "internal"],
 ["public", "pay_information_average", "reference_date", "internal"],
 ["public", "pay_information_request", "answer_event_id", "employment"],

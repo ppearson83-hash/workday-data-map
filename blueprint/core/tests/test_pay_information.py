@@ -246,6 +246,9 @@ def test_a_small_cohort_goes_to_hr_and_the_employee_sees_who_answers_and_by_when
     info = json.loads(w.ok(hr, f"select hr_pay_information_request('{s['request_id']}');"))
     assert info['not_answered_automatically_because'] == 'small_cohort' and info['category_code'] == 'EXEC' and info['min_cohort'] == 5
     assert w.ok(hr, f"select count(*) > 0 from ({info['query']}) q;") == 't'
+    # The published rows for the category: at least one sex is under the minimum and has no figure.
+    assert sorted(x['legal_sex'] for x in info['published']) == ['female', 'male']
+    assert any(x['average_annual_base_pay'] is None and x['figures_from'] is None for x in info['published'])
     for who in (n, 44, other_hr):
         for q in (f"select hr_pay_information_request('{s['request_id']}');",
                   f"select hr_pay_information_answer('{s['request_id']}', 'An answer that is long enough to pass.', false);"):
@@ -307,6 +310,18 @@ def test_the_minimum_is_five_of_each_sex(w):
         for n in (b, oper[-1]):
             s = ask(w, n)
             assert s['status'] == 'with_hr' and s['averages'] is None, s
+        # HR is given the published figures to quote, not a fresh sum: the men's figure every man's colleague would
+        # read (rounded, with its month end) and none for the women, who are under the minimum.
+        hr = next(k for k in (7, 8) if pid(k) == w.val(f"""select t.assignee_person_id from bp_task t
+          join pay_information_request r on r.hr_task_id = t.id where r.id = '{s['request_id']}'"""))
+        info = json.loads(w.ok(hr, f"select hr_pay_information_request('{s['request_id']}');"))
+        ref = ref_date().isoformat()
+        men = float(w.val(f"select pay_information_round(average_annual_base_pay) from rpt_category_pay_by_sex(date '{ref}') "
+                          f"where category_code = 'OPER' and currency = 'GBP' and legal_sex = 'male'"))
+        assert info['averages_as_of'] == ref and info['published'] == [
+            {'legal_sex': 'female', 'currency': 'GBP', 'average_annual_base_pay': None, 'figures_from': None, 'rounded_to': 100},
+            {'legal_sex': 'male', 'currency': 'GBP', 'average_annual_base_pay': men, 'figures_from': ref, 'rounded_to': 100}], info
+        assert 'quote only a figure listed under published' in info['note'] and 'do not quote its output' in info['note']
         # A sex recorded as not known or declined counts for neither side: five women, of whom one is now unknown.
         set_sex(w, oper[4:5], 'female')
         set_sex(w, oper[3:4], 'prefer_not_to_say')
@@ -395,6 +410,70 @@ def test_colleagues_either_side_of_one_joiner_get_identical_averages(w):
         assert r.returncode and 'permission denied' in r.stderr
     finally:
         w.sql("update hr_event_setting set value = 30 where key = 'pay_information_repeat_days'")
+        restore_sexes(w, was)
+        unpublish(w, 'PROF')
+
+
+def test_pay_changes_do_not_make_up_the_number_around_one_joiner(w):
+    # The second blocker: a new figure was published once joiners, leavers and people with a pay change together
+    # reached five. Four one-cent restatements (or a 3% everyone knows about) plus one joiner made five, and
+    # 7 x new - 6 x old gave the joiner's pay to within the rounding. Only people joining or leaving count now.
+    everyone = members(w, 'PROF')
+    women = [n for n in everyone if n % 2 == 1 and n not in (7, 8) and not 42 <= n <= 48]
+    assert len(women) >= 15, women
+    six, joiner = women[:6], women[10]
+    was = sexes(w, everyone)
+    ref = ref_date().isoformat()
+    rows = lambda: json.loads(w.val("""select jsonb_agg(jsonb_build_array(legal_sex, reference_date, average_annual_base_pay,
+      figures_from, member_marks is not null) order by legal_sex, reference_date) from pay_information_average
+      where category_code = 'PROF'"""))
+    people = lambda ns: ', '.join(repr(pid(n)) for n in ns)
+    raise_pay = lambda ns, how: w.sql(f"""update compensation set amount = {how} where component = 'base'
+      and upper_inf(recorded_during) and valid_during @> date '{ref}'
+      and employment_id in (select id from employment where person_id in ({people(ns)}))""")
+    annual = lambda n: float(w.val(f"select annual_base_pay from pay_information_cohort(date '{ref}') where person_id = '{pid(n)}'"))
+    unpublish(w, 'PROF')
+    w.sql("""update hr_event_setting set value = 0 where key = 'pay_information_repeat_days';
+             create table hr018_pay_was as select id, amount from compensation where component = 'base';""")
+    try:
+        # Six women in the category; the first figure is published.
+        set_sex(w, [n for n in everyone if n not in six], 'male')
+        a1 = ask(w, six[0])['averages']
+        assert a1['female_as_of'] == ref and a1['female'] == round(sum(annual(n) for n in six) / 6, -2)
+        # A restatement moves four of them by one cent, and one woman joins. The month after: the women's figure is
+        # the old one, carried forward, so there is nothing to difference.
+        raise_pay(six[:4], 'amount + 0.01')
+        set_sex(w, [joiner], 'female')
+        age_published(w, 'PROF', 40)
+        old = (ref_date() - datetime.timedelta(days=40)).isoformat()
+        a2 = ask(w, six[1])['averages']
+        assert (a2['female'], a2['female_as_of']) == (a1['female'], old), (a1, a2)
+        assert 7 * a2['female'] - 6 * a1['female'] == a1['female'] and annual(joiner) > 0
+        # The same with a rise everyone knows about: all six get 3%, still one joiner.
+        raise_pay(six, 'round(amount * 1.03, 2)')
+        age_published(w, 'PROF', 35)
+        older = (ref_date() - datetime.timedelta(days=75)).isoformat()
+        a3 = ask(w, six[2])['averages']
+        assert (a3['female'], a3['female_as_of']) == (a1['female'], older), (a1, a3)
+        # Pay changes alone never publish a new figure either, however many or large: every woman gets 10%.
+        raise_pay(six + [joiner], 'round(amount * 1.10, 2)')
+        age_published(w, 'PROF', 33)
+        oldest = (ref_date() - datetime.timedelta(days=108)).isoformat()
+        a4 = ask(w, six[3])['averages']
+        assert (a4['female'], a4['female_as_of']) == (a1['female'], oldest), (a1, a4)
+        # One new figure for the women in all that time, and three carried rows.
+        assert [r[4] for r in rows() if r[0] == 'female'] == [True, False, False, False], rows()
+        # Four more women join, five in all since the first figure: now a new one, the average at the pay of the day.
+        set_sex(w, women[11:15], 'female')
+        age_published(w, 'PROF', 31)
+        a5 = ask(w, six[4])['averages']
+        assert a5['female_as_of'] == ref and a5['female'] != a1['female']
+        assert a5['female'] == round(sum(annual(n) for n in six + women[10:15]) / 11, -2)
+    finally:
+        w.sql("""update compensation c set amount = o.amount from hr018_pay_was o
+                 where c.id = o.id and c.amount <> o.amount;
+                 drop table hr018_pay_was;
+                 update hr_event_setting set value = 30 where key = 'pay_information_repeat_days';""")
         restore_sexes(w, was)
         unpublish(w, 'PROF')
 
