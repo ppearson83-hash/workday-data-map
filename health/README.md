@@ -64,18 +64,23 @@ SCORE.md tables `runs`, `results` and `scores`; each run row holds the hash of i
 the SHA-256 of its evidence and sources, never the evidence itself), the hash of its score and the hash of the run
 before it. The database refuses UPDATE and DELETE on all three tables. `ledger.py verify <db>` prints `ok N runs`
 or the first run whose rows or link changed. `ledger.py export <db> <out.json> --from D --to D` writes runs,
-results, scores and the chain proof for a date range; an auditor checks it on any machine with
+results, scores and the chain proof for a date range. `append` prints each run's hash: keep the last one outside
+the store and pass it as `--head` to `verify` or `ledger_verify.py`, which catches a chain rebuilt from scratch by
+someone holding the file. An auditor checks it on any machine with
 `python3 ledger_verify.py <out.json>` (that one file, standard library only).
 
 ### Evidence and person-level lists (`evidence.py`, TH-017)
 
-Evidence is kept to ids, counts, bands, hashes and timestamps: `EvidenceWriter.record` refuses any other field,
-and a name or an IBAN in an allowed field. Bank, tax and worker values are keyed with a per-tenant salt kept in
+Evidence is kept to ids, counts, bands, hashes and timestamps: `EvidenceWriter.record` refuses any other field
+(dates and plain numbers only under exact names such as `as_of` or `failing`), and a name, an IBAN or an all-digit
+"hash" in an allowed field. `snapshot.write` runs every result's status and counts through the same allow-list. Bank, tax and worker values are keyed with a per-tenant salt kept in
 `<store parent>/.keys/<store name>.evidence_salt`, never in the store, the ledger or an export. `snapshot.write`
-moves every result's id list to `<store>/restricted/<run>/<check>.json` (0600, 90-day retention) and the snapshot
+moves every result's id list (the runner's hashed Workday ids) to `<store>/restricted/<run>/<check>.json` (0600, 90-day retention) and the snapshot
 keeps `evidence_count` and `evidence_sha256`; a people or payroll finding there is a case for the HR owner.
-Only the restricted level reads those files (`read_person_list(..., role="restricted")`, `cases`). Pages, explain
-answers and one-pagers show counts only (`public_view`). `python3 health/evidence.py purge <store>` deletes lists
+Only the restricted level reads those files (`read_person_list(..., role="restricted")`, `cases`). The score page
+shows evidence counts only, and `explain` never carries the lists (tests/test_health_evidence.py); new views use
+`public_view`. Retention counts from the day the snapshot is written. Back up the `.keys` folder with the store:
+a store moved without it gets a new salt. `python3 health/evidence.py purge <store>` deletes lists
 past retention; the counts and hashes in the ledger chain stay verifiable.
 
 ## Live, through the one tenant access layer (`live.py`, TH-020)

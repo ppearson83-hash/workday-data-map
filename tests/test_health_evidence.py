@@ -30,6 +30,11 @@ def store(tmp_path):
     {"iban": "GB82WEST12345698765432"},
     {"bank_hash": "GB82WEST12345698765432"},
     {"note": "anything"},
+    {"birth_date": "1980-04-01"},
+    {"pay_rate": 52000.0},
+    {"salary_metric": 91234},
+    {"bank_hash": "40000000123456789012"},
+    {"ssn_hash": "1234567890123456"},
 ])
 def test_writer_refuses_names_and_bank_values(store, fields):
     with pytest.raises(evidence.EvidenceRefused):
@@ -74,7 +79,7 @@ def test_restrict_moves_id_lists_and_keeps_count_and_hash(store):
     with pytest.raises(PermissionError):
         evidence.read_person_list(store, "run-0001", "HC-D-014", role="board")
     body = evidence.read_person_list(store, "run-0001", "HC-D-014", role="restricted")
-    assert len(body["ids"]) == 2 and "aaaa1111bbbb2222" not in body["ids"]  # re-keyed with the tenant salt
+    assert body["ids"] == ["aaaa1111bbbb2222", "cccc3333dddd4444"] and body["case"]["owner_role"] == "hr_owner"
     assert oct((store / "restricted/run-0001/HC-D-014.json").stat().st_mode & 0o777) == "0o600"
     assert [c["check_id"] for c in evidence.cases(store, "restricted")] == ["HC-D-014"]
     with pytest.raises(PermissionError):
@@ -83,7 +88,8 @@ def test_restrict_moves_id_lists_and_keeps_count_and_hash(store):
 
 def test_purge_keeps_the_ledger_chain_verifiable(store):
     doc = evidence.restrict(_doc(), store, today="2030-01-01", salt=SALT)
-    db = ledger.connect(store.parent / "ledger.sqlite")
+    (store.parent / "ledger").mkdir()
+    db = ledger.connect(store.parent / "ledger" / "ledger.sqlite")  # away from the store's .keys salt folder
     ledger.append(db, doc)
     assert evidence.purge(store, today="2030-03-01") == []  # inside 90 days
     gone = evidence.purge(store, today="2030-06-01")
@@ -108,3 +114,21 @@ def test_score_page_shows_evidence_counts_only():
     page = (ROOT / "health/page.mjs").read_text()
     uses = re.findall(r"\.evidence\b[^;\n]{0,40}", page)
     assert uses and all(re.match(r"\.evidence(\s*&&|\.length)", u) for u in uses), uses
+
+
+def test_result_fields_go_through_the_allow_list(store):
+    doc = _doc()
+    doc["snapshot"]["results"]["HC-C-001"]["failing"] = "Ima Inventedperson"
+    with pytest.raises(evidence.EvidenceRefused):
+        evidence.restrict(doc, store, salt=SALT)
+
+
+def test_restricted_files_are_owner_only_even_when_rewritten(store):
+    w = evidence.EvidenceWriter(store, SALT)
+    w.person_list("r1", "HC-D-014", ["aaaa1111bbbb2222"], today="2030-01-01")
+    p = store / "restricted/r1/HC-D-014.json"
+    p.chmod(0o644)
+    w.person_list("r1", "HC-D-014", ["aaaa1111bbbb2222"], today="2030-01-01")
+    assert oct(p.stat().st_mode & 0o777) == "0o600"
+    (store / "restricted/stray.txt").write_text("x")
+    assert evidence.purge(store, today="2030-01-02") == []

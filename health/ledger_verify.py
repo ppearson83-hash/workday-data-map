@@ -72,12 +72,17 @@ def verify_export(doc):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    head = None
+    if len(argv) == 3 and argv[1] == "--head":
+        argv, head = argv[:1], argv[2]
     if len(argv) != 1:
-        print("usage: ledger_verify.py <export.json>", file=sys.stderr)
+        print("usage: ledger_verify.py <export.json> [--head <sha256 kept elsewhere>]", file=sys.stderr)
         return 2
     with open(argv[0], encoding="utf-8") as fh:
         doc = json.load(fh)
     ok, _, message = verify_export(doc)
+    if ok and head and head not in [r["run_sha256"] for r in doc["runs"]] + [doc["chain"]["anchor_sha256"]]:
+        ok, message = False, "the head kept elsewhere is not in this export: the chain was rebuilt"
     print(message if ok else f"broken: {message}")
     return 0 if ok else 1
 

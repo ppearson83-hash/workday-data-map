@@ -261,7 +261,7 @@ def in_a_repository(path):
         d = up
 
 
-def write(doc, out_dir):
+def write(doc, out_dir, today=None):
     """Write <run id>.json and <run id>.md. Refuses a folder inside this or any other repository: a snapshot is
     tenant data and must not be one `git add` away from a commit."""
     out = os.path.abspath(out_dir)
@@ -275,7 +275,7 @@ def write(doc, out_dir):
     import evidence
     people = {c["id"] for c in catalogue_doc()["checks"] if c["domain"] in PEOPLE_DOMAINS}
     store = os.path.dirname(out) if os.path.basename(out) == "snapshots" else out
-    evidence.restrict(doc, store, today=(doc["snapshot"].get("as_of") or None), people_checks=people)
+    evidence.restrict(doc, store, today=today, people_checks=people)  # retention counts from the write day
     paths = {"json": os.path.join(out, run_id + ".json"), "md": os.path.join(out, run_id + ".md")}
     with open(paths["json"], "w") as f:
         f.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")

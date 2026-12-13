@@ -10,7 +10,11 @@ Evidence itself is not stored: each result keeps only the SHA-256 of its evidenc
 evidence to ids, counts and hashes in the first place).
 
     python3 health/ledger.py append <db> <snapshot.json> [...]   # in run order
-    python3 health/ledger.py verify <db>                          # "ok N runs" or the first broken run id
+    python3 health/ledger.py verify <db> [--head SHA]             # "ok N runs" or the first broken run id
+
+`append` prints each run's hash: keep the last one outside the store (the run log, the auditor's copy). Anyone
+holding the file could drop the triggers and rebuild the whole chain; `--head` with a hash kept elsewhere, or
+ledger_verify.py `--head`, catches that.
     python3 health/ledger.py export <db> <out.json> [--from D] [--to D]
     python3 health/ledger_verify.py <out.json>                    # stdlib only, any machine
 """
@@ -49,9 +53,10 @@ class LedgerError(Exception):
 
 
 def _refuse_public(path):
-    p = Path(path).resolve()
-    if p == REPO or REPO in p.parents:
-        raise LedgerError("the ledger lives in the private snapshot store, not in the repository (SEC-003)")
+    """The ledger is tenant data: refuse this repository and any folder with a .git above it (as snapshot.write)."""
+    d = Path(path).resolve().parent
+    if d == REPO or REPO in d.parents or any((p / ".git").exists() for p in (d, *d.parents)):
+        raise LedgerError("the ledger lives in the private snapshot store, not in a repository (SEC-003)")
 
 
 def connect(path):
@@ -102,14 +107,15 @@ def append(db, document, now=None):
 
 
 def _dump(db, since=None, until=None):
+    """Runs in append order. A date range picks the contiguous run of rows from the first run dated in it to the
+    last, so a backfilled run with an older as-of never breaks the chain; its anchor is the first run's link."""
     runs = [dict(r) for r in db.execute("select * from runs order by seq")]
     anchor = GENESIS
-    if since:
-        before = [r for r in runs if r["as_of"][:10] < since]
-        anchor = before[-1]["run_sha256"] if before else GENESIS
-        runs = [r for r in runs if r["as_of"][:10] >= since]
-    if until:
-        runs = [r for r in runs if r["as_of"][:10] <= until]
+    if since or until:
+        inside = [i for i, r in enumerate(runs) if (not since or r["as_of"][:10] >= since)
+                  and (not until or r["as_of"][:10] <= until)]
+        runs = runs[inside[0]:inside[-1] + 1] if inside else []
+        anchor = runs[0]["prev_sha256"] if runs else GENESIS
     ids = {r["run_id"] for r in runs}
     results = [dict(r) for r in db.execute("select * from results order by run_id, check_id") if r["run_id"] in ids]
     scores = [dict(r) for r in db.execute("select * from scores order by run_id") if r["run_id"] in ids]
@@ -136,6 +142,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("append"); a.add_argument("db"); a.add_argument("snapshots", nargs="+", type=Path)
     v = sub.add_parser("verify"); v.add_argument("db")
+    v.add_argument("--head", help="the last run hash recorded outside the store (from append or an earlier export)")
     e = sub.add_parser("export"); e.add_argument("db"); e.add_argument("out", type=Path)
     e.add_argument("--from", dest="since"); e.add_argument("--to", dest="until")
     args = ap.parse_args(argv)
@@ -147,6 +154,11 @@ def main(argv=None):
                 print(f"{run['run_id']} {run['run_sha256']}")
         elif args.cmd == "verify":
             ok, _, message = verify(db)
+            head = db.execute("select run_sha256 from runs order by seq desc limit 1").fetchone()
+            if ok and args.head and args.head not in [r[0] for r in db.execute("select run_sha256 from runs")]:
+                ok, message = False, "the recorded head is not in this ledger: the chain was rebuilt"
+            elif ok and head:
+                message += f", head {head[0]}"
             print(message if ok else f"broken: {message}")
             return 0 if ok else 1
         else:

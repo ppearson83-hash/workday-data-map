@@ -105,3 +105,33 @@ def test_cli_append_verify(tmp_path, capsys):
     assert ledger.main(["append", d, *files]) == 0
     assert ledger.main(["verify", d]) == 0
     assert "ok 2 runs" in capsys.readouterr().out
+
+
+def test_export_of_a_backfilled_ledger_keeps_the_chain(tmp_path):
+    d = ledger.connect(tmp_path / "l.sqlite")
+    for rid, day in (("a", 5), ("b", 1), ("c", 6)):
+        ledger.append(d, snap(rid, day))
+    doc = ledger.export(d, since="2030-01-02")
+    assert [r["run_id"] for r in doc["runs"]] == ["a", "b", "c"]
+    assert [r["run_id"] for r in ledger.export(d, until="2030-01-04")["runs"]] == ["b"]
+
+
+def test_a_rebuilt_chain_fails_against_a_head_kept_elsewhere(tmp_path, capsys):
+    path = tmp_path / "l.sqlite"
+    d = ledger.connect(path)
+    head = ledger.append(d, snap("a", 1))["run_sha256"]
+    for t in ledger.TABLES:
+        d.execute(f"drop trigger {t}_no_delete")
+    for t in ("results", "scores", "runs"):
+        d.execute(f"delete from {t}")
+    d.commit()
+    ledger.append(d, snap("a", 1, green=False))
+    assert ledger.main(["verify", str(path)]) == 0  # internally consistent
+    assert ledger.main(["verify", str(path), "--head", head]) == 1
+    assert "rebuilt" in capsys.readouterr().out
+
+
+def test_ledger_refuses_any_repository(tmp_path):
+    (tmp_path / "other" / ".git").mkdir(parents=True)
+    with pytest.raises(ledger.LedgerError):
+        ledger.connect(tmp_path / "other" / "deep" / "l.sqlite")
