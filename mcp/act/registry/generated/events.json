@@ -129,7 +129,7 @@
         "provisional_person_id": "00000000-0000-4000-8000-000000000003",
         "accepted": true
       },
-      "system": "core 0073 application_match_decide (the application's recruiter or HR over the matched person, when they may read the match)",
+      "system": "core 0077 application_match_decide, or the application_match review decided in the HR inbox (the application's recruiter or HR over the matched person, when they may read the match)",
       "dataschema": "urn:tenant-atlas:events:application.match_decided:v1",
       "data_schema": {
         "type": "object"

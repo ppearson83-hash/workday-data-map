@@ -173,6 +173,8 @@ def test_every_read_policy_of_a_logged_class_calls_the_logger_once(db):
 
 # Definer functions open to core_app that touch a table of a logged class without calling the logger, and why.
 REVIEWED = {
+    'application_set_offer': 'HR-013: the recruiter records the offer; returns nothing',
+    'requisition_set_pay_range': 'HR-013: refuses a range an offer already made would fall outside; returns nothing and names no amount',
     'core_erase': 'SEC-011: a privacy officer erases a person or a rejected candidate; returns counts, no personal data',
     'core_bank_erase': 'HR erases ended bank accounts; returns counts, no account data',
     'me_bank_change': "the person's own bank change",

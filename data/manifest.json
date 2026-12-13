@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "d1b4ba2731e1223fde6d8d2268a9683fdd9b2dd32f8264918e3fad6b25b25655",
+      "sha256": "76118d04295a9e7188849bf563533fc8ef88e75ed85e958c1fd5d4c984e32d01",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -214,12 +214,12 @@
       "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
-      "rows": 1536,
-      "sha256": "1857df6f9e8c028f74def1b96efd6863049512278122e901bc0d9664ef1916bd"
+      "rows": 1541,
+      "sha256": "b10c42474b3f1689935adcc5f6bbbf64fe2a0bb3c593b1e9c3d84701167942c8"
     },
     "migration_coverage.arrow": {
-      "rows": 1536,
-      "sha256": "40265c32f95ce12fceb2bdf1d11adcaabe836b677d8b7666298f4ece57158477"
+      "rows": 1541,
+      "sha256": "e5571940e6975c7415cb2fa61528c901d2bf222b03e63ef7e1d4d6465e9011c5"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -326,7 +326,7 @@
       "sha256": "fe55ebd482f7291618c078bc7cc4f6c9cd76f1aa980e1d1cc803c86a43584e74"
     },
     "blueprint/core.json": {
-      "sha256": "6e42cf0f16c5303a37da9bd5a62dd8b835b88ee1633dcafe667e2c1544b13826"
+      "sha256": "f63dea7ae4f64eb3ce6375b5d6e5fd6bb1ced67cb861ce9a44c8112abeb180ba"
     },
     "blueprint/finance.json": {
       "sha256": "e786788aa9ae846584c0a715a8bac19a4999718597b2864c42b234dcfd354d91"

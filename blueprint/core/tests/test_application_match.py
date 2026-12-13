@@ -1,5 +1,6 @@
-"""HR-013 slice 2 (migration 0073): a candidate already on file is matched to that person, and a candidate's
-application is covered by erasure and retention.
+"""HR-013 slice 2 (migration 0077): a candidate already on file is matched to that person, and a candidate's
+application is covered by erasure and retention. A match nobody has read opens a review in the HR inbox and holds
+the hire until it is decided.
 
 Seed as in test_hire_and_change_job.py. Person 20 is a recruiter over team 18 with no other role; person 8 is an HR
 partner for everyone and a recruiter for everyone; person 7 is an HR partner for everyone; person 5 is a privacy
@@ -16,7 +17,8 @@ from test_person_erasure import found
 from test_requisition_application import call, refused, cand
 
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
-REC, BOTH, HRP, PRIV, PLAIN, FORMER_ID, FORMER_MAIL = 20, 8, 7, 5, 45, 220, 47
+REC, BOTH, HRP, PRIV, PLAIN, FORMER_ID, FORMER_MAIL, ON_FILE = 20, 8, 7, 5, 45, 220, 47, 46
+MAIL2 = 'second.address@example.test'
 START = next_month().isoformat()
 NINO = 'QQ654321A'
 MAIL = 'former.colleague@example.test'
@@ -52,7 +54,7 @@ def w():
           update employment set status = 'terminated', termination_date = current_date - interval '1 year'
            where person_id = '{pid(FORMER_MAIL)}';
           insert into person_identity (person_id, id_type, id_value, country) values ('{pid(FORMER_ID)}', 'NINO', '{NINO}', 'GB');
-          insert into person_contact (person_id, personal_email) values ('{pid(FORMER_MAIL)}', '{MAIL}')
+          insert into person_contact (person_id, personal_email) values ('{pid(FORMER_MAIL)}', '{MAIL}'), ('{pid(ON_FILE)}', '{MAIL2}')
             on conflict (person_id) do update set personal_email = excluded.personal_email;""")
         w.reqs = []
         for n in (9021, 9022):
@@ -132,9 +134,14 @@ def test_a_match_the_caller_cannot_read_changes_nothing_in_their_answer_and_wait
     # An HR partner, who reads contact data, sees it; an agent session for them decides nothing.
     assert call(w, HRP, f"string_agg(basis || ' ' || status, ',') from application_match where application_id = '{a}'") == 'personal_email pending'
     assert 'not by an agent' in refused(w, HRP, f"application_match_decide('{a}', '{former}', true)", agent='test-agent')
+    # It is in the HR inbox too; deciding it with application_match_decide closes that review.
+    review = w.val(f"select distinct review_instance_id from application_match where application_id = '{a}'")
+    assert w.val(f"select status from bp_task where bp_instance_id = '{review}'") == 'open'
     out = json.loads(call(w, HRP, f"application_match_decide('{a}', '{former}', true)"))
     assert out['accepted'] and out['person_id'] == former
     assert w.val(f"select person_id from application where id = '{a}'") == former
+    assert w.val(f"select t.status || ' ' || i.status from bp_task t join bp_instance i on i.id = t.bp_instance_id where i.id = '{review}'") \
+        == 'cancelled cancelled'
     assert msg in refused(w, HRP, f"application_match_decide('{a}', '{former}', false)")
     # The person row made for the candidate is not directory data.
     assert call(w, PLAIN, f"count(*) from person where id = '{blind['person_id']}'") == '0'
@@ -208,3 +215,79 @@ def test_a_rejected_candidate_is_kept_for_the_retention_period_then_erased_with_
     # The requisition and the other candidates' applications are untouched.
     assert int(w.val(f"select count(*) from application where requisition_id = '{req}'")) >= 2
     assert w.val("select count(*) from core_erasure_problems()") == '0'
+
+
+def inbox(w, who):
+    return json.loads(call(w, who, "coalesce(jsonb_agg(jsonb_build_object('task', t.task_id, 'inst', t.bp_instance_id, 'summary', t.summary)), '[]') "
+                                   "from inbox_my_tasks() t where t.bp_type = 'application_match'"))
+
+
+def test_a_pending_match_goes_to_the_hr_inbox_and_holds_the_hire_until_it_is_decided(w):
+    """A match the recruiter cannot read used to wait unseen while the recruiter hired the duplicate person."""
+    req, on_file = w.reqs[1], pid(ON_FILE)
+    on_file_id, on_file_name = w.val(f"select public_id || '|' || preferred_name from person where id = '{on_file}'").split('|')
+    plain = json.loads(call(w, REC, f"application_receive('{req}', {cand(given='Unmatched', family='Newcomer', email='unmatched.newcomer@example.test')})"))
+    blind = json.loads(call(w, REC, f"application_receive('{req}', {cand(given='Second', family='Address', email=MAIL2)})"))
+    a = blind['application_id']
+    assert set(blind) == set(plain) and blind['new_person'] and 'match_required' not in blind
+    # Somebody is told: one review, about the person on file, in the HR partners' inbox. It names the person on file
+    # by their number and says nothing of the candidate.
+    review = w.val(f"select distinct review_instance_id from application_match where application_id = '{a}' and status = 'pending'")
+    assert w.val(f"select bp_type || ' ' || subject_type || ' ' || subject_id || ' ' || status || ' ' || (initiator_person_id is null) from bp_instance where id = '{review}'") \
+        == f'application_match person {on_file} in_progress true'
+    assert w.val(f"select count(*) from application_match where application_id = '{plain['application_id']}'") == '0'
+    mine = [t for t in inbox(w, HRP) if t['inst'] == review]
+    assert len(mine) == 1 and on_file_id in mine[0]['summary'] and 'Second' not in mine[0]['summary'], mine
+    task = mine[0]['task']
+    assert [t for t in inbox(w, BOTH) if t['inst'] == review], 'every HR partner who reaches the person on file sees it'
+    # The recruiter sees none of it: no process, no task, no match, and nothing in their inbox.
+    assert call(w, REC, f"(select count(*) from bp_instance where id = '{review}') + (select count(*) from bp_task where bp_instance_id = '{review}') "
+                        f"+ (select count(*) from application_match where application_id = '{a}')") == '0'
+    assert inbox(w, REC) == [] and inbox(w, PLAIN) == []
+    assert 'no open task' in refused(w, REC, f"inbox_decide('{task}', 'denied', null)")
+    # They go to ready for hire exactly as with no match: the dry run is the candidate's, not blocked.
+    ready, ready_plain = to_ready(w, REC, a), to_ready(w, REC, plain['application_id'])
+    assert set(ready) == set(ready_plain) and set(ready['hire']) == set(ready_plain['hire'])
+    assert not ready['hire']['blocked'] and ready['hire']['person']['person_id'] == blind['person_id']
+    assert json.loads(call(w, REC, f"application_hire('{a}', true)"))['dry_run']
+    call(w, REC, f"application_move('{plain['application_id']}', 'withdrawn', 'candidate_withdrew')")
+    # The submit is held, for the recruiter and for an HR partner, by a sentence that names nobody; hr_event is no way round.
+    rules = [x['rule_id'] for x in ready['hire']['warnings'] if x.get('source') == 'HR-019' and x['severity'] == 'warning']
+    reason = "'agreed with the hiring manager'" if rules else 'null'
+    for who in (REC, HRP):
+        err = refused(w, who, f"application_hire('{a}', false, {reason})")
+        assert 'HR has a check to finish' in err, err
+        for secret in (on_file, on_file_id, on_file_name, 'match', MAIL2, 'email'):
+            assert secret not in err, (secret, err)
+    inp = json.loads(w.val(f"select application_hire_input('{a}')"))
+    assert 'submits it with application_hire' in w.fail(REC, 'hire', {**inp, 'reason': 'x'}, dry_run=False, key=str(uuid.uuid4()))
+    assert w.val(f"select (hire_instance_id is null)::text || ' ' || status from application where id = '{a}'") == 'true ready_for_hire'
+    assert w.val(f"select count(*) from bp_instance where bp_type = 'hire' and input -> 'request' -> 'person' ->> 'person_id' = '{blind['person_id']}'") == '0'
+    # An agent for the HR partner decides nothing; the HR partner says it is someone else, and the hold is gone.
+    assert 'agent' in refused(w, HRP, f"inbox_decide('{task}', 'denied', null)", agent='test-agent')
+    out = json.loads(call(w, HRP, f"inbox_decide('{task}', 'denied', null)"))
+    assert out['process_status'] == 'denied'
+    assert w.val(f"select string_agg(status || ' ' || decided_by, ',') from application_match where application_id = '{a}'") == f'dismissed {pid(HRP)}'
+    assert w.val(f"""select payload ->> 'accepted' from event_log where event_type = 'application.match_decided' and subject_id = '{a}'""") == 'false'
+    assert w.val(f"select person_id from application where id = '{a}'") == blind['person_id']
+    sub = json.loads(call(w, REC, f"application_hire('{a}', false, {reason})"))
+    assert sub['status'] == 'in_progress' and w.val(f"select hire_instance_id from application where id = '{a}'") == sub['bp_instance_id']
+
+    # Approving the review accepts the match: the application, with its offer, moves to the person on file.
+    c2 = cand(given='Third', family='Address', email=MAIL2.upper())
+    third = json.loads(call(w, REC, f"application_receive('{req}', {c2})"))
+    b = third['application_id']
+    call(w, REC, f"application_set_offer('{b}', 43000, 'GBP', 'annual', '{START}')")
+    open_reviews = [t for t in inbox(w, HRP) if w.val(f"select input ->> 'application_id' from bp_instance where id = '{t['inst']}'") == b]
+    # The earlier candidate's own person row shares the address, so there are two people to compare with.
+    assert len(open_reviews) == 2, open_reviews
+    task2 = next(t['task'] for t in open_reviews if on_file_id in t['summary'])
+    assert json.loads(call(w, HRP, f"inbox_decide('{task2}', 'approved', null)"))['process_status'] == 'approved'
+    assert w.val(f"select person_id from application where id = '{b}'") == on_file
+    assert w.val(f"select amount::int || ' ' || person_id from application_offer where application_id = '{b}'") == f'43000 {on_file}'
+    assert w.val(f"select string_agg(distinct status, ',' order by status) from application_match where application_id = '{b}'") == 'accepted,dismissed'
+    # The other review of that application is settled with it: nothing is left open.
+    assert w.val(f"""select count(*) from bp_task t join bp_instance i on i.id = t.bp_instance_id
+                     where i.bp_type = 'application_match' and i.input ->> 'application_id' = '{b}' and t.status = 'open'""") == '0'
+    assert [t for t in inbox(w, HRP) if w.val(f"select input ->> 'application_id' from bp_instance where id = '{t['inst']}'") == b] == []
+    call(w, REC, f"application_move('{b}', 'withdrawn', 'candidate_withdrew')")

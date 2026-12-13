@@ -1,4 +1,6 @@
 """HR-013 (migration 0072): requisitions and applications, and an accepted offer carried into Hire on one person record.
+The offered pay is pay data in application_offer and each read of it is logged (SEC-008); nobody can list the
+candidates hidden from them; a recruiter submits a hire only through application_hire.
 
 Seed as in test_hire_and_change_job.py: persons 1-41 manage their own org and below, 7 and 8 are HR partners for
 everyone. Here person 20 is a recruiter over team 18 (and below), person 21 a recruiter over team 19.
@@ -109,7 +111,7 @@ def test_a_requisition_without_a_pay_range_cannot_be_posted_and_the_refusal_name
 PAY_HISTORY = re.compile(r'(salary|wage|earning|remuneration|compensation|(^|_)pay(_|$)).*(history|previous|prior|current|last|former|past|expect)'
                          r'|(history|previous|prior|current|last|former|past|expect).*(salary|wage|earning|remuneration|compensation|(^|_)pay(_|$))'
                          r'|^(salary|wage|wages|earnings|remuneration)$')
-CANDIDATE_TABLES = ('application', 'requisition', 'person', 'person_contact', 'person_identity', 'person_statutory',
+CANDIDATE_TABLES = ('application', 'application_offer', 'requisition', 'person', 'person_contact', 'person_identity', 'person_statutory',
                     'person_special_category', 'person_relationship', 'person_pronouns')
 
 
@@ -119,16 +121,18 @@ def test_candidate_and_application_records_have_no_pay_history_field(w):
     for name in ('current_salary', 'salary_history', 'previous_pay', 'pay_history', 'expected_salary', 'last_wage', 'prior_compensation',
                  'salary'):
         assert PAY_HISTORY.search(name), name
-    for name in ('offer_amount', 'pay_min', 'pay_max', 'pay_currency', 'pay_frequency', 'personal_email', 'applied_at'):
+    for name in ('offer_amount', 'amount', 'currency', 'frequency', 'offer_start_date', 'pay_min', 'pay_max', 'pay_currency', 'pay_frequency', 'personal_email', 'applied_at'):
         assert not PAY_HISTORY.search(name), name
     cols = w.val(f"""select string_agg(table_name || '.' || column_name, ' ') from information_schema.columns
                      where table_schema = current_schema() and table_name in {CANDIDATE_TABLES}""").split()
     assert {c.split('.')[0] for c in cols} == set(CANDIDATE_TABLES)
     bad = [c for c in cols if PAY_HISTORY.search(c.split('.')[1])]
     assert bad == [], f'pay history on a candidate or application record: {bad}'
-    # The only pay columns on an application are the offer this employer makes.
-    assert sorted(c for c in cols if c.startswith('application.') and re.search(r'amount|pay|salary|currency|frequency', c)) \
-        == ['application.offer_amount', 'application.offer_currency', 'application.offer_frequency']
+    # The only pay columns of an application are the offer this employer makes, in the table of the compensation class.
+    assert sorted(c for c in cols if c.startswith('application') and re.search(r'amount|pay|salary|currency|frequency', c)) \
+        == ['application_offer.amount', 'application_offer.currency', 'application_offer.frequency']
+    assert w.val("select string_agg(table_name || ' ' || class, ',' order by table_name) from sensitivity_register "
+                 "where table_name in ('application', 'application_offer')") == 'application employment,application_offer compensation'
     # And a new column with such a name is caught: the same query on a copy of the table with one added.
     probe = w.val("""begin; alter table application add column current_salary numeric;
                      select string_agg(column_name, ' ') from information_schema.columns where table_name = 'application'; rollback;""").split()
@@ -184,6 +188,87 @@ def test_a_recruiter_reads_applications_only_for_requisitions_in_scope(w, req, a
     assert 'not by an agent' in refused(w, REC, f"application_set_offer('{a}', 40000, 'GBP', 'annual', '{START}')", agent='test-agent')
 
 
+def pay_reads(w, reader, person, agent=None):
+    return int(w.val(f"""select count(*) from read_log where reader_person_id = '{pid(reader)}' and subject_person_id = '{person}'
+                         and class = 'compensation' and via_agent is not distinct from {"'" + agent + "'" if agent else 'null'}"""))
+
+
+def test_the_offered_pay_is_pay_data_and_every_read_of_it_is_logged(w, req):
+    """SEC-008: the offer sits in a table of the compensation class; a recruiter's read of it is logged, by the table
+    and by the hire dry run, and nobody else reads it."""
+    got = json.loads(call(w, REC, f"application_receive('{req}', {cand(given='Hesper', family='Lindqvist', email='hesper.lindqvist@example.test')})"))
+    a, person = got['application_id'], got['person_id']
+    call(w, REC, f"application_set_offer('{a}', 41250, 'GBP', 'annual', '{START}')")
+    assert w.val(f"select amount::int || ' ' || currency || ' ' || frequency || ' ' || person_id from application_offer where application_id = '{a}'") \
+        == f'41250 GBP annual {person}'
+    # Recording the offer is a write: nothing is logged as read yet.
+    assert pay_reads(w, REC, person) == 0
+    # The policy has the logged shape (one CASE, the logger once), and the production gate's check of it passes.
+    qual = w.val("select qual from pg_policies where policyname = 'application_offer_read'")
+    assert qual.count('core_log.core_note_read(person_id,') == 1 and qual.lstrip().startswith('CASE') and qual.count('WHEN') == 1, qual
+    assert w.val("select pass::text || ' ' || evidence from core_gate_checks() where check_name = 'read_log'").startswith('true')
+    # The recruiter reads the offer from the table: one logged read per statement, with the purpose the token states.
+    assert call(w, REC, f"amount::int from application_offer where application_id = '{a}'") == '41250'
+    assert pay_reads(w, REC, person) == 1
+    assert call(w, REC, f"count(*) from application_offer where application_id = '{a}'") == '1'
+    assert pay_reads(w, REC, person) == 2
+    # Another recruiter, an HR partner (who reads everyone's pay), the hiring manager and a colleague: no row, no log.
+    for who in (OTHER, HRP, MGR, PLAIN):
+        assert call(w, who, 'count(*) from application_offer') == '0', who
+        assert pay_reads(w, who, person) == 0, who
+    # The logger cannot be made to write a false row by someone who may not read the offer.
+    for who in (OTHER, PLAIN):
+        assert call(w, who, f"core_log.core_note_read('{person}', 'compensation')") == 'f', who
+        assert pay_reads(w, who, person) == 0
+    # A read-only transaction cannot log, so it shows nothing.
+    r = w.sql(f"""begin transaction read only; set local role {w.login};
+                  set local request.jwt.claims = '{json.dumps({'sub': w.val(f"select auth_user_id from person where id = '{pid(REC)}'")})}';
+                  select amount from application_offer where application_id = '{a}'; commit;""", check=False)
+    assert r.returncode != 0 and 'read-only' in r.stderr, r.stderr
+    # The hire dry run shows the offered pay, so each one is a logged read too, an agent's under the agent's name.
+    call(w, REC, f"application_move('{a}', 'offer')")
+    call(w, REC, f"application_move('{a}', 'offer_accepted')")
+    n = pay_reads(w, REC, person)
+    out = json.loads(call(w, REC, f"application_move('{a}', 'ready_for_hire')"))
+    assert float(out['hire']['pay']['amount']) == 41250 and pay_reads(w, REC, person) == n + 1
+    assert float(json.loads(call(w, REC, f"application_hire('{a}', true)"))['pay']['amount']) == 41250
+    assert pay_reads(w, REC, person) == n + 2
+    assert json.loads(call(w, REC, f"application_hire('{a}', true)", agent='test-agent'))['dry_run']
+    assert pay_reads(w, REC, person, agent='test-agent') == 1
+    # No event names the amount.
+    assert '41250' not in w.val(f"select coalesce(string_agg(payload::text, ' '), '') from event_log where subject_id = '{a}'")
+    call(w, REC, f"application_move('{a}', 'withdrawn', 'candidate_withdrew')")
+
+
+def test_nobody_can_list_the_candidates_hidden_from_them(w, req):
+    """A candidate is hidden from the directory, and no function open to the application role names who is hidden."""
+    got = json.loads(call(w, REC, f"application_receive('{req}', {cand(given='Corwin', family='Ashdown', email='corwin.ashdown@example.test')})"))
+    person = got['person_id']
+    assert call(w, PLAIN, f"count(*) from person where id = '{person}'") == '0'
+    # The set of hidden candidates, and the per-person check of it, are closed to everyone.
+    for fn in ('recruit_hidden_candidates()', 'recruit_offer_reader(uuid)', 'recruit_hire_refusal(jsonb, boolean)',
+               'hr_event_rules(text, jsonb, boolean, text)'):
+        assert w.val(f"select has_function_privilege('core_app', '{fn}', 'execute') or has_function_privilege('public', '{fn}', 'execute')") == 'f', fn
+    for who in (PLAIN, MGR, OTHER, HRP, REC):
+        r = w.session(pid(who), 'select recruit_hidden_candidates();')
+        assert r.returncode != 0 and 'permission denied' in r.stderr, who
+    # What the policy asks instead holds only what the caller reads anyway: a plain employee learns nothing from it.
+    for who in (PLAIN, MGR, OTHER):
+        assert call(w, who, f"count(*) from recruit_visible_people() v where v = '{person}'") == '0', who
+        assert call(w, who, "(select count(*) from recruit_visible_people()) = (select count(*) from person) "
+                            "and not exists (select 1 from recruit_visible_people() v where v not in (select id from person))") == 't', who
+    for who in (REC, HRP):
+        assert call(w, who, f"count(*) from recruit_visible_people() v where v = '{person}'") == '1', who
+    # No other function a plain employee may call returns the candidate's id, whatever they pass.
+    for q in ('recruit_requisitions()', 'recruit_applications()'):
+        assert call(w, PLAIN, f"count(*) from {q}") == '0', q
+    assert 'in your recruiter scope' in refused(w, PLAIN, f"application_receive('{req}', {cand(person_id=person)})")
+    # Without a signed-in person there is nobody to show anything to.
+    r = w.sql(f"begin; set local role {w.login}; select count(*) from recruit_visible_people(); commit;")
+    assert r.stdout.strip().splitlines()[-1] == '0'
+    call(w, REC, f"application_move('{got['application_id']}', 'withdrawn', 'candidate_withdrew')")
+
+
 def test_ready_for_hire_opens_the_hire_dry_run_from_the_offer_and_the_hire_shares_one_person_id(w, req, app):
     a, person = app['application_id'], app['person_id']
     call(w, REC, f"application_move('{a}', 'interview')")
@@ -224,6 +309,10 @@ def test_ready_for_hire_opens_the_hire_dry_run_from_the_offer_and_the_hire_share
         assert 'only from an application that is ready for hire' in w.fail(REC, 'hire', {**inp, **change}), change
         assert 'only from an application that is ready for hire' in w.fail(REC, 'hire', {**inp, **change}, dry_run=False, key=str(uuid.uuid4()))
     assert w.event(REC, 'hire', inp)['dry_run']
+    # Even with the offer unchanged a recruiter submits through application_hire only: hr_event starts nothing.
+    hires = "select count(*) from bp_instance where bp_type = 'hire' and input -> 'request' -> 'person' ->> 'person_id' = '%s'" % person
+    assert 'submits it with application_hire' in w.fail(REC, 'hire', inp, dry_run=False, key=str(uuid.uuid4()))
+    assert w.val(hires) == '0'
     assert w.event(HRP, 'hire', {**inp, 'pay': {**inp['pay'], 'amount': 45000}})['dry_run']
     # Outside the recruiter's scope the plan's own answer stands.
     assert 'may not hire into position' in w.fail(OTHER, 'hire', inp)
@@ -236,6 +325,9 @@ def test_ready_for_hire_opens_the_hire_dry_run_from_the_offer_and_the_hire_share
     assert sub['status'] == 'in_progress' and not sub['replayed']
     again = json.loads(call(w, REC, f"application_hire('{a}', false, {reason})"))
     assert again['replayed'] and again['bp_instance_id'] == inst
+    # The one open hire cannot be stepped around with the same input and a fresh key.
+    assert 'submits it with application_hire' in w.fail(REC, 'hire', {**inp, 'reason': 'again'}, dry_run=False, key=str(uuid.uuid4()))
+    assert w.val(hires) == '1'
     assert 'waiting for approval' in refused(w, REC, f"application_move('{a}', 'offer_accepted')")
     assert w.val(f"select status from application where id = '{a}'") == 'ready_for_hire'
     while w.val(f"select status from bp_instance where id = '{inst}'") == 'in_progress':

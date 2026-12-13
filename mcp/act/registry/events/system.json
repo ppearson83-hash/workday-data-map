@@ -1640,7 +1640,7 @@
     {
       "type": "application.match_decided",
       "version": 1,
-      "emitted_by": "core 0073 application_match_decide (the application's recruiter or HR over the matched person, when they may read the match)",
+      "emitted_by": "core 0077 application_match_decide, or the application_match review decided in the HR inbox (the application's recruiter or HR over the matched person, when they may read the match)",
       "subject_type": "application",
       "description": "A match between an application's candidate and a person already on file was accepted (the application moved to that person) or dismissed (HR-013). Ids only; what matched is never in the event.",
       "example": {
