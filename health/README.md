@@ -47,6 +47,17 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Trend view and board one-pager (`onepager.py`, TH-013)
+
+`python3 health/onepager.py <store> [--run R]` writes `<store>/onepager/<run id>.html`: one A4 page with the score,
+band, cap, movement since the previous run, coverage, a trend chart (overall and pillar scores with the bands shaded,
+a diamond on restated runs and a red ring on runs under 60% coverage), the four checks costing the most points, open
+severity-5 findings and severity-5 checks not tested (by title, with the reason), the per-framework coverage table and
+the statement that the score is a diagnostic and not an audit opinion. The chart and the page read scores only through
+`scores_table()`, which today reads `<store>/snapshots/*.json`; when the TH-011 ledger lands only that function changes.
+`render()` takes a layout-neutral model, so the ASM-010 board pack can print its own content in the same layout. The
+page holds catalogue titles, scores and counts, never a result row, hash or worker id, and is refused inside a repository.
+
 ## Verify saved snapshots (TH-011)
 
 Run `python3 health/snapshot_proof.py <first.json> <second.json>` on existing files in append order.
