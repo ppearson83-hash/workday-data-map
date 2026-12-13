@@ -182,7 +182,7 @@ REVIEWED = {
     'merit_line_set': 'HR-012: writes a draft line; returns the row through merit_worksheet, which logs the read',
     'hr_pay_information_answer': 'HR-018: writes the HR answer to a pay information request; returns the event id, no pay',
     'hr_pay_information_request': 'HR-018: why a request went to HR, its category and due date; no pay',
-    'me_pay_information_request': "HR-018: the person's own pay and statement; category averages only over at least five of each sex",
+    'me_pay_information_request': "HR-018: the person's own pay and statement; category averages are the published month-end figures, each over at least five people",
     'me_overview': "the person's own page (core_me_overview_full refuses anyone else's)",
     'person_cancel_bank_change': 'HR cancels a pending bank change; returns a count',
     'person_set_identity': 'writes an ID number; returns the event id',

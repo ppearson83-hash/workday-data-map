@@ -10,19 +10,39 @@
 --   process rails: a request_pay_information process (bp_definition), a pay_information.requested event, and a
 --   pay_information.answered event naming who or what answered. Asked for anyone but the caller it returns nothing.
 -- * The statement: the caller's base pay as a yearly amount, the grade range and where the pay sits in it, the
---   category, and the average pay of women and of men in that category on the as-of date, with the definition of
---   pay used and the query the averages come from. No head counts are shown.
--- * The averages are rpt_category_pay_by_sex(date): one documented query, run by the statement over everyone and by
---   a reviewer with their own rights. Someone who reads pay and legal sex for the whole organisation gets the same
---   figures as the statement.
--- * When either sex in the category has fewer workers than core_suppression_min() (SEC-010; 5), or the pay, grade
---   currency or category needed is missing, no average is given and nothing is said about why: the statement carries
---   the caller's own figures, says a person in HR will answer and by when, and an HR partner gets a to-do in the
---   inbox due on that date (hr_pay_information_answer). The reason for routing is kept where only HR reads it.
+--   category, and the published average pay of women and of men in that category, with the date each figure
+--   describes, the definition of pay used and the query the averages come from. No head counts are shown.
+-- * The averages are published figures, not a fresh sum (pay_information_average). Averages worked out on the day
+--   each person asks can be differenced: two colleagues asking either side of one joiner, leaver or raise get
+--   n1 x average1 and n2 x average2, and the difference is that one person's pay. So:
+--   - the figures describe a fixed reference date, the last day of the month before the request
+--     (pay_information_reference_date), and are stored the first time anyone in the category asks in that month;
+--     everyone who asks in the month gets the same stored figures, whatever was recorded in between;
+--   - a new figure is published for a sex in a category and currency only when it differs from every figure
+--     published for that group before by at least core_suppression_min() people who joined it, left it or had a
+--     pay change; otherwise the last published figure is carried forward, with the month end it describes shown;
+--   - the figures are rounded to the nearest 100 (pay_information_round).
+--   The table keeps no person ids and no pay: each published figure carries one-way marks of who was counted and at
+--   what pay, salted with the row's own id, which is all the comparison needs. core_app cannot select it.
+-- * rpt_category_pay_by_sex(date) is the documented query behind a published figure: people (one row each, their
+--   primary employment), run with the caller's rights. Someone who reads pay and legal sex for the whole
+--   organisation gets, rounded the same way, the figure published for that date; the statement gives the query.
+-- * When either sex in the category has fewer people than core_suppression_min() (SEC-010; 5) on the reference
+--   date, or the pay, grade currency or category needed is missing, no average is given and nothing is said about
+--   why: the statement carries the caller's own figures, says a person in HR will answer and by when, and an HR
+--   partner gets a to-do in the inbox due on that date (hr_pay_information_answer). The reason for routing is kept
+--   where only HR reads it. Known limit: someone whose statement shows their pay and category but no averages can
+--   work out that the reason is a small group of one sex, since the other reasons would also blank the pay or the
+--   category; the statement does not say which sex or how few.
 -- * Every request has a due date pay_information_due_months (hr_event_setting; 2) after it was made.
 --   rpt_pay_information_open lists the open ones by days remaining, overdue first.
--- * The same question again within pay_information_repeat_days (30) returns the earlier statement, so a string of
---   requests cannot be differenced into one colleague's pay as people join and leave the category.
+-- * The same question again within pay_information_repeat_days (30) returns the earlier statement. That saves a
+--   repeat; it is the published figures above, not this window, that stop requests being differenced into one
+--   colleague's pay.
+-- * A request outlives its requester's job: Terminate (0064) cancels the processes a leaver started unless a decision
+--   hook is registered for the type, which left the request with HR for ever with its process cancelled. The type
+--   registers one (pay_information_no_decision), so the request and HR's to-do stay open and are answered by the due
+--   date; the person reads the answer for as long as they can sign in.
 -- * An agent session may preview the request (the dry run carries no pay) and nothing else: it never submits, reads
 --   a statement or answers one (SEC-002).
 --
@@ -54,21 +74,149 @@ insert into bp_definition (bp_type, version, active, input_schema, steps) values
    '[{"key":"statement","type":"system","handler":"me_pay_information_request"},{"key":"hr_answer","type":"todo","role":"hr_partner","condition":"not_answered_automatically"}]');
 
 -- ---------------------------------------------------------------------------------------------------------------
--- The documented query behind the averages. Runs with the caller's rights: a reader of pay and legal sex for
--- everyone gets the organisation's figures; anyone else gets figures over the rows they may read, as in the other
--- rpt views. The statement calls it from a definer function, so over everyone.
-create function rpt_category_pay_by_sex(p_on date default current_date)
-returns table (as_of date, category_code text, currency text, legal_sex text, workers int, average_annual_base_pay numeric)
+-- Who counts on a date: one row per person. rpt_headcount_on has a row per employment, so a person with two jobs in
+-- a category would count twice toward the minimum of five and twice in the average; the primary employment is taken
+-- (0048's rpt_headcount_by does the same), and where a person has several marked primary, the earliest. Runs with
+-- the caller's rights.
+create function pay_information_cohort(p_on date default current_date)
+returns table (person_id uuid, category_code text, currency text, legal_sex text, annual_base_pay numeric)
 language sql stable security invoker as $$
-  select p_on, jc.category_code, h.pay_currency::text, s.legal_sex, count(*)::int, round(avg(h.annual_base_pay), 2)
+  select distinct on (h.person_id) h.person_id, jc.category_code, h.pay_currency::text, s.legal_sex, h.annual_base_pay
   from rpt_headcount_on(p_on) h
   join job_profile_category jc on jc.job_profile_id = h.job_profile_id and jc.valid_during @> p_on
   join person_statutory s on s.person_id = h.person_id
-  where h.status in ('active', 'on_leave') and h.annual_base_pay is not null and s.legal_sex in ('female', 'male')
-  group by jc.category_code, h.pay_currency, s.legal_sex
+  where h.is_primary and h.status in ('active', 'on_leave') and h.annual_base_pay is not null
+    and s.legal_sex in ('female', 'male')
+  order by h.person_id, h.hire_date, h.employment_id
+$$;
+comment on function pay_information_cohort(date) is
+  'HR-018: the people counted in the category pay averages on a date, one row per person: the primary employment, active or on leave, with base pay, a job profile in a worker category and legal sex female or male recorded. Runs with the caller''s rights, so it returns only people whose pay and legal sex the caller may read.';
+
+-- The documented query behind the averages. Runs with the caller's rights: a reader of pay and legal sex for
+-- everyone gets the organisation's figures; anyone else gets figures over the rows they may read, as in the other
+-- rpt views. Not passed through rpt_suppress, on purpose: every row counted is one the caller may select one by one
+-- (pay and legal sex both), so a small cell tells them nothing they cannot already read, and the person in HR who
+-- answers a routed request needs the true small counts to decide what can be said. What an employee sees is never
+-- this function's output but the published figures below, which have their own minimum.
+create function rpt_category_pay_by_sex(p_on date default current_date)
+returns table (as_of date, category_code text, currency text, legal_sex text, workers int, average_annual_base_pay numeric)
+language sql stable security invoker as $$
+  select p_on, c.category_code, c.currency, c.legal_sex, count(distinct c.person_id)::int, round(avg(c.annual_base_pay), 2)
+  from pay_information_cohort(p_on) c
+  group by c.category_code, c.currency, c.legal_sex
 $$;
 comment on function rpt_category_pay_by_sex(date) is
-  'HR-018: average base pay by legal sex for each worker category of equal value (HR-017) on a date. Pay is base pay only, as a yearly amount (rpt_annualise: the rate times its periods in a year; hourly rates times 2080 times FTE); variable pay and benefits in kind are not included. Counts employments that are active or on leave on the date, have base pay and a job profile in a category, and whose person has legal sex female or male recorded; one row per category, currency and sex. Runs with the caller''s rights. The pay information statement shows these averages (over everyone) when both sexes have at least core_suppression_min() workers.';
+  'HR-018: average base pay by legal sex for each worker category of equal value (HR-017) on a date. Pay is base pay only, as a yearly amount (rpt_annualise: the rate times its periods in a year; hourly rates times 2080 times FTE); variable pay and benefits in kind are not included. Counts people, not jobs (pay_information_cohort: the primary employment, active or on leave on the date, with base pay and a job profile in a category, and legal sex female or male recorded); one row per category, currency and sex; workers is the number of people. Runs with the caller''s rights and is not small-cell suppressed: it covers only rows the caller may read one by one, and HR needs the true counts to answer a routed request. The pay information statement never shows this output directly: it shows the figure published for a month end (pay_information_average), which is this average over everyone, rounded by pay_information_round.';
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Published averages. One row per category, currency, sex and reference date, written the first time someone in
+-- the category asks in the month after that date and never changed, so everyone who asks in the month reads the same
+-- figures. A row is one of three things:
+--   a new figure   average and marks set, figures_from = reference_date;
+--   carried        the last new figure again (figures_from is its date), because fewer than the minimum number of
+--                  people joined, left or changed pay since some earlier new figure;
+--   none           fewer than the minimum number of people on the reference date: no average, the request goes to HR.
+create table pay_information_average (
+  id uuid primary key default gen_random_uuid(),
+  category_code text not null,
+  currency text not null,
+  legal_sex text not null check (legal_sex in ('female', 'male')),
+  reference_date date not null,
+  average_annual_base_pay numeric(14,2),
+  figures_from date,
+  member_marks text[],
+  pay_marks text[],
+  published_at timestamptz not null default now(),
+  unique (category_code, currency, legal_sex, reference_date),
+  check ((average_annual_base_pay is null) = (figures_from is null)),
+  check (figures_from <= reference_date),
+  check ((member_marks is null) = (pay_marks is null)),
+  check ((member_marks is not null) = (figures_from is not distinct from reference_date)));
+comment on table pay_information_average is 'HR-018 (owner: HR): the average base pay published for a worker category, currency and legal sex for a month-end reference date, as shown on pay information statements. Stored once per reference date so everyone who asks in the following month reads the same figure; a new figure is published only when at least core_suppression_min() people joined, left or changed pay since every earlier one, otherwise the last is carried forward. No person ids and no individual pay. core_app cannot select it.';
+comment on column pay_information_average.id is 'Surrogate key; also the salt of the row''s marks.';
+comment on column pay_information_average.category_code is 'The worker category (worker_category.code).';
+comment on column pay_information_average.currency is 'The currency of the pay averaged.';
+comment on column pay_information_average.legal_sex is 'The group: female or male (person_statutory.legal_sex of the people counted).';
+comment on column pay_information_average.reference_date is 'The month end the row was published for: the last day of the month before the requests it serves.';
+comment on column pay_information_average.average_annual_base_pay is 'The published average yearly base pay of the group, rounded by pay_information_round; null when the group had fewer than core_suppression_min() people on the reference date.';
+comment on column pay_information_average.figures_from is 'The reference date the average was worked out for: the row''s own for a new figure, an earlier one when the figure is carried forward; null with no average.';
+comment on column pay_information_average.member_marks is 'For a new figure: one one-way mark (md5 of this row''s id and the person id) per person counted, used only to count who joined or left before the next figure is published. Null on carried rows.';
+comment on column pay_information_average.pay_marks is 'For a new figure: one one-way mark (md5 of this row''s id, the person id and their yearly base pay) per person counted, used only to count pay changes. Null on carried rows.';
+comment on column pay_information_average.published_at is 'When the row was written: the first request from the category after the reference date.';
+alter table pay_information_average enable row level security;
+alter table pay_information_average force row level security;
+revoke all on pay_information_average from public;
+
+create function pay_information_reference_date(p_asked date default current_date) returns date language sql immutable as $$
+  select (date_trunc('month', p_asked) - interval '1 day')::date
+$$;
+comment on function pay_information_reference_date(date) is 'HR-018: the date the averages on a statement asked for on p_asked describe: the last day of the month before, so everyone who asks in one month reads figures for the same date.';
+
+create function pay_information_round(p_amount numeric) returns numeric language sql immutable as $$
+  select round(round(p_amount, 2), -2)
+$$;
+comment on function pay_information_round(numeric) is 'HR-018: how a published average is rounded: to the nearest 100 of the currency.';
+
+-- Publishes the figures of one category and currency for a reference date, once. Called by the request under the
+-- requester's transaction; reads everyone (definer), writes only this table.
+create function pay_information_publish(p_category text, p_currency text, p_ref date) returns void
+language plpgsql volatile security definer as $$
+declare
+  k int := core_suppression_min(); sex text; n int; mean numeric; ids uuid[]; pays numeric[];
+  j pay_information_average; last pay_information_average; fresh boolean; joined int; changed int; new_id uuid;
+begin
+  perform pg_advisory_xact_lock(hashtext('pay_information_average:' || p_category || ':' || p_currency));
+  foreach sex in array array['female', 'male'] loop
+    -- Already published for this date: it stands, whatever has been recorded since.
+    continue when exists (select 1 from pay_information_average a
+                          where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
+                            and a.reference_date = p_ref);
+    select count(*)::int, avg(c.annual_base_pay), coalesce(array_agg(c.person_id), '{}'),
+           coalesce(array_agg(round(c.annual_base_pay, 2)), '{}')
+      into n, mean, ids, pays
+    from pay_information_cohort(p_ref) c
+    where c.category_code = p_category and c.currency = p_currency and c.legal_sex = sex;
+    if n < k then
+      insert into pay_information_average (category_code, currency, legal_sex, reference_date)
+      values (p_category, p_currency, sex, p_ref);
+      continue;
+    end if;
+    -- A new figure only when it is at least k people away from every figure published before: joined, left, or
+    -- still there at another pay. Checked against all of them, not just the last, so that two figures published
+    -- some months apart cannot differ by one person either.
+    fresh := true;
+    for j in select * from pay_information_average a
+             where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
+               and a.member_marks is not null and a.reference_date < p_ref loop
+      select count(*) filter (where md5(j.id::text || m.person::text) <> all (j.member_marks)),
+             count(*) filter (where md5(j.id::text || m.person::text) = any (j.member_marks)
+                                and md5(j.id::text || m.person::text || ':' || m.pay::text) <> all (j.pay_marks))
+        into joined, changed
+      from unnest(ids, pays) m(person, pay);
+      -- left = those marked then who are not counted now
+      if joined + changed + (cardinality(j.member_marks) - (n - joined)) < k then
+        fresh := false;
+        exit;
+      end if;
+    end loop;
+    if fresh then
+      new_id := gen_random_uuid();
+      insert into pay_information_average (id, category_code, currency, legal_sex, reference_date, average_annual_base_pay,
+                                           figures_from, member_marks, pay_marks)
+      select new_id, p_category, p_currency, sex, p_ref, pay_information_round(mean), p_ref,
+             array_agg(md5(new_id::text || m.person::text)), array_agg(md5(new_id::text || m.person::text || ':' || m.pay::text))
+      from unnest(ids, pays) m(person, pay);
+    else
+      select * into last from pay_information_average a
+      where a.category_code = p_category and a.currency = p_currency and a.legal_sex = sex
+        and a.member_marks is not null and a.reference_date < p_ref
+      order by a.reference_date desc limit 1;
+      insert into pay_information_average (category_code, currency, legal_sex, reference_date, average_annual_base_pay, figures_from)
+      values (p_category, p_currency, sex, p_ref, last.average_annual_base_pay, last.reference_date);
+    end if;
+  end loop;
+end $$;
+comment on function pay_information_publish(text, text, date) is 'HR-018: writes the published averages of one category and currency for a reference date if they are not there yet: for each sex a new figure (at least core_suppression_min() people, and at least that many joined, left or changed pay since every earlier figure), the last figure carried forward, or none (too few people). Owner only; called by me_pay_information_request.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 create table pay_information_request (
@@ -193,7 +341,7 @@ create function me_pay_information_request(p_person uuid default null, p_dry_run
 language plpgsql volatile security definer as $$
 declare
   me uuid := core_person_id(); emp uuid; r pay_information_request; due date; today date := current_date;
-  own record; cat record; f_n int; f_avg numeric; m_n int; m_avg numeric; reason text; averages jsonb; stmt jsonb; inst uuid; ev bigint;
+  own record; cat record; ref date; f_avg numeric; f_from date; m_avg numeric; m_from date; reason text; averages jsonb; stmt jsonb; inst uuid; ev bigint;
   task uuid; hr record; who person;
 begin
   if me is null then
@@ -240,19 +388,31 @@ begin
   left join pay_grade g on g.code = c.pay_grade
   where c.employment_id = emp and c.component = 'base' and c.valid_during @> today and upper_inf(c.recorded_during);
   select x.category_code code, x.category_name as name into cat from employment_category_as_of(today) x where x.employment_id = emp;
+  -- The averages are the figures published for the month end before today: stored the first time anyone in the
+  -- category asks this month, and the same for everyone who asks in it.
+  ref := pay_information_reference_date(today);
   if own.annual is not null and cat.code is not null then
-    select q.workers, q.average_annual_base_pay into f_n, f_avg from rpt_category_pay_by_sex(today) q
-    where q.category_code = cat.code and q.currency = own.currency and q.legal_sex = 'female';
-    select q.workers, q.average_annual_base_pay into m_n, m_avg from rpt_category_pay_by_sex(today) q
-    where q.category_code = cat.code and q.currency = own.currency and q.legal_sex = 'male';
+    perform pay_information_publish(cat.code, own.currency, ref);
+    select a.average_annual_base_pay, a.figures_from into f_avg, f_from from pay_information_average a
+    where a.category_code = cat.code and a.currency = own.currency and a.legal_sex = 'female' and a.reference_date = ref;
+    select a.average_annual_base_pay, a.figures_from into m_avg, m_from from pay_information_average a
+    where a.category_code = cat.code and a.currency = own.currency and a.legal_sex = 'male' and a.reference_date = ref;
   end if;
   reason := case when own.annual is null then 'no_base_pay'
                  when cat.code is null then 'no_category'
-                 when coalesce(f_n, 0) < core_suppression_min() or coalesce(m_n, 0) < core_suppression_min() then 'small_cohort' end;
+                 when f_avg is null or m_avg is null then 'small_cohort' end;
   if reason is null then
     averages := jsonb_build_object('female', f_avg, 'male', m_avg, 'currency', own.currency,
-      'source', format('select legal_sex, average_annual_base_pay from rpt_category_pay_by_sex(date %L) where category_code = %L and currency = %L',
-                       today, cat.code, own.currency));
+      'as_of', ref, 'female_as_of', f_from, 'male_as_of', m_from, 'rounded_to', 100,
+      'note', format('Averages are published for the end of each month and rounded to the nearest 100. A figure is kept from an '
+                     'earlier month end (see female_as_of and male_as_of) until at least %s people have joined the group, left '
+                     'it or had a pay change, so that no one person''s pay can be worked out from two statements.',
+                     core_suppression_min()),
+      'source', format('select legal_sex, pay_information_round(average_annual_base_pay) as average_annual_base_pay from rpt_category_pay_by_sex(date %L) '
+                       'where category_code = %L and currency = %L and legal_sex = ''female'' union all '
+                       'select legal_sex, pay_information_round(average_annual_base_pay) as average_annual_base_pay from rpt_category_pay_by_sex(date %L) '
+                       'where category_code = %L and currency = %L and legal_sex = ''male''',
+                       f_from, cat.code, own.currency, m_from, cat.code, own.currency));
   end if;
   stmt := jsonb_build_object(
     'title', 'Pay information statement', 'as_of', today, 'pay_definition', pay_information_definition(),
@@ -299,7 +459,7 @@ begin
   return pay_information_view(r) || jsonb_build_object('dry_run', false, 'repeated', false);
 end $$;
 comment on function me_pay_information_request(uuid, boolean) is
-  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category from rpt_category_pay_by_sex, with the as-of date and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() workers, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
+  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category as published for the end of the month before (pay_information_average: the same figures for everyone who asks that month, rounded, and renewed only when at least core_suppression_min() people have joined, left or changed pay), with the dates and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() people, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
 
 create function me_pay_information(p_person uuid default null) returns jsonb language plpgsql stable security definer as $$
 declare me uuid := core_person_id();
@@ -344,7 +504,9 @@ begin
     'due_on', r.due_on, 'days_remaining', r.due_on - current_date, 'overdue', current_date > r.due_on,
     'not_answered_automatically_because', s.routed_reason, 'category_code', s.category_code,
     'min_cohort', core_suppression_min(), 'pay_definition', pay_information_definition(),
-    'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L', r.as_of, s.category_code),
+    'averages_as_of', pay_information_reference_date(r.as_of),
+    'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L',
+                    pay_information_reference_date(r.as_of), s.category_code),
     'note', 'The person already has their own pay, grade range and position. Run the query with your own rights (the read is logged) and '
             'decide what can be said without letting one colleague''s pay be worked out; answer with hr_pay_information_answer().');
 end $$;
@@ -382,6 +544,26 @@ begin
 end $$;
 comment on function hr_pay_information_answer(uuid, text, boolean) is 'HR-018: the person who holds its to-do answers a pay information request in writing (dry run by default). Writes the pay_information.answered event naming them, marks the request answered and closes the to-do. Never the requester, never an agent.';
 
+-- A request outlives its requester's job. Terminate (0064) cancels the processes a leaver started, except those of
+-- a type with a decision hook; without one the process was cancelled and the request stayed with_hr for ever: never
+-- answerable (the to-do was cancelled), always overdue, and blocking any later request by the same person. The hook
+-- keeps the process and HR's to-do open, so the answer is still due and still given. The handler itself only refuses:
+-- the to-do is closed by hr_pay_information_answer() as 'done', which calls no hook, and it is not something to
+-- approve, deny or send back.
+create function pay_information_no_decision(p_task uuid) returns void language plpgsql security definer as $$
+begin
+  raise exception 'pay information: answer the request with hr_pay_information_answer(); its to-do is not approved, denied or sent back'
+    using errcode = 'insufficient_privilege';
+end $$;
+comment on function pay_information_no_decision(uuid) is 'HR-018: decision hook for the hr_answer step of request_pay_information. Refuses a decision (the to-do is closed only by answering). Its registration is what keeps a request open when its requester leaves: 0064 does not cancel a leaver''s processes of a type with a hook.';
+do $$ begin
+  execute format('alter function pay_information_no_decision(uuid) set search_path = %I, pg_temp', current_schema());
+end $$;
+revoke execute on function pay_information_no_decision(uuid) from public;
+insert into bp_decision_hook (bp_type, step_key, handler, purpose) values
+  ('request_pay_information', 'hr_answer', 'pay_information_no_decision(uuid)'::regprocedure,
+   'Keeps a pay information request and its HR to-do open when the requester leaves (the answer is still due); refuses any decision on the to-do other than answering it.');
+
 -- Open requests by days remaining, overdue first. Row security on pay_information_request applies to the reader.
 create view rpt_pay_information_open with (security_invoker = true) as
 select r.id as request_id, r.person_id, r.requested_at, r.as_of, r.due_on, r.due_on - current_date as days_remaining,
@@ -401,7 +583,8 @@ comment on column rpt_pay_information_open.hr_task_id is 'The inbox to-do that h
 grant select on rpt_pay_information_open to core_app;
 
 do $$ declare f text; begin
-  foreach f in array array['rpt_category_pay_by_sex(date)', 'pay_information_guard()', 'pay_information_task_guard()',
+  foreach f in array array['rpt_category_pay_by_sex(date)', 'pay_information_cohort(date)', 'pay_information_reference_date(date)',
+                           'pay_information_round(numeric)', 'pay_information_publish(text, text, date)', 'pay_information_guard()', 'pay_information_task_guard()',
                            'pay_information_view(pay_information_request)', 'pay_information_definition()',
                            'me_pay_information_request(uuid, boolean)', 'me_pay_information(uuid)',
                            'pay_information_mine_to_answer(uuid)', 'hr_pay_information_request(uuid)',
@@ -410,5 +593,6 @@ do $$ declare f text; begin
     execute format('revoke execute on function %s from public', f);
   end loop;
 end $$;
-grant execute on function rpt_category_pay_by_sex(date), pay_information_definition(), me_pay_information_request(uuid, boolean),
+grant execute on function rpt_category_pay_by_sex(date), pay_information_cohort(date), pay_information_reference_date(date),
+  pay_information_round(numeric), pay_information_definition(), me_pay_information_request(uuid, boolean),
   me_pay_information(uuid), hr_pay_information_request(uuid), hr_pay_information_answer(uuid, text, boolean) to core_app;

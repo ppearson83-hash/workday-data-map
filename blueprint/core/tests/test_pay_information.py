@@ -12,6 +12,7 @@ import pytest
 
 from test_server_set_audit import CORE, run
 from test_hire_and_change_job import Hr, emp, pid
+from test_terminate import term, day
 
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 AGENT = 'agent:test-helper'
@@ -57,6 +58,33 @@ def members(w, category):
 
 def set_sex(w, people, sex):
     w.sql(f"update person_statutory set legal_sex = '{sex}' where person_id in ({', '.join(repr(pid(n)) for n in people)})")
+
+
+def ref_date():
+    """The date the averages describe: the last day of the month before today."""
+    return datetime.date.today().replace(day=1) - datetime.timedelta(days=1)
+
+
+def unpublish(w, category):
+    """Forget the figures published for a category, as if nobody in it had asked yet."""
+    w.sql(f"delete from pay_information_average where category_code = '{category}'")
+
+
+def age_published(w, category, days):
+    """Move a category's published figures back in time: stands for a later month's request."""
+    w.sql(f"update pay_information_average set reference_date = reference_date - {days}, figures_from = figures_from - {days} "
+          f"where category_code = '{category}'")
+
+
+def sexes(w, people):
+    return w.val(f"select string_agg(person_id || ':' || legal_sex, ',') from person_statutory where person_id in "
+                 f"({', '.join(repr(pid(n)) for n in people)})")
+
+
+def restore_sexes(w, was):
+    for pair in was.split(','):
+        p, sex = pair.split(':')
+        w.sql(f"update person_statutory set legal_sex = '{sex}' where person_id = '{p}'")
 
 
 def counts(w):
@@ -106,17 +134,20 @@ def test_the_statement_shows_own_pay_grade_position_and_the_category_averages_by
     # The averages equal the documented query, run by a reviewer with their own rights (7 reads everyone's pay and
     # legal sex), and an independent sum over the base tables. No head count is on the statement.
     a = s['averages']
-    assert a['currency'] == 'GBP' and today in a['source'] and cat in a['source'] and 'rpt_category_pay_by_sex' in a['source']
+    ref = ref_date().isoformat()
+    assert a['currency'] == 'GBP' and ref in a['source'] and cat in a['source'] and 'rpt_category_pay_by_sex' in a['source']
+    assert (a['as_of'], a['female_as_of'], a['male_as_of'], a['rounded_to']) == (ref, ref, ref, 100)
+    assert a['female'] % 100 == 0 and a['male'] % 100 == 0 and '5 people' in a['note']
     reviewer = json.loads(w.ok(7, f"select jsonb_object_agg(legal_sex, average_annual_base_pay) from ({a['source']}) q;"))
     assert reviewer == {'female': a['female'], 'male': a['male']}
     by_hand = json.loads(w.val(f"""select jsonb_object_agg(sex, avg) from (
-      select s.legal_sex sex, round(avg(c.amount), 2) avg
-      from employment e join compensation c on c.employment_id = e.id and c.component = 'base' and c.valid_during @> current_date
+      select s.legal_sex sex, round(round(avg(c.amount), 2), -2) avg
+      from employment e join compensation c on c.employment_id = e.id and c.component = 'base' and c.valid_during @> date '{ref}'
                                            and upper_inf(c.recorded_during) and c.frequency = 'annual' and c.currency = 'GBP'
-      join assignment x on x.employment_id = e.id and x.valid_during @> current_date and upper_inf(x.recorded_during)
-      join job_profile_category jc on jc.job_profile_id = x.job_profile_id and jc.valid_during @> current_date and jc.category_code = '{cat}'
+      join assignment x on x.employment_id = e.id and x.valid_during @> date '{ref}' and upper_inf(x.recorded_during)
+      join job_profile_category jc on jc.job_profile_id = x.job_profile_id and jc.valid_during @> date '{ref}' and jc.category_code = '{cat}'
       join person_statutory s on s.person_id = e.person_id and s.legal_sex in ('female', 'male')
-      where e.status in ('active', 'on_leave') group by 1) q"""))
+      where e.status in ('active', 'on_leave') and e.is_primary and e.hire_date <= date '{ref}' group by 1) q"""))
     assert by_hand == reviewer
     assert 'workers' not in json.dumps(s) and '"n"' not in json.dumps(s)
     # On the rails: a completed process, a request row, and two events; the answer names what answered and when.
@@ -261,27 +292,29 @@ def test_the_minimum_is_five_of_each_sex(w):
     oper = [n for n in members(w, 'OPER') if n not in (7, 8)]
     assert len(oper) >= 12, oper
     a, b, c = oper[0], oper[1], oper[2]
-    was = w.val(f"select string_agg(person_id || ':' || legal_sex, ',') from person_statutory where person_id in "
-                f"({', '.join(repr(pid(n)) for n in oper)})")
+    was = sexes(w, oper)
     try:
-        # Exactly five women (and many men): shown.
+        # Exactly five women (and many men): shown. Each step starts with nothing published for the category, since
+        # what is published for a month stands for the month (the next test).
         set_sex(w, oper, 'male')
         set_sex(w, oper[:5], 'female')
+        unpublish(w, 'OPER')
         s = ask(w, a)
         assert s['status'] == 'answered' and s['averages']['female'] and s['averages']['male']
         # Four women: nothing for either sex, whoever asks (a woman or a man), and to HR.
         set_sex(w, oper[4:5], 'male')
+        unpublish(w, 'OPER')
         for n in (b, oper[-1]):
             s = ask(w, n)
             assert s['status'] == 'with_hr' and s['averages'] is None, s
         # A sex recorded as not known or declined counts for neither side: five women, of whom one is now unknown.
         set_sex(w, oper[4:5], 'female')
         set_sex(w, oper[3:4], 'prefer_not_to_say')
+        unpublish(w, 'OPER')
         assert ask(w, c)['status'] == 'with_hr'
     finally:
-        for pair in was.split(','):
-            p, sex = pair.split(':')
-            w.sql(f"update person_statutory set legal_sex = '{sex}' where person_id = '{p}'")
+        restore_sexes(w, was)
+        unpublish(w, 'OPER')
 
 
 def test_an_agent_previews_only_and_missing_data_goes_to_hr(w):
@@ -302,3 +335,152 @@ def test_an_agent_previews_only_and_missing_data_goes_to_hr(w):
     assert s['status'] == 'with_hr' and s['pay'] is None and s['averages'] is None
     assert s['averages_note'] == f'A person in HR will answer this part by {s["due_on"]}.'
     assert w.val(f"select routed_reason from pay_information_statement where request_id = '{s['request_id']}'") == 'no_base_pay'
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Review findings on 0071.
+def test_colleagues_either_side_of_one_joiner_get_identical_averages(w):
+    # The blocker: with averages worked out on the day each person asked, 85 x average2 - 84 x average1 was the
+    # joiner's pay. Now the figures are published once for the month end before and stand for the month.
+    prof = [n for n in members(w, 'PROF') if n not in (7, 8) and not 42 <= n <= 48]
+    women = [n for n in prof if n % 2 == 1]
+    askers = [n for n in prof if n % 2 == 0][:6]
+    movers = women[:5]
+    assert len(askers) == 6 and len(women) >= 12, (askers, women)
+    a, b, c, d, e, f = askers
+    ref = ref_date().isoformat()
+    was = sexes(w, movers)
+    cohort = lambda sex: int(w.val(f"select workers from rpt_category_pay_by_sex(date '{ref}') where category_code = 'PROF' "
+                                   f"and currency = 'GBP' and legal_sex = '{sex}'"))
+    unpublish(w, 'PROF')
+    w.sql("update hr_event_setting set value = 0 where key = 'pay_information_repeat_days'")
+    try:
+        first = ask(w, a)['averages']
+        assert first and first['male_as_of'] == ref and first['female_as_of'] == ref
+        n1 = cohort('male')
+        # One woman is now recorded as a man: for the men of the category, one person joined.
+        set_sex(w, movers[:1], 'male')
+        assert cohort('male') == n1 + 1
+        second = ask(w, b)['averages']
+        assert second == first
+        # The same person asking again (the repeat window is off here) learns nothing new either.
+        assert ask(w, a)['averages'] == first
+        # A later month, still one person's difference: the published figures are carried forward, and say from when.
+        age_published(w, 'PROF', 100)
+        old = (ref_date() - datetime.timedelta(days=100)).isoformat()
+        third = ask(w, c)['averages']
+        assert (third['female'], third['male']) == (first['female'], first['male'])
+        assert (third['as_of'], third['female_as_of'], third['male_as_of']) == (ref, old, old)
+        # Four more move, five in all. What was published for this month still stands for the month.
+        set_sex(w, movers[1:], 'male')
+        assert ask(w, d)['averages'] == third
+        # The month after, five people have joined the men and five left the women since the last new figure: both
+        # are published anew, and equal the documented query run by a reviewer who reads everyone's pay and sex.
+        age_published(w, 'PROF', 37)
+        fresh = ask(w, e)['averages']
+        assert (fresh['as_of'], fresh['female_as_of'], fresh['male_as_of']) == (ref, ref, ref)
+        reviewer = json.loads(w.ok(7, f"select jsonb_object_agg(legal_sex, average_annual_base_pay) from ({fresh['source']}) q;"))
+        assert reviewer == {'female': fresh['female'], 'male': fresh['male']}
+        # Five moved back the month after that: five away from the last figure, but none from the first one
+        # published, so no new figure (two figures some months apart must not differ by under five people either).
+        restore_sexes(w, was)
+        age_published(w, 'PROF', 41)
+        back = ask(w, f)['averages']
+        assert (back['female'], back['male']) == (fresh['female'], fresh['male'])
+        assert back['female_as_of'] == back['male_as_of'] == (ref_date() - datetime.timedelta(days=41)).isoformat()
+        # The table holds no person id and no pay, and core_app cannot read it.
+        dump = w.val("select string_agg(to_jsonb(x)::text, ' ') from pay_information_average x where category_code = 'PROF'")
+        assert not any(pid(n) in dump for n in prof) and 'annual' not in dump.replace('average_annual_base_pay', '')
+        r = w.as_(7, "select count(*) from pay_information_average;")
+        assert r.returncode and 'permission denied' in r.stderr
+    finally:
+        w.sql("update hr_event_setting set value = 30 where key = 'pay_information_repeat_days'")
+        restore_sexes(w, was)
+        unpublish(w, 'PROF')
+
+
+def test_the_minimum_counts_people_not_jobs(w):
+    # Five women's jobs held by four women: someone with a second job in the category counted twice toward the
+    # minimum and twice in the average.
+    oper = [n for n in members(w, 'OPER') if n not in (7, 8)]
+    asker, two_jobs = oper[-2], oper[0]
+    was = sexes(w, oper)
+    second = str(uuid.uuid4())
+    ref = ref_date().isoformat()
+    try:
+        set_sex(w, oper, 'male')
+        set_sex(w, oper[:4], 'female')
+        w.sql(f"""
+          insert into employment select (jsonb_populate_record(null::employment, to_jsonb(e) || jsonb_build_object(
+            'id', '{second}', 'worker_number', e.worker_number || '-B', 'is_primary', false))).* from employment e where e.id = '{emp(two_jobs)}';
+          insert into assignment select (jsonb_populate_record(null::assignment, to_jsonb(a) || jsonb_build_object(
+            'id', nextval(pg_get_serial_sequence('assignment', 'id')), 'employment_id', '{second}', 'position_id', null))).* from assignment a
+            where a.employment_id = '{emp(two_jobs)}' and upper_inf(a.recorded_during) and a.valid_during @> date '{ref}';
+          insert into compensation select (jsonb_populate_record(null::compensation, to_jsonb(c) || jsonb_build_object(
+            'id', nextval(pg_get_serial_sequence('compensation', 'id')), 'employment_id', '{second}'))).* from compensation c
+            where c.employment_id = '{emp(two_jobs)}' and upper_inf(c.recorded_during) and c.valid_during @> date '{ref}';""")
+        jobs = int(w.val(f"""select count(*) from rpt_headcount_on(date '{ref}') h
+          join job_profile_category jc on jc.job_profile_id = h.job_profile_id and jc.valid_during @> date '{ref}' and jc.category_code = 'OPER'
+          join person_statutory s on s.person_id = h.person_id and s.legal_sex = 'female'
+          where h.status in ('active', 'on_leave') and h.annual_base_pay is not null"""))
+        assert jobs == 5
+        assert w.val(f"select workers from rpt_category_pay_by_sex(date '{ref}') where category_code = 'OPER' and legal_sex = 'female'") == '4'
+        assert w.ok(7, f"select workers from rpt_category_pay_by_sex(date '{ref}') where category_code = 'OPER' and legal_sex = 'female';") == '4'
+        unpublish(w, 'OPER')
+        s = ask(w, asker)
+        assert s['status'] == 'with_hr' and s['averages'] is None, s
+        assert w.val(f"select routed_reason from pay_information_statement where request_id = '{s['request_id']}'") == 'small_cohort'
+    finally:
+        w.sql(f"""delete from compensation where employment_id = '{second}'; delete from assignment where employment_id = '{second}';
+                  delete from employment_status where employment_id = '{second}'; delete from employment where id = '{second}';""", check=False)
+        restore_sexes(w, was)
+        unpublish(w, 'OPER')
+
+
+def test_a_request_with_hr_outlives_its_requesters_job(w):
+    # 0064 cancels the processes a leaver started; the request stayed with_hr for ever with its to-do cancelled.
+    # 47's category has too few of one sex this month, so the request goes to HR.
+    cat = w.val(f"select category_code from employment_category_as_of(current_date) where employment_id = '{emp(47)}'")
+    was = sexes(w, members(w, cat))
+    try:
+        set_sex(w, [n for n in members(w, cat) if n != 47], 'male')
+        set_sex(w, [47], 'female')
+        unpublish(w, cat)
+        s = ask(w, 47)
+    finally:
+        restore_sexes(w, was)
+    assert s['status'] == 'with_hr'
+    req = s['request_id']
+    row = lambda: w.val(f"""select r.status || ' ' || i.status || ' ' || t.status from pay_information_request r
+                            join bp_instance i on i.id = r.bp_instance_id join bp_task t on t.id = r.hr_task_id where r.id = '{req}'""")
+    assert row() == 'with_hr in_progress open'
+    holder = w.val(f"select t.assignee_person_id from bp_task t join pay_information_request r on r.hr_task_id = t.id where r.id = '{req}'")
+    hr = next(k for k in (7, 8) if pid(k) == holder)
+    # The other HR partner asks for 47's termination; the dry run does not list the request among what is cancelled.
+    inp = term(47, day(2), day(-40))
+    p = w.event(15 - hr, 'termination', inp)
+    assert s['request_id'] and not any(x['process'] == 'request_pay_information' for x in p['processes_to_cancel']), p['processes_to_cancel']
+    inst = w.event(15 - hr, 'termination', inp, dry_run=False)['bp_instance_id']
+    review = w.task(inst, 'hr_review')
+    reviewer = next(k for k in (7, 8) if pid(k) == w.val(f"select assignee_person_id from bp_task where id = '{review}'"))
+    w.decide(reviewer, review)
+    assert w.val(f"select status from bp_instance where id = '{inst}'") == 'completed'
+    assert w.val(f"select count(*) from event_log where event_type = 'worker.terminated' and subject_id = '{emp(47)}'") == '1'
+    # The request is still open with HR, still due, still on the open list, and is answered.
+    assert row() == 'with_hr in_progress open'
+    holder = w.val(f"select t.assignee_person_id from bp_task t join pay_information_request r on r.hr_task_id = t.id where r.id = '{req}'")
+    hr = next(k for k in (7, 8) if pid(k) == holder)
+    assert w.ok(hr, f"select count(*) from rpt_pay_information_open where request_id = '{req}';") == '1'
+    # The to-do is answered, not decided: the hook refuses a decision.
+    task = w.val(f"select hr_task_id from pay_information_request where id = '{req}'")
+    for decision in ('approved', 'denied'):
+        r = w.as_(hr, f"select inbox_decide('{task}', '{decision}', 'no');")
+        assert r.returncode, r.stdout
+    assert row() == 'with_hr in_progress open'
+    answer = 'Your category has too few people of one sex to give averages safely; we will go through it with you.'
+    done = json.loads(w.ok(hr, f"select hr_pay_information_answer('{req}', '{answer}', false);"))
+    assert done['ok'] and row() == 'answered completed done'
+    assert w.val("select count(*) from pay_information_request where status = 'with_hr' and person_id = '%s'" % pid(47)) == '0'
+    # Until the last day the leaver still reads the answer on their own page.
+    mine = json.loads(w.ok(47, "select me_pay_information();"))[0]
+    assert mine['status'] == 'answered' and mine['hr_answer'] == answer

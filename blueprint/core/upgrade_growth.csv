@@ -65,5 +65,6 @@ migration,table,reason
 0067_person_erasure.sql,sensitivity_register,SEC-011 registers audit_salt, erasure_register, audit_erasure and audit_chain.personal_digest (internal)
 0071_pay_information_request.sql,hr_event_setting,HR-018 adds the months to answer a pay information request and the days within which a repeat returns the earlier statement
 0071_pay_information_request.sql,bp_definition,HR-018 registers request_pay_information
-0071_pay_information_request.sql,sensitivity_register,HR-018 registers pay_information_statement (compensation)
-0071_pay_information_request.sql,catalog_column_class,HR-018 register rows (pay_information_request and pay_information_statement and pay_information_writing) loaded by the policy file migrate.sh applies
+0071_pay_information_request.sql,sensitivity_register,HR-018 registers pay_information_statement and pay_information_average (compensation)
+0071_pay_information_request.sql,catalog_column_class,HR-018 register rows (pay_information_request and pay_information_statement and pay_information_average and pay_information_writing) loaded by the policy file migrate.sh applies
+0071_pay_information_request.sql,bp_decision_hook,HR-018 registers the hook that keeps a pay information request open when its requester leaves
