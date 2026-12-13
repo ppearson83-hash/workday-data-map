@@ -14,30 +14,16 @@
      "person_id",
      "worker_number",
      "worker_type",
-     "employment_status",
      "hire_date",
      "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
+     "is_primary"
     ]
    },
    "hidden_tables": [
     "fact_assignment",
     "fact_leave_request",
-    "dim_job_profile",
-    "dim_org_unit",
-    "dim_location",
-    "dim_company"
+    "fact_worker_event",
+    "dim_worker_current"
    ],
    "row_filter": null,
    "viewers_in_run": null
@@ -48,41 +34,19 @@
    ],
    "code": "billing_admin",
    "description": "Sets up customer contracts and rate cards (SEC-009)",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"billing_admin\" )",
+   "row_filter": null,
    "viewers_in_run": 0
   },
   {
@@ -102,6 +66,20 @@
    "hidden_columns": {},
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\" )",
+   "row_tables": [
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"employee_self\" )",
+    "dim_worker_current": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\" )",
+    "fact_assignment": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"employee_self\" )",
+    "fact_leave_request": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"employee_self\" )",
+    "fact_worker_event": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"employee_self\" )"
+   },
    "viewers_in_run": 294
   },
   {
@@ -121,6 +99,20 @@
    "hidden_columns": {},
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\" )",
+   "row_tables": [
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_admin\" )",
+    "dim_worker_current": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\" )",
+    "fact_assignment": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_admin\" )",
+    "fact_leave_request": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_admin\" )",
+    "fact_worker_event": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_admin\" )"
+   },
    "viewers_in_run": 1
   },
   {
@@ -142,6 +134,20 @@
    },
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\" )",
+   "row_tables": [
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_partner\" )",
+    "dim_worker_current": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\" )",
+    "fact_assignment": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_partner\" )",
+    "fact_leave_request": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_partner\" )",
+    "fact_worker_event": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"hr_partner\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"hr_partner\" )"
+   },
    "viewers_in_run": 1
   },
   {
@@ -150,41 +156,19 @@
    ],
    "code": "invoice_approver",
    "description": "Approves customer invoices (SEC-009)",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"invoice_approver\" )",
+   "row_filter": null,
    "viewers_in_run": 0
   },
   {
@@ -198,7 +182,7 @@
    "code": "manager",
    "description": "Line manager over a supervisory org and below",
    "hidden_columns": {
-    "dim_worker": [
+    "dim_worker_current": [
      "date_of_birth",
      "legal_sex"
     ],
@@ -208,7 +192,21 @@
    },
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\" )",
-   "viewers_in_run": 48
+   "row_tables": [
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"manager\" )",
+    "dim_worker_current": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\" )",
+    "fact_assignment": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"manager\" )",
+    "fact_leave_request": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"manager\" )",
+    "fact_worker_event": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"manager\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"manager\" )"
+   },
+   "viewers_in_run": 49
   },
   {
    "classes": [
@@ -238,6 +236,20 @@
     "dim_job_profile"
    ],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\" )",
+   "row_tables": [
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"payroll_admin\" )",
+    "dim_worker_current": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\" )",
+    "fact_assignment": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"payroll_admin\" )",
+    "fact_leave_request": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"payroll_admin\" )",
+    "fact_worker_event": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"payroll_admin\", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"payroll_admin\" )"
+   },
    "viewers_in_run": 1
   },
   {
@@ -246,41 +258,19 @@
    ],
    "code": "privacy_officer",
    "description": "Erases personal data the law no longer lets us keep (SEC-046); reads no HR data by role",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"privacy_officer\" )",
+   "row_filter": null,
    "viewers_in_run": 0
   },
   {
@@ -296,32 +286,24 @@
      "person_id",
      "worker_number",
      "worker_type",
-     "employment_status",
      "hire_date",
      "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
+     "is_primary"
     ]
    },
    "hidden_tables": [
     "fact_assignment",
     "fact_leave_request",
-    "dim_job_profile",
-    "dim_org_unit",
-    "dim_location",
-    "dim_company"
+    "fact_worker_event",
+    "dim_worker_current"
    ],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"project_manager\" )",
+   "row_tables": [
+    "dim_worker"
+   ],
+   "table_filters": {
+    "dim_worker": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"project_manager\" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = \"project_manager\" )"
+   },
    "viewers_in_run": 0
   },
   {
@@ -330,41 +312,19 @@
    ],
    "code": "revenue_accountant",
    "description": "Approves revenue recognition for customer contracts (PSA-008)",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"revenue_accountant\" )",
+   "row_filter": null,
    "viewers_in_run": 0
   },
   {
@@ -373,41 +333,19 @@
    ],
    "code": "security_admin",
    "description": "Assigns roles; no HR data",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"security_admin\" )",
+   "row_filter": null,
    "viewers_in_run": 1
   },
   {
@@ -416,41 +354,19 @@
    ],
    "code": "workforce_analyst",
    "description": "Totals of people figures, never rows: headcount, FTE, service and pay through rpt_aggregate (SEC-050)",
-   "hidden_columns": {
-    "dim_worker": [
-     "employment_id",
-     "person_id",
-     "worker_number",
-     "person_public_id",
-     "preferred_name",
-     "work_email",
-     "worker_type",
-     "employment_status",
-     "hire_date",
-     "original_hire_date",
-     "termination_date",
-     "is_primary",
-     "date_of_birth",
-     "legal_sex",
-     "job_profile_id",
-     "supervisory_org_id",
-     "location_id",
-     "manager_employment_id",
-     "time_type",
-     "fte",
-     "company_id",
-     "cost_center_id"
-    ]
-   },
+   "hidden_columns": {},
    "hidden_tables": [
     "dim_company",
     "dim_org_unit",
     "dim_location",
     "dim_job_profile",
+    "dim_worker",
     "fact_assignment",
-    "fact_leave_request"
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"workforce_analyst\" )",
+   "row_filter": null,
    "viewers_in_run": 0
   }
  ],
@@ -513,48 +429,59 @@
   },
   "dim_worker": {
    "columns": {
-    "company_id": "employment",
-    "cost_center_id": "employment",
-    "date_of_birth": "statutory",
     "employment_id": "employment",
-    "employment_status": "employment",
-    "fte": "employment",
     "hire_date": "employment",
     "is_primary": "employment",
-    "job_profile_id": "employment",
-    "legal_sex": "statutory",
-    "location_id": "employment",
-    "manager_employment_id": "employment",
     "original_hire_date": "employment",
     "person_id": "employment",
     "person_public_id": "internal",
     "preferred_name": "internal",
-    "supervisory_org_id": "employment",
-    "termination_date": "employment",
-    "time_type": "employment",
     "work_email": "internal",
     "worker_number": "employment",
     "worker_type": "employment"
    },
    "rows": 296
   },
+  "dim_worker_current": {
+   "columns": {
+    "company_id": "employment",
+    "cost_center_id": "employment",
+    "date_of_birth": "statutory",
+    "employment_id": "employment",
+    "employment_status": "employment",
+    "fte": "employment",
+    "job_profile_id": "employment",
+    "legal_sex": "statutory",
+    "location_id": "employment",
+    "manager_employment_id": "employment",
+    "supervisory_org_id": "employment",
+    "termination_date": "employment",
+    "time_type": "employment"
+   },
+   "rows": 296
+  },
   "fact_assignment": {
    "columns": {
     "assignment_id": "employment",
+    "company_id": "employment",
+    "cost_center_id": "employment",
     "employment_id": "employment",
     "fte": "employment",
     "job_profile_id": "employment",
     "location_id": "employment",
+    "month_start": "employment",
     "position_id": "employment",
+    "slice_month_key": "employment",
     "supervisory_org_id": "employment",
     "time_type": "employment",
     "valid_from": "employment",
     "valid_to": "employment"
    },
-   "rows": 243
+   "rows": 15686
   },
   "fact_leave_request": {
    "columns": {
+    "assignment_id": "employment",
     "employment_id": "employment",
     "end_date": "employment",
     "leave_days": "employment",
@@ -562,17 +489,51 @@
     "leave_request_id": "employment",
     "leave_status": "employment",
     "plan_code": "employment",
-    "start_date": "employment"
+    "slice_month_key": "employment",
+    "start_date": "employment",
+    "supervisory_org_id": "employment"
+   },
+   "rows": 0
+  },
+  "fact_worker_event": {
+   "columns": {
+    "assignment_id": "employment",
+    "employment_id": "employment",
+    "event_date": "employment",
+    "event_type": "employment",
+    "job_profile_id": "employment",
+    "location_id": "employment",
+    "slice_month_key": "employment",
+    "supervisory_org_id": "employment"
+   },
+   "rows": 297
+  },
+  "sec_hidden_month": {
+   "columns": {
+    "hidden_headcount": "employment",
+    "month_start": "employment",
+    "role_code": "internal",
+    "viewer_email": "internal"
    },
    "rows": 0
   },
   "sec_scope": {
    "columns": {
     "employment_id": "employment",
+    "full_history": "employment",
     "role_code": "internal",
     "viewer_email": "internal"
    },
-   "rows": 2136
+   "rows": 2142
+  },
+  "sec_scope_month": {
+   "columns": {
+    "employment_id": "employment",
+    "role_code": "internal",
+    "slice_month_key": "employment",
+    "viewer_email": "internal"
+   },
+   "rows": 63445
   }
  }
 }

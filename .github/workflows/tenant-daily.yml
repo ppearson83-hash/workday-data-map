@@ -6,6 +6,11 @@ name: tenant-daily
 # store opens the artifact (python3 timeline/tl.py ingest). TH-031: the hourly run (cron line two, or the input)
 # reads only the sources marked "frequency": "hourly" in timeline/requests/daily.json (sign-ons, integration and
 # business process events) over a 2-hour window.
+# CONN-002 step 3: once the owner sets the repository variables BROKER_READ_CONNECTION and BROKER_READ_PIN (a
+# service-account connection on /connections and its tenant pin, both public values), the run moves to
+# snapshot-broker: environment tenant-read, no secret, every Workday read made by the read broker on the Worker
+# (connections/broker.mjs), and the history pushed with an OIDC token instead of ATLAS_INGEST_KEY. Without them the
+# snapshot job below runs as before. Exactly one of the two runs; there is no fallback between them.
 on:
   schedule:
     - cron: '17 5 * * *'
@@ -29,7 +34,7 @@ env:
 jobs:
   snapshot:
     # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secrets.
-    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main' && vars.BROKER_READ_CONNECTION == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     # SEC-034: the credentials come from this environment, which only main can use (the ref check above is a file a
@@ -79,6 +84,60 @@ jobs:
         run: |
           python3 timeline/tl.py atlas-points snap timeline/requests/daily.json atlas_points.json --run "run${{ github.run_id }}"
           python3 timeline/tl.py atlas-push atlas_points.json --url https://workday-data-map.wdmap.workers.dev/atlas/ingest
+          rm -f atlas_points.json
+      - name: Seal
+        if: always()
+        run: |
+          rm -rf raw raw2 request2.json
+          mkdir -p sealed && test -f snap/manifest.json && timeline/seal.sh snap sealed/snapshot.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: tenant-snapshot-${{ github.run_id }}
+          path: sealed/snapshot.cms
+          if-no-files-found: ignore
+          retention-days: 14
+
+  snapshot-broker:
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main' && vars.BROKER_READ_CONNECTION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    environment: tenant-read   # main only, and no secrets: the broker checks this claim in the OIDC token
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Window
+        env:
+          CONNECTION: ${{ vars.BROKER_READ_CONNECTION }}
+          PIN: ${{ vars.BROKER_READ_PIN }}
+        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json --frequency "$FREQUENCY" --connection "$CONNECTION" --pin "$PIN"
+      - name: Capture through the broker
+        env:
+          CAPTURE_BUDGET_MIN: '40'
+        run: python3 capture/bulk.py request.json raw > /dev/null
+      - name: Capture per account
+        if: ${{ !cancelled() }}
+        env:
+          CAPTURE_BUDGET_MIN: '10'
+        run: |
+          test -f raw/manifest.json || exit 0
+          python3 timeline/tl.py expand request.json raw request2.json
+          python3 capture/bulk.py request2.json raw2 > /dev/null
+      - name: Reduce
+        if: always()
+        run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap --more raw2 --expanded request2.json
+      - name: Tenant Atlas history
+        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' && env.FREQUENCY == 'daily' }}
+        continue-on-error: true
+        env:
+          RUN_LABEL: run${{ github.run_id }}
+        run: |
+          python3 timeline/tl.py atlas-points snap timeline/requests/daily.json atlas_points.json --run "$RUN_LABEL"
+          python3 timeline/tl.py atlas-push atlas_points.json --url https://workday-data-map.wdmap.workers.dev/atlas/ingest --oidc
           rm -f atlas_points.json
       - name: Seal
         if: always()

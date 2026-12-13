@@ -97,7 +97,8 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "in_progress"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559"
   },
   {
    "id": "FAB-005",
@@ -121,7 +122,8 @@
    "depends_on": [
     "FAB-004"
    ],
-   "status": "proposed"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559"
   },
   {
    "id": "FAB-006",
@@ -169,7 +171,8 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "picked"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #574 (live members need the owner's Entra groups and FABRIC_ROLE_GROUPS)"
   },
   {
    "id": "FAB-008",
@@ -245,7 +248,8 @@
     "FAB-008",
     "FAB-009"
    ],
-   "status": "picked"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #574"
   },
   {
    "id": "FAB-011",
@@ -271,7 +275,8 @@
     "FAB-004",
     "FAB-005"
    ],
-   "status": "in_progress"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559"
   },
   {
    "id": "FAB-012",
@@ -300,7 +305,8 @@
     "FAB-002",
     "FAB-010"
    ],
-   "status": "picked"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #578"
   }
  ]
 }

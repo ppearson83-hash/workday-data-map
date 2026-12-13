@@ -14,29 +14,11 @@ role security_admin
 	tablePermission dim_org_unit
 		metadataPermission: none
 
-	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "security_admin" )
-		columnPermission employment_id = none
-		columnPermission person_id = none
-		columnPermission worker_number = none
-		columnPermission person_public_id = none
-		columnPermission preferred_name = none
-		columnPermission work_email = none
-		columnPermission worker_type = none
-		columnPermission employment_status = none
-		columnPermission hire_date = none
-		columnPermission original_hire_date = none
-		columnPermission termination_date = none
-		columnPermission is_primary = none
-		columnPermission date_of_birth = none
-		columnPermission legal_sex = none
-		columnPermission job_profile_id = none
-		columnPermission supervisory_org_id = none
-		columnPermission location_id = none
-		columnPermission manager_employment_id = none
-		columnPermission time_type = none
-		columnPermission fte = none
-		columnPermission company_id = none
-		columnPermission cost_center_id = none
+	tablePermission dim_worker
+		metadataPermission: none
+
+	tablePermission dim_worker_current
+		metadataPermission: none
 
 	tablePermission fact_assignment
 		metadataPermission: none
@@ -44,6 +26,13 @@ role security_admin
 	tablePermission fact_leave_request
 		metadataPermission: none
 
+	tablePermission fact_worker_event
+		metadataPermission: none
+
+	tablePermission sec_hidden_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "security_admin"
+
 	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "security_admin"
+
+	tablePermission sec_scope_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "security_admin"
 
 	annotation ClassesVisible = public

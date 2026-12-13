@@ -70,9 +70,10 @@ warning, not a failure, so CI does not go red on a calendar day.
 - Catalog descriptions (MAP-032): the published data carries our own column summaries built from names and keys
   (`pipeline/summaries.py`); `pipeline/catalog_text.py` and `tests/test_catalog_text.py` fail CI if a catalog sentence
   reaches a published file (checked against `pipeline/catalog_text_hashes.txt`, digests only). Workday's text stays in
-  the private store. The KB snapshots in the repository (`F-KB-SNAPSHOT`) still copy those descriptions (MAP-033).
-- No rights decision is pending: the owner decided them on 2026-12-02 (below). MAP-033 rewrites the KB snapshots'
-  catalog descriptions; until then F-KB-SNAPSHOT still holds them.
+  the private store. The KB snapshots (`F-KB-SNAPSHOT`) carry our own summaries too (MAP-033): `kb/descriptions.py`
+  rewrites them from facts on every `kb.refresh`, and the test scans every tracked file, not only published ones.
+  Older commits still hold the copied text until the history purge (SEC-036).
+- No rights decision is pending: the owner decided them on 2026-12-02 (below).
 - The sign-off itself, not sought while the project is not sold (owner, 2026-12-02).
 
 ## Owner decisions, 2026-12-02 16:08 UTC (SEC-044)

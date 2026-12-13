@@ -158,6 +158,7 @@
       "migrate/**",
       ".github/workflows/migrate.yml",
       "blueprint/finance/ledger_target/business_central.json",
+      "blueprint/finance/ledger_target/ledger_target.py",
       "blueprint/finance/schema.sql",
       "blueprint/hr/schema.sql",
       "blueprint/core/migrations/**",

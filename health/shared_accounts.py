@@ -28,13 +28,20 @@ def evaluate(rows, salt):
     extra = {k for r in rows for k in r} - set(FIELDS)
     if extra:
         raise ValueError(f"HC-D-032 reads only its declared fields; got {sorted(extra)}")
+    return evaluate_keyed([{"account_key": account_hash(salt, r), "payee_key": str(r.get("payee")), "inactive": bool(r.get("inactive")),
+                            "joint": r.get("joint_account_declared") is True} for r in rows])
+
+
+def evaluate_keyed(rows):
+    """The same rule on rows already reduced to keys (TH-009 payroll pack): {account_key, payee_key, inactive, joint}.
+    The keys are salted hashes made in the extract, so the rule never sees an account or payee value."""
     groups = {}
     for r in rows:
         if r.get("inactive"):
             continue
-        g = groups.setdefault(account_hash(salt, r), {"payees": set(), "declared": True})
-        g["payees"].add(str(r.get("payee")))
-        g["declared"] = g["declared"] and r.get("joint_account_declared") is True
+        g = groups.setdefault(r["account_key"], {"payees": set(), "declared": True})
+        g["payees"].add(r["payee_key"])
+        g["declared"] = g["declared"] and r.get("joint") is True
     shared = {h: g for h, g in groups.items() if len(g["payees"]) > 1}
     undeclared = sorted(h for h, g in shared.items() if not g["declared"])
     n = len(undeclared)

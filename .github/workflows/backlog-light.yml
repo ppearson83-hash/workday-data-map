@@ -1,7 +1,8 @@
 name: backlog-light
 # AI-031: the one light job for changes to the backlog and docs. pipeline.yml, e2e.yml and the deploy skip a
 # change that touches only these paths, so this job is all that runs for it (about half a minute instead of the
-# full rebuild). It checks that the generated backlog files match their sources and the backlog tools' tests pass.
+# full rebuild). It checks that the generated backlog files match their sources and the backlog tools' tests pass,
+# and (MAP-033) that no tracked file, docs and backlog included, carries Workday catalog text.
 on:
   workflow_call:   # from ci.yml, the pull request gate
   push:
@@ -46,7 +47,11 @@ jobs:
             exit 1
           fi
       - name: Backlog tool tests
-        run: pip install --require-hashes -r requirements.lock -q && python -m pytest -q backlog/tools tests/test_status_page.py
+        run: |
+          pip install --require-hashes -r requirements.lock -q
+          python -m pytest -q backlog/tools tests/test_status_page.py \
+            tests/test_catalog_text.py::test_no_tracked_file_carries_catalog_text \
+            tests/test_catalog_text.py::test_allowed_exceptions_are_still_live
 
   secret-scan:
     # SEC-013: the same gitleaks job as pipeline.yml, because pipeline.yml skips backlog-only and docs-only changes.

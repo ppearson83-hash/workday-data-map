@@ -228,8 +228,8 @@
    "depends_on": [
     "TB-001"
    ],
-   "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "in_progress"
+   "evidence": "engine/ (report_definition.yaml); health TH RaaS reports; Released 2026-12-13: check run 47448584401 called all 13 TB_* reports",
+   "status": "done"
   },
   {
    "id": "TB-010",
