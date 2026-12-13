@@ -13,10 +13,7 @@
     "format": "xml",
     "status": "pass",
     "records": 6,
-    "issues": [],
-    "notes": [
-      "schema iso20022/pain.001.001.09.xsd not fetched: schema checks skipped (run engine/schemas/iso20022/fetch.py)"
-    ]
+    "issues": []
   },
   "money": {
     "run_record": "test/run_record.json",
