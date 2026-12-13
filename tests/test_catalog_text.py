@@ -1,4 +1,5 @@
-"""MAP-032: the public site carries our own column descriptions, never Workday's catalog text."""
+"""MAP-032: the public site carries our own column descriptions, never Workday's catalog text.
+MAP-033: nor does any other tracked file, the knowledge base snapshots included."""
 import os
 import sys
 from pathlib import Path
@@ -17,6 +18,49 @@ PRIVATE = Path(os.environ.get("PIPELINE_SOURCE_DIR") or "/mnt/project-files/pipe
 def test_no_published_file_carries_catalog_text():
     hits = catalog_text.scan(catalog_text.published_paths(), summaries.load_hashes())
     assert not hits, f"Workday catalog text in published files: {hits[:5]}"
+
+
+def test_no_tracked_file_carries_catalog_text():
+    # MAP-033: the whole public repository, not only what the site serves (kb/snapshot above all).
+    paths = catalog_text.tracked_paths()
+    assert any(str(p).endswith("kb/snapshot/finance/data_model/columns.csv") for p in paths)
+    hits = catalog_text.without_allowed(catalog_text.scan(paths, summaries.load_hashes()))
+    assert not hits, f"Workday catalog text in tracked files: {hits[:5]}"
+
+
+def test_snapshot_descriptions_are_generated():
+    from kb import descriptions
+    assert not descriptions.problems(), "run: python3 -m kb.descriptions"
+
+
+def test_refresh_rewrites_catalog_descriptions(tmp_path, monkeypatch):
+    # A master that still holds catalog prose is copied with our own description instead (kb.refresh.copied).
+    from kb import refresh, snapshot
+    m = tmp_path / "psa-kb"
+    (m / "data_model").mkdir(parents=True)
+    (m / "data_model/tables.csv").write_text("table_id,business_object,description\nproject,Project,x\n")
+    (m / "data_model/columns.csv").write_text(
+        "table_id,column,field_name,data_type,key,reference_tables,description,column_domains\n"
+        "project,customer,Customer,BIGINT,FK,customer,This sentence stands in for one from the catalog.,Projects\n")
+    monkeypatch.setitem(snapshot.MASTERS, "psa", m)
+    raw, notes = refresh.copied("psa", "data_model/columns.csv")
+    text = raw.decode()
+    assert "stands in for one" not in text
+    assert "Customer on the Project. Foreign key: points at one Customer record. Secured by the Projects domain." in text
+    assert notes == ["1 catalog descriptions rewritten in our own words (MAP-033)"]
+
+
+def test_allowed_exceptions_are_digests_with_reasons():
+    for (f, d), why in catalog_text.ALLOWED.items():
+        assert (ROOT / f).is_file() and len(d) == 64 and len(why) > 40
+    assert catalog_text.PRIVATE_ONLY <= set(catalog_text.ALLOWED)
+
+
+def test_allowed_exceptions_are_still_live():
+    # an exception that no longer matches anything is dead and must be removed, or it hides a future hit
+    for f, d in set(catalog_text.ALLOWED) - catalog_text.PRIVATE_ONLY:
+        found = {summaries.digest(s) for _, s in catalog_text.scan([ROOT / f], summaries.load_hashes())}
+        assert d in found, f"allowed exception for {f} no longer matches: remove it"
 
 
 @pytest.mark.parametrize("published", [
@@ -86,3 +130,9 @@ def test_against_the_private_export():
             for s in summaries.sentences(d) if s not in names}
     assert want == summaries.load_hashes().full, "rerun: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx"
     assert not catalog_text.scan(catalog_text.published_paths(), summaries.Hashes(), summaries.read_originals(PRIVATE), names)
+    # MAP-033: the knowledge base snapshots, as plain substrings too
+    snap = [p for p in catalog_text.tracked_paths() if "kb/snapshot/" in str(p)]
+    hits = catalog_text.scan(snap, summaries.Hashes(), summaries.read_originals(PRIVATE), names)
+    assert not catalog_text.without_allowed(hits)
+    live = {(f, summaries.digest(s)) for f, s in hits}
+    assert catalog_text.PRIVATE_ONLY <= live, "a private-only allowed exception no longer matches: remove it"
