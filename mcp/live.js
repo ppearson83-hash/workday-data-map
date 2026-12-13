@@ -47,7 +47,7 @@ export function config(env = process.env) {
   // Values pasted into the Cloudflare dashboard often carry a trailing newline or space (copied from a Workday page),
   // which Workday then rejects as a wrong client secret and, after a few tries, locks the API client out.
   env = { ...env };
-  for (const k of ['WORKDAY_CLIENT_ID', 'WORKDAY_CLIENT_SECRET', 'WORKDAY_TENANT_URL', 'WORKDAY_SERVICES_HOST', 'LIVE_SEALING_KEY']) if (typeof env[k] === 'string') env[k] = env[k].trim();
+  for (const k of ['WORKDAY_CLIENT_ID', 'WORKDAY_CLIENT_SECRET', 'WORKDAY_TENANT_URL', 'WORKDAY_SERVICES_HOST', 'LIVE_SEALING_KEY', 'LIVE_SEALING_KEY_OLD']) if (typeof env[k] === 'string') env[k] = env[k].trim();
   const tenantUrl = (env.WORKDAY_TENANT_URL || '').replace(/\/+$/, '');
   const m = tenantUrl.match(/^https:\/\/([a-z0-9.-]+)\/([A-Za-z0-9_]+)$/);
   const host = (env.WORKDAY_SERVICES_HOST || '').replace(/^https:\/\//, '').replace(/\/+$/, '');
@@ -57,6 +57,11 @@ export function config(env = process.env) {
   const sealSecret = String(env.LIVE_SEALING_KEY || '');
   const sealOk = sealSecret.length >= SEALING_KEY_MIN && sealSecret !== env.WORKDAY_CLIENT_SECRET;
   const ok = wdOk && sealOk;
+  // AI-026: during a rotation the previous key is LIVE_SEALING_KEY_OLD. Tokens sealed under it still open (nobody is
+  // signed out); everything new is sealed under LIVE_SEALING_KEY. Unusable (short, the client secret, or the same as
+  // the new key) means it is ignored and the rotation signs everyone out, as before.
+  const oldSecret = String(env.LIVE_SEALING_KEY_OLD || '');
+  const oldOk = sealOk && oldSecret.length >= SEALING_KEY_MIN && oldSecret !== env.WORKDAY_CLIENT_SECRET && oldSecret !== sealSecret;
   // CONN-003: a connection from /connections (connections/live.mjs) runs this same server under /t/<id>/: its own
   // issuer, so its tokens are sealed under a key of their own and never open for another tenant.
   const conn = /^c_[a-f0-9]{12}$/.test(String(env.LIVE_CONNECTION || '')) ? env.LIVE_CONNECTION : null;
@@ -65,6 +70,7 @@ export function config(env = process.env) {
     ok,
     problem: !wdOk ? 'workday_settings_missing' : !sealSecret ? 'sealing_key_missing' : !sealOk ? 'sealing_key_unusable' : null,
     sealKey: sealOk ? sealSecret : null,
+    sealKeyOld: oldOk ? oldSecret : null,
     // The session registry (a Durable Object binding on the Worker, mcp/sessions.js). Without it: read-only sign-ins only.
     sessions: env.LIVE_SESSIONS || null,
     // Shared per-session limiter (a Workers rate limiting binding, counted across isolates) in front of the registry.
@@ -107,14 +113,20 @@ export function writeState(env, tenant) {
 }
 
 // ---------------------------------------------------------------- sealed tokens (stateless)
-// The key comes from LIVE_SEALING_KEY alone: rotating it ends every session and client registration, and rotating the
-// Workday client secret does not touch what is sealed here. No key, no sealing (seal throws, unseal returns null).
+// The key comes from LIVE_SEALING_KEY alone, and rotating the Workday client secret does not touch what is sealed here.
+// No key, no sealing (seal throws, unseal returns null). AI-026: a token is "v2<kid>-<data>", where kid names the root
+// key it was sealed under. Rotating LIVE_SEALING_KEY with the previous value kept as LIVE_SEALING_KEY_OLD keeps every
+// sign-in; rotating it without LIVE_SEALING_KEY_OLD ends every session and client registration (the incident path).
+// A token from before AI-026 has no prefix and opens under either key, so the first rotation signs nobody out either.
 // The issuer (cfg.issuer: the host, plus /t/<connection> for a CONN-003 connection) is part of the derivation, so a token sealed on one host does not open on another even
 // if both were given the same secret (e.g. the Worker and a Vercel copy, which has no session registry).
-function key(cfg, purpose) {
-  if (!cfg.sealKey) throw new Error('LIVE_SEALING_KEY is not set');
-  return Buffer.from(hkdfSync('sha256', cfg.sealKey, 'workday-data-map/live/v2', `${purpose}\n${cfg.issuer || cfg.base}`, 32));
+function key(cfg, purpose, root = cfg.sealKey) {
+  if (!root) throw new Error('LIVE_SEALING_KEY is not set');
+  return Buffer.from(hkdfSync('sha256', root, 'workday-data-map/live/v2', `${purpose}\n${cfg.issuer || cfg.base}`, 32));
 }
+export const SEAL_VERSION = 'v2';
+/** The id of a root sealing key, carried in every token so a rotation can tell keys apart (not secret: a hash). */
+export const sealKeyId = (root) => createHash('sha256').update('workday-data-map/live/kid\n').update(String(root)).digest('hex').slice(0, 8);
 // Sealed into every code, access and refresh token: whether the issuing server had a session registry. A server
 // refuses tokens whose flag differs from its own, so a token can't move to a server that would not check revocation.
 const regFlag = (cfg) => cfg.sessions ? 1 : 0;
@@ -128,18 +140,30 @@ export function seal(cfg, typ, payload, ttl, now = Date.now()) {
   const iv = randomBytes(12);
   const c = createCipheriv('aes-256-gcm', key(cfg, typ), iv);
   const body = Buffer.concat([c.update(JSON.stringify({ ...payload, typ, exp: Math.floor(now / 1000) + ttl }), 'utf8'), c.final()]);
-  return Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
+  // Still one base64url word (Bearer, cookie and form checks accept only [A-Za-z0-9_-]).
+  return `${SEAL_VERSION}${sealKeyId(cfg.sealKey)}-` + Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
 }
-export function unseal(cfg, typ, token, now = Date.now()) {
+function openSealed(cfg, typ, root, data, now) {
   try {
-    const b = Buffer.from(String(token), 'base64url');
+    const b = Buffer.from(data, 'base64url');
     if (b.length < 29) return null;
-    const d = createDecipheriv('aes-256-gcm', key(cfg, typ), b.subarray(0, 12));
+    const d = createDecipheriv('aes-256-gcm', key(cfg, typ, root), b.subarray(0, 12));
     d.setAuthTag(b.subarray(b.length - 16));
     const p = JSON.parse(Buffer.concat([d.update(b.subarray(12, b.length - 16)), d.final()]).toString('utf8'));
     if (p.typ !== typ || !(p.exp > Math.floor(now / 1000))) return null;
     return p;
   } catch { return null; }
+}
+export function unseal(cfg, typ, token, now = Date.now()) {
+  if (!cfg?.sealKey || typeof token !== 'string' || token.length > 16384) return null;
+  const roots = [cfg.sealKey, cfg.sealKeyOld].filter(Boolean);
+  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+  const m = token.match(/^v2([0-9a-f]{8})-([A-Za-z0-9_-]+)$/);
+  const root = m && roots.find((r) => sealKeyId(r) === m[1]);
+  if (root) return openSealed(cfg, typ, root, m[2], now);
+  // Sealed before AI-026 (no key id), or naming a key no longer held: try the whole word under each key; GCM decides.
+  for (const r of roots) { const p = openSealed(cfg, typ, r, token, now); if (p) return p; }   // sealed before AI-026
+  return null;
 }
 
 // ---------------------------------------------------------------- redirect URIs Claude may use
