@@ -13,9 +13,9 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 | Tool | Takes | Returns |
 |---|---|---|
 | `find_object` | `query`, optional `kinds`, `area` | Tables, columns, business processes, operations, security domains and groups whose name matches (exact, then prefix, then contains). Start here to get ids. Business process rows have id `<kb>/<bp_id>` plus `bp_id`; operation rows have the contract `op_id` plus the catalog tool name. |
-| `describe_table` | `table`, `section` = columns (default), relationships_out, relationships_in, domains, operations | Table summary in `subject` plus one section of detail rows |
-| `trace_chain` | `start` = business process (e.g. `Hire`, `Accounting Journal Event`), operation (e.g. `Submit_Project`, `Resource_Management.Submit_Project`) or table id; optional `kb` = hr, psa, finance | Table -> business process -> operation -> security domains rows, one per row of each knowledge base's chain file (HR `bp_op_links.csv`, PSA `psa_chain.csv`, Finance `finance_chain.csv`) |
-| `list_operations_for` | `target` = table id or business process; optional `read_only` | API operations, with how each was linked |
+| `describe_table` | `table`, `section` = columns (default), relationships_out, relationships_in, domains, operations; optional `min_grade` (operations only) | Table summary in `subject` plus one section of detail rows |
+| `trace_chain` | `start` = business process (e.g. `Hire`, `Accounting Journal Event`), operation (e.g. `Submit_Project`, `Resource_Management.Submit_Project`) or table id; optional `kb` = hr, psa, finance, `min_grade` | Table -> business process -> operation -> security domains rows, one per row of each knowledge base's chain file (HR `bp_op_links.csv`, PSA `psa_chain.csv`, Finance `finance_chain.csv`) |
+| `list_operations_for` | `target` = table id or business process; optional `read_only`, `min_grade` | API operations, with how each was linked and its `evidence_grade` |
 | `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance publishes initiating groups and the policy domain only, see below) |
 | `compare_to_target_schema` | `workday_table` or `target_table`, or `mode=unmapped` with `area`; optional `kb` | How Workday tables map to the HR target model and the PSA PostgreSQL schema, the Finance PostgreSQL schema's tables (no Workday table per target table yet), or which catalog tables have no mapping yet |
 
@@ -38,6 +38,15 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
   - `workday_docs`: stated in Workday documentation, as recorded by the knowledge base authors
   - `inferred`: name matching, heuristics or general knowledge. Verify before relying on it.
   A chain row keeps each hop's source in `hops`, the `confidence` of its process-to-operation link and an `evidence_grade` (A: a named process and every hop documented; B: operation link documented, another hop inferred or no process named; C: operation link inferred; D: no operation), by the rule in `kb/kb-contract.md` section 5 (MAP-004). Its `source` is still the weakest hop, for clients that read only `source`; rank by `evidence_grade`.
+- **Evidence grades (AI-018).** `trace_chain`, `list_operations_for` and `describe_table section=operations` return rows best grade first and take `min_grade` (A, B, C or D) to drop rows below it; `total` counts the filtered rows. The rule, computed from each row's hops (`kb/provenance.py` `grade()`, recomputed for every bundle row by `mcp/test/server.test.js`):
+
+  | Grade | Process-to-operation hop (`bp_to_op`) | Other hops |
+  |---|---|---|
+  | A | documented (`workday_docs` or `public_api_directory`) | the row names a process and no hop is `inferred` |
+  | B | documented | another hop is `inferred`, or the row names no process (a table-to-operation link from the operation catalogue) |
+  | C | `inferred` (a name match is never better than C) | any |
+  | D | none: the row stops before an operation | any |
+
 - **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
 - **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.

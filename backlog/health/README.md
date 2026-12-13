@@ -29,6 +29,7 @@ This folder is not in the publish allow-list (`pipeline/publish.json`), so it ne
 | `operations` | a check's query names an operation that is missing from, or not `read_only` in, `data/apis.parquet`; a SOAP check names none; the query type is not WQL, RaaS, SOAP, REST or NativeAudit |
 | `shape` | severity 5 is more than 15% of checks, or a pillar is under 20% (limits read from `governance.json`) |
 | `basis` | a check has no `threshold_basis` (`type`, `citation`, `population`), or a limit in `governance.json` is uncited |
+| `person` | a check has no `output_level` (aggregate, organisation, restricted); its evidence lists people but it is not `restricted`; a restricted check has no `legitimate_reasons` list or no `remediation` with a `contact_role` and the statement that no pay is paused, held or changed on the finding alone (TH-021) |
 | `version` | checks, `dropped` or `retired` differ from the lock without a higher `catalogue_version`, or the lock was not updated |
 
 To change the catalogue:
