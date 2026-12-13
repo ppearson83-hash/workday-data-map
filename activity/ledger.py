@@ -12,6 +12,7 @@ from __future__ import annotations
 import gzip
 import json
 import re
+import sys
 from pathlib import Path
 
 # daily.json item name -> capture key that activity/build.py reads
@@ -24,6 +25,19 @@ LATEST = {"agent_definitions": "allAgentDefinitions", "agent_registrations": "al
 def _read(path: Path) -> list[dict]:
     with gzip.open(path, "rt", encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def _rows(snap: Path, manifest: dict, name: str) -> list[dict] | None:
+    """A source's rows from a snapshot, also when the timeline stored it as a delta (TH-031); None if absent."""
+    f = snap / f"{name}.jsonl.gz"
+    if f.exists():
+        return _read(f)
+    it = next((i for i in manifest.get("items", []) if i.get("name") == name and i.get("delta")), None)
+    if not it:
+        return None
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "timeline"))
+    import tl
+    return [json.loads(line) for line in tl.blob(snap, it).decode("utf-8").splitlines() if line.strip()]
 
 
 def _key(row: dict) -> str:
@@ -62,14 +76,11 @@ def capture_from_store(store: Path) -> dict:
         if not manifest.get("synthetic"):
             cap["synthetic"] = False  # one real snapshot makes the whole store real
         for name, key in EVENTS.items():
-            f = s / f"{name}.jsonl.gz"
-            if f.exists():
-                for r in _read(f):
-                    events[key].setdefault(_key(r), r)
+            for r in _rows(s, manifest, name) or []:
+                events[key].setdefault(_key(r), r)
         for name, key in LATEST.items():
-            f = s / f"{name}.jsonl.gz"
-            if f.exists():
-                rows = _read(f)
+            rows = _rows(s, manifest, name)
+            if rows is not None:
                 cap[key] = {"rows": rows, "snapshot": s.name}
                 if name == "oauth_refresh_tokens":
                     tokens_by_snap.append((_stamp(manifest, s), {_token_key(r): r for r in rows}))
@@ -83,7 +94,9 @@ def capture_from_store(store: Path) -> dict:
                 revoked.append({**seen.pop(k), "revoked_seen_at": at})
         seen.update(toks)
     cap["revokedTokens"] = {"rows": revoked}
-    missing = [n for n in list(EVENTS) + list(LATEST) if not any((s / f"{n}.jsonl.gz").exists() for s in snaps)]
+    present = {it.get("name") for s in snaps for it in json.loads((s / "manifest.json").read_text()).get("items", [])
+               if it.get("delta") or (s / f"{it.get('name')}.jsonl.gz").exists()}
+    missing = [n for n in list(EVENTS) + list(LATEST) if n not in present]
     for n in missing:
         cap["blocked"][n] = "not in any daily snapshot yet (add it to timeline/requests/daily.json)"
     return cap

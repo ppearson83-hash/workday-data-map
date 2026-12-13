@@ -203,7 +203,8 @@
     "health",
     "migration"
    ],
-   "where": "sentOn >= \"{since_date}\""
+   "where": "sentOn >= \"{since_date}\"",
+   "frequency": "hourly"
   },
   {
    "name": "agent_definitions",
@@ -236,7 +237,8 @@
    "feeds": [
     "agents",
     "health"
-   ]
+   ],
+   "frequency": "hourly"
   },
   {
    "source": "companies",
@@ -792,7 +794,8 @@
     "agents",
     "process_maps",
     "health"
-   ]
+   ],
+   "frequency": "hourly"
   },
   {
    "name": "adoption_items",

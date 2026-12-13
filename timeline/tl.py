@@ -23,9 +23,11 @@ SCHEMA = "wdmap-timeline/1"
 # Field aliases that hold personal data. Their values are replaced by "h:<hash>" in every mode.
 PII = re.compile(r"(?i)(^|_)(legal|preferred|first|last|middle|full|given|family)?_?name$|e_?mail|phone|address|birth|"
                  r"national_?id|ssn|social_?security|passport|bank|iban|routing|account_?number|salary|base_?pay|"
-                 r"compensation|gender|ethnic|race|marital|disability|religio|sexual|medical|home_")
+                 r"compensation|gender|ethnic|race|marital|disability|religio|sexual|medical|home_|"
+                 r"employees|workers")  # lists of people on organisation rows (allEmployees on a cost center) carry names
 GLOBAL_VOLATILE = re.compile(r"(?i)^(as_?of|current_?date|today|run_?time|currentOMSVersion)$")  # OMS version: Workday's weekly service update, on every row
 KEY_FIELDS = ("workdayID", "id")
+FREQUENCIES = ("daily", "hourly")
 
 
 def now_utc() -> dt.datetime:
@@ -41,12 +43,20 @@ def h(v) -> str:
 
 
 # ---------------------------------------------------------------- prepare
-def prepare(template: dict, now: dt.datetime) -> dict:
-    since = now - dt.timedelta(hours=template.get("window_hours", 26))
+def prepare(template: dict, now: dt.datetime, frequency: str = "daily") -> dict:
+    """The run's request. A daily run reads every source; an hourly run (TH-031) only the sources marked
+    `"frequency": "hourly"`, over a shorter window (`hourly_window_hours`, 2 by default, so hourly runs overlap)."""
+    if frequency not in FREQUENCIES:
+        raise SystemExit(f"frequency must be one of {FREQUENCIES}")
+    hours = template.get("hourly_window_hours", 2) if frequency == "hourly" else template.get("window_hours", 26)
+    since = now - dt.timedelta(hours=hours)
     month_end = now.date().replace(day=1) - dt.timedelta(days=1)
     subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d"),
             "{until_date}": now.strftime("%Y-%m-%d"), "{prev_month_end}": month_end.isoformat()}
     out = json.loads(json.dumps(template))
+    out["frequency"] = frequency
+    if frequency == "hourly":
+        out["items"] = [it for it in out["items"] if it.get("frequency") == "hourly"]
     # monthly sources carry days_of_month: they are read only on those days
     out["items"] = [it for it in out["items"] if now.day in it.get("days_of_month", range(1, 32))]
     # per-account sources need account ids from this run's sign-ons, so they wait for `expand` after the first pass
@@ -201,6 +211,7 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expand
             entry["fields"] = sorted(f.get("alias") for f in json.loads(fields.read_text()) if f.get("alias"))
         items.append(entry)
     m = {"schema": SCHEMA, "captured_at": iso(now_utc()), "window": template.get("window"),
+         "frequency": template.get("frequency", "daily"),
          "read_only": bm.get("read_only"), "calls": bm.get("calls"), "items": items}
     (snap / "manifest.json").write_text(json.dumps(m, indent=1))
     return m
@@ -213,8 +224,8 @@ def verify(snap: Path) -> dict:
         raise SystemExit(f"{snap}: not a timeline snapshot")
     for it in m["items"]:
         if it.get("file"):
-            blob = gzip.open(snap / it["file"]).read()
-            if hashlib.sha256(blob).hexdigest() != it["sha256"] or blob.count(b"\n") != it["rows"]:
+            data = blob(snap, it)
+            if hashlib.sha256(data).hexdigest() != it["sha256"] or data.count(b"\n") != it["rows"]:
                 raise SystemExit(f"{snap}: {it['file']} does not match its manifest")
     return m
 
@@ -288,11 +299,104 @@ def trusted_run(r: dict, repo: str) -> bool:
 
 
 # ---------------------------------------------------------------- diff
+def blob(snap: Path, item: dict) -> bytes:
+    """A source's rows as written by reduce, whether kept whole or as a delta against its week's base (TH-031)."""
+    path = snap / item["file"]
+    if path.exists():
+        return gzip.open(path).read()
+    d = item.get("delta")
+    if not d:
+        raise FileNotFoundError(path)
+    base = snap.parent / d["base"]
+    bm = json.loads((base / "manifest.json").read_text())
+    base_lines = blob(base, next(i for i in bm["items"] if i["name"] == item["name"])).split(b"\n")
+    with gzip.open(snap / d["file"], "rt", encoding="utf-8") as f:
+        ops = json.load(f)
+    out = b"\n".join(base_lines[x] if isinstance(x, int) else x.encode("utf-8") for x in ops)
+    if hashlib.sha256(out).hexdigest() != item["sha256"]:
+        raise SystemExit(f"{snap.name}: {item['name']} does not rebuild from its delta")
+    return out
+
+
 def load(snap: Path, item: dict) -> dict[str, dict]:
     if not item.get("file"):
         return {}
-    with gzip.open(snap / item["file"], "rt", encoding="utf-8") as f:
-        return {_key(r): r for r in map(json.loads, f)}
+    return {_key(r): r for r in map(json.loads, filter(None, blob(snap, item).decode("utf-8").split("\n")))}
+
+
+# ---------------------------------------------------------------- storage: weekly bases, deltas, retention (TH-031)
+def _week(name: str) -> tuple:
+    d = dt.datetime.strptime(name[:8], "%Y%m%d").date()
+    return tuple(d.isocalendar()[:2])
+
+
+def compact(store: Path, min_saving: float = 0.5) -> dict:
+    """Store each source of a snapshot as a line delta against the same source in its ISO week's first daily snapshot
+    (the base, kept whole) when that saves at least `min_saving` of the file. Readers go through blob()/load(), so
+    nothing else changes. Returns {"sources": n compacted, "saved": bytes}."""
+    snaps = snapshots(store)
+    bases: dict = {}
+    done = saved = 0
+    for s in snaps:
+        m = json.loads((s / "manifest.json").read_text())
+        wk = _week(s.name)
+        if wk not in bases and m.get("frequency", "daily") == "daily" and not any(it.get("delta") for it in m["items"]):
+            bases[wk] = (s, m)
+            continue
+        base = bases.get(wk)
+        if not base or base[0] == s:
+            continue
+        bitems = {it["name"]: it for it in base[1]["items"]}
+        changed = False
+        for it in m["items"]:
+            b = bitems.get(it["name"])
+            path = s / it["file"] if it.get("file") else None
+            if it.get("delta") or not b or not b.get("file") or b.get("delta") or not path or not path.exists():
+                continue
+            mine = gzip.open(path).read()
+            index = {}
+            for i, line in enumerate(blob(base[0], b).split(b"\n")):
+                index.setdefault(line, i)
+            ops = [index.get(line, line.decode("utf-8")) for line in mine.split(b"\n")]
+            raw = json.dumps(ops, separators=(",", ":")).encode()
+            packed = gzip.compress(raw, mtime=0)
+            if len(packed) > (1 - min_saving) * path.stat().st_size:
+                continue
+            dfile = it["file"] + ".delta.json.gz"
+            (s / dfile).write_bytes(packed)
+            it["delta"] = {"base": base[0].name, "file": dfile}
+            if blob(s, it) != mine:  # never drop a file that does not rebuild byte for byte
+                (s / dfile).unlink(); it.pop("delta")
+                continue
+            saved += path.stat().st_size - len(packed)
+            path.unlink()
+            done += 1
+            changed = True
+        if changed:
+            (s / "manifest.json").write_text(json.dumps(m, indent=1))
+    return {"sources": done, "saved": saved}
+
+
+def retain(store: Path, today: dt.date | None = None, daily_days: int = 90, hourly_days: int = 14) -> list[str]:
+    """Keep every daily snapshot for `daily_days`, then the first of each ISO week (a delta base); hourly snapshots
+    for `hourly_days`. The change ledger is never pruned. Returns the snapshot names removed."""
+    today = today or now_utc().date()
+    gone = []
+    kept_weeks = set()
+    for s in snapshots(store):
+        m = json.loads((s / "manifest.json").read_text())
+        day = dt.datetime.strptime(s.name[:8], "%Y%m%d").date()
+        age = (today - day).days
+        if m.get("frequency", "daily") == "hourly":
+            if age > hourly_days:
+                shutil.rmtree(s); gone.append(s.name)
+            continue
+        wk = _week(s.name)
+        first = wk not in kept_weeks
+        kept_weeks.add(wk)
+        if age > daily_days and not first:
+            shutil.rmtree(s); gone.append(s.name)
+    return gone
 
 
 def label(row: dict, item: dict | None = None) -> str:
@@ -304,11 +408,12 @@ def label(row: dict, item: dict | None = None) -> str:
     return _key(row)
 
 
-def diff_items(old: dict, new: dict, item: dict, skip: set = frozenset()) -> list[dict]:
+def diff_items(old: dict, new: dict, item: dict, skip: set = frozenset(), seen: set = frozenset()) -> list[dict]:
     vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
     out = []
-    if item.get("mode") == "events":
-        return [{"op": "event", "key": k, "label": label(new[k], item), "row": new[k]} for k in sorted(new.keys() - old.keys())]
+    if item.get("mode") == "events":  # windows overlap (26 hours a day): an event already in any earlier ledger is not repeated
+        return [{"op": "event", "key": k, "label": label(new[k], item), "row": new[k]}
+                for k in sorted(new.keys() - old.keys() - seen)]
     for k in sorted(new.keys() - old.keys()):
         out.append({"op": "added", "key": k, "label": label(new[k], item)})
     for k in sorted(old.keys() - new.keys()):
@@ -334,6 +439,7 @@ def diff_store(store: Path) -> dict:
     timeline = {"schema": SCHEMA, "built_at": iso(now_utc()), "snapshots": [], "pairs": []}
     prev_m = None
     last_ok: dict = {}  # source -> (snapshot, manifest item) of its newest successful capture so far
+    seen: dict = {}  # events source -> keys already written as events by an earlier ledger (TH-030: no duplicates)
     for i, s in enumerate(snaps):
         m = json.loads((s / "manifest.json").read_text())
         timeline["snapshots"].append({"id": s.name, "captured_at": m["captured_at"], "window": m.get("window"),
@@ -364,7 +470,7 @@ def diff_store(store: Path) -> dict:
                     continue
                 skip = (set(p.get("partial_fields", [])) | set(it.get("partial_fields", []))
                         | set(p.get("health_fields", [])) | set(it.get("health_fields", [])))
-                for c in diff_items(load(base_snap, p), load(s, it), it, skip):
+                for c in diff_items(load(base_snap, p), load(s, it), it, skip, seen.get(it["name"], set())):
                     lines.append({**base, **c})
                 if p.get("fields") and it.get("fields") and p["fields"] != it["fields"]:
                     lines.append({**base, "op": "schema", "added_fields": sorted(set(it["fields"]) - set(p["fields"])),
@@ -375,6 +481,8 @@ def diff_store(store: Path) -> dict:
         counts: dict = {}
         top = []
         for x in map(json.loads, lf.read_text().splitlines()):
+            if x["op"] == "event":
+                seen.setdefault(x["source"], set()).add(x["key"])
             c = counts.setdefault(x["domain"], {}).setdefault(x["source"], {})
             c[x["op"]] = c.get(x["op"], 0) + 1
             if x["op"] in ("added", "removed", "changed", "schema") and len(top) < 200:
@@ -437,6 +545,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--now")
+    p.add_argument("--frequency", default="daily", choices=FREQUENCIES)
     p = sub.add_parser("reduce"); p.add_argument("template"); p.add_argument("bulk"); p.add_argument("snap")
     p.add_argument("--more", nargs="*", default=[]); p.add_argument("--expanded")
     p = sub.add_parser("expand"); p.add_argument("request"); p.add_argument("bulk"); p.add_argument("out")
@@ -444,12 +553,13 @@ def main(argv=None):
     p = sub.add_parser("ingest"); p.add_argument("store"); p.add_argument("--key", required=True)
     p.add_argument("--repo", default=os.environ.get("REPO", "ppearson83-hash/workday-data-map")); p.add_argument("--keep", action="store_true")
     p = sub.add_parser("diff"); p.add_argument("store")
+    p = sub.add_parser("store"); p.add_argument("store"); p.add_argument("--today")
     p = sub.add_parser("atlas-points"); p.add_argument("snap"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--run")
     p = sub.add_parser("atlas-push"); p.add_argument("points"); p.add_argument("--url", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "prepare":
         now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
-        Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now), indent=1))
+        Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now, a.frequency), indent=1))
     elif a.cmd == "reduce":
         m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap), [Path(x) for x in a.more],
                    json.loads(Path(a.expanded).read_text()) if a.expanded and Path(a.expanded).exists() else None)
@@ -467,6 +577,16 @@ def main(argv=None):
     elif a.cmd == "diff":
         t = diff_store(Path(a.store))
         print(f"{len(t['snapshots'])} snapshots, {len(t['pairs'])} compared pairs")
+        import bp_versions, finance_drift  # TH-028, TH-029: read the ledger just written, in the same daily run
+        pm = bp_versions.build(a.store)
+        print(f"process maps: {len(pm['stale_maps'])} stale")
+        fd = finance_drift.build(a.store, finance_drift.load_value_maps(a.store), finance_drift.load_bc_counts(a.store))
+        print(f"finance drift: {sum(d['status'] == 'red' for d in fd['value_map_delta'])} value maps with unmapped ids")
+    elif a.cmd == "store":  # TH-031: compact to weekly bases + deltas, then apply retention
+        today = dt.date.fromisoformat(a.today) if a.today else None
+        gone = retain(Path(a.store), today)
+        c = compact(Path(a.store))
+        print(f"removed {len(gone)} snapshots past retention; {c['sources']} sources stored as deltas, {c['saved'] // 1_000_000} MB saved")
     elif a.cmd == "atlas-points":
         pts = atlas_points(Path(a.snap), json.loads(Path(a.template).read_text()), a.run)
         Path(a.out).write_text(json.dumps(pts))

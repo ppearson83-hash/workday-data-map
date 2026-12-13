@@ -17,6 +17,7 @@ whose status changed between the last run before it and the release run.
 
 Private: the store holds tenant data; only statuses, scores and counts go into the trend (SEC-003).
 """
+from pathlib import Path
 import glob, gzip, hashlib, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +91,12 @@ def adapt(snap_dir, out_store, req=None, settings_from=None, packs=None):
                 or r.get("mode") == "events" or not it.get("file")):
             continue
         path = os.path.join(snap_dir, it["file"])
+        if not os.path.exists(path) and it.get("delta"):  # TH-031: rebuilt from the week's base into the temp store
+            import tl
+            path = os.path.join(out_store, "rebuilt", stamp, it["file"])
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with gzip.open(path, "wb") as g:
+                g.write(tl.blob(Path(snap_dir), it))
         fields, n, sha = _present_fields(path)
         if n and "workdayID" not in fields:
             continue
