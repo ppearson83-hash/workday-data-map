@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[1] / "timeline"))  # tl.blob reads delta snapshots (TH-031)
+
 # daily.json item name -> capture key that activity/build.py reads
 EVENTS = {"sign_ons": "allSystemAccountSignons", "user_activity": "userActivity", "audit_trail": "auditTrail",
           "bp_events": "businessProcessTransactions"}
@@ -35,7 +37,6 @@ def _rows(snap: Path, manifest: dict, name: str) -> list[dict] | None:
     it = next((i for i in manifest.get("items", []) if i.get("name") == name and i.get("delta")), None)
     if not it:
         return None
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "timeline"))
     import tl
     return [json.loads(line) for line in tl.blob(snap, it).decode("utf-8").splitlines() if line.strip()]
 

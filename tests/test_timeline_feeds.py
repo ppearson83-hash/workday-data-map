@@ -160,3 +160,76 @@ def test_activity_and_usage_read_delta_snapshots(tmp_path):
     tl.compact(tmp_path, min_saving=0.0)
     after = act.capture_from_store(tmp_path)
     assert json.dumps(before, sort_keys=True) == json.dumps(after, sort_keys=True)
+
+
+# ------------------------------------------------------------------ hourly snapshots beside daily ones (review)
+def _with_hourly(tmp_path):
+    _snap(tmp_path, "20301202T0530_run1", {"cost_centers": ("finance_setup", "full", [cc("100")])})
+    _snap(tmp_path, "20301203T0530_run2", {"cost_centers": ("finance_setup", "full", [cc("100"), cc("300")])})
+    _snap(tmp_path, "20301203T1347_run3", {"sign_ons": ("activity", "events", [{"workdayID": "so1"}])}, frequency="hourly")
+    tl.diff_store(tmp_path)
+
+
+def test_finance_drift_uses_the_newest_snapshot_that_read_the_source(tmp_path):
+    _with_hourly(tmp_path)
+    out = finance_drift.build(tmp_path, [{"name": "cc", "source": "cost_centers", "values": {"100": "A"}}])
+    d = out["value_map_delta"][0]
+    assert d["status"] == "red" and d["snapshot"] == "20301203T0530_run2" and d["unmapped"][0]["id"] == "300"
+    assert {r["snapshot"] for r in out["reconciliation"]} == {"20301202T0530_run1", "20301203T0530_run2"}
+
+
+def test_first_seen_survives_a_snapshot_removed_by_retention(tmp_path):
+    _with_hourly(tmp_path)
+    import shutil
+    shutil.rmtree(tmp_path / "daily/snapshots/20301202T0530_run1")
+    out = finance_drift.build(tmp_path, [{"name": "cc", "source": "cost_centers", "values": {}}])
+    assert {u["id"]: u["new_since"] for u in out["value_map_delta"][0]["unmapped"]} == {"100": None, "300": "2030-12-03"}
+
+
+def test_health_trend_skips_hourly_snapshots(tmp_path, monkeypatch):
+    _with_hourly(tmp_path)
+    import health_trend
+    seen = []
+    monkeypatch.setattr(health_trend, "adapt", lambda snap_dir, *a, **k: seen.append(Path(snap_dir).name) or 0)
+    monkeypatch.setattr(health_trend, "settings_store", lambda store: None)
+    try:
+        health_trend.score_all(str(tmp_path))
+    except Exception:
+        pass  # scoring an empty store is not the point; which snapshots were read is
+    assert "20301203T1347_run3" not in seen and seen
+
+
+def test_retention_never_removes_a_base_still_in_use(tmp_path):
+    rows = {"cost_centers": ("finance_setup", "full", [cc(str(i)) for i in range(400)])}
+    more = {"cost_centers": ("finance_setup", "full", [cc(str(i)) for i in range(401)])}
+    _snap(tmp_path, "20300107T0530_run2", rows)   # Monday: the week's base
+    _snap(tmp_path, "20300108T0530_run3", more)
+    assert tl.compact(tmp_path)["sources"] == 1
+    _snap(tmp_path, "20300106T0530_run1", rows)   # ingested late, earlier in the same ISO week (a Sunday: other week)
+    _snap(tmp_path, "20300107T0100_run0", rows)   # ingested late, now the week's first snapshot
+    tl.retain(tmp_path, today=dt.date(2030, 6, 1))
+    left = {s.name for s in tl.snapshots(tmp_path)}
+    assert "20300107T0530_run2" in left
+    s = tmp_path / "daily/snapshots/20300108T0530_run3"
+    if s.exists():
+        tl.verify(s)
+
+
+def test_compact_tries_each_source_once(tmp_path):
+    synthetic.build(tmp_path, days=3)
+    tl.compact(tmp_path, min_saving=0.99)  # nothing saves 99%: every source is tried and marked
+    marked = [it for s in tl.snapshots(tmp_path)[1:] for it in json.loads((s / "manifest.json").read_text())["items"]
+              if it.get("file")]
+    assert marked and all(it.get("delta_checked") for it in marked)
+
+
+def test_page_folds_hourly_pairs_into_the_next_daily_pair():
+    import subprocess
+    js = ("import {dailyPairs} from './timeline/render.mjs';"
+          "const p=[{to:'a',frequency:'daily',counts:{activity:{sign_ons:{event:2}}}},"
+          "{to:'h1',frequency:'hourly',counts:{activity:{sign_ons:{event:3}}}},"
+          "{to:'b',frequency:'daily',counts:{activity:{sign_ons:{event:1}}}},"
+          "{to:'h2',frequency:'hourly',counts:{activity:{sign_ons:{event:4}}}}];"
+          "console.log(JSON.stringify(dailyPairs(p).map(x=>[x.to,x.counts.activity.sign_ons.event])))")
+    out = subprocess.run(["node", "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [["a", 2], ["b", 4], ["h2", 4]]

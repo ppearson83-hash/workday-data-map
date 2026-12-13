@@ -2,11 +2,14 @@
 """Tenant timeline (TH-024): daily snapshots of tenant data and configuration, a change ledger, and a summary
 that every other module reads. Stdlib only, so it runs in GitHub Actions without installs.
 
-  prepare  <template.json> <out.json> [--now ISO]     fill {since} {until} {since_date} for this run's window
+  prepare  <template.json> <out.json> [--now ISO] [--frequency daily|hourly]
+                                                      fill {since} {until} {since_date}; hourly keeps only hourly sources
   reduce   <template.json> <bulk_out> <snap_dir>      bulk.py output -> one sorted, minimised file per source
   unseal   <sealed.cms> <key.pem> <snap_dir>          decrypt a sealed snapshot (see seal.sh) and verify it
   ingest   <store> --key <key.pem> [--keep]           pull new tenant-daily artifacts into <store>/daily/snapshots
-  diff     <store>                                    ledger for every new pair of snapshots, then timeline.json
+  diff     <store>                                    ledger for every new pair of snapshots, timeline.json, process
+                                                      maps (bp_versions.py) and finance drift (finance_drift.py)
+  store    <store> [--today D]                        retention, then weekly-base deltas (TH-031)
   atlas-points <snap_dir> <template.json> <out.json> [--run ID]   counts per source for the Tenant Atlas history (AI-040)
   atlas-push   <points.json> --url URL                 POST them, signed with ATLAS_INGEST_KEY from the environment
 
@@ -304,9 +307,13 @@ def blob(snap: Path, item: dict) -> bytes:
     path = snap / item["file"]
     if path.exists():
         return gzip.open(path).read()
-    d = item.get("delta")
-    if not d:
+    if not item.get("delta"):
         raise FileNotFoundError(path)
+    return _from_delta(snap, item)
+
+
+def _from_delta(snap: Path, item: dict) -> bytes:
+    d = item["delta"]
     base = snap.parent / d["base"]
     bm = json.loads((base / "manifest.json").read_text())
     base_lines = blob(base, next(i for i in bm["items"] if i["name"] == item["name"])).split(b"\n")
@@ -351,8 +358,11 @@ def compact(store: Path, min_saving: float = 0.5) -> dict:
         for it in m["items"]:
             b = bitems.get(it["name"])
             path = s / it["file"] if it.get("file") else None
-            if it.get("delta") or not b or not b.get("file") or b.get("delta") or not path or not path.exists():
+            if (it.get("delta") or it.get("delta_checked") or not b or not b.get("file") or b.get("delta")
+                    or not path or not path.exists()):
                 continue
+            it["delta_checked"] = True  # tried once: a source that did not save enough is not re-read every run
+            changed = True
             mine = gzip.open(path).read()
             index = {}
             for i, line in enumerate(blob(base[0], b).split(b"\n")):
@@ -365,7 +375,11 @@ def compact(store: Path, min_saving: float = 0.5) -> dict:
             dfile = it["file"] + ".delta.json.gz"
             (s / dfile).write_bytes(packed)
             it["delta"] = {"base": base[0].name, "file": dfile}
-            if blob(s, it) != mine:  # never drop a file that does not rebuild byte for byte
+            try:
+                ok = _from_delta(s, it) == mine  # from the delta alone: never drop a file that does not rebuild
+            except SystemExit:
+                ok = False
+            if not ok:
                 (s / dfile).unlink(); it.pop("delta")
                 continue
             saved += path.stat().st_size - len(packed)
@@ -383,10 +397,17 @@ def retain(store: Path, today: dt.date | None = None, daily_days: int = 90, hour
     today = today or now_utc().date()
     gone = []
     kept_weeks = set()
-    for s in snapshots(store):
-        m = json.loads((s / "manifest.json").read_text())
+    snaps = snapshots(store)
+    manifests = {s.name: json.loads((s / "manifest.json").read_text()) for s in snaps}
+    keep_base = {it["delta"]["base"] for m in manifests.values() for it in m["items"] if it.get("delta")}
+    for s in snaps:
+        m = manifests[s.name]
         day = dt.datetime.strptime(s.name[:8], "%Y%m%d").date()
         age = (today - day).days
+        if s.name in keep_base:  # a snapshot another one is stored against is never removed before it
+            if m.get("frequency", "daily") == "daily":
+                kept_weeks.add(_week(s.name))
+            continue
         if m.get("frequency", "daily") == "hourly":
             if age > hourly_days:
                 shutil.rmtree(s); gone.append(s.name)
@@ -443,6 +464,7 @@ def diff_store(store: Path) -> dict:
     for i, s in enumerate(snaps):
         m = json.loads((s / "manifest.json").read_text())
         timeline["snapshots"].append({"id": s.name, "captured_at": m["captured_at"], "window": m.get("window"),
+                                      "frequency": m.get("frequency", "daily"),
                                       "sources": {it["name"]: {"status": it["status"], "rows": it.get("rows"),
                                                                "domain": it["domain"]} for it in m["items"]}})
         if i == 0:
@@ -488,7 +510,8 @@ def diff_store(store: Path) -> dict:
             if x["op"] in ("added", "removed", "changed", "schema") and len(top) < 200:
                 top.append({k: x.get(k) for k in ("source", "domain", "op", "key", "label", "added_fields", "removed_fields")}
                            | ({"fields": [f["field"] for f in x["fields"]]} if x.get("fields") else {}))
-        timeline["pairs"].append({"from": prev.name, "to": s.name, "at": m["captured_at"], "counts": counts, "changes": top})
+        timeline["pairs"].append({"from": prev.name, "to": s.name, "at": m["captured_at"], "counts": counts, "changes": top,
+                                  "frequency": m.get("frequency", "daily")})
         prev_m = m
         last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] in ("ok", "partial")})
     (store / "daily" / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))

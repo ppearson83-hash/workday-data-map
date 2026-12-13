@@ -13,7 +13,7 @@
 - **Release diff.** For each release run after the first, the checks whose status changed between the last run before
   the release and the release run itself.
 """
-import collections, gzip, json, os
+import collections, gzip, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -31,6 +31,21 @@ def release_only(catalogue=None):
     return sorted(c["id"] for c in catalogue["checks"] if str(c.get("frequency", "")).strip().lower() == RELEASE_FREQUENCY)
 
 
+def _first_lines(snap_dir, it, limit):
+    """The first rows of a snapshot source, also when the timeline stored it as a delta against its week's base
+    (TH-031: the file is then gone and tl.blob rebuilds it)."""
+    path = os.path.join(snap_dir, it["file"])
+    if os.path.exists(path):
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return [line for _, line in zip(range(limit), f)]
+    if not it.get("delta"):
+        return []
+    sys.path.append(os.path.join(ROOT, "timeline"))
+    import tl
+    from pathlib import Path
+    return tl.blob(Path(snap_dir), it).decode("utf-8").splitlines()[:limit]
+
+
 def service_version(snap_dir):
     """The tenant's Workday service version in a daily snapshot, or None when no row carries it."""
     with open(os.path.join(snap_dir, "manifest.json"), encoding="utf-8") as f:
@@ -39,14 +54,11 @@ def service_version(snap_dir):
     for it in man.get("items", []):
         if it.get("status") != "ok" or it.get("mode") != "full" or not it.get("file"):
             continue
-        with gzip.open(os.path.join(snap_dir, it["file"]), "rt", encoding="utf-8") as f:
-            for n, line in enumerate(f):
-                if n >= ROWS_READ:
-                    break
-                v = json.loads(line).get(VERSION_FIELD)
-                v = v.get("descriptor") if isinstance(v, dict) else v
-                if isinstance(v, str) and v and not v.startswith("h:"):
-                    seen[v] += 1
+        for line in _first_lines(snap_dir, it, ROWS_READ):
+            v = json.loads(line).get(VERSION_FIELD)
+            v = v.get("descriptor") if isinstance(v, dict) else v
+            if isinstance(v, str) and v and not v.startswith("h:"):
+                seen[v] += 1
     return seen.most_common(1)[0][0] if seen else None
 
 

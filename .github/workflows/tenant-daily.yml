@@ -20,7 +20,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: tenant-daily
+  # Hourly and daily runs queue separately: GitHub drops a pending run when a newer one queues in the same group,
+  # so a slow hourly run must never cost the day's snapshot.
+  group: tenant-daily-${{ inputs.frequency || (github.event.schedule == '47 * * * *' && 'hourly') || 'daily' }}
   cancel-in-progress: false
 env:
   FREQUENCY: ${{ inputs.frequency || (github.event.schedule == '47 * * * *' && 'hourly') || 'daily' }}

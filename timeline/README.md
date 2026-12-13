@@ -114,7 +114,12 @@ ledger however often the windows overlap (TH-030).
 ISO week; hourly snapshots for 14 days; the ledger is never pruned) and stores each source of a snapshot as a line
 delta against its week's first daily snapshot when that saves half the file. Readers go through `tl.blob()` /
 `tl.load()`, which rebuild and check the sha256. On the demo store (22 snapshots) this took 406 MB to 178 MB with
-identical health scores, which puts 90 days at roughly 750 MB.
+identical health scores, which puts 90 days of dailies at roughly 750 MB; an hourly snapshot is about 8 KB
+(14 days of them, about 3 MB). Hourly snapshots are left out of the health trend and of the page's daily charts:
+their event counts fold into the next daily pair.
+
+Since 2026-12-13 lists of people on organisation rows (`allEmployees`, `...Workers` fields on companies and cost
+centers) are hashed like other personal fields, so the first diff after that shows every such row as changed once.
 
 ## Running it
 

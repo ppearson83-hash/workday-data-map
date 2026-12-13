@@ -38,13 +38,34 @@ def _manifest(snap):
     return json.loads((snap / "manifest.json").read_text())
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+_CACHE = {}
+
+
 def _rows(snap, name):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    """A source's rows in one snapshot, or None when the snapshot is gone, lacks the source or it failed."""
     import tl
-    it = next((i for i in _manifest(snap)["items"] if i["name"] == name), None)
-    if not it or it.get("status") not in ("ok", "partial"):
-        return None
-    return list(tl.load(snap, it).values())
+    key = (str(snap), name)
+    if key not in _CACHE:
+        try:
+            it = next((i for i in _manifest(snap)["items"] if i["name"] == name), None)
+            ok = it and it.get("status") in ("ok", "partial")
+            _CACHE[key] = list(tl.load(snap, it).values()) if ok else None
+        except (OSError, ValueError, SystemExit):
+            _CACHE[key] = None
+    return _CACHE[key]
+
+
+def newest_with(snaps, source):
+    """Hourly runs hold only event sources: compare a map with the newest snapshot that read its source."""
+    for snap in reversed(snaps):
+        try:
+            it = next((i for i in _manifest(snap)["items"] if i["name"] == source), None)
+        except OSError:
+            continue
+        if it and it.get("status") in ("ok", "partial"):
+            return snap
+    return None
 
 
 def _ledger(store):
@@ -56,33 +77,38 @@ def _ledger(store):
                 yield x
 
 
-def first_seen(store, source, key_field):
-    """{reference id: snapshot date it was first added} from the ledger's added rows, read back from the snapshot."""
+def first_seen(store, source, key_field, wanted, rows_now):
+    """{reference id: day it was first added} for the ids in `wanted`, from the ledger's added rows. The ledger row
+    carries the Workday key; the reference id comes from the newest rows, else from the snapshot it was added in
+    (skipped when retention removed that snapshot)."""
+    by_key = {str(r.get("workdayID") or r.get("id")): str(r.get(key_field)) for r in rows_now}
     seen = {}
     store = Path(store)
     for x in _ledger(store):
         if x["source"] != source or x["op"] != "added":
             continue
-        rows = _rows(store / "daily" / "snapshots" / x["to"], source) or []
-        for r in rows:
-            if r.get("workdayID") == x["key"] or r.get("id") == x["key"]:
-                ref = r.get(key_field)
-                if ref is not None:
-                    seen.setdefault(str(ref), x["at"][:10])
+        ref = by_key.get(str(x["key"]))
+        if ref is None:
+            for r in _rows(store / "daily" / "snapshots" / x["to"], source) or []:
+                if str(r.get("workdayID") or r.get("id")) == str(x["key"]):
+                    ref = str(r.get(key_field))
+        if ref in wanted:
+            seen.setdefault(ref, x["at"][:10])
     return seen
 
 
-def value_map_delta(store, vmap, snap):
+def value_map_delta(store, vmap, snaps):
     source = vmap["source"]
     key = vmap.get("key") or DEFAULT_KEY.get(source, REF_KEY)
-    rows = _rows(snap, source)
+    snap = newest_with(snaps, source)
+    rows = _rows(snap, source) if snap else None
     if rows is None:
         return {"name": vmap["name"], "source": source, "status": "not_compared",
-                "why": "source missing or failed in the newest snapshot"}
+                "why": "no snapshot read this source"}
     have = {str(r[key]) for r in rows if r.get(key) not in (None, "")}
     mapped = {str(k) for k in vmap.get("values", {})}
     unmapped = sorted(have - mapped)
-    seen = first_seen(store, source, key) if unmapped else {}
+    seen = first_seen(store, source, key, set(unmapped), rows) if unmapped else {}
     return {"name": vmap["name"], "source": source, "key": key, "snapshot": snap.name, "status": "red" if unmapped else "green",
             "unmapped": [{"id": u, "new_since": seen.get(u)} for u in unmapped],
             "orphaned": sorted(mapped - have), "mapped": len(have & mapped), "in_workday": len(have)}
@@ -92,6 +118,8 @@ def reconciliation(store, bc_counts):
     out = []
     for snap in _snapshots(store):
         m = _manifest(snap)
+        if m.get("frequency", "daily") != "daily":
+            continue
         day = m["captured_at"][:10]
         bc = (bc_counts or {}).get(day, {})
         for it in m["items"]:
@@ -114,11 +142,12 @@ def changes_per_day(store):
 
 
 def build(store, value_maps=(), bc_counts=None):
+    _CACHE.clear()
     snaps = _snapshots(store)
     out = {"schema": "finance-drift/1", "value_map_delta": [], "reconciliation": reconciliation(store, bc_counts),
            "changes_per_day": changes_per_day(store)}
     if snaps:
-        out["value_map_delta"] = [value_map_delta(store, vm, snaps[-1]) for vm in value_maps]
+        out["value_map_delta"] = [value_map_delta(store, vm, snaps) for vm in value_maps]
     daily = Path(store) / "daily"
     daily.mkdir(parents=True, exist_ok=True)
     (daily / "finance_drift.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))

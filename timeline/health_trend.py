@@ -151,6 +151,10 @@ def score_all(store, build=None):
         if snap_dir.endswith(".part"):
             continue
         stamp = os.path.basename(snap_dir)
+        with open(os.path.join(snap_dir, "manifest.json")) as f:
+            if json.load(f).get("frequency", "daily") != "daily":
+                continue  # TH-031: hourly runs hold event sources only; the trend is one point per daily snapshot
+        # rebuilt delta files land in this local temp store and are deleted with it, like the links before
         version, env = release.service_version(snap_dir), release.environment(snap_dir)
         base = {"snapshot": stamp, "as_of": _as_of(stamp), "service_version": version, "environment": env}
         with tempfile.TemporaryDirectory(prefix="tl-health-") as hs:  # local disk: the private store may not take links

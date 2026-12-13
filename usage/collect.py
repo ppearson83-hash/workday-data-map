@@ -18,6 +18,8 @@ import json
 import re
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[1] / "timeline"))  # tl.blob reads delta snapshots (TH-031)
+
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccountSignons", "WQLRaaSUsage_Daily",
           "countOfAllAgentSessionsByDay", "workdayUsageMetrics", "PCCActivityMonthlyTotalAPICount", "indexedReportRunHistory"}
@@ -108,7 +110,6 @@ def read_dir(d: Path) -> dict[str, list[dict]]:
         merged = out.setdefault(alias, {})
         for f in files:
             if not (d / f).exists() and it.get("delta"):  # a timeline snapshot stored as a delta (TH-031)
-                sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "timeline"))
                 import tl
                 lines = [x for x in tl.blob(d, it).split(b"\n") if x]
             else:
