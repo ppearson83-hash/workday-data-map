@@ -5,9 +5,12 @@
 * A value planted in each kind of store (projection, history, a table added later, a table that hangs off a store,
   an embedding, events as subject, actor and named in the payload, sod_audit, read_log, a process and its tasks) is in
   the export; every table a whole-database search finds the value in is a store of the export.
-* my_data() is the signed-in person's own record only, never through an agent, and writes nothing.
+* my_data() is the signed-in person's own record only, never through an agent, and writes nothing. It is read with
+  the person's own rights: a draft merit line and an open termination about them, which the row rules hide from
+  them, are not in it, and they are in the officer's export.
   core_subject_export(person) is a privacy officer's, as a person, never an agent; it logs the four class reads and
   writes person.data_exported.
+* A "names" entry never carries another person's id or a classed value under keys.
 Seed as in test_person_erasure.py: person 5 is a privacy officer, 7 an HR partner, 18 manages team 18.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_subject_export.py -q
 """
@@ -21,6 +24,7 @@ from test_hire_and_change_job import Hr, pid, emp, uid, next_month
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 PRIV, HRP, SUBJECT, OTHER, STAFF, LEFT = 5, 7, 46, 45, 47, 48
 TOKEN = 'Qzvxexporttoken'
+HIDDEN = 'Qzvxhiddentoken'
 TAG = uuid.uuid4().hex[:8]
 
 
@@ -209,10 +213,15 @@ def test_my_data_is_only_ones_own_never_an_agents_and_writes_nothing(w):
     assert r.returncode and 'only a privacy officer' in r.stderr
     r = w.as_(HRP, f"select core_subject_export('{pid(SUBJECT)}');")
     assert r.returncode and 'only a privacy officer' in r.stderr
-    # On one's own id it is my_data.
-    own = json.loads(w.ok(SUBJECT, f"select core_subject_export('{pid(SUBJECT)}');"))
-    assert own['subject_person_id'] == pid(SUBJECT) and 'exported_by' not in own
+    # Nobody produces the full document of their own record, a privacy officer included: it would show them what
+    # the row rules hide from its subject.
+    for n in (SUBJECT, PRIV):
+        r = w.as_(n, f"select core_subject_export('{pid(n)}');")
+        assert r.returncode and 'your own data is my_data()' in r.stderr
     assert w.val("select (select count(*) from read_log) || '/' || (select count(*) from event_log)") == before
+    # It reads with the person's rights. As the owner (or from a definer function) it shows nothing.
+    r = w.sql(f"""begin; set local request.jwt.claims = '{{"sub": "{auth}"}}'; select my_data(); commit;""", check=False)
+    assert r.returncode and 'under row security' in r.stderr
     # Never through an agent, not even the person's own.
     for q in ("select my_data();", f"select core_subject_export('{pid(SUBJECT)}');"):
         r = w.session(pid(SUBJECT), q, agent='hr-helper')
@@ -222,6 +231,117 @@ def test_my_data_is_only_ones_own_never_an_agents_and_writes_nothing(w):
     assert r.returncode and 'no signed-in person' in r.stderr
     r = w.as_(PRIV, f"select core_subject_export_build('{pid(SUBJECT)}');")
     assert r.returncode and 'permission denied' in r.stderr
+
+
+def test_my_data_shows_what_the_person_can_see_and_nothing_the_row_rules_hide(w):
+    """SUBJECT's own rows, leave, processes and events are in my_data(). A merit line still in draft (0063 hides a
+    person's own draft line) and a termination about them that their manager started (core_bp_involved hides a
+    process they are not part of) are not, with their tasks and events; the officer's export has both."""
+    cycle = w.ok(18, f"select merit_cycle_open('{uid('sup', 18)}', '2031-04-01');")
+    w.ok(18, f"select merit_line_set('{cycle}', '{emp(SUBJECT)}', 51234, 'draft {HIDDEN} rise');")
+    d = date.today() + timedelta(days=45)
+    last = (d + timedelta(days=(7 - d.weekday()) if d.weekday() >= 5 else 0)).isoformat()
+    term = w.event(18, 'termination', {'employment_id': emp(SUBJECT), 'last_day': last, 'reason_code': 'resignation'},
+                   dry_run=False)['bp_instance_id']
+    try:
+        assert w.val(f"select status from bp_instance where id = '{term}'") == 'in_progress'
+        w.sql(f"update bp_instance set input = input || '{{\"marker\": \"{HIDDEN} leaving\"}}' where id = '{term}'")
+        assert w.val(f"select event_id is null from merit_line where cycle_id = '{cycle}' and employment_id = '{emp(SUBJECT)}'") == 't'
+        # An event the process recorded about their employment: the event log's own row rule would show it to them
+        # (it is their employment), so my_data must leave it out because its process is hidden from them.
+        w.sql(f"""insert into event_log (event_type, subject_type, subject_id, payload, actor_person_id, bp_instance_id)
+                  values ('note.hr', 'employment', '{emp(SUBJECT)}', '{{"marker": "{HIDDEN} step"}}', '{pid(18)}', '{term}')""")
+        hidden_events = w.val(f"select string_agg(id::text, ',') from event_log where bp_instance_id = '{term}'").split(',')
+        hidden_tasks = w.val(f"select string_agg(id::text, ',') from bp_task where bp_instance_id = '{term}'").split(',')
+        assert hidden_events != [''] and hidden_tasks != ['']
+        # The subject cannot read either through the tables.
+        assert w.ok(SUBJECT, f"select count(*) from merit_line where employment_id = '{emp(SUBJECT)}';") == '0'
+        assert w.ok(SUBJECT, f"select count(*) from bp_instance where id = '{term}';") == '0'
+
+        mine = json.loads(w.ok(SUBJECT, "select my_data();"))
+        text = json.dumps(mine)
+        assert mine['scope'] == 'self_service'
+        assert HIDDEN not in text and '51234' not in text and term not in text and cycle not in text
+        assert not store(mine, 'public.merit_line')
+        assert term not in [i['id'] for i in mine['processes']['instances']]
+        assert not {str(t['id']) for t in mine['processes']['tasks']} & set(hidden_tasks)
+        assert not {str(e['id']) for e in mine['events']['about'] + mine['events']['other']} & set(hidden_events)
+        # What they can see is there: their own details, their leave request with its process, task and events,
+        # their own events, and who read their pay (by name, as on their page).
+        assert mine['person']['preferred_name'] == f'{TOKEN} Subject'
+        for name in ('public.person_contact', 'public.employment', 'public.assignment', 'public.compensation', 'public.leave_request'):
+            assert store(mine, name), name
+        assert TOKEN.lower() in json.dumps(store(mine, 'public.person_contact')).lower()
+        assert TOKEN in json.dumps(store(mine, 'public.leave_request'))
+        assert any(i['bp_type'] == 'leave_request' for i in mine['processes']['instances']), [i['bp_type'] for i in mine['processes']['instances']]
+        assert mine['processes']['tasks'] and any(TOKEN in json.dumps(e) for e in mine['events']['about'])
+        assert any(l['class'] == 'compensation' and l['reader'] for l in mine['read_log']['about'])
+        assert len(mine['read_log']['made']) == 1 and pid(OTHER) not in json.dumps(mine['read_log']['made'])
+        # Stores the person cannot read are named, never counted.
+        held = {x['store'] for x in mine['withheld']}
+        assert {'sod_audit', 'outbox', 'erasure_register'} <= held
+        assert all(set(x) <= {'store', 'column', 'role'} for x in mine['withheld'])
+        assert not {'sod_audit', 'outbox', 'erasures'} & set(mine)
+        assert not {c['store'] for c in mine['coverage']} & {'sod_audit', 'outbox', 'erasure_register'}
+
+        # The officer's export of the same person has both.
+        full = json.dumps(build(w, pid(SUBJECT)))
+        assert f'draft {HIDDEN} rise' in full and f'{HIDDEN} leaving' in full and f'{HIDDEN} step' in full and term in full
+        # The manager who started it sees the process in their own my_data only where it names them, not as theirs.
+        boss = json.loads(w.ok(18, "select my_data();"))
+        assert term not in [i['id'] for i in boss['processes']['instances']]
+    finally:
+        assert w.as_(18, f"select merit_cycle_cancel('{cycle}');").returncode == 0        # the termination stays open: nothing below minds
+
+
+def test_a_names_entry_never_carries_another_persons_id_or_a_classed_value(w):
+    """person_special_category's key is (person, category): listed under keys it would give the HR partner who
+    recorded it someone else's category. Likewise person_relationship (person, related person, type) and
+    merit_line (cycle, employment)."""
+    cycle = w.ok(18, f"select merit_cycle_open('{uid('sup', 18)}', '2031-04-01');")
+    try:
+        w.ok(18, f"select merit_line_set('{cycle}', '{emp(OTHER)}', 50123, null);")
+        # Planted as the owner with the triggers off: only the stored rows matter here.
+        w.sql(f"""
+          set session_replication_role = replica;
+          insert into person_special_category (person_id, category, value, purpose, declared_by)
+          values ('{pid(OTHER)}', 'disability', '"yes"', 'reasonable_adjustment', '{pid(HRP)}');
+          insert into person_relationship (person_id, related_person_id, rel_type)
+          values ('{pid(OTHER)}', '{pid(HRP)}', 'emergency_contact');""")
+        ids = set(w.val("select string_agg(id::text, ',') from (select id from person union all select id from employment) x").split(','))
+        stores = json.loads(w.val("select jsonb_agg(to_jsonb(s)) from core_subject_stores() s where s.role = 'names'"))
+        by = {(s['tbl'], s['col']): s for s in stores}
+        assert by[('person_special_category', 'declared_by')]['ref_cols'] == []
+        assert by[('person_relationship', 'related_person_id')]['ref_cols'] == []
+        assert by[('merit_line', 'set_by')]['ref_cols'] == []
+        assert by[('leave_request', 'approver_person_id')]['ref_cols'] == ['id']       # a lone surrogate id stays
+        for s in stores:                                                               # no key column is a person or employment
+            assert not [k for k in s['ref_cols'] if 'person' in k or 'employment' in k], s
+        for n in (HRP, 18, SUBJECT, PRIV):
+            doc = build(w, pid(n))
+            names = [s for s in doc['stores'] if s['role'] == 'names']
+            for s in names:
+                keys = json.dumps(s['keys'])
+                assert 'rows' not in s and not [i for i in ids if i in keys], (n, s['store'], s['column'])
+                assert 'disability' not in keys and 'emergency_contact' not in keys, (n, s['store'])
+        doc = build(w, pid(HRP))
+        assert store(doc, 'public.person_special_category', 'declared_by')[0]['keys'] == [{'row': 1}]
+        assert store(doc, 'public.person_relationship', 'related_person_id')[0]['keys'] == [{'row': 1}]
+        lines = store(build(w, pid(18)), 'public.merit_line', 'set_by')[0]['keys']     # the cancelled cycle's line too
+        assert lines == [{'row': n + 1} for n in range(len(lines))] and lines
+        # my_data() does not read a store that only names the person where that read is a logged read of someone
+        # else's record: the HR partner's own copy lists it as withheld and logs nothing.
+        before = w.val("select count(*) from read_log")
+        mine = json.loads(w.ok(HRP, "select my_data();"))
+        assert {'store': 'public.person_special_category', 'column': 'declared_by', 'role': 'names'} in mine['withheld']
+        assert not store(mine, 'public.person_special_category', 'declared_by')
+        assert pid(OTHER) not in json.dumps([s for s in mine['stores'] if s['role'] == 'names'])
+        assert w.val("select count(*) from read_log") == before
+    finally:
+        assert w.as_(18, f"select merit_cycle_cancel('{cycle}');").returncode == 0
+        w.sql(f"""set session_replication_role = replica;
+                  delete from person_relationship where person_id = '{pid(OTHER)}' and related_person_id = '{pid(HRP)}';
+                  delete from person_special_category where person_id = '{pid(OTHER)}' and declared_by = '{pid(HRP)}';""")
 
 
 def test_a_privacy_officer_exports_another_person_logged_and_never_through_an_agent(w):
