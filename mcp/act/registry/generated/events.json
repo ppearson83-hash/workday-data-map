@@ -1784,6 +1784,41 @@
       }
     },
     {
+      "type": "retention.batch_decided",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "bp_instance",
+      "description": "A privacy officer approved or denied a batch the retention job proposed (SEC-011). On approval each subject was erased under the officer's name, or skipped with the reason (a hold that appeared since, the officer's own record, one the officer acted in). Ids, erasure numbers and reasons, never a name or a value.",
+      "example": {
+        "decision": "approved",
+        "proposed": 3,
+        "erased": [
+          {
+            "kind": "person",
+            "id": "00000000-0000-4000-8000-000000000046",
+            "erasure_id": 7
+          },
+          {
+            "kind": "candidate",
+            "id": "00000000-0000-4000-8000-000000000901",
+            "erasure_id": 8
+          }
+        ],
+        "skipped": [
+          {
+            "kind": "person",
+            "id": "00000000-0000-4000-8000-000000000047",
+            "why": "live_employment"
+          }
+        ]
+      },
+      "system": "core 0070 retention_batch_decided (a privacy officer decides a retention batch in the inbox)",
+      "dataschema": "urn:tenant-atlas:events:retention.batch_decided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "revenue.recognized",
       "version": 1,
       "emitted_by": "system",
