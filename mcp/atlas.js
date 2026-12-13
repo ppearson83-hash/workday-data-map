@@ -1,6 +1,6 @@
 // Tenant Atlas (AI-040): one Claude connector over the data map and the live tenant, map first.
 //
-// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the six map tools and the tenant_* tools.
+// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the map tools and the tenant_* tools.
 // This module adds what makes it one connector rather than two servers side by side:
 //   atlas_route    plans an answer before any Workday call: what the map answers with no call at all, which history
 //                  series already holds it, and otherwise the cheapest live route with its call estimate and the
@@ -233,7 +233,7 @@ export function apiOf(method, url) {
   if ((m = p.match(/^\/ccx\/service\/[^/]+\/([^/]+)\//))) return `${method} SOAP ${m[1]}`;
   return `${method} other`;
 }
-const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema']);
+const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check']);
 /** The provenance block added to every tool result. trace: { calls, apis:Set }. */
 export function provenance(name, result, trace, m) {
   const answered_from = MAP_TOOL.has(name) || name === 'atlas_route' ? (name === 'atlas_route' ? 'map (plan)' : 'map')
