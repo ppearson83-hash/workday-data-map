@@ -8,7 +8,7 @@ officer. Person 220 is a former employee in the seed and is given a government i
 (left a year ago) and given a personal email.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_application_match.py -q
 """
-import json, os, uuid
+import datetime, json, os, uuid
 import pytest
 
 from test_server_set_audit import CORE, run
@@ -251,7 +251,8 @@ def test_a_pending_match_goes_to_the_hr_inbox_and_holds_the_hire_until_it_is_dec
     assert not ready['hire']['blocked'] and ready['hire']['person']['person_id'] == blind['person_id']
     assert json.loads(call(w, REC, f"application_hire('{a}', true)"))['dry_run']
     call(w, REC, f"application_move('{plain['application_id']}', 'withdrawn', 'candidate_withdrew')")
-    # The submit is held, for the recruiter and for an HR partner, by a sentence that names nobody; hr_event is no way round.
+    # The submit is held, for the recruiter and for an HR partner, by a sentence that names nobody. hr_event refuses
+    # the recruiter as ever (they submit with application_hire); the HR partner's direct hr_event is checked below.
     rules = [x['rule_id'] for x in ready['hire']['warnings'] if x.get('source') == 'HR-019' and x['severity'] == 'warning']
     reason = "'agreed with the hiring manager'" if rules else 'null'
     for who in (REC, HRP):
@@ -261,6 +262,15 @@ def test_a_pending_match_goes_to_the_hr_inbox_and_holds_the_hire_until_it_is_dec
             assert secret not in err, (secret, err)
     inp = json.loads(w.val(f"select application_hire_input('{a}')"))
     assert 'submits it with application_hire' in w.fail(REC, 'hire', {**inp, 'reason': 'x'}, dry_run=False, key=str(uuid.uuid4()))
+    # An HR partner may start any hire with hr_event. In review one submitted the application's own input there and
+    # opened a hire of the record made for the candidate while the match was pending. It is held with the same
+    # sentence, for that position or any input naming that person; the dry run is as it was.
+    for extra in ({}, {'hire_date': (datetime.date.fromisoformat(START) + datetime.timedelta(days=7)).isoformat()}):
+        err = w.fail(HRP, 'hire', {**inp, **extra, 'reason': 'sent directly'}, dry_run=False, key=str(uuid.uuid4()))
+        assert 'HR has a check to finish' in err, err
+        for secret in (on_file, on_file_id, on_file_name, 'match', MAIL2, 'email'):
+            assert secret not in err, (secret, err)
+    assert json.loads(call(w, HRP, f"hr_event('hire', '{json.dumps(inp)}'::jsonb, true, null)"))['dry_run']
     assert w.val(f"select (hire_instance_id is null)::text || ' ' || status from application where id = '{a}'") == 'true ready_for_hire'
     assert w.val(f"select count(*) from bp_instance where bp_type = 'hire' and input -> 'request' -> 'person' ->> 'person_id' = '{blind['person_id']}'") == '0'
     # An agent for the HR partner decides nothing; the HR partner says it is someone else, and the hold is gone.
@@ -282,6 +292,29 @@ def test_a_pending_match_goes_to_the_hr_inbox_and_holds_the_hire_until_it_is_dec
     # The earlier candidate's own person row shares the address, so there are two people to compare with.
     assert len(open_reviews) == 2, open_reviews
     task2 = next(t['task'] for t in open_reviews if on_file_id in t['summary'])
+    # A match is not accepted while a hire of the record made for the candidate is open, whoever opened it: the
+    # application would move to the person on file and leave that hire making a second record of them. Such a hire
+    # cannot be opened while the match is pending (above), so one is put there as if it had been opened before the
+    # match was found: the match rows are set aside, the HR partner submits the hire, and the rows are put back.
+    inp2 = json.loads(w.val(f"select application_hire_input('{b}')"))
+    w.sql(f"create table hr013_match_was as select * from application_match where application_id = '{b}'; "
+          f"delete from application_match where application_id = '{b}'")
+    w.sql(f"""insert into position (id, public_id, job_profile_id, supervisory_org_id, location_id, status, valid_during)
+              values ('{uid('position', 9023)}', 'POS-HR013-9023', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}', 'open',
+                      daterange('2020-01-01', null))""")
+    stray = w.event(HRP, 'hire', {**inp2, 'position_id': uid('position', 9023), 'reason': 'opened before the match was found'},
+                    dry_run=False, key=str(uuid.uuid4()))
+    w.sql("insert into application_match select * from hr013_match_was; drop table hr013_match_was")
+    assert stray['status'] == 'in_progress' and w.val(
+        f"select input -> 'request' -> 'person' ->> 'person_id' from bp_instance where id = '{stray['bp_instance_id']}'") == third['person_id']
+    for q in (f"inbox_decide('{task2}', 'approved', null)", f"application_match_decide('{b}', '{on_file}', true)"):
+        assert 'a hire of the record made for this candidate is open' in refused(w, HRP, q), q
+    assert w.val(f"select person_id || ' ' || (select count(*) from application_match where application_id = '{b}' and status = 'pending') "
+                 f"from application where id = '{b}'") == f"{third['person_id']} 2"
+    assert w.val(f"select status from bp_task where id = '{task2}'") == 'open'
+    # Once that hire is no longer open the match is accepted as before.
+    w.sql(f"update bp_task set status = 'cancelled' where bp_instance_id = '{stray['bp_instance_id']}' and status = 'open'; "
+          f"update bp_instance set status = 'cancelled' where id = '{stray['bp_instance_id']}'")
     assert json.loads(call(w, HRP, f"inbox_decide('{task2}', 'approved', null)"))['process_status'] == 'approved'
     assert w.val(f"select person_id from application where id = '{b}'") == on_file
     assert w.val(f"select amount::int || ' ' || person_id from application_offer where application_id = '{b}'") == f'43000 {on_file}'

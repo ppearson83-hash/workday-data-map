@@ -23,6 +23,12 @@
 --   match of an application is decided its hire is not submitted: application_hire refuses with a sentence that
 --   says HR has a check to finish and names nobody. The dry run is unchanged, so a recruiter who moves the
 --   application to ready for hire sees what they would with no match.
+--   The hold is on the person, not only on application_hire: an HR partner may start any hire with hr_event, and in
+--   review one submitted the application's own input there while the match was pending and opened a hire of the
+--   record made for the candidate. So hr_event_rules, which every hire submit passes through (hr_event and
+--   application_hire), refuses the submit of a hire whose person is the provisional person of a pending match, with
+--   the same sentence; and a match is not accepted while a hire of that provisional person is open, whoever opened it
+--   and however, because accepting would leave a hire in flight for a record the application has just left.
 -- * A rehire's dates are checked by HR-019 against the earlier employment, and a recruiter who may not read that
 --   employment is told who can; so application_hire is open to anyone who may start a hire into the position's org
 --   (an HR partner), still only for an application that is ready for hire and only with its offer.
@@ -298,6 +304,15 @@ begin
       raise exception 'application_match_decide: the application is % or its hire has started; a match is accepted before that', a.status
         using errcode = 'check_violation';
     end if;
+    -- Nor while any hire of the record made for the candidate is open, whoever started it and for whichever
+    -- position: accepting moves the application to the person on file and would leave that hire making a second
+    -- record of them. The decider reads the match, so the answer may say what is in the way.
+    if exists (select 1 from bp_instance b
+               where b.bp_type = 'hire' and b.status in ('draft', 'in_progress', 'approved')
+                 and b.input -> 'request' -> 'person' ->> 'person_id' = a.person_id::text) then
+      raise exception 'application_match_decide: a hire of the record made for this candidate is open; it is denied or cancelled before the match is accepted, so that the person on file is not hired as a second record'
+        using errcode = 'check_violation';
+    end if;
     select * into q from requisition where id = a.requisition_id;
     if exists (select 1 from application o where o.requisition_id = a.requisition_id and o.person_id = p_person) then
       raise exception 'application_match_decide: that person has already applied to %', q.public_id using errcode = 'unique_violation';
@@ -330,7 +345,7 @@ begin
                             'accepted', p_accept);
 end $$;
 comment on function recruit_match_apply(uuid, uuid, boolean, uuid) is
-  'HR-013: applies a decision on a pending match: accepting moves the application (and its offer) to the person on file and dismisses the other matches; the inbox reviews it settles are closed. Internal to application_match_decide and the inbox review.';
+  'HR-013: applies a decision on a pending match: accepting moves the application (and its offer) to the person on file and dismisses the other matches, and is refused while a hire of the record made for the candidate is open; the inbox reviews it settles are closed. Internal to application_match_decide and the inbox review.';
 
 -- Accept or dismiss a match found when the application was entered. The caller must be able to read it, and be the
 -- application's recruiter or someone who may change the matched person's employment record (HR).
@@ -417,7 +432,8 @@ begin
     return jsonb_build_object('dry_run', false, 'replayed', true, 'bp_instance_id', b.id, 'status', b.status);
   end if;
   -- A match waiting for HR holds the hire: hiring the person made for the candidate could make a second record of
-  -- someone already on file. The refusal names nobody and says nothing of what matched.
+  -- someone already on file. The refusal names nobody and says nothing of what matched. hr_event_rules (below)
+  -- holds the same hire for a caller who goes to hr_event instead.
   if exists (select 1 from application_match m where m.application_id = a.id and m.status = 'pending') then
     raise exception 'application_hire: HR has a check to finish on this application before its hire is sent for approval; it is in the HR inbox, and the hire can be submitted once it is decided'
       using errcode = 'check_violation';
@@ -431,6 +447,38 @@ begin
 end $$;
 comment on function application_hire(uuid, boolean, text) is
   'HR-013: the hire of an application that is ready for hire, through HR-002''s hire: a dry run (the default) or the submit for approval, by its recruiter or anyone who may start a hire into the position''s org. The input is the requisition''s position and the offer''s pay and start date, and showing it is a logged read of the offer (SEC-008); a second submit while one is open returns the first, and a submit waits while a match of the candidate with a person on file is undecided. The only way a recruiter submits a hire.';
+
+-- hr_event_rules (0072's body, every branch kept) with the hold in front. Every submit of a hire passes through here:
+-- hr_event, for whoever may start a hire themselves, and application_hire. A hire of the person made for a candidate
+-- whose match with someone on file is still pending is not submitted, by anyone, for any position. The dry run is
+-- as it was. The sentence is application_hire's: it names nobody and says nothing of what matched.
+create or replace function hr_event_rules(p_type text, p_input jsonb, p_dry_run boolean default true, p_idempotency_key text default null)
+returns jsonb language plpgsql volatile security definer as $$
+declare plan jsonb; ids text;
+begin
+  if p_type = 'hire' and not coalesce(p_dry_run, true)
+     and exists (select 1 from application_match m
+                 where m.status = 'pending' and m.provisional_person_id::text = p_input #>> '{person,person_id}') then
+    raise exception 'hr_event: HR has a check to finish on this person''s application before a hire is sent for approval; it is in the HR inbox, and the hire can be submitted once it is decided'
+      using errcode = 'check_violation';
+  end if;
+  -- Not for an agent (hr_event_submit refuses it as human_only) and not for a replay of a key already used (it returns
+  -- the first submission, whatever the rules say now).
+  if not coalesce(p_dry_run, true) and core_person_id() is not null and core_via_agent() is null
+     and not exists (select 1 from hr_event_request q where q.initiator_person_id = core_person_id()
+                     and q.idempotency_key = p_idempotency_key) then
+    plan := hr_event_plan(p_type, p_input, core_person_id(), true);
+    ids := (select string_agg(w ->> 'rule_id', ', ') from jsonb_array_elements(plan -> 'warnings') w
+            where w ->> 'source' = 'HR-019' and w ->> 'severity' = 'warning');
+    if ids is not null and not (plan ->> 'blocked')::boolean and coalesce(btrim(p_input ->> 'reason'), '') = '' then
+      raise exception 'hr_event: give a reason (input.reason) to submit past the warnings %', ids
+        using errcode = 'check_violation';
+    end if;
+  end if;
+  return hr_event_submit(p_type, p_input, p_dry_run, p_idempotency_key);
+end $$;
+comment on function hr_event_rules(text, jsonb, boolean, text) is
+  'HR-002 with HR-019: the dry run, or the submit that needs a reason when a people-side rule warns (hr_event as it was before 0072). HR-013: the submit of a hire is refused while a match of that person, as the record made for a candidate, with someone on file is undecided. Internal: hr_event and application_hire call it after their own checks.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Erasure (SEC-011). 0067's scope and erase run unchanged inside these wrappers.
@@ -499,7 +547,8 @@ do $$ declare f text; begin
                            'recruit_hidden_candidates()', 'recruit_match_post_review(uuid, uuid)', 'recruit_match_apply(uuid, uuid, boolean, uuid)',
                            'recruit_match_task_decided(uuid)',
                            'application_receive(uuid, jsonb, jsonb)', 'application_match_decide(uuid, uuid, boolean)',
-                           'application_hire(uuid, boolean, text)', 'core_erase_scope(text, uuid)',
+                           'application_hire(uuid, boolean, text)', 'hr_event_rules(text, jsonb, boolean, text)',
+                           'core_erase_scope(text, uuid)',
                            'core_erase(text, uuid, text, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
