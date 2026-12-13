@@ -1,0 +1,28 @@
+/// psa_dim_worker (gold). 54 rows in the run this was built from.
+table psa_dim_worker
+	lineageTag: ee9f0749-6464-50f6-a272-a8597179f260
+
+	/// Employment key. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 46b471d6-4f56-5ab1-8338-1833a2601000
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Name the person goes by. Class: internal. Source: core.person.preferred_name.
+	column preferred_name
+		dataType: string
+		lineageTag: e3080601-5744-5ff6-981f-e1a866041e0b
+		summarizeBy: none
+		sourceColumn: preferred_name
+
+		annotation SensitivityClass = internal
+
+	partition psa_dim_worker = entity
+		mode: directLake
+		source
+			entityName: psa_dim_worker
+			expressionSource: 'DirectLake - WorkdayLakehouse'

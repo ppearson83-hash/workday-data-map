@@ -113,6 +113,17 @@ export function timelineBody(t, { sample = false } = {}) {
 </section>`;
 }
 
+// TH-015: release runs, failed runs, and what changed at each Workday release.
+function releaseRows(ht) {
+  const pts = (ht && ht.points) || [];
+  const runs = pts.filter((p) => p.release || p.run_status === 'error').map((p) => [day(p.snapshot), p.run_status === 'error' ? 'Failed run' : 'Release run',
+    p.release || '', p.run_status === 'error' ? `${p.error}; previous score kept${p.carried_from ? ` (${day(p.carried_from)})` : ''}` : `${p.score ?? p.band}`]);
+  const rel = ((ht && ht.releases) || []).map((r) => [r.release, `${day(r.from)} to ${day(r.to)}`, r.changed.length,
+    r.changed.map((c) => `${c.id} ${c.from || 'none'} to ${c.to || 'none'}`).join('; ') || 'no check changed status']);
+  return (runs.length ? dataTable({ caption: 'Release and failed runs', columns: [{ label: 'Run' }, { label: 'Kind' }, { label: 'Release' }, { label: 'Score or note' }], rows: runs }) : '')
+    + (rel.length ? dataTable({ caption: 'What changed at each Workday release', columns: [{ label: 'Release' }, { label: 'Runs compared' }, { label: 'Checks changed', num: true }, { label: 'Checks' }], rows: rel }) : '');
+}
+
 // TH-026: the Tenant Health Score per snapshot (timeline/health_trend.py writes <store>/daily/health_trend.json).
 export function healthBody(ht) {
   const pts = (ht && ht.points) || [];
@@ -134,6 +145,7 @@ export function healthBody(ht) {
     : `<div class="ds-card">${lineChart({ title: 'Health score per snapshot', sub: '300 to 850. A gap is a snapshot that could not be scored.', labels, min: 300,
     takeaway: 'A move of 5 points or more is listed below with the ledger rows behind it.',
     series: [{ name: 'Checks that ran', values: pts.map((p) => num(p.score_runnable)), color: 's4' }, { name: 'Whole catalogue', values: pts.map((p) => num(p.score)), color: 's3' }] })}</div>`}
+  ${releaseRows(ht)}
   ${moves.length ? dataTable({ caption: 'Moves of 5 points or more', columns: [{ label: 'Run' }, { label: 'Measure' }, { label: 'Change', num: true }, { label: 'Checks that changed' }, { label: 'Ledger rows' }, { label: 'Ledger' }], rows: moves })
     : '<p class="ds-empty">No move of 5 points or more yet.</p>'}
 </section>`;
