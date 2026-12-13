@@ -47,8 +47,11 @@ jobs:
             exit 1
           fi
       - name: Backlog tool tests
-        run: pip install --require-hashes -r requirements.lock -q && python -m pytest -q backlog/tools tests/test_status_page.py \
-          tests/test_catalog_text.py::test_no_tracked_file_carries_catalog_text tests/test_catalog_text.py::test_allowed_exceptions_are_still_live
+        run: |
+          pip install --require-hashes -r requirements.lock -q
+          python -m pytest -q backlog/tools tests/test_status_page.py \
+            tests/test_catalog_text.py::test_no_tracked_file_carries_catalog_text \
+            tests/test_catalog_text.py::test_allowed_exceptions_are_still_live
 
   secret-scan:
     # SEC-013: the same gitleaks job as pipeline.yml, because pipeline.yml skips backlog-only and docs-only changes.
