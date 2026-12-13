@@ -25,3 +25,13 @@ def test_page_uses_tokens_and_charset():
     code = html.split("/* ds:end charts.mjs */", 1)[1]
     tiles = [t.split("})", 1)[0] for t in code.split("statTile({")[1:]]
     assert len(tiles) >= 5 and all("note:" in t for t in tiles)
+
+
+def test_status_page_uses_shared_header():
+    """AI-037: the shared site header and Tenant Atlas mark, one theme toggle (the header's)."""
+    html = PAGE.read_text(encoding="utf-8")
+    code = html.split("/* ds:end charts.mjs */", 1)[1]
+    assert "siteHeader({" in code and 'id="siteHeader"' in html
+    start = html.index('<div id="siteHeader">')
+    page = html[start:html.index("<script>", start)]
+    assert "data-theme-toggle" not in page, "the header brings the theme toggle"
