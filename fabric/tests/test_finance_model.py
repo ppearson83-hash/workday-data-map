@@ -1,0 +1,121 @@
+"""FAB-004: the Finance semantic model, checked against the synthetic staging run.
+
+Needs STAGING_RUN (CI builds it with staging/fixture/build.sh); the file-only checks run without it.
+"""
+import importlib.util
+import json
+import os
+import re
+from pathlib import Path
+
+import duckdb
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('fabric_build_fin', ROOT / 'fabric/build.py')
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+
+RUN = Path(os.environ['STAGING_RUN']) if os.environ.get('STAGING_RUN') else None
+needs_run = pytest.mark.skipif(RUN is None, reason='set STAGING_RUN to a staging run folder')
+SM = ROOT / 'fabric/workspace/Finance.SemanticModel/definition'
+MODEL = json.loads((ROOT / 'fabric/out/finance/model.json').read_text())
+FINANCE = next(m for m in build.MODELS if m['name'] == 'Finance')
+# staging/fixture: the finance seed's company DEMO-SVC posts three journals (six lines) in December 2026.
+# POS-000006 approves invoices for DEMO-SVC; POS-000007 is a revenue accountant over DEMO-HOLD, which has no rows.
+SVC = '5eed0000-0000-4000-8000-000000000001'
+
+
+@pytest.fixture(scope='module')
+def gold():
+    con = duckdb.connect()
+    build.load_run(con, RUN)
+    for m in build.MODELS:
+        for name, sql in build.gold_specs(ROOT / 'fabric' / m['gold']):
+            con.execute(f'create table {name} as {build.render(sql, "duckdb", "2026-12-01")}')
+    return con
+
+
+@needs_run
+def test_trial_balance_equals_the_journal_lines(gold):
+    want = gold.execute("""select j.company_id, j.fiscal_period_id, l.ledger_account_id, sum(l.debit), sum(l.credit)
+        from finance_journal_line l join finance_journal j on j.id = l.journal_id group by all order by all""").fetchall()
+    got = gold.execute("""select company_id, fiscal_period_id, ledger_account_id, debit, credit
+        from fin_fact_trial_balance order by all""").fetchall()
+    assert got == want and len(got) == 5
+    # and the source's own derived trial_balance agrees
+    src = gold.execute("""select company_id, fiscal_period_id, ledger_account_id, debit, credit
+        from finance_trial_balance where debit <> 0 or credit <> 0 order by all""").fetchall()
+    assert got == src
+    d, c, b = gold.execute('select sum(debit), sum(credit), sum(balance) from fin_fact_trial_balance').fetchone()
+    assert d == c == 17850 and b == 0
+
+
+@needs_run
+def test_staging_loads_the_finance_silver_tables(gold):
+    for t in ('journal', 'journal_line', 'ledger_account', 'fiscal_period', 'trial_balance'):
+        assert gold.execute(f'select count(*) from finance_{t}').fetchone()[0] > 0, t
+
+
+def test_every_gold_column_has_a_class():
+    for t, tb in MODEL['tables'].items():
+        for c, cls in tb['columns'].items():
+            assert cls in build.CLASSES, (t, c, cls)
+
+
+def test_only_finance_roles_are_in_the_model():
+    codes = {r['code'] for r in MODEL['roles']}
+    assert codes == {'invoice_approver', 'revenue_accountant'}
+    assert {p.stem for p in (SM / 'roles').glob('*.tmdl')} == codes
+    # an HR or directory role is not in the Finance model at all: its holders see nothing there (default deny)
+    for hr in ('all_staff', 'hr_admin', 'employee_self', 'manager'):
+        assert not (SM / f'roles/{hr}.tmdl').exists()
+
+
+def test_every_company_table_is_filtered_in_every_role():
+    company_tables = {t for t, tb in MODEL['tables'].items() if 'company_id' in tb['columns'] and t != 'fin_sec_scope'}
+    assert company_tables == {'fin_dim_company', 'fin_dim_fiscal_period', 'fin_fact_journal_line', 'fin_fact_trial_balance'}
+    for r in MODEL['roles']:
+        text = (SM / f'roles/{r["code"]}.tmdl').read_text()
+        assert 'tablePermission fin_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )' in text
+        for t in company_tables:
+            assert re.search(rf'tablePermission {t} = \[company_id\] IN CALCULATETABLE .*fin_sec_scope\[role_code\] = "{r["code"]}"',
+                             text), (r['code'], t)
+
+
+def visible(gold, email, role, table):
+    """The role's row filter, as Power BI applies it, in SQL."""
+    return gold.execute(f"""select count(*) from {table} where company_id in (
+        select company_id from fin_sec_scope where viewer_email = ? and role_code = ?)""", [email, role]).fetchone()[0]
+
+
+@needs_run
+def test_rows_follow_the_company_scope(gold):
+    scope = gold.execute('select viewer_email, role_code, company_id from fin_sec_scope order by role_code').fetchall()
+    assert [(r, c) for _, r, c in scope][0] == ('invoice_approver', SVC)
+    approver, accountant = scope[0][0], scope[1][0]
+    assert scope[1][1] == 'revenue_accountant' and len(scope) == 2
+    assert visible(gold, approver, 'invoice_approver', 'fin_fact_journal_line') == 6
+    assert visible(gold, approver, 'invoice_approver', 'fin_dim_company') == 1
+    # the same person under a role they do not hold, and the accountant over a company with no rows: nothing
+    assert visible(gold, approver, 'revenue_accountant', 'fin_fact_journal_line') == 0
+    for t in ('fin_fact_journal_line', 'fin_fact_trial_balance', 'fin_dim_fiscal_period'):
+        assert visible(gold, accountant, 'revenue_accountant', t) == 0
+    # someone with no finance role is in no row of the scope
+    assert gold.execute("select count(*) from fin_sec_scope where role_code not in ('invoice_approver', 'revenue_accountant')").fetchone()[0] == 0
+
+
+@needs_run
+def test_scope_is_from_core_role_assignments(gold):
+    """fin_sec_scope only ever names finance-area roles that core assigns to a position the viewer holds."""
+    bad = gold.execute("""select s.* from fin_sec_scope s where not exists (
+        select 1 from core_role_assignment r join core_role_definition d on d.code = r.role_code
+        where r.role_code = s.role_code and d.area = 'finance')""").fetchall()
+    assert bad == []
+
+
+def test_measures_and_relationships_resolve():
+    rels = (SM / 'relationships.tmdl').read_text()
+    for m in re.finditer(r'(fromColumn|toColumn): (\w+)\.(\w+)', rels):
+        assert m.group(3) in MODEL['tables'][m.group(2)]['columns'], m.group(0)
+    assert (ROOT / 'fabric/workspace/Finance.SemanticModel/.platform').exists()

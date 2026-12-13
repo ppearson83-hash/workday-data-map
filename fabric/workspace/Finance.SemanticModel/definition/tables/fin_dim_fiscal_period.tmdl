@@ -1,0 +1,89 @@
+/// fin_dim_fiscal_period (gold). 12 rows in the run this was built from.
+table fin_dim_fiscal_period
+	lineageTag: 3722c252-cd63-5905-9285-59feeac91c62
+
+	measure 'Open periods' = CALCULATE ( COUNTROWS ( fin_dim_fiscal_period ), fin_dim_fiscal_period[period_status] <> "closed" )
+		formatString: 0
+		lineageTag: 63b0a01d-e73a-5928-bc1c-8b6291c8fd91
+
+	/// Fiscal period key. Class: internal. Source: finance.fiscal_period.id.
+	column fiscal_period_id
+		dataType: string
+		isHidden
+		lineageTag: 802f7c1e-90b4-5fae-912d-7827f430d036
+		summarizeBy: none
+		sourceColumn: fiscal_period_id
+
+		annotation SensitivityClass = internal
+
+	/// Company the period belongs to. Class: internal. Source: finance.fiscal_period.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 767e8fd2-e512-5377-9301-15767c4f745a
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Fiscal year. Class: internal. Source: finance.fiscal_period.year.
+	column fiscal_year
+		dataType: int64
+		lineageTag: bd31607a-5d65-5c5e-a9fc-936795984eff
+		summarizeBy: none
+		sourceColumn: fiscal_year
+
+		annotation SensitivityClass = internal
+
+	/// Period number in the fiscal year. Class: internal. Source: finance.fiscal_period.period.
+	column fiscal_period
+		dataType: int64
+		lineageTag: 846791de-decb-5bdb-af3c-b1b979558647
+		summarizeBy: none
+		sourceColumn: fiscal_period
+
+		annotation SensitivityClass = internal
+
+	/// First day of the period. Class: internal. Source: finance.fiscal_period.starts_on.
+	column starts_on
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 750a1328-ce8c-58a5-a26a-2ad854ff3c66
+		summarizeBy: none
+		sourceColumn: starts_on
+
+		annotation SensitivityClass = internal
+
+	/// Last day of the period. Class: internal. Source: finance.fiscal_period.ends_on.
+	column ends_on
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 72994a46-84b2-55d0-b359-b2908328085c
+		summarizeBy: none
+		sourceColumn: ends_on
+
+		annotation SensitivityClass = internal
+
+	/// Close status: open, closing or closed. Class: internal. Source: finance.fiscal_period.status.
+	column period_status
+		dataType: string
+		lineageTag: af9f0f26-6166-5124-b56f-747e778557c2
+		summarizeBy: none
+		sourceColumn: period_status
+
+		annotation SensitivityClass = internal
+
+	/// Fiscal year and period as YYYYPP. Class: internal. Source: derived.
+	column year_period
+		dataType: int64
+		lineageTag: 2a437c29-a7a2-58d6-8e53-9dd461f015d4
+		summarizeBy: none
+		sourceColumn: year_period
+
+		annotation SensitivityClass = internal
+
+	partition fin_dim_fiscal_period = entity
+		mode: directLake
+		source
+			entityName: fin_dim_fiscal_period
+			expressionSource: 'DirectLake - WorkdayLakehouse'

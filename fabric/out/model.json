@@ -297,7 +297,7 @@
     "country": "internal",
     "parent_company_id": "internal"
    },
-   "rows": 4
+   "rows": 6
   },
   "dim_date": {
    "columns": {

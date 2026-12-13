@@ -25,6 +25,8 @@ staging run (Parquet + manifest)
 | `model/report.json` | The Workforce report's pages and visuals (FAB-003): fields as `table[column]` or `table[Measure]`. |
 | `workspace/Workforce.Report` | **Generated.** The report as a Power BI project report (PBIR), bound to the model by `../Workforce.SemanticModel`, which fabric-cicd swaps for the published model's id. |
 | `out/report.json` | **Generated.** The report's fields, the roles that can use it (`audience`) and what each other role cannot see (`not_for`). |
+| `gold/finance/`, `model/finance/` | The Finance model's gold SQL and column, relationship and measure lists (FAB-004). |
+| `workspace/Finance.SemanticModel`, `out/finance/` | **Generated.** The Finance model and its tables, classes and roles. |
 | `deploy.py` | Publish with fabric-cicd, upload the run to OneLake, run the notebook, refresh the model. REST only. |
 
 ## Security
@@ -90,6 +92,26 @@ staging run (Parquet + manifest)
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
+
+## Finance model (FAB-004)
+
+A second semantic model, **Finance**, on the same lakehouse: `gold/finance/*.sql` and `model/finance/*.csv`, written to
+`workspace/Finance.SemanticModel` and `out/finance/`. Tables: companies, the chart of accounts, fiscal periods with their
+close status, posted journal lines and a trial balance per company, period and account. The trial balance is summed
+from the journal lines in gold, never copied from the source's derived `trial_balance`; `tests/test_finance_model.py`
+checks it equals both the journal lines and the source's table on the fixture.
+
+Security, generated from the core access model like Workforce:
+- **Roles**: only core roles whose `area` is `finance` (today `invoice_approver` and `revenue_accountant`). A viewer
+  who holds no finance role is in no role of this model and sees nothing (default deny). HR roles are not in it.
+- **Columns**: finance tables are business data (class `internal`), which a finance role reads; a column of any higher
+  class still follows the role's core class grants.
+- **Rows**: every table with a `company_id` is filtered to the companies in `fin_sec_scope` for the signed-in person
+  and that role. `fin_sec_scope` follows the role assignment's scope: `all` gives every company, `org` the company of
+  the assignment's org unit, `org_subtree` also the companies of every org unit below it; `self` gives none. Cost
+  centre and project scopes come with FAB-011.
+- The staging fixture adds the finance seed's company to core (same id, as in one database), three journals, an
+  invoice approver over that company and a revenue accountant over an empty company, who must see nothing.
 
 ## Workforce report (FAB-003)
 

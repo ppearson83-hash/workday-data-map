@@ -14,6 +14,8 @@ Writes (all generated; never edit by hand)
                        Workforce.SemanticModel (TMDL, Direct Lake), plus parameter.yml
   - fabric/workspace/Workforce.Report  the Workforce report (FAB-003, PBIR) from fabric/model/report.json, bound to
                        the Workforce model by a relative path that fabric-cicd swaps for the published model
+  - fabric/workspace/Finance.SemanticModel  the Finance model (FAB-004) from fabric/gold/finance and fabric/model/finance;
+                       fabric/out/finance/ holds its model.json and lineage.csv
   - fabric/out/model.json      tables, columns, classes, row counts on the run, and what each role can see
   - fabric/out/report.json     the report's pages and fields, and which roles can use it (every field visible)
   - fabric/out/lineage.csv     gold column -> source column -> sensitivity class
@@ -70,9 +72,28 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
     return sql
 
 
-def gold_specs():
+# The semantic models on the one lakehouse. Each has its own gold SQL folder, its own column, relationship and
+# measure lists, and its own roles from the core access model:
+#   Workforce  every core role; rows of dim_worker filtered by sec_scope (employments), flowing to the facts.
+#   Finance    (FAB-004) only the roles whose core area is finance: a viewer holding no finance role is in no role of
+#              the model, so sees nothing (default deny). Finance tables are business data (class internal), which a
+#              finance role reads; any higher class still follows its core class grants. Rows: every table with a
+#              company_id is filtered to the companies fin_sec_scope gives the viewer under that role, from the role
+#              assignment's scope (all, or the org unit's company and the companies of the org units below it).
+MODELS = [
+    {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
+     'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': ['dim_worker'],
+     'description': 'Workforce analytics on the gold tables (Direct Lake), with roles from the core access model.'},
+    {'name': 'Finance', 'gold': 'gold/finance', 'spec': 'model/finance', 'out': 'out/finance', 'roles': 'finance',
+     'reads': {'internal'}, 'key': 'company_id', 'scope': 'fin_sec_scope', 'row_tables': None,
+     'description': 'Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), '
+                    'with roles from the core access model and rows by company (FAB-004).'},
+]
+
+
+def gold_specs(folder: Path | None = None):
     out = []
-    for f in sorted((HERE / 'gold').glob('*.sql')):
+    for f in sorted((folder or HERE / 'gold').glob('*.sql')):
         name = f.stem.split('_', 1)[1]
         out.append((name, f.read_text()))
     return out
@@ -123,22 +144,79 @@ def build(run: Path, dest: Path):
     con = duckdb.connect()
     manifest = load_run(con, run)
     reg = register()
-    spec = {(r['table'], r['column']): r for r in read_csv(HERE / 'model/columns.csv')}
-    rels = read_csv(HERE / 'model/relationships.csv')
-    measures = read_csv(HERE / 'model/measures.csv')
+    # Gold tables in DuckDB, every model in order: proves the SQL, gives types and row counts.
+    names = {}
+    for m in MODELS:
+        for name, sql in gold_specs(HERE / m['gold']):
+            if name in names:
+                raise SystemExit(f'fabric/build.py: gold table {name} is in both {names[name]} and {m["gold"]}')
+            names[name] = m['gold']
+            con.execute(f'create table {name} as {render(sql, "duckdb", manifest["as_of"])}')
+    plans = [plan_model(con, m, reg) for m in MODELS]
+    workforce = plans[0]
+    errors = []
+    report = plan_report(json.loads((HERE / 'model/report.json').read_text()), workforce['tables'],
+                         workforce['measures'], workforce['roles'], errors)
+    if errors:
+        raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
+
+    # 3. Write the items.
+    ws = dest / 'workspace'
+    if ws.exists():
+        shutil.rmtree(ws)
+    write_lakehouse(ws)
+    write_notebook(ws)
+    for p in plans:
+        write_model(ws, p)
+    write_report(ws, report)
+    (ws / 'parameter.yml').write_text(PARAMETER_YML)
+    # FAB-008: no OneLake data access role at all. The PUT replaces the whole set, so this also removes the lakehouse's
+    # DefaultReader (every ReadAll holder). Admin, Member and Contributor keep access through Write: the deploy service
+    # principal and the named admins in fabric/README.md, nobody else.
+    (dest / 'out').mkdir(parents=True, exist_ok=True)
+    (dest / 'out' / 'onelake_roles.json').write_text(json.dumps({'value': []}, indent=1) + '\n')
+    (dest / 'out' / 'report.json').write_text(json.dumps({k: report[k] for k in ('name', 'audience', 'not_for', 'pages')},
+                                                         indent=1, sort_keys=True) + '\n')
+    for p in plans:
+        out = dest / p['model']['out']
+        out.mkdir(parents=True, exist_ok=True)
+        model = {'run_id': manifest['run_id'], 'as_of': manifest['as_of'],
+                 'tables': {t: {'rows': tb['rows'], 'columns': {c['name']: c['class'] for c in tb['columns']}}
+                            for t, tb in p['tables'].items()},
+                 'roles': p['roles']}
+        (out / 'model.json').write_text(json.dumps(model, indent=1, sort_keys=True) + '\n')
+        with (out / 'lineage.csv').open('w', newline='') as f:
+            w = csv.writer(f, lineterminator='\n')
+            w.writerow(['gold_table', 'gold_column', 'source', 'sensitivity_class'])
+            for t, tb in p['tables'].items():
+                for c in tb['columns']:
+                    w.writerow([t, c['name'], c['source'], c['class']])
+        p['json'] = model
+    return workforce['json']
+
+
+OUT_FILES = ['out/model.json', 'out/lineage.csv', 'out/onelake_roles.json', 'out/report.json',
+             'out/finance/model.json', 'out/finance/lineage.csv']
+
+
+def plan_model(con, m, reg):
+    """Check one model's gold columns against its column list and the register, and work out its roles."""
+    spec_dir = HERE / m['spec']
+    spec = {(r['table'], r['column']): r for r in read_csv(spec_dir / 'columns.csv')}
+    rels = read_csv(spec_dir / 'relationships.csv')
+    measures = read_csv(spec_dir / 'measures.csv')
     errors = []
 
-    # 1. Gold tables in DuckDB: proves the SQL, gives types and row counts.
+    # 1. Columns: every gold column listed, with a class from the register.
     tables = {}
-    for name, sql in gold_specs():
-        con.execute(f'create table {name} as {render(sql, "duckdb", manifest["as_of"])}')
+    for name, _ in gold_specs(HERE / m['gold']):
         cols = [(r[0], r[1]) for r in con.execute(f'describe {name}').fetchall()]
         rows = con.execute(f'select count(*) from {name}').fetchone()[0]
         tables[name] = {'rows': rows, 'columns': []}
         for col, typ in cols:
             s = spec.get((name, col))
             if s is None:
-                errors.append(f'{name}.{col}: add a row to fabric/model/columns.csv (source, description)')
+                errors.append(f'{name}.{col}: add a row to fabric/{m["spec"]}/columns.csv (source, description)')
                 continue
             cls = s['class']
             if not cls and s['source'] != 'derived':
@@ -150,9 +228,11 @@ def build(run: Path, dest: Path):
                 errors.append(f'{name}.{col}: unknown or missing class {cls!r}')
             tables[name]['columns'].append({'name': col, 'type': tmdl_type(typ), 'class': cls, 'source': s['source'],
                                             'hidden': s['hidden'] == 'true', 'description': s['description']})
+    if m['scope'] not in tables:
+        errors.append(f'model {m["name"]}: its row scope table {m["scope"]} is not in fabric/{m["gold"]}')
     for (t, c) in spec:
         if t not in tables or c not in [x['name'] for x in tables[t]['columns']]:
-            errors.append(f'{t}.{c}: listed in fabric/model/columns.csv but not produced by fabric/gold')
+            errors.append(f'{t}.{c}: listed in fabric/{m["spec"]}/columns.csv but not produced by fabric/{m["gold"]}')
     for r in rels:
         for t, c in ((r['from_table'], r['from_column']), (r['to_table'], r['to_column'])):
             if (t, c) not in spec:
@@ -162,27 +242,33 @@ def build(run: Path, dest: Path):
     for t, tb in tables.items():
         for c in tb['columns']:
             taken.setdefault(c['name'].lower(), f'column {t}.{c["name"]}')
-    for m in measures:
-        clash = taken.get(m['name'].lower())
+    for ms in measures:
+        clash = taken.get(ms['name'].lower())
         if clash:
-            errors.append(f'measure {m["table"]}[{m["name"]}] clashes with {clash}: Power BI names ignore case, rename it')
-        taken[m['name'].lower()] = f'measure {m["table"]}[{m["name"]}]'
+            errors.append(f'measure {ms["table"]}[{ms["name"]}] clashes with {clash}: Power BI names ignore case, rename it')
+        taken[ms['name'].lower()] = f'measure {ms["table"]}[{ms["name"]}]'
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
 
-    # 2. Roles from the core access model in the run: one Power BI role per core role.
+    # 2. Roles from the core access model in the run: one Power BI role per core role the model admits.
     # An aggregate grant (SEC-050) gives totals through rpt_aggregate, never rows or columns, so it hides like no grant.
     grants = con.execute("select role_code, class from core_role_class_grant where access <> 'aggregate'").fetchall()
-    roles_def = con.execute('select code, implicit_scope, description from core_role_definition order by code').fetchall()
-    visible = {code: {'public'} for code, _, _ in roles_def}
+    roles_def = con.execute('select code, implicit_scope, description, area from core_role_definition order by code').fetchall()
+    if m['roles'] != 'all':
+        roles_def = [r for r in roles_def if r[3] == m['roles']]
+    visible = {code: {'public'} | m['reads'] for code, _, _, _ in roles_def}
     for role, cls in grants:
-        visible.setdefault(role, {'public'}).add(cls)
+        if role in visible:
+            visible[role].add(cls)
     rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
+    scope, key = m['scope'], m['key']
+    row_tables = m['row_tables'] or [t for t, tb in tables.items()
+                                     if t != scope and key in [c['name'] for c in tb['columns']]]
     roles = []
-    for code, implicit, desc in roles_def:
+    for code, implicit, desc, _ in roles_def:
         hidden_cols, hidden_tables = {}, []
         for t, tb in tables.items():
-            if t == 'sec_scope':
+            if t == scope:
                 continue
             # Keys stay visible: they are hidden from report authors anyway, carry no personal detail beyond an
             # opaque id, and relationships need them. Everything else follows the role's class grants.
@@ -196,48 +282,22 @@ def build(run: Path, dest: Path):
             for c in cols:
                 if (t, c) in rel_cols:
                     errors.append(f'role {code} hides {t}.{c}, which a relationship uses: relate on an _id key instead')
-        if implicit == 'all' or 'dim_worker' in hidden_tables:
+        if m['roles'] == 'all' and (implicit == 'all' or 'dim_worker' in hidden_tables):
             row_filter = None
         else:
-            row_filter = ('[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), '
-                          f'sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "{code}" )')
-        n_viewers = con.execute('select count(distinct viewer_email) from sec_scope where role_code = ?', [code]).fetchone()[0]
-        roles.append({'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
-                      'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
-                      'viewers_in_run': None if implicit == 'all' else n_viewers})
-    report = plan_report(json.loads((HERE / 'model/report.json').read_text()), tables, measures, roles, errors)
+            row_filter = (f'[{key}] IN CALCULATETABLE ( VALUES ( {scope}[{key}] ), '
+                          f'{scope}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {scope}[role_code] = "{code}" )')
+        n_viewers = con.execute(f'select count(distinct viewer_email) from {scope} where role_code = ?', [code]).fetchone()[0]
+        role = {'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
+                'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
+                'viewers_in_run': None if m['roles'] == 'all' and implicit == 'all' else n_viewers}
+        if m['roles'] != 'all':
+            role['row_tables'] = [t for t in row_tables if t not in hidden_tables]
+        roles.append(role)
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
-
-    # 3. Write the items.
-    ws = dest / 'workspace'
-    if ws.exists():
-        shutil.rmtree(ws)
-    write_lakehouse(ws)
-    write_notebook(ws)
-    write_model(ws, tables, rels, measures, roles)
-    write_report(ws, report)
-    (ws / 'parameter.yml').write_text(PARAMETER_YML)
-    out = dest / 'out'
-    out.mkdir(parents=True, exist_ok=True)
-    model = {'run_id': manifest['run_id'], 'as_of': manifest['as_of'],
-             'tables': {t: {'rows': tb['rows'], 'columns': {c['name']: c['class'] for c in tb['columns']}}
-                        for t, tb in tables.items()},
-             'roles': roles}
-    (out / 'model.json').write_text(json.dumps(model, indent=1, sort_keys=True) + '\n')
-    # FAB-008: no OneLake data access role at all. The PUT replaces the whole set, so this also removes the lakehouse's
-    # DefaultReader (every ReadAll holder). Admin, Member and Contributor keep access through Write: the deploy service
-    # principal and the named admins in fabric/README.md, nobody else.
-    (out / 'onelake_roles.json').write_text(json.dumps({'value': []}, indent=1) + '\n')
-    (out / 'report.json').write_text(json.dumps({k: report[k] for k in ('name', 'audience', 'not_for', 'pages')},
-                                                indent=1, sort_keys=True) + '\n')
-    with (out / 'lineage.csv').open('w', newline='') as f:
-        w = csv.writer(f, lineterminator='\n')
-        w.writerow(['gold_table', 'gold_column', 'source', 'sensitivity_class'])
-        for t, tb in tables.items():
-            for c in tb['columns']:
-                w.writerow([t, c['name'], c['source'], c['class']])
-    return model
+    return {'model': m, 'tables': tables, 'rels': rels, 'measures': measures, 'roles': roles,
+            'row_tables': row_tables}
 
 
 def platform(item_type: str, name: str, description: str) -> str:
@@ -332,18 +392,21 @@ def write_notebook(ws: Path):
     d = ws / f'{NOTEBOOK}.Notebook'
     d.mkdir(parents=True)
     (d / '.platform').write_text(platform('Notebook', NOTEBOOK, 'Load a staging run into silver Delta tables and rebuild the gold star schema.'))
-    gold = '[\n' + ''.join(f'    ({name!r}, {render(sql, "spark")!r}),\n' for name, sql in gold_specs()) + ']'
+    gold = '[\n' + ''.join(f'    ({name!r}, {render(sql, "spark")!r}),\n'
+                           for m in MODELS for name, sql in gold_specs(HERE / m['gold'])) + ']'
     text = (NOTEBOOK_HEAD % {'lh': LH_PLACEHOLDER, 'name': LAKEHOUSE, 'ws': WS_PLACEHOLDER}
             + '\n# PARAMETERS CELL ********************\n\n' + NOTEBOOK_PARAMS + CELL_META
             + '\n# CELL ********************\n\n' + NOTEBOOK_BODY % {'gold': gold} + CELL_META)
     (d / 'notebook-content.py').write_text(text)
 
 
-def write_model(ws: Path, tables, rels, measures, roles):
-    d = ws / f'{MODEL}.SemanticModel'
+def write_model(ws: Path, plan):
+    m, tables, rels, measures, roles = plan['model'], plan['tables'], plan['rels'], plan['measures'], plan['roles']
+    scope = m['scope']
+    d = ws / f'{m["name"]}.SemanticModel'
     (d / 'definition/tables').mkdir(parents=True)
     (d / 'definition/roles').mkdir(parents=True)
-    (d / '.platform').write_text(platform('SemanticModel', MODEL, 'Workforce analytics on the gold tables (Direct Lake), with roles from the core access model.'))
+    (d / '.platform').write_text(platform('SemanticModel', m['name'], m['description']))
     (d / 'definition.pbism').write_text(json.dumps({'version': '4.0', 'settings': {}}, indent=2) + '\n')
     (d / 'definition/database.tmdl').write_text('database\n\tcompatibilityLevel: 1604\n')
     model = ['model Model', '\tculture: en-GB', '\tdefaultPowerBIDataSourceVersion: powerBI_V3',
@@ -361,7 +424,7 @@ def write_model(ws: Path, tables, rels, measures, roles):
     for t, tb in tables.items():
         lines = [f'/// {t} (gold). {tb["rows"]} rows in the run this was built from.', f'table {t}',
                  f'\tlineageTag: {tag("table", t)}']
-        if t == 'sec_scope':
+        if t == scope:
             lines.append('\tisHidden')
         lines.append('')
         for m in by_table.get(t, []):
@@ -391,9 +454,11 @@ def write_model(ws: Path, tables, rels, measures, roles):
         lines = [f'/// {r["description"]}. Classes it can see: {", ".join(r["classes"])}. Generated from the core access model.',
                  f'role {r["code"]}', '\tmodelPermission: read', '']
         perms = {}
-        if r['row_filter'] and 'dim_worker' not in r['hidden_tables']:
-            perms['dim_worker'] = {'filter': r['row_filter']}
-        perms['sec_scope'] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
+        if r['row_filter']:
+            for t in r.get('row_tables', plan['row_tables']):
+                if t not in r['hidden_tables']:
+                    perms[t] = {'filter': r['row_filter']}
+        perms[scope] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
         for t in r['hidden_tables']:
             perms.setdefault(t, {})['table_none'] = True
         for t, cols in r['hidden_columns'].items():
@@ -602,16 +667,16 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as tmp:
             build(args.staging, Path(tmp))
             stale = [f'workspace/{x}' for x in same_tree(HERE / 'workspace', Path(tmp) / 'workspace')]
-            for f in ('model.json', 'lineage.csv', 'onelake_roles.json', 'report.json'):
-                if not (HERE / 'out' / f).exists() or (HERE / 'out' / f).read_bytes() != (Path(tmp) / 'out' / f).read_bytes():
-                    stale.append(f'out/{f}')
+            for f in OUT_FILES:
+                if not (HERE / f).exists() or (HERE / f).read_bytes() != (Path(tmp) / f).read_bytes():
+                    stale.append(f)
             if stale:
                 sys.exit('fabric outputs are stale; run staging/fixture/build.sh then fabric/build.py --staging <run>:\n  '
                          + '\n  '.join(stale))
             print('fabric outputs are up to date')
             return
     model = build(args.staging, HERE)
-    print(f"fabric: {len(model['tables'])} gold tables, {len(model['roles'])} roles -> fabric/workspace")
+    print(f"fabric: {len(MODELS)} models; Workforce {len(model['tables'])} gold tables, {len(model['roles'])} roles -> fabric/workspace")
 
 
 if __name__ == '__main__':

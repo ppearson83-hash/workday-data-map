@@ -1,0 +1,39 @@
+table,column,source,class,hidden,description
+fin_dim_company,company_id,core.company.id,,true,Company key.
+fin_dim_company,company_code,core.company.code,,false,Company reference code.
+fin_dim_company,company_name,core.company.name,,false,Company name.
+fin_dim_company,base_currency,core.company.base_currency,,false,Currency the company keeps its books in.
+fin_dim_ledger_account,ledger_account_id,finance.ledger_account.id,,true,Ledger account key.
+fin_dim_ledger_account,account_code,finance.ledger_account.code,,false,"Account code, for example 6000."
+fin_dim_ledger_account,account_name,finance.ledger_account.name,,false,Account name.
+fin_dim_ledger_account,account_type,finance.ledger_account.account_type,,false,"Asset, liability, equity, revenue or expense."
+fin_dim_ledger_account,parent_account_id,finance.ledger_account.parent_id,,true,Summary account this account rolls up to.
+fin_dim_ledger_account,is_posting,finance.ledger_account.is_posting,,false,False for summary accounts that journals cannot use.
+fin_dim_fiscal_period,fiscal_period_id,finance.fiscal_period.id,,true,Fiscal period key.
+fin_dim_fiscal_period,company_id,finance.fiscal_period.company_id,,true,Company the period belongs to.
+fin_dim_fiscal_period,fiscal_year,finance.fiscal_period.year,,false,Fiscal year.
+fin_dim_fiscal_period,fiscal_period,finance.fiscal_period.period,,false,Period number in the fiscal year.
+fin_dim_fiscal_period,starts_on,finance.fiscal_period.starts_on,,false,First day of the period.
+fin_dim_fiscal_period,ends_on,finance.fiscal_period.ends_on,,false,Last day of the period.
+fin_dim_fiscal_period,period_status,finance.fiscal_period.status,,false,"Close status: open, closing or closed."
+fin_dim_fiscal_period,year_period,derived,internal,false,Fiscal year and period as YYYYPP.
+fin_fact_journal_line,journal_line_id,finance.journal_line.id,,true,Journal line key.
+fin_fact_journal_line,journal_id,finance.journal_line.journal_id,,true,Journal the line belongs to.
+fin_fact_journal_line,company_id,finance.journal.company_id,,true,Company of the journal.
+fin_fact_journal_line,fiscal_period_id,finance.journal.fiscal_period_id,,true,Fiscal period of the journal.
+fin_fact_journal_line,ledger_account_id,finance.journal_line.ledger_account_id,,true,Account posted to.
+fin_fact_journal_line,accounting_date,finance.journal.accounting_date,,false,Accounting date of the journal.
+fin_fact_journal_line,journal_source,finance.journal.journal_source,,false,"Where the journal came from, for example manual or supplier_invoice."
+fin_fact_journal_line,currency,finance.journal_line.currency,,false,Transaction currency.
+fin_fact_journal_line,debit,finance.journal_line.debit,,false,Debit amount.
+fin_fact_journal_line,credit,finance.journal_line.credit,,false,Credit amount.
+fin_fact_journal_line,base_amount,finance.journal_line.base_amount,,false,"Amount in the company's base currency, debit positive."
+fin_fact_trial_balance,company_id,finance.trial_balance.company_id,,true,Company.
+fin_fact_trial_balance,fiscal_period_id,finance.trial_balance.fiscal_period_id,,true,Fiscal period.
+fin_fact_trial_balance,ledger_account_id,finance.trial_balance.ledger_account_id,,true,Account.
+fin_fact_trial_balance,debit,finance.trial_balance.debit,,false,Sum of debits posted in the period.
+fin_fact_trial_balance,credit,finance.trial_balance.credit,,false,Sum of credits posted in the period.
+fin_fact_trial_balance,balance,derived,internal,false,Debits less credits in the period.
+fin_sec_scope,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
+fin_sec_scope,role_code,core.role_definition.code,,true,Finance role the row is granted under.
+fin_sec_scope,company_id,core.company.id,,true,Company the viewer may see.
