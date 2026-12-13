@@ -159,10 +159,12 @@ export function guardQuestionSql(raw, relations = [], routines = [], schemas = [
 /** The question as a claims value: no NUL (jsonb refuses \u0000) and cut by code point, so no emoji is split in two. */
 const cleanPurpose = (q) => Array.from(String(q).replace(/\u0000/g, '').replace(/[\uD800-\uDFFF]/gu, '')).slice(0, 200).join('');
 
-export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null } = {}) {
+export async function asPerson(db, person_id, fn, { login = null, via_agent = null, task = null, purpose = null, sub: given = null } = {}) {
   if (login != null && !/^[a-z_][a-z0-9_]*$/.test(login)) throw new Error('login must be a plain role name');
   return db.transaction(async (tx) => {
-    const sub = (await tx.query('select auth_user_id from person where id = $1', [person_id])).rows[0]?.auth_user_id;
+    // A server that signed the person in passes their token subject (`sub`); a server login cannot read person
+    // rows before the claims are set. Otherwise it is looked up (the PGlite tests run as the owner).
+    const sub = given ?? (await tx.query('select auth_user_id from person where id = $1', [person_id])).rows[0]?.auth_user_id;
     if (!sub) throw new Error('that person has no sign-in');
     // An agent asking on the person's behalf says so: the SEC-010 wall and rpt_aggregate suppression key off it.
     await tx.query("select set_config('request.jwt.claims', $1, true)",
@@ -229,6 +231,10 @@ ${defs}`,
 
 const out = (status, rest) => ({ status, ...rest });
 
+/** A question about what the rules say rather than about people figures. */
+export const isPolicyQuestion = (q) => /\b(polic(y|ies)|handbook|entitle(d|ment|ments)?|(am i|are we|is (he|she|it)|are they) allowed|eligib(le|ility)|rules? (on|for|about))\b/i.test(String(q ?? ''));
+export const POLICY_REASON = 'This tool answers questions about people figures. Policy questions need the policy text with its paragraphs, and none is loaded yet, so I cannot answer that here.';
+
 /** Whether SEC-050's rpt_aggregate exists in this database (core 0057). */
 const aggCache = new WeakMap();
 export async function hasAggregate(db) {
@@ -286,8 +292,11 @@ export async function readsOf(db, sql) {
  * Answer a question as the person. Give `sql` (saved or written by the person) or `model`, an async function taking
  * { system, user } and returning the reply text; the model is used only when the text_to_sql class has a tier.
  */
-export async function answer(db, { person_id, question, sql = null, model = null, config, env, login = null, via_agent = null, task = null } = {}) {
+export async function answer(db, { person_id, question, sql = null, model = null, config, env, login = null, via_agent = null, task = null, sub = null } = {}) {
   let route_ = null;
+  // Policy questions want cited paragraphs, and no policy text is loaded yet: say so rather than let a model guess
+  // an answer from the people views.
+  if (sql == null && isPolicyQuestion(question)) return out('out_of_scope', { question, kind: 'policy', reason: POLICY_REASON, model: null });
   if (sql == null) {
     route_ = route('text_to_sql', { config, env });
     if (route_.off || !model)
@@ -334,7 +343,7 @@ export async function answer(db, { person_id, question, sql = null, model = null
       dates[f] ??= callDate(g.sql, f) ?? (await tx.query('select current_date as d')).rows[0].d;
     }
     return { rows: r.rows, columns: r.fields.map((f) => f.name), visible, dates };
-  }, { login, via_agent, task, purpose: question }).catch((e) => ({ error: e.message }));
+  }, { login, via_agent, task, purpose: question, sub }).catch((e) => ({ error: e.message }));
   // rpt_aggregate's own refusals (a filter or a second dimension for a suppressed reader, the daily budget) are
   // answers to show as they are, never to retry another way.
   if (run.error && /^rpt_aggregate: /.test(run.error))
@@ -375,4 +384,4 @@ export function saveQuestion(result, { person_id, saved_at = new Date().toISOStr
 }
 
 /** Rerun a saved question as any person: the stored SQL runs again under their access, with no model call. */
-export const rerun = (db, person_id, saved) => answer(db, { person_id, question: saved.question, sql: saved.sql });
+export const rerun = (db, person_id, saved, opts = {}) => answer(db, { ...opts, person_id, question: saved.question, sql: saved.sql, model: null });
