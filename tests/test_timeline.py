@@ -63,7 +63,7 @@ def test_ledger_and_timeline(tmp_path):
     assert len(t["snapshots"]) == 7 and len(t["pairs"]) == 6
     lines = [json.loads(l) for f in sorted((tmp_path / "daily/ledger").iterdir()) for l in f.read_text().splitlines()]
     pol = [l for l in lines if l["source"] == "domain_security_policies"]
-    assert [(l["op"], l["key"], l["fields"][0]["field"]) for l in pol] == [("changed", "dp2", "viewAccess")]
+    assert [(l["op"], l["key"], l["fields"][0]["field"]) for l in pol] == [("changed", "dp2", "view_OnlySecurityGroups")]
     assert any(l["op"] == "added" and l["source"] == "all_security_groups" for l in lines)
     assert any(l["op"] == "schema" and l["added_fields"] == ["newReleaseField"] for l in lines)
     assert not any(l["source"] == "agent_registrations" and l["op"] == "changed" for l in lines)  # volatile field only

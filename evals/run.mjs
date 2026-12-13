@@ -78,3 +78,7 @@ else if (card.score < min) { console.error(`Score ${card.score} is below the min
 function stoppedNote(r) {
   return r.stopped ? `\nScored ${r.stopped.after} of ${r.stopped.of} sampled cases; the rest did not run: ${r.stopped.why}\n` : '';
 }
+
+// AI-043: --trace opens PGlite, which keeps node alive after the last line; the daily job then sat until its
+// 30-minute timeout and the live and SQL packs never ran (2026-12-08 to 12-13). End the process explicitly.
+process.exit(0);
