@@ -34,12 +34,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
 
-### Real data for assessment proofs (assessment#1)
-- **Blocks 1** (1 directly: TH-003)
-- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
-
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 1** (1 directly: HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
@@ -52,12 +46,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Showing it later is a release.
 
-### Extend the demo tenant past 8 December (tenant-health#2)
-- **Blocks 1** (1 directly: TH-003)
-- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
-
 ### Live write tools while the guard is built (ai-platform#2)
 - **Blocks 0** (0 directly: none)
 - **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
@@ -69,6 +57,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
+
+### Real data for assessment proofs (assessment#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
 ### Assessment: own product or front door (assessment#2)
 - **Blocks 0** (0 directly: none)
@@ -165,6 +159,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The list is data.
+
+### Extend the demo tenant past 8 December (tenant-health#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### Untested severity 5 checks (tenant-health#3)
 - **Blocks 0** (0 directly: none)
