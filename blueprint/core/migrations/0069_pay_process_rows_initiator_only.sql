@@ -24,6 +24,9 @@
 --   assignee past or present, or someone who may decide one of its open tasks): every task with its step, status and
 --   decision, and the summary, diff, context, comment and request only when hr_task_pay_shown() says the caller may
 --   read the pay, which logs the read (SEC-008). A process without pay is shown in full. Not involved: no rows.
+--   A past assignee is whoever a task names besides its current assignee: the person it would normally have gone to
+--   or was moved away from (normal_assignee_person_id, 0011 and 0064) and whoever decided it (decided_by, a delegate
+--   included). bp_task keeps no other history, so someone a task passed through twice removed is not involved.
 --
 -- core_bp_involved() is unchanged: it still says who takes part (agent runs, drafts, the self-service overview, the
 -- reassignment log), and none of those return the pay columns.
@@ -56,11 +59,13 @@ begin
     raise exception 'inbox_process_tasks: no signed-in person' using errcode = 'insufficient_privilege';
   end if;
   select * into i from bp_instance b where b.id = p_instance;
-  -- Involved: the initiator, an assignee of any of its tasks, or someone who may decide one of its open tasks today
+  -- Involved: the initiator, an assignee of any of its tasks now or before (the task's normal assignee, kept when it
+  -- fell back or moved from a leaver, and whoever decided it), or someone who may decide one of its open tasks today
   -- (a role holder or a delegate). Anyone else gets no rows, the same as for an id that does not exist.
   if i.id is null
      or not (i.initiator_person_id = me
-             or exists (select 1 from bp_task t where t.bp_instance_id = i.id and t.assignee_person_id = me)
+             or exists (select 1 from bp_task t where t.bp_instance_id = i.id
+                          and me in (t.assignee_person_id, t.normal_assignee_person_id, t.decided_by))
              or exists (select 1 from bp_task t cross join lateral inbox_access(t.id, me) a
                         where t.bp_instance_id = i.id and t.status = 'open' and a.allowed)) then
     return;
@@ -76,7 +81,7 @@ begin
   order by t.created_at, t.id;
 end $$;
 comment on function inbox_process_tasks(uuid) is
-  'HR-034: the tasks of one process for someone involved in it (initiator, assignee, or a person who may decide an open task): step, status and decision always; summary, diff, context, comment and the request only when the process carries no pay or the caller may read the worker''s pay, and that read is logged (SEC-008). No rows for anyone else.';
+  'HR-034: the tasks of one process for someone involved in it (initiator, an assignee now or before (the normal assignee or whoever decided), or a person who may decide an open task): step, status and decision always; summary, diff, context, comment and the request only when the process carries no pay or the caller may read the worker''s pay, and that read is logged (SEC-008). No rows for anyone else.';
 
 do $$ declare f text; begin
   foreach f in array array['core_bp_direct_read(uuid)', 'inbox_process_tasks(uuid)'] loop

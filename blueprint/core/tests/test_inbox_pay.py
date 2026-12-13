@@ -247,6 +247,39 @@ def test_a_reader_with_the_grant_gets_the_pay_through_a_logged_function_only(w):
     assert process(w, 6, inst)[0]['status'] == 'denied'
 
 
+def test_a_past_assignee_and_a_delegate_who_decided_still_read_the_process(w):
+    # Review nit on 0069: "an assignee past or present" matched only the current assignee.
+    r = w.event(18, PAY, raise_to(46, 43700, '2031-06-01'), dry_run=False)
+    inst = r['bp_instance_id']
+    task = w.task(inst, 'manager_approval')
+    assert w.val(f"select assignee_person_id from bp_task where id = '{task}'") == pid(6)
+    # The task moves from 6 to 7 the way 0064 moves a leaver's task: the new owner, and who it came from.
+    w.sql(f"update bp_task set assignee_person_id = '{pid(7)}', normal_assignee_person_id = '{pid(6)}' where id = '{task}'")
+    try:
+        assert w.val(f"select count(*) from inbox_access('{task}', '{pid(6)}') a where a.allowed") == '0'
+        before = logged(w, 6, 46)
+        rows = process(w, 6, inst)
+        assert len(rows) == 1 and rows[0]['assignee_person_id'] == pid(7) and rows[0]['pay_shown']
+        assert logged(w, 6, 46) == before + 1 and direct(w, 6, inst) == '0||'
+    finally:
+        w.sql(f"update bp_task set assignee_person_id = '{pid(6)}', normal_assignee_person_id = null where id = '{task}'")
+    # 48 decides for 6 as a delegate; once the delegation is revoked 48 is neither assignee nor able to decide
+    # anything open, but decided the step, so still reads the steps: without the pay, and nothing logged.
+    delegate(w, 6, 48, "['request_compensation_change']")
+    try:
+        w.decide(48, task, 'denied')
+    finally:
+        revoke(w, 6)
+    assert w.val(f"select decided_by from bp_task where id = '{task}'") == pid(48)
+    rows = process(w, 48, inst)
+    assert [(x['step_key'], x['status'], x['pay_shown']) for x in rows] == [('manager_approval', 'denied', False)]
+    assert all(x[c] is None for x in rows for c in ('summary', 'diff', 'context', 'comment', 'input'))
+    assert not any(f in json.dumps(rows) for f in ('43700', '43,700')) and logged(w, 48, 46) == 0
+    assert direct(w, 48, inst) == '0||'
+    # Someone the task never named still gets nothing.
+    assert process(w, 47, inst) == []
+
+
 def test_a_process_without_pay_is_read_as_before(w):
     d = next_month().isoformat()
     inst = w.event(18, 'change_job', {'employment_id': emp(47), 'effective_date': d, 'fte': 0.6, 'reason': 'test'},
