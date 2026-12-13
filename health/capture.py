@@ -80,12 +80,14 @@ def put(store, tool, args, envelope, purpose=None, captured_at=None):
     os.makedirs(os.path.join(store, "calls"), exist_ok=True)
     old = load(store, k)
     purposes = sorted(set((old or {}).get("purpose", [])) | ({purpose} if purpose else set()))
+    now = captured_at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     rec = {"key": k, "tool": tool, "args": args,
-           "captured_at": captured_at or (old or {}).get("captured_at")
-           or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           # first save of this call; last_captured_at is the latest save, so a re-save is never hidden by the first
+           "captured_at": (old or {}).get("captured_at") or now, "last_captured_at": now,
            "query_hash": query_hash(tool, args), "total": envelope.get("total"), "returned": returned,
            "next_cursor": envelope.get("next_cursor"), "row_count": len(rows), "purpose": purposes, "rows": rows}
-    if old and old.get("rows") != rows:
+    # sticky: once a re-save brought other rows, a later re-save with the same rows does not clear it
+    if old and (old.get("rows") != rows or old.get("recaptured_differs")):
         rec["recaptured_differs"] = True
     with open(_path(store, k), "w") as f:
         json.dump(rec, f, sort_keys=True, ensure_ascii=False)

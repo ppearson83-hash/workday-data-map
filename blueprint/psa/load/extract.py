@@ -26,8 +26,8 @@ Rules on top of the source map, all here so a reviewer sees them in one place:
   - Time loads only once Workday has approved it: other statuses are left out and counted (not_approved_in_workday),
     and load in the weekly run after Workday approves them. Loaded time is source 'import'.
   - A NOT NULL column with nothing from Workday takes the default the source map names; load-time stamps are as-of.
-Nothing is read from a tenant here: the recorder that writes these files from the signed-in person's session is the
-engine's, and a run built from tenant data stays under /mnt/project-files/ (SEC-003).
+Nothing is read from a tenant here: record.py (PSA-025) assembles these files from reads recorded in the private store
+(see README.md), and a run built from tenant data stays under /mnt/project-files/ (SEC-003).
 """
 from __future__ import annotations
 
