@@ -14,11 +14,18 @@ exist and are already read only (SEC-001, SEC-034, CONN-002):
     saved with put is used too.
 
 `plan` prints those calls and the capture request. `assemble` reads only files in the store (the network is switched
-off while it runs), checks every query is complete, turns the recorded shapes into the payload files extract.py reads
+off while it runs), checks every query is complete (pages followed from the first through each next_cursor, none
+re-saved with different rows, none off the chain, all captured within --window-hours; the three reports from one bulk
+run, same company and end date), turns the recorded shapes into the payload files extract.py reads
 (one per source, {"operation", "request", "pages"} or {"report", "prompts", "Report_Entry"}), and writes them, with
-recording.json, to --out. --out must be in the private store, never in a repository (SEC-003). Every run appends one
-line to <store>/psa_recordings.jsonl: when, who ran it (a role), the recorded calls and bulk run it used, and each
-payload's sha256 and row count. No row values are printed or logged.
+recording.json, to --out. The store and --out must be under the private store (/mnt/project-files, or PSA_RECORD_ROOT),
+never in a repository (SEC-003). Every run, refused ones too, appends one line to <store>/psa_recordings.jsonl: when,
+who ran it (a role in lower-case words, never a personal name), the recorded calls and bulk run it used, the capture
+window, and each payload's sha256 and row count. No row values are printed or logged.
+
+Limit: the SOAP pages are separate requests with no As_Of_Entry_Moment (the live tool builds the response filter), so
+a change in the tenant while the pages are read can move a row between pages. The total check catches a row added or
+removed; record when the tenant is quiet, and keep the window short.
 
 Shapes it normalises (confirm against the first live recording; the README lists what to check):
   - live SOAP (mcp/live.js xmlToJson): an ID is {"<type>": "<value>"} and attributes are "@name" keys; payloads use
@@ -158,8 +165,57 @@ def calls(store: Path):
             yield json.load(f)
 
 
-def soap_rows(store: Path, s: dict) -> tuple[list, dict]:
-    """Every row of one SOAP query from its recorded pages, or RecordError when a page is missing or cut."""
+def _ts(v: str) -> dt.datetime:
+    return dt.datetime.strptime(v, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc)
+
+
+def _window(pages: list, what: str, hours: float) -> tuple[str, str]:
+    """Every page of one source must come from one sitting: put keeps a re-saved page's first captured_at, so pages
+    from two recordings would otherwise mix silently."""
+    try:
+        times = sorted(_ts(c['captured_at']) for c in pages)
+    except (KeyError, TypeError, ValueError):
+        raise RecordError(f'{what}: a page has no readable captured_at')
+    if times[-1] - times[0] > dt.timedelta(hours=hours):
+        raise RecordError(f'{what}: pages were captured more than {hours:g} hours apart; record the query again in one go')
+    f = '%Y-%m-%dT%H:%M:%SZ'
+    return times[0].strftime(f), times[-1].strftime(f)
+
+
+def _chain(pages: list, what: str) -> list:
+    """The pages in order, from the page asked without a cursor through each next_cursor to the page that has none.
+    A page re-saved with different rows, a page off the chain, a loop or a missing link stops the run."""
+    if any(c.get('recaptured_differs') for c in pages):
+        raise RecordError(f'{what}: a page was saved again with different rows (recaptured_differs); '
+                          'record the whole query again into an empty store')
+    by_cursor = {}
+    for c in pages:
+        cur = c['args'].get('cursor') or None
+        if cur in by_cursor:
+            raise RecordError(f'{what}: two pages recorded for the same cursor')
+        by_cursor[cur] = c
+    if None not in by_cursor:
+        raise RecordError(f'{what}: the first page (asked without a cursor) is missing')
+    out, cur, seen = [], None, set()
+    while True:
+        if cur in seen:
+            raise RecordError(f'{what}: the pages loop')
+        seen.add(cur)
+        page = by_cursor.get(cur)
+        if page is None:
+            raise RecordError(f'{what}: a page in the middle is missing (the last page is missing or cut off)')
+        out.append(page)
+        cur = page.get('next_cursor') or None
+        if cur is None:
+            break
+    if len(out) != len(pages):
+        raise RecordError(f'{what}: {len(pages) - len(out)} recorded page(s) are not on the chain from the first page '
+                          '(another recording mixed in); record the query again into an empty store')
+    return out
+
+
+def soap_rows(store: Path, s: dict, hours: float = 6) -> tuple[list, dict]:
+    """Every row of one SOAP query from its recorded pages, or RecordError when a page is missing, cut or mixed in."""
     want = {k: v for k, v in soap_args(s).items() if k != 'count'}
     pages = [c for c in calls(store) if c.get('tool') == 'tenant_soap_get'
              and {k: v for k, v in c['args'].items() if k not in ('count', 'cursor', 'version', 'limit')} == want]
@@ -167,8 +223,8 @@ def soap_rows(store: Path, s: dict) -> tuple[list, dict]:
         raise RecordError(f"{s['operation']}: no recorded page (run the plan's call and save it with put)")
     if len({(c['args'].get('count'), c['args'].get('version')) for c in pages}) != 1:
         raise RecordError(f"{s['operation']}: pages recorded with different count or version; keep one recording")
-    if sum(1 for c in pages if not c.get('next_cursor')) != 1:
-        raise RecordError(f"{s['operation']}: the last page is missing (or recorded twice)")
+    pages = _chain(pages, s['operation'])
+    first, last = _window(pages, s['operation'], hours)
     rows = [r for c in pages for r in c['rows']]
     if any(not isinstance(r, dict) or not r for r in rows):
         raise RecordError(f"{s['operation']}: a row was cut to fit the live page; record it with a smaller count")
@@ -176,51 +232,108 @@ def soap_rows(store: Path, s: dict) -> tuple[list, dict]:
     if len(total) != 1 or None in total or len(rows) != total.pop():
         raise RecordError(f"{s['operation']}: {len(rows)} rows recorded but Workday has a different total")
     used = {'tool': 'tenant_soap_get', 'operation': f"{s['service']}.{s['operation']}",
-            'calls': sorted(c['key'] for c in pages), 'captured_at': max(c['captured_at'] for c in pages)}
+            'calls': [c['key'] for c in pages], 'captured_from': first, 'captured_at': last}
     return [soap_value(r) for r in rows], used
 
 
-def _bulk_items(store: Path, run: str | None):
-    runs = [run] if run else sorted(os.listdir(store / 'bulk')) if (store / 'bulk').is_dir() else []
+def _bulk_runs(store: Path, run: str | None) -> list:
+    if run:
+        if not re.fullmatch(r'[0-9A-Za-z_-]{1,40}', run):
+            raise RecordError('--bulk-run must be a run id')
+        runs = [run]
+    else:
+        runs = sorted(os.listdir(store / 'bulk')) if (store / 'bulk').is_dir() else []
+    out = []
     for rn in runs:
         mf = store / 'bulk' / rn / 'manifest.json'
         if mf.is_file():
-            for it in json.loads(mf.read_text()).get('items', []):
-                yield rn, it
+            items = {str(it.get('report', '')).split('/')[-1]: it for it in json.loads(mf.read_text()).get('items', [])
+                     if it.get('kind') == 'raas'}
+            mine = {r['report']: items[r['report']] for r in RAAS if r['report'] in items}
+            if mine:
+                out.append((max(str(it.get('captured_at', '')) for it in mine.values()), rn, mine))
+        elif run:
+            raise RecordError(f'bulk run {run}: no manifest in the store')
+    return sorted(out)
 
 
-def raas_rows(store: Path, r: dict, bulk_run: str | None) -> tuple[list, dict, dict]:
-    """A report's rows and prompts: the newest complete bulk capture, else a call recorded as the signed-in person."""
-    found = [(it.get('captured_at', ''), rn, it) for rn, it in _bulk_items(store, bulk_run)
-             if it.get('kind') == 'raas' and it.get('status') == 'ok' and str(it.get('report', '')).split('/')[-1] == r['report']]
-    if found:
-        _, rn, it = max(found, key=lambda x: (x[0], x[1]))
-        rows = []
-        for part in it['parts']:
-            blob = gzip.open(store / 'bulk' / rn / part['file']).read()
-            if hashlib.sha256(blob).hexdigest() != part['sha256']:
-                raise RecordError(f"{r['report']}: bulk part {part['file']} differs from its manifest")
-            got = [json.loads(line) for line in blob.decode().splitlines() if line]
-            if len(got) != part['row_count'] or (part.get('total') is not None and part['total'] != len(got)):
-                raise RecordError(f"{r['report']}: bulk part {part['file']} is incomplete")
-            rows += got
-        used = {'route': 'capture/bulk.py', 'bulk_run': rn, 'captured_at': it.get('captured_at')}
-        return [raas_value(x) for x in rows], dict(it.get('params') or {}), used
+def _bulk_report(store: Path, rn: str, r: dict, it: dict) -> tuple[list, dict, dict]:
+    rows = []
+    for part in it['parts']:
+        blob = gzip.open(store / 'bulk' / rn / part['file']).read()
+        if hashlib.sha256(blob).hexdigest() != part['sha256']:
+            raise RecordError(f"{r['report']}: bulk part {part['file']} differs from its manifest")
+        got = [json.loads(line) for line in blob.decode().splitlines() if line]
+        if len(got) != part['row_count'] or (part.get('total') is not None and part['total'] != len(got)):
+            raise RecordError(f"{r['report']}: bulk part {part['file']} is incomplete")
+        rows += got
+    used = {'route': 'capture/bulk.py', 'bulk_run': rn, 'captured_at': it.get('captured_at')}
+    return [raas_value(x) for x in rows], dict(it.get('params') or {}), used
+
+
+def _person_report(store: Path, r: dict, hours: float) -> tuple[list, dict, dict]:
     recs = [c for c in calls(store) if c.get('tool') == 'tenant_run_report' and c['args'].get('report') == r['report']]
     if not recs:
         raise RecordError(f"{r['report']}: no bulk capture or recorded call (push the plan's capture request)")
     groups = {json.dumps(c['args'].get('params') or {}, sort_keys=True) for c in recs}
-    if len(groups) != 1 or sum(1 for c in recs if not c.get('next_cursor')) != 1:
-        raise RecordError(f"{r['report']}: recorded with different prompts, or the last page is missing")
+    if len(groups) != 1:
+        raise RecordError(f"{r['report']}: recorded with different prompts; keep one recording")
+    recs = _chain(recs, r['report'])
+    first, last = _window(recs, r['report'], hours)
     rows = [x for c in recs for x in c['rows']]
     if any(not isinstance(x, dict) or not x for x in rows) or {c.get('total') for c in recs} != {len(rows)}:
         raise RecordError(f"{r['report']}: the recorded pages do not add up to the report's total")
-    used = {'tool': 'tenant_run_report', 'calls': sorted(c['key'] for c in recs),
-            'captured_at': max(c['captured_at'] for c in recs)}
+    used = {'tool': 'tenant_run_report', 'calls': [c['key'] for c in recs], 'captured_from': first, 'captured_at': last}
     return [raas_value(x) for x in rows], json.loads(groups.pop()), used
 
 
+def raas_all(store: Path, bulk_run: str | None, hours: float = 6) -> dict:
+    """The three reports from ONE capture: one bulk run holding all three complete, or (with no bulk capture of them
+    at all) the signed-in person's recorded calls. A newer bulk run that holds a PSA report not complete is never
+    skipped in silence: the run stops and names it (pick a run with --bulk-run). The three must be asked with the
+    same company and end date, so time, billable transactions and invoices describe the same slice."""
+    runs = _bulk_runs(store, bulk_run)
+    got = {}
+    if runs:
+        complete = [x for x in runs if len(x[2]) == len(RAAS) and all(it.get('status') == 'ok' for it in x[2].values())]
+        if not complete:
+            raise RecordError(f'bulk run {runs[-1][1]}: does not hold all three PSA reports complete '
+                              f'({", ".join(sorted(k + "=" + str(v.get("status")) for k, v in runs[-1][2].items()))})')
+        chosen = complete[-1]
+        newer = [x for x in runs if x > chosen]
+        if newer and not bulk_run:
+            raise RecordError(f'bulk run {newer[-1][1]} is newer than {chosen[1]} but does not hold all three PSA '
+                              f'reports complete; pass --bulk-run to choose a run')
+        for r in RAAS:
+            got[r['file']] = _bulk_report(store, chosen[1], r, chosen[2][r['report']])
+    else:
+        for r in RAAS:
+            got[r['file']] = _person_report(store, r, hours)
+    # company and end date must agree (billable transactions may look back further: it asks by last update)
+    asked = {}
+    for r in RAAS:
+        prompts = got[r['file']][1]
+        asked[r['file']] = (str(prompts.get(r['prompts'][0])), str(prompts.get(r['prompts'][2])))
+    if len(set(asked.values())) != 1 or any(v == 'None' for pair in asked.values() for v in pair):
+        raise RecordError('the three PSA reports were asked for different companies or end dates: '
+                          + '; '.join(f'{f}: {v[0]} to {v[1]}' for f, v in sorted(asked.items())))
+    return got
+
+
 # ------------------------------------------------------------------ assemble
+
+# Recorded payloads are tenant data: they may only be written under the private store. PSA_RECORD_ROOT adds a root
+# (tests use a temporary folder); it never allows a path inside a repository.
+PRIVATE_ROOTS = ['/mnt/project-files']
+ROLE = re.compile(r'[a-z][a-z -]{1,58}[a-z]')
+
+
+def private_roots() -> list[Path]:
+    roots = [Path(p) for p in PRIVATE_ROOTS]
+    if os.environ.get('PSA_RECORD_ROOT'):
+        roots.append(Path(os.environ['PSA_RECORD_ROOT']))
+    return [p.resolve() for p in roots if p.exists()]
+
 
 def in_a_repository(path: Path) -> bool:
     p = path.resolve()
@@ -229,42 +342,95 @@ def in_a_repository(path: Path) -> bool:
     return any((q / '.git').exists() for q in [p, *p.parents])
 
 
-def no_network():
-    def refuse(*a, **k):
-        raise OSError('network disabled: the recorder reads the store only')
-    socket.socket = refuse  # type: ignore[assignment]
-    socket.create_connection = refuse  # type: ignore[assignment]
-    socket.getaddrinfo = refuse  # type: ignore[assignment]
+def in_private_store(path: Path) -> bool:
+    p = path.resolve()
+    return not in_a_repository(p) and any(p == r or r in p.parents for r in private_roots())
 
 
-def assemble(store: Path, out: Path, run_by: str, bulk_run: str | None = None, now: str | None = None) -> dict:
-    if in_a_repository(out) or in_a_repository(store):
-        raise RecordError('recorded payloads are tenant data: store and --out must be in the private store, not a repository')
-    if not run_by.strip():
-        raise RecordError('--run-by names who ran the recording (a role)')
+class no_network:
+    """Switches the network off while the recorder runs, and back on after (so importing code is not left without)."""
+    NAMES = ('socket', 'create_connection', 'getaddrinfo')
+
+    def __enter__(self):
+        def refuse(*a, **k):
+            raise OSError('network disabled: the recorder reads the store only')
+        self.saved = {n: getattr(socket, n) for n in self.NAMES}
+        for n in self.NAMES:
+            setattr(socket, n, refuse)
+        return self
+
+    def __exit__(self, *exc):
+        for n, v in self.saved.items():
+            setattr(socket, n, v)
+        return False
+
+
+def _write(path: Path, blob: bytes, append: bool = False):
+    """Write without following a link someone left at the target."""
+    flags = os.O_WRONLY | os.O_CREAT | getattr(os, 'O_NOFOLLOW', 0) | (os.O_APPEND if append else os.O_TRUNC)
+    try:
+        fd = os.open(path, flags, 0o600)
+    except OSError as e:
+        raise RecordError(f'cannot write {path.name}: {e.strerror} (a link at the target is refused)')
+    with os.fdopen(fd, 'wb') as f:
+        f.write(blob)
+
+
+def _now(now):
+    return now or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _log(store: Path, entry: dict):
+    _write(store / 'psa_recordings.jsonl', (json.dumps(entry, sort_keys=True) + '\n').encode(), append=True)
+
+
+def assemble(store: Path, out: Path, run_by: str, bulk_run: str | None = None, now: str | None = None,
+             hours: float = 6) -> dict:
+    if not in_private_store(out) or not in_private_store(store):
+        raise RecordError('recorded payloads are tenant data: store and --out must be in the private store '
+                          f'({", ".join(PRIVATE_ROOTS)}), never in a repository')
+    with no_network():
+        try:
+            if not ROLE.fullmatch(run_by or ''):
+                raise RecordError('--run-by names who ran the recording as a role in lower-case words '
+                                  '(e.g. "psa lead"), never a personal name')
+            return _assemble(store, out, run_by, bulk_run, now, hours)
+        except RecordError as e:
+            # a refused run is logged too (the reason names sources, never row values)
+            _log(store, {'recorded_at': _now(now), 'status': 'refused', 'reason': str(e),
+                         'run_by': run_by if ROLE.fullmatch(run_by or '') else None, 'out': str(out)})
+            raise
+
+
+def _assemble(store, out, run_by, bulk_run, now, hours) -> dict:
     docs, sources = {}, {}
     for s in SOAP:
-        rows, used = soap_rows(store, s)
+        rows, used = soap_rows(store, s, hours)
         docs[s['file']] = {'operation': f"{s['service']}.{s['operation']}", 'request': s['request'],
                            'pages': [{'Response_Data': {s['element']: canon(rows)}}]}
         sources[s['file']] = used
-    for r in RAAS:
-        rows, prompts, used = raas_rows(store, r, bulk_run)
-        docs[r['file']] = {'report': r['report'], 'prompts': prompts, 'Report_Entry': canon(rows)}
-        sources[r['file']] = used
+    for f, (rows, prompts, used) in raas_all(store, bulk_run, hours).items():
+        r = next(x for x in RAAS if x['file'] == f)
+        docs[f] = {'report': r['report'], 'prompts': prompts, 'Report_Entry': canon(rows)}
+        sources[f] = used
     out.mkdir(parents=True, exist_ok=True)
+    if out.is_symlink() or not in_private_store(out):
+        raise RecordError('--out resolved outside the private store')
     files = {}
     for f, d in sorted(docs.items()):
         blob = (json.dumps(d, indent=1, sort_keys=True, ensure_ascii=False) + '\n').encode()
-        (out / f).write_bytes(blob)
+        _write(out / f, blob)
         n = len(d['Report_Entry']) if 'Report_Entry' in d else len(next(iter(d['pages'][0]['Response_Data'].values())))
         files[f] = {'sha256': hashlib.sha256(blob).hexdigest(), 'rows': n, **sources[f]}
-    rec = {'recorded_at': now or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'run_by': run_by,
-           'store': str(store), 'out': str(out), 'read_only': 'SOAP Get_ as the signed-in person; RaaS GET via capture',
+    stamps = [v[k] for v in files.values() for k in ('captured_from', 'captured_at') if v.get(k)]
+    rec = {'recorded_at': _now(now), 'status': 'ok', 'run_by': run_by, 'store': str(store), 'out': str(out),
+           'read_only': 'SOAP Get_ as the signed-in person; RaaS GET via capture',
+           # SOAP pages carry no As_Of_Entry_Moment (the live tool sets the response filter): the window is when the
+           # reads were made, and a change in the tenant inside it can move rows between pages (README)
+           'captured_window': [min(stamps), max(stamps)] if stamps else None,
            'files': files}
-    (out / 'recording.json').write_text(json.dumps(rec, indent=1, sort_keys=True) + '\n')
-    with open(store / 'psa_recordings.jsonl', 'a') as log:
-        log.write(json.dumps(rec, sort_keys=True) + '\n')
+    _write(out / 'recording.json', (json.dumps(rec, indent=1, sort_keys=True) + '\n').encode())
+    _log(store, rec)
     return rec
 
 
@@ -280,13 +446,14 @@ def main(argv=None) -> int:
     p.add_argument('--out', required=True)
     p.add_argument('--run-by', required=True)
     p.add_argument('--bulk-run')
+    p.add_argument('--window-hours', type=float, default=6,
+                   help='most hours between the first and last page of one source (default 6)')
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'plan':
             print(json.dumps(plan(a.company, a.date_from, a.date_to), indent=1))
         else:
-            no_network()
-            rec = assemble(Path(a.store), Path(a.out), a.run_by, a.bulk_run)
+            rec = assemble(Path(a.store), Path(a.out), a.run_by, a.bulk_run, hours=a.window_hours)
             # counts and hashes only: the rows stay in the store
             print(json.dumps({f: {'rows': v['rows'], 'sha256': v['sha256']} for f, v in rec['files'].items()}, indent=1))
     except RecordError as e:

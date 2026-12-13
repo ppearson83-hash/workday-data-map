@@ -46,14 +46,33 @@ python3 blueprint/psa/load/extract.py --payloads <store>/psa_payloads/<date> --o
 ```
 
 `plan` prints the live calls and the capture request. `assemble` runs with the network switched off and refuses,
-writing nothing, when a query's last page is missing, a page was recorded twice with different sizes, a row was cut to
-fit a live page, the rows do not add up to Workday's total, or a bulk part differs from its manifest. Rows are put in
-one order whatever Workday's order or paging, so the same reads always give byte-identical payloads and the same
-staging run (`../tests/test_psa_record.py` replays recorded reads made from the fixture and gets the fixture's run).
-`--out` and the store may not be inside a repository (SEC-003). Each run writes `recording.json` beside the payloads
-and appends one line to `<store>/psa_recordings.jsonl`: when, who (a role), the recorded calls or bulk run behind
-each file, and each file's row count and sha256; no row values. The live reads themselves are logged where they are
-made (the Worker's tenant call log, the broker's per-use log).
+writing nothing, when:
+
+- a query's pages do not form one chain from the page asked without a cursor through each `next_cursor` to the
+  last (a missing page, a loop, or a page from another recording that no cursor leads to);
+- a page was saved again with different rows (`put` marks it `recaptured_differs`): record the query again into an
+  empty store;
+- the pages of one source were captured more than `--window-hours` apart (default 6);
+- a row was cut to fit a live page, or the rows do not add up to Workday's total;
+- the three reports do not come from one bulk run holding all three complete, or ask for different companies or
+  end dates. A newer bulk run that holds a PSA report not complete stops the run rather than being skipped: name
+  the run to use with `--bulk-run`;
+- a bulk part differs from its manifest.
+
+Rows are put in one order whatever Workday's order or paging (identical rows are kept), so the same reads always
+give byte-identical payloads and the same staging run (`../tests/test_psa_record.py` replays recorded reads made from
+the fixture and gets the fixture's run). The store and `--out` must be under the private store (`/mnt/project-files`;
+`PSA_RECORD_ROOT` adds a root for tests), never inside a repository (SEC-003), and a link left at a payload's path is
+not written through. `--run-by` is a role in lower-case words (`psa lead`), never a personal name. Each run, refused
+ones too, appends one line to `<store>/psa_recordings.jsonl`: when, who (a role), ok or refused with the reason, the
+recorded calls or bulk run behind each file, the capture window, and each file's row count and sha256; no row
+values. The live reads themselves are logged where they are made (the Worker's tenant call log, the broker's
+per-use log).
+
+Limit: each SOAP page is its own request with no `As_Of_Entry_Moment` (the live tool builds the response filter), so
+a change in the tenant while the pages are read can move a row from one page to another. A row added or removed is
+caught by the total check, a row that moves is not: record when the tenant is quiet and keep the window short. The
+window is in the log.
 
 Check against the first live recording: the `Get_Customer_Contracts` request criteria element names, the default
 response groups (contract lines, invoice lines, plan tasks), the prompt names of the three reports, and the reference
