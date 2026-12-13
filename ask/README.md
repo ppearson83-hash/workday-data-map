@@ -3,10 +3,19 @@
 Ask a question about people in plain language and get the figure with everything needed to check it: the SQL that
 ran, the views it read with their column comments, the metric definitions, and the date of the newest data read.
 
-It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and `job_profile` for names and codes. Built so far: the answer engine (slice 1) and the AI-008 text-to-SQL cases run through it (slice 2, below). Not built yet:
+It covers the HR `rpt_*` views from HR-007 (migration 0044), with `org_unit` and `job_profile` for names and codes. Built so far: the answer engine (slice 1), the AI-008 text-to-SQL cases run through it (slice 2, below), and the Ask page in the people app (slice 3). Not built yet:
 
-- the MCP tool and page around it
-- policy questions with cited paragraphs
+- policy questions with cited paragraphs. No policy text is loaded, so a question about policy, entitlement or what someone is allowed to do gets a plain out-of-scope answer (`isPolicyQuestion`), and no model is asked to guess
+- saved questions kept in the database. The people app keeps each person's saved questions until it restarts, like its sign-ins; a table needs a core migration number from the Platform register
+- the tool on the signed-in MCP server
+
+## The Ask page (slice 3)
+
+`apps/leave/run.sh`, sign in, then **Ask** (`/ask`). A person types a question and, because the people app has no model, the SQL (or picks a saved question). The answer shows the figure, the notes (rows visible per view, scope), the SQL that ran, each view read with its column comments, the metric definitions and the data date. **Save this question** keeps it under "Yours"; any saved question reruns from its stored SQL with no model call, as whoever reruns it. `POST /ask.json` with `{"question", "sql"}` or `{"saved": "<id>"}` returns the answer as JSON, for tools.
+
+- [library.json](library.json) holds the saved questions everyone starts with. A test reruns each as a manager and as an employee.
+- [pg_db.mjs](pg_db.mjs) gives a node-postgres pool the shape `answer()` takes, so the page runs the same code as the PGlite tests, on the app's `leave_web` login (core_app only). The server passes the signed-in person's token subject (`sub`), because the login cannot read person rows before the claims are set.
+- Browser test: `apps/leave/e2e/ask.spec.js` (the leave workflow).
 
 ## How an answer is made
 
@@ -67,7 +76,7 @@ The answer rate is the share of answer cases the tool answers with the right row
 
 ```
 npm ci --prefix mcp/act
-node --test ask/test/answer.test.mjs ask/test/eval.test.mjs
+node --test ask/test/answer.test.mjs ask/test/eval.test.mjs ask/test/library.test.mjs
 ```
 
 The tests run in the AI-014 demo company, which [demo_db.mjs](demo_db.mjs) builds in PGlite from the same files `blueprint/demo/build.sh` uses. They cover:

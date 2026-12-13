@@ -1,0 +1,50 @@
+/// fin_sec_scope (gold). 3 rows in the run this was built from.
+table fin_sec_scope
+	lineageTag: d38e8aaa-a27e-5619-a33a-87ee319e6e16
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: 1c10aa4e-4feb-5600-a648-9d681b514a66
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// Finance role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: ff25b9cf-21ab-5418-9844-c2004f8b0fbb
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Company the viewer may see. Class: internal. Source: core.company.id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: fc2fe928-6f08-5f2c-9d0d-5f43d8fabd6f
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Cost centre org unit the viewer may see within that company; blank for the whole company. Class: internal. Source: core.org_unit.id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 81044b4a-30d3-549e-8669-c14344ee727a
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = internal
+
+	partition fin_sec_scope = entity
+		mode: directLake
+		source
+			entityName: fin_sec_scope
+			expressionSource: 'DirectLake - WorkdayLakehouse'

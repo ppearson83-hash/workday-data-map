@@ -56,6 +56,12 @@ jobs:
         env:
           BASE_URL: ${{ steps.target.outputs.url }}
         run: npx playwright test --trace off
+      # AI-022: daily (and on demand), the deployment serves the map and tools committed on this branch
+      - name: Deployed /mcp matches this checkout
+        if: steps.target.outputs.url != '' && always()
+        env:
+          BASE_URL: ${{ steps.target.outputs.url }}
+        run: node mcp/check_deploy.mjs "$BASE_URL"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:

@@ -1,0 +1,16 @@
+/// Sets up customer contracts and rate cards (SEC-009). Classes it can see: public. Generated from the core access model.
+role billing_admin
+	modelPermission: read
+
+	tablePermission psa_dim_project
+		metadataPermission: none
+
+	tablePermission psa_dim_worker
+		metadataPermission: none
+
+	tablePermission psa_fact_hours
+		metadataPermission: none
+
+	tablePermission psa_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = public

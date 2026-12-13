@@ -47,6 +47,17 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Trend view and board one-pager (`onepager.py`, TH-013)
+
+`python3 health/onepager.py <store> [--run R]` writes `<store>/onepager/<run id>.html`: one A4 page with the score,
+band, cap, movement since the previous run, coverage, a trend chart (overall and pillar scores with the bands shaded,
+a diamond on restated runs and a red ring on runs under 60% coverage), the four checks costing the most points, open
+severity-5 findings and severity-5 checks not tested (by title, with the reason), the per-framework coverage table and
+the statement that the score is a diagnostic and not an audit opinion. The chart and the page read scores only through
+`scores_table()`, which today reads `<store>/snapshots/*.json`; when the TH-011 ledger lands only that function changes.
+`render()` takes a layout-neutral model, so the ASM-010 board pack can print its own content in the same layout. The
+page holds catalogue titles, scores and counts, never a result row, hash or worker id, and is refused inside a repository.
+
 ## Verify saved snapshots (TH-011)
 
 Run `python3 health/snapshot_proof.py <first.json> <second.json>` on existing files in append order.
@@ -55,6 +66,33 @@ from the snapshots. To verify the files later, add one `--expect <sha256>` per s
 Verification stops at the first mismatch and reports the run id. The checkpoint covers the preceding
 checkpoint and the whole document, including results, evidence and score. JSON formatting can change without
 affecting it. The command reads the files in place and returns checkpoints on standard output.
+
+### The evidence ledger (`ledger.py`)
+
+`python3 health/ledger.py append <store>/ledger.sqlite <snapshot.json> ...` appends each scored run to an
+insert-only SQLite store in the private store (the command refuses a path inside this repository). It has the
+SCORE.md tables `runs`, `results` and `scores`; each run row holds the hash of its result rows (status, counts and
+the SHA-256 of its evidence and sources, never the evidence itself), the hash of its score and the hash of the run
+before it. The database refuses UPDATE and DELETE on all three tables. `ledger.py verify <db>` prints `ok N runs`
+or the first run whose rows or link changed. `ledger.py export <db> <out.json> --from D --to D` writes runs,
+results, scores and the chain proof for a date range. `append` prints each run's hash: keep the last one outside
+the store and pass it as `--head` to `verify` or `ledger_verify.py`, which catches a chain rebuilt from scratch by
+someone holding the file. An auditor checks it on any machine with
+`python3 ledger_verify.py <out.json>` (that one file, standard library only).
+
+### Evidence and person-level lists (`evidence.py`, TH-017)
+
+Evidence is kept to ids, counts, bands, hashes and timestamps: `EvidenceWriter.record` refuses any other field
+(dates and plain numbers only under exact names such as `as_of` or `failing`), and a name, an IBAN or an all-digit
+"hash" in an allowed field. `snapshot.write` runs every result's status and counts through the same allow-list. Bank, tax and worker values are keyed with a per-tenant salt kept in
+`<store parent>/.keys/<store name>.evidence_salt`, never in the store, the ledger or an export. `snapshot.write`
+moves every result's id list (the runner's hashed Workday ids) to `<store>/restricted/<run>/<check>.json` (0600, 90-day retention) and the snapshot
+keeps `evidence_count` and `evidence_sha256`; a people or payroll finding there is a case for the HR owner.
+Only the restricted level reads those files (`read_person_list(..., role="restricted")`, `cases`). The score page
+shows evidence counts only, and `explain` never carries the lists (tests/test_health_evidence.py); new views use
+`public_view`. Retention counts from the day the snapshot is written. Back up the `.keys` folder with the store:
+a store moved without it gets a new salt. `python3 health/evidence.py purge <store>` deletes lists
+past retention; the counts and hashes in the ledger chain stay verifiable.
 
 ## Live, through the one tenant access layer (`live.py`, TH-020)
 

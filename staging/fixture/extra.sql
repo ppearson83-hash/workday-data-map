@@ -26,3 +26,27 @@ from (values ('POS-000002', 'hr_admin', 'all'), ('POS-000003', 'hr_partner', 'or
              ('POS-000004', 'payroll_admin', 'all'), ('POS-000005', 'security_admin', 'all')) v(pos, role_code, scope)
 join position p on p.public_id = v.pos;
 commit;
+
+-- Finance readers (FAB-004, FAB-011). In one database the finance tables point at core companies; the fixture loads
+-- finance into its own database, so its company (from blueprint/finance/seed) is added to core here with the same id,
+-- as a company org unit. POS-000006 approves invoices for that company only; POS-000007 is a revenue accountant over
+-- DEMO-HOLD, a company with no people and no finance rows, so the Finance model must show that person no company's
+-- rows (only the one shared chart of accounts). POS-000008 approves invoices for one cost centre of DEMO-SVC, CC900
+-- (FAB-011): it sees that centre's journal lines only, never the company's trial balance.
+begin;
+insert into company (id, code, name, base_currency, country, valid_during)
+values ('5eed0000-0000-4000-8000-000000000001', 'DEMO-SVC', 'Demo Services Inc', 'USD', 'US', daterange('2020-01-01', null)),
+       (md5('company:DEMO-HOLD')::uuid, 'DEMO-HOLD', 'Demo Holdings Ltd', 'USD', 'US', daterange('2020-01-01', null));
+insert into org_unit (id, org_type, code, name, company_id, valid_during)
+select md5('org_unit:company:' || c.code)::uuid, 'company', c.code, c.name, c.id, daterange('2020-01-01', null)
+from company c where c.code in ('DEMO-SVC', 'DEMO-HOLD');
+insert into org_unit (id, org_type, code, name, company_id, parent_id, valid_during)
+values (md5('org_unit:cost_center:CC900')::uuid, 'cost_center', 'CC900', 'Cost center 900',
+        '5eed0000-0000-4000-8000-000000000001', md5('org_unit:company:DEMO-SVC')::uuid, daterange('2020-01-01', null));
+insert into role_assignment (id, position_id, role_code, scope, org_unit_id, valid_during)
+select md5('role_assignment:' || v.pos || ':' || v.role_code)::uuid, p.id, v.role_code, 'org', o.id, daterange('2020-01-01', null)
+from (values ('POS-000006', 'invoice_approver', 'DEMO-SVC'), ('POS-000007', 'revenue_accountant', 'DEMO-HOLD'),
+             ('POS-000008', 'invoice_approver', 'CC900')) v(pos, role_code, org)
+join position p on p.public_id = v.pos
+join org_unit o on o.org_type in ('company', 'cost_center') and o.code = v.org;
+commit;
