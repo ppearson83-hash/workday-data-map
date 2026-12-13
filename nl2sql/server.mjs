@@ -34,10 +34,10 @@ const MAX_Q = 500, TIMEOUT_MS = 25_000;
 // AI-047: the column(s) that name one row of each view. The free model answered "which checks / health checks /
 // columns" with titles or field labels only, so the result had no ids and could not be checked or followed.
 export const KEYS = {
-  tbl: ['table_name'], col: ['table_name', 'column_name'], rel: ['from_table', 'from_column'], dom: ['domain'],
-  api: ['name'], proc: ['bp_id'], proc_tbl: ['bp_id', 'table_name'], proc_api: ['bp_id', 'op_id'], proc_step: ['bp_id'],
-  sgroup: ['group_name'], hc: ['id'], chain: ['id'], cov: ['table_name'], cov_area: ['area'], chk: ['check_id'],
-  setup: ['setup_id'], fld: ['op_id'], xwalk: ['domain'], xplan: ['table_name'], mig: ['target_table', 'target_column'],
+  tbl: ['table_name'], col: ['table_name', 'column_name'], rel: ['from_table', 'from_column', 'to_table'], dom: ['domain', 'table_name', 'column_name'],
+  api: ['name'], proc: ['bp_id'], proc_tbl: ['bp_id', 'table_name'], proc_api: ['bp_id', 'op_id'], proc_step: ['bp_id', 'step_order'],
+  sgroup: ['group_name', 'area'], hc: ['id'], chain: ['id'], cov: ['table_name'], cov_area: ['area'], chk: ['check_id'],
+  setup: ['setup_id'], fld: ['op_id', 'direction', 'field_path'], xwalk: ['kb', 'domain'], xplan: ['table_name'], mig: ['area', 'target_table', 'target_column'],
 };
 
 function schemaText() {
@@ -59,7 +59,7 @@ Rules:
 - When a column lists its allowed values, use those exact values.
 - Double-quote column names that are SQL keywords, such as "check" in chk and "group" in proc_step.
 - For a list of names use SELECT DISTINCT on the name, so the LIMIT does not cut the answer short with repeats.
-- When the answer lists rows, put the view's key column(s) (shown as [key: ...]) first, unrenamed, then one or two readable columns such as a title or name. Select only the columns that answer the question; never aggregate list columns.
+- When the question asks for a list of distinct names (tables, processes, domains, operations), SELECT DISTINCT that name and nothing else needs to come with it. Otherwise, when the answer lists rows, put the view's key column(s) (shown as [key: ...]) first, unrenamed, then one or two readable columns such as a title or name. Select only the columns that answer the question; never aggregate list columns.
 - A negated condition on a column with allowed values ("not supported", "not active") means every other value: write column <> 'value', not one of the other values.
 - Return the columns a person needs to read the answer. Add ORDER BY. Add LIMIT 200 unless the question asks for a count or a full list.
 - If the question cannot be answered from these views, reply with a SQL block containing: select 'This map has no data for that question' as answer

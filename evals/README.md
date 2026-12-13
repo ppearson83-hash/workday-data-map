@@ -130,7 +130,7 @@ A run outside Actions needs a token. `EVAL_MODEL_TOKEN` is passed through, but t
 
 Live score, 2026-12-02 (Workers AI `@cf/qwen/qwen2.5-coder-32b-instruct`, before the keyword and DISTINCT prompt rules): 13 of 15. The misses were an unquoted `check` column (NL-012) and a list cut short by repeated names under LIMIT 200 (NL-005).
 
-**Why the first scored run gave 2 of 5 (AI-047).** Run 2026-12-05 on `@cf/qwen/qwen2.5-coder-32b-instruct` passed NL-003 and NL-007 and failed three cases, all scored by the reference's first column (an id):
+**Why the first scored run gave 2 of 5 (AI-047).** Run 2026-12-05 on `@cf/qwen/qwen2.5-coder-32b-instruct` passed NL-003 and NL-007 and failed three cases, all scored by the reference's first column:
 
 - NL-012 "Which assessment checks are not supported by the map?": the model selected the `"check"` text, not `check_id`, and wrote `map_support = 'not_in_map'`, which drops the `partial` checks; "not supported" means `<> 'supported'`.
 - NL-008 "Which columns have salary in their field name?": the filter was right, but it returned `column_name` and `field` without `table_name`, so the columns could not be told apart or checked.
