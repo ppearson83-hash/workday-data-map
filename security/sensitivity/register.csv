@@ -2307,3 +2307,16 @@ core,task_reassignment,reassigned_at,internal,HR-006 inbox task moved from a lea
 core,termination_reason,code,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,label,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
 core,termination_reason,voluntary,public,HR-006 termination reason codes; no personal data.,blueprint/core/migrations/0064_terminate_and_checklists.sql
+core,identity_provider,id,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,name,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,issuer,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,audience,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,broker_provider,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,mfa_methods,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,identity_provider,updated_at,internal,SEC-016 sign-in policy: the one identity provider and what a token must carry. No personal data.,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,id,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,person_id,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,revoked_at,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,reason,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,event_id,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,session_revocation,created_at,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql

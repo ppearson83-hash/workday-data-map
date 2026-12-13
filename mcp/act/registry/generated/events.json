@@ -1899,6 +1899,46 @@
       }
     },
     {
+      "type": "session.revoked",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A security admin ended every session and agent token of a person signed in before now (SEC-016). The reason given is in rationale. A termination revokes under its own worker.terminated event.",
+      "example": {
+        "reason": "security"
+      },
+      "system": "core 0075 core_revoke_sessions",
+      "dataschema": "urn:tenant-atlas:events:session.revoked:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "sign_in.policy_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "identity_provider",
+      "description": "The tenant's sign-in policy was set, changed or removed (SEC-016): the identity provider's name, issuer, audience, broker provider and the methods that count as a second factor. The row before is in previous.",
+      "example": {
+        "id": true,
+        "name": "entra_id",
+        "issuer": "https://login.directory.invalid/tenant-0000/v2.0",
+        "audience": "api://hr-core.invalid",
+        "broker_provider": null,
+        "mfa_methods": [
+          "mfa",
+          "otp",
+          "hwk"
+        ],
+        "updated_at": "2026-12-13T09:00:00Z"
+      },
+      "system": "core 0075 core_identity_provider_audit (the identity_provider row)",
+      "dataschema": "urn:tenant-atlas:events:sign_in.policy_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "skill.added",
       "version": 1,
       "emitted_by": "system",
