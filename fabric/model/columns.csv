@@ -48,12 +48,12 @@ fact_assignment,month_start,derived,employment,true,Calendar month the row cover
 fact_assignment,valid_from,core.assignment.valid_during,,false,"First day the row applies: the slice start, or the first of the month."
 fact_assignment,valid_to,core.assignment.valid_during,,false,"First day it no longer applies: the slice end, or the first of the next month (blank = still applies on the run date)."
 fact_assignment,slice_month_key,derived,employment,true,"Assignment slice and month in one number (assignment id * 1,000,000 + YYYYMM): row security matches it to what a viewer may see."
-fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key (one row per request and assignment slice).
+fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key (one row per request, assignment slice and month; not unique here).
 fact_leave_request,employment_id,core.leave_request.employment_id,,true,Employment.
 fact_leave_request,plan_code,core.leave_request.plan_code,,false,Leave plan.
-fact_leave_request,start_date,core.leave_request.start_date,,false,First day of leave in this assignment slice.
-fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of leave in this assignment slice.
-fact_leave_request,leave_days,core.leave_request.days,,false,"Working days requested, shared out by calendar days where the leave runs through more than one slice."
+fact_leave_request,start_date,core.leave_request.start_date,,false,First day of this part of the leave (cut at a move and at a month end).
+fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of this part of the leave; leave still to come is not cut.
+fact_leave_request,leave_days,core.leave_request.days,,false,"Working days requested, shared out by calendar days over the parts of the request; the parts add up to the request."
 fact_leave_request,leave_status,core.leave_request.status,,false,submitted / approved / denied.
 fact_leave_request,leave_reason,core.leave_request.reason,,false,Reason given (special category: may reveal health).
 fact_leave_request,assignment_id,core.assignment.id,,true,Assignment slice this part of the leave was taken in.

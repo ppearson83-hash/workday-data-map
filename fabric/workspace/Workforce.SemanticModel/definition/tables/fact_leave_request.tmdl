@@ -10,7 +10,7 @@ table fact_leave_request
 		formatString: 0.0
 		lineageTag: f030a783-10bc-5184-a5fc-dd4477216192
 
-	/// Leave request key (one row per request and assignment slice). Class: employment. Source: core.leave_request.id.
+	/// Leave request key (one row per request Class: employment. Source: core.leave_request.id.
 	column leave_request_id
 		dataType: string
 		isHidden
@@ -39,7 +39,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// First day of leave in this assignment slice. Class: employment. Source: core.leave_request.start_date.
+	/// First day of this part of the leave (cut at a move and at a month end). Class: employment. Source: core.leave_request.start_date.
 	column start_date
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -49,7 +49,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Last day of leave in this assignment slice. Class: employment. Source: core.leave_request.end_date.
+	/// Last day of this part of the leave; leave still to come is not cut. Class: employment. Source: core.leave_request.end_date.
 	column end_date
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -59,7 +59,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Working days requested, shared out by calendar days where the leave runs through more than one slice. Class: employment. Source: core.leave_request.days.
+	/// Working days requested, shared out by calendar days over the parts of the request; the parts add up to the request. Class: employment. Source: core.leave_request.days.
 	column leave_days
 		dataType: decimal
 		lineageTag: e136c579-ef67-5dbc-ad9f-036a9d161fa0

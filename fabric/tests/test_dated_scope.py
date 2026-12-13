@@ -352,7 +352,10 @@ create table core_leave_request as select * from (values
   ('l3','ex', date '2026-06-20', date '2026-06-22', 1.0),      -- dated after the end date, in the leaving month
   ('l4','ey', date '2027-01-11', date '2027-01-15', 5.0),      -- still to come on the run date
   ('l5','ez', date '2026-10-06', date '2027-01-03', 60.0),     -- 90 days that run through the move and past the run date
-  ('l6','ew', date '2027-03-01', date '2027-03-05', 5.0)       -- to come, but dated after the end date to come
+  ('l6','ew', date '2027-03-01', date '2027-03-05', 5.0),      -- to come, and dated after an end date still to come
+  ('l7','ew', date '2027-01-20', date '2027-02-10', 16.0),     -- to come, and runs through that end date
+  ('l8','ex', date '2026-06-05', date '2026-06-20', 12.0),     -- 16 days that run past the end date
+  ('l9','ey', date '2026-02-27', date '2026-03-01', 1.0)       -- one day over three days and two months
 ) t(id, employment_id, start_date, end_date, days);
 alter table core_leave_request add column plan_code varchar; alter table core_leave_request add column status varchar;
 alter table core_leave_request add column reason varchar;""")
@@ -376,21 +379,37 @@ def test_a_hire_a_move_and_a_leaver_in_a_made_up_company():
         con, 'fact_worker_event', email, cols='employment_id, event_type, event_date, supervisory_org_id') if r[0] == 'ex')
     assert events(ma) == [('hire', '2026-03-02', 'A')]      # the hire is A's, though B holds the rest of the month
     assert events(mb) == [('leave', '2026-06-10', 'B')]     # a mover who later left: the end date is B's alone
-    leave = lambda email: sorted(r[0] for r in visible(con, 'fact_leave_request', email, cols='leave_request_id'))
-    assert leave(ma) == ['l1', 'l5']                        # leave taken in A, before a move
-    assert leave(mb) == ['l2', 'l4', 'l5']                  # leave taken in B, and B's current person's upcoming leave
-    # leave dated after the end date (past or still to come) belongs to no slice: nobody with an org grant sees it
-    for dead in ('l3', 'l6'):
-        assert con.execute("select slice_month_key from fact_leave_request where leave_request_id = ?", [dead]).fetchall() == [(None,)]
+    leave = lambda email: sorted({r[0] for r in visible(con, 'fact_leave_request', email, cols='leave_request_id')})
+    assert leave(ma) == ['l1', 'l5', 'l6', 'l7']            # leave taken in A, and upcoming leave of A's current person
+    assert leave(mb) == ['l2', 'l4', 'l5', 'l8', 'l9']      # leave taken in B, and B's current person's upcoming leave
+    lr = lambda i: [(str(a), str(b), float(c), d) for a, b, c, d in con.execute(
+        "select start_date, end_date, leave_days, slice_month_key from fact_leave_request where leave_request_id = ? order by 4 nulls last, 1", [i]).fetchall()]
+    # leave dated after a past end date belongs to no slice: nobody with an org grant sees it
+    assert lr('l3') == [('2026-06-20', '2026-06-22', 1.0, None)]
+    # leave that runs past the end date: the days up to it are B's, the rest is kept on a row with no slice
+    assert lr('l8') == [('2026-06-05', '2026-06-10', 4.5, 4 * 1000000 + 202606), ('2026-06-05', '2026-06-20', 7.5, None)]
+    # an end date (or a transfer) still to come cuts nothing: the leave stays whole on the row held on the run date
+    assert lr('l6') == [('2027-03-01', '2027-03-05', 5.0, 8 * 1000000 + 202612)]
+    assert lr('l7') == [('2027-01-20', '2027-02-10', 16.0, 8 * 1000000 + 202612)]
+    # leave is cut at a month end too, and the parts of one request add up to it whatever the rounding
+    assert lr('l9') == [('2026-02-27', '2026-02-28', 0.67, 5 * 1000000 + 202602), ('2026-03-01', '2026-03-01', 0.33, 5 * 1000000 + 202603)]
+    assert con.execute("select count(*) from core_leave_request r where r.days <> (select sum(leave_days) from fact_leave_request f "
+                       "where f.leave_request_id = r.id)").fetchone()[0] == 0
+    # every part lies inside the assignment row whose key it carries, so it is seen by exactly those who see that row
+    assert con.execute("select count(*) from fact_leave_request l left join fact_assignment f on f.slice_month_key = l.slice_month_key "
+                       "and f.employment_id = l.employment_id and f.supervisory_org_id = l.supervisory_org_id "
+                       "and l.start_date >= f.valid_from and (f.valid_to is null or l.end_date < f.valid_to) "
+                       "where l.slice_month_key is not null and f.slice_month_key is null").fetchone()[0] == 0
+    assert con.execute("select count(*) from fact_leave_request where slice_month_key is not null").fetchone()[0] == 12
     # upcoming leave is matched on the run month, and carries today's org
     assert con.execute("select slice_month_key, supervisory_org_id from fact_leave_request where leave_request_id = 'l4'"
                        ).fetchone() == (5 * 1000000 + 202612, 'B')
     # leave that runs through a move is cut at the move: each manager sees their own days and no date beyond them
-    part = lambda email: [(str(r[1]), str(r[2]), r[3], r[4]) for r in visible(
-        con, 'fact_leave_request', email, cols='leave_request_id, start_date, end_date, leave_days, supervisory_org_id') if r[0] == 'l5']
+    part = lambda email: [(str(r[1]), str(r[2]), float(r[3]), r[4]) for r in sorted(visible(
+        con, 'fact_leave_request', email, cols='leave_request_id, start_date, end_date, leave_days, supervisory_org_id')) if r[0] == 'l5']
     assert part(ma) == [('2026-10-06', '2026-10-14', 6.0, 'A')]            # 9 of 90 days
-    assert part(mb) == [('2026-10-15', '2027-01-03', 54.0, 'B')]           # 81 of 90 days, today's manager
-    assert con.execute("select sum(leave_days) from fact_leave_request where leave_request_id = 'l5'").fetchone()[0] == 60.0
+    assert part(mb) == [('2026-10-15', '2026-10-31', 11.33, 'B'), ('2026-11-01', '2026-11-30', 20.0, 'B'),
+                        ('2026-12-01', '2027-01-03', 22.67, 'B')]          # 81 of 90 days, the days to come on the run month
     # an end date still to come is not carried, as a column or as an event
     assert con.execute("select termination_date from dim_worker_current where employment_id = 'ew'").fetchone()[0] is None
     assert con.execute("select count(*) from fact_worker_event where employment_id = 'ew' and event_type = 'leave'").fetchone()[0] == 0

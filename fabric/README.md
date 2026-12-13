@@ -141,15 +141,16 @@ after they left the team.
   earlier leavers included; a manager who gives an org up sees none of it any more.
 - **Tables**: `sec_scope_month` holds the viewer, role, assignment slice and month pairs, as one number
   (`slice_month_key`). `fact_assignment`, `fact_worker_event` (one row per hire and per leaver, tied to the slice
-  the person started in or left from) and `fact_leave_request` (one row per slice the leave runs through) carry
+  the person started in or left from) and `fact_leave_request` (one row per assignment row the leave runs through) carry
   the same key and are filtered to it. A grant that
   is not tied to an org (self, all: `sec_scope.full_history`) keeps every month, so HR admin and each person's own
   record are unchanged.
-- **Leave**: leave shows to the manager of the team it was taken in. Leave that runs through a move is cut at the
-  move, with its days shared out by calendar days, so each manager sees the part taken in their team and no date
-  beyond it. Leave still to come on the run date is on today's slice, so today's manager sees it. Leave dated when
-  the person holds no such slice (after they left, or after a transfer still to come) shows to nobody with an org
-  grant.
+- **Leave**: leave shows to the manager of the team it was taken in. Leave is cut at every move and every month end, so each part
+  carries the key of the assignment row it was taken in and a viewer sees the days taken while the person sat in
+  their scope and no date beyond them. Days are shared out by calendar days and the parts add up to the request.
+  A transfer or an end date still to come cuts nothing: leave still to come stays whole on the row held on the run
+  date, so today's manager sees it. Days dated when the person holds no assignment (after they left, or in a gap)
+  are kept on one more row with no slice, which nobody with an org grant sees.
 - **Nothing current leaks**: `dim_worker` holds identity only (name, numbers, hire dates) and is shown for anyone in
   either scope. Status, end date, date of birth and legal sex, and the current job, org, location, manager, FTE and
   company are in `dim_worker_current`, which a role sees only for people in its scope today (so an HR partner reads
@@ -183,7 +184,7 @@ after they left the team.
   who took an org over and one who gave it up (`staging/fixture/extra.sql`), the leaver past 24 months and the
   future-dated transfer are checked row by row under the role's own filters; a made-up company covers a hire and a
   move in one month, a mover who later leaves, leave before and after a move, leave after the end date and leave
-  still to come, leave that runs through a move and an end date still to come; the yearly rounding is checked on
+  still to come, leave that runs through a move, a month end, a past end date and an end date still to come, with the parts adding up to each request; the yearly rounding is checked on
   made-up counts; the month rows must add up to the unsplit history. Core has no dated scope and denies these people today, so the persona leak test (FAB-010)
   keeps comparing today's scope with core and leaves the dated part to this file.
 - **Known limits**:
@@ -199,6 +200,9 @@ after they left the team.
     `project_manager` reads names only, which `all_staff` reads for everyone.
   - Current status, time type and FTE (`dim_worker_current`) do not slice the facts: the facts carry their own
     job, org, location, time type and FTE for each month.
+  - Leave days are shared out over the parts by calendar days, while core counts working days, so the days of one
+    part are approximate (the request total is exact). A request has one row per part: count requests with a
+    distinct count of `leave_request_id`.
   - Months come from `dim_date` (2015-01-01 to 2028-09-08): the build fails for a run date outside it, and history
     before 2015 starts in January 2015.
 - **To check on the first deploy** (it cannot be run outside Fabric): that the row filters perform on a Direct
