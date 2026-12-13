@@ -1,6 +1,6 @@
 # Technical Design: Group risk insurer salary census (illustrative) interface
 
-Integration `INT_SALARY_CENSUS_HDT_Outbound` · spec `salary-census-hdt` · map `map-5a732fa309` (catalog export 2026-12-01) · DRAFT
+Integration `INT_SALARY_CENSUS_HDT_Outbound` · spec `salary-census-hdt` · map `map-5d0cdaecec` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.

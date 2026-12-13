@@ -52,7 +52,7 @@ test('every tool answers over HTTP from the plain node server', async () => {
   const args = {
     find_object: { query: 'worker' }, describe_table: { table: 'worker' }, trace_chain: { start: 'Hire' },
     list_operations_for: { target: 'worker' }, who_can_see: { target: 'worker' }, compare_to_target_schema: { workday_table: 'worker' },
-    list_checks: {}, explain_check: { check_id: 'ORG-01' },
+    list_checks: {}, explain_check: { check_id: 'ORG-01' }, search_map: { query: 'worker phone' },
   };
   assert.deepEqual(tools.sort(), Object.keys(args).sort());
   for (const name of tools) {

@@ -1,0 +1,43 @@
+name: retention-propose
+# SEC-011 / SEC-029: once a week, list the leavers and rejected candidates past their retention period
+# (security/privacy/retention.csv) by calling retention_propose_job() as the registered service account
+# privacy-retention. The job never erases: it opens one inbox task per batch for a privacy officer, who approves or
+# denies it as a person. The database checks the account, its command (job/propose_retention), its ceilings and the
+# kill switch, and logs the run in event_log. The log prints counts only. Until the hosted core's job login is stored
+# as the secret CORE_RETENTION_JOB_DATABASE_URL in the environment core-jobs, the run says so and stops: see
+# blueprint/core/jobs/README.md.
+on:
+  schedule:
+    - cron: '41 5 * * 1'      # 05:41 UTC on Mondays (GitHub's scheduler does not fire here; .github/cron/dispatch.mjs does)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Count who is past the period without proposing a batch'
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: retention-propose
+  cancel-in-progress: false
+jobs:
+  propose:
+    # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secret.
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # SEC-034: the job login comes from this environment, limited to main by its branch rule.
+    environment: core-jobs
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Propose the retention batch
+        env:
+          CORE_JOB_DATABASE_URL: ${{ secrets.CORE_RETENTION_JOB_DATABASE_URL }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          if [ -z "$CORE_JOB_DATABASE_URL" ]; then
+            echo "::notice::No hosted core yet: CORE_RETENTION_JOB_DATABASE_URL is not set in the core-jobs environment, so nothing ran (blueprint/core/jobs/README.md)."
+            exit 0
+          fi
+          blueprint/core/jobs/retention_propose.sh $DRY_RUN
