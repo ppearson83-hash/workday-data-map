@@ -36,8 +36,13 @@ class Pay(Fix):
         return self.session(pid(n), f"select payroll_export_lock('{self.co}', '{month}', '{plan['export']['content_sha256']}', {sha}, {size});",
                             agent=agent)
 
-    def record(self, n=ADMIN, month=MONTH):
-        return json.loads(self.ok(n, f"select payroll_export_record('{self.co}', '{month}');"))
+    def record(self, n=ADMIN, month=MONTH, agent=None):
+        r = self.session(pid(n), f"select payroll_export_record('{self.co}', '{month}');", agent=agent)
+        assert r.returncode == 0, r.stderr
+        return json.loads(self.last(r))
+
+    def keys(self):
+        return self.val("select count(*) from payroll_export_key")
 
     def versions(self):
         return self.val("select count(*) || '/' || (select count(*) from payroll_export_line) || '/' || "
@@ -186,7 +191,9 @@ def test_only_a_payroll_administrator_over_everyone_plans_locks_or_reads(w, n, w
               f"select payroll_export_lock('{w.co}', '{MONTH}', '{'a' * 64}', '{'b' * 64}', 10)",
               'select count(*) from payroll_export_version', 'select count(*) from payroll_export_line',
               f"select * from payroll_export_build('{w.co}', '{FROM}', '{TO}')",
-              f"select * from payroll_export_rows('{w.co}', '{FROM}', '{TO}')"):
+              f"select * from payroll_export_rows('{w.co}', '{FROM}', '{TO}', null)",
+                  'select count(*) from payroll_export_key', f"select payroll_export_key_for('{w.co}', '{FROM}', '{TO}')",
+                  f"select payroll_export_key_destroy('{w.co}', '{MONTH}')", "select payroll_export_hmac('k'::bytea, 'x')"):
         r = w.as_(n, q + ';')
         assert r.returncode and (REFUSED in r.stderr or 'permission denied' in r.stderr), (why, q, r.stderr)
     # An unknown company reads the same as one you may not export.
@@ -194,15 +201,21 @@ def test_only_a_payroll_administrator_over_everyone_plans_locks_or_reads(w, n, w
     assert r.returncode and REFUSED in r.stderr
 
 
-def test_an_agent_previews_totals_only_and_cannot_lock(w):
-    before = w.versions()
+def test_an_agent_previews_counts_only_no_pay_figure_and_cannot_lock(w):
+    before, keys = w.versions(), w.keys()
     logged = w.val(f"select count(*) from read_log where reader_person_id = '{pid(ADMIN)}'")
     p = w.plan(agent=AGENT)
     assert 'employees' not in p and p['employees_withheld'] and p['control']['employee_count'] > 0 and not p['blocked']
+    # No pay figure reaches an agent session, and nothing it could test a guessed salary against (SEC-002, SEC-010).
+    assert p['pay_withheld'] and 'total_base_pay' not in json.dumps(p) and 'sha256' not in json.dumps(p)
+    assert set(p['control']) == {'employee_count', 'starters', 'leavers', 'currency'} and set(p['file']) == {'lines'}
+    assert set(p['export']) == {'company_id', 'company_code', 'period_start', 'period_end', 'version', 'kind'}
+    # The agent's preview wrote nothing: no read is logged for it (it read no pay) and no key was made.
     assert w.val(f"select count(*) from read_log where reader_person_id = '{pid(ADMIN)}'") == logged
-    r = w.lock(p, {'file_sha256': 'a' * 64, 'file_bytes': 10}, agent=AGENT)
+    assert w.keys() == keys
+    r = w.lock({'export': {'content_sha256': 'e' * 64}}, {'file_sha256': 'a' * 64, 'file_bytes': 10}, agent=AGENT)
     assert r.returncode and 'not by an agent' in r.stderr
-    assert w.versions() == before
+    assert w.versions() == before and w.keys() == keys
 
 
 def test_the_full_export_ties_to_people_analytics_and_lists_what_comes_after_the_cut_off(w, out, state, maker):
@@ -281,7 +294,7 @@ def test_the_same_period_again_gives_the_same_bytes_and_records_nothing(w, out, 
 
 def test_a_locked_version_is_kept_as_written_and_a_stale_plan_is_refused(w, state):
     for q in ('update payroll_export_version set employee_count = 1', 'delete from payroll_export_version',
-              'truncate payroll_export_line', 'update payroll_export_line set record_sha256 = null', 'delete from payroll_export_line',
+              'truncate payroll_export_line', 'update payroll_export_line set record_hmac = null', 'delete from payroll_export_line',
               f"update payroll_export set reference = 'x' where company_id = '{w.co}'", f"delete from payroll_export where company_id = '{w.co}'"):
         r = w.sql(q, check=False)   # the owner, with no session
         assert r.returncode and 'kept as written' in r.stderr, q
@@ -292,7 +305,23 @@ def test_a_locked_version_is_kept_as_written_and_a_stale_plan_is_refused(w, stat
     assert w.val("select core_pay_period_from('2031-03-15')") == '[2031-04-01,2031-05-01)'
     # The line holds a hash, never the record.
     assert w.val("select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_name = 'payroll_export_line'") \
-        == 'version_id,employment_id,change,record_sha256'
+        == 'version_id,employment_id,change,record_hmac'
+    # The hash is keyed (HMAC-SHA256 under the period's random key): the plain sha256 of a record, which anyone who
+    # guessed a name, a date of birth and a salary could compute, matches no line. The key itself is kept as written.
+    assert w.val("select payroll_export_hmac(decode(repeat('0b', 20), 'hex'), 'Hi There')") \
+        == 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'          # RFC 4231, test case 1
+    key = f"(select key from payroll_export_key where company_id = '{w.co}' and period = daterange('{FROM}', date '{TO}' + 1))"
+    assert w.val(f"select length({key})") == '32' and w.keys() == '1'
+    lines = "payroll_export_line l join payroll_export_version v on v.id = l.version_id and v.version = 1"
+    assert w.val(f"select count(*) from payroll_export_rows('{w.co}', '{FROM}', '{TO}', {key}) x join {lines} on l.employment_id = x.employment_id and l.record_hmac = x.rec_hmac") == str(state['n'])
+    assert w.val(f"""select count(*) from payroll_export_rows('{w.co}', '{FROM}', '{TO}', {key}) x join {lines}
+                     on l.record_hmac = encode(sha256(convert_to(x.rec::text, 'UTF8')), 'hex')""") == '0'
+    assert w.val(f"select count(*) from payroll_export_version v where v.content_sha256 = '{state['plan1']['export']['content_sha256']}'") == '1'
+    for q in ("update payroll_export_key set key = decode(repeat('00', 32), 'hex')", 'delete from payroll_export_key', 'truncate payroll_export_key'):
+        r = w.sql(q, check=False)
+        assert r.returncode and 'kept as written' in r.stderr, q
+    r = w.as_(ADMIN, 'select count(*) from payroll_export_key;')
+    assert r.returncode and 'permission denied' in r.stderr
     stale = {'export': {'content_sha256': 'd' * 64}}
     r = w.lock(stale, {'file_sha256': 'a' * 64, 'file_bytes': 10})
     assert r.returncode and 'plan again' in r.stderr
@@ -307,6 +336,13 @@ def test_after_a_correction_the_rerun_holds_only_the_delta_and_the_first_version
     assert [(e['employee_number'], e['change'], e['annual_salary']) for e in p['employees']] == [('W00047', 'changed', '52500.00')]
     assert p['file'] == {'lines': 1, 'total_base_pay': '52500.00'} and p['control']['employee_count'] == state['n']
     assert control(p) == w.totals(FROM, TO)     # the period's totals as known now
+    # The file now holds one employee, so its total is that person's salary: an agent session is not given it, nor
+    # the period total it could subtract from, nor a hash of the one record. No pay read is logged for the agent.
+    logged = w.val(f"select count(*) from read_log where reader_person_id = '{pid(ADMIN)}'")
+    pa = w.plan(agent=AGENT)
+    assert (pa['export']['kind'], pa['file'], pa['removed']) == ('delta', {'lines': 1}, []) and 'employees' not in pa
+    assert not any(x in json.dumps(pa) for x in ('52500', 'total_base_pay', 'sha256', 'annual_salary', p['control']['total_base_pay']))
+    assert w.val(f"select count(*) from read_log where reader_person_id = '{pid(ADMIN)}'") == logged
     made = maker(p, out)
     r = w.lock(p, made)
     assert r.returncode == 0, r.stderr
@@ -322,6 +358,13 @@ def test_after_a_correction_the_rerun_holds_only_the_delta_and_the_first_version
     twice = maker(again, out, reissue=True)
     assert open(twice['path'], 'rb').read() == open(made['path'], 'rb').read()
     state.update(v2=made, plan2=p)
+    # The record, read by an agent session: versions, counts and lists, and no pay figure or hash of either version.
+    ra = w.record(agent=AGENT)
+    assert [(v['version'], v['kind'], v['lines']) for v in ra['versions']] == [(v['version'], v['kind'], v['lines']) for v in rec['versions']]
+    for va in ra['versions']:
+        assert va['pay_withheld'] and set(va['control']) == {'employee_count', 'starters', 'leavers', 'currency'}
+        assert set(va['file']) == {'lines', 'bytes'} and va['locked_by'] == pid(ADMIN)
+    assert not any(x in json.dumps(ra) for x in ('52500', 'total_base_pay', 'sha256', v2['control']['total_base_pay'], made['file_sha256']))
 
 
 def test_an_employee_who_drops_out_of_the_period_is_listed_as_removed(w, state):
@@ -340,6 +383,26 @@ def test_an_employee_who_drops_out_of_the_period_is_listed_as_removed(w, state):
     v3 = json.loads(w.last(r))['versions'][2]
     assert v3['lines'] == {'new': 0, 'changed': 0, 'removed': 1} and v3['file']['sha256'] is None
     assert w.plan()['export']['kind'] == 'rerun'
+
+
+def test_at_the_end_of_retention_the_key_is_destroyed_and_the_locked_record_stays(w, state):
+    before, rec = w.versions(), w.record()
+    # Not for a session: the owner (a retention job) destroys the key of one period.
+    r = w.as_(ADMIN, f"select payroll_export_key_destroy('{w.co}', '{MONTH}');")
+    assert r.returncode and 'permission denied' in r.stderr and w.keys() == '1'
+    assert w.val(f"select payroll_export_key_destroy('{w.co}', '{MONTH}')") == 't' and w.keys() == '0'
+    assert w.val(f"select payroll_export_key_destroy('{w.co}', '{MONTH}')") == 'f'
+    # The locked record stands as written; the period can no longer be planned or locked, and no new key is made.
+    assert w.record() == rec and w.versions() == before
+    r = w.as_(ADMIN, f"select payroll_export_plan('{w.co}', '{MONTH}');")
+    assert r.returncode and 'destroyed at the end of its retention' in r.stderr
+    r = w.lock(state['plan2'], state['v2'])
+    assert r.returncode and 'destroyed at the end of its retention' in r.stderr
+    pa = w.plan(agent=AGENT)
+    assert pa['blocked'] and any('destroyed at the end of its retention' in x for x in pa['reasons'])
+    assert w.keys() == '0' and w.versions() == before
+    # Without the key a line's hash matches nothing that can be computed from the record.
+    assert w.val(f"select count(*) from payroll_export_rows('{w.co}', '{FROM}', '{TO}', null) x where x.rec_hmac is not null") == '0'
 
 
 @pytest.mark.parametrize('month,starters,leavers', [('2026-03-10', 1, 0), ('2026-08-10', 0, 1), ('2026-11-10', 0, 0)])
