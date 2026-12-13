@@ -1,0 +1,137 @@
+/// fin_fact_journal_line (gold). 6 rows in the run this was built from.
+table fin_fact_journal_line
+	lineageTag: caace45e-34c1-5b1a-ad93-a43cb8eb04da
+
+	measure 'Journal lines' = COUNTROWS ( fin_fact_journal_line )
+		formatString: 0
+		lineageTag: 7b07cee7-ccaa-521c-a5ca-5f1d6d7e5675
+
+	/// Journal line key. Class: internal. Source: finance.journal_line.id.
+	column journal_line_id
+		dataType: string
+		isHidden
+		lineageTag: ce5b9fc9-4c60-5fd6-bfc1-4520711a8f6c
+		summarizeBy: none
+		sourceColumn: journal_line_id
+
+		annotation SensitivityClass = internal
+
+	/// Journal the line belongs to. Class: internal. Source: finance.journal_line.journal_id.
+	column journal_id
+		dataType: string
+		isHidden
+		lineageTag: a008113e-1229-5f88-8093-90747639d0a6
+		summarizeBy: none
+		sourceColumn: journal_id
+
+		annotation SensitivityClass = internal
+
+	/// Company of the journal. Class: internal. Source: finance.journal.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 36e212be-73e7-524f-b356-67e3d619d4d6
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Fiscal period of the journal. Class: internal. Source: finance.journal.fiscal_period_id.
+	column fiscal_period_id
+		dataType: string
+		isHidden
+		lineageTag: 912e1e1b-527f-513b-aebb-5f4468efc4f0
+		summarizeBy: none
+		sourceColumn: fiscal_period_id
+
+		annotation SensitivityClass = internal
+
+	/// Account posted to. Class: internal. Source: finance.journal_line.ledger_account_id.
+	column ledger_account_id
+		dataType: string
+		isHidden
+		lineageTag: 93f22697-7231-54b0-97f5-e94f3173d4b9
+		summarizeBy: none
+		sourceColumn: ledger_account_id
+
+		annotation SensitivityClass = internal
+
+	/// Accounting date of the journal. Class: internal. Source: finance.journal.accounting_date.
+	column accounting_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 54c20487-4b9e-55f7-acd7-e6b6ce737f8b
+		summarizeBy: none
+		sourceColumn: accounting_date
+
+		annotation SensitivityClass = internal
+
+	/// Where the journal came from, for example manual or supplier_invoice. Class: internal. Source: finance.journal.journal_source.
+	column journal_source
+		dataType: string
+		lineageTag: 9b053576-64c2-5f01-acef-4d4fb81f5aad
+		summarizeBy: none
+		sourceColumn: journal_source
+
+		annotation SensitivityClass = internal
+
+	/// Cost centre code of the line, from its cost_center dimension. Class: internal. Source: finance.journal_line.dimensions.
+	column cost_center
+		dataType: string
+		lineageTag: 21e21b32-ddc1-5adb-97e5-3df7eecb80b9
+		summarizeBy: none
+		sourceColumn: cost_center
+
+		annotation SensitivityClass = internal
+
+	/// Org unit of the line's cost centre (its cost_center dimension value) Class: internal. Source: finance.dimension_value.org_unit_id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 590775ee-2ec4-5dff-8f9b-6e9f95a3b816
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = internal
+
+	/// Transaction currency. Class: internal. Source: finance.journal_line.currency.
+	column currency
+		dataType: string
+		lineageTag: 371a3baf-5db7-53bd-9381-4cc1b0a85503
+		summarizeBy: none
+		sourceColumn: currency
+
+		annotation SensitivityClass = internal
+
+	/// Debit amount. Class: internal. Source: finance.journal_line.debit.
+	column debit
+		dataType: decimal
+		lineageTag: 7a0b64c1-6743-5965-91c6-52a8e9a9e3f8
+		summarizeBy: none
+		sourceColumn: debit
+
+		annotation SensitivityClass = internal
+
+	/// Credit amount. Class: internal. Source: finance.journal_line.credit.
+	column credit
+		dataType: decimal
+		lineageTag: 8e53e4dd-09b7-5648-a2f6-9a8b68715a1c
+		summarizeBy: none
+		sourceColumn: credit
+
+		annotation SensitivityClass = internal
+
+	/// Amount in the company's base currency, debit positive. Class: internal. Source: finance.journal_line.base_amount.
+	column base_amount
+		dataType: decimal
+		lineageTag: cf3f893d-2a78-5926-8cf7-0fb42ce52ca5
+		summarizeBy: none
+		sourceColumn: base_amount
+
+		annotation SensitivityClass = internal
+
+	partition fin_fact_journal_line = entity
+		mode: directLake
+		source
+			entityName: fin_fact_journal_line
+			expressionSource: 'DirectLake - WorkdayLakehouse'

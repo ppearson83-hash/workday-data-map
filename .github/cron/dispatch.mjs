@@ -13,13 +13,16 @@ export const REPO = 'ppearson83-hash/workday-data-map';
 export const TICK_MINUTES = 15;
 
 // Same times as each workflow's `cron:` line (UTC). dow: 0 = Sunday ... 6 = Saturday, or omitted for daily.
+// hourly: true fires at `minute` past every hour (its cron line is 'minute * * * *').
 export const JOBS = [
   { workflow: 'leave-accrue.yml', hour: 4, minute: 23 },
   { workflow: 'tenant-daily.yml', hour: 5, minute: 17 },
+  { workflow: 'tenant-daily.yml', hourly: true, minute: 47, inputs: { frequency: 'hourly' } }, // TH-031: events sources only
   { workflow: 'evals.yml', hour: 0, minute: 23, inputs: { daily: 'true' } }, // AI-043/AI-044: free-model job, just after the allowance resets (00:00 UTC)
   { workflow: 'e2e.yml', hour: 6, minute: 17 },
   { workflow: 'integration-run.yml', hour: 6, minute: 41, dow: 1 },
   { workflow: 'actions-usage.yml', hour: 7, minute: 23, dow: 1 },
+  { workflow: 'kb-drift.yml', hour: 3, minute: 47, dow: 3 },           // AI-015: weekly PSA KB check against Workday's operation directory
 ];
 
 // Jobs whose time is in (tick - TICK_MINUTES, tick], so each fires once a day when every tick arrives.
@@ -27,6 +30,10 @@ export function dueJobs(tick, jobs = JOBS) {
   const t = new Date(tick);
   const end = t.getUTCHours() * 60 + t.getUTCMinutes();
   return jobs.filter((j) => {
+    if (j.hourly) {
+      const at = end - ((((end - j.minute) % 60) + 60) % 60); // the latest :minute at or before this tick
+      return at > end - TICK_MINUTES;
+    }
     if (j.dow !== undefined && j.dow !== t.getUTCDay()) return false;
     const at = j.hour * 60 + j.minute;
     return at <= end && at > end - TICK_MINUTES;

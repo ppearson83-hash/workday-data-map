@@ -1,0 +1,150 @@
+{
+  "spec_id": "people-scope-business_central",
+  "recipient": "Business Central (the customer's own tenant)",
+  "purpose": "Employee records needed by finance in the target system: who the person is at work, and whether they are employed.",
+  "purpose_plain": "When the company moves its finance system to Business Central, finance needs to know who works here, in which role and whether you are still employed, so that costs and approvals are linked to the right person.",
+  "frequency": "once at cutover, with reruns until cutover is complete",
+  "delivery": "Business Central API, into the company's own Business Central tenant",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "employee",
+      "field_id": "number",
+      "name": "number",
+      "label": "Worker number",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "givenName",
+      "name": "givenName",
+      "label": "First name",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "surname",
+      "name": "surname",
+      "label": "Last name",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "email",
+      "name": "email",
+      "label": "Work email address",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "jobTitle",
+      "name": "jobTitle",
+      "label": "Job title",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "employmentDate",
+      "name": "employmentDate",
+      "label": "Hire date",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "terminationDate",
+      "name": "terminationDate",
+      "label": "Leaving date",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "status",
+      "name": "status",
+      "label": "Whether you are employed or on leave",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Date of birth, gender, ethnicity, disability and other special-category data",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Government and tax identifiers",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Bank details",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Pay, grade and compensation history",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Home address, personal email and phone",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Dependants, beneficiaries and emergency contacts",
+      "required": "-",
+      "why": "excluded by the people scope"
+    },
+    {
+      "record": "-",
+      "field_id": "-",
+      "name": "Never moves",
+      "label": "Leave, absence and performance history",
+      "required": "-",
+      "why": "excluded by the people scope"
+    }
+  ],
+  "map_version": "f4a8771931fcd363"
+}

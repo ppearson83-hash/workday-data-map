@@ -1,0 +1,21 @@
+{
+  "about": "AI-009: saved questions anyone can rerun. Each is a question and the SQL that answers it; a rerun runs the stored SQL as the person rerunning it, with no model call, so each person sees the rows their access allows. Tested in ask/test/library.test.mjs.",
+  "questions": [
+    {"id": "headcount-by-status", "question": "How many people can I see, by status?",
+     "sql": "select status, count(*) as headcount, round(sum(fte), 2) as fte from rpt_headcount group by status order by status"},
+    {"id": "headcount-by-org", "question": "What is headcount by team?",
+     "sql": "select o.name as team, count(*) as headcount from rpt_headcount h left join org_unit o on o.id = h.supervisory_org_id group by o.name order by headcount desc, team"},
+    {"id": "service", "question": "What is the average length of service?",
+     "sql": "select round(avg(years_of_service), 2) as average_years_of_service, count(*) as people from rpt_headcount"},
+    {"id": "movements", "question": "How many joiners and leavers in the last 12 months?",
+     "sql": "select count(*) filter (where movement = 'hire') as joiners, count(*) filter (where movement = 'termination') as leavers from rpt_movements"},
+    {"id": "span", "question": "How many direct reports does each manager I can see have?",
+     "sql": "select manager_employment_id, direct_reports, direct_reports_fte from rpt_span_of_control order by direct_reports desc, manager_employment_id"},
+    {"id": "absence", "question": "How many days of time off were taken each month?",
+     "sql": "select month, sum(days_taken) as days_taken, round(sum(days_taken) / nullif(sum(working_days), 0), 4) as absence_rate from rpt_absence group by month order by month"},
+    {"id": "pay", "question": "What is the average base pay of the people I can see?",
+     "sql": "select round(avg(annual_base_pay), 0) as average_base_pay, count(*) as people from rpt_headcount"},
+    {"id": "open-positions", "question": "How many positions are open?",
+     "sql": "select count(*) as open_positions from rpt_open_positions"}
+  ]
+}

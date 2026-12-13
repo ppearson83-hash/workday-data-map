@@ -37,6 +37,9 @@ def test_minimise_hashes_personal_fields_and_drops_unkept():
     full = tl.minimise(row, {"mode": "full"})
     assert full["legalName"].startswith("h:") and full["email_Primary"].startswith("h:") and full["salary"].startswith("h:")
     assert full["location"] == "Site"
+    org = tl.minimise({"workdayID": "cc1", "allEmployees": [{"descriptor": "Ima Invented", "id": "x"}],
+                       "allActiveAndTerminatedWorkers_IncludingSubordinateOrganizations": [{"descriptor": "Ima Invented"}]}, {"mode": "full"})
+    assert "Ima" not in json.dumps(org)  # people listed on an organisation row are hashed too
     hashed = tl.minimise(row, {"mode": "hashed", "keep": ["(?i)location"]})
     assert set(hashed) == {"workdayID", "location", "_row"}
     assert tl.minimise({**row, "legalName": "B"}, {"mode": "hashed"})["_row"] != hashed["_row"]
@@ -63,7 +66,7 @@ def test_ledger_and_timeline(tmp_path):
     assert len(t["snapshots"]) == 7 and len(t["pairs"]) == 6
     lines = [json.loads(l) for f in sorted((tmp_path / "daily/ledger").iterdir()) for l in f.read_text().splitlines()]
     pol = [l for l in lines if l["source"] == "domain_security_policies"]
-    assert [(l["op"], l["key"], l["fields"][0]["field"]) for l in pol] == [("changed", "dp2", "viewAccess")]
+    assert [(l["op"], l["key"], l["fields"][0]["field"]) for l in pol] == [("changed", "dp2", "view_OnlySecurityGroups")]
     assert any(l["op"] == "added" and l["source"] == "all_security_groups" for l in lines)
     assert any(l["op"] == "schema" and l["added_fields"] == ["newReleaseField"] for l in lines)
     assert not any(l["source"] == "agent_registrations" and l["op"] == "changed" for l in lines)  # volatile field only
@@ -148,7 +151,7 @@ def test_committed_recipient_is_a_certificate_only():
 
 
 def test_workflows_never_upload_plain_tenant_data():
-    assert re.search(r"(?m)^on:\n  schedule:\n    - cron: .+\n  workflow_dispatch:\n", WF)
+    assert re.search(r"(?m)^on:\n  schedule:\n(    - cron: .+\n)+  workflow_dispatch:\n", WF)
     assert "pull_request" not in WF and "refs/heads/main" in WF
     for wf in (WF, (ROOT / ".github/workflows/capture.yml").read_text()):
         uploads = re.findall(r"upload-artifact@[0-9a-f]{40}.*?\n(?:.*\n)*?\s+path: (\S+)", wf)
@@ -408,3 +411,22 @@ def test_a_failed_day_is_bridged_for_config_sources(tmp_path):
     assert not any("not_compared" in c for d in last["counts"].values() for c in d.values())
     rows = [json.loads(x) for x in (tmp_path / "daily/ledger" / f"{snaps[2].name}.jsonl").read_text().splitlines()]
     assert rows and all(r["from"] == snaps[0].name for r in rows if r["op"] != "event")
+
+
+def test_events_land_once_across_runs(tmp_path):
+    """TH-030: an event a run already landed, read again later (a repeated or wider window), is not a new event."""
+    synthetic.build(tmp_path, days=4)
+    snaps = tl.snapshots(tmp_path)
+    item = lambda s: next(i for i in json.loads((s / "manifest.json").read_text())["items"] if i["name"] == "sign_ons")
+    lines = lambda s: [l for l in gzip.open(s / item(s)["file"], "rt").read().splitlines() if l]
+    write = lambda s, rows: gzip.open(s / item(s)["file"], "wt").write("".join(x + "\n" for x in rows))
+    landed = sorted(set(lines(snaps[1])) - set(lines(snaps[0])))
+    assert landed
+    write(snaps[2], [x for x in lines(snaps[2]) if x not in landed])  # the next window no longer holds them
+    write(snaps[3], lines(snaps[3]) + landed)  # a later run reads them again
+    for f in (tmp_path / "daily/ledger").iterdir():
+        f.unlink()
+    tl.diff_store(tmp_path)
+    keys = [json.loads(l)["key"] for s in snaps[1:] for l in (tmp_path / f"daily/ledger/{s.name}.jsonl").read_text().splitlines()
+            if json.loads(l)["source"] == "sign_ons"]
+    assert keys and len(keys) == len(set(keys))
