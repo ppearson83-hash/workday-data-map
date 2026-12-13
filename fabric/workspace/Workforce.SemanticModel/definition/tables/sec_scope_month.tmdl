@@ -1,0 +1,50 @@
+/// sec_scope_month (gold). 63445 rows in the run this was built from.
+table sec_scope_month
+	lineageTag: 35d96a81-fdab-55e9-8bd7-6673a84f506c
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: eec40d9c-c1b5-5298-b016-cfa9e0434e36
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// Role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: c8c06b7f-44f6-52d0-8b2d-7d6bf3f98442
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Employment the viewer may see in the month. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 9920d2ee-c73d-5987-9f8a-bdd74ef22654
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Assignment slice and month the viewer may see. Class: employment. Source: derived.
+	column slice_month_key
+		dataType: int64
+		isHidden
+		lineageTag: 609df257-51e7-5005-b077-84202d99d7d0
+		summarizeBy: none
+		sourceColumn: slice_month_key
+
+		annotation SensitivityClass = employment
+
+	partition sec_scope_month = entity
+		mode: directLake
+		source
+			entityName: sec_scope_month
+			expressionSource: 'DirectLake - WorkdayLakehouse'

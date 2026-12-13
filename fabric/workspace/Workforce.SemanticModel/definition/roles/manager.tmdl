@@ -2,13 +2,23 @@
 role manager
 	modelPermission: read
 
-	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" )
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "manager" )
+
+	tablePermission dim_worker_current = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" )
 		columnPermission date_of_birth = none
 		columnPermission legal_sex = none
 
-	tablePermission fact_leave_request
+	tablePermission fact_assignment = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "manager" )
+
+	tablePermission fact_leave_request = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "manager" )
 		columnPermission leave_reason = none
 
+	tablePermission fact_worker_event = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager", sec_scope[full_history] = TRUE () ) || [slice_month_key] IN CALCULATETABLE ( VALUES ( sec_scope_month[slice_month_key] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "manager" )
+
+	tablePermission sec_hidden_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "manager"
+
 	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "manager"
+
+	tablePermission sec_scope_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "manager"
 
 	annotation ClassesVisible = compensation,contact,employment,internal,public
