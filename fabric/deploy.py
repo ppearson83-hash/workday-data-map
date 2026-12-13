@@ -95,13 +95,17 @@ def parse_role_groups(text, workspace: Path | None = None):
     for model, roles in data.items():
         d = workspace / f'{model}.SemanticModel/definition/roles'
         if not re.fullmatch(r'[A-Za-z]+', str(model)) or not isinstance(roles, dict) or not d.is_dir():
-            sys.exit(f'FABRIC_ROLE_GROUPS names a model that fabric/build.py does not write: {str(model)[:40]!r}')
+            sys.exit('FABRIC_ROLE_GROUPS names a model that fabric/build.py does not write (key not echoed: the '
+                     'secret may hold a mistyped value)')
         seen = {}
         for role, g in roles.items():
             if not re.fullmatch(r'[a-z_]+', str(role)) or not (d / f'{role}.tmdl').exists():
-                sys.exit(f'FABRIC_ROLE_GROUPS: {model} has no role {str(role)[:40]!r}')
-            gid = str((g or {}).get('id') or '').strip().lower() if isinstance(g, dict) else ''
-            email = str((g or {}).get('email') or '').strip().lower() if isinstance(g, dict) else ''
+                sys.exit(f'FABRIC_ROLE_GROUPS: {model} has a role key that is not one of its roles (not echoed)')
+            raw_id = str(g.get('id') or '') if isinstance(g, dict) else ''
+            raw_email = str(g.get('email') or '') if isinstance(g, dict) else ''
+            for v in (raw_id, raw_email, raw_id.strip(), raw_email.strip()):
+                mask(v)                     # as typed too: logs echo values in the case they were written
+            gid, email = raw_id.strip().lower(), raw_email.strip().lower()
             if not GUID.fullmatch(gid) or not EMAIL.fullmatch(email):
                 sys.exit(f'FABRIC_ROLE_GROUPS {model}.{role}: give the group object id and its mail address')
             mask(gid)
@@ -136,8 +140,19 @@ def stage_workspace(groups, dest: Path):
 
 
 def grant_model_read(api, ws, model_id, group_id):
-    """FAB-007: the group gets Read on that semantic model only (never Build or Reshare, never the lakehouse)."""
+    """FAB-007: the group gets Read on that semantic model only (never Build or Reshare, never the lakehouse).
+    Idempotent: a group that already holds exactly Read is left alone, so a rerun adds nothing. A group holding more
+    is not downgraded here: check_model_shares fails the deploy on it, and a person removes it in the portal.
+    Revoking: take the role out of FABRIC_ROLE_GROUPS and redeploy (the member line goes), then remove the group's
+    Read on the model in the portal (Manage permissions); this script never deletes a share."""
     scope = 'https://analysis.windows.net/powerbi/api/.default'
+    r = api.call('GET', f'{POWERBI}/groups/{ws}/datasets/{model_id}/users', scope)
+    try:
+        have = {(u.get('identifier') or '').lower(): u.get('datasetUserAccessRight') for u in r.json()['value']}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        sys.exit('semantic model users came back without a value list; refusing to grant')
+    if group_id in have:
+        return
     api.call('POST', f'{POWERBI}/groups/{ws}/datasets/{model_id}/users', scope,
              json={'identifier': group_id, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'})
 
@@ -159,7 +174,9 @@ def error_code(r):
 def mask(value):
     """Ask GitHub Actions to mask an id in the rest of the log. Prints nothing useful outside Actions."""
     if value and os.environ.get('GITHUB_ACTIONS') == 'true':
-        print(f'::add-mask::{value}')
+        for part in str(value).splitlines():     # one mask per line: a line break would end the command early
+            if part.strip():
+                print(f'::add-mask::{part}')
 
 
 def redact(text):

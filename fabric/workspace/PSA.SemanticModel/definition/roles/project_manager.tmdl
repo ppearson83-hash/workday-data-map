@@ -4,6 +4,9 @@ role project_manager
 
 	tablePermission psa_dim_project = [project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = "project_manager" )
 
+	tablePermission psa_dim_worker
+		columnPermission employment_id = none
+
 	tablePermission psa_fact_hours = [project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = "project_manager" )
 		columnPermission cost_amount = none
 

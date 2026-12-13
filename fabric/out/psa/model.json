@@ -26,6 +26,9 @@
    "code": "project_manager",
    "description": "Runs projects: directory and staffing only, never pay, bank, ids or health",
    "hidden_columns": {
+    "psa_dim_worker": [
+     "employment_id"
+    ],
     "psa_fact_hours": [
      "cost_amount"
     ]

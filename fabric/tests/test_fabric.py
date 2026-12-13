@@ -112,7 +112,8 @@ def test_column_security_follows_class_grants():
     assert 'leave_reason' in r['manager']['hidden_columns']['fact_leave_request']
     assert 'leave_reason' in r['hr_partner']['hidden_columns']['fact_leave_request']
     assert r['hr_admin']['hidden_columns'] == {} and r['hr_admin']['hidden_tables'] == []
-    assert 'dim_worker' in r['security_admin']['hidden_tables']
+    # dim_worker sits in the middle of a relationship chain, so it is never hidden whole: every column is instead
+    assert set(r['security_admin']['hidden_columns']['dim_worker']) == set(MODEL['tables']['dim_worker']['columns'])
     assert {'fact_assignment', 'fact_leave_request'} <= set(r['all_staff']['hidden_tables'])
     for code, role in r.items():
         for t, cols in role['hidden_columns'].items():
@@ -122,7 +123,7 @@ def test_column_security_follows_class_grants():
             if t in role['hidden_tables'] or t == 'sec_scope':
                 continue
             for c, cls in tb['columns'].items():
-                if cls not in role['classes'] and not c.endswith('_id'):
+                if cls not in role['classes']:   # keys included (FAB-010)
                     assert c in role['hidden_columns'].get(t, []), f'{code} can see {t}.{c} ({cls})'
 
 
@@ -175,13 +176,14 @@ def test_no_tenant_data_in_outputs():
     assert 'myworkday.com' not in text and '@' not in text.replace('@demo.invalid', '')
 
 
-def test_no_role_hides_a_relationship_column_or_filters_a_hidden_table():
+def test_no_role_hides_a_chain_table_or_filters_a_hidden_table():
+    """Power BI refuses table security that breaks a relationship chain; a secured column in a relationship is fine."""
     import csv
     rels = list(csv.DictReader((ROOT / 'fabric/model/relationships.csv').open()))
-    rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
+    chain = {r['from_table'] for r in rels} & {r['to_table'] for r in rels}
+    assert 'dim_worker' in chain
     for code, role in roles().items():
-        for t, cols in role['hidden_columns'].items():
-            assert not rel_cols & {(t, c) for c in cols}, code
+        assert not chain & set(role['hidden_tables']), code
         text = (SM / f'roles/{code}.tmdl').read_text()
         for t in role['hidden_tables']:
             assert f'tablePermission {t} =' not in text, (code, t)
@@ -539,7 +541,9 @@ def test_role_groups_unset_means_no_members(tmp_path):
     ({'Workforce': {'manager': {'id': F_OTHER, 'email': 'g1@example.test'},
                     'hr_partner': {'id': F_GROUP, 'email': 'G1@example.test'}}}, 'two roles of Workforce'),
     ({'Nope': {'manager': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'does not write'),
-    ({'Workforce': {'nope': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'has no role'),
+    ({'Workforce': {'nope': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'not one of its roles'),
+    ({'Workforce': {F_GROUP: {'id': F_GROUP, 'email': 'g@example.test'}}}, 'not one of its roles'),
+    ({F_GROUP: {'manager': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'does not write'),
     ({'Workforce': {'manager': {'id': 'x', 'email': 'g@example.test'}}}, 'object id'),
     ({'Workforce': {'manager': {'id': F_GROUP, 'email': "o'brien"}}}, 'object id'),
     ({'Workforce': {'manager': F_GROUP}}, 'object id'),
@@ -584,3 +588,29 @@ def test_item_access_accepts_a_role_group_only_on_its_model():
                  ('Lakehouse', ['Read']), ('Report', ['Read'])):
         with pytest.raises(SystemExit, match='a group'):
             run(*args)
+
+
+def test_grant_model_read_is_idempotent():
+    """FAB-007: a rerun does not post a second grant for a group that already holds Read."""
+    calls = []
+
+    class Api:
+        def call(self, method, url, scope=None, **kw):
+            calls.append((method, kw.get('json')))
+
+            class R:
+                def json(self_inner):
+                    return {'value': [{'identifier': F_GROUP.upper(), 'principalType': 'Group',
+                                       'datasetUserAccessRight': 'Read'}]}
+            return R()
+    deploy.grant_model_read(Api(), F_WS, F_LH, F_GROUP)
+    assert [m for m, _ in calls] == ['GET']
+    calls.clear()
+    deploy.grant_model_read(Api(), F_WS, F_LH, F_OTHER)
+    assert [m for m, _ in calls] == ['GET', 'POST'] and calls[1][1]['datasetUserAccessRight'] == 'Read'
+
+
+def test_mask_masks_each_line(monkeypatch, capsys):
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    deploy.mask('Ab@x.test\nsecond')
+    assert capsys.readouterr().out.splitlines() == ['::add-mask::Ab@x.test', '::add-mask::second']

@@ -101,6 +101,20 @@ staging run (Parquet + manifest)
     another, so the deploy fails if one group is mapped to two roles of the same model. The same group may hold
     roles in different models. Keep a person in one group per model too (Entra does not tell us who is in a group).
   - Groups must be mail-enabled: Power BI takes a TMDL group member by its address.
+  - **Granting is idempotent**: a group already holding Read is left alone on a rerun. A group with more than Read
+    is never downgraded by the deploy; the share check fails the run and a person removes it.
+  - **Revoking**: take the role out of `FABRIC_ROLE_GROUPS` and redeploy (the member line goes), then remove the
+    group's Read in the portal (model > Manage permissions). The deploy never deletes a share.
+  - **Not covered yet**: Read on the model does not open the Workforce *report*; readers need the report shared
+    through an org app (to be designed, and the item check must then accept it). The deploy does not yet read role
+    members back after publishing, and the Direct Lake model's identity (fixed identity, so RLS applies) is checked
+    only on the design page, not by the deploy. Until both are automated, check them by hand after the first live
+    member deploy.
+- **Every column is secured by its class, keys included** (third review of FAB-007/010): a key such as
+  `manager_employment_id` is an employment-class column, so a role without that class cannot read it. A table whose
+  every column is hidden is hidden whole, unless it sits on a relationship chain (hiding a chain table breaks the
+  model); then its columns are hidden one by one. The persona leak test (FAB-010) reads the generated role files,
+  not the role's intended classes, so a column left readable by mistake fails it.
 - **Limits** (checked on first deploy, see the design page): Sign-in names must equal `person.work_email`.
 
 ## Persona leak test (FAB-010)
