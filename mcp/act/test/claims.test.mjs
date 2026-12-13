@@ -58,8 +58,25 @@ test('only the claims the policy reads are forwarded, and never another person\'
   assert.throws(() => sessionClaims('sub-1', { signed_in_at: 'yesterday' }), /epoch seconds/);
   assert.deepEqual(sessionClaims('sub-1'), { sub: 'sub-1' });
   assert.deepEqual(claimsOfSession('sub-1', { person_id: 'p', via_agent: 'a' }), { sub: 'sub-1', via_agent: 'a' });
-  // A re-authentication's fresh auth_time is the layer's own claim and is kept.
-  assert.deepEqual(sessionClaims('sub-1', { signed_in_at: 1700000000, extra: { auth_time: 1700000500 } }), { sub: 'sub-1', iat: 1700000000, auth_time: 1700000500 });
+  // A token that names no subject is nobody's evidence.
+  assert.throws(() => sessionClaims('sub-1', { token: { iss: ISS, aud: AUD, amr: ['mfa'], auth_time: 1700000000 } }), /not this person/);
+  // A sign-in time is never the layer's free-form claim: extra cannot set or replace auth_time or iat, so no caller
+  // can state a time after every revocation.
+  const far = 4102444800;
+  assert.equal(sessionClaims('sub-1', { token: verified('sub-1', 1000), extra: { auth_time: far } }).auth_time, 1000);
+  const kept = verified('sub-1', 1000);
+  assert.equal(sessionClaims('sub-1', { token: kept, extra: { iat: far } }).iat, kept.iat);
+  const { auth_time: _a, ...noAuthTime } = kept;
+  assert.equal('auth_time' in sessionClaims('sub-1', { token: noAuthTime, extra: { auth_time: far } }), false);
+  assert.deepEqual(sessionClaims('sub-1', { signed_in_at: 1700000000, extra: { auth_time: far, iat: far } }), { sub: 'sub-1', iat: 1700000000 });
+  assert.deepEqual(sessionClaims('sub-1', { extra: { auth_time: far, iat: far, channel: 'x' } }), { sub: 'sub-1', channel: 'x' });
+  // A layer with its own session and no token states a re-authentication it verified itself, separately; with a
+  // token it is refused (the newly verified token carries its own auth_time), and so is a time that has not come.
+  assert.deepEqual(sessionClaims('sub-1', { signed_in_at: 1700000000, reauthenticated_at: 1700000500.4 }), { sub: 'sub-1', iat: 1700000000, auth_time: 1700000500 });
+  assert.deepEqual(claimsOfSession('sub-1', { person_id: 'p', signed_in_at: 1700000000, reauthenticated_at: 1700000500 }), { sub: 'sub-1', iat: 1700000000, auth_time: 1700000500 });
+  assert.throws(() => sessionClaims('sub-1', { token: verified('sub-1'), reauthenticated_at: now() }), /newly verified token/);
+  assert.throws(() => sessionClaims('sub-1', { reauthenticated_at: far }), /in the future/);
+  assert.throws(() => sessionClaims('sub-1', { reauthenticated_at: 'just now' }), /epoch seconds/);
 });
 
 test('with a provider row set, the act and ask layers are a person only when they forward the verified token', async () => {

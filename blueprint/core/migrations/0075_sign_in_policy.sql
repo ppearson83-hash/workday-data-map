@@ -192,11 +192,15 @@ begin
     if not core_token_second_factor(core_token_amr(c), idp.mfa_methods) then
       return 'mfa';
     end if;
-    if at is null then                            -- with a policy, every token says when it signed in
+    -- With a policy, every token says when it signed in, and a time that has not come yet (beyond five minutes of
+    -- clock difference) is no sign-in time: it would sit after every revocation still to be written.
+    if at is null or at > now() + interval '5 minutes' then
       return 'sign_in_time';
     end if;
   elsif (select tier = 'production' from environment_gate) then
     return 'no_provider';
+  elsif at > now() + interval '5 minutes' then
+    at := null;                                   -- no policy: a future time is treated as no time at all (below)
   end if;
   if exists (select 1 from session_revocation r
               where r.person_id = p_person and r.revoked_at <= now()
@@ -211,7 +215,7 @@ begin
   end if;
   return null;
 end $$;
-comment on function core_sign_in_refusal(uuid, jsonb) is 'SEC-016: why these verified claims are not a session for this person (issuer, audience, provider, mfa, sign_in_time, no_provider, revoked), or null when they are.';
+comment on function core_sign_in_refusal(uuid, jsonb) is 'SEC-016: why these verified claims are not a session for this person (issuer, audience, provider, mfa, sign_in_time, no_provider, revoked), or null when they are. A sign-in time more than five minutes ahead of now is refused under a policy and counts as no time without one.';
 
 -- Starts from 0009's body (the only earlier definition) and keeps it: the sub must be on a person row
 -- (auth_user_id is unique). PL/pgSQL, as 0050 made core_my_roles: row policies call this for every row, and a
