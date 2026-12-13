@@ -37,6 +37,7 @@ MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
 RELS = list(csv.DictReader(open(ROOT / 'fabric/model/relationships.csv')))
 AS_OF = MODEL['as_of']
 SM = ROOT / 'fabric/workspace/Workforce.SemanticModel/definition'
+SCOPES = ('sec_scope', 'sec_scope_month', 'sec_hidden_month')   # per-viewer tables: a viewer's own rows only
 
 
 def tmdl_hidden(code):
@@ -55,7 +56,7 @@ def tmdl_hidden(code):
 def visible_classes(code):
     """Every class the role can read in some column of a table it can see, keys included."""
     tables, cols = tmdl_hidden(code)
-    seen = {cls for t, tb in MODEL['tables'].items() if t != 'sec_scope' and t not in tables
+    seen = {cls for t, tb in MODEL['tables'].items() if t not in SCOPES and t not in tables
             for c, cls in tb['columns'].items() if c not in cols.get(t, set())}
     # a relationship between two visible tables links their rows even through a secured key, so the key's class is
     # readable (worker name next to org name gives the person's org)
@@ -66,7 +67,7 @@ def visible_classes(code):
     return seen
 
 
-MODEL_CLASSES = {cls for t, tb in MODEL['tables'].items() if t != 'sec_scope' for cls in tb['columns'].values()}
+MODEL_CLASSES = {cls for t, tb in MODEL['tables'].items() if t not in SCOPES for cls in tb['columns'].values()}
 
 
 def moving_people():
@@ -124,8 +125,9 @@ def test_fabric_shows_nothing_core_denies_and_misses_nothing_core_grants(gold):
     for code, role in sorted(roles.items()):
         classes = visible_classes(code)
         if role['row_filter'] is None:
-            viewers = gold.execute("""select distinct lower(work_email) from dim_worker where work_email is not null
-                and employment_status = 'active' and person_id not in (select unnest(?::varchar[])) order by 1 limit 3""",
+            viewers = gold.execute("""select distinct lower(w.work_email) from dim_worker w
+                join dim_worker_current c using (employment_id) where w.work_email is not null
+                and c.employment_status = 'active' and w.person_id not in (select unnest(?::varchar[])) order by 1 limit 3""",
                                    [moving]).fetchall()
         else:
             text = (SM / f'roles/{code}.tmdl').read_text()
@@ -135,15 +137,21 @@ def test_fabric_shows_nothing_core_denies_and_misses_nothing_core_grants(gold):
                 order by 1 limit 3""", [code, moving]).fetchall()
         for (email,) in viewers:
             me = gold.execute('select person_id from dim_worker where lower(work_email) = ? limit 1', [email]).fetchone()[0]
+            past = set()
             if role['row_filter'] is None:
                 seen = {r[0] for r in gold.execute('select person_id from dim_worker').fetchall()}
             else:
                 seen = {r[0] for r in gold.execute("""select w.person_id from sec_scope s join dim_worker w using (employment_id)
                     where s.viewer_email = ? and s.role_code = ?""", [email, code]).fetchall()}
+                # FAB-012: past team members and leavers, shown for their months in the viewer's org only. Core has
+                # no dated scope and denies them today, so they are not compared with core here: the dated scope has
+                # its own test (test_dated_scope.py). They must not be picked as out-of-scope targets either.
+                past = {r[0] for r in gold.execute("""select w.person_id from sec_scope_month s join dim_worker w using (employment_id)
+                    where s.viewer_email = ? and s.role_code = ?""", [email, code]).fetchall()} - seen
             inside = sorted(seen - {me} - set(moving))[:3]
             outside = [r[0] for r in gold.execute("""select person_id from dim_worker
                 where person_id not in (select unnest(?::varchar[])) order by person_id limit 3""",
-                [sorted(seen | {me} | set(moving))]).fetchall()]
+                [sorted(seen | past | {me} | set(moving))]).fetchall()]
             targets = {'self': me, **{f'in_scope_{i}': t for i, t in enumerate(inside)},
                        **{f'out_of_scope_{i}': t for i, t in enumerate(outside)}}
             core = core_answers(me, set(targets.values()))
