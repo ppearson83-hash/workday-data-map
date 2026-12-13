@@ -126,7 +126,12 @@ function key(cfg, purpose, root = cfg.sealKey) {
 }
 export const SEAL_VERSION = 'v2';
 /** The id of a root sealing key, carried in every token so a rotation can tell keys apart (not secret: a hash). */
-export const sealKeyId = (root) => createHash('sha256').update('workday-data-map/live/kid\n').update(String(root)).digest('hex').slice(0, 8);
+// Derived with HKDF from the root and the issuer, so two hosts given the same key do not show the same id.
+export const sealKeyId = (root, cfg = {}) => Buffer.from(hkdfSync('sha256', String(root), 'workday-data-map/live/kid', String(cfg.issuer || cfg.base || ''), 4)).toString('hex');
+// Token types that existed before AI-026 and can still be held without a key-id prefix (sign-ins last up to 30 days,
+// client registrations longer). Every other type is short-lived and must carry the prefix, so stripping the prefix off a
+// new token never yields a second valid string for it (review of #558: a used code redeemed again without its prefix).
+const LEGACY_TYPES = new Set(['client', 'refresh', 'access', 'hsess', 'csess']);
 // Sealed into every code, access and refresh token: whether the issuing server had a session registry. A server
 // refuses tokens whose flag differs from its own, so a token can't move to a server that would not check revocation.
 const regFlag = (cfg) => cfg.sessions ? 1 : 0;
@@ -141,7 +146,7 @@ export function seal(cfg, typ, payload, ttl, now = Date.now()) {
   const c = createCipheriv('aes-256-gcm', key(cfg, typ), iv);
   const body = Buffer.concat([c.update(JSON.stringify({ ...payload, typ, exp: Math.floor(now / 1000) + ttl }), 'utf8'), c.final()]);
   // Still one base64url word (Bearer, cookie and form checks accept only [A-Za-z0-9_-]).
-  return `${SEAL_VERSION}${sealKeyId(cfg.sealKey)}-` + Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
+  return `${SEAL_VERSION}${sealKeyId(cfg.sealKey, cfg)}-` + Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
 }
 function openSealed(cfg, typ, root, data, now) {
   try {
@@ -159,9 +164,11 @@ export function unseal(cfg, typ, token, now = Date.now()) {
   const roots = [cfg.sealKey, cfg.sealKeyOld].filter(Boolean);
   if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
   const m = token.match(/^v2([0-9a-f]{8})-([A-Za-z0-9_-]+)$/);
-  const root = m && roots.find((r) => sealKeyId(r) === m[1]);
+  const root = m && roots.find((r) => sealKeyId(r, cfg) === m[1]);
   if (root) return openSealed(cfg, typ, root, m[2], now);
   // Sealed before AI-026 (no key id), or naming a key no longer held: try the whole word under each key; GCM decides.
+  // Only for the long-lived types that can predate AI-026 (LEGACY_TYPES).
+  if (!LEGACY_TYPES.has(typ)) return null;
   for (const r of roots) { const p = openSealed(cfg, typ, r, token, now); if (p) return p; }   // sealed before AI-026
   return null;
 }
@@ -1061,7 +1068,7 @@ export async function handleLive(req, env = process.env) {
       const c = unseal(cfg, 'code', b.code);
       if (!c || c.rg !== regFlag(cfg) || !eq(c.c, b.client_id || '') || c.r !== b.redirect_uri) return oauthErr(400, 'invalid_grant', 'Code is invalid, expired, or was issued to another client or redirect URI.');
       if (!b.code_verifier || !eq(s256(b.code_verifier), c.cc)) return oauthErr(400, 'invalid_grant', 'PKCE verification failed.');
-      if (!claimOnce(b.code)) return oauthErr(400, 'invalid_grant', 'Code was already used.');
+      if (!claimOnce('code\n' + c.sid)) return oauthErr(400, 'invalid_grant', 'Code was already used.');
       const now = Math.floor(Date.now() / 1000);
       const sc = c.sc === 'rw' && writeGrantable(cfg) ? 'rw' : 'r';
       const s = { c: s256(c.c).slice(0, 16), sid: c.sid, sc, sx: now + (!cfg.sessions ? SESSION_TTL.unregistered : sc === 'rw' ? SESSION_TTL.write : SESSION_TTL.read) };
@@ -1151,6 +1158,7 @@ export async function handleLive(req, env = process.env) {
 
 // best-effort single use of authorization codes within one server instance (codes also expire in 5 minutes and need the PKCE verifier)
 const usedCodes = new Map();
+// Keyed on what the code decrypts to (its sign-in id), not its string, so another encoding of the same code is refused too.
 function claimOnce(code) {
   const now = Date.now(), k = createHash('sha256').update(String(code)).digest('base64url');
   for (const [kk, t] of usedCodes) if (now - t > CODE_TTL * 1000) usedCodes.delete(kk);

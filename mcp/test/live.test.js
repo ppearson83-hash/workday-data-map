@@ -177,6 +177,11 @@ test('token endpoint refuses wrong verifier, wrong client, wrong redirect and co
   const t = await connect();
   const post = (p) => H('token', { method: 'POST', body: new URLSearchParams(p).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   assert.equal((await post({ grant_type: 'authorization_code', code: t.code, client_id: t.client_id, redirect_uri: CB, code_verifier: t.verifier })).status, 400, 'reuse');
+  // AI-026 review: the same code without its "v2<kid>-" prefix is not a second usable code
+  const stripped = t.code.replace(/^v2[0-9a-f]{8}-/, '');
+  assert.notEqual(stripped, t.code);
+  assert.equal(unseal(CFG, 'code', stripped), null, 'short-lived types need the key-id prefix');
+  assert.equal((await post({ grant_type: 'authorization_code', code: stripped, client_id: t.client_id, redirect_uri: CB, code_verifier: t.verifier })).status, 400, 'stripped reuse');
   // fresh flow for the negative cases
   const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB] }) })).body);
   const v = randomBytes(32).toString('base64url');
@@ -1288,10 +1293,10 @@ test('AI-026: every token names its key version; after a rotation that keeps the
   SESSIONS = memorySessionNamespace();
   const t = await connect();
   for (const tok of [t.access_token, t.refresh_token, t.client_id]) {
-    assert.ok(tok.startsWith(SEAL_VERSION + sealKeyId(ENV.LIVE_SEALING_KEY) + '-'), 'sealed under the current key, with its id');
+    assert.ok(tok.startsWith(SEAL_VERSION + sealKeyId(ENV.LIVE_SEALING_KEY, CFG) + '-'), 'sealed under the current key, with its id');
     assert.match(tok, /^[A-Za-z0-9_-]+$/, 'still one base64url word');
   }
-  assert.notEqual(sealKeyId(KEY_B), sealKeyId(ENV.LIVE_SEALING_KEY));
+  assert.notEqual(sealKeyId(KEY_B, CFG), sealKeyId(ENV.LIVE_SEALING_KEY, CFG));
   const R = rotated(true), rc = config(R);
   assert.equal(rc.sealKeyOld, ENV.LIVE_SEALING_KEY);
   assert.equal(unseal(rc, 'access', t.access_token).sid, unseal(CFG, 'access', t.access_token).sid);
@@ -1300,7 +1305,7 @@ test('AI-026: every token names its key version; after a rotation that keeps the
   const r2 = await refresh(t, {}, R);
   assert.equal(r2.status, 200, r2.body);
   const t2 = JSON.parse(r2.body);
-  assert.ok(t2.access_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B) + '-') && t2.refresh_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B) + '-'), 'reissued under the new key');
+  assert.ok(t2.access_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-') && t2.refresh_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-'), 'reissued under the new key');
   assert.equal(await live(t2.access_token, R), 200);
   // the old server (key A only) cannot open what the new key sealed
   assert.equal(unseal(CFG, 'access', t2.access_token), null);
@@ -1327,7 +1332,7 @@ test('AI-026: rotating without the old key signs everyone out; an unusable old k
   assert.equal(unseal(config(rotated(true)), 'access', legacy).sid, unseal(CFG, 'access', t.access_token).sid);
   assert.equal(unseal(config(rotated(false)), 'access', legacy), null);
   // a prefix naming a key we hold cannot carry a token sealed under another key
-  assert.equal(unseal(config(rotated(true)), 'access', SEAL_VERSION + sealKeyId(KEY_B) + '-' + legacy), null);
+  assert.equal(unseal(config(rotated(true)), 'access', SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-' + legacy), null);
 });
 
 // The incident drill recorded in mcp/LIVE.md ("Incident procedure"), run against the mocked Workday.
