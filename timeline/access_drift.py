@@ -120,6 +120,8 @@ def drift(store: Path) -> dict:
     res = {"schema": SCHEMA, "built_at": tl.iso(tl.now_utc()), "pairs": []}
     prev, prev_g = None, None
     for s in snaps:
+        if json.loads((s / "manifest.json").read_text()).get("frequency", "daily") != "daily":
+            continue  # TH-031: hourly runs read event sources only, never the policies
         g = grants(s)
         if prev is not None:
             at = json.loads((s / "manifest.json").read_text())["captured_at"]

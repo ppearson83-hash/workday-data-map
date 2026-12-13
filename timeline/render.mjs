@@ -44,10 +44,39 @@ function sum(counts, domains, ops = ['added', 'removed', 'changed']) {
   return n;
 }
 
+// TH-031: hourly runs read event sources only. Their pairs fold into the next daily pair (or a trailing "since the
+// last daily run" pair), and source status comes from the newest daily snapshot.
+export function dailyPairs(pairs) {
+  const out = [];
+  let held = null;
+  const add = (into, from) => {
+    for (const [d, srcs] of Object.entries(from.counts || {})) {
+      for (const [s, ops] of Object.entries(srcs)) {
+        const c = ((into.counts[d] ||= {})[s] ||= {});
+        for (const [o, n] of Object.entries(ops)) c[o] = (c[o] || 0) + n;
+      }
+    }
+  };
+  for (const p of pairs) {
+    if ((p.frequency || 'daily') === 'hourly') {
+      held ||= { ...p, counts: {}, changes: [] };
+      add(held, p);
+      held.to = p.to; held.at = p.at;
+      continue;
+    }
+    const q = { ...p, counts: JSON.parse(JSON.stringify(p.counts || {})) };
+    if (held) { add(q, held); held = null; }
+    out.push(q);
+  }
+  if (held) out.push(held);
+  return out;
+}
+
 export function timelineBody(t, { sample = false } = {}) {
-  const pairs = t.pairs || [];
+  const pairs = dailyPairs(t.pairs || []);
   const last = pairs[pairs.length - 1];
-  const snap = t.snapshots[t.snapshots.length - 1];
+  const dailySnaps = t.snapshots.filter((s) => (s.frequency || 'daily') === 'daily');
+  const snap = dailySnaps[dailySnaps.length - 1] || t.snapshots[t.snapshots.length - 1];
   const okSources = snap ? Object.values(snap.sources).filter((s) => s.status === 'ok').length : 0;
   const nSources = snap ? Object.keys(snap.sources).length : 0;
   const labels = pairs.map((p) => day(p.to));

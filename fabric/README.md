@@ -48,7 +48,7 @@ staging run (Parquet + manifest)
 - **Workspace roles**: no Viewers and no groups at all, because workspace roles override model security and a group
   hides who is in it. Above Viewer only the deploy app and the Entra object ids in the `fabric` environment secret
   `FABRIC_ADMIN_OBJECT_IDS`. Deploy checks this before loading, after the lock and at the end, and prints counts only.
-  Readers will get item-level Read on the Workforce model only (FAB-007), never the lakehouse or its SQL endpoint.
+  Readers get item-level Read on their model only, through their role's group (FAB-007), never the lakehouse or its SQL endpoint.
 - **Model shares (N6)**: at the end of each deploy the Power BI API lists everyone with access to the Workforce model
   (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
   UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
@@ -90,9 +90,49 @@ staging run (Parquet + manifest)
   - *Organization-wide links* ("People in your organization") may not show as a named dataset user. Turn that link
     type off in the tenant sharing settings, or prove on the demo tenant that such a link appears in the users list
     and make `check_model_shares` refuse it.
-- **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
-  secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
-  set at deploy, not here. Sign-in names must equal `person.work_email`.
+- **Role members are set by the deploy (FAB-007)**, never in the portal. The `fabric` environment secret
+  `FABRIC_ROLE_GROUPS` (a secret, because group ids and addresses identify the tenant) maps each model's roles to one
+  mail-enabled Entra security group: `{"Workforce": {"manager": {"id": "<group object id>", "email": "<group
+  address>"}}, "Finance": {...}}`. The deploy writes `member '<address>' = group` into a copy of the role's TMDL
+  (the committed files never hold members), publishes, then gives each group Read on its own model only. The share
+  and item checks accept exactly those groups with exactly Read on their own model; any other group, or a role group
+  with Build or Reshare, or on the lakehouse or a report, still fails. Unset: no members, as before.
+  - **One role per model**: Power BI refuses a viewer who gets row security from one role and column security from
+    another, so the deploy fails if one group is mapped to two roles of the same model. The same group may hold
+    roles in different models. Keep a person in one group per model too (Entra does not tell us who is in a group).
+  - Groups must be mail-enabled: Power BI takes a TMDL group member by its address.
+  - **Granting is idempotent**: a group already holding Read is left alone on a rerun. A group with more than Read
+    is never downgraded by the deploy; the share check fails the run and a person removes it.
+  - **Revoking**: take the role out of `FABRIC_ROLE_GROUPS` and redeploy (the member line goes), then remove the
+    group's Read in the portal (model > Manage permissions). The deploy never deletes a share.
+  - **Not covered yet**: Read on the model does not open the Workforce *report*; readers need the report shared
+    through an org app (to be designed, and the item check must then accept it). The deploy does not yet read role
+    members back after publishing, and the Direct Lake model's identity (fixed identity, so RLS applies) is checked
+    only on the design page, not by the deploy. Until both are automated, check them by hand after the first live
+    member deploy. Also check there that Power BI accepts a role's row filter on `dim_worker[employment_id]` while
+    the same role hides that column (public-only roles such as `billing_admin`); the publish fails loudly if not.
+- **Relationships carry filters through hidden keys**: where a role cannot read either key of a relationship, the
+  table at the far end (a leaf, never a filtered or chain table) is hidden whole, so `all_staff` sees names but no
+  org, job, location or company. Each role's scope table shows only that role's own rows (Power BI unions a
+  viewer's roles, which is one more reason a viewer holds one role per model). PSA `project_manager` therefore sees
+  hours per project but not who booked them: the worker key is employment class, which core does not give that role.
+- **Every column is secured by its class, keys included** (third review of FAB-007/010): a key such as
+  `manager_employment_id` is an employment-class column, so a role without that class cannot read it. A table whose
+  every column is hidden is hidden whole, unless it sits on a relationship chain (hiding a chain table breaks the
+  model); then its columns are hidden one by one. The persona leak test (FAB-010) reads the generated role files,
+  not the role's intended classes, so a column left readable by mistake fails it.
+- **Limits** (checked on first deploy, see the design page): Sign-in names must equal `person.work_email`.
+
+## Persona leak test (FAB-010)
+
+`tests/test_leak_parity.py` signs in to the core fixture database as one holder of every Workforce role and asks core
+itself (`explain_access`, the function the core leak suite checks) what that person may read about themselves, a
+person inside the role's Fabric row scope and one outside it, class by class. The generated Fabric role must show
+nothing core denies (an extra row or column fails, naming persona, role, target and class) and must show everything
+core grants through that same role. CI runs it in the `fabric` workflow on every change to `fabric/`, `staging/`,
+`blueprint/core` or the register, so a deploy from main has passed it. The SQL endpoint and OneLake are covered live,
+as a real reader, by the probe (FAB-009). Limit: the model's roles are checked as generated, not by querying the
+deployed model as each persona; that needs persona accounts in the role groups (FAB-007).
 
 ## Finance model (FAB-004)
 
