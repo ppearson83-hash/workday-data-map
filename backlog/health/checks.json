@@ -1,5 +1,5 @@
 {
- "catalogue_version": "0.4",
+ "catalogue_version": "0.5",
  "scoring_version": "2.0",
  "generated_from": [
   "backlog/health/checks/cfo.json",
@@ -22,7 +22,8 @@
   "Evidence holds Workday IDs, counts, bands and hashes only: never names, bank or tax numbers, or pay amounts.",
   "Governance (TH-016): pipeline/health_govern.py checks this file in CI against catalogue_lock.json and governance.json. Any change to checks, dropped or retired needs a higher catalogue_version and `python3 pipeline/health_govern.py --accept`; the new version is what makes earlier runs restate.",
   "A check is never deleted or renumbered. To withdraw one, move its id to retired as {id, retired_in, reason, source_checks, replaced_by (optional)}; its number is not issued again.",
-  "threshold_basis is the source tag of a check's threshold in the ASM-007 benchmark library format (type, citation, population). The type is that of the first source cited. The citation fixes what green means; where it gives no number, the amber and red cut-offs are practitioner judgement."
+  "threshold_basis is the source tag of a check's threshold in the ASM-007 benchmark library format (type, citation, population). The type is that of the first source cited. The citation fixes what green means; where it gives no number, the amber and red cut-offs are practitioner judgement.",
+  "output_level (TH-021, ASM-019 vocabulary): aggregate (counts only), organisation (ids of setup objects), restricted (lists people). A restricted check carries legitimate_reasons (cases that count as green) and remediation (contact_role, and a note that says no pay is paused, held or changed on the finding alone). pipeline/health_govern.py rule 'person' enforces it."
  ],
  "checks": [
   {
@@ -100,7 +101,17 @@
    "personas": [
     "auditor",
     "ciso"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Retiree or alumni self-service access granted by policy (pay slips, tax forms) with no role beyond self-service",
+    "Rehire in progress with a hire date within the next 14 days",
+    "Account kept for a documented legal hold or handover, time-limited and approved by the security owner"
+   ],
+   "remediation": {
+    "contact_role": "Security administrator who owns accounts; the last manager only to confirm a handover",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-002",
@@ -178,7 +189,8 @@
     "auditor",
     "ciso",
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-003",
@@ -249,7 +261,8 @@
     "ciso",
     "auditor",
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-004",
@@ -320,7 +333,8 @@
    "personas": [
     "auditor",
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-005",
@@ -392,7 +406,8 @@
    "personas": [
     "auditor",
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-006",
@@ -457,7 +472,8 @@
    ],
    "personas": [
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-007",
@@ -526,7 +542,8 @@
    "personas": [
     "auditor",
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-008",
@@ -598,7 +615,8 @@
    "personas": [
     "cio",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-009",
@@ -665,7 +683,16 @@
    "personas": [
     "auditor",
     "ciso"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Delegation that covers a recorded leave of absence and has an end date",
+    "Delegation to a deputy named in the business process policy"
+   ],
+   "remediation": {
+    "contact_role": "Business process administrator, who contacts the delegator, not the delegate",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-010",
@@ -727,7 +754,8 @@
    ],
    "personas": [
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-011",
@@ -793,7 +821,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "aggregate"
   },
   {
    "id": "HC-C-012",
@@ -858,7 +887,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-013",
@@ -919,7 +949,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-014",
@@ -987,7 +1018,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-015",
@@ -1049,7 +1081,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-016",
@@ -1113,7 +1146,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-017",
@@ -1174,7 +1208,8 @@
    ],
    "personas": [
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-018",
@@ -1245,7 +1280,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-019",
@@ -1306,7 +1342,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-020",
@@ -1371,7 +1408,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-021",
@@ -1434,7 +1472,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-022",
@@ -1500,7 +1539,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-023",
@@ -1560,7 +1600,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-024",
@@ -1620,7 +1661,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-025",
@@ -1683,7 +1725,8 @@
    "personas": [
     "ciso",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-026",
@@ -1742,7 +1785,8 @@
    "personas": [
     "ciso",
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-027",
@@ -1803,7 +1847,8 @@
    "personas": [
     "auditor",
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-028",
@@ -1861,7 +1906,8 @@
    "source_checks": [],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-029",
@@ -1922,7 +1968,8 @@
    "personas": [
     "chro",
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-030",
@@ -1980,7 +2027,8 @@
     "cio",
     "payroll",
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-001",
@@ -2054,7 +2102,8 @@
    "personas": [
     "auditor",
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-002",
@@ -2120,7 +2169,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-003",
@@ -2194,7 +2244,8 @@
    "personas": [
     "auditor",
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-004",
@@ -2261,7 +2312,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-005",
@@ -2328,7 +2380,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-006",
@@ -2392,7 +2445,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-007",
@@ -2456,7 +2510,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-008",
@@ -2521,7 +2576,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-009",
@@ -2586,7 +2642,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "aggregate"
   },
   {
    "id": "HC-D-010",
@@ -2649,7 +2706,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "aggregate"
   },
   {
    "id": "HC-D-011",
@@ -2719,7 +2777,8 @@
    ],
    "personas": [
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-012",
@@ -2786,7 +2845,8 @@
    ],
    "personas": [
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-013",
@@ -2844,7 +2904,8 @@
    "personas": [
     "cfo",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-014",
@@ -2911,7 +2972,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Document check completed within the legal grace period after hire (for example 3 business days for US Form I-9)",
+    "Check recorded in an approved external verification service, with its reference on the worker record",
+    "Worker in a country with no right-to-work document rule for its nationals, with citizenship recorded"
+   ],
+   "remediation": {
+    "contact_role": "HR Operations right-to-work case owner",
+    "note": "The worker is asked for evidence and given the legal time to provide it; employment is not ended or suspended by the check. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-015",
@@ -2966,7 +3037,7 @@
     "national_identifier_interface"
    ],
    "existing_ref": "none",
-   "fix_hint": "HR Operations / mobility team starts renewal 90 days out; configure Edit Government IDs alert on visa expiry.",
+   "fix_hint": "HR Operations or the global mobility case owner contacts the worker 90 days before expiry to start renewal or reverification, and records the new document through Edit Government IDs only from the worker's own evidence; configure an alert on visa expiry. Pay and access are not changed on the finding alone.",
    "why_it_matters": "Visas and work permits expire. If nobody re-checks before the date, the person is working without permission and the employer is liable.",
    "business_risk": "Illegal working penalties and, for sponsors, risk to the licence needed to employ overseas staff.",
    "affected": "HR operations, global mobility, the workers concerned and their managers",
@@ -2978,7 +3049,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Renewal applied for before expiry, giving a statutory continuation of the right to work, recorded on the case",
+    "Automatic extension under a published government rule, recorded with its end date",
+    "Worker has become a citizen or permanent resident, with the new status recorded"
+   ],
+   "remediation": {
+    "contact_role": "HR Operations or global mobility case owner (never the line manager alone)",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-016",
@@ -3040,7 +3121,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-017",
@@ -3105,7 +3187,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Records under a legal hold, litigation or open claim",
+    "Statutory retention period for that country longer than the policy default (for example pension or tax records)",
+    "Candidate who consented to stay in the talent pool for a stated period"
+   ],
+   "remediation": {
+    "contact_role": "Data protection officer or HR records owner",
+    "note": "The person is not contacted; the records are purged or kept under the policy version named in the evidence. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-018",
@@ -3170,7 +3262,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "aggregate"
   },
   {
    "id": "HC-D-019",
@@ -3234,7 +3327,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Separate records for two concurrent engagements where the tenant does not use multiple jobs",
+    "Rehire created as a new record with the merge pending in an approved event",
+    "Date order made valid by an approved correction event (for example a backdated hire)"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-020",
@@ -3305,7 +3408,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker recorded 'prefer not to say' or a local equivalent: this counts as complete, never as missing",
+    "Top of the organisation with no manager by design",
+    "Attribute that may not be collected in the worker's country"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward; the worker completes their own data through self-service",
+    "note": "Nobody records a gender or other self-described attribute on the worker's behalf. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-021",
@@ -3369,7 +3482,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-022",
@@ -3432,7 +3546,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Probation extended by an approved event",
+    "Fixed-term contract renewed or converted by an approved event effective on or before the end date",
+    "Worker on a protected leave that pauses the probation period under the policy"
+   ],
+   "remediation": {
+    "contact_role": "Line manager with the HR business partner",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-023",
@@ -3498,7 +3622,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Certification no longer required for the worker's current job profile",
+    "Renewal booked with completion inside the regulator's grace period",
+    "Worker on leave and not doing the regulated activity"
+   ],
+   "remediation": {
+    "contact_role": "Line manager or learning administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-024",
@@ -3560,7 +3694,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-025",
@@ -3627,7 +3762,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-026",
@@ -3690,7 +3826,17 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Apprentice, trainee or youth rate allowed at the location, with the rate type recorded",
+    "Piece-rate or commission pay topped up to the minimum by a recorded make-up pay component",
+    "New minimum wage rate not yet effective for the period tested"
+   ],
+   "remediation": {
+    "contact_role": "Payroll manager",
+    "note": "An underpayment is put right by raising pay through an approved compensation event; pay is never reduced. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-027",
@@ -3747,11 +3893,11 @@
     "compensation_package"
    ],
    "existing_ref": "SEC-01 (check_catalogue); SEC-010",
-   "fix_hint": "Payroll verifies with the worker out of band and holds the payment; security limits who can edit payment elections.",
+   "fix_hint": "Payroll operations confirms a flagged change with the worker through a contact channel already on file before the change (never the details on the change itself); the election is changed only by the worker or an approved event, and pay is not paused on the finding alone. Security limits who can edit payment elections and requires approval and notification.",
    "why_it_matters": "The payment election says which bank account a worker's pay goes to. A change just before pay day, especially one made by somebody else, is how payroll diversion fraud works.",
    "business_risk": "Payroll fraud: an employee's pay is sent to a criminal's account and the employer usually has to pay it again.",
    "affected": "Employees, payroll team, IT security",
-   "next_step": "List payment election changes made since the last pay run and confirm each one directly with the worker before the payment is released.",
+   "next_step": "List payment election changes made since the last pay run and confirm each one with the worker through a contact channel already on file before the change.",
    "source": "FBI IC3 advisories on payroll diversion (business email compromise); SOX 404 (payroll controls)",
    "impact_area": "Payroll accuracy",
    "source_checks": [
@@ -3761,7 +3907,17 @@
    "personas": [
     "payroll",
     "auditor"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Change made by the worker in self-service with step-up verification, outside the pay date window",
+    "Change made by payroll on the worker's written request, recorded with an approved event",
+    "First payment election of a new hire"
+   ],
+   "remediation": {
+    "contact_role": "Payroll operations, through a contact channel already on file before the change",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-028",
@@ -3827,7 +3983,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-029",
@@ -3891,7 +4048,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-030",
@@ -3954,7 +4112,17 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker on unpaid leave or a zero-hours contract with no hours in the period",
+    "Worker paid through an external payroll, with the pay group recorded as external",
+    "New hire whose first pay date is after the next payroll run"
+   ],
+   "remediation": {
+    "contact_role": "Payroll administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-031",
@@ -4020,7 +4188,17 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker exempt from withholding with the exemption form on file",
+    "Jurisdiction change approved by an event effective next period",
+    "Country where the tax authority, not an election, sets the deduction"
+   ],
+   "remediation": {
+    "contact_role": "Payroll tax specialist",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-032",
@@ -4036,16 +4214,17 @@
      "settlement_account.bank_id",
      "settlement_account.account_number_masked",
      "settlement_account.iban_masked",
-     "settlement_account.inactive"
+     "settlement_account.inactive",
+     "settlement_account.joint_account_declared"
     ],
-    "logic": "Group active settlement accounts of worker payees by bank_id + account number (hashed); count groups with > 1 distinct payee.",
+    "logic": "Group active settlement accounts of worker payees by bank_id + account number (salted hash before storage); count groups with > 1 distinct payee, and of those the groups where any payee has not declared the account as joint. Decided from the declaration flag alone: no worker file is read.",
     "confidence": "medium"
    },
    "metric": "count of bank accounts shared by more than one worker",
    "threshold": {
-    "green": "0",
-    "amber": "1-2 documented (e.g. spouses)",
-    "red": "> 2 or any undocumented"
+    "green": "no shared account, or every shared account declared joint by each payee",
+    "amber": "1-2 shared accounts not declared joint by every payee",
+    "red": "> 2 shared accounts not declared joint by every payee"
    },
    "threshold_basis": {
     "type": "practice",
@@ -4070,11 +4249,11 @@
     "worker"
    ],
    "existing_ref": "SEC-010",
-   "fix_hint": "Payroll validates each pair with HR; confirmed shares are documented, others blocked and investigated.",
+   "fix_hint": "Payroll operations asks each payee of an undeclared shared account to declare it or change it through self-service; pay keeps going to the account on file and is not paused on the finding alone.",
    "why_it_matters": "Each worker's pay normally goes to their own account. Several workers paid into the same account can be innocent, such as a married couple, or can indicate a ghost employee.",
    "business_risk": "Payroll fraud through fictitious employees or diverted pay.",
    "affected": "Payroll team, internal audit, HR",
-   "next_step": "List bank accounts that receive pay for more than one worker and confirm the relationship for each with HR.",
+   "next_step": "List bank accounts that receive pay for more than one worker and ask each payee of an undeclared one to declare it.",
    "source": "ACFE guidance on ghost employee schemes; SOX 404 (payroll controls)",
    "impact_area": "Payroll accuracy",
    "source_checks": [
@@ -4082,7 +4261,16 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Shared account declared as joint by every payee paid into it (declaration flag on the payment election)",
+    "Account declared as a trust, guardian or court-appointed account for each payee"
+   ],
+   "remediation": {
+    "contact_role": "Payroll operations, decided from the declaration flag alone with no worker file read",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-033",
@@ -4146,7 +4334,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-034",
@@ -4209,7 +4398,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-035",
@@ -4275,7 +4465,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-036",
@@ -4340,7 +4531,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-037",
@@ -4401,7 +4593,8 @@
    "personas": [
     "payroll",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-001",
@@ -4466,7 +4659,8 @@
    "personas": [
     "cio",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-002",
@@ -4529,7 +4723,8 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-003",
@@ -4594,7 +4789,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-004",
@@ -4660,7 +4856,8 @@
    ],
    "personas": [
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-005",
@@ -4724,7 +4921,17 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Role or country where policy requires no background check",
+    "Check cleared outside Workday with the vendor reference recorded",
+    "Conditional hire allowed by policy, with the check due before the start date"
+   ],
+   "remediation": {
+    "contact_role": "Talent acquisition operations",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-I-006",
@@ -4794,7 +5001,8 @@
     "cio",
     "ciso",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-007",
@@ -4852,7 +5060,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-008",
@@ -4917,7 +5126,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-009",
@@ -4980,7 +5190,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-010",
@@ -5041,7 +5252,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-011",
@@ -5100,7 +5312,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-012",
@@ -5158,7 +5371,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-013",
@@ -5225,7 +5439,8 @@
    "personas": [
     "cio",
     "cfo"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-014",
@@ -5285,7 +5500,8 @@
    ],
    "personas": [
     "chro"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-015",
@@ -5347,7 +5563,17 @@
    ],
    "personas": [
     "payroll"
-   ]
+   ],
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Field the vendor overwrites by design, under a documented mapping",
+    "Worker moving between pay groups or vendors under an approved event",
+    "Discrepancy already resolved in the next transmitted batch"
+   ],
+   "remediation": {
+    "contact_role": "Payroll integration analyst",
+    "note": "The worker is not contacted for a system mismatch. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-I-016",
@@ -5407,7 +5633,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-017",
@@ -5468,7 +5695,8 @@
    ],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-018",
@@ -5528,7 +5756,8 @@
     "cio",
     "ciso",
     "auditor"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-019",
@@ -5585,7 +5814,8 @@
    "source_checks": [],
    "personas": [
     "cio"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-020",
@@ -5647,7 +5877,8 @@
    "personas": [
     "cio",
     "ciso"
-   ]
+   ],
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-038",
@@ -5699,7 +5930,17 @@
    "affected": "Employees on leave, their managers, payroll and benefits teams",
    "next_step": "Run the Workers on Leave report, pick out employees whose estimated last day of leave has passed, and either return them with Return Worker from Leave or correct the estimated date.",
    "source": "Practitioner judgement for 14 days and the bands (same shape as HC-D-022). Legal hook: US FMLA, 29 CFR 825.200 (12 workweeks) and 825.214 (reinstatement); statutory maternity and sick leave limits elsewhere.",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Return date extended by an approved event",
+    "Return pending an occupational health fitness-for-work assessment",
+    "Leave type with no fixed return date by law (for example long-term disability)"
+   ],
+   "remediation": {
+    "contact_role": "HR business partner",
+    "note": "Contact stays within what the leave process allows and asks for no medical detail. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-039",
@@ -5750,7 +5991,17 @@
    "affected": "Employees on long leave, HR business partners, benefits team",
    "next_step": "Run the Workers on Leave report, filter to leaves that started more than 12 months ago, and confirm with the HR business partner whether each one should be returned, extended or ended.",
    "source": "Practitioner judgement (no statutory number that fits all countries). Context: FMLA 12 workweeks (29 CFR 825.200); EU Directive 2019/1158 Art. 5 (parental leave); long-term sickness rules by country.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Statutory or contractual leave longer than 12 months (for example long-term disability or extended parental leave)",
+    "Secondment or sabbatical approved for longer than 12 months",
+    "Military service leave protected by law"
+   ],
+   "remediation": {
+    "contact_role": "HR business partner",
+    "note": "Contact stays within what the leave process allows and asks for no medical detail. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-031",
@@ -5803,7 +6054,17 @@
    "affected": "US hourly employees, payroll team, managers who approve time",
    "next_step": "List US non-exempt employees who are not eligible for time tracking, then correct the eligibility rule on the time entry template or the exempt flag on the job profile.",
    "source": "US FLSA 29 U.S.C. 211(c) and 29 CFR 516.2(a)(7) (records of hours worked each workday and workweek for non-exempt employees). The percentage bands are practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Hours recorded in an approved external time system",
+    "Worker on leave for the whole period",
+    "Time tracking eligibility starting next period for a new hire"
+   ],
+   "remediation": {
+    "contact_role": "Time and absence administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-040",
@@ -5856,7 +6117,17 @@
    "affected": "Hourly and time-tracking employees, payroll team, managers",
    "next_step": "Report on time-tracking employees with no time blocks, and for each decide whether they should be entering time or should be removed from time tracking eligibility.",
    "source": "Practitioner judgement for the bands. Workday delivers the same test per period as the data source 'Workers with no Time Blocks'. Legal hook: FLSA 29 CFR 516.2; CJEU C-55/18 (CCOO v Deutsche Bank, 2019) on recording daily working time.",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker on leave for the whole period",
+    "Hours imported from an external time system after the check ran",
+    "Schedule-generated time that is created when the period closes"
+   ],
+   "remediation": {
+    "contact_role": "Time and absence administrator, then the line manager",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-032",
@@ -5907,7 +6178,17 @@
    "affected": "Employees whose time off and time entry are calculated wrongly, payroll and absence teams",
    "next_step": "List active employees with no work schedule calendar or holiday calendar, then use Assign Work Schedule and check the holiday calendar rules cover their location.",
    "source": "Practitioner judgement (Workday absence and time tracking set-up practice). HC-C-022 states the same rule per location for holiday calendars.",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Default calendar applied at organisation or location level",
+    "Zero-hours or contingent worker not scheduled under the policy",
+    "New hire whose schedule starts on the first day"
+   ],
+   "remediation": {
+    "contact_role": "Time and absence administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-033",
@@ -5959,7 +6240,17 @@
    "affected": "Employees who cannot request time off, their managers, absence team",
    "next_step": "List active employees who are eligible for no time off plan and check the eligibility rules on each time off plan for the countries and worker types they belong to.",
    "source": "EU Directive 2003/88/EC Art. 7 (at least 4 weeks paid annual leave); UK Working Time Regulations 1998 regs 13 and 13A (5.6 weeks). No federal entitlement in the US, where the basis is company policy and state or city sick leave laws. The percentage bands are practitioner judgement.",
-   "impact_area": "Employee experience"
+   "impact_area": "Employee experience",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Statutory leave tracked outside Workday for that country or contract type",
+    "Discretionary leave policy not modelled as a plan",
+    "New hire inside an eligibility waiting period"
+   ],
+   "remediation": {
+    "contact_role": "Absence administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-041",
@@ -6011,7 +6302,17 @@
    "affected": "Time-tracking employees, their managers, payroll team",
    "next_step": "Run your unsubmitted time report for the current period and remind the employees and their managers to submit before payroll cut-off.",
    "source": "Practitioner judgement (payroll cut-off practice; no published number). Legal hook: FLSA 29 CFR 778.106 (overtime due on the regular pay day).",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker on leave in the period",
+    "Hours awaiting a manager-approved correction",
+    "Period not yet closed for the worker's pay group"
+   ],
+   "remediation": {
+    "contact_role": "Line manager",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-042",
@@ -6062,7 +6363,17 @@
    "affected": "Employees on protected leave, HR business partners, legal",
    "next_step": "List the employees terminated while on leave and ask HR and legal to confirm each termination was reviewed against leave protection rules.",
    "source": "US FMLA 29 U.S.C. 2615 (interference and retaliation) and 29 CFR 825.216; EU Directive 92/85/EEC Art. 10 (no dismissal during maternity leave). The count bands are practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Fixed-term contract that ended during the leave",
+    "Resignation by the worker during the leave",
+    "Termination approved after legal review, with the reason recorded"
+   ],
+   "remediation": {
+    "contact_role": "HR business partner with employee relations",
+    "note": "The check never reopens or reverses a termination by itself. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-I-021",
@@ -6116,7 +6427,8 @@
    "affected": "IT security, owners of AI agents, external auditors",
    "next_step": "For each enabled agent system user, open Edit Workday Account and tick Do Not Allow UI Sessions.",
    "source": "OWASP Non-Human Identities Top 10 (2025): NHI10 Human Use of NHI; ISO 27001:2022 A.5.16 Identity management; Workday practice for integration system users (Do Not Allow UI Sessions), applied to agent system users. The zero tolerance is practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-022",
@@ -6169,7 +6481,8 @@
    "affected": "IT security, integration team, external auditors",
    "next_step": "Review each agent system user that is also flagged as an implementer or integration account and give the agent its own dedicated account.",
    "source": "OWASP Non-Human Identities Top 10 (2025): NHI9 NHI Reuse and NHI5 Overprivileged NHI; ISO 27001:2022 A.5.16. Zero tolerance is practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-023",
@@ -6222,7 +6535,8 @@
    "affected": "IT security, owners of AI agents",
    "next_step": "List agent system users with no agent definition and either link each one to its registered agent or disable the account.",
    "source": "NIST AI Risk Management Framework 1.0, GOVERN 1.6 (inventory of AI systems); ISO/IEC 42001:2023 (AI system inventory and ownership); OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding. Zero tolerance is practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-024",
@@ -6276,7 +6590,8 @@
    "affected": "IT security, owners of AI agents, external auditors",
    "next_step": "Run View Security Groups for User on each enabled agent system user and remove any user-based security group, replacing it with a group built for that agent.",
    "source": "OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency; OWASP Non-Human Identities Top 10 (2025): NHI5 Overprivileged NHI; SOC 2 CC6.3 (least privilege). Bands are practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-025",
@@ -6329,7 +6644,8 @@
    "affected": "IT security, owners of AI agents",
    "next_step": "List enabled agent system users with no sign-on in 90 days, confirm with the agent owner that each is still needed, and disable the rest.",
    "source": "OWASP Non-Human Identities Top 10 (2025): NHI1 Improper Offboarding; PCI DSS v4.0.1 Requirement 8.2.6 (90 days of inactivity), applied to non-human accounts; bands follow HC-I-008 (practitioner judgement)",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-034",
@@ -6382,7 +6698,8 @@
    "affected": "Financial controller, payroll lead, process owners, external auditors",
    "next_step": "Open View Business Process Security Policy for each key payment, journal, payroll and compensation process and remove the Advance permission from groups that do not need it.",
    "source": "SOX 404 and COSO 2013 Principle 10 (authorisation controls must not be bypassable) for the rule; the 0 / 5 cut-offs are practitioner judgement",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-035",
@@ -6434,7 +6751,8 @@
    "affected": "Process owners in finance and HR, external auditors",
    "next_step": "Open each active business process definition that has autocomplete enabled and switch it off unless the owner has approved it in writing.",
    "source": "Workday Administrator Guide, 'Concept: Autocomplete Business Processes' (doc.workday.com/admin-guide/en-us/manage-workday/business-processes/manage-business-processes/pvh1611879797294.html) for what is skipped; the 0 / 2 cut-offs are practitioner judgement",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-036",
@@ -6485,7 +6803,8 @@
    "affected": "Cost centre managers, people waiting on approvals, finance operations",
    "next_step": "Run the Unassigned Roles Audit for cost centres and use Assign Roles to fill each gap, starting with roles that approve spend.",
    "source": "Workday Administrator Guide, 'Role-Related Reports' (Unassigned Organization Roles Audit; doc.workday.com/admin-guide/en-us/manage-workday/roles/yxc1470853383352.html) for the audit and the field; the 2% / 10% bands are practitioner judgement",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-037",
@@ -6537,7 +6856,8 @@
    "affected": "Employees and managers who start a process that cannot run, HRIS and finance configurators",
    "next_step": "List the business process types that have initiating groups but no default definition, and for each either create the definition or remove the initiating groups.",
    "source": "practitioner judgement (least privilege, ISO/IEC 27001:2022 A.5.15 and A.8.2, gives the rule; no published number)",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-038",
@@ -6588,7 +6908,8 @@
    "affected": "HRIS and finance configurators, process owners",
    "next_step": "List the custom business process definitions that have never been used and ask each owner whether to retire them.",
    "source": "practitioner judgement",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-039",
@@ -6639,7 +6960,8 @@
    "affected": "IT security, users whose access is not what was approved",
    "next_step": "Open each domain security policy flagged as failed activation, correct the pending change, and run Activate Pending Security Policy Changes again.",
    "source": "Workday field Domain Activation Failed on the domain security policy (also surfaced by the delivered Security Exception Audit, HC-C-025); SOC 2 CC8.1 change management; ISO 27001:2022 A.8.9 Configuration management. Bands are practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-040",
@@ -6693,7 +7015,8 @@
    "affected": "IT security, HRIS and finance systems owners, external auditors",
    "next_step": "List the implementer accounts created in the last 30 days and match each one to an approved request with an end date.",
    "source": "SOX 404 IT general controls (privileged access provisioning and change management); SOC 2 CC6.2 and CC8.1; ISO 27001:2022 A.8.2. Bands follow HC-C-002 (practitioner judgement)",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-043",
@@ -6746,7 +7069,17 @@
    "affected": "Employees who may have missed pay, payroll team",
    "next_step": "List active employees who are not on leave and have had no payment in 45 days, then check their pay group and whether they were picked up in the last pay calculation.",
    "source": "Practitioner judgement for 45 days (one monthly cycle plus two weeks) and the bands. Control basis: headcount-to-payroll reconciliation, SOX 404 payroll completeness; ACFE Report to the Nations (payroll schemes, ghost employees).",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker on unpaid leave",
+    "Pay frequency longer than 45 days (for example quarterly fees)",
+    "Zero-hours worker with no hours in the period"
+   ],
+   "remediation": {
+    "contact_role": "Payroll administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-044",
@@ -6799,7 +7132,16 @@
    "affected": "US employees, payroll team, HR compliance",
    "next_step": "List US employees flagged exempt who have an hourly pay rate and correct either the exempt flag on the job profile or the compensation plan.",
    "source": "US Fair Labor Standards Act, 29 CFR 541.602 (salary basis test); exceptions at 29 CFR 541.400(b) (hourly computer employees) and 541.605 (fee basis) are why 1 or 2 is amber. The amber/red split is practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Exempt status that allows hourly pay under a recognised exception (for example teachers, doctors, lawyers, some computer professionals)",
+    "Job change to exempt pending in an approved event effective next period"
+   ],
+   "remediation": {
+    "contact_role": "Compensation partner",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-045",
@@ -6850,7 +7192,17 @@
    "affected": "Employees, compensation team, payroll team",
    "next_step": "Report on active employees with no compensation plan and assign one with Request Compensation Change.",
    "source": "Practitioner judgement (common Workday compensation practice). EU Directive 2023/970 (pay transparency) needs complete pay data for every worker.",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Unpaid role such as a volunteer or board observer",
+    "Pay held on an external system, with the plan recorded as external",
+    "New hire whose compensation event is awaiting approval"
+   ],
+   "remediation": {
+    "contact_role": "Compensation administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-046",
@@ -6902,7 +7254,16 @@
    "affected": "Payroll team, procurement, HR compliance",
    "next_step": "List contingent workers who have a pay group or a compensation plan and remove the assignment, or convert the worker if they are really an employee.",
    "source": "Practitioner judgement. Legal hook: IRS common-law control test for worker classification (IRS Publication 15-A); UK off-payroll working rules (ITEPA 2003 Part 2 Chapter 10).",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Contingent worker that local law requires to be paid through payroll",
+    "Pay group used only for expense reimbursement"
+   ],
+   "remediation": {
+    "contact_role": "Contingent workforce manager",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-047",
@@ -6953,7 +7314,16 @@
    "affected": "US employees, payroll team, risk and insurance",
    "next_step": "List US payroll employees with no workers' compensation code and set the code on their job profile or location.",
    "source": "Practitioner judgement for the bands. Basis: US state workers' compensation statutes and the NCCI Basic Manual classification rules (payroll is reported by class code).",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "State with a monopolistic state fund that holds the code",
+    "Worker outside the US for the whole period"
+   ],
+   "remediation": {
+    "contact_role": "Payroll administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-048",
@@ -7003,7 +7373,16 @@
    "affected": "Employees whose pay may be split wrongly, payroll team",
    "next_step": "Open Payment Elections for each flagged employee and leave only one line that takes the balance of pay.",
    "source": "Workday delivered worker field 'Has Payment Elections with More Than One Balance Option' (a payment election rule allows one balance line per pay type); the bands are practitioner judgement.",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Elections in different currencies or countries, each with its own balance",
+    "One election ending and the next starting on the same date"
+   ],
+   "remediation": {
+    "contact_role": "Payroll administrator",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-C-041",
@@ -7058,7 +7437,8 @@
    "affected": "Financial controller, general ledger team",
    "next_step": "Open View Company for each flagged company and complete the missing fiscal schedule, ledger, account set or posting rule set in the company accounting details.",
    "source": "practitioner judgement (Workday financials set-up order: account set, fiscal schedule, ledger, posting rules per company; COSO 2013 Principle 11)",
-   "impact_area": "Financial accuracy"
+   "impact_area": "Financial accuracy",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-042",
@@ -7110,7 +7490,8 @@
    "affected": "Financial reporting, FP&A, general ledger team",
    "next_step": "List the live ledger accounts that are in no ledger account summary and add each one to the right summary.",
    "source": "practitioner judgement (completeness assertion, PCAOB AS 1105 paragraph 11; no published number)",
-   "impact_area": "Financial accuracy"
+   "impact_area": "Financial accuracy",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-043",
@@ -7161,7 +7542,8 @@
    "affected": "Financial controller, general ledger team, external auditors",
    "next_step": "Check which companies have no account control rule set and decide with the controller whether control accounts should be protected from manual journals.",
    "source": "Workday Administrator Guide, 'Create Account Control Rules' (doc.workday.com/admin-guide/en-us/financial-management/financial-accounting/ledger-accounts/dan1370797394399.html) for the control; the cut-offs are practitioner judgement",
-   "impact_area": "Financial accuracy"
+   "impact_area": "Financial accuracy",
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-049",
@@ -7212,7 +7594,8 @@
    "affected": "Accounts payable, procurement, supplier master data team",
    "next_step": "Run Find Suppliers, pick out those with no invoice in 18 months, and inactivate the ones procurement confirms are no longer used.",
    "source": "Office of the Washington State Auditor, 'Protect your vendor master file from fraudsters' (6 April 2023): review the vendor file at least yearly, inactivating and archiving unused vendors. The 18-month window and the 10% / 25% bands are practitioner judgement",
-   "impact_area": "Financial accuracy"
+   "impact_area": "Financial accuracy",
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-050",
@@ -7264,7 +7647,8 @@
    "affected": "Accounts payable, procurement, supplier master data team",
    "next_step": "List suppliers with no payment terms, currency or address and complete the missing details on each supplier record.",
    "source": "practitioner judgement",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-044",
@@ -7314,7 +7698,8 @@
    "affected": "FP&A, finance cost reporting, cost centre managers",
    "next_step": "List the cost centres that sit in no cost centre hierarchy and assign each one to the right place in the hierarchy.",
    "source": "practitioner judgement",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-051",
@@ -7367,7 +7752,16 @@
    "affected": "Managers, procurement, IT security, the contingent workers concerned",
    "next_step": "List active contingent workers with no contract end date or one in the past, and ask each manager to extend the contract or run End Contingent Worker Contract.",
    "source": "Practitioner judgement for the bands. Basis of the control: ISO 27001:2022 A.5.18 (access rights removed when the engagement ends) and A.6.5; SOC 2 CC6.2; HC-D-022 uses the same rule for employees.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Statement of work with an open end date approved by procurement",
+    "Extension approved and pending entry in an approved event"
+   ],
+   "remediation": {
+    "contact_role": "Contingent workforce manager",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-052",
@@ -7417,7 +7811,16 @@
    "affected": "Managers, procurement, HR compliance, legal",
    "next_step": "List contingent workers engaged for more than 24 months and review each with HR and procurement to decide whether to convert, renew or end the engagement.",
    "source": "Germany Arbeitnehmerueberlassungsgesetz (AUeG) s.1(1b): 18-month maximum for agency assignments; UK Agency Workers Regulations 2010 (equal treatment after 12 weeks); US co-employment case law (Vizcaino v. Microsoft, 9th Cir. 1997). The 24-month cut-off and the bands are practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Engagement through a supplier reviewed for co-employment risk in the last 12 months",
+    "Local law allows a longer engagement and the review is recorded"
+   ],
+   "remediation": {
+    "contact_role": "Contingent workforce manager",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-053",
@@ -7469,7 +7872,17 @@
    "affected": "Employees, payroll and tax, benefits team",
    "next_step": "Report on active employees with no primary home address and ask them to complete Change Home Contact Information.",
    "source": "Bands follow HC-D-020 (practitioner judgement). Basis: GDPR Art. 5(1)(d) accuracy; IRS Publication 15 and General Instructions for Forms W-2 (employee address required on the wage statement).",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Address withheld at the worker's request under a protection order, with a safe contact address recorded",
+    "Worker with no fixed address and a correspondence address recorded",
+    "New hire still in onboarding"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward; the worker completes it through self-service",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-054",
@@ -7523,7 +7936,16 @@
    "affected": "Employees, payroll team, workforce reporting",
    "next_step": "List employees with an FTE or weekly hours out of range, or with no time type or pay rate type, and correct each with Change Job.",
    "source": "Bands follow HC-D-020 (practitioner judgement). Legal hooks: 26 U.S.C. 4980H (30 hours a week = full-time for the US employer mandate); EU Directive 2003/88/EC Art. 6 (48-hour average week) for the upper hours bound.",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Annualised-hours or term-time contract where FTE and weekly hours differ by design",
+    "Job change pending in an approved event"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-055",
@@ -7574,7 +7996,16 @@
    "affected": "HR compliance, US employees",
    "next_step": "Report the share of US employees with no race or ethnicity recorded and run a self-identification campaign through Change Personal Information.",
    "source": "29 CFR 1602.7 (annual EEO-1 Component 1 report) and the EEOC EEO-1 instruction booklet, which lets the employer classify from records or observation when an employee declines, so close to 0% is achievable. The percentage bands are practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker declined to self-identify: a recorded 'decline to state' counts as complete",
+    "Worker outside the US, where it is not collected"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward; only the worker records it, through self-service",
+    "note": "Nobody records race or ethnicity on the worker's behalf. Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-056",
@@ -7626,7 +8057,16 @@
    "affected": "HR compliance, HR operations, the employees concerned",
    "next_step": "List active employees with no citizenship status and collect it through Change Personal Information or the onboarding ID step.",
    "source": "UK Immigration, Asylum and Nationality Act 2006 s.15 and the Home Office 'Employer's guide to right to work checks'; US 8 CFR 274a.2 (Form I-9 citizenship attestation). The percentage bands are practitioner judgement.",
-   "impact_area": "Compliance"
+   "impact_area": "Compliance",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker declined to state where the law allows",
+    "Country that does not collect citizenship status"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward; the worker completes it through self-service",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-057",
@@ -7677,7 +8117,16 @@
    "affected": "Employees, managers, health and safety",
    "next_step": "Report on active employees with no emergency contact and send them the Change Emergency Contacts task.",
    "source": "Practitioner judgement (no published threshold). Related: ISO 22301:2019 clause 8.4 (incident response communication).",
-   "impact_area": "Employee experience"
+   "impact_area": "Employee experience",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Worker chose not to give an emergency contact where it is optional",
+    "New hire still in onboarding"
+   ],
+   "remediation": {
+    "contact_role": "HRIS data steward, by a self-service reminder to the worker only",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-D-058",
@@ -7729,7 +8178,8 @@
    "affected": "Managers, recruiting, FP&A headcount planning",
    "next_step": "List positions that have been vacant for more than 180 days with no requisition and ask each manager to open a requisition or close the position.",
    "source": "Practitioner judgement (position management hygiene; no published number).",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "organisation"
   },
   {
    "id": "HC-D-059",
@@ -7778,7 +8228,16 @@
    "affected": "Workers with more than one job, payroll team, finance cost reporting",
    "next_step": "Run the delivered audit of workers with multiple jobs in different organisations and confirm or correct each worker's organisation assignments.",
    "source": "Workday delivered audit data source 'Audit - Workers with Multiple Jobs having Different Organization Assignments'; the bands are practitioner judgement.",
-   "impact_area": "Data quality"
+   "impact_area": "Data quality",
+   "output_level": "restricted",
+   "legitimate_reasons": [
+    "Concurrent jobs approved by an additional job event (for example an acting or dual role)",
+    "Seasonal or secondary job under its own contract"
+   ],
+   "remediation": {
+    "contact_role": "HR operations",
+    "note": "Nobody edits the worker's personal data or pay because of the finding: only the worker, or an approved business process event, changes them. No pay is paused, held or changed on this finding alone."
+   }
   },
   {
    "id": "HC-I-026",
@@ -7830,7 +8289,8 @@
    "affected": "Integration team, the business owners of each interface",
    "next_step": "For each flagged integration system user, open Edit Workday Account and clear Require New Password at Next Sign In.",
    "source": "Third-party connector setup guides for Workday ISUs tell the administrator to clear 'Require New Password at Next Sign In' (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com; NetIQ Identity Manager Workday driver guide). The 1-2 amber band is practitioner judgement.",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-027",
@@ -7882,7 +8342,8 @@
    "affected": "Integration team, payroll, treasury, benefits, the vendors that receive the data",
    "next_step": "Open each flagged integration system, check its integration system user in Edit Workday Account, and unlock or re-enable the account or retire the integration.",
    "source": "practitioner judgement; SOC 2 CC7.2 (system operation anomalies are detected) and SOX 404 interface completeness controls give the control objective, not a number",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-028",
@@ -7934,7 +8395,8 @@
    "affected": "Integration team, the business owners of each interface",
    "next_step": "Open Process Monitor, find integration events that are still running after a day or ran for more than two hours, cancel the stuck ones and raise the slow ones with the integration owner.",
    "source": "practitioner judgement (two hours is the processing limit commonly quoted by Workday integration practitioners for Studio and EIB runs; not confirmed against vendor documentation)",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-029",
@@ -7986,7 +8448,8 @@
    "affected": "Integration team, IT security",
    "next_step": "Open Maintain Password Rules and add the integration system users to the list of system users exempt from password expiration, with a planned rotation instead.",
    "source": "Third-party connector setup guides for Workday ISUs tell the administrator to add the ISU to 'System Users exempt from password expiration' in Maintain Password Rules (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com). The 10% band is practitioner judgement. Exempt accounts need a documented rotation instead: ISO/IEC 27001:2022 A.5.17.",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-045",
@@ -8037,7 +8500,8 @@
    "affected": "Integration team, IT security, every user if single sign-on is affected",
    "next_step": "List the x509 certificates signed with SHA-1 and replace each one with a SHA-256 certificate agreed with the counterparty.",
    "source": "NIST SP 800-131A Rev. 2 (2019), section 3: SHA-1 is disallowed for digital signature generation; ISO/IEC 27001:2022 A.8.24",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-I-030",
@@ -8089,7 +8553,8 @@
    "affected": "Integration team, the business owners of each interface",
    "next_step": "For each integration fed by a report whose owner account is disabled or expired, run Transfer Ownership of Custom Reports to move the report to an active owner.",
    "source": "SOC 2 CC1.3 (assigned responsibility) and PCAOB AS 2201 / AS 1105 (reports used in controls and interfaces must be complete and maintained); no published number, any is red by practitioner judgement",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-046",
@@ -8140,7 +8605,8 @@
    "affected": "Reporting lead, report users, integration team",
    "next_step": "List the custom reports owned by implementer accounts and use Transfer Ownership of Custom Reports to move them to named internal owners.",
    "source": "practitioner judgement; control objective from SOC 2 CC1.3 and the catalogue's own rule for implementer access in production (HC-C-002)",
-   "impact_area": "Operational resilience"
+   "impact_area": "Operational resilience",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-047",
@@ -8193,7 +8659,8 @@
    "affected": "Data protection officer, reporting lead, employees whose data could be reported on",
    "next_step": "Open the domain security policies for Custom Report Creation, Custom Report Administration and Manage: All Custom Reports and remove any all-employee or self-service group.",
    "source": "ISO/IEC 27001:2022 A.8.2 (privileged access rights) and A.5.15; SOC 2 CC6.3. No published number: any is red by practitioner judgement.",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-048",
@@ -8248,7 +8715,8 @@
    "affected": "IT security, access reviewers, external auditors",
    "next_step": "List enabled human accounts with no sign-on in 90 days or never used, confirm with HR or the manager whether each is still needed, and disable the rest in Edit Workday Account.",
    "source": "PCI DSS v4.0.1 Requirement 8.2.6 (inactive user accounts removed or disabled within 90 days); CIS Controls v8 Safeguard 5.3 (disable dormant accounts after 45 days); the 2% and 10% bands are practitioner judgement (new hires before their start date and workers on leave are expected)",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-049",
@@ -8303,7 +8771,8 @@
    "affected": "IT security, external auditors",
    "next_step": "List enabled accounts that are linked to no worker and are not flagged as integration, implementer or agent accounts, find an owner for each, and disable those with none.",
    "source": "ISO 27001:2022 A.5.16 Identity management (identities tied to one person; shared identities only when approved and documented); SOC 2 CC6.2; the bands are practitioner judgement",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-050",
@@ -8356,7 +8825,8 @@
    "affected": "IT security, HRIS and finance systems owners, external auditors",
    "next_step": "For each enabled implementer account with no expiry date, open Edit Workday Account and set an expiry date that matches the end of the engagement.",
    "source": "SOX 404 IT general controls (privileged access is time-bound); ISO 27001:2022 A.8.2 Privileged access rights (allocated for limited periods); the bands follow HC-C-002 (practitioner judgement)",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "id": "HC-C-051",
@@ -8408,7 +8878,8 @@
    "affected": "IT security, external auditors",
    "next_step": "Open Maintain Password Rules, review the human accounts that are exempt from password expiration, and remove any exemption that has no documented reason.",
    "source": "Practitioner judgement: Workday's exemption is meant for integration system users, whose passwords are rotated by process (compare HC-I-008). ISO 27001:2022 A.5.17 Authentication information. NIST SP 800-63B does not ask for periodic expiry, so an organisation fully on SSO with MFA may accept this as amber",
-   "impact_area": "Security"
+   "impact_area": "Security",
+   "output_level": "organisation"
   },
   {
    "pillar": "data",
@@ -8468,7 +8939,8 @@
    "affected": "Every employee, their managers and HR operations",
    "next_step": "List staff requests waiting more than 10 working days by type, chase the approvers, and add an escalation or delegate to the steps that hold them.",
    "source": "Common Workday implementation practice (inbox ageing and escalation)",
-   "impact_area": "Employee experience"
+   "impact_area": "Employee experience",
+   "output_level": "aggregate"
   },
   {
    "pillar": "data",
@@ -8526,7 +8998,8 @@
    "affected": "Employees using self-service and HR operations",
    "next_step": "Find the request types reversed most often, fix the form or its guidance, and tell the employee why when HR reverses one.",
    "source": "Common Workday implementation practice (rescind and correction volume)",
-   "impact_area": "Employee experience"
+   "impact_area": "Employee experience",
+   "output_level": "aggregate"
   },
   {
    "pillar": "data",
@@ -8585,7 +9058,8 @@
    "affected": "Employees, their managers and approvers",
    "next_step": "Read the send-back reasons for the worst request type, fix the form or guidance, and let approvers correct small errors rather than send them back.",
    "source": "Common Workday implementation practice (business process rework)",
-   "impact_area": "Employee experience"
+   "impact_area": "Employee experience",
+   "output_level": "aggregate"
   },
   {
    "pillar": "data",
@@ -8646,7 +9120,8 @@
    "affected": "Paid employees, payroll and HR operations",
    "next_step": "Split retros by what caused them (late hires, late pay changes, late leave), move those cut-offs before payroll, and fix the error types the payroll audit flags most.",
    "source": "Payroll accuracy practice",
-   "impact_area": "Payroll accuracy"
+   "impact_area": "Payroll accuracy",
+   "output_level": "aggregate"
   }
  ],
  "dropped": [
