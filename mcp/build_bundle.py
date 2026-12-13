@@ -438,6 +438,37 @@ for t in tg:
     t['workday_table_in_catalog'] = t['workday_table'] in table_ids
 B['target_schema'] = tg
 
+# ---------- assessment checks (AI-020) -------------------------------------
+# The keyed check catalogue (kb/library/assessment/checks.csv, MAP-018), with map_support computed as pipeline/checks.py
+# does, and each threshold's basis type and benchmark library entry (ASM-007). Check designs only, no tenant values.
+import csv as _csv  # noqa: E402
+from kb import libraries  # noqa: E402
+from kb.keys import Resolver  # noqa: E402
+_lib = os.path.join(ROOT, 'kb', 'library', 'assessment')
+with open(os.path.join(_lib, 'checks.csv'), newline='', encoding='utf-8') as f:
+    _rows = list(_csv.DictReader(f))
+with open(os.path.join(_lib, 'setup_objects.csv'), newline='', encoding='utf-8') as f:
+    _setup_rows = list(_csv.DictReader(f))
+_v = libraries._vals
+_res, _ncols = Resolver(D), libraries._n_columns(D)
+_support = {c['check_id']: c for c in libraries.check_support(_rows, _res, _ncols)}
+libraries.with_setup(list(_support.values()), {r['check_id']: _v(r['setup_needed']) for r in _rows},
+                     libraries.setup_objects(_setup_rows, _res, _ncols))
+with open(os.path.join(ROOT, 'assessment', 'benchmarks', 'catalogue_basis.csv'), newline='', encoding='utf-8') as f:
+    _basis = {r['check_id']: r['basis_type'] for r in _csv.DictReader(f)}
+_bm = json.load(open(os.path.join(ROOT, 'assessment', 'benchmarks', 'library.json')))
+_entry = {c.removeprefix('ASM-'): e for e in _bm['entries'] for c in e['checks']}
+B['checks'] = [dict(
+    id=r['check_id'], check_id=r['check_id'], pack=r['pack'], name=r['check'], insight=r['insight'],
+    threshold=r['threshold'], threshold_basis=r['threshold_basis'], threshold_basis_type=_basis.get(r['check_id']),
+    benchmark_ref=_entry[r['check_id']]['id'] if r['check_id'] in _entry else None,
+    benchmark_citation=_entry[r['check_id']]['citation'] if r['check_id'] in _entry else None,
+    benchmark_library_version=_bm['version'] if r['check_id'] in _entry else None,
+    tables=_v(r['tables']), column_refs=_v(r['column_refs']), op_ids=_v(r['op_ids']), data_sources=_v(r['data_sources']),
+    candidate_ops=_v(r['candidate_ops']), derived_from=_v(r['derived_from']), not_in_catalog=r['not_in_catalog'] or None,
+    map_support=_support[r['check_id']]['computed'], map_support_with_setup=_support[r['check_id']]['with_setup'],
+    setup_needed=_v(r['setup_needed']), source='inferred') for r in _rows]
+
 # ---------- version + write ------------------------------------------------
 body = json.dumps(B, sort_keys=True, separators=(',', ':'), default=str)
 digest = hashlib.sha256(body.encode()).hexdigest()[:10]

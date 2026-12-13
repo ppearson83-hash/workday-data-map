@@ -1,6 +1,6 @@
 # Map MCP server (read-only, v1)
 
-A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with six intent tools instead of raw SQL.
+A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with read-only intent tools instead of raw SQL.
 
 - **URL:** `https://workday-data-map.wdmap.workers.dev/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
 - **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.wdmap.workers.dev/mcp`
@@ -18,6 +18,8 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 | `list_operations_for` | `target` = table id or business process; optional `read_only`, `min_grade` | API operations, with how each was linked and its `evidence_grade` |
 | `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance publishes initiating groups and the policy domain only, see below) |
 | `compare_to_target_schema` | `workday_table` or `target_table`, or `mode=unmapped` with `area`; optional `kb` | How Workday tables map to the HR target model and the PSA PostgreSQL schema, the Finance PostgreSQL schema's tables (no Workday table per target table yet), or which catalog tables have no mapping yet |
+| `list_checks` | optional `pack`, `map_support` | The assessment check catalogue (`kb/library/assessment/checks.csv`, 72 checks in 11 packs): id, pack, question, map support (computed as `python3 -m kb.validate` does), threshold basis type and benchmark library entry (AI-020). Metadata only |
+| `explain_check` | `check_id` | One check: threshold in `subject.untrusted_threshold` with its basis, basis type and benchmark entry (ASM-007 `assessment/benchmarks/library.json`); rows for each needed `table.column` (ids `describe_table` takes), operation (`op_id` that `list_operations_for` knows), WQL, report or external source, and the security domains those columns need. A column, table or operation the map does not hold has `resolved=false`; WQL, report and external sources have `resolved=null` (tenant read paths) |
 
 There is no tool that takes SQL, and nothing writes.
 
@@ -116,4 +118,4 @@ python3 mcp/test/duckdb_counts.py  # expected row counts straight from DuckDB ov
 npm test                           # node --test, no npm install needed
 ```
 
-The suite checks: exactly six read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.
+The suite checks: exactly the documented read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.

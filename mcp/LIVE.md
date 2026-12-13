@@ -2,7 +2,7 @@
 
 > **Tenant Atlas (AI-040):** this server is also served at `/atlas/mcp`, with a route planner, stored tenant history and provenance on every result. Add that URL to Claude. See [ATLAS.md](ATLAS.md).
 
-`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
+`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## Hosting decision and its end conditions (FIN-025)
 

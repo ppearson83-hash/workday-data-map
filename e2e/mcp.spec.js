@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 
 const SOURCES = ['catalog', 'public_api_directory', 'workday_docs', 'inferred'];
-const TOOLS = ['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema'];
+const TOOLS = ['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check'];
 let id = 1;
 async function rpc(request, method, params) {
   const res = await request.post('/mcp', {
@@ -25,7 +25,7 @@ test('initialize names the server', async ({ request }) => {
   expect(r.serverInfo.name).toBe('workday-data-map');
 });
 
-test('tools/list returns the six read-only tools', async ({ request }) => {
+test('tools/list returns the documented read-only tools', async ({ request }) => {
   const r = await rpc(request, 'tools/list', {});
   expect(r.tools.map(t => t.name).sort()).toEqual([...TOOLS].sort());
 });

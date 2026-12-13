@@ -1,6 +1,6 @@
 // Tenant Atlas (AI-040): one Claude connector over the data map and the live tenant, map first.
 //
-// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the six map tools and the tenant_* tools.
+// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the map tools and the tenant_* tools.
 // This module adds what makes it one connector rather than two servers side by side:
 //   atlas_route    plans an answer before any Workday call: what the map answers with no call at all, which history
 //                  series already holds it, and otherwise the cheapest live route with its call estimate and the
