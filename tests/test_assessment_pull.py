@@ -382,3 +382,86 @@ def test_the_fetch_script_deletes_the_artifact_only_after_the_files_are_stored()
     assert subprocess.run(['bash', '-n', str(p)]).returncode == 0
     assert t.index('mv "$tmp/x" "$dest"') < t.index('gh api -X DELETE')
     assert '/mnt/project-files/assessment-pulls' in t and 'rev-parse --show-toplevel' in t and 'set -euo pipefail' in t
+
+
+# ---------------------------------------------------------------- CONN-004: through the read broker --------------
+
+CONN, PIN = 'c_0123456789ab', 'tp_' + 'B' * 22
+BROKER_ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'assessment-pull', 'GITHUB_EVENT_NAME': 'workflow_run'}
+
+
+class FakeBroker:
+    """Stands in for tenant_access.broker.Broker: answers wql_data from the synthetic rows, in the pages asked for."""
+
+    def __init__(self, raw, too_large_over=None, stop=False):
+        self.raw, self.sent, self.too_large_over, self.stop = raw, [], too_large_over, stop
+
+    def read_json(self, tool, args):
+        sys.path.insert(0, str(ROOT))
+        from tenant_access.broker import BrokerError, BrokerStop
+        self.sent.append((tool, dict(args)))
+        if self.stop:
+            raise BrokerStop('broker refused: HTTP 403 not_eligible')
+        if tool != 'wql_data':
+            raise BrokerError(400, 'rule')
+        if self.too_large_over and args['limit'] > self.too_large_over:
+            raise BrokerError(502, 'too_large')
+        return {'total': len(self.raw), 'data': self.raw[args['offset']:args['offset'] + args['limit']]}
+
+
+def test_a_broker_request_pulls_through_the_gate_with_no_workday_secret(tmp_path, raw, monkeypatch):
+    for k in ('MIGRATE_SETTINGS', 'WORKDAY_MIGRATE_CLIENT_SECRET', 'WORKDAY_REFRESH_TOKEN'):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(dp, 'settings', lambda env=None: pytest.fail('a broker request read the tenant-write settings'))
+    fake = FakeBroker(raw, too_large_over=40)
+    t = cx.BrokerTransport(fake, PIN)
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-people', 'connection': CONN, 'pin': PIN}, '0011-demo-people.json', out,
+                        env=BROKER_ENV, transport=t, today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    # no token call and no Workday host: one gated GET on the stand-in host, sent as broker reads in sub-pages
+    assert t.requests == [('GET', f'/ccx/api/wql/v1/{PIN}/data')]
+    assert all(tool == 'wql_data' and a['query'] == shape.query(MAPPING) for tool, a in fake.sent)
+    assert sum(1 for _, a in fake.sent if a['limit'] <= 40) >= len(raw) // 40, 'a too-large sub-page was halved'
+    assert not any(line.startswith('::add-mask::') for line in said), 'nothing to mask: the pin is public'
+    cfg = json.loads((out / 'run.json').read_text())
+    assert cfg['tenant'] == {'host': 'broker', 'name': PIN} and 'read broker' in cfg['runner']['integration_user']
+    rec = json.loads((out / 'pull_record.json').read_text())
+    assert record.verify(rec, (out / 'record_key.txt').read_text().strip()) and rec['status'] == 'complete'
+    assert [(o['source'], o['rows']) for o in rec['objects']] == [('wql:any', len(raw))]
+    assert 'people pack: ok' in '\n'.join(said)
+
+
+def test_the_broker_route_refuses_what_the_gate_or_the_broker_refuses(tmp_path, raw):
+    # a connection without its pin, or a bad pin: refused before anything is read or written
+    for i, req in enumerate(({'template': 'demo-people', 'connection': CONN}, {'template': 'demo-people', 'pin': PIN},
+                             {'template': 'demo-people', 'connection': CONN, 'pin': 'demo_t1'})):
+        fake = FakeBroker(raw)
+        code, said = dp.run(req, '0012-x.json', tmp_path / f'r{i}', env=BROKER_ENV, transport=cx.BrokerTransport(fake, PIN), today=TODAY)
+        assert code == 1 and said[-1].startswith('REFUSED: a broker request needs both') and fake.sent == []
+    # the broker refuses the job (401/403): the pull stops, refused, with no fallback
+    fake = FakeBroker(raw, stop=True)
+    code, said = dp.run({'template': 'demo-people', 'connection': CONN, 'pin': PIN}, '0013-x.json', tmp_path / 's', env=BROKER_ENV,
+                        transport=cx.BrokerTransport(fake, PIN), today=TODAY)
+    assert code == 1 and any('read broker refused this job' in s for s in said) and len(fake.sent) == 1
+    # the transport sends nothing but the gated WQL GET and a report of the connection's report owner
+    t = cx.BrokerTransport(FakeBroker(raw), PIN)
+    for method, url in (('POST', f'https://broker/ccx/oauth2/{PIN}/token'), ('POST', f'https://broker/ccx/service/{PIN}/Human_Resources/v45.1'),
+                        ('GET', f'https://broker/ccx/api/common/v1/{PIN}/workers'), ('GET', f'https://evil.example/ccx/api/wql/v1/{PIN}/data?query=x&limit=1&offset=0'),
+                        ('GET', f'https://broker/ccx/api/wql/v1/tp_{"C" * 22}/data?query=x&limit=1&offset=0'),
+                        ('GET', f'https://broker/ccx/service/customreport2/{PIN}/someone/TB_X?format=json'),
+                        ('GET', f'https://broker/ccx/api/wql/v1/{PIN}/data?query=x&limit=1&offset=0&extra=1')):
+        with pytest.raises(cx.gatemod.PullRefused):
+            t(method, url)
+    with pytest.raises(cx.gatemod.PullRefused):
+        cx.BrokerTransport(FakeBroker(raw), 'demo_t1')
+    # the real transport never sends to the stand-in host, and the gate takes the stand-in only with a pin
+    with pytest.raises(cx.gatemod.PullRefused):
+        cx.HttpTransport()('GET', f'https://broker/ccx/api/wql/v1/{PIN}/data?query=x&limit=1&offset=0')
+    cfg = copy.deepcopy(TEMPLATE['run'])
+    cfg.update(run_id='pull-x', tenant={'host': 'broker', 'name': 'acme_demo7'})
+    cfg['store']['delete_by'] = '2027-01-09'
+    with pytest.raises(cx.gatemod.PullRefused, match='tenant pin'):
+        cx.gatemod.load_config(cfg)
+    # the tenant-write route never uses the broker
+    assert dp.broker_route({'template': 'demo-people'}) is None

@@ -248,3 +248,75 @@ def test_without_an_oidc_token_the_job_stops():
     b = B.Broker('https://broker.test', CONN, PIN, env={})
     with pytest.raises(B.BrokerStop):
         b.read('wql_data', {})
+
+
+# ---- CONN-002 step 3: tenant-daily ----
+
+spec_tl = importlib.util.spec_from_file_location('tl', ROOT / 'timeline' / 'tl.py')
+tl = importlib.util.module_from_spec(spec_tl)
+spec_tl.loader.exec_module(tl)
+
+
+def test_tenant_daily_runs_exactly_one_job_and_the_broker_one_holds_no_secret():
+    text = (WF / 'tenant-daily.yml').read_text()
+    jobs = wf('tenant-daily.yml')['jobs']
+    legacy, brk = jobs['snapshot'], jobs['snapshot-broker']
+    assert "vars.BROKER_READ_CONNECTION == ''" in legacy['if'] and legacy['environment'] == 'tenant-write'
+    assert "vars.BROKER_READ_CONNECTION != ''" in brk['if'] and "refs/heads/main" in brk['if']
+    assert brk['environment'] == 'tenant-read' and brk['permissions'] == {'id-token': 'write', 'contents': 'read'}
+    body = text.split('\n  snapshot-broker:\n', 1)[1]
+    assert 'secrets.' not in body and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
+    for step in brk['steps']:
+        assert '${{' not in step.get('run', ''), step   # values arrive as env only
+    runs = '\n'.join(s.get('run', '') for s in brk['steps'])
+    assert '--connection "$CONNECTION" --pin "$PIN"' in runs and '--oidc' in runs
+    assert runs.count('capture/bulk.py') == 2 and runs.count('> /dev/null') == 2   # rows never reach the public log
+
+
+def test_the_daily_request_carries_the_connection_and_pin_into_both_passes(tmp_path):
+    import datetime as dt
+    tmpl = {'window_hours': 26, 'items': [{'name': 'a', 'query': 'SELECT x FROM y'},
+                                         {'name': 'acc', 'per_account': True, 'query': 'SELECT x FROM z WHERE a = {account_id}'}]}
+    req = tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), tl.broker_fields(CONN, PIN))
+    assert req['connection'] == CONN and req['pin'] == PIN
+    assert type(bulk.client_for(req, env={})) is bulk.BrokerClient
+    assert 'connection' not in tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), tl.broker_fields(None, None))
+    for bad in ((CONN, None), (None, PIN), ('c_x', PIN), (CONN, 'demo_t1')):
+        with pytest.raises(SystemExit):
+            tl.broker_fields(*bad)
+    # The per-account pass keeps the same route: a broker first pass never becomes a legacy second pass.
+    import gzip
+    raw = tmp_path / 'raw'
+    raw.mkdir()
+    with gzip.open(raw / 'sign_ons.jsonl.gz', 'wt') as f:
+        f.write(json.dumps({'systemAccount1': {'id': 'a' * 32}}) + '\n')
+    (raw / 'manifest.json').write_text(json.dumps({'items': [{'name': 'sign_ons', 'status': 'ok', 'parts': [{'file': 'sign_ons.jsonl.gz'}]}]}))
+    second = tl.expand(req, raw)
+    assert second['connection'] == CONN and second['pin'] == PIN and second['items']
+    assert 'connection' not in tl.expand({k: v for k, v in req.items() if k not in ('connection', 'pin')}, raw)
+
+
+def test_the_atlas_push_from_the_broker_job_uses_an_oidc_token_not_a_key(monkeypatch):
+    sent = []
+
+    class R:
+        def read(self):
+            return b'{"stored": 1}'
+
+    def opener(rq, timeout=None):
+        sent.append(rq)
+        return R()
+    out = tl.atlas_push({'points': []}, 'https://map.test/atlas/ingest', oidc='fake-oidc', opener=opener)
+    assert out == {'stored': 1}
+    h = dict(sent[0].header_items())
+    assert h['Authorization'] == 'Bearer fake-oidc' and 'X-atlas-signature' not in h
+    env = {'ACTIONS_ID_TOKEN_REQUEST_URL': 'https://gh.test/t?x=1', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN': 'fake-req'}
+    asked = []
+
+    def oidc_opener(rq, timeout=None):
+        asked.append(rq.full_url)
+        return io.BytesIO(b'{"value": "fake-oidc"}')
+    assert tl.oidc_token(tl.ATLAS_AUDIENCE, env=env, opener=oidc_opener) == 'fake-oidc'
+    assert asked == ['https://gh.test/t?x=1&audience=workday-data-map-atlas']
+    with pytest.raises(SystemExit):
+        tl.oidc_token(tl.ATLAS_AUDIENCE, env={})

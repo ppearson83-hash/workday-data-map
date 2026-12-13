@@ -20,6 +20,13 @@ only the mapped fields that stand for a field of the plan, and is shaped and run
 4. A record key is made for this run only and kept with the pull, inside the sealed artifact, so the record can be
    verified later. A customer makes and keeps their own key and never hands it over (RUNBOOK.md step 6).
 
+CONN-004: a request that names a connection and its tenant pin (both public values, shown on /connections) pulls
+through the read broker instead: the job runs in environment tenant-read with no Workday secret, the run file names
+the tenant as host "broker" and the pin, and every request the gate passes is sent as one broker read
+(connector.BrokerTransport), which the Worker makes with the connection's sealed service-account credentials. The gate,
+the plan, the notice and the signed record are unchanged; no token call is made. A request without them uses the
+tenant-write secrets as before, and neither route falls back to the other.
+
 Only reads leave here: the connector sends the token call and GET on the WQL data endpoint, and the gate checks each
 request again. Everything written goes to <out_dir>, which the workflow seals before upload. The job log is public:
 this prints step names and file names, never a host, a tenant name, a row count or a value read.
@@ -74,8 +81,32 @@ def settings(env=None):
             'WDPULL_REFRESH_TOKEN': env['WORKDAY_REFRESH_TOKEN']}
 
 
+BROKER_URL = 'https://workday-data-map.wdmap.workers.dev'
+CONNECTION = re.compile(r'c_[a-f0-9]{12}')
+BROKER_USER = 'Service-account connection through the read broker (read requests only)'
+
+
+def broker_route(request):
+    """(connection, pin) when the request reads through the broker, else None. Both or neither (CONN-004)."""
+    if 'connection' not in request and 'pin' not in request:
+        return None
+    c, p = str(request.get('connection', '')), str(request.get('pin', ''))
+    if not CONNECTION.fullmatch(c) or not gatemod.BROKER_PIN.match(p):
+        raise ValueError('a broker request needs both connection (c_ and 12 hex) and pin (tp_ and 22 characters)')
+    return c, p
+
+
+def broker_settings(pin):
+    """The gate's tenant for a broker pull: the stand-in host and the tenant pin. A per-run random stand-in token lets
+    the connector's session add a header the broker transport drops: it is never sent anywhere, and the gate's
+    secret scan would find it if it were ever written."""
+    return {'WDPULL_SERVICES_HOST': gatemod.BROKER_HOST, 'WDPULL_TENANT': pin, 'WDPULL_ACCESS_TOKEN': secrets.token_urlsafe(32)}
+
+
 def masks(wd):
     """::add-mask:: lines for the host and tenant name (and the host's labels), beside the settings mask step."""
+    if wd['WDPULL_SERVICES_HOST'] == gatemod.BROKER_HOST:
+        return []   # a broker run holds no host, tenant name or client id: the pin is public
     host, tenant = wd['WDPULL_SERVICES_HOST'], wd['WDPULL_TENANT']
     vals = {host, host.lower(), tenant, tenant.lower(), wd['WDPULL_CLIENT_ID']} | set(host.split('.')) | set(host.lower().split('.'))
     return [f'::add-mask::{v}' for v in sorted(vals, key=len, reverse=True)
@@ -84,6 +115,8 @@ def masks(wd):
 
 def scrub(text, wd):
     """A message safe for the public log: the host, tenant name and client id replaced, whatever their case."""
+    if wd.get('WDPULL_SERVICES_HOST') == gatemod.BROKER_HOST:
+        return text     # a broker run holds no host, tenant name or client id (the pin is public)
     for k, label in (('WDPULL_SERVICES_HOST', '<host>'), ('WDPULL_TENANT', '<tenant>'), ('WDPULL_CLIENT_ID', '<client>')):
         if wd.get(k):
             text = re.sub(re.escape(wd[k]), label, text, flags=re.I)
@@ -105,6 +138,8 @@ def build_config(template, request_name, wd, today):
     cfg = json.loads(json.dumps(template['run']))
     cfg['run_id'] = 'pull-' + Path(request_name).stem
     cfg['tenant'] = {'host': wd['WDPULL_SERVICES_HOST'].lower(), 'name': wd['WDPULL_TENANT']}
+    if wd['WDPULL_SERVICES_HOST'] == gatemod.BROKER_HOST:
+        cfg['runner']['integration_user'] = BROKER_USER
     cfg['store']['delete_by'] = (today + dt.timedelta(days=int(template.get('retention_days', 30)))).isoformat()
     return cfg
 
@@ -257,7 +292,11 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
     except storemod.StoreError:
         return 1, ['REFUSED: the output folder must be a private folder outside the repository and any git work tree']
     said = []
-    wd = settings(env)
+    try:
+        route = broker_route(request)
+    except ValueError as e:
+        return 1, [f'REFUSED: {e}']
+    wd = broker_settings(route[1]) if route else settings(env)
     said += masks(wd)
     today = today or dt.date.today()
     work = Path(work) if work else out.parent / f'{out.name}-work'
@@ -308,6 +347,12 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
         cx._private_write(out / 'granted.README.txt', GRANT_NOTE)
         said.append('gate inputs written: run.json, granted.csv, notice.md, reads.json, what-we-read.md')
         cred = gatemod.Credential.from_env(wd)
+        if route:
+            cred.source = 'broker'
+            if transport is None:
+                sys.path.insert(0, str(cx.ROOT))
+                from tenant_access.broker import Broker
+                transport = cx.BrokerTransport(Broker(env.get('BROKER_URL') or BROKER_URL, route[0], route[1], env=env), route[1])
         transport = transport or cx.HttpTransport(timeout=300)
         if lookups:
             said += pull_with_lookups(cfg, plan, mapping, lookups, cred, granted, transport, out, work, key, today, now)

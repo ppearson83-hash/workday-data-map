@@ -2,13 +2,16 @@
 """Tenant timeline (TH-024): daily snapshots of tenant data and configuration, a change ledger, and a summary
 that every other module reads. Stdlib only, so it runs in GitHub Actions without installs.
 
-  prepare  <template.json> <out.json> [--now ISO]     fill {since} {until} {since_date} for this run's window
+  prepare  <template.json> <out.json> [--now ISO] [--connection c_... --pin tp_...]
+                                                      fill {since} {until} {since_date} for this run's window; with a
+                                                      connection and its tenant pin the reads go through the broker
   reduce   <template.json> <bulk_out> <snap_dir>      bulk.py output -> one sorted, minimised file per source
   unseal   <sealed.cms> <key.pem> <snap_dir>          decrypt a sealed snapshot (see seal.sh) and verify it
   ingest   <store> --key <key.pem> [--keep]           pull new tenant-daily artifacts into <store>/daily/snapshots
   diff     <store>                                    ledger for every new pair of snapshots, then timeline.json
   atlas-points <snap_dir> <template.json> <out.json> [--run ID]   counts per source for the Tenant Atlas history (AI-040)
-  atlas-push   <points.json> --url URL                 POST them, signed with ATLAS_INGEST_KEY from the environment
+  atlas-push   <points.json> --url URL [--oidc]        POST them, signed with ATLAS_INGEST_KEY from the environment, or
+                                                      (--oidc, the broker job: no secret) with a GitHub OIDC token
 
 Privacy: snapshots only ever exist in the private store (SEC-003). Inside the store they are still minimised:
 fields that look personal are replaced by a short hash, and 'hashed' sources keep only a row hash plus named
@@ -41,7 +44,21 @@ def h(v) -> str:
 
 
 # ---------------------------------------------------------------- prepare
-def prepare(template: dict, now: dt.datetime) -> dict:
+CONNECTION = re.compile(r"c_[a-f0-9]{12}")
+PIN = re.compile(r"tp_[A-Za-z0-9_-]{22}")
+
+
+def broker_fields(connection: str | None, pin: str | None) -> dict:
+    """CONN-002 step 3: the connection and tenant pin that send this run's reads through the read broker (both, or
+    neither). They are public values: the pin is a keyed hash, never the tenant name."""
+    if not connection and not pin:
+        return {}
+    if not (connection and pin and CONNECTION.fullmatch(connection) and PIN.fullmatch(pin)):
+        raise SystemExit("a broker run needs both --connection (c_ and 12 hex) and --pin (tp_ and 22 characters)")
+    return {"connection": connection, "pin": pin}
+
+
+def prepare(template: dict, now: dt.datetime, broker: dict | None = None) -> dict:
     since = now - dt.timedelta(hours=template.get("window_hours", 26))
     month_end = now.date().replace(day=1) - dt.timedelta(days=1)
     subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d"),
@@ -58,6 +75,7 @@ def prepare(template: dict, now: dt.datetime) -> dict:
                 for a, b in subs.items():
                     it[k] = it[k].replace(a, b)
     out["window"] = {"since": subs["{since}"], "until": subs["{until}"]}
+    out.update(broker or {})
     return out
 
 
@@ -88,8 +106,10 @@ def expand(request: dict, bulk: Path) -> dict:
             if "query" in it:
                 items.append({**{k: v for k, v in it.items() if k != "per_account"}, "name": f"{it['name']}@{n}",
                               "query": it["query"].replace("{account_id}", a)})
+    # The second pass reads the same way as the first: through the broker when the first did.
     return {"items": items, "window": request.get("window"), "accounts": len(accts),
-            "accounts_truncated": len(found) - len(accts)}
+            "accounts_truncated": len(found) - len(accts),
+            **broker_fields(request.get("connection"), request.get("pin"))}
 
 
 # ---------------------------------------------------------------- reduce
@@ -423,12 +443,36 @@ def atlas_points(snap: Path, template: dict, run: str | None = None) -> dict:
     return {"schema": ATLAS_SCHEMA, "run": run or ("snap_" + re.sub(r"[^0-9A-Za-z]", "", at)), "at": at, "series": series, "points": points}
 
 
-def atlas_push(points: dict, url: str, key: str) -> dict:
+ATLAS_AUDIENCE = "workday-data-map-atlas"
+
+
+def oidc_token(audience: str, env=None, opener=None) -> str:
+    """A GitHub Actions OIDC token for `audience`, held in memory only (the job needs id-token: write)."""
+    import urllib.request
+    env = os.environ if env is None else env
+    url, bearer = env.get("ACTIONS_ID_TOKEN_REQUEST_URL"), env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not url or not bearer:
+        raise SystemExit("no GitHub OIDC token: the job needs permissions id-token: write")
+    rq = urllib.request.Request(url + ("&" if "?" in url else "?") + "audience=" + audience,
+                                headers={"Authorization": "bearer " + bearer, "Accept": "application/json"})
+    try:
+        return json.load((opener or urllib.request.urlopen)(rq, timeout=30))["value"]
+    except Exception:  # noqa: BLE001 - the reason may hold the request URL
+        raise SystemExit("GitHub OIDC token request failed") from None
+
+
+def atlas_push(points: dict, url: str, key: str | None = None, oidc: str | None = None, opener=None) -> dict:
     import hmac, urllib.request
     body = json.dumps(points, separators=(",", ":")).encode()
-    t = str(int(now_utc().timestamp()))
-    sig = hmac.new(key.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
-    rq = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json", "X-Atlas-Signature": f"t={t},v1={sig}"})
+    if oidc:   # CONN-002 step 3: the tenant-read job holds no secret, so it proves who it is with its OIDC token
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + oidc}
+    else:
+        t = str(int(now_utc().timestamp()))
+        sig = hmac.new(key.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
+        headers = {"Content-Type": "application/json", "X-Atlas-Signature": f"t={t},v1={sig}"}
+    rq = urllib.request.Request(url, data=body, method="POST", headers=headers)
+    if opener:
+        return json.loads(opener(rq, timeout=30).read() or b"{}")
     with urllib.request.urlopen(rq, timeout=30) as r:
         return json.loads(r.read() or b"{}")
 
@@ -437,6 +481,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--now")
+    p.add_argument("--connection"); p.add_argument("--pin")
     p = sub.add_parser("reduce"); p.add_argument("template"); p.add_argument("bulk"); p.add_argument("snap")
     p.add_argument("--more", nargs="*", default=[]); p.add_argument("--expanded")
     p = sub.add_parser("expand"); p.add_argument("request"); p.add_argument("bulk"); p.add_argument("out")
@@ -446,10 +491,12 @@ def main(argv=None):
     p = sub.add_parser("diff"); p.add_argument("store")
     p = sub.add_parser("atlas-points"); p.add_argument("snap"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--run")
     p = sub.add_parser("atlas-push"); p.add_argument("points"); p.add_argument("--url", required=True)
+    p.add_argument("--oidc", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "prepare":
         now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
-        Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now), indent=1))
+        Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now,
+                                                  broker_fields(a.connection, a.pin)), indent=1))
     elif a.cmd == "reduce":
         m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap), [Path(x) for x in a.more],
                    json.loads(Path(a.expanded).read_text()) if a.expanded and Path(a.expanded).exists() else None)
@@ -471,6 +518,9 @@ def main(argv=None):
         pts = atlas_points(Path(a.snap), json.loads(Path(a.template).read_text()), a.run)
         Path(a.out).write_text(json.dumps(pts))
         print(f"{len(pts['points'])} points")  # the Actions log is public: how many, never the values
+    elif a.cmd == "atlas-push" and a.oidc:
+        r = atlas_push(json.loads(Path(a.points).read_text()), a.url, oidc=oidc_token(ATLAS_AUDIENCE))
+        print(f"history: stored {r.get('stored')} points{' (already sent)' if r.get('duplicate') else ''}")
     elif a.cmd == "atlas-push":
         key = os.environ.get("ATLAS_INGEST_KEY", "")
         if len(key) < 32:

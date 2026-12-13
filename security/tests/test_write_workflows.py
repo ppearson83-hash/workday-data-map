@@ -141,8 +141,12 @@ def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_e
     # ASM-023: the request picks a template main holds and nothing else; packs, tenant and reads cannot ride in on it.
     ('assessment-pull', {'template': 'demo-people', 'reason': 'first gated pull'},
      [({}, 'template'), ({'template': '../x'}, 'template'), ({'template': 'Demo People'}, 'template'),
-      ({'template': 'demo-people', 'packs': ['Finance']}, 'only template and reason'),
-      ({'template': 'demo-people', 'tenant': {'host': 'x'}}, 'only template and reason'),
+      ({'template': 'demo-people', 'packs': ['Finance']}, 'only template, reason'),
+      ({'template': 'demo-people', 'tenant': {'host': 'x'}}, 'only template, reason'),
+      # CONN-004: a broker request names both a connection and its tenant pin, never one alone or a tenant
+      ({'template': 'demo-people', 'connection': 'c_0123456789ab'}, 'both connection'),
+      ({'template': 'demo-people', 'pin': 'tp_' + 'A' * 22}, 'both connection'),
+      ({'template': 'demo-people', 'connection': 'c_0123456789ab', 'pin': 'demo_t1'}, 'both connection'),
       ({'template': 'demo-people', 'reason': 'x' * 301}, 'reason'), ({'template': 'demo-people', 'reason': 1}, 'reason'),
       ({'template': 'demo-people', 'pad': 'x' * 5000}, 'too large')]),
 ])
@@ -170,37 +174,62 @@ def test_capture_and_migrate_handoffs_are_checked(tmp_path, kind, good, bad):
 def _check_assessment_pull_pair(t1, t2, capture1):
     """ASM-023: the new pair holds what the capture pair holds and nothing looser. Stage 1 differs from
     capture-request.yml only in its name and request folder; stage 2 gives the credentials to one step, which runs
-    main's gated driver into a folder outside the checkout, and uploads only the sealed file for 7 days."""
+    main's gated driver into a folder outside the checkout, and uploads only the sealed file for 7 days.
+    CONN-004: stage 2 has three jobs, like capture.yml: route (reads the request, no secret, no environment), pull
+    (a legacy request: the tenant-write secrets in one step) and pull-broker (a request naming a connection:
+    tenant-read, id-token: write and contents: read only, no secret)."""
     swap = lambda t: re.sub(r'(?m)^#.*\n', '', t)
     t1 = swap(t1)
     assert t1 == swap(capture1).replace('capture/requests/', 'assessment/pull_requests/') \
         .replace('capture-request', 'assessment-pull-request')
-    # permissions: once, at the top level, read-only; a job-level block could widen the token for the credential job
-    assert len(re.findall(r'^\s*permissions:', t2, re.M)) == 1 and not re.search(r':\s*write\b', re.sub(r'(?m)#.*$', '', t2))
+    nc = re.sub(r'(?m)#.*$', '', t2)
     assert "group: assessment-pull-${{ github.event.workflow_run.head_branch }}\n" in t2 and 'cancel-in-progress: false\n' in t2
     assert re.findall(r'^permissions:\n((?:  .*\n)+)', t2, re.M) == ['  contents: read\n  actions: read      # to download the request handed over by stage 1\n']
-    assert list(jobs(t2)) == ['pull']
+    assert list(jobs(t2)) == ['route', 'pull', 'pull-broker']
+    route, pull, brk = (jobs(t2)[k] for k in ('route', 'pull', 'pull-broker'))
+    # the only write permission in the file is the broker job's id-token; the credential job has no permissions block
+    assert re.findall(r':\s*write\b', nc) == [': write'] and 'id-token: write' in re.sub(r'(?m)#.*$', '', brk)
+    assert not re.search(r'^    permissions:', pull, re.M)
+    assert re.findall(r'^    permissions:\n((?:      .*\n)+)', route, re.M) == ['      contents: read\n      actions: read    # to download the request handed over by stage 1\n']
+    assert re.findall(r'^    permissions:\n((?:      .*\n)+)', brk, re.M) == ['      id-token: write\n      contents: read\n']
     # no secret, env or environment variable at job level: a job-level env would reach every step, the pip install included
-    header = jobs(t2)['pull'].split('    steps:\n', 1)[0]
-    assert 'secrets.' not in header and not re.search(r'^    env:', header, re.M)
+    for jt in (route, pull, brk):
+        header = jt.split('    steps:\n', 1)[0]
+        assert 'secrets.' not in header and not re.search(r'^    env:', header, re.M)
     assert 'secrets.' not in t2.split('\njobs:\n', 1)[0] and not re.search(r'^env:', t2, re.M)
-    steps = re.split(r'^      - ', t2.split('    steps:\n', 1)[1], flags=re.M)[1:]
+    assert 'secrets.' not in route and 'environment:' not in route and 'id-token' not in route
+    assert "needs.route.outputs.mode == 'legacy'" in pull and re.search(r'^    environment: tenant-write\s*$', pull, re.M)
+    assert "needs.route.outputs.mode == 'broker'" in brk and re.search(r'^    environment: tenant-read(\s|$)', brk, re.M)
+    assert 'secrets.' not in brk and 'WORKDAY_' not in brk and 'MIGRATE_SETTINGS' not in brk
+    steps = re.split(r'^      - ', pull.split('    steps:\n', 1)[1], flags=re.M)[1:]
     holding = [s for s in steps if 'secrets.' in s]
     assert len(holding) == 2 and 'mask_settings.py' in holding[0]
-    pull = holding[1]
-    assert re.findall(r'secrets\.([A-Z_]+)', pull) == ['MIGRATE_SETTINGS', 'WORKDAY_MIGRATE_CLIENT_SECRET', 'WORKDAY_REFRESH_TOKEN']
-    assert 'run: python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"\n' in pull
-    assert "if: steps.req.outputs.file != ''" in pull and 'always()' not in pull
+    pulled = holding[1]
+    assert re.findall(r'secrets\.([A-Z_]+)', pulled) == ['MIGRATE_SETTINGS', 'WORKDAY_MIGRATE_CLIENT_SECRET', 'WORKDAY_REFRESH_TOKEN']
+    assert 'run: python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"\n' in pulled
+    assert "if: steps.req.outputs.file != '' && steps.req.outputs.mode == 'legacy'" in pulled and 'always()' not in pulled
     # nothing else runs tenant code or carries a credential forward, and nothing but the sealed file is uploaded
-    runs = re.findall(r'^\s+run: (.*)$', t2, re.M)
-    assert runs == ['python3 .github/scripts/mask_settings.py',
-                    'python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"',
-                    'pip install --require-hashes -r requirements.lock',
-                    'python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"',
-                    'mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms']
-    assert not re.search(r'GITHUB_ENV|GITHUB_PATH|WDPULL_|connector\.py|run: \|', re.sub(r'(?m)^\s*#.*\n', '', t2))
-    upload = [s for s in steps if 'upload-artifact@' in s]
-    assert len(upload) == 1 and 'path: sealed/assessment-pull.cms\n' in upload[0] and 'retention-days: 7\n' in upload[0]
+    runs = lambda jt: re.findall(r'^\s+run: (.*)$', jt, re.M)
+    assert runs(route) == ['python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"',
+                           'echo "request=$(base64 -w0 handoff/request.json)" >> "$GITHUB_OUTPUT"']
+    assert runs(pull) == ['python3 .github/scripts/mask_settings.py',
+                          'python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"',
+                          'pip install --require-hashes -r requirements.lock',
+                          'python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"',
+                          'mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms']
+    assert runs(brk) == ['|', 'pip install --require-hashes -r requirements.lock',
+                         'python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"',
+                         'mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms']
+    assert ("          mkdir -p handoff && printf '%s' \"$NAME\" > handoff/name.txt && printf '%s' \"$REQUEST\" | base64 -d > handoff/request.json\n"
+            '          python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"\n') in brk
+    for st in re.split(r'^      - ', brk.split('    steps:\n', 1)[1], flags=re.M)[1:]:
+        body = st.split('run:', 1)[1] if 'run:' in st else ''
+        assert '${{' not in body, st   # values reach the broker job's scripts as env only
+    assert not re.search(r'GITHUB_ENV|GITHUB_PATH|WDPULL_|connector\.py', re.sub(r'(?m)^\s*#.*\n', '', t2))
+    assert len(re.findall(r'run: \|', t2)) == 1
+    for jt, n in ((route, 0), (pull, 1), (brk, 1)):
+        upload = [s for s in re.split(r'^      - ', jt.split('    steps:\n', 1)[1], flags=re.M)[1:] if 'upload-artifact@' in s]
+        assert len(upload) == n and all('path: sealed/assessment-pull.cms\n' in u and 'retention-days: 7\n' in u for u in upload)
     for u in re.findall(r'uses: (\S+)', t1 + t2):
         assert re.fullmatch(r'actions/[a-z-]+@[0-9a-f]{40}', u), u
 
@@ -213,15 +242,24 @@ def test_the_assessment_pull_pair_is_exactly_the_reviewed_shape():
     ('job-level env holding a secret', 2, "    environment: tenant-write\n",
      "    environment: tenant-write\n    env:\n      WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n"),
     ('job-level env without a secret', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    env:\n      X: y\n"),
-    ('workflow-level env', 2, "permissions:\n", "env:\n  X: y\npermissions:\n"),
+    ('workflow-level env', 2, "\nconcurrency:\n", "\nenv:\n  X: y\nconcurrency:\n"),
     ('job-level permissions', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    permissions:\n      contents: write\n"),
     ('job-level read permissions', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    permissions:\n      contents: read\n"),
-    ('wider top-level permissions', 2, "  contents: read\n", "  contents: write\n"),
+    ('wider top-level permissions', 2, "permissions:\n  contents: read\n", "permissions:\n  contents: write\n"),
     ('a shared concurrency group', 2, "group: assessment-pull-${{ github.event.workflow_run.head_branch }}", "group: assessment-pull"),
     ('cancelling a running pull', 2, "cancel-in-progress: false", "cancel-in-progress: true"),
-    ('a second step holding a secret', 2, "        run: pip install --require-hashes -r requirements.lock\n",
-     "        env:\n          T: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n        run: pip install --require-hashes -r requirements.lock\n"),
-    ('an unsealed upload', 2, "path: sealed/assessment-pull.cms", "path: ${{ runner.temp }}/assessment-pull"),
+    ('a second step holding a secret', 2, "        if: steps.req.outputs.file != ''\n        run: pip install --require-hashes -r requirements.lock\n",
+     "        if: steps.req.outputs.file != ''\n        env:\n          T: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n        run: pip install --require-hashes -r requirements.lock\n"),
+    ('an unsealed upload', 2, "if: always() && steps.req.outputs.file != ''\n        with:\n          name: assessment-pull-${{ github.run_id }}\n          path: sealed/assessment-pull.cms",
+     "if: always() && steps.req.outputs.file != ''\n        with:\n          name: assessment-pull-${{ github.run_id }}\n          path: ${{ runner.temp }}/assessment-pull"),
+    ('an unsealed broker upload', 2, "if: always() && steps.req.outputs.mode == 'broker'\n        with:\n          name: assessment-pull-${{ github.run_id }}\n          path: sealed/assessment-pull.cms",
+     "if: always() && steps.req.outputs.mode == 'broker'\n        with:\n          name: assessment-pull-${{ github.run_id }}\n          path: ${{ runner.temp }}/assessment-pull"),
+    ('a secret in the broker job', 2, "        env:\n          REQ: ${{ steps.req.outputs.file }}\n        run: python3 assessment/connector/demo_pull.py \"$REQ\" \"$RUNNER_TEMP/assessment-pull\"\n      - name: Seal\n        if: always() && steps.req.outputs.mode == 'broker'",
+     "        env:\n          REQ: ${{ steps.req.outputs.file }}\n          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n        run: python3 assessment/connector/demo_pull.py \"$REQ\" \"$RUNNER_TEMP/assessment-pull\"\n      - name: Seal\n        if: always() && steps.req.outputs.mode == 'broker'"),
+    ('the broker job in tenant-write', 2, "    environment: tenant-read", "    environment: tenant-write"),
+    ('the broker job with more permissions', 2, "      id-token: write\n      contents: read\n", "      id-token: write\n      contents: read\n      actions: read\n"),
+    ('the legacy job running a broker request', 2, "      needs.route.outputs.mode == 'legacy'", "      needs.route.outputs.mode != ''"),
+    ('the route job with an environment', 2, "    timeout-minutes: 10\n", "    timeout-minutes: 10\n    environment: tenant-write\n"),
     ('a secret in stage 1', 1, "          BRANCH: ${{ github.ref_name }}\n",
      "          BRANCH: ${{ github.ref_name }}\n          T: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n"),
 ])

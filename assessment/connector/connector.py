@@ -325,6 +325,8 @@ class HttpTransport:
     def __call__(self, method, url, body=None, headers=None):
         if method not in ('GET', 'POST'):
             raise gatemod.PullRefused(f'{method} is never sent by the connector')
+        if urllib.parse.urlsplit(url).hostname == gatemod.BROKER_HOST:
+            raise gatemod.PullRefused('a broker run file reads only through the broker transport')
         data = body.encode() if isinstance(body, str) else body
         req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
         path = urllib.parse.urlsplit(url).path
@@ -406,6 +408,73 @@ class RecordingTransport:
             p = self.folder / (k + ('.json' if isinstance(out, (dict, list)) else '.xml'))
             _private_write(p, json.dumps(out) if isinstance(out, (dict, list)) else out)
         return out
+
+
+class BrokerTransport:
+    """CONN-004: sends the gate's checked requests as calls to the read broker (connections/broker.mjs), so the run
+    holds no Workday token. The run file names the tenant as host 'broker' and the connection's tenant pin
+    (pull_gate.BROKER_HOST); every request has already passed gate.check_request against that pair, with its read
+    source, before it reaches this. It then refuses anything but GET on the WQL data endpoint and GET of a custom
+    report owned by the connection's report owner: no token call, no SOAP, no other path. Only the broker's fixed
+    error codes and HTTP statuses come back, never Workday's text.
+
+    A gated WQL page (up to WQL_PAGE rows) may be larger than the broker passes in one call (5 MB): it is read as
+    several broker calls over the same query and offsets inside the gated window, and returned as one page."""
+
+    OWNER = '{{tenant:report_owner}}'
+    SUB_PAGE = 2000
+
+    def __init__(self, broker, pin):
+        if not gatemod.BROKER_PIN.match(str(pin)):
+            raise gatemod.PullRefused('the broker transport needs the connection\'s tenant pin (tp_...)')
+        self.b, self.pin, self.requests = broker, pin, []
+
+    def _read(self, tool, args):
+        if str(ROOT) not in sys.path:
+            sys.path.append(str(ROOT))
+        from tenant_access.broker import BrokerError, BrokerStop
+        try:
+            return self.b.read_json(tool, args)
+        except BrokerStop:
+            raise gatemod.PullRefused('the read broker refused this job (HTTP 401 or 403): check the connection, its '
+                                      'jobs and the tenant pin on /connections') from None
+        except BrokerError as e:
+            raise RuntimeError(f'GET broker:{tool}: broker HTTP {e.status} {e.code}') from None
+
+    def __call__(self, method, url, body=None, headers=None):
+        u = urllib.parse.urlsplit(url)
+        self.requests.append((method, u.path))
+        if method != 'GET' or u.scheme != 'https' or u.hostname != gatemod.BROKER_HOST or u.port or u.username or body:
+            raise gatemod.PullRefused(f'{method} {u.path} is never sent through the read broker')
+        q = urllib.parse.parse_qs(u.query, keep_blank_values=True)
+        if u.path == f'/ccx/api/wql/v1/{self.pin}/data':
+            if set(q) != {'query', 'limit', 'offset'} or any(len(v) != 1 for v in q.values()):
+                raise gatemod.PullRefused('a broker WQL read needs exactly query, limit and offset')
+            query, limit, offset = q['query'][0], int(q['limit'][0]), int(q['offset'][0])
+            rows, total, got, page = [], None, 0, min(self.SUB_PAGE, limit)
+            while got < limit:
+                want = min(page, limit - got)
+                try:
+                    j = self._read('wql_data', {'query': query, 'limit': want, 'offset': offset + got})
+                except RuntimeError as e:
+                    if 'too_large' in str(e) and page > 50:
+                        page //= 2
+                        continue
+                    raise
+                data = j.get('data') or []
+                total = j.get('total', total)
+                rows += data
+                got += len(data)
+                if len(data) < want or (total is not None and offset + got >= int(total)):
+                    break
+            return {'total': total, 'data': rows} if total is not None else {'data': rows}
+        m = re.fullmatch(rf'/ccx/service/customreport2/{re.escape(self.pin)}/([^/]+)/([A-Za-z0-9_$~-]{{1,120}})', u.path)
+        if m:
+            if urllib.parse.unquote(m[1]) != self.OWNER or q.get('format') != ['json'] or set(q) != {'format'}:
+                raise gatemod.PullRefused('a broker report read names the connection\'s report owner placeholder only, '
+                                          'with no prompts')
+            return self._read('report_data', {'owner': self.OWNER, 'report': m[2]})
+        raise gatemod.PullRefused(f'{method} {u.path} is never sent through the read broker')
 
 
 def wdcli_token(run=subprocess.run):
