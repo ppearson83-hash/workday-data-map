@@ -1,0 +1,39 @@
+{
+ "kb": "psa",
+ "file": "apis/operations.csv",
+ "source": "https://community.workday.com/sites/default/files/file-hosting/productionapi/operations/index.html",
+ "_doc": "AI-015: what kb.drift last saw in Workday's public operation directory for this KB's SOAP services. Counts, versions and a hash of the names only (no catalogue copy).",
+ "services": {
+  "Absence_Management": {
+   "version": "v47.1",
+   "operations": 16,
+   "names_sha256": "7bf56d570355af6e675c4a814e67318cc60400d1670842f98eeb17049b935a45"
+  },
+  "Financial_Management": {
+   "version": "v47.1",
+   "operations": 397,
+   "names_sha256": "8b69ce559801820a6136b0f91ca57bdef684428b2fa2426496f4f22b4392b1f2"
+  },
+  "Human_Resources": {
+   "version": "v47.1",
+   "operations": 319,
+   "names_sha256": "5ef61c73e4a0be791a902b022253c4f435f6d13f1efaac17b3d29902ec737499"
+  },
+  "Resource_Management": {
+   "version": "v47.1",
+   "operations": 360,
+   "names_sha256": "20cef122cc81efe3aea4ef5c446682851a38bcfd000f18ed486a0f68704458df"
+  },
+  "Revenue_Management": {
+   "version": "v47.1",
+   "operations": 289,
+   "names_sha256": "bccc8325395e116cdd814366d072f289573a1c7fd110eaad4db1135e7a857902"
+  },
+  "Time_Tracking": {
+   "version": "v47.1",
+   "operations": 10,
+   "names_sha256": "e67407f695cb029b226aa3770f8fa462cac222911b5655c6cf359673d6cee18e"
+  }
+ },
+ "gone_upstream": []
+}
