@@ -91,7 +91,7 @@ def broker_route(request):
     if 'connection' not in request and 'pin' not in request:
         return None
     c, p = str(request.get('connection', '')), str(request.get('pin', ''))
-    if not CONNECTION.fullmatch(c) or not gatemod.BROKER_PIN.match(p):
+    if not CONNECTION.fullmatch(c) or not gatemod.BROKER_PIN.fullmatch(p):
         raise ValueError('a broker request needs both connection (c_ and 12 hex) and pin (tp_ and 22 characters)')
     return c, p
 

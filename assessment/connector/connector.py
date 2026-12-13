@@ -425,7 +425,7 @@ class BrokerTransport:
     SUB_PAGE = 2000
 
     def __init__(self, broker, pin):
-        if not gatemod.BROKER_PIN.match(str(pin)):
+        if not gatemod.BROKER_PIN.fullmatch(str(pin)):
             raise gatemod.PullRefused('the broker transport needs the connection\'s tenant pin (tp_...)')
         self.b, self.pin, self.requests = broker, pin, []
 

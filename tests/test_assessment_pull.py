@@ -465,3 +465,9 @@ def test_the_broker_route_refuses_what_the_gate_or_the_broker_refuses(tmp_path, 
         cx.gatemod.load_config(cfg)
     # the tenant-write route never uses the broker
     assert dp.broker_route({'template': 'demo-people'}) is None
+
+
+def test_a_broker_pin_with_a_trailing_newline_is_refused():
+    pin = 'tp_' + 'a' * 22
+    assert cx.gatemod.BROKER_PIN.fullmatch(pin)
+    assert not cx.gatemod.BROKER_PIN.fullmatch(pin + '\n')

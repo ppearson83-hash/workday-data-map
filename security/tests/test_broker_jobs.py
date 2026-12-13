@@ -37,6 +37,14 @@ LEGACY_ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_TENANT_URL': 'https://h.e
               'WORKDAY_MIGRATE_CLIENT_SECRET': 'fake-secret', 'WORKDAY_REFRESH_TOKEN': 'fake-refresh'}
 
 
+# Any reference to the secrets context: secrets.X, secrets['X'] and toJSON(secrets) alike. Comments are dropped first.
+_SECRETS = re.compile(r'\bsecrets\b')
+
+
+def has_secret(text):
+    return bool(_SECRETS.search(re.sub(r'(?m)(^|\s)#.*$', '', text)))
+
+
 def wf(name):
     return yaml.safe_load((WF / name).read_text())
 
@@ -50,12 +58,12 @@ def test_the_capture_broker_job_holds_no_secret_and_only_an_oidc_token():
     assert j['environment'] == 'tenant-read'
     assert j['permissions'] == {'id-token': 'write', 'contents': 'read'}
     body = text.split('\n  capture-broker:\n', 1)[1]
-    assert 'secrets.' not in body and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
+    assert not has_secret(body) and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
     assert "needs.route.outputs.mode == 'broker'" in j['if']
     # The tenant-write job runs only a legacy request; the route job holds nothing.
     assert "needs.route.outputs.mode == 'legacy'" in jobs['capture']['if'] and jobs['capture']['environment'] == 'tenant-write'
     route = text.split('\n  route:\n', 1)[1].split('\n  capture:\n', 1)[0]
-    assert 'secrets.' not in route and 'environment:' not in route and 'id-token' not in route
+    assert not has_secret(route) and 'environment:' not in route and 'id-token' not in route
     # No expression inside a run: block of the broker job (the request arrives as env only).
     for step in j['steps']:
         assert '${{' not in step.get('run', ''), step
@@ -73,9 +81,10 @@ def test_every_tenant_read_job_anywhere_has_no_secret_and_only_id_token_and_cont
                 continue
             seen.add(f.name)
             assert j.get('permissions') == {'id-token': 'write', 'contents': 'read'}, (f.name, name)
-            assert 'secrets.' not in json.dumps(j), (f.name, name)
+            assert not has_secret(json.dumps(j)), (f.name, name)
             assert f.name in allowed, f'{f.name} is not on the broker allow-list'
-    assert 'capture.yml' in seen
+    # every workflow that runs a tenant-read job today: dropping one's environment is caught here too
+    assert {'capture.yml', 'tenant-daily.yml', 'assessment-pull.yml'} <= seen, seen
 
 
 # ---- the request handoff ----
@@ -261,11 +270,13 @@ def test_tenant_daily_runs_exactly_one_job_and_the_broker_one_holds_no_secret():
     text = (WF / 'tenant-daily.yml').read_text()
     jobs = wf('tenant-daily.yml')['jobs']
     legacy, brk = jobs['snapshot'], jobs['snapshot-broker']
-    assert "vars.BROKER_READ_CONNECTION == ''" in legacy['if'] and legacy['environment'] == 'tenant-write'
-    assert "vars.BROKER_READ_CONNECTION != ''" in brk['if'] and "refs/heads/main" in brk['if']
+    # whole conditions, not substrings: an added `|| ...` could let both jobs run
+    main = "github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'"
+    assert legacy['if'] == main + " && vars.BROKER_READ_CONNECTION == ''" and legacy['environment'] == 'tenant-write'
+    assert brk['if'] == main + " && vars.BROKER_READ_CONNECTION != ''"
     assert brk['environment'] == 'tenant-read' and brk['permissions'] == {'id-token': 'write', 'contents': 'read'}
     body = text.split('\n  snapshot-broker:\n', 1)[1]
-    assert 'secrets.' not in body and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
+    assert not has_secret(body) and 'WORKDAY_' not in body and 'MIGRATE_SETTINGS' not in body
     for step in brk['steps']:
         assert '${{' not in step.get('run', ''), step   # values arrive as env only
     runs = '\n'.join(s.get('run', '') for s in brk['steps'])
@@ -320,3 +331,20 @@ def test_the_atlas_push_from_the_broker_job_uses_an_oidc_token_not_a_key(monkeyp
     assert asked == ['https://gh.test/t?x=1&audience=workday-data-map-atlas']
     with pytest.raises(SystemExit):
         tl.oidc_token(tl.ATLAS_AUDIENCE, env={})
+
+
+def test_the_broker_jobs_read_no_tenant_name_source():
+    # demo_pull and tl.py turn off log masking in broker mode because the job holds no host or tenant name. Keep it
+    # that way: no secret, no repository variable other than the connection and pin, no settings file.
+    for wfname, job in (('tenant-daily.yml', 'snapshot-broker'), ('assessment-pull.yml', 'pull-broker'), ('capture.yml', 'capture-broker')):
+        j = json.dumps(wf(wfname)['jobs'][job])
+        assert not has_secret(j), (wfname, job)
+        assert set(re.findall(r'\bvars\.([A-Za-z0-9_]+)', j)) <= {'BROKER_READ_CONNECTION', 'BROKER_READ_PIN'}, (wfname, job)
+        for name in ('MIGRATE_SETTINGS', 'WORKDAY_', 'TENANT_NAME', 'HEALTH_TENANT', 'mask_settings'):
+            assert name not in j, (wfname, job, name)
+
+
+def test_has_secret_catches_every_spelling():
+    for t in ("x: ${{ secrets.A }}", "x: ${{ secrets['A'] }}", "x: ${{ toJSON(secrets) }}"):
+        assert has_secret(t)
+    assert not has_secret("x: 1  # no secrets here")

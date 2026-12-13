@@ -197,10 +197,10 @@ def _check_assessment_pull_pair(t1, t2, capture1):
         header = jt.split('    steps:\n', 1)[0]
         assert 'secrets.' not in header and not re.search(r'^    env:', header, re.M)
     assert 'secrets.' not in t2.split('\njobs:\n', 1)[0] and not re.search(r'^env:', t2, re.M)
-    assert 'secrets.' not in route and 'environment:' not in route and 'id-token' not in route
+    assert not re.search(r'\bsecrets\b', re.sub(r'(?m)(^|\s)#.*$', '', route)) and 'environment:' not in route and 'id-token' not in route
     assert "needs.route.outputs.mode == 'legacy'" in pull and re.search(r'^    environment: tenant-write\s*$', pull, re.M)
     assert "needs.route.outputs.mode == 'broker'" in brk and re.search(r'^    environment: tenant-read(\s|$)', brk, re.M)
-    assert 'secrets.' not in brk and 'WORKDAY_' not in brk and 'MIGRATE_SETTINGS' not in brk
+    assert not re.search(r'\bsecrets\b', re.sub(r'(?m)(^|\s)#.*$', '', brk)) and 'WORKDAY_' not in brk and 'MIGRATE_SETTINGS' not in brk
     steps = re.split(r'^      - ', pull.split('    steps:\n', 1)[1], flags=re.M)[1:]
     holding = [s for s in steps if 'secrets.' in s]
     assert len(holding) == 2 and 'mask_settings.py' in holding[0]
