@@ -48,8 +48,14 @@ What is not in it, and why:
 - **Sign-in accounts.** They live with the identity provider, not in these schemas. See step 4.
 - **The hosting platform's own schemas** (`auth`, `storage`, `realtime` and similar). Nothing in the application
   reads them.
-- **Secrets.** Database passwords and API keys are never exported. `audit_salt` (the per-row salts of the audit
-  chain) is application data and is exported; treat the export with the same care as the database.
+- **Secrets held outside the database.** Database passwords and API keys are never exported. Three secrets are
+  stored in tables, are application data and are exported with them: `audit_salt` (the per-row salts of the audit
+  chain), `aggregate_noise_key.key` (the key that seeds the noise on suppressed report figures) and
+  `bank_change_request.code_hash` (hashes of one-time confirmation codes). Treat the export with the same care as
+  the database.
+
+The export folder and every file in it are created readable by the user who ran the export only (folders `0700`,
+files `0600`), whatever that user's umask. Keep it that way when you copy it.
 
 Treat an export like a backup: store it encrypted, and keep it no longer than a backup.
 

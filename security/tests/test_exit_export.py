@@ -113,6 +113,25 @@ def test_the_manifest_lists_every_table_with_counts_and_checksums(w, before):
     assert w.login not in m['roles']['names'] or f'create role "{w.login}" nologin' in roles
 
 
+def test_the_export_is_readable_by_its_owner_only(w, tmp_path):
+    """The export holds the whole database, so no file or folder of it is open to the group or to others, even
+    under a permissive umask, and the caller's umask is put back."""
+    import stat
+    old = os.umask(0o022)
+    try:
+        folder, _ = ex.export(w.name, str(tmp_path / 'made' / 'here'))
+        assert os.umask(0o022) == 0o022
+    finally:
+        os.umask(old)
+    paths = [Path(folder)] + sorted(Path(folder).rglob('*'))
+    names = {p.name for p in paths}
+    assert {'dump.sql', 'roles.sql', 'manifest.json', 'parquet', 'public.bank_change_request.parquet', 'public.audit_salt.parquet'} <= names
+    for p in paths:
+        mode = stat.S_IMODE(p.stat().st_mode)
+        assert mode == (0o700 if p.is_dir() else 0o600), (p.name, oct(mode))
+    assert not [p.name for p in paths if p.name.endswith('.tmp')]
+
+
 def test_parquet_holds_the_rows_as_text_with_null_apart_from_empty(w, before):
     import pyarrow.parquet as pq
     folder, m = before

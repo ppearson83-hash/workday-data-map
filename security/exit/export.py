@@ -10,6 +10,8 @@ Writes into <dir>/<db>-<UTC time>/ (a new folder each run):
   parquet/<schema>.<table>.parquet   every table, one file each, every column as text exactly as Postgres prints it
   manifest.json         every table with its group, row count, a checksum of its content and of its Parquet file; the
                         checksums of dump.sql and roles.sql; the audit chain head; the extensions installed; versions
+The folder and every file in it are readable by the user who ran the export only (0700 / 0600): they hold the whole
+database, bank details, special category data and the stored secrets included.
 
 Everything is read in one snapshot (the dump, the tables and the chain head), so the manifest describes exactly what
 the dump holds. No table is left out: the list comes from the catalog, and security/exit/restore_check.py fails if the
@@ -208,10 +210,21 @@ def roles_sql(db, names):
 
 
 def export(source, out_dir, wanted=None):
+    """The export holds the whole database (bank details, special category data, the audit salts), so every folder
+    and file it writes is for the user who runs it only: 0700 folders, 0600 files, whatever the caller's umask."""
+    old_umask = os.umask(0o077)
+    try:
+        return _export(source, out_dir, wanted)
+    finally:
+        os.umask(old_umask)
+
+
+def _export(source, out_dir, wanted=None):
     taken = datetime.now(timezone.utc)
     safe = re.sub(r'[^A-Za-z0-9_.-]', '_', source).lstrip('.') or 'db'
     dest = os.path.abspath(os.path.join(out_dir, f"{safe}-{taken.strftime('%Y%m%dT%H%M%SZ')}"))
-    os.makedirs(os.path.join(dest, 'parquet'))
+    os.makedirs(os.path.join(dest, 'parquet'), mode=0o700)
+    os.chmod(dest, 0o700)
     names = schemas(source, wanted)
     if not names:
         raise ConnError('no application schema to export')
