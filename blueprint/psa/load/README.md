@@ -52,7 +52,8 @@ writing nothing, when:
   last (a missing page, a loop, or a page from another recording that no cursor leads to);
 - a page was saved again with different rows (`put` marks it `recaptured_differs`): record the query again into an
   empty store;
-- the pages of one source were captured more than `--window-hours` apart (default 6);
+- the pages of one source, or the SOAP pages and the reports together, were captured more than `--window-hours`
+  apart (default 6; a page saved again counts at its latest save);
 - a row was cut to fit a live page, or the rows do not add up to Workday's total;
 - the three reports do not come from one bulk run holding all three complete, or ask for different companies or
   end dates. A newer bulk run that holds a PSA report not complete stops the run rather than being skipped: name
@@ -62,8 +63,10 @@ writing nothing, when:
 Rows are put in one order whatever Workday's order or paging (identical rows are kept), so the same reads always
 give byte-identical payloads and the same staging run (`../tests/test_psa_record.py` replays recorded reads made from
 the fixture and gets the fixture's run). The store and `--out` must be under the private store (`/mnt/project-files`;
-`PSA_RECORD_ROOT` adds a root for tests), never inside a repository (SEC-003), and a link left at a payload's path is
-not written through. `--run-by` is a role in lower-case words (`psa lead`), never a personal name. Each run, refused
+`PSA_RECORD_ROOT` adds a root for tests, never a filesystem root or a home folder), never inside a repository (SEC-003), and a link left at a payload's path is
+not written through. `--run-by` is one of the roles `psa lead`, `project owner`, `migration operator`, `finance controller` or `test`,
+never a personal name. A malformed store (a missing part file, a broken call record) is refused like any other
+problem. Each run, refused
 ones too, appends one line to `<store>/psa_recordings.jsonl`: when, who (a role), ok or refused with the reason, the
 recorded calls or bulk run behind each file, the capture window, and each file's row count and sha256; no row
 values. The live reads themselves are logged where they are made (the Worker's tenant call log, the broker's
