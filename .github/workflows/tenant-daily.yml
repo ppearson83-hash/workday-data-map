@@ -3,7 +3,9 @@ name: tenant-daily
 # capture/bulk.py). The output is minimised (timeline/tl.py reduce), sealed to timeline/recipient.pem
 # (timeline/seal.sh) and uploaded as a short-lived artifact. The repository is public, so nothing readable
 # ever leaves the job: the log carries source names and status only, and only the private key in the private
-# store opens the artifact (python3 timeline/tl.py ingest). To snapshot more often, add cron lines below.
+# store opens the artifact (python3 timeline/tl.py ingest). TH-031: the hourly run (cron line two, or the input)
+# reads only the sources marked "frequency": "hourly" in timeline/requests/daily.json (sign-ons, integration and
+# business process events) over a 2-hour window.
 # CONN-002 step 3: once the owner sets the repository variables BROKER_READ_CONNECTION and BROKER_READ_PIN (a
 # service-account connection on /connections and its tenant pin, both public values), the run moves to
 # snapshot-broker: environment tenant-read, no secret, every Workday read made by the read broker on the Worker
@@ -12,12 +14,23 @@ name: tenant-daily
 on:
   schedule:
     - cron: '17 5 * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
+    inputs:
+      frequency:
+        description: daily (every source) or hourly (fast-moving sources only)
+        type: choice
+        options: [daily, hourly]
+        default: daily
 permissions:
   contents: read
 concurrency:
-  group: tenant-daily
+  # Hourly and daily runs queue separately: GitHub drops a pending run when a newer one queues in the same group,
+  # so a slow hourly run must never cost the day's snapshot.
+  group: tenant-daily-${{ inputs.frequency || (github.event.schedule == '47 * * * *' && 'hourly') || 'daily' }}
   cancel-in-progress: false
+env:
+  FREQUENCY: ${{ inputs.frequency || (github.event.schedule == '47 * * * *' && 'hourly') || 'daily' }}
 jobs:
   snapshot:
     # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secrets.
@@ -38,7 +51,7 @@ jobs:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
         run: python3 .github/scripts/mask_settings.py
       - name: Window
-        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json
+        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json --frequency "$FREQUENCY"
       - name: Capture
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
@@ -64,7 +77,7 @@ jobs:
       - name: Tenant Atlas history
         # AI-040: counts per source (rows, fields, API calls; no record, no value) go to the Tenant Atlas history store,
         # signed with ATLAS_INGEST_KEY. Skipped until that secret is set; prints only how many points were stored.
-        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' && env.FREQUENCY == 'daily' }}
         continue-on-error: true
         env:
           ATLAS_INGEST_KEY: ${{ secrets.ATLAS_INGEST_KEY }}
@@ -101,7 +114,7 @@ jobs:
         env:
           CONNECTION: ${{ vars.BROKER_READ_CONNECTION }}
           PIN: ${{ vars.BROKER_READ_PIN }}
-        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json --connection "$CONNECTION" --pin "$PIN"
+        run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json --frequency "$FREQUENCY" --connection "$CONNECTION" --pin "$PIN"
       - name: Capture through the broker
         env:
           CAPTURE_BUDGET_MIN: '40'
@@ -118,7 +131,7 @@ jobs:
         if: always()
         run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap --more raw2 --expanded request2.json
       - name: Tenant Atlas history
-        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('snap/manifest.json') != '' && env.FREQUENCY == 'daily' }}
         continue-on-error: true
         env:
           RUN_LABEL: run${{ github.run_id }}

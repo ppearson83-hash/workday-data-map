@@ -17,8 +17,10 @@ PLAIN = re.compile(r'[A-Za-z0-9_-]{1,64}')
 
 
 def _tenantbuild(req):
-    if req.get('command') not in {'discover', 'plan', 'apply'}:
-        raise ValueError('the request must be a JSON object with command discover, plan or apply')
+    if req.get('command') not in {'discover', 'plan', 'apply', 'dryrun'}:
+        raise ValueError('the request must be a JSON object with command discover, plan, apply or dryrun')
+    if req.get('command') == 'dryrun' and (req.get('apply') or not re.fullmatch(r'[a-z][a-z_-]{0,40}', str(req.get('solution', '')))):
+        raise ValueError('a dryrun names a solution folder and never applies')
     if not re.fullmatch(r'[0-9a-f]{12}', str(req.get('tenant', ''))):
         raise ValueError('the request needs the tenant fingerprint (12 hex characters)')
     _items(req, required=False)

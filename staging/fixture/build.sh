@@ -4,7 +4,8 @@
 #   core + hr + psa   one database: core seed, the HR schema (no seed yet), the PSA migrations and seed, then extra.sql
 #                     (dates of birth and role assignments for everyone both seeds made)
 #   finance           a second database "<db>_finance" made here: its seed brings its own company and cost centres,
-#                     which clash with the core seed, so it loads on an empty core as blueprint/finance/tests do
+#                     which clash with the core seed, so it loads on an empty core as blueprint/finance/tests do;
+#                     then staging/fixture/finance_extra.sql posts three journals (FAB-004)
 #   staging/fixture/build.sh <out_dir> -d <empty_db>     psql connection via PGHOST/PGPORT/PGUSER/PGPASSWORD
 # The fixture is generated, never committed: CI builds it, adapters' tests read it, deploys upload it.
 set -euo pipefail
@@ -24,6 +25,7 @@ blueprint/psa/seed.sh "$@" >/dev/null
 "${PSQL[@]}" "$@" -c "drop database if exists \"$FIN_DB\"" -c "create database \"$FIN_DB\""
 blueprint/core/migrate.sh "$@" -d "$FIN_DB" >/dev/null
 "${PSQL[@]}" "$@" -d "$FIN_DB" -c "set client_min_messages = warning" -f blueprint/finance/schema.sql -f blueprint/finance/seed/seed.sql
+"${PSQL[@]}" "$@" -d "$FIN_DB" -f staging/fixture/finance_extra.sql
 rm -rf "$OUT"
 W=(python3 -m staging.writer --run-id demo-seed --out "$OUT" --as-of 2026-12-01 --pin-after 2026-01-01T00:00:00Z)
 "${W[@]}" --schema core --source synthetic:blueprint/core/seed/seed.sql "$@"

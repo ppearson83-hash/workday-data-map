@@ -1,0 +1,15 @@
+/// Runs projects: directory and staffing only, never pay, bank, ids or health. Classes it can see: internal, public. Generated from the core access model.
+role project_manager
+	modelPermission: read
+
+	tablePermission psa_dim_project = [project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = "project_manager" )
+
+	tablePermission psa_dim_worker
+		metadataPermission: none
+
+	tablePermission psa_fact_hours = [project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = "project_manager" )
+		columnPermission cost_amount = none
+
+	tablePermission psa_sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "project_manager"
+
+	annotation ClassesVisible = internal,public

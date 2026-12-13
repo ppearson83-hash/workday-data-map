@@ -8,6 +8,9 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import { readFileSync } from 'node:fs';
+import { answer, rerun, saveQuestion } from '../../ask/answer.mjs';
+import { pgDb } from '../../ask/pg_db.mjs';
 
 const PORT = Number(process.env.LEAVE_PORT || 4100);
 const HOST = process.env.LEAVE_HOST || '127.0.0.1';
@@ -15,6 +18,11 @@ const SECRET = crypto.randomBytes(32);         // sessions end when the server r
 const pool = new pg.Pool({ connectionString: process.env.LEAVE_DATABASE_URL, max: 5 });
 pg.types.setTypeParser(1082, (v) => v);         // date stays YYYY-MM-DD
 pg.types.setTypeParser(1700, (v) => Number(v)); // numeric
+const askDb = pgDb(pool);                      // AI-009: the question tool on the same pool, as the signed-in person
+const LIBRARY = JSON.parse(readFileSync(new URL('../../ask/library.json', import.meta.url), 'utf8')).questions;
+const ASKING = new Set();                       // person ids with a question running (one at a time)
+const NOT_ASK = Symbol('not an ask route');
+const MY_SAVED = new Map();                     // person id -> saved questions; kept until the server restarts, like sessions
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sign = (v) => `${v}.${crypto.createHmac('sha256', SECRET).update(v).digest('base64url')}`;
@@ -73,7 +81,7 @@ ul.diff{margin:6px 0;padding-left:18px}.panel{border:1px solid var(--line);borde
 
 function page(title, me, body) {
   const nav = me
-    ? `<nav><a href="/me">Me</a><a href="/leave">My leave</a><a href="/reports/headcount">Headcount</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
+    ? `<nav><a href="/me">Me</a><a href="/leave">My leave</a><a href="/reports/headcount">Headcount</a><a href="/ask">Ask</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
        <span class="mut">${esc(me.name)}</span><form class="inline" method="post" action="/sign-out"><button class="ghost" type="submit">Sign out</button></form></nav>`
     : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -109,6 +117,34 @@ function headcountPage(me, r) {
 <p class="mut">Open positions are today's, by supervisory org only (a position has no company or cost center).</p>
 <h2>Definitions</h2><dl>${r.metrics.map((m) => `<dt>${esc(m.name)}</dt><dd>${esc(m.definition)} <code>${esc(m.formula)}</code> from <code>${esc(m.source)}</code></dd>`).join('')}</dl>
 <p><a href="/reports/metrics">All definitions</a> · <a href="/reorg">Reorganisation scenarios</a></p>`);
+}
+// AI-009: ask a people question. Every answer shows the SQL that ran, the views with their column comments, the
+// metric definitions, the data date and how many rows the person can see; saved questions rerun with no model call.
+function askPage(me, { a = null, question = '', sql = '', mine = [], saved = '' } = {}) {
+  const lib = LIBRARY.map((q) => `<li><a href="/ask?saved=${esc(q.id)}">${esc(q.question)}</a></li>`).join('');
+  const own = mine.map((q, i) => `<li><a href="/ask?mine=${i}">${esc(q.question)}</a></li>`).join('');
+  let out = '';
+  if (a) {
+    const head = a.status === 'answered' ? `<p data-testid="ask-status">Answered. Data as of <b data-testid="ask-data-date">${esc(a.data_date ?? 'no dated rows')}</b>.</p>`
+      : `<div class="msg err" role="alert" data-testid="ask-status">${esc(a.reason)}</div>`;
+    const cols = a.columns ?? [];
+    const table = a.status === 'answered' && a.rows.length ? `<div class="card" style="overflow-x:auto"><table data-testid="ask-rows"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+<tbody>${a.rows.slice(0, 100).map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c] instanceof Date ? r[c].toISOString().slice(0, 10) : r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>${a.rows.length > 100 ? `<p class="mut">First 100 of ${a.rows.length} rows.</p>` : ''}</div>` : '';
+    const notes = (a.notes ?? []).map((n) => `<li>${esc(n)}</li>`).join('');
+    const views = (a.views ?? []).map((v) => `<details><summary><code>${esc(v.name)}</code> ${esc(v.comment ?? '')}</summary><ul>${v.columns.map((c) => `<li><code>${esc(c.name)}</code> ${esc(c.comment ?? '')}</li>`).join('')}</ul></details>`).join('');
+    const metrics = (a.metrics ?? []).map((m) => `<dt>${esc(m.name)}</dt><dd>${esc(m.definition)} <code>${esc(m.formula)}</code></dd>`).join('');
+    const save = a.status === 'answered' && !saved ? `<form method="post" action="/ask/save"><input type="hidden" name="question" value="${esc(a.question)}"><input type="hidden" name="sql" value="${esc(a.sql)}"><button class="ghost" type="submit">Save this question</button></form>` : '';
+    out = `<h2>${esc(a.question)}</h2>${head}${table}${notes ? `<ul data-testid="ask-notes">${notes}</ul>` : ''}
+${a.sql ? `<h2>The SQL that ran</h2><pre class="card" style="white-space:pre-wrap" data-testid="ask-sql">${esc(a.sql)}</pre>` : ''}
+${views ? `<h2>Views read</h2><div class="card" data-testid="ask-views">${views}</div>` : ''}${metrics ? `<h2>Definitions</h2><dl>${metrics}</dl>` : ''}${save}`;
+  }
+  return page('Ask', me, `<h1>Ask about people</h1>
+<p class="mut">Answers come from the people analytics views, run as you: you see only the rows your access shows. Policy questions are not covered yet.</p>
+<form class="card" method="post" action="/ask"><label for="question">Question</label><input id="question" name="question" maxlength="500" value="${esc(question)}" required>
+<label for="sql">SQL (optional; no model is switched on here, so write the SQL or pick a saved question)</label><textarea id="sql" name="sql" rows="3" maxlength="4000">${esc(sql)}</textarea>
+<button type="submit">Ask</button></form>
+${out}
+<h2>Saved questions</h2><ul data-testid="ask-library">${lib}</ul>${own ? `<h2>Yours</h2><ul data-testid="ask-mine">${own}</ul>` : ''}`);
 }
 function metricsPage(me, metrics) {
   return page('Metric definitions', me, `<h1>Metric definitions</h1><div class="card" style="overflow-x:auto"><table><thead><tr><th scope="col">Measure</th><th scope="col">Definition</th><th scope="col">Formula</th><th scope="col">Source</th><th scope="col">Unit</th></tr></thead><tbody>
@@ -344,9 +380,9 @@ async function inboxData(personId) {
     (await c.query(INBOX_SQL)).rows, (await c.query(DELEG_SQL)).rows]);
 }
 
-async function readBody(req) {
+async function readBody(req, limit = 10_000) {
   let s = '';
-  for await (const chunk of req) { s += chunk; if (s.length > 10_000) throw new Error('body too large'); }
+  for await (const chunk of req) { s += chunk; if (s.length > limit) throw Object.assign(new Error('body too large'), { tooLarge: true }); }
   return Object.fromEntries(new URLSearchParams(s));
 }
 async function readJson(req) {
@@ -355,7 +391,9 @@ async function readJson(req) {
   return JSON.parse(s || '{}');
 }
 const sendJson = (res, status, obj) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-const send = (res, status, html, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(html); };
+// No page here runs script or loads anything from elsewhere, so the policy allows inline styles and same-site forms only.
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const send = (res, status, html, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP, ...headers }); res.end(html); };
 const redirect = (res, to, headers = {}) => { res.writeHead(303, { location: to, ...headers }); res.end(); };
 const sessionCookie = (v, maxAge) => `leave_session=${encodeURIComponent(v)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 
@@ -495,6 +533,57 @@ async function handle(req, res) {
     if (p === '/reports/metrics') return send(res, 200, metricsPage(r.me, r.metrics));
     if (p === '/reports/headcount.json') { const { me, ...rest } = r; return sendJson(res, 200, rest); }
     return send(res, 200, headcountPage(r.me, r));
+  }
+
+  // AI-009: GET /ask (saved=<id> or mine=<n> reruns a saved question), POST /ask (form), POST /ask/save, and
+  // POST /ask.json {question, sql?, saved?} for tools. The SQL runs as the signed-in person (sub = their id, run.sh).
+  if (p === '/ask' || p === '/ask/save' || p === '/ask.json') {
+    // One question in flight per person, so one person's slow questions cannot hold the pool everyone else uses.
+    if (ASKING.has(personId)) return p === '/ask.json' ? sendJson(res, 429, { error: 'one question at a time' })
+      : send(res, 429, 'One question at a time: wait for your last question to finish.');
+    ASKING.add(personId);
+    let done;
+    try { done = await askRoute(); } finally { ASKING.delete(personId); }
+    if (done !== NOT_ASK) return done;
+  }
+  async function askRoute() {
+    const mine = MY_SAVED.get(personId) ?? [];
+    const meOf = () => asPerson(personId, async (c) => (await c.query('select leave_me() as me')).rows[0].me);
+    const ask = async ({ question = '', sql = '', saved = '' }) => {
+      if (saved) {
+        const lib = LIBRARY.find((q) => q.id === saved);
+        return lib ? rerun(askDb, personId, lib, { sub: personId }) : { status: 'out_of_scope', question, reason: 'There is no saved question with that name.' };
+      }
+      return answer(askDb, { person_id: personId, sub: personId, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
+    };
+    if (p === '/ask.json' && req.method === 'POST') {
+      if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
+      let body; try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'the body is not JSON' }); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { error: 'send a JSON object' });
+      if (!body.saved && !String(body.question || '').trim()) return sendJson(res, 400, { error: 'ask a question' });
+      return sendJson(res, 200, await ask({ question: body.question, sql: body.sql, saved: body.saved }));
+    }
+    if (p === '/ask' && req.method === 'GET') {
+      const saved = url.searchParams.get('saved'), n = url.searchParams.get('mine');
+      const pick = saved ? LIBRARY.find((q) => q.id === saved) : (n != null && /^\d+$/.test(n) ? mine[Number(n)] : null);
+      const a = pick ? await rerun(askDb, personId, pick, { sub: personId }) : null;
+      return send(res, 200, askPage(await meOf(), { a, mine, saved: pick ? 'yes' : '' }));
+    }
+    if (p === '/ask' && req.method === 'POST') {
+      const f = await readBody(req);
+      if (!String(f.question || '').trim()) return send(res, 400, askPage(await meOf(), { mine }));
+      const a = await ask(f);
+      return send(res, 200, askPage(await meOf(), { a, question: f.question, sql: f.sql || '', mine }));
+    }
+    if (p === '/ask/save' && req.method === 'POST') {
+      let f;
+      try { f = await readBody(req, 40_000); } catch (e) { if (e.tooLarge) return send(res, 413, 'That question and its SQL are too long to save.'); throw e; }
+      const a = await ask({ question: f.question, sql: f.sql });
+      if (a.status !== 'answered') return send(res, 422, askPage(await meOf(), { a, question: f.question, sql: f.sql || '', mine }));
+      MY_SAVED.set(personId, [...mine, saveQuestion(a, { person_id: personId })].slice(-20));
+      return redirect(res, `/ask?mine=${Math.min(mine.length, 19)}`);
+    }
+    return NOT_ASK;   // another method on these paths: fall through to the rest of the app, as before
   }
 
   // HR-014: reorganisation scenarios and their before and after.

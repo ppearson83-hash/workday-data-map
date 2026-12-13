@@ -1,5 +1,5 @@
 name: tenant-build
-# TB-002, SEC-032 stage 2 of 2: run one Tenant Build request (discover, plan or apply) against the demo tenant.
+# TB-002, SEC-032 stage 2 of 2: run one Tenant Build request (discover, plan, apply, or an industry solution dryrun) against the demo tenant.
 # A push that adds tenantbuild/requests/NNNN-*.json on a branch runs tenant-build-request.yml (no secrets), which hands
 # the request file over. This stage is a workflow_run, so GitHub always runs it from main's copy of this file, and it
 # checks out main: the client, the write list (ops.json), demo_tenants and the SEC-002 rules all come from main. Only

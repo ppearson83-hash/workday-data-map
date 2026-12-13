@@ -281,6 +281,11 @@ def test_tenant_daily_runs_exactly_one_job_and_the_broker_one_holds_no_secret():
         assert '${{' not in step.get('run', ''), step   # values arrive as env only
     runs = '\n'.join(s.get('run', '') for s in brk['steps'])
     assert '--connection "$CONNECTION" --pin "$PIN"' in runs and '--oidc' in runs
+    # TH-031: the broker job reads the same window as the legacy job, hourly or daily, and pushes history daily only
+    assert '--frequency "$FREQUENCY"' in runs
+    for job in (legacy, brk):
+        atlas = [st for st in job['steps'] if st.get('name') == 'Tenant Atlas history']
+        assert len(atlas) == 1 and "env.FREQUENCY == 'daily'" in atlas[0]['if'], job
     assert runs.count('capture/bulk.py') == 2 and runs.count('> /dev/null') == 2   # rows never reach the public log
 
 
@@ -288,10 +293,10 @@ def test_the_daily_request_carries_the_connection_and_pin_into_both_passes(tmp_p
     import datetime as dt
     tmpl = {'window_hours': 26, 'items': [{'name': 'a', 'query': 'SELECT x FROM y'},
                                          {'name': 'acc', 'per_account': True, 'query': 'SELECT x FROM z WHERE a = {account_id}'}]}
-    req = tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), tl.broker_fields(CONN, PIN))
+    req = tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), broker=tl.broker_fields(CONN, PIN))
     assert req['connection'] == CONN and req['pin'] == PIN
     assert type(bulk.client_for(req, env={})) is bulk.BrokerClient
-    assert 'connection' not in tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), tl.broker_fields(None, None))
+    assert 'connection' not in tl.prepare(tmpl, dt.datetime(2026, 12, 13, tzinfo=dt.timezone.utc), broker=tl.broker_fields(None, None))
     for bad in ((CONN, None), (None, PIN), ('c_x', PIN), (CONN, 'demo_t1')):
         with pytest.raises(SystemExit):
             tl.broker_fields(*bad)

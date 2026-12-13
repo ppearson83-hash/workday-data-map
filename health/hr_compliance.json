@@ -1,0 +1,10 @@
+{
+ "_comment": "TH-008: the full HR compliance pack (health/people_compliance.py PACK). It runs only when enabled is true, and enabled may be true only while the privacy gates pass: tests/test_health_people_compliance.py runs every gate's tests and fails if the pack is enabled while one fails. Set enabled to false to switch the pack off; the TH-019 slice keeps running, as it needs neither gate.",
+ "enabled": true,
+ "gates": [
+  {"row": "ASM-003", "what": "privacy controls for pay equity and special-category checks", "tests": ["tests/test_privacy_controls.py"]},
+  {"row": "ASM-019", "what": "every check has an output level and person-level lists stay restricted",
+   "tests": ["tests/test_assessment.py::test_no_ids_or_pay_above_restricted", "tests/test_assessment.py::test_bad_output_level_is_refused",
+             "tests/test_assessment.py::test_obvious_leak_shapes_are_refused_at_every_level"]}
+ ]
+}
