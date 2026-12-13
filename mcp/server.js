@@ -253,7 +253,7 @@ function describeTable(m, a) {
   else if (section === 'domains') rows = (m.idx.domByTable.get(t.id) || []).map(d => ({ ...d }));
   else rows = m.B.operations.filter(o => o.tables.includes(t.id)).map(o => ({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, segment: o.segment, verb: o.verb, object: o.object, read_only: o.read_only, link: o.table_match || 'name_match', source: o.table_match_source || 'inferred', confidence: o.table_match_confidence || 'low', op_source: o.source, evidence_grade: catalogLinkGrade(o) }));
   if (a.min_grade && section !== 'operations') throw new ToolError('min_grade applies to section=operations only.');
-  if (section === 'operations') rows = byGrade(rows, a.min_grade);
+  if (section === 'operations') { rows = byGrade(rows, a.min_grade); subject.min_grade = a.min_grade; }
   return { subject, rows };
 }
 
@@ -283,22 +283,25 @@ function listOps(m, a) {
     return { id: c.op_id, op_id: c.op_id, catalog_name: o?.catalog_name ?? null, kb: c.kb, segment: o?.segment ?? null, verb: o?.verb ?? null, read_only: o ? o.read_only : null,
       link, link_source: c.hops.bp_to_op || 'inferred', op_confidence: c.op_confidence, evidence_grade: c.evidence_grade, source: o ? (c.hops.bp_to_op && c.hops.bp_to_op !== 'inferred' ? c.hops.bp_to_op : 'inferred') : 'inferred' };
   };
+  // One row per operation: when an operation is reached by several links, keep the best-graded one (first on a tie).
+  const best = new Map();
+  const keep = r => { const k = opKey(r.op_id || r.id), cur = best.get(k); if (!cur || gradeRank(r.evidence_grade) < gradeRank(cur.evidence_grade)) best.set(k, r); };
   if (tb) {
     subject = { as: 'table', table_id: tb.id };
-    const seen = new Set();
-    for (const o of m.B.operations) if (o.tables.includes(tb.id)) { seen.add(opKey(o.id)); rows.push({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: o.table_match || 'name_match', link_source: o.table_match_source || 'inferred', evidence_grade: catalogLinkGrade(o), source: o.table_match_source || 'inferred' }); }
+    for (const o of m.B.operations) if (o.tables.includes(tb.id)) keep({ id: o.id, op_id: o.op_id, catalog_name: o.catalog_name, kb: null, segment: o.segment, verb: o.verb, read_only: o.read_only, link: o.table_match || 'name_match', link_source: o.table_match_source || 'inferred', evidence_grade: catalogLinkGrade(o), source: o.table_match_source || 'inferred' });
     for (const c of m.idx.chainByTable.get(tb.id) || []) {
-      if (!c.op_id || seen.has(opKey(c.op_id))) continue; seen.add(opKey(c.op_id));
-      rows.push({ ...fromChain(c, `kb_chain:${c.kb}/${c.bp_id}`), link_source: 'inferred', source: 'inferred' });
+      if (!c.op_id) continue;
+      // Through a knowledge base the table reaches the operation over two hops (table -> process -> operation): the link is
+      // documented only when both are.
+      const t2b = c.hops.table_to_bp, b2o = c.hops.bp_to_op;
+      const via = !t2b || t2b === 'inferred' || !b2o || b2o === 'inferred' ? 'inferred' : b2o;
+      keep({ ...fromChain(c, `kb_chain:${c.kb}/${c.bp_id}`), link_source: via, source: m.idx.opByKey.get(opKey(c.op_id)) ? via : 'inferred' });
     }
   } else if (bp) {
     subject = { as: 'business_process', bp_id: bp.bp_id, name: bp.name, input_alias: bp.alias || undefined };
-    const seen = new Set();
-    for (const c of m.B.chain) if (c.bp_id === bp.bp_id) {
-      if (!c.op_id || seen.has(opKey(c.op_id))) continue; seen.add(opKey(c.op_id));
-      rows.push(fromChain(c, 'kb_chain'));
-    }
+    for (const c of m.B.chain) if (c.bp_id === bp.bp_id && c.op_id) keep(fromChain(c, 'kb_chain'));
   } else throw new ToolError(`"${s}" is not a table id or business process. Did you mean: ${suggest(m, s).join(', ') || 'nothing close'}?`);
+  rows = [...best.values()];
   if (typeof a.read_only === 'boolean') rows = rows.filter(r => r.read_only === a.read_only);
   rows.sort((x, y) => x.id.localeCompare(y.id));
   return { subject: { ...subject, min_grade: a.min_grade }, rows: byGrade(rows, a.min_grade) };

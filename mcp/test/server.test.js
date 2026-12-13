@@ -495,6 +495,17 @@ test('AI-018: list_operations_for and describe_table operations filter and sort 
     const row = pageAll('describe_table', { table: t, section: 'operations' }).find(r => r.id === o.id);
     assert.ok(row && row.evidence_grade !== 'A' && row.evidence_grade !== 'B', `${o.id} name match graded ${row?.evidence_grade}`);
   }
+  // Each operation carries the best grade any of its links has (catalog link or knowledge base chain).
+  for (const [args, cands] of [[{ target: 'ad_hoc_payment' }, op => [...m.B.operations.filter(o => o.tables.includes('ad_hoc_payment') && o.id === op), ...(m.idx.chainByTable.get('ad_hoc_payment') || []).filter(c => c.op_id === op)]],
+                               [{ target: 'customer_overpayment_event' }, op => m.B.chain.filter(c => c.bp_id === 'customer_overpayment_event' && c.op_id === op)]]) {
+    const rows = pageAll('list_operations_for', args);
+    assert.equal(new Set(rows.map(r => r.op_id || r.id)).size, rows.length, 'one row per operation');
+    for (const r of rows) {
+      const grades = cands(r.op_id || r.id).map(x => x.evidence_grade || gradeFromHops({ table: 'catalog', bp_to_op: x.table_match_source || 'inferred', op: x.source }));
+      if (grades.length) assert.equal(r.evidence_grade, grades.sort()[0], `${args.target} ${r.id}: best grade`);
+      if (r.evidence_grade === 'A') assert.notEqual(r.source, 'inferred', `${r.id}: grade A row says source inferred`);
+    }
+  }
   const err = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker', min_grade: 'A' } } });
   assert.equal(err.result.isError, true);
 });
