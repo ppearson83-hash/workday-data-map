@@ -6,6 +6,8 @@ Without --source it compares every string (and every sentence in it) against pip
 which holds SHA-256 digests only, so CI can run it with no Workday text in the repository. With the private
 export it also looks for each description as a plain substring. Exit 1 on any hit.
 Default paths: everything pipeline/publish.json publishes plus the files the Worker and functions bundle (BUNDLED).
+--tracked scans every file git tracks instead (MAP-033: the knowledge base snapshots and any other file in the public
+repository), minus the reviewed exceptions in ALLOWED.
 """
 import gzip
 import json
@@ -39,6 +41,36 @@ def published_paths():
     for pat in BUNDLED:
         out.update(ROOT.glob(pat))
     return sorted(p for p in out if p.is_file())
+
+
+# MAP-033: every tracked file is scanned, not only what the site publishes. Binary formats are skipped.
+BINARY = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".pdf", ".zip", ".xlsx", ".wasm", ".ttf",
+          ".otf", ".db", ".sqlite", ".pem", ".enc", ".age")
+# Matches that are not catalog text: (file, normalised phrase digest) -> why. Keep this list short and reviewed.
+ALLOWED = {
+    ("kb/snapshot/finance/apis/operations.csv", "0eacf01b76b4a44875eef4fcc0e3cbed3ec8c9249bd9e1568b8c66277d7a383c"):
+        "Workday's public API directory description of Get_Miscellaneous_Payment_Requests (S-API-DIR) shares an "
+        "8-word phrase with a catalog column description; it is not copied from the catalog",
+    ("kb/snapshot/finance/apis/op_fields.csv", "62bc9e36a266b75cf1f73ddb101936e7baad17fdbdb8dafe06e898f1bc68f592"):
+        "a web service field path (Default_Payment_Type_for_Ad_Hoc_Payments_Reference) reads, once split into words, "
+        "like a short catalog description; it is an operation's field name, which stays public as a fact",
+}
+
+
+def tracked_paths():
+    """Every file git tracks in the repository (MAP-033), minus binary formats. Falls back to the published paths
+    plus kb/snapshot when git is not available."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode()
+        names = [n for n in out.split("\0") if n]
+    except (OSError, subprocess.CalledProcessError):
+        return sorted(set(published_paths()) | {p for p in (ROOT / "kb/snapshot").rglob("*") if p.is_file()})
+    return sorted(p for p in (ROOT / n for n in names) if p.is_file() and not p.name.lower().endswith(BINARY))
+
+
+def without_allowed(hits):
+    return [(f, s) for f, s in hits if (f, summaries.digest(s)) not in ALLOWED]
 
 
 def _walk(v):
@@ -98,13 +130,15 @@ def scan(paths, hashes, originals=None, names=frozenset()):
 
 
 def main(argv):
-    src = None
+    src, tracked = None, False
+    if argv[:1] == ["--tracked"]:
+        tracked, argv = True, argv[1:]
     if argv[:1] == ["--source"]:
         src, argv = Path(argv[1]), argv[2:]
-    paths = [Path(a).resolve() for a in argv] or published_paths()
+    paths = [Path(a).resolve() for a in argv] or (tracked_paths() if tracked else published_paths())
     originals = summaries.read_originals(src) if src else None
     names = summaries.catalog_names(src) if src else frozenset()
-    hits = scan(paths, summaries.load_hashes(), originals, names)
+    hits = without_allowed(scan(paths, summaries.load_hashes(), originals, names))
     by_file = {}
     for f, s in hits:
         by_file.setdefault(f, []).append(s)
