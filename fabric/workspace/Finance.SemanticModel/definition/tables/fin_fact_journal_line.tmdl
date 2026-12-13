@@ -84,6 +84,16 @@ table fin_fact_journal_line
 
 		annotation SensitivityClass = internal
 
+	/// Org unit of the line's cost centre (its cost_center dimension value) Class: internal. Source: finance.dimension_value.org_unit_id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 590775ee-2ec4-5dff-8f9b-6e9f95a3b816
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = internal
+
 	/// Transaction currency. Class: internal. Source: finance.journal_line.currency.
 	column currency
 		dataType: string

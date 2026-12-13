@@ -68,7 +68,7 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 
     def json_text(m):   # {{json_text(col, key)}}: one key of a JSON text column, as text
         col, key = [x.strip() for x in m.group(1).rsplit(',', 1)]
-        if not re.fullmatch(r'[a-z_]+', key):
+        if not re.fullmatch(r'[a-z_][a-z0-9_]*', key):
             raise SystemExit(f'json_text key {key!r} must be a plain name')
         return (f"get_json_object({col}, '$.{key}')" if dialect == 'spark' else f"json_extract_string({col}, '$.{key}')")
     sql = re.sub(r'\{\{json_text\((.*?)\)\}\}', json_text, sql)
@@ -102,15 +102,16 @@ MODELS = [
     {'name': 'Finance', 'gold': 'gold/finance', 'spec': 'model/finance', 'out': 'out/finance', 'roles': 'finance',
      'reads': {'internal'}, 'key': 'company_id', 'scope': 'fin_sec_scope', 'row_tables': None,
      'shared': {'fin_dim_ledger_account'}, 'needs_schema': 'finance',
-     # FAB-011: a cost-centre grant (fin_sec_scope row with a cost_center) shows that centre's journal lines and the
-     # company's dimension rows, never the trial balance, which is not kept by cost centre. A company grant (no
-     # cost_center) shows everything of the company. Other tables take the role's default company filter.
+     # FAB-011: a company grant (fin_sec_scope row without cost_center_id) shows everything of the company. A
+     # cost-centre grant shows only what is listed here: that centre's journal lines and the company's dimension rows.
+     # Every other table ('*', the trial balance and any future fact) needs a company grant: deny by default.
      'filters': {
-         'fin_fact_trial_balance': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who}, '
-                                   'ISBLANK ( {scope}[cost_center] ) )',
+         '*': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who}, ISBLANK ( {scope}[cost_center_id] ) )',
+         'fin_dim_company': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who} )',
+         'fin_dim_fiscal_period': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who} )',
          'fin_fact_journal_line': '[company_id] IN CALCULATETABLE ( VALUES ( {scope}[company_id] ), {who}, '
-                                  'ISBLANK ( {scope}[cost_center] ) ) || CONTAINS ( CALCULATETABLE ( {scope}, {who} ), '
-                                  '{scope}[company_id], [company_id], {scope}[cost_center], [cost_center] )'},
+                                  'ISBLANK ( {scope}[cost_center_id] ) ) || CONTAINS ( CALCULATETABLE ( {scope}, {who} ), '
+                                  '{scope}[company_id], [company_id], {scope}[cost_center_id], [cost_center_id] )'},
      'description': 'Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), '
                     'with roles from the core access model and rows by company (FAB-004).'},
     {'name': 'PSA', 'gold': 'gold/psa', 'spec': 'model/psa', 'out': 'out/psa', 'roles': 'psa',
@@ -297,6 +298,9 @@ def plan_model(con, m, reg):
     scope, key = m['scope'], m['key']
     row_tables = m['row_tables'] or [t for t, tb in tables.items()
                                      if t != scope and key in [c['name'] for c in tb['columns']]]
+    for t in m.get('filters', {}):
+        if t != '*' and t not in row_tables:
+            errors.append(f'model {m["name"]}: filters names {t}, which is not one of its filtered tables')
     if m['row_tables'] is None:
         for t in tables:
             if t != scope and t not in row_tables and t not in m.get('shared', set()):
@@ -331,8 +335,9 @@ def plan_model(con, m, reg):
         if m['roles'] != 'all':
             role['row_tables'] = [t for t in row_tables if t not in hidden_tables]
             who = (f'{scope}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {scope}[role_code] = "{code}"')
-            role['table_filters'] = {t: m['filters'][t].format(scope=scope, who=who)
-                                     for t in role['row_tables'] if t in m.get('filters', {})}
+            fl = m.get('filters', {})
+            role['table_filters'] = {t: fl.get(t, fl['*']).format(scope=scope, who=who)
+                                     for t in role['row_tables'] if fl}
         roles.append(role)
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
@@ -418,7 +423,8 @@ GOLD = %(gold)s
 gold_rows = {}
 for name, sql, needs in GOLD:
     if needs and needs not in manifest["schemas"]:
-        continue   # a run without that area skips that model's gold tables; the other models still load
+        # never leave an earlier run's tables (and its row scope) behind: every model needs its area in the run
+        raise ValueError(f"the staging run has no {needs} schema, which the {name} gold table needs")
     df = spark.sql(sql.replace("{{as_of}}", f"date '{manifest['as_of']}'"))
     df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(name)
     gold_rows[name] = spark.table(name).count()

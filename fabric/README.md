@@ -115,14 +115,15 @@ Security, generated from the core access model like Workforce:
   the build refuses any other table without `company_id`, and refuses a Finance model with no roles (Power BI would
   show every row).
 - **Cost centres (FAB-011)**: a grant on a cost-centre org unit (`org`), or on a unit with cost centres below it
-  (`org_subtree`), adds a `fin_sec_scope` row with that `cost_center` code. Such a row shows only the journal lines
-  whose `cost_center` dimension matches, in that company, plus the company's dimension rows; never the trial balance,
-  which is not kept by cost centre. A company row shows everything of the company. Projects: the PSA model's rows
+  (`org_subtree`), adds a `fin_sec_scope` row with that `cost_center_id` (the org unit). Such a row shows only the
+  journal lines whose cost_center dimension value points at that org unit (matched through `dimension_value.org_unit_id`,
+  never by code), in that company, plus the company's dimension rows. Every other table, the trial balance and any
+  future fact included, needs a whole-company grant: the `'*'` filter in `MODELS` denies cost-centre rows by default. A company row shows everything of the company. Projects: the PSA model's rows
   follow who runs the project (FAB-005).
 - **The one rule not from `role_class_grant`**: core grants classes of person data; finance tables are business data
   (`internal`), so a finance-area role reads them (`MODELS[...]['reads']` in `build.py`). For Security review.
-- **Every run needs core**; a run without `finance` skips the Finance gold tables in the notebook and still loads
-  Workforce.
+- **Every run needs every area**: the notebook stops if a model's area (finance, psa) is missing from the run, so an
+  earlier run's tables and row scope are never left behind.
 - The staging fixture adds the finance seed's company to core (same id, as in one database), three journals, an
   invoice approver over that company and a revenue accountant over an empty company, who sees no company's rows.
 
@@ -138,8 +139,11 @@ hours equal the approved time entries person by person and month.
   from it. `billing_admin` holds no grant and no project scope, so it sees no PSA table.
 - **Rows**: `psa_dim_project` and `psa_fact_hours` are filtered to `psa_sec_scope`, which mirrors `runs_project` in PSA
   migration 0010: the project's manager, a resource manager (every project) and a holder of the core
-  `project_manager` role whose scope reaches the project's org. The name list `psa_dim_worker` is the one shared table:
-  the directory view core gives anyone signed in.
+  `project_manager` role whose scope reaches the project's org. Every PSA row sits under the `project_manager` Power
+  BI role, so its Entra group (FAB-007) must hold project managers named on projects and resource managers too, not
+  only holders of the core role. The name list `psa_dim_worker` is the one shared table: names are class `internal`,
+  which core's implicit `all_staff` role reads for everyone. Fabric roles do not merge implicit roles, so
+  `billing_admin` does not get the names here (errs closed).
 
 ## Workforce report (FAB-003)
 

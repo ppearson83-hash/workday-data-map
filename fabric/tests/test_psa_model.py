@@ -93,3 +93,44 @@ def test_every_gold_column_has_a_class():
     for t, tb in MODEL['tables'].items():
         for c, cls in tb['columns'].items():
             assert cls in build.CLASSES, (t, c, cls)
+
+
+def test_no_psa_role_ever_sees_cost():
+    for r in MODEL['roles']:
+        hidden = r['hidden_columns'].get('psa_fact_hours', [])
+        assert 'cost_amount' in hidden or 'psa_fact_hours' in r['hidden_tables'], r['code']
+
+
+@needs_run
+@pytest.mark.parametrize('scope, org, want', [
+    ('all', None, 'all'), ('org', 'project_org', 'org'), ('org_subtree', 'project_org', 'subtree'),
+    ('org', None, 'own'), ('self', None, 0), ('segment', None, 0)])
+def test_core_project_manager_role_scopes(gold, scope, org, want):
+    """The core project_manager role branches of runs_project: all, org, org_subtree, and a null org unit, which
+    means the position's own supervisory org."""
+    pos, email, own_org = gold.execute("""select a.position_id, lower(p.work_email), a.supervisory_org_id from core_assignment a
+        join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
+        where p.work_email is not null and e.status = 'active' and a.recorded_during_to is null and a.valid_during_to is null
+        and a.position_id is not null and a.valid_during_from <= date '2026-12-01'
+        and p.id not in (select manager_person_id from psa_project) and p.id not in (select person_id from psa_staffing_role)
+        order by p.work_email limit 1""").fetchone()
+    project_org = gold.execute('select org_unit_id from psa_project where org_unit_id is not null order by code limit 1').fetchone()[0]
+    parent = gold.execute('select parent_id from core_org_unit where id = ?', [project_org]).fetchone()[0]
+    unit = {'project_org': project_org, 'parent': parent, None: None}[org]
+    expect = {
+        'all': gold.execute('select count(*) from psa_project').fetchone()[0],
+        'org': gold.execute('select count(*) from psa_project where org_unit_id = ?', [project_org]).fetchone()[0],
+        'subtree': gold.execute("""select count(*) from psa_project p join core_org_closure k on k.descendant_id = p.org_unit_id
+                                   where k.ancestor_id = ?""", [project_org]).fetchone()[0],
+        'own': gold.execute('select count(*) from psa_project where org_unit_id = ?', [own_org]).fetchone()[0],
+    }.get(want, want)
+    con = duckdb.connect()
+    build.load_run(con, RUN)
+    lit = lambda v: 'null' if v is None else "'" + v.replace("'", "''") + "'"
+    ra = (RUN / 'core/role_assignment.parquet').as_posix()
+    con.execute(f"""create or replace view core_role_assignment as select * from read_parquet('{ra}') union all
+        select 'x', {lit(pos)}, 'project_manager', {lit(scope)}, {lit(unit)}, null, date '2020-01-01', null""")
+    sql = dict(build.gold_specs(ROOT / 'fabric/gold/psa'))['psa_sec_scope']
+    got = con.execute(f"select count(*) from ({build.render(sql, 'duckdb', '2026-12-01')}) s where viewer_email = ?",
+                      [email]).fetchone()[0]
+    assert got == expect and (want == 0 or got > 0 or want == 'own')

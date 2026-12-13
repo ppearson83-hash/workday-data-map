@@ -25,6 +25,7 @@ fin_fact_journal_line,ledger_account_id,finance.journal_line.ledger_account_id,i
 fin_fact_journal_line,accounting_date,finance.journal.accounting_date,internal
 fin_fact_journal_line,journal_source,finance.journal.journal_source,internal
 fin_fact_journal_line,cost_center,finance.journal_line.dimensions,internal
+fin_fact_journal_line,cost_center_id,finance.dimension_value.org_unit_id,internal
 fin_fact_journal_line,currency,finance.journal_line.currency,internal
 fin_fact_journal_line,debit,finance.journal_line.debit,internal
 fin_fact_journal_line,credit,finance.journal_line.credit,internal
@@ -38,4 +39,4 @@ fin_fact_trial_balance,balance,derived,internal
 fin_sec_scope,viewer_email,core.person.work_email,internal
 fin_sec_scope,role_code,core.role_definition.code,internal
 fin_sec_scope,company_id,core.company.id,internal
-fin_sec_scope,cost_center,core.org_unit.code,internal
+fin_sec_scope,cost_center_id,core.org_unit.id,internal

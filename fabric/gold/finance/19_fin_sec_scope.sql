@@ -6,8 +6,8 @@
 -- team (or a null org unit, which means the position's supervisory org) gives none, and self and segment give none.
 -- Only roles whose core area is finance are used: the Finance model has no other roles.
 -- Cost centres (FAB-011): a grant on a cost_center-type unit (org), or on a unit with cost centres at or below it
--- (org_subtree), gives that cost centre's code within its company. Those rows carry cost_center; a company row has
--- none. The model shows a cost-centre row only that centre's journal lines (and the company's dimension rows).
+-- (org_subtree), gives that cost centre's org unit within its company. Those rows carry cost_center_id; a company row
+-- has none. The model shows a cost-centre row only that centre's journal lines (and the company's dimension rows).
 with cur as (
   select a.employment_id, a.position_id from core_assignment a
   where a.valid_during_from <= {{as_of}} and (a.valid_during_to is null or a.valid_during_to > {{as_of}})
@@ -35,16 +35,16 @@ with cur as (
   select g.viewer_email, g.role_code, u.company_id
   from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope = 'org_subtree' and u.org_type = 'company'
 ), cc_scope as (
-  select g.viewer_email, g.role_code, u.company_id, u.code as cost_center
+  select g.viewer_email, g.role_code, u.company_id, u.id as cost_center_id
   from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope in ('org', 'org_subtree') and u.org_type = 'cost_center'
   union
-  select g.viewer_email, g.role_code, u.company_id, u.code
+  select g.viewer_email, g.role_code, u.company_id, u.id
   from grant_ g join core_org_closure k on k.ancestor_id = g.org_unit_id join core_org_unit u on u.id = k.descendant_id
   where g.scope = 'org_subtree' and u.org_type = 'cost_center'
 )
-select distinct viewer_email, role_code, company_id, cast(null as string) as cost_center from (
+select distinct viewer_email, role_code, company_id, cast(null as string) as cost_center_id from (
   select * from all_scope union all select * from org_scope union all select * from subtree_scope) s
 where company_id is not null
 union
-select viewer_email, role_code, company_id, cost_center from cc_scope
-where company_id is not null and cost_center is not null
+select viewer_email, role_code, company_id, cost_center_id from cc_scope
+where company_id is not null

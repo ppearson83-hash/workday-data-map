@@ -25,6 +25,7 @@ fin_fact_journal_line,ledger_account_id,finance.journal_line.ledger_account_id,,
 fin_fact_journal_line,accounting_date,finance.journal.accounting_date,,false,Accounting date of the journal.
 fin_fact_journal_line,journal_source,finance.journal.journal_source,,false,"Where the journal came from, for example manual or supplier_invoice."
 fin_fact_journal_line,cost_center,finance.journal_line.dimensions,,false,"Cost centre code of the line, from its cost_center dimension."
+fin_fact_journal_line,cost_center_id,finance.dimension_value.org_unit_id,,true,"Org unit of the line's cost centre (its cost_center dimension value)"
 fin_fact_journal_line,currency,finance.journal_line.currency,,false,Transaction currency.
 fin_fact_journal_line,debit,finance.journal_line.debit,,false,Debit amount.
 fin_fact_journal_line,credit,finance.journal_line.credit,,false,Credit amount.
@@ -38,4 +39,4 @@ fin_fact_trial_balance,balance,derived,internal,false,Debits less credits in the
 fin_sec_scope,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 fin_sec_scope,role_code,core.role_definition.code,,true,Finance role the row is granted under.
 fin_sec_scope,company_id,core.company.id,,true,Company the viewer may see.
-fin_sec_scope,cost_center,core.org_unit.code,,true,"Cost centre code the viewer may see within that company; blank for the whole company."
+fin_sec_scope,cost_center_id,core.org_unit.id,,true,"Cost centre org unit the viewer may see within that company; blank for the whole company."

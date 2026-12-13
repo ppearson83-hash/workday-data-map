@@ -88,13 +88,13 @@ def visible(gold, email, role, table):
     cost-centre row (FAB-011) gives that centre's journal lines and the company's dimension rows, never the trial
     balance."""
     whole = f"""select company_id from fin_sec_scope where viewer_email = '{email}' and role_code = '{role}'
-                and cost_center is null"""
+                and cost_center_id is null"""
     anyrow = f"select company_id from fin_sec_scope where viewer_email = '{email}' and role_code = '{role}'"
     if table == 'fin_fact_trial_balance':
         cond = f'company_id in ({whole})'
     elif table == 'fin_fact_journal_line':
         cond = f"""company_id in ({whole}) or exists (select 1 from fin_sec_scope s where s.viewer_email = '{email}'
-                   and s.role_code = '{role}' and s.company_id = t.company_id and s.cost_center = t.cost_center)"""
+                   and s.role_code = '{role}' and s.company_id = t.company_id and s.cost_center_id = t.cost_center_id)"""
     else:
         cond = f'company_id in ({anyrow})'
     return gold.execute(f'select count(*) from {table} t where {cond}').fetchone()[0]
@@ -102,10 +102,12 @@ def visible(gold, email, role, table):
 
 @needs_run
 def test_rows_follow_the_company_scope(gold):
-    scope = gold.execute("""select viewer_email, role_code, company_id, cost_center from fin_sec_scope
-        order by role_code, cost_center nulls first""").fetchall()
+    scope = gold.execute("""select viewer_email, role_code, company_id, cost_center_id from fin_sec_scope
+        order by role_code, cost_center_id nulls first""").fetchall()
+    hold = gold.execute("select id from core_company where code = 'DEMO-HOLD'").fetchone()[0]
+    cc900 = gold.execute("select id from core_org_unit where org_type = 'cost_center' and code = 'CC900'").fetchone()[0]
     assert [(r, c, cc) for _, r, c, cc in scope] == [
-        ('invoice_approver', SVC, None), ('invoice_approver', SVC, 'CC900'), ('revenue_accountant', scope[2][2], None)]
+        ('invoice_approver', SVC, None), ('invoice_approver', SVC, cc900), ('revenue_accountant', hold, None)]
     approver, cc_reader, accountant = scope[0][0], scope[1][0], scope[2][0]
     assert approver != cc_reader
     assert visible(gold, approver, 'invoice_approver', 'fin_fact_journal_line') == 6
@@ -122,9 +124,11 @@ def test_rows_follow_the_company_scope(gold):
 @needs_run
 def test_a_cost_centre_reader_sees_only_that_centres_lines(gold):
     """FAB-011: a finance persona sees only its companies and cost centres."""
-    cc_reader = gold.execute("select viewer_email from fin_sec_scope where cost_center = 'CC900'").fetchone()[0]
+    cc_reader = gold.execute("select viewer_email from fin_sec_scope where cost_center_id is not null").fetchone()[0]
     assert visible(gold, cc_reader, 'invoice_approver', 'fin_fact_journal_line') == 2
-    assert gold.execute("""select count(*) from fin_fact_journal_line where cost_center = 'CC900'""").fetchone()[0] == 2
+    # lines are matched through the cost_center dimension value's org unit, never by code
+    assert gold.execute("""select count(*) from fin_fact_journal_line l join core_org_unit u on u.id = l.cost_center_id
+        where l.cost_center = 'CC900' and u.code = 'CC900'""").fetchone()[0] == 2
     assert visible(gold, cc_reader, 'invoice_approver', 'fin_fact_trial_balance') == 0
     assert visible(gold, cc_reader, 'invoice_approver', 'fin_dim_company') == 1
 
@@ -134,7 +138,7 @@ def test_role_files_carry_the_cost_centre_filters():
         text = (SM / f'roles/{r["code"]}.tmdl').read_text()
         tb = re.search(r'tablePermission fin_fact_trial_balance = (.*)', text).group(1)
         jl = re.search(r'tablePermission fin_fact_journal_line = (.*)', text).group(1)
-        assert 'ISBLANK ( fin_sec_scope[cost_center] )' in tb and 'CONTAINS' not in tb
+        assert 'ISBLANK ( fin_sec_scope[cost_center_id] )' in tb and 'CONTAINS' not in tb
         assert 'CONTAINS ( CALCULATETABLE ( fin_sec_scope,' in jl and f'fin_sec_scope[role_code] = "{r["code"]}"' in jl
 
 
@@ -180,7 +184,7 @@ def test_only_company_units_give_a_company(gold, scope, org, want):
         select 'x', {lit(pos)}, 'invoice_approver', {lit(scope)}, {lit(unit)}, null, date '2020-01-01', null""")
     sql = dict(build.gold_specs(ROOT / 'fabric/gold/finance'))['fin_sec_scope']
     rows = con.execute(f"""select count(distinct company_id) from ({build.render(sql, 'duckdb', '2026-12-01')}) s
-        where role_code = 'invoice_approver' and cost_center is null and viewer_email = (select lower(p.work_email) from core_assignment a
+        where role_code = 'invoice_approver' and cost_center_id is null and viewer_email = (select lower(p.work_email) from core_assignment a
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
         where a.position_id = ? and a.recorded_during_to is null and a.valid_during_to is null limit 1)""", [pos]).fetchone()[0]
     assert rows == want
@@ -193,3 +197,18 @@ def test_build_refuses_an_unfiltered_table_or_a_model_without_roles(gold):
         build.plan_model(gold, dict(FINANCE, roles='nobody'), reg)
     with pytest.raises(SystemExit, match='fin_dim_ledger_account has no company_id'):
         build.plan_model(gold, dict(FINANCE, shared=set()), reg)
+
+
+def test_cost_centre_rows_are_denied_by_default():
+    """A table not named in the Finance filters needs a whole-company grant; a filters key must name a real table."""
+    fl = next(m for m in build.MODELS if m['name'] == 'Finance')['filters']
+    assert 'ISBLANK' in fl['*'] and 'CONTAINS' not in fl['*']
+    assert set(fl) == {'*', 'fin_dim_company', 'fin_dim_fiscal_period', 'fin_fact_journal_line'}
+    assert 'fin_fact_trial_balance' not in fl
+
+
+@needs_run
+def test_a_filters_key_for_a_missing_table_fails(gold):
+    bad = dict(FINANCE, filters=dict(FINANCE['filters'], fin_fact_gone='[company_id] IN {scope}'))
+    with pytest.raises(SystemExit, match='fin_fact_gone'):
+        build.plan_model(gold, bad, build.register())

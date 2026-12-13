@@ -33,13 +33,13 @@ table fin_sec_scope
 
 		annotation SensitivityClass = internal
 
-	/// Cost centre code the viewer may see within that company; blank for the whole company. Class: internal. Source: core.org_unit.code.
-	column cost_center
+	/// Cost centre org unit the viewer may see within that company; blank for the whole company. Class: internal. Source: core.org_unit.id.
+	column cost_center_id
 		dataType: string
 		isHidden
-		lineageTag: 64cd7621-f025-5710-814f-e8ddcbfc479d
+		lineageTag: 81044b4a-30d3-549e-8669-c14344ee727a
 		summarizeBy: none
-		sourceColumn: cost_center
+		sourceColumn: cost_center_id
 
 		annotation SensitivityClass = internal
 
