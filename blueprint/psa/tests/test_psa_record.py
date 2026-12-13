@@ -74,7 +74,7 @@ def live_cursor(tool, args, page):
     return base64.urlsafe_b64encode(json.dumps({'h': h, 'o': page}, separators=(',', ':')).encode()).decode().rstrip('=')
 
 
-def record_store(store: Path, per_page=1, raas_route='bulk', captured_at=None):
+def record_store(store: Path, per_page=1, raas_route='bulk', captured_at='2026-11-30T06:00:00Z'):
     for s in rec.SOAP:
         doc = json.loads((PAYLOADS / s['file']).read_text())
         rows = [r for p in doc['pages'] for r in (p['Response_Data'][s['element']]
@@ -430,3 +430,90 @@ def test_assemble_switches_the_network_off_when_imported(tmp_path):
     assert seen['err'].startswith('network disabled')
     import socket
     assert socket.create_connection is not None and 'refuse' not in socket.create_connection.__name__
+
+
+def test_recaptured_differs_is_sticky_and_the_latest_save_counts_for_the_window(tmp_path):
+    """Re-saving a page with other rows and then with the original rows again must not clear the flag, and the
+    window is judged on the latest save, not the first one put keeps."""
+    store = tmp_path / 'store'
+    record_store(store, per_page=1)
+    first = next(c for c in capture.records(str(store))
+                 if c['args']['operation'] == 'Get_Projects' and not c['args'].get('cursor'))
+    orig = {'rows': [{'id': str(i), 'untrusted_record': r} for i, r in enumerate(first['rows'])],
+            'returned': first['returned'], 'total': first['total'], 'next_cursor': first['next_cursor']}
+    other = dict(orig, rows=[{'id': '0', 'untrusted_record': {'Project_Data': {'Project_ID': 'made-up'}}}])
+    capture.put(str(store), 'tenant_soap_get', first['args'], other, captured_at='2026-11-30T07:00:00Z')
+    again = capture.put(str(store), 'tenant_soap_get', first['args'], orig, captured_at='2026-12-03T07:00:00Z')
+    assert again['recaptured_differs'] is True
+    assert again['captured_at'] == '2026-11-30T06:00:00Z' and again['last_captured_at'] == '2026-12-03T07:00:00Z'
+    r = assemble(store, store / 'out')
+    assert r.returncode == 2 and 'recaptured_differs' in r.stderr
+
+    # same rows saved again days later: not a difference, but the window sees the late save
+    store2 = tmp_path / 'store2'
+    record_store(store2, per_page=1)
+    c = next(c for c in capture.records(str(store2))
+             if c['args']['operation'] == 'Get_Projects' and not c['args'].get('cursor'))
+    env = {'rows': [{'id': str(i), 'untrusted_record': r} for i, r in enumerate(c['rows'])],
+           'returned': c['returned'], 'total': c['total'], 'next_cursor': c['next_cursor']}
+    capture.put(str(store2), 'tenant_soap_get', c['args'], env, captured_at='2026-12-03T07:00:00Z')
+    r = assemble(store2, store2 / 'out')
+    assert r.returncode == 2 and 'hours apart' in r.stderr
+
+
+def test_a_malformed_store_is_a_logged_refusal_not_a_traceback(tmp_path):
+    store = tmp_path / 'store'
+    record_store(store)
+    part = next((store / 'bulk' / '900000001').glob('*.jsonl.gz'))
+    part.unlink()                                           # a bulk part file gone
+    r = assemble(store, store / 'out')
+    assert r.returncode == 2 and 'Traceback' not in r.stderr and 'malformed' in r.stderr
+    e = log_of(store)[-1]
+    assert e['status'] == 'refused' and 'malformed' in e['reason']
+    store2 = tmp_path / 'store2'
+    record_store(store2)
+    c = next(capture.records(str(store2)))
+    del c['args']                                           # a call record missing its args
+    (store2 / 'calls' / f"{c['key']}.json").write_text(json.dumps(c))
+    r = assemble(store2, store2 / 'out')
+    assert r.returncode == 2 and 'Traceback' not in r.stderr and log_of(store2)[-1]['status'] == 'refused'
+
+
+def test_reports_must_be_captured_in_the_same_sitting_as_the_soap_pages(tmp_path):
+    store = tmp_path / 'store'
+    record_store(store, captured_at='2026-12-05T06:00:00Z')  # SOAP pages five days after the bulk reports
+    r = assemble(store, store / 'out')
+    assert r.returncode == 2 and 'SOAP pages and the reports' in r.stderr
+    assert assemble(store, store / 'out', window_hours='200').returncode == 0
+
+
+def test_person_route_pages_must_share_one_page_size(tmp_path):
+    store = tmp_path / 'store'
+    record_store(store, raas_route='person')
+    r0 = rec.RAAS[0]
+    c = next(c for c in capture.records(str(store))
+             if c['tool'] == 'tenant_run_report' and c['args']['report'] == r0['report'])
+    # the same report split in two pages that were asked with different limits
+    rows = c['rows']
+    half = max(1, len(rows) // 2)
+    (store / 'calls' / f"{c['key']}.json").unlink()
+    a1 = dict(c['args'], limit=half)
+    a2 = dict(c['args'], limit=half + 1, cursor='made-up-cursor')
+    capture.put(str(store), 'tenant_run_report', a1,
+                {'rows': [{'id': '0', 'untrusted_record': x} for x in rows[:half]], 'returned': half,
+                 'total': len(rows), 'next_cursor': 'made-up-cursor'}, captured_at='2026-11-30T06:00:00Z')
+    capture.put(str(store), 'tenant_run_report', a2,
+                {'rows': [{'id': '0', 'untrusted_record': x} for x in rows[half:]], 'returned': len(rows) - half,
+                 'total': len(rows), 'next_cursor': None}, captured_at='2026-11-30T06:00:00Z')
+    r = assemble(store, store / 'out')
+    assert r.returncode == 2 and 'page sizes' in r.stderr
+
+
+def test_run_by_is_one_of_the_roles_and_the_root_override_cannot_be_wide(tmp_path):
+    store = tmp_path / 'store'
+    record_store(store)
+    r = assemble(store, store / 'out', run_by='jane doe')   # lower-case words, but not a role
+    assert r.returncode == 2 and 'roles' in r.stderr and 'jane' not in json.dumps(log_of(store)[-1])
+    for wide in ('/', str(Path.home())):
+        r = assemble(store, store / 'out', root=wide)
+        assert r.returncode == 2 and 'too wide' in r.stderr and not (store / 'out').exists()

@@ -38,6 +38,7 @@ import argparse
 import datetime as dt
 import glob
 import gzip
+import zlib
 import hashlib
 import json
 import os
@@ -170,10 +171,10 @@ def _ts(v: str) -> dt.datetime:
 
 
 def _window(pages: list, what: str, hours: float) -> tuple[str, str]:
-    """Every page of one source must come from one sitting: put keeps a re-saved page's first captured_at, so pages
-    from two recordings would otherwise mix silently."""
+    """Every page of one source must come from one sitting. put keeps a re-saved page's first captured_at and the
+    latest save in last_captured_at, so both count: pages from two recordings cannot mix silently."""
     try:
-        times = sorted(_ts(c['captured_at']) for c in pages)
+        times = sorted(_ts(t) for c in pages for t in {c['captured_at'], c.get('last_captured_at') or c['captured_at']})
     except (KeyError, TypeError, ValueError):
         raise RecordError(f'{what}: a page has no readable captured_at')
     if times[-1] - times[0] > dt.timedelta(hours=hours):
@@ -278,6 +279,8 @@ def _person_report(store: Path, r: dict, hours: float) -> tuple[list, dict, dict
     groups = {json.dumps(c['args'].get('params') or {}, sort_keys=True) for c in recs}
     if len(groups) != 1:
         raise RecordError(f"{r['report']}: recorded with different prompts; keep one recording")
+    if len({(c['args'].get('limit'), c['args'].get('count')) for c in recs}) != 1:
+        raise RecordError(f"{r['report']}: pages recorded with different page sizes; keep one recording")
     recs = _chain(recs, r['report'])
     first, last = _window(recs, r['report'], hours)
     rows = [x for c in recs for x in c['rows']]
@@ -325,13 +328,21 @@ def raas_all(store: Path, bulk_run: str | None, hours: float = 6) -> dict:
 # Recorded payloads are tenant data: they may only be written under the private store. PSA_RECORD_ROOT adds a root
 # (tests use a temporary folder); it never allows a path inside a repository.
 PRIVATE_ROOTS = ['/mnt/project-files']
-ROLE = re.compile(r'[a-z][a-z -]{1,58}[a-z]')
+# who ran a recording: one of these roles, never a personal name (a lower-case name would pass any pattern)
+ROLES = ('psa lead', 'project owner', 'migration operator', 'finance controller', 'test')
+ROLE = re.compile('|'.join(re.escape(r) for r in ROLES))
 
 
 def private_roots() -> list[Path]:
     roots = [Path(p) for p in PRIVATE_ROOTS]
-    if os.environ.get('PSA_RECORD_ROOT'):
-        roots.append(Path(os.environ['PSA_RECORD_ROOT']))
+    extra = os.environ.get('PSA_RECORD_ROOT')
+    if extra:
+        x = Path(extra).resolve()
+        home = Path.home().resolve()
+        # a filesystem root, the home folder or anything above it would allow almost every path
+        if x == Path(x.anchor) or x == home or x in home.parents:
+            raise RecordError(f'PSA_RECORD_ROOT {extra} is too wide: name one private folder')
+        roots.append(x)
     return [p.resolve() for p in roots if p.exists()]
 
 
@@ -392,9 +403,16 @@ def assemble(store: Path, out: Path, run_by: str, bulk_run: str | None = None, n
     with no_network():
         try:
             if not ROLE.fullmatch(run_by or ''):
-                raise RecordError('--run-by names who ran the recording as a role in lower-case words '
-                                  '(e.g. "psa lead"), never a personal name')
-            return _assemble(store, out, run_by, bulk_run, now, hours)
+                raise RecordError('--run-by names who ran the recording as one of the roles '
+                                  f'({", ".join(ROLES)}), never a personal name')
+            try:
+                return _assemble(store, out, run_by, bulk_run, now, hours)
+            except RecordError:
+                raise
+            except (KeyError, IndexError, TypeError, ValueError, OSError, EOFError, zlib.error) as e:
+                # a malformed store is a refused run like any other: logged, and no traceback with store values
+                raise RecordError(f'the store is malformed or incomplete ({type(e).__name__}); '
+                                  'record the queries again into an empty store') from None
         except RecordError as e:
             # a refused run is logged too (the reason names sources, never row values)
             _log(store, {'recorded_at': _now(now), 'status': 'refused', 'reason': str(e),
@@ -413,6 +431,20 @@ def _assemble(store, out, run_by, bulk_run, now, hours) -> dict:
         r = next(x for x in RAAS if x['file'] == f)
         docs[f] = {'report': r['report'], 'prompts': prompts, 'Report_Entry': canon(rows)}
         sources[f] = used
+    # one sitting across ALL sources: the SOAP pages and the three reports describe the same moment, within the window
+    stamps = []
+    for f, used in sources.items():
+        got = [used.get(k) for k in ('captured_from', 'captured_at') if used.get(k)]
+        if not got:
+            raise RecordError(f'{f}: its capture has no captured_at')
+        stamps += got
+    try:
+        times = sorted(_ts(t) for t in stamps)
+    except (TypeError, ValueError):
+        raise RecordError('a capture has no readable captured_at')
+    if times[-1] - times[0] > dt.timedelta(hours=hours):
+        raise RecordError(f'the SOAP pages and the reports were captured more than {hours:g} hours apart; '
+                          'record them in one sitting (or raise --window-hours knowingly)')
     out.mkdir(parents=True, exist_ok=True)
     if out.is_symlink() or not in_private_store(out):
         raise RecordError('--out resolved outside the private store')
