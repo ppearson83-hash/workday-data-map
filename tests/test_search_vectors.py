@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(ROOT, 'security', 'wall'))
 import walled  # noqa: E402
 
 VECTORS = os.path.join(ROOT, 'mcp', 'search', 'vectors.json')
-ALLOWED = ('map.', 'mcp/search/glossary.json', 'BACKLOG.md', 'backlog/wishlists/', 'docs/')
+ALLOWED = ('map.', 'mcp/data/map.json.gz', 'mcp/search/glossary.json', 'BACKLOG.md', 'backlog/wishlists/', 'docs/')
 
 
 def test_inputs_are_published_map_and_own_text_only():
@@ -16,7 +16,10 @@ def test_inputs_are_published_map_and_own_text_only():
         assert model['inputs'], model['model_id']
         for i in model['inputs']:
             assert i.startswith(ALLOWED), f'{i} is not an allowed embedding input'
-            assert walled.why_walled(i if i.startswith('map.') else os.path.join(ROOT, i)) is None, i
+            path = i if i.startswith('map.') else os.path.join(ROOT, i)
+            if not i.startswith('map.') and not os.path.exists(path):
+                continue   # checked when the vectors were built; a later rename or removal is not a reason to rebuild
+            assert walled.why_walled(path) is None, i
 
 
 def test_no_walled_or_tenant_input_would_be_accepted():

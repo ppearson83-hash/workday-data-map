@@ -675,7 +675,7 @@ test('AI-019: a miss record that cannot be built never fails the call', () => {
 });
 
 // ---------------------------------------------------------------- AI-007 search_map
-import { words as searchWords } from '../server.js';
+import { words as searchWords, SEARCH_STOP } from '../server.js';
 test('AI-007: search_map beats name-only search on the 30-query set (top 5), scores printed', () => {
   const [hdr, ...cases] = readFileSync(path.join(ROOT, 'evals/search/cases.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   assert.equal(cases.length, 30);
@@ -708,7 +708,8 @@ test('AI-007: the bundle\'s word ids per object follow the server\'s word rule',
   const S = m.B.search, W = new Uint16Array(Buffer.from(S.doc_words, 'base64').buffer.slice(0)), O = new Uint32Array(new Uint8Array(Buffer.from(S.doc_offsets, 'base64')).buffer);
   const docs = [...m.B.tables.map(t => [t.id, t.business_object]), ...m.B.business_processes.map(b => [b.name]), ...m.B.operations.map(o => [o.id.slice(o.id.indexOf('.') + 1), o.object]), ...m.B.columns.map(c => [c.column, c.field])];
   assert.equal(O.length, docs.length + 1);
-  for (let i = 0; i < docs.length; i += 97) assert.deepEqual([...W.subarray(O[i], O[i + 1])].map(j => S.words[j]), docs[i].flatMap(searchWords), `doc ${i}`);
+  assert.deepEqual(m.B.search.stop, [...SEARCH_STOP].sort(), 'one stop list in the bundle and the server');
+  for (let i = 0; i < docs.length; i++) assert.deepEqual([...W.subarray(O[i], O[i + 1])].map(j => S.words[j]), docs[i].flatMap(searchWords), `doc ${i}`);
 });
 test('AI-007: search_map rows carry find_object ids that the other tools take', () => {
   const rows = callTool('search_map', { query: 'expense claims', limit: 20 }).rows;

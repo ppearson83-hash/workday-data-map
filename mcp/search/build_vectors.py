@@ -84,7 +84,7 @@ def main():
     ap.add_argument('dir')
     ap.add_argument('--dim', type=int, default=64)
     a = ap.parse_args()
-    inputs = ['map.tables', 'map.columns', 'map.processes', 'map.apis', GLOSSARY] + prose_files()
+    inputs = ['map.tables', 'map.columns', 'map.processes', 'map.apis', os.path.join(ROOT, 'mcp', 'data', 'map.json.gz'), GLOSSARY] + prose_files()
     bad = [(i, why) for i in inputs if (why := walled.why_walled(i))]
     if bad:
         sys.exit(f'walled input, nothing built: {bad}')
