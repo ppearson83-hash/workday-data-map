@@ -53,6 +53,14 @@ def test_refresh_rewrites_catalog_descriptions(tmp_path, monkeypatch):
 def test_allowed_exceptions_are_digests_with_reasons():
     for (f, d), why in catalog_text.ALLOWED.items():
         assert (ROOT / f).is_file() and len(d) == 64 and len(why) > 40
+    assert catalog_text.PRIVATE_ONLY <= set(catalog_text.ALLOWED)
+
+
+def test_allowed_exceptions_are_still_live():
+    # an exception that no longer matches anything is dead and must be removed, or it hides a future hit
+    for f, d in set(catalog_text.ALLOWED) - catalog_text.PRIVATE_ONLY:
+        found = {summaries.digest(s) for _, s in catalog_text.scan([ROOT / f], summaries.load_hashes())}
+        assert d in found, f"allowed exception for {f} no longer matches: remove it"
 
 
 @pytest.mark.parametrize("published", [
@@ -124,5 +132,7 @@ def test_against_the_private_export():
     assert not catalog_text.scan(catalog_text.published_paths(), summaries.Hashes(), summaries.read_originals(PRIVATE), names)
     # MAP-033: the knowledge base snapshots, as plain substrings too
     snap = [p for p in catalog_text.tracked_paths() if "kb/snapshot/" in str(p)]
-    assert not catalog_text.without_allowed(
-        catalog_text.scan(snap, summaries.Hashes(), summaries.read_originals(PRIVATE), names))
+    hits = catalog_text.scan(snap, summaries.Hashes(), summaries.read_originals(PRIVATE), names)
+    assert not catalog_text.without_allowed(hits)
+    live = {(f, summaries.digest(s)) for f, s in hits}
+    assert catalog_text.PRIVATE_ONLY <= live, "a private-only allowed exception no longer matches: remove it"

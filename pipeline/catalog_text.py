@@ -49,12 +49,20 @@ BINARY = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".
 # Matches that are not catalog text: (file, normalised phrase digest) -> why. Keep this list short and reviewed.
 ALLOWED = {
     ("kb/snapshot/finance/apis/operations.csv", "0eacf01b76b4a44875eef4fcc0e3cbed3ec8c9249bd9e1568b8c66277d7a383c"):
-        "Workday's public API directory description of Get_Miscellaneous_Payment_Requests (S-API-DIR) shares an "
-        "8-word phrase with a catalog column description; it is not copied from the catalog",
+        "Workday's public API directory description of Get_Miscellaneous_Payment_Requests shares an 8-word phrase "
+        "with a catalog column description; it is not copied from the catalog. It is Workday's wording from the "
+        "public web services directory, covered by rights row S-API-DIR (security/rights/register.csv). Found by "
+        "the hash scan, so CI checks it is still live",
     ("kb/snapshot/finance/apis/op_fields.csv", "62bc9e36a266b75cf1f73ddb101936e7baad17fdbdb8dafe06e898f1bc68f592"):
         "a web service field path (Default_Payment_Type_for_Ad_Hoc_Payments_Reference) reads, once split into words, "
-        "like a short catalog description; it is an operation's field name, which stays public as a fact",
+        "like a short catalog description; it is an operation's field name, which stays public as a fact. Found "
+        "only by the plain-substring scan against the private export (never by the hash scan in CI), so it is "
+        "checked for staleness only where the export is mounted",
 }
+
+# Exceptions the hash scan cannot find: they come only from the plain-substring scan against the private export.
+PRIVATE_ONLY = {("kb/snapshot/finance/apis/op_fields.csv",
+                 "62bc9e36a266b75cf1f73ddb101936e7baad17fdbdb8dafe06e898f1bc68f592")}
 
 
 def tracked_paths():
