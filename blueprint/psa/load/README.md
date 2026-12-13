@@ -30,6 +30,58 @@ The database needs the core with its Workday ids for the company and workers (th
 `external_ref`) and the PSA migrations. For the fixture: `blueprint/core/migrate.sh`, `blueprint/core/seed.sh`,
 `blueprint/psa/migrate.sh`, then `psql -f blueprint/psa/load/fixture/workday_ids.sql`.
 
+## Recording from a tenant (PSA-025)
+
+`record.py` turns reads already made into the payload files above. It opens no connection and holds no credential:
+
+| Source | How it is read | Where it lands |
+|---|---|---|
+| The six SOAP `Get_` operations | As the signed-in person, with the Tenant Atlas live tool `tenant_soap_get`, every page saved with `python3 health/capture.py put <store> tenant_soap_get <args> <response> --purpose psa-025` (put refuses any tool that is not a read and any SOAP operation that is not a `Get_`) | `<store>/calls/` |
+| The three PSA reports (RaaS) | A capture request (`capture/bulk.py`, token and GET only), through the read broker when it names a read-only service-account connection (CONN-002), or `tenant_run_report` as the signed-in person | `<store>/bulk/<run>/` (`capture/fetch_artifact.sh`) or `<store>/calls/` |
+
+```bash
+python3 blueprint/psa/load/record.py plan --company <Company_Reference_ID> --from 2026-11-01 --to 2026-11-30
+python3 blueprint/psa/load/record.py assemble <store> --out <store>/psa_payloads/<date> --run-by "<role>" [--bulk-run <run>]
+python3 blueprint/psa/load/extract.py --payloads <store>/psa_payloads/<date> --out <store>/psa_runs/<date> --run-id ... --as-of ...
+```
+
+`plan` prints the live calls and the capture request. `assemble` runs with the network switched off and refuses,
+writing nothing, when:
+
+- a query's pages do not form one chain from the page asked without a cursor through each `next_cursor` to the
+  last (a missing page, a loop, or a page from another recording that no cursor leads to);
+- a page was saved again with different rows (`put` marks it `recaptured_differs`): record the query again into an
+  empty store;
+- the pages of one source, or the SOAP pages and the reports together, were captured more than `--window-hours`
+  apart (default 6; a page saved again counts at its latest save);
+- a row was cut to fit a live page, or the rows do not add up to Workday's total;
+- the three reports do not come from one bulk run holding all three complete, or ask for different companies or
+  end dates. A newer bulk run that holds a PSA report not complete stops the run rather than being skipped: name
+  the run to use with `--bulk-run`;
+- a bulk part differs from its manifest.
+
+Rows are put in one order whatever Workday's order or paging (identical rows are kept), so the same reads always
+give byte-identical payloads and the same staging run (`../tests/test_psa_record.py` replays recorded reads made from
+the fixture and gets the fixture's run). The store and `--out` must be under the private store (`/mnt/project-files`;
+`PSA_RECORD_ROOT` adds a root for tests, never a filesystem root or a home folder), never inside a repository (SEC-003), and a link left at a payload's path is
+not written through. `--run-by` is one of the roles `psa lead`, `project owner`, `migration operator`, `finance controller` or `test`,
+never a personal name. A malformed store (a missing part file, a broken call record) is refused like any other
+problem. Each run, refused
+ones too, appends one line to `<store>/psa_recordings.jsonl`: when, who (a role), ok or refused with the reason, the
+recorded calls or bulk run behind each file, the capture window, and each file's row count and sha256; no row
+values. The live reads themselves are logged where they are made (the Worker's tenant call log, the broker's
+per-use log).
+
+Limit: each SOAP page is its own request with no `As_Of_Entry_Moment` (the live tool builds the response filter), so
+a change in the tenant while the pages are read can move a row from one page to another. A row added or removed is
+caught by the total check, a row that moves is not: record when the tenant is quiet and keep the window short. The
+window is in the log.
+
+Check against the first live recording: the `Get_Customer_Contracts` request criteria element names, the default
+response groups (contract lines, invoice lines, plan tasks), the prompt names of the three reports, and the reference
+shapes (`record.py` turns the live tool's `{type: value}` IDs and RaaS `{"id", "descriptor"}` references into the
+payload shape and drops descriptors).
+
 ## The extract
 
 `extract.py` reads each column's Workday field from the PSA-015 source map (`../source_map/source_map.csv`: a web
@@ -131,5 +183,5 @@ three workers the WIDs the payloads use. `fixture/controls.csv` is Workday's sid
   cash application after that).
 - Repricing time that an earlier run loaded on hold before its rate sheet existed (PSA-016 runs): a priced row never
   changes, so those billing lines are rejected as priced differently until PSA can reprice held time.
-- The recorder that writes these payload files from a live tenant session, and the RaaS report definitions in the
-  tenant (`../source_map/raas_reports.csv` has the proposals).
+- The RaaS report definitions in the tenant (`../source_map/raas_reports.csv` has the proposals): a person builds
+  them, as the Tenant Build report packs were (TB-009), before the first live recording.

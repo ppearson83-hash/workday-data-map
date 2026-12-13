@@ -31,10 +31,19 @@ export const WORKERS_AI_MODEL = ROUTED.off ? null : ROUTED.model;
 export const WORKERS_AI_RATE = ROUTED.off ? null : ROUTED.rate;
 const MAX_Q = 500, TIMEOUT_MS = 25_000;
 
+// AI-047: the column(s) that name one row of each view. The free model answered "which checks / health checks /
+// columns" with titles or field labels only, so the result had no ids and could not be checked or followed.
+export const KEYS = {
+  tbl: ['table_name'], col: ['table_name', 'column_name'], rel: ['from_table', 'from_column', 'to_table'], dom: ['domain', 'table_name', 'column_name'],
+  api: ['name'], proc: ['bp_id'], proc_tbl: ['bp_id', 'table_name'], proc_api: ['bp_id', 'op_id'], proc_step: ['bp_id', 'step_order'],
+  sgroup: ['group_name', 'area'], hc: ['id'], chain: ['id'], cov: ['table_name'], cov_area: ['area'], chk: ['check_id'],
+  setup: ['setup_id'], fld: ['op_id', 'direction', 'field_path'], xwalk: ['kb', 'domain'], xplan: ['table_name'], mig: ['area', 'target_table', 'target_column'],
+};
+
 function schemaText() {
   const lines = [];
   for (const v of schema.views) {
-    lines.push(`${v.name} (${v.rows} rows): ${v.about}`);
+    lines.push(`${v.name} (${v.rows} rows): ${v.about}${KEYS[v.name] ? ` [key: ${KEYS[v.name].join(', ')}]` : ''}`);
     for (const c of v.columns) lines.push(`  ${c.name} ${c.type}${c.values ? ` -- one of: ${c.values.map((x) => `'${x}'`).join(', ')}` : ''}`);
   }
   return lines.join('\n');
@@ -49,8 +58,11 @@ Rules:
 - Match names loosely: Workday names are snake_case ids in table_name and bp_id (e.g. 'worker', 'hire') and words in name/field/description columns, so use ILIKE '%word%' on the readable column when the user gives words.
 - When a column lists its allowed values, use those exact values.
 - Double-quote column names that are SQL keywords, such as "check" in chk and "group" in proc_step.
-- For a list of names use SELECT DISTINCT on the name, so the LIMIT does not cut the answer short with repeats.
-- Return the columns a person needs to read the answer, with readable aliases. Add ORDER BY. Add LIMIT 200 unless the question asks for a count or a full list.
+- "Which X ..." asks for X's own identifier, first and unrenamed: health checks -> hc.id, assessment checks -> chk.check_id, tables -> table_name (or from_table/to_table in rel), processes -> proc.bp_id, name, operations -> api.name, domains -> domain. Add one readable column (a title or name) after it if the view has one.
+- When the view holds several rows per X (rel has one row per column, dom one row per column, proc_tbl one per table), SELECT DISTINCT the identifier and its readable name only (for processes join proc: distinct p.bp_id, p.name), leaving out per-row columns such as from_column, column_name or access, so each X appears once.
+- Otherwise, when the answer lists rows of a view, put its key column(s) (shown as [key: ...]) first, unrenamed. Select only the columns that answer the question; never aggregate list columns.
+- A negated condition on a column with allowed values ("not supported", "not active") means every other value: write column <> 'value', not one of the other values.
+- Return the columns a person needs to read the answer. Add ORDER BY, breaking ties by the identifier. Add LIMIT 1000 unless the question asks for a count or a top N (then LIMIT N).
 - If the question cannot be answered from these views, reply with a SQL block containing: select 'This map has no data for that question' as answer
 
 Views:

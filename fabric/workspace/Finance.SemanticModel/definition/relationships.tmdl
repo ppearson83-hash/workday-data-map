@@ -1,0 +1,23 @@
+relationship efd3b737-69a0-5f98-af13-3c2209e4a7d7
+	fromColumn: fin_fact_journal_line.company_id
+	toColumn: fin_dim_company.company_id
+
+relationship b46079d8-2cd2-50e9-a5b4-cb71ed6b698e
+	fromColumn: fin_fact_journal_line.ledger_account_id
+	toColumn: fin_dim_ledger_account.ledger_account_id
+
+relationship e5022ca9-406d-5eb8-a91e-5a8000e26734
+	fromColumn: fin_fact_journal_line.fiscal_period_id
+	toColumn: fin_dim_fiscal_period.fiscal_period_id
+
+relationship ed2b9c42-df91-552c-83a9-4f1876734709
+	fromColumn: fin_fact_trial_balance.company_id
+	toColumn: fin_dim_company.company_id
+
+relationship b90aea94-c7fc-59ea-83be-9c1a8abcb572
+	fromColumn: fin_fact_trial_balance.ledger_account_id
+	toColumn: fin_dim_ledger_account.ledger_account_id
+
+relationship ef06bc2f-d4d2-54e9-bbe2-13a829206b5d
+	fromColumn: fin_fact_trial_balance.fiscal_period_id
+	toColumn: fin_dim_fiscal_period.fiscal_period_id

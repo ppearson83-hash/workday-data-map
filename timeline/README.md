@@ -44,7 +44,7 @@ run and domain; other modules read that file or the ledger, never the tenant.
 | Reader | Reads |
 |---|---|
 | Tenant health score (TH-026) | each snapshot as a replay input, so the score has a trend and every move has ledger rows behind it |
-| Who-can-see drift (TH-027) | security rows: groups, domain policies, accounts, by domain and day |
+| Who-can-see drift (TH-027) | the domain security policies of each snapshot: `timeline/access_drift.py` (below) |
 | Process maps (TH-028) | business_process rows: which maps went stale |
 | Integration engine value maps, Dynamics reconciliation (TH-029) | finance_setup rows and per-day counts |
 | Agent usage and per-user audit timeline (TH-030) | sign-ons, OAuth tokens, agent definitions and registrations |
@@ -66,6 +66,61 @@ keeps its value; every other one is hashed with empties left empty, enough for `
 personal field, reads a field the run skipped, or reads a filtered source is not answered from the snapshot. The
 manifest records each snapshot's own `keep`, so a later request change never rewrites the trend.
 
+## Health at each Workday release (TH-015)
+
+`health_trend.py` also tags every point with the tenant's service version (`currentOMSVersion` on the configuration
+rows, `health/release.py`). A run on a new version, or on a store's first snapshot, is a release run with the release
+id `<environment>:<version>` (`production` unless the snapshot manifest says `"environment": "preview"`), shown as
+its own row on the page. Checks marked "at each Workday release" in the catalogue (deprecated fields, Tenant Analyzer,
+version drift) take their result from release runs only and carry it until the next release. A run that could not be
+scored (no source readable, more than half the sources failed, or scoring raised) is recorded as `run_status: error`
+with the previous score kept, never as a lower score. `releases` in `health_trend.json` lists, per release, the checks
+whose status changed between the last run before it and the release run. The daily task that runs
+`health_trend.py` (TH-026) is the schedule: per extract every day, and on the release trigger when the version moves.
+
+## Who-can-see drift (TH-027)
+
+`python3 timeline/access_drift.py drift <store>` writes `daily/access_drift.json`: for each pair of snapshots, per
+security domain, the groups that gained or lost view (view-only, get-only, modify, put) or modify (modify, put), and
+`reach`, the groups' membership counts that day. A pair where the policy source failed is `not_compared`, and the
+next good day is compared with the last good one. `python3 timeline/access_drift.py who-can-see <store> <domain>
+--as-of YYYY-MM-DD` answers from the newest good snapshot captured on or before that day and names it. `render.mjs`
+adds the drift table to the page. The snapshots hold no group membership list, so drift is per group, not per
+account; the public `who_can_see` MCP tool stays catalogue-only (SEC-003).
+
+## Process maps and finance drift (TH-028, TH-029)
+
+`tl.py diff` also runs `bp_versions.py` and `finance_drift.py` on the ledger it just wrote, so a change shows in
+the same daily run:
+
+- `daily/process_maps.json` / `.md`: each changed business process definition with a step-level diff (steps,
+  conditions, groups, initiation, due dates, notifications; old and new side by side) and the L4 map of its process
+  in `data/process_model.json`, with that map's L5 steps, flagged stale since the run that saw the change.
+  Processes the model does not hold are listed under `unmatched`.
+- `daily/finance_drift.json`: for each value map in `<store>/value_maps/*.json` (a customer's codes are private
+  configuration, never committed), the reference ids Workday has that the map lacks (`unmapped`, with the day each
+  was added) and mapped ids Workday no longer has; a reconciliation row per snapshot date and finance source with
+  the Workday count beside the Business Central count from `<store>/migration/bc_counts.json`; and ledger changes per
+  day. `finance_drift.py <store> --check` exits 1 on any unmapped id.
+
+## Frequency, deltas and retention (TH-031)
+
+Sources marked `"frequency": "hourly"` in `requests/daily.json` (sign-ons, integration events, business process
+events) are also read every hour at :47 (the Worker cron dispatches `tenant-daily` with `frequency=hourly`; that
+run reads only those sources over a 2-hour window). The daily run still reads every source. Events land once in the
+ledger however often the windows overlap (TH-030).
+
+`python3 timeline/tl.py store <store>` applies retention (every daily snapshot for 90 days, then the first of each
+ISO week; hourly snapshots for 14 days; the ledger is never pruned) and stores each source of a snapshot as a line
+delta against its week's first daily snapshot when that saves half the file. Readers go through `tl.blob()` /
+`tl.load()`, which rebuild and check the sha256. On the demo store (22 snapshots) this took 406 MB to 178 MB with
+identical health scores, which puts 90 days of dailies at roughly 750 MB; an hourly snapshot is about 8 KB
+(14 days of them, about 3 MB). Hourly snapshots are left out of the health trend and of the page's daily charts:
+their event counts fold into the next daily pair.
+
+Since 2026-12-13 lists of people on organisation rows (`allEmployees`, `...Workers` fields on companies and cost
+centers) are hashed like other personal fields, so the first diff after that shows every such row as changed once.
+
 ## Running it
 
 ```
@@ -73,8 +128,10 @@ manifest records each snapshot's own `keep`, so a later request change never rew
 openssl req -x509 -newkey rsa:4096 -nodes -keyout <store>/../.keys/timeline_key.pem -out timeline/recipient.pem -days 3650 -subj "/CN=wdmap tenant timeline seal"
 
 python3 timeline/tl.py ingest <store> --key <key>   # pulls every new tenant-daily artifact, then deletes it from GitHub
-python3 timeline/tl.py diff <store>                 # ledger + timeline.json
+python3 timeline/tl.py diff <store>                 # ledger + timeline.json + process maps + finance drift
+python3 timeline/tl.py store <store>                # retention, then weekly-base deltas
 python3 timeline/health_trend.py <store>            # daily/health_trend.json (TH-026)
+python3 timeline/access_drift.py drift <store>      # daily/access_drift.json (TH-027)
 node timeline/render.mjs <store>                    # daily/timeline.html
 python3 timeline/tl_synthetic.py /tmp/tl               # a synthetic week, for tests and the mockup
 ```

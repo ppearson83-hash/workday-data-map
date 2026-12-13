@@ -16,6 +16,11 @@ def main(argv):
         from . import discover
         items = discover.run(cl, req, out)
         return 0 if all(i.get("status") == 200 for i in items) else 1
+    if cmd == "dryrun":   # IND-016: plans an industry solution's files, never writes (the client has apply False)
+        if apply:
+            print("refused: a dry run never applies"); return 2
+        from . import dryrun
+        return dryrun.run(cl, req, out)
     if cmd in ("plan", "apply"):
         from . import runner
         if cmd == "apply" and not apply:

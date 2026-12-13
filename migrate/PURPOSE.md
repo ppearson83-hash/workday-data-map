@@ -33,7 +33,7 @@ It is not a product sold on its own.
 | INT-018 second target from the same spec | Unchanged. |
 | INT-019 engine as migration extractor | Changed: the journal, ledger account and cost centre extracts proven here become the first finance specs to express in the engine. |
 | INT-023 one staged extract for both loaders | First slice done: the chart of accounts is extracted once into the private store and read by this pipeline's setup and the blueprint finance loader, with one reconciliation shape; `workday.js` is the one migration extract client (staging/ENTITIES.md). |
-| INT-024 block a load until balances reconcile | Unchanged and next: today's check compares against the loaded extract; an independent trial balance control is still to add. |
+| INT-024 block a load until balances reconcile | Done: a real load needs the verified independent control (Workday's trial balance by account); a difference stops the period and the next run until it is zero or signed off by a named person who is not the account running the load, and every run writes a reconciliation by company, account and period with the open payables and receivables totals. |
 
 ## Where it sits
 

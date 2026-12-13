@@ -1,0 +1,88 @@
+{
+ "as_of": "2026-12-01",
+ "roles": [
+  {
+   "classes": [
+    "public"
+   ],
+   "code": "billing_admin",
+   "description": "Sets up customer contracts and rate cards (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "psa_dim_project",
+    "psa_dim_worker",
+    "psa_fact_hours"
+   ],
+   "row_filter": "[project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = \"billing_admin\" )",
+   "row_tables": [],
+   "table_filters": {},
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "internal",
+    "public"
+   ],
+   "code": "project_manager",
+   "description": "Runs projects: directory and staffing only, never pay, bank, ids or health",
+   "hidden_columns": {
+    "psa_fact_hours": [
+     "cost_amount"
+    ]
+   },
+   "hidden_tables": [
+    "psa_dim_worker"
+   ],
+   "row_filter": "[project_id] IN CALCULATETABLE ( VALUES ( psa_sec_scope[project_id] ), psa_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), psa_sec_scope[role_code] = \"project_manager\" )",
+   "row_tables": [
+    "psa_dim_project",
+    "psa_fact_hours"
+   ],
+   "table_filters": {},
+   "viewers_in_run": 6
+  }
+ ],
+ "run_id": "demo-seed",
+ "tables": {
+  "psa_dim_project": {
+   "columns": {
+    "billing_type": "internal",
+    "budget_hours": "internal",
+    "company_id": "internal",
+    "end_date": "internal",
+    "project_code": "internal",
+    "project_id": "internal",
+    "project_name": "internal",
+    "project_status": "internal",
+    "start_date": "internal"
+   },
+   "rows": 22
+  },
+  "psa_dim_worker": {
+   "columns": {
+    "employment_id": "employment",
+    "preferred_name": "internal"
+   },
+   "rows": 54
+  },
+  "psa_fact_hours": {
+   "columns": {
+    "billable_hours": "internal",
+    "cost_amount": "compensation",
+    "employment_id": "internal",
+    "hours": "internal",
+    "month_start": "internal",
+    "project_id": "internal"
+   },
+   "rows": 108
+  },
+  "psa_sec_scope": {
+   "columns": {
+    "project_id": "internal",
+    "role_code": "internal",
+    "viewer_email": "internal"
+   },
+   "rows": 39
+  }
+ }
+}

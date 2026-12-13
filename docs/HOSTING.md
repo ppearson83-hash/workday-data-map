@@ -88,7 +88,9 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
      (for example the output of `openssl rand -base64 48`). It must not be the Workday client secret, and **each
      host gets its own value**: never paste the Worker's value into another deployment. It seals every
      token the live endpoint and the Tenant health page hand out. Until it is set, `/live/mcp`, `/oauth/*` and
-     `/health` answer 503 and name it. Changing it later signs everyone out (that is how to sign everyone out).
+     `/health` answer 503 and name it. Changing it later signs everyone out (that is how to sign everyone out),
+     unless the previous value is kept as the optional Secret `LIVE_SEALING_KEY_OLD` (AI-026: sign-ins keep working;
+     mcp/LIVE.md "Incident procedure").
    - Session registry (SEC-026): the `LIVE_SESSIONS` Durable Object (class `LiveSessions`, migration
      `v2-live-sessions` in `wrangler.jsonc`) needs no dashboard setup and no id; the deploy creates it. See
      mcp/LIVE.md "Sessions and scope".

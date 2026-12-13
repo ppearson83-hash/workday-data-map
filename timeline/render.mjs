@@ -44,10 +44,39 @@ function sum(counts, domains, ops = ['added', 'removed', 'changed']) {
   return n;
 }
 
+// TH-031: hourly runs read event sources only. Their pairs fold into the next daily pair (or a trailing "since the
+// last daily run" pair), and source status comes from the newest daily snapshot.
+export function dailyPairs(pairs) {
+  const out = [];
+  let held = null;
+  const add = (into, from) => {
+    for (const [d, srcs] of Object.entries(from.counts || {})) {
+      for (const [s, ops] of Object.entries(srcs)) {
+        const c = ((into.counts[d] ||= {})[s] ||= {});
+        for (const [o, n] of Object.entries(ops)) c[o] = (c[o] || 0) + n;
+      }
+    }
+  };
+  for (const p of pairs) {
+    if ((p.frequency || 'daily') === 'hourly') {
+      held ||= { ...p, counts: {}, changes: [] };
+      add(held, p);
+      held.to = p.to; held.at = p.at;
+      continue;
+    }
+    const q = { ...p, counts: JSON.parse(JSON.stringify(p.counts || {})) };
+    if (held) { add(q, held); held = null; }
+    out.push(q);
+  }
+  if (held) out.push(held);
+  return out;
+}
+
 export function timelineBody(t, { sample = false } = {}) {
-  const pairs = t.pairs || [];
+  const pairs = dailyPairs(t.pairs || []);
   const last = pairs[pairs.length - 1];
-  const snap = t.snapshots[t.snapshots.length - 1];
+  const dailySnaps = t.snapshots.filter((s) => (s.frequency || 'daily') === 'daily');
+  const snap = dailySnaps[dailySnaps.length - 1] || t.snapshots[t.snapshots.length - 1];
   const okSources = snap ? Object.values(snap.sources).filter((s) => s.status === 'ok').length : 0;
   const nSources = snap ? Object.keys(snap.sources).length : 0;
   const labels = pairs.map((p) => day(p.to));
@@ -113,6 +142,17 @@ export function timelineBody(t, { sample = false } = {}) {
 </section>`;
 }
 
+// TH-015: release runs, failed runs, and what changed at each Workday release.
+function releaseRows(ht) {
+  const pts = (ht && ht.points) || [];
+  const runs = pts.filter((p) => p.release || p.run_status === 'error').map((p) => [day(p.snapshot), p.run_status === 'error' ? 'Failed run' : 'Release run',
+    p.release || '', p.run_status === 'error' ? `${p.error}; previous score kept${p.carried_from ? ` (${day(p.carried_from)})` : ''}` : `${p.score ?? p.band}`]);
+  const rel = ((ht && ht.releases) || []).map((r) => [r.release, `${day(r.from)} to ${day(r.to)}`, r.changed.length,
+    r.changed.map((c) => `${c.id} ${c.from || 'none'} to ${c.to || 'none'}`).join('; ') || 'no check changed status']);
+  return (runs.length ? dataTable({ caption: 'Release and failed runs', columns: [{ label: 'Run' }, { label: 'Kind' }, { label: 'Release' }, { label: 'Score or note' }], rows: runs }) : '')
+    + (rel.length ? dataTable({ caption: 'What changed at each Workday release', columns: [{ label: 'Release' }, { label: 'Runs compared' }, { label: 'Checks changed', num: true }, { label: 'Checks' }], rows: rel }) : '');
+}
+
 // TH-026: the Tenant Health Score per snapshot (timeline/health_trend.py writes <store>/daily/health_trend.json).
 export function healthBody(ht) {
   const pts = (ht && ht.points) || [];
@@ -134,12 +174,36 @@ export function healthBody(ht) {
     : `<div class="ds-card">${lineChart({ title: 'Health score per snapshot', sub: '300 to 850. A gap is a snapshot that could not be scored.', labels, min: 300,
     takeaway: 'A move of 5 points or more is listed below with the ledger rows behind it.',
     series: [{ name: 'Checks that ran', values: pts.map((p) => num(p.score_runnable)), color: 's4' }, { name: 'Whole catalogue', values: pts.map((p) => num(p.score)), color: 's3' }] })}</div>`}
+  ${releaseRows(ht)}
   ${moves.length ? dataTable({ caption: 'Moves of 5 points or more', columns: [{ label: 'Run' }, { label: 'Measure' }, { label: 'Change', num: true }, { label: 'Checks that changed' }, { label: 'Ledger rows' }, { label: 'Ledger' }], rows: moves })
     : '<p class="ds-empty">No move of 5 points or more yet.</p>'}
 </section>`;
 }
 
-export function page(t, { title = 'Tenant timeline', sample = false, health = null } = {}) {
+// TH-027: who gained or lost access to each security domain (timeline/access_drift.py writes <store>/daily/access_drift.json).
+export function accessBody(ad) {
+  const pairs = (ad && ad.pairs) || [];
+  if (!pairs.length) return '';
+  const list = (v) => (v || []).join(', ');
+  const rows = [];
+  for (const p of pairs.slice().reverse()) {
+    if (p.status !== 'ok') { rows.push([day(p.to), '', 'not compared', '', '', '', p.why]); continue; }
+    for (const [d, c] of Object.entries(p.domains || {})) {
+      rows.push([day(p.to), d, list(c.view_gained), list(c.view_lost), list(c.modify_gained), list(c.modify_lost),
+        c.reach ? Object.entries(c.reach).map(([k, n]) => `${k.replace('_', ' ')} ${n}`).join(', ') : '']);
+    }
+    if (rows.length >= 200) break;
+  }
+  const n = pairs.filter((p) => p.status === 'ok').reduce((a, p) => a + Object.keys(p.domains || {}).length, 0);
+  return `
+<section class="ds-section" aria-labelledby="h-access">
+  <div class="ds-section__head"><h2 id="h-access">Who-can-see drift</h2><p>Security groups that gained or lost view or modify on each domain, per run. ${n} domain change${n === 1 ? '' : 's'} in ${pairs.length} runs. Ask who could see a domain on a given day with <code>python3 timeline/access_drift.py who-can-see &lt;store&gt; &lt;domain&gt; --as-of YYYY-MM-DD</code>.</p></div>
+  ${rows.length ? dataTable({ caption: 'Access gained and lost by domain', columns: [{ label: 'Run' }, { label: 'Domain' }, { label: 'View gained' }, { label: 'View lost' }, { label: 'Modify gained' }, { label: 'Modify lost' }, { label: 'Members reached' }], rows })
+    : '<p class="ds-empty">No group gained or lost access in these runs.</p>'}
+</section>`;
+}
+
+export function page(t, { title = 'Tenant timeline', sample = false, health = null, access = null } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css}</style></head><body class="ds"><main class="ds-page">
 <section class="ds-hero"><span class="ds-eyebrow">Check · Private · local only</span><h1 class="ds-title">${title}</h1>
@@ -147,6 +211,7 @@ export function page(t, { title = 'Tenant timeline', sample = false, health = nu
 <p class="ds-meta">${t.snapshots.length} snapshots · built ${t.built_at} ${badge('info', 'Never published')}</p></section>
 ${timelineBody(t, { sample })}
 ${healthBody(health)}
+${accessBody(access)}
 <footer class="ds-footer">timeline/tl.py · TH-024</footer></main><script>${uiJs}</script></body></html>`;
 }
 
@@ -156,6 +221,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const t = JSON.parse(readFileSync(`${store}/daily/timeline.json`, 'utf8'));
   let health = null;
   try { health = JSON.parse(readFileSync(`${store}/daily/health_trend.json`, 'utf8')); } catch { /* not scored yet */ }
-  writeFileSync(`${store}/daily/timeline.html`, page(t, { health }));
+  let access = null;
+  try { access = JSON.parse(readFileSync(`${store}/daily/access_drift.json`, 'utf8')); } catch { /* drift not built yet */ }
+  writeFileSync(`${store}/daily/timeline.html`, page(t, { health, access }));
   console.log(`${store}/daily/timeline.html`);
 }
